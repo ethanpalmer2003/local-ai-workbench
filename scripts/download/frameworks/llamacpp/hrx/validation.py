@@ -25,7 +25,7 @@ PERFORMANCE_REFERENCE = (
 )
 
 
-def build_operator_probe(paths: RunPaths) -> Path:
+def _build_operator_probe(paths: RunPaths) -> Path:
     """the generated project is local build output: read the three setting fields as text.
 
     instead of parsing XML, the same posture as the
@@ -85,7 +85,7 @@ def validate_candidate(paths: RunPaths) -> None:
     if processes.llama_server_running() or any(processes.backend_running(port) for port in (9950, 9951)):
         raise RuntimeError("A llama-server/probe port is occupied; confirm session safety before validation")
     candidate = paths.temp / "bin"
-    operator = build_operator_probe(paths)
+    operator = _build_operator_probe(paths)
     env = os.environ.copy()
     env.update(
         ROCR_VISIBLE_DEVICES="1", ROCR_USE_PM4="1", IREE_HAL_AMDGPU_LIBHSA_PATH=str(candidate / "hsa-runtime64.dll")
@@ -190,9 +190,9 @@ def verify_candidate_evidence(paths: RunPaths) -> dict[str, Any]:
     evidence = json.loads((paths.artifacts / "correctness.json").read_text(encoding="utf-8"))
     _verify_tensor_chunks(evidence)
     _verify_smoke(evidence, paths)
-    run, result = load_performance(paths.logs / "performance.log")
+    run, result = _load_performance(paths.logs / "performance.log")
     baseline = json.loads(PERFORMANCE_REFERENCE.read_text(encoding="utf-8"))
-    speeds = verify_generation(result, baseline)
+    speeds = _verify_generation(result, baseline)
     hashes = json.loads((paths.artifacts / "candidate-binaries.json").read_text(encoding="utf-8"))
     _verify_binaries(hashes, paths, result)
     if processes.llama_server_running() or any(processes.backend_running(port) for port in (9950, 9951)):
@@ -209,7 +209,7 @@ def verify_candidate_evidence(paths: RunPaths) -> dict[str, Any]:
     return checks
 
 
-def load_performance(log: Path) -> tuple[Path, dict[str, Any]]:
+def _load_performance(log: Path) -> tuple[Path, dict[str, Any]]:
     match = re.search(r"\[OUTPUT\] (.+)", log.read_text(encoding="utf-8"))
     if match is None:
         raise RuntimeError("Performance run evidence is missing")
@@ -218,7 +218,7 @@ def load_performance(log: Path) -> tuple[Path, dict[str, Any]]:
     return run, result
 
 
-def verify_generation(result: dict[str, Any], baseline: dict[str, Any]) -> list[float]:
+def _verify_generation(result: dict[str, Any], baseline: dict[str, Any]) -> list[float]:
     for index in (1, 2):
         for field in ("tokens", "content"):
             if result["requests"][index]["response"][field] != baseline["requests"][index]["response"][field]:
@@ -230,9 +230,9 @@ def verify_generation(result: dict[str, Any], baseline: dict[str, Any]) -> list[
 
 
 def verify_installed_runtime(paths: RunPaths) -> dict[str, Any]:
-    run, installed = load_performance(paths.logs / "installed-performance.log")
-    _, candidate = load_performance(paths.logs / "performance.log")
-    speeds = verify_generation(installed, candidate)
+    run, installed = _load_performance(paths.logs / "installed-performance.log")
+    _, candidate = _load_performance(paths.logs / "performance.log")
+    speeds = _verify_generation(installed, candidate)
     hashes = json.loads((paths.artifacts / "binaries.json").read_text(encoding="utf-8"))
     if not isinstance(hashes, dict):
         raise ValueError("Expected a JSON object")

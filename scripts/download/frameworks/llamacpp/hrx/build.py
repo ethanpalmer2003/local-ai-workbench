@@ -15,7 +15,10 @@ import sys
 import tarfile
 import time
 import urllib.request
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from scripts.benchmarks.llamacpp.hrx.windows import hrx_tensor_probe
 from scripts.benchmarks.shared import provenance
@@ -40,35 +43,57 @@ WKMI_POINTER = WKMI_LIB.parent / "wkmi.lib.dvc"
 DVC_CONFIG = HRX_ROOT / "rocm-systems/.dvc/config"
 
 
-def ensure_wkmi() -> Path:
+def _ensure_wkmi(
+    *,
+    lib_path: Path | None = None,
+    pointer_path: Path | None = None,
+    config_path: Path | None = None,
+    opener: Callable[..., Any] | None = None,
+) -> Path:
     """Fetch wkmi.lib from the anonymous DVC remote the rocm-systems checkout names, hash-checked."""
-    pointer = WKMI_POINTER.read_text(encoding="utf-8")
+    target = WKMI_LIB if lib_path is None else lib_path
+    pointer_path = WKMI_POINTER if pointer_path is None else pointer_path
+    config_path = DVC_CONFIG if config_path is None else config_path
+    open_url = urllib.request.urlopen if opener is None else opener
+    pointer = pointer_path.read_text(encoding="utf-8")
     digest_match = re.search(r"md5: ([0-9a-f]{32})", pointer)
-    remote_match = re.search(r"url = s3://([^/\s]+)/(\S+)", DVC_CONFIG.read_text(encoding="utf-8"))
+    remote_match = re.search(r"url = s3://([^/\s]+)/(\S+)", config_path.read_text(encoding="utf-8"))
     if digest_match is None or remote_match is None:
-        raise RuntimeError(f"Cannot read the wkmi DVC pointer or remote: {WKMI_POINTER}, {DVC_CONFIG}")
+        raise RuntimeError(f"Cannot read the wkmi DVC pointer or remote: {pointer_path}, {config_path}")
     digest = digest_match.group(1)
-    if WKMI_LIB.is_file() and hashlib.md5(WKMI_LIB.read_bytes(), usedforsecurity=False).hexdigest() == digest:
-        return WKMI_LIB
+    if target.is_file() and hashlib.md5(target.read_bytes(), usedforsecurity=False).hexdigest() == digest:
+        return target
     remote = remote_match.groups()
     url = f"https://{remote[0]}.s3.amazonaws.com/{remote[1]}/files/md5/{digest[:2]}/{digest[2:]}"
-    data = urllib.request.urlopen(url, timeout=60).read()
+    data = open_url(url, timeout=60).read()
     if hashlib.md5(data, usedforsecurity=False).hexdigest() != digest:
         raise RuntimeError(f"wkmi.lib from {url} does not match its DVC pointer md5 {digest}")
-    WKMI_LIB.parent.mkdir(parents=True, exist_ok=True)
-    WKMI_LIB.write_bytes(data)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
     print(f"[OK] fetched wkmi.lib from {url}", flush=True)
-    return WKMI_LIB
+    return target
 
 
-def run_step(name: str, command: list[str], paths: RunPaths, env: dict[str, str] | None = None) -> None:
+def _run_step(
+    name: str,
+    command: list[str],
+    paths: RunPaths,
+    env: dict[str, str] | None = None,
+    *,
+    spawn: Callable[..., Any] | None = None,
+    assign_job: Callable[[int], Any] | None = None,
+    kill: Callable[[int], Any] | None = None,
+) -> None:
+    launcher = subprocess.Popen if spawn is None else spawn
+    assign = processes.assign_process_to_job if assign_job is None else assign_job
+    killer = processes.kill_process_tree if kill is None else kill
     started = time.monotonic()
     log = paths.logs / f"{name}.log"
     print(f"[BUILD] {name} -> {log}", flush=True)
     with log.open("w", encoding="utf-8") as stream:
-        process = subprocess.Popen(command, cwd=project_cfg.BASE_DIR, env=env, stdout=stream, stderr=subprocess.STDOUT)
+        process = launcher(command, cwd=project_cfg.BASE_DIR, env=env, stdout=stream, stderr=subprocess.STDOUT)
         try:
-            processes.assign_process_to_job(process.pid)
+            assign(process.pid)
             while True:
                 try:
                     code = process.wait(timeout=20)
@@ -80,7 +105,7 @@ def run_step(name: str, command: list[str], paths: RunPaths, env: dict[str, str]
                         flush=True,
                     )
         except BaseException:
-            processes.kill_process_tree(process.pid)
+            killer(process.pid)
             if process.poll() is None:
                 process.terminate()
             process.wait(timeout=10)
@@ -90,8 +115,8 @@ def run_step(name: str, command: list[str], paths: RunPaths, env: dict[str, str]
     print(f"[OK] {name}: {time.monotonic() - started:.1f}s", flush=True)
 
 
-def stale_cache_message(directory: Path) -> str | None:
-    """A cache recorded under another path makes CMake refuse to configure. Name the fix."""
+def _stale_cache_message(directory: Path) -> str | None:
+    """A cache recorded under another path makes CMake refuse to _configure. Name the fix."""
     cache = directory / "CMakeCache.txt"
     if not cache.is_file():
         return None
@@ -107,7 +132,7 @@ def stale_cache_message(directory: Path) -> str | None:
 MIN_CMAKE = (4, 2)
 
 
-def cmake_path() -> str:
+def _cmake_path() -> str:
     """The installed CMake. A Windows HRX build needs 4.2 or newer for short object names."""
     executable = shutil.which("cmake")
     if executable is None:
@@ -119,7 +144,7 @@ def cmake_path() -> str:
     return executable
 
 
-def configured(cache: Path) -> bool:
+def _configured(cache: Path) -> bool:
     """True when the HRX cache carries the options the current upstream requires."""
     if not cache.is_file():
         return False
@@ -130,15 +155,15 @@ def configured(cache: Path) -> bool:
     )
 
 
-def configure_llamacpp(cmake: str, paths: RunPaths) -> None:
+def _configure_llamacpp(cmake: str, paths: RunPaths) -> None:
     """Configure the HRX-backed llama.cpp tree against the staged runtime, without the web UI.
 
     the API benchmark serves no web UI, and the asset
     check needs files this checkout lacks
     """
     staged = HRX_ROOT / "install" / "hrx"
-    run_step(
-        "llamacpp-configure",
+    _run_step(
+        "llamacpp-_configure",
         [
             cmake,
             "-S",
@@ -158,10 +183,10 @@ def configure_llamacpp(cmake: str, paths: RunPaths) -> None:
     )
 
 
-def configure(cmake: str, paths: RunPaths) -> None:
+def _configure(cmake: str, paths: RunPaths) -> None:
     """Configure the HRX tree as the current upstream expects, inside the Visual Studio environment."""
-    run_step(
-        "hrx-configure",
+    _run_step(
+        "hrx-_configure",
         [
             cmake,
             "-S",
@@ -179,8 +204,9 @@ def configure(cmake: str, paths: RunPaths) -> None:
     )
 
 
-def latest_prebuilt_asset() -> tuple[str, Asset]:
-    releases = github.get_json(f"{github.API}/repos/{PREBUILT_REPO}/releases", params={"per_page": "10"})
+def _latest_prebuilt_asset(*, fetch_json: Callable[..., Any] | None = None) -> tuple[str, Asset]:
+    getter = github.get_json if fetch_json is None else fetch_json
+    releases = getter(f"{github.API}/repos/{PREBUILT_REPO}/releases", params={"per_page": "10"})
     for release in releases:
         for asset in release.get("assets", []):
             if PREBUILT_ASSET.match(asset["name"]):
@@ -190,16 +216,25 @@ def latest_prebuilt_asset() -> tuple[str, Asset]:
     )
 
 
-def fetch_prebuilt(paths: RunPaths) -> tuple[Path, dict[str, str]]:
+def _fetch_prebuilt(
+    paths: RunPaths,
+    *,
+    latest: Callable[[], tuple[str, Asset]] | None = None,
+    downloader: Callable[..., Any] | None = None,
+    suffix: str | None = None,
+) -> tuple[Path, dict[str, str]]:
     """Download the upstream HRX Linux tarball and unpack it as the candidate runtime."""
-    tag, asset = latest_prebuilt_asset()
+    lister = _latest_prebuilt_asset if latest is None else latest
+    fetch_asset = download_asset if downloader is None else downloader
+    extension = platform_api.EXECUTABLE_SUFFIX if suffix is None else suffix
+    tag, asset = lister()
     print(f"[BUILD] hrx-prebuilt: {asset['name']} ({asset.get('size', 0) / 1_000_000:.0f} MB)", flush=True)
-    archive = download_asset(asset, paths.temp)
+    archive = fetch_asset(asset, paths.temp)
     candidate = paths.temp / "prebuilt"
     candidate.mkdir(parents=True, exist_ok=True)
     with tarfile.open(archive, "r:gz") as tar:
         tar.extractall(candidate, filter="data")
-    server = candidate / project_cfg.exe_name("llama-server")
+    server = candidate / project_cfg.exe_name("llama-server", extension)
     if not server.is_file():
         raise RuntimeError(f"HRX prebuilt tarball did not install {server.name} at its root")
     hashes = {}
@@ -213,34 +248,35 @@ def fetch_prebuilt(paths: RunPaths) -> tuple[Path, dict[str, str]]:
     return candidate, hashes
 
 
-def verify_prebuilt_discovery(paths: RunPaths, candidate: Path) -> None:
+def _verify_prebuilt_discovery(paths: RunPaths, candidate: Path, *, runner: Callable[..., Any] | None = None) -> None:
+    step = _run_step if runner is None else runner
     env = os.environ.copy()
     env.update(platform_api.hrx_runtime_environment(candidate, env))
     env["ROCR_VISIBLE_DEVICES"] = "1"
-    run_step("discovery", [str(candidate / project_cfg.exe_name("llama-server")), "--list-devices"], paths, env)
+    step("discovery", [str(candidate / project_cfg.exe_name("llama-server")), "--list-devices"], paths, env)
     log = (paths.logs / "discovery.log").read_text(encoding="utf-8", errors="replace")
     if "HRX" not in log:
         raise RuntimeError(f"HRX discovery listed no HRX device; see {paths.logs / 'discovery.log'}")
 
 
-def build(paths: RunPaths, jobs: int) -> None:
-    """every step runs inside the Visual Studio environment: a configure re-run needs cl and ml64.
+def _build(paths: RunPaths, jobs: int) -> None:
+    """every step runs inside the Visual Studio environment: a _configure re-run needs cl and ml64.
 
     Current upstream's descriptor generators consume this file without a reliable VS build-order edge.
     """
-    ensure_wkmi()
+    _ensure_wkmi()
     if fixes.ensure(required_only=True):
         raise RuntimeError("A required HRX fix could not be applied; see the messages above")
     for name in ("rocr", "hrx", "llamacpp"):
         directory = HRX_ROOT / "build" / name
-        if message := stale_cache_message(directory):
+        if message := _stale_cache_message(directory):
             raise RuntimeError(message)
         if not directory.is_dir():
-            raise RuntimeError(f"{directory} is not configured; see the HRX note in UPDATES.md")
-    cmake = cmake_path()
-    if not configured(HRX_ROOT / "build/hrx/CMakeCache.txt"):
-        configure(cmake, paths)
-    configure_llamacpp(cmake, paths)
+            raise RuntimeError(f"{directory} is not _configured; see the HRX note in UPDATES.md")
+    cmake = _cmake_path()
+    if not _configured(HRX_ROOT / "build/hrx/CMakeCache.txt"):
+        _configure(cmake, paths)
+    _configure_llamacpp(cmake, paths)
 
     def compile_targets(directory: str, targets: list[str]) -> list[str]:
         return [
@@ -256,11 +292,11 @@ def build(paths: RunPaths, jobs: int) -> None:
         ]
 
     env = native_build.visual_studio_environment()
-    run_step("rocr-build", compile_targets("rocr", ["hsa-runtime64"]), paths, env)
-    run_step(
+    _run_step("rocr-build", compile_targets("rocr", ["hsa-runtime64"]), paths, env)
+    _run_step(
         "hrx-contracts", compile_targets("hrx", ["loom_target_arch_amdgpu_contracts_contract_tables_gen"]), paths, env
     )
-    run_step(
+    _run_step(
         "hrx-build",
         compile_targets(
             "hrx",
@@ -275,27 +311,27 @@ def build(paths: RunPaths, jobs: int) -> None:
         paths,
         env,
     )
-    run_step(
+    _run_step(
         "hrx-stage",
         [cmake, "--install", str(HRX_ROOT / "build/hrx"), "--config", "Release", "--component", "HrxPublicDist"],
         paths,
         env,
     )
-    run_step("llama-build", compile_targets("llamacpp", ["llama-server", "llama-cli", "test-backend-ops"]), paths, env)
+    _run_step("llama-build", compile_targets("llamacpp", ["llama-server", "llama-cli", "test-backend-ops"]), paths, env)
 
 
-def merge_sources(paths: RunPaths) -> None:
+def _merge_sources(paths: RunPaths) -> None:
     for tool in hrx_tools():
         source = project_cfg.FRAMEWORKS_DIR / tool.name
         command = ["git", "-C", str(source)]
         status = subprocess.check_output([*command, "status", "--porcelain"], text=True).strip()
         if status:
             raise RuntimeError(f"Preserve and commit local changes before merging {source}:\n{status}")
-        run_step(f"fetch-{source.name}", [*command, "fetch", "origin", tool.branch], paths)
-        run_step(f"merge-{source.name}", [*command, "merge", "--no-edit", "--no-stat", "origin/" + tool.branch], paths)
+        _run_step(f"fetch-{source.name}", [*command, "fetch", "origin", tool.branch], paths)
+        _run_step(f"merge-{source.name}", [*command, "merge", "--no-edit", "--no-stat", "origin/" + tool.branch], paths)
 
 
-def stage_candidate(paths: RunPaths) -> Path:
+def _stage_candidate(paths: RunPaths) -> Path:
     """Reuse the installed probe only if the tracked source beside the benchmark module is missing."""
     candidate = paths.temp / "bin"
     probe_source = Path(hrx_tensor_probe.__file__).with_suffix(".cpp")
@@ -333,11 +369,26 @@ def stage_candidate(paths: RunPaths) -> Path:
     return candidate
 
 
-def install_candidate(paths: RunPaths) -> Path:
+@dataclass(frozen=True)
+class InstallSeams:
+    runtime: Path | None = None
+    pointer: Path | None = None
+    llama_running: Callable[[], bool] | None = None
+    verify_evidence: Callable[[RunPaths], dict[str, Any]] | None = None
+    record_sources: Callable[[RunPaths], None] | None = None
+    runner: Callable[..., None] | None = None
 
-    checks = hrx_update_validation.verify_candidate_evidence(paths)
-    hrx_update_validation.record_sources(paths)
-    runtime = base_cfg.LLAMACPP_BUILDS["hrx"].bin_dir
+
+def _install_candidate(paths: RunPaths, *, seams: InstallSeams | None = None) -> Path:
+    active = InstallSeams() if seams is None else seams
+    verify_evidence = (
+        hrx_update_validation.verify_candidate_evidence if active.verify_evidence is None else active.verify_evidence
+    )
+    record_sources = hrx_update_validation.record_sources if active.record_sources is None else active.record_sources
+    step = _run_step if active.runner is None else active.runner
+    checks = verify_evidence(paths)
+    record_sources(paths)
+    runtime = base_cfg.LLAMACPP_BUILDS["hrx"].bin_dir if active.runtime is None else active.runtime
     previous = json.loads((runtime / "checkpoint.json").read_text(encoding="utf-8"))
     if not isinstance(previous, dict):
         raise ValueError("Expected a JSON object")
@@ -358,23 +409,25 @@ def install_candidate(paths: RunPaths) -> Path:
     (verified / "artifacts/binaries.json").write_text(json.dumps(checks["hashes"], indent=2), encoding="utf-8")
     (verified / "artifacts/previous-checkpoint.json").write_text(json.dumps(previous, indent=2), encoding="utf-8")
     try:
-        prepare_hrx.install_checkpoint(verified)
+        prepare_hrx.install_checkpoint(
+            verified, runtime=runtime, pointer=active.pointer, llama_running=active.llama_running
+        )
         verified_paths = RunPaths(verified)
-        run_step(
+        step(
             "installed-performance",
             [sys.executable, "-m", "scripts.benchmarks.llamacpp.hrx.hrx_performance", "--runtime", str(runtime)],
             verified_paths,
         )
         installed = hrx_update_validation.verify_installed_runtime(verified_paths)
     except BaseException:
-        prepare_hrx.restore_backup(backup)
+        prepare_hrx.restore_backup(backup, runtime=runtime, pointer=active.pointer, llama_running=active.llama_running)
         raise
-    write_checkpoint_report(verified_paths)
+    _write_checkpoint_report(verified_paths)
     print(f"[OK] Installed HRX checkpoint: {verified}; decode {installed['speeds']}", flush=True)
     return verified
 
 
-def write_checkpoint_report(paths: RunPaths) -> None:
+def _write_checkpoint_report(paths: RunPaths) -> None:
     installed = json.loads((paths.artifacts / "installed-validation.json").read_text(encoding="utf-8"))
     previous = json.loads((paths.artifacts / "previous-checkpoint.json").read_text(encoding="utf-8"))
     paths.write_report(
@@ -403,9 +456,9 @@ def _prebuilt_main(paths: RunPaths, args: argparse.Namespace) -> None:
         raise RuntimeError("--validate-only stages the Windows source build. Linux uses the prebuilt fetch flow")
     if args.merge or args.with_fixes:
         print("[INFO] prebuilt ignores source merge/fixes", flush=True)
-    candidate, hashes = fetch_prebuilt(paths)
-    verify_prebuilt_discovery(paths, candidate)
-    run_step(
+    candidate, hashes = _fetch_prebuilt(paths)
+    _verify_prebuilt_discovery(paths, candidate)
+    _run_step(
         "performance",
         [sys.executable, "-m", "scripts.benchmarks.llamacpp.hrx.hrx_performance", "--runtime", str(candidate)],
         paths,
@@ -439,7 +492,7 @@ def main() -> None:
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     if processes.llama_server_running():
-        raise RuntimeError("A configured llama-server is running; stop or confirm session safety before proceeding")
+        raise RuntimeError("A _configured llama-server is running; stop or confirm session safety before proceeding")
     run_dir = (
         args.run_dir.resolve()
         if args.run_dir
@@ -451,22 +504,22 @@ def main() -> None:
         _prebuilt_main(paths, args)
         return
     if args.merge:
-        merge_sources(paths)
+        _merge_sources(paths)
         if args.with_fixes:
             if fixes.ensure():
                 raise RuntimeError("A required HRX fix could not be applied; see the messages above")
         else:
             print("[INFO] local HRX fixes are deferred; building upstream alone", flush=True)
     if not args.validate_only:
-        build(paths, args.jobs)
-    candidate = stage_candidate(paths)
+        _build(paths, args.jobs)
+    candidate = _stage_candidate(paths)
     env = os.environ.copy()
     env.update(
         ROCR_VISIBLE_DEVICES="1", ROCR_USE_PM4="1", IREE_HAL_AMDGPU_LIBHSA_PATH=str(candidate / "hsa-runtime64.dll")
     )
     env.pop("HSA_OVERRIDE_GFX_VERSION", None)
-    run_step("discovery", [str(candidate / "hrx-info.exe"), "--device=gpu:0"], paths, env)
-    run_step(
+    _run_step("discovery", [str(candidate / "hrx-info.exe"), "--device=gpu:0"], paths, env)
+    _run_step(
         "performance",
         [sys.executable, "-m", "scripts.benchmarks.llamacpp.hrx.hrx_performance", "--runtime", str(candidate)],
         paths,
@@ -476,7 +529,7 @@ def main() -> None:
     hrx_update_validation.record_sources(paths)
     print(f"[OK] Full candidate validation passed: {candidate}", flush=True)
     if args.install:
-        install_candidate(paths)
+        _install_candidate(paths)
     else:
         print("[NEXT] Use --install to install after validation with automatic rollback.", flush=True)
 
