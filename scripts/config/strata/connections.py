@@ -31,6 +31,13 @@ class StrataConnection:
         return f"http://127.0.0.1:{self.port}/v1"
 
 
+@dataclass(frozen=True)
+class Discovery:
+    home: Path | None = None
+    local_appdata: str | None = None
+    service_config: Path | None = None
+
+
 def _config_entries(file: Path, data: dict[str, Any]) -> list[tuple[Path, dict[str, Any]]]:
     """One connection per entry: a merged file expands to generated per-model files in state."""
     if not isinstance(data.get("models"), dict):
@@ -52,17 +59,23 @@ def _config_entries(file: Path, data: dict[str, Any]) -> list[tuple[Path, dict[s
     return entries
 
 
-def saved_connections(config_path: Path | None = None) -> list[StrataConnection]:
-    if config_path is None and agent_clients.STRATA_SERVICE.config_path.is_file():
-        config_path = agent_clients.STRATA_SERVICE.config_path
-    local_roots = {Path.home() / "AppData" / "Local"}
-    if os.environ.get("LOCALAPPDATA"):
-        local_roots.add(Path(os.environ["LOCALAPPDATA"]))
+def saved_connections(config_path: Path | None = None, *, discovery: Discovery | None = None) -> list[StrataConnection]:
+    active = Discovery() if discovery is None else discovery
+    service_config = (
+        agent_clients.STRATA_SERVICE.config_path if active.service_config is None else active.service_config
+    )
+    if config_path is None and service_config.is_file():
+        config_path = service_config
+    home = Path.home() if active.home is None else active.home
+    local_appdata = os.environ.get("LOCALAPPDATA") if active.local_appdata is None else active.local_appdata
+    local_roots = {home / "AppData" / "Local"}
+    if local_appdata:
+        local_roots.add(Path(local_appdata))
     files = (
         [config_path]
         if config_path
         else [
-            *sorted((Path.home() / ".strata" / "data" / "native-instances").glob("*.json")),
+            *sorted((home / ".strata" / "data" / "native-instances").glob("*.json")),
             *(
                 local / "Strata" / "install" / f"strata-{agent_clients.STRATA_SERVICE.model}.json"
                 for local in sorted(local_roots)

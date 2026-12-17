@@ -4,6 +4,8 @@ import argparse
 import json
 import subprocess
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -24,10 +26,13 @@ from scripts.shared.processes import ready_url
 LOG_DIR = project_cfg.component("strata").logs_dir
 
 
-def ready_model(connection: strata_connections.StrataConnection) -> dict[str, Any] | None:
+def ready_model(
+    connection: strata_connections.StrataConnection, *, getter: Callable[..., Any] | None = None
+) -> dict[str, Any] | None:
     headers = {"Authorization": f"Bearer {connection.api_key}"} if connection.api_key else {}
+    get = requests.get if getter is None else getter
     try:
-        response = requests.get(ready_url("strata", connection.port), headers=headers, timeout=3)
+        response = get(ready_url("strata", connection.port), headers=headers, timeout=3)
     except (requests.ConnectionError, requests.Timeout):
         return None
     if response.status_code == 503:
@@ -58,32 +63,46 @@ def _check_context(model: dict[str, Any], requested: int | None) -> None:
         print("[WARN] Strata did not report n_ctx; reusing it ignores --context.", flush=True)
 
 
-def running_connection(
-    connections: list[strata_connections.StrataConnection], requested: int | None
+def _running_connection(
+    connections: list[strata_connections.StrataConnection],
+    requested: int | None,
+    *,
+    ready: Callable[[strata_connections.StrataConnection], dict[str, Any] | None] | None = None,
+    backend_running: Callable[[int], bool] | None = None,
 ) -> tuple[strata_connections.StrataConnection | None, dict[str, Any] | None]:
     """The first ready connection and its model, or (None, None) when none is running."""
+    check_ready = ready_model if ready is None else ready
+    is_running = launch_util.backend_running if backend_running is None else backend_running
     for candidate in connections:
-        model = ready_model(candidate)
+        model = check_ready(candidate)
         if model:
             _check_context(model, requested)
             return candidate, model
-        if launch_util.backend_running(candidate.port):
+        if is_running(candidate.port):
             raise RuntimeError(f"Port {candidate.port} is occupied but not ready. Finish loading Strata and retry.")
     return None, None
 
 
-def prepare_backend(connection: strata_connections.StrataConnection) -> strata_connections.StrataConnection:
+def _prepare_backend(
+    connection: strata_connections.StrataConnection, *, log_dir: Path | None = None, api_key: str | None = None
+) -> strata_connections.StrataConnection:
     if any(connection.config.get(key) for key in ("mcp_servers", "mcpServers")):
         raise ValueError("Strata config contains MCP servers. Use --config with a backend-only native config.")
-    key = strata_connections.api_key_for(connection.config)
-    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    key = strata_connections.api_key_for(connection.config) if api_key is None else api_key
+    directory = LOG_DIR if log_dir is None else log_dir
+    directory.mkdir(parents=True, exist_ok=True)
     return strata_connections.StrataConnection(
         connection.config_path, connection.config, agent_clients.STRATA_SERVICE.port, key
     )
 
 
 def start_backend(
-    connection: strata_connections.StrataConnection, log_file: Path | None = None
+    connection: strata_connections.StrataConnection,
+    log_file: Path | None = None,
+    *,
+    executable: Path | None = None,
+    launcher: Callable[..., Any] | None = None,
+    generated_dir: Path | None = None,
 ) -> subprocess.Popen[Any]:
     """the config's own engine switches (WMMA, PREFILL_MMQ, ...) reach the engine.
 
@@ -91,16 +110,17 @@ def start_backend(
     the discrete card the only HIP device
     """
     control = agent_clients.STRATA_SERVICE.control_dir
-    python = control / "python" / project_cfg.exe_name("python")
-    if not python.is_file():
+    python = control / "python" / project_cfg.exe_name("python") if executable is None else executable
+    if executable is None and not python.is_file():
         raise FileNotFoundError(f"Strata's bundled Python was not found: {python}")
     engine_env = {str(key): str(value) for key, value in (connection.config.get("env") or {}).items()}
     if str(connection.config.get("backend", "")).lower() == "hip":
         engine_env.setdefault("HIP_VISIBLE_DEVICES", str(gpu_selection.rocm_peer_index()))
-    target_dir = project_cfg.component("strata").generated_dir / "configs"
+    target_dir = project_cfg.component("strata").generated_dir / "configs" if generated_dir is None else generated_dir
     target = target_dir / f"{connection.config.get('model_name') or connection.config_path.stem}.json"
     atomic.write_text(target, json.dumps({**connection.config, "api_key": connection.api_key}, indent=1) + "\n")
-    return launch_util.launch_process(
+    launch = launch_util.launch_process if launcher is None else launcher
+    return launch(
         [
             str(python),
             str(control / "serve" / "server.py"),
@@ -139,8 +159,11 @@ def wait_for_model(connection: strata_connections.StrataConnection, process: sub
     raise TimeoutError(f"Strata did not become ready; see {LOG_DIR / 'pi-server.log'}")
 
 
-def pi_command(connection: strata_connections.StrataConnection, model: dict[str, Any]) -> list[str]:
-    path = agent_clients.PI_CLIENT.agent_dir / "models.json"
+def _pi_command(
+    connection: strata_connections.StrataConnection, model: dict[str, Any], *, agent_dir: Path | None = None
+) -> list[str]:
+    directory = agent_clients.PI_CLIENT.agent_dir if agent_dir is None else agent_dir
+    path = directory / "models.json"
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     if not isinstance(data, dict):
         raise ValueError("Expected a JSON object")
@@ -174,7 +197,24 @@ def pi_command(connection: strata_connections.StrataConnection, model: dict[str,
     ]
 
 
-def main(argv: list[str] | None = None) -> None:
+@dataclass(frozen=True)
+class MainSeams:
+    context: Callable[[], dict[str, Any]] | None = None
+    saved: Callable[[Path | None], list[strata_connections.StrataConnection]] | None = None
+    ready: Callable[[strata_connections.StrataConnection], dict[str, Any] | None] | None = None
+    backend_running: Callable[[int], bool] | None = None
+    prepare_backend: Callable[[strata_connections.StrataConnection], strata_connections.StrataConnection] | None = None
+    start_backend: Callable[[strata_connections.StrataConnection], subprocess.Popen[Any]] | None = None
+    wait_for_model: Callable[[strata_connections.StrataConnection, subprocess.Popen[Any]], dict[str, Any]] | None = None
+    prepare_pi_env: Callable[[], dict[str, str]] | None = None
+    pi_command: Callable[[strata_connections.StrataConnection, dict[str, Any]], list[str]] | None = None
+    run_client: Callable[..., Any] | None = None
+    kill: Callable[..., Any] | None = None
+    report_exit: Callable[..., Any] | None = None
+
+
+def main(argv: list[str] | None = None, *, seams: MainSeams | None = None) -> None:
+    active = MainSeams() if seams is None else seams
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--config", type=Path, help="Saved Strata model configuration (default: tracked Strata profile)"
@@ -185,12 +225,25 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--no-start", action="store_true", help="Require an already running Strata backend")
     parser.add_argument("client_args", nargs=argparse.REMAINDER, help="Pi options after --")
     args = parser.parse_args(argv)
+    read_context = execution_context if active.context is None else active.context
+    load_connections = strata_connections.saved_connections if active.saved is None else active.saved
+    check_running = launch_util.backend_running if active.backend_running is None else active.backend_running
+    prepare = _prepare_backend if active.prepare_backend is None else active.prepare_backend
+    start = start_backend if active.start_backend is None else active.start_backend
+    wait = wait_for_model if active.wait_for_model is None else active.wait_for_model
+    pi_env = prepare_pi_env if active.prepare_pi_env is None else active.prepare_pi_env
+    command_for = _pi_command if active.pi_command is None else active.pi_command
+    run_client = subprocess.run if active.run_client is None else active.run_client
+    kill = launch_util.kill_process_tree if active.kill is None else active.kill
+    report_exit = launch_util.report_exit if active.report_exit is None else active.report_exit
 
-    print("[strata_pi] Execution context: " + json.dumps(execution_context()), flush=True)
-    connections = strata_connections.saved_connections(args.config)
+    print("[strata_pi] Execution context: " + json.dumps(read_context()), flush=True)
+    connections = load_connections(args.config)
     if args.context is not None:
         connections = [strata_connections.with_context(saved, args.context) for saved in connections]
-    connection, model = running_connection(connections, args.context)
+    connection, model = _running_connection(
+        connections, args.context, ready=active.ready, backend_running=check_running
+    )
     if connection is None:
         connection = next(
             (
@@ -205,25 +258,25 @@ def main(argv: list[str] | None = None) -> None:
         if model is None:
             if args.no_start:
                 raise RuntimeError("Strata is not ready. Load the model in Strata or omit --no-start.")
-            if launch_util.backend_running(agent_clients.STRATA_SERVICE.port):
+            if check_running(agent_clients.STRATA_SERVICE.port):
                 raise RuntimeError(f"Port {agent_clients.STRATA_SERVICE.port} is occupied; no process was stopped.")
-            connection = prepare_backend(connection)
+            connection = prepare(connection)
             print(f"[strata_pi] Starting backend; log: {LOG_DIR / 'pi-server.log'}", flush=True)
-            process = start_backend(connection)
-            model = wait_for_model(connection, process)
+            process = start(connection)
+            model = wait(connection, process)
         else:
             print(f"[strata_pi] Reusing {connection.base_url}", flush=True)
-        env = prepare_pi_env()
+        env = pi_env()
         env["STRATA_API_KEY"] = (
             connection.api_key if connection.api_key and connection.api_key.lower() != "none" else "noop"
         )
         client_args = args.client_args[1:] if args.client_args[:1] == ["--"] else args.client_args
-        subprocess.run([*pi_command(connection, model), *client_args], cwd=project_cfg.BASE_DIR, env=env, check=True)
+        run_client([*command_for(connection, model), *client_args], cwd=project_cfg.BASE_DIR, env=env, check=True)
     finally:
         if process is not None:
-            launch_util.kill_process_tree(process.pid, ports=connection.port)
+            kill(process.pid, ports=connection.port)
             process.wait(timeout=15)
-            launch_util.report_exit(process, "Strata server")
+            report_exit(process, "Strata server")
 
 
 if __name__ == "__main__":
