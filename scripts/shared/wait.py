@@ -51,6 +51,7 @@ def wait_ready(
     fail: Callable[[], str | None] | None = None,
     *,
     sleep: Callable[[float], None] | None = None,
+    monotonic: Callable[[], float] | None = None,
 ) -> None:
     """Wait until ready. Raise TimeoutError at the budget, RuntimeError when the wait is doomed.
 
@@ -61,7 +62,8 @@ def wait_ready(
     if timeout < 0 or interval < 0:
         raise ValueError("Readiness timeout and polling interval cannot be negative")
     sleeper = time.sleep if sleep is None else sleep
-    started = time.monotonic()
+    clock = time.monotonic if monotonic is None else monotonic
+    started = clock()
     deadline = started + timeout
     announced = started
     while True:
@@ -71,7 +73,7 @@ def wait_ready(
             raise RuntimeError(message)
         if ready():
             return
-        now = time.monotonic()
+        now = clock()
         if now - announced >= heartbeat_seconds:
             announced = now
             print(f"[WAIT] {label} still starting: {now - started:.0f} s of {timeout:.0f} s", flush=True)

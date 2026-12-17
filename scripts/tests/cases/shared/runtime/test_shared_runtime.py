@@ -3,6 +3,7 @@
 import contextlib
 import ctypes
 import io
+import signal
 import socket
 import subprocess
 import sys
@@ -12,7 +13,6 @@ from email import policy
 from email.parser import BytesParser
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
 
 import psutil
 
@@ -20,9 +20,8 @@ from scripts.benchmarks.shared.resident_http import ResidentHttp
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.launchers.asr.shared.resident_profiles import build_server_command, profiles
-from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.shared.native_abi.cabi import _structures
-from scripts.launchers.shared.native_abi.native_library import NativeLibrary
+from scripts.launchers.shared.native_abi.native_library import LibrarySeams, NativeLibrary
 from scripts.launchers.shared.services import native, process
 from scripts.launchers.shared.transport.multipart import audio_upload
 from scripts.shared import wait
@@ -33,18 +32,15 @@ from scripts.tests.shared.process_fixtures import exited_process, inspected_proc
 
 class SweepMessageTests(unittest.TestCase):
     def _sweep(self, known):
-        from unittest.mock import patch
-
         from scripts.shared import processes
 
-        with (
-            patch.object(processes, "listening_process_ids", return_value=[77]),
-            patch.object(processes, "process_start_time", return_value=100.0),
-            patch.object(processes, "kill_process_tree"),
-            patch("builtins.print") as printed,
-        ):
-            processes.sweep_escaped_children(5002, 99.0, known)
-        return printed.call_args.args[0]
+        kills: list[int] = []
+        with contextlib.redirect_stdout(stream := io.StringIO()):
+            processes.sweep_escaped_children(
+                5002, 99.0, known, listening=lambda _port: [77], start_time=lambda _pid: 100.0, kill=kills.append
+            )
+        self.assertEqual(kills, [77])
+        return stream.getvalue()
 
     def test_a_known_descendant_is_reported_as_stopped_not_escaped(self):
         self.assertIn("stopped remaining child", self._sweep({77}))
@@ -53,46 +49,52 @@ class SweepMessageTests(unittest.TestCase):
         self.assertIn("swept escaped child", self._sweep({88}))
 
     def test_the_descendant_set_is_sampled_before_the_kill_severs_the_tree(self):
-        from unittest.mock import patch
-
         from scripts.shared import processes
 
-        with (
-            patch.object(processes, "process_start_time", return_value=100.0),
-            patch.object(processes, "descendant_pids", return_value={5}) as sampled,
-            patch.object(processes, "sweep_escaped_children") as sweep,
-            patch.object(processes.platform_api, "kill_process_tree") as kill,
-        ):
-            processes.kill_process_tree(4242, ports=5002)
-            kill.call_args.args[2]()
-        sampled.assert_called_once_with(4242)
-        self.assertEqual(kill.call_args.args[:2], (4242, {5}))
-        self.assertEqual(sweep.call_args.args, (5002, 100.0, {5}))
+        events: list[str] = []
+        recorded: list[tuple[int, set[int]]] = []
+
+        def descendants(pid: int) -> set[int]:
+            events.append(f"sample:{pid}")
+            return {5}
+
+        def kill(pid: int, known: set[int], callback, _alive) -> None:
+            events.append(f"kill:{pid}")
+            recorded.append((pid, known))
+            callback()
+
+        def sweep(ports, since, known):
+            events.append(f"sweep:{ports}:{since}:{sorted(known)}")
+            return []
+
+        processes.kill_process_tree(
+            4242, ports=5002, start_time=lambda _pid: 100.0, descendants=descendants, sweep_children=sweep, kill=kill
+        )
+        self.assertEqual(events, ["sample:4242", "kill:4242", "sweep:5002:100.0:[5]"])
+        self.assertEqual(recorded, [(4242, {5})])
 
 
 class OwnedLaunchTests(unittest.TestCase):
     def _launch(self, bind_job):
-        from unittest.mock import patch
-
         from scripts.launchers import launch_util
 
+        assigned: list[int] = []
         process = process_fixtures.fake_process(pid=4242)
-        with (
-            patch.object(launch_util.subprocess, "Popen", return_value=process),
-            patch.object(launch_util, "_clear_requested_ports"),
-            patch.object(launch_util, "get_gpu_memory_snapshot"),
-            patch.object(launch_util, "_child_environment", return_value={}),
-            patch.object(launch_util, "assign_process_to_job") as assign,
-            patch.object(launch_util, "prune_stale_temp"),
-        ):
-            launch_util.launch_process(["exe"], "title", bind_job=bind_job)
-        return assign
+        with CasePaths(__file__).temporary_directory() as folder:
+            hooks = launch_util.LaunchHooks(
+                spawn=lambda *_args, **_kwargs: process,
+                assign_job=assigned.append,
+                prune_temp=lambda: 0,
+                temp_dir=Path(folder),
+            )
+            launch_util.launch_process(["exe"], "title", bind_job=bind_job, hooks=hooks)
+        return assigned
 
     def test_an_owned_launch_joins_the_kill_on_close_job(self):
-        self.assertEqual(self._launch(True).call_args.args, (4242,))
+        self.assertEqual(self._launch(True), [4242])
 
     def test_a_user_launched_service_is_left_out_of_the_job(self):
-        self.assertFalse(self._launch(False).called)
+        self.assertEqual(self._launch(False), [])
 
 
 class PosixProcessTests(unittest.TestCase):
@@ -101,49 +103,58 @@ class PosixProcessTests(unittest.TestCase):
     def test_posix_tree_kill_uses_the_group_when_pid_leads_it(self):
         from scripts.shared.platform.linux import processes as linux_processes
 
-        sweep = Mock()
-        with (
-            patch.object(linux_processes.os, "getpgid", return_value=4242, create=True),
-            patch.object(linux_processes.os, "killpg", create=True) as killpg,
-            patch.object(linux_processes.os, "kill") as kill,
-        ):
-            linux_processes.kill_process_tree(4242, {4300}, sweep, lambda _: False)
-        killpg.assert_called_once_with(4242, 9)
-        kill.assert_not_called()
+        sigkill = getattr(signal, "SIGKILL", 9)
+        group_kills: list[tuple[int, int]] = []
+        pid_kills: list[tuple[int, int]] = []
+        ops = linux_processes.PosixOps(
+            getpgid=lambda _pid: 4242,
+            killpg=lambda pid, sig: group_kills.append((pid, sig)),
+            kill=lambda pid, sig: pid_kills.append((pid, sig)),
+        )
+        linux_processes.kill_process_tree(4242, {4300}, lambda: None, lambda _: False, ops=ops)
+        self.assertEqual(group_kills, [(4242, sigkill)])
+        self.assertEqual(pid_kills, [])
 
     def test_posix_tree_kill_walks_descendants_without_a_group(self):
         from scripts.shared.platform.linux import processes as linux_processes
 
-        with (
-            patch.object(linux_processes.os, "getpgid", return_value=1, create=True),
-            patch.object(linux_processes.os, "killpg", create=True) as killpg,
-            patch.object(linux_processes.os, "kill") as kill,
-        ):
-            linux_processes.kill_process_tree(4242, {4300, 4301}, Mock(), lambda _: False)
-        killpg.assert_not_called()
-        self.assertEqual([call.args for call in kill.call_args_list], [(4301, 9), (4300, 9), (4242, 9)])
+        sigkill = getattr(signal, "SIGKILL", 9)
+        group_kills: list[tuple[int, int]] = []
+        pid_kills: list[tuple[int, int]] = []
+        ops = linux_processes.PosixOps(
+            getpgid=lambda _pid: 1,
+            killpg=lambda pid, sig: group_kills.append((pid, sig)),
+            kill=lambda pid, sig: pid_kills.append((pid, sig)),
+        )
+        linux_processes.kill_process_tree(4242, {4300, 4301}, lambda: None, lambda _: False, ops=ops)
+        self.assertEqual(group_kills, [])
+        self.assertEqual(pid_kills, [(4301, sigkill), (4300, sigkill), (4242, sigkill)])
 
     def test_owned_port_kill_refuses_unowned_listeners(self):
         from scripts.shared import processes
 
-        with (
-            patch.object(processes, "listening_process_ids", return_value=[4242]),
-            patch.object(processes, "describe_process", return_value="svc"),
-            patch.object(processes, "kill_process_tree") as kill,
-            self.assertRaisesRegex(RuntimeError, "unowned listeners"),
-        ):
-            processes.kill_owned_processes_on_ports([18501], owned_pids=set())
-        kill.assert_not_called()
+        kills: list[int] = []
+        with self.assertRaisesRegex(RuntimeError, "unowned listeners"):
+            processes.kill_owned_processes_on_ports(
+                [18501],
+                owned_pids=set(),
+                listening=lambda _port: [4242],
+                describe=lambda _pid: "svc",
+                kill=lambda pid, **_kwargs: kills.append(pid),
+            )
+        self.assertEqual(kills, [])
 
     def test_owned_port_kill_stops_only_owned_pids(self):
         from scripts.shared import processes
 
-        with (
-            patch.object(processes, "listening_process_ids", return_value=[4242]),
-            patch.object(processes, "kill_process_tree") as kill,
-        ):
-            processes.kill_owned_processes_on_ports([9931], owned_pids={4242})
-        kill.assert_called_once_with(4242, ports=9931)
+        kills: list[tuple[int, int | None]] = []
+
+        def kill(pid: int, **kwargs: object) -> None:
+            ports = kwargs.get("ports")
+            kills.append((pid, ports if isinstance(ports, int) else None))
+
+        processes.kill_owned_processes_on_ports([9931], owned_pids={4242}, listening=lambda _port: [4242], kill=kill)
+        self.assertEqual(kills, [(4242, 9931)])
 
     def test_linux_split_launch_starts_a_new_session_and_merge_does_not(self):
         from scripts.shared.platform.linux import launch as linux_launch
@@ -169,8 +180,7 @@ class PosixProcessTests(unittest.TestCase):
     def test_the_parent_death_signal_is_a_noop_without_libc(self):
         from scripts.shared.platform.linux import launch as linux_launch
 
-        with patch.object(linux_launch, "_libc", None):
-            linux_launch._set_parent_death_signal()
+        linux_launch._parent_death_signal(None)
 
     def test_linux_listening_pids_reads_psutil_connections(self):
         from scripts.shared.platform.linux import processes as linux_processes
@@ -188,8 +198,7 @@ class PosixProcessTests(unittest.TestCase):
             ),
         ]
         fake_psutil = SimpleNamespace(net_connections=lambda **_kwargs: connections, CONN_LISTEN=psutil.CONN_LISTEN)
-        with patch.object(linux_processes, "psutil", fake_psutil):
-            self.assertEqual(linux_processes.listening_pids({"9931"}), [("9931", "4242")])
+        self.assertEqual(linux_processes.listening_pids({"9931"}, process_lib=fake_psutil), [("9931", "4242")])
 
 
 class ExitReportTests(unittest.TestCase):
@@ -211,13 +220,11 @@ class ExitReportTests(unittest.TestCase):
 
         process = process_fixtures.fake_process(pid=4242)
         process.returncode = 0xC0000005
-        with (
-            patch.object(launch_util, "kill_process_tree") as kill,
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
-            code = launch_util.stop_process(process, "llama.cpp server")
+        kills: list[int] = []
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            code = launch_util.stop_process(process, "llama.cpp server", kill=kills.append)
         self.assertEqual(code, 0xC0000005)
-        kill.assert_not_called()
+        self.assertEqual(kills, [])
         self.assertIn("already exited: 0xC0000005", output.getvalue())
 
     def test_teardown_reports_a_process_it_had_to_stop(self):
@@ -225,8 +232,10 @@ class ExitReportTests(unittest.TestCase):
         from scripts.launchers import launch_util
 
         process = process_fixtures.fake_process(pid=4242)
-        with patch.object(launch_util, "kill_process_tree"), contextlib.redirect_stdout(io.StringIO()) as output:
-            launch_util.stop_process(process, "llama.cpp server")
+        kills: list[int] = []
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            launch_util.stop_process(process, "llama.cpp server", kill=kills.append)
+        self.assertEqual(kills, [4242])
         self.assertIn("stopped by this run", output.getvalue())
 
     def test_an_interrupt_stops_through_the_shared_cleanup(self):
@@ -234,10 +243,14 @@ class ExitReportTests(unittest.TestCase):
 
         process = process_fixtures.fake_process(pid=4242)
         process.wait.side_effect = KeyboardInterrupt
-        with patch.object(launch_util, "stop_process") as stop:
-            launch_util.wait_for_exit(process)
-        stop.assert_called_once_with(process, "launcher", graceful=True)
-        process.terminate.assert_not_called()
+        process.terminate.side_effect = AssertionError("direct terminate must not run")
+        stops: list[tuple[object, str, bool]] = []
+
+        def stop(item: object, title: str, *, graceful: bool) -> None:
+            stops.append((item, title, graceful))
+
+        launch_util._wait_for_exit(process, stop=stop)
+        self.assertEqual(stops, [(process, "launcher", True)])
 
     def test_stop_process_kills_live_descendants(self):
         """the one real-process test in this file: descendant cleanup is the behavior under test.
@@ -289,48 +302,46 @@ class ReadinessRouteTests(unittest.TestCase):
 
 
 class SharedRuntimeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        """Shared runtime checks mock the device id so command building runs model-free."""
-        patcher = patch.object(gpu_selection, "discrete_device_id", return_value="Vulkan0")
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
     def test_python_redirector_resolves_only_its_owned_module_worker(self):
         child = inspected_process(pid=11, parent=10, command=["python", "-m", "owned.module"])
         root = inspected_process(pid=10, parent=1, command=["python", "-m", "owned.module"], children=[child])
         parent = running_process(pid=10)
-        with patch("psutil.Process", return_value=root):
-            worker = process.owned_module_worker(parent, "owned.module")
-            self.assertEqual(worker.pid, 11)
-            self.assertIsNone(worker.poll())
-            with self.assertRaisesRegex(RuntimeError, "Cannot identify"):
-                process.owned_module_worker(parent, "unrelated.module")
+        worker = process.owned_module_worker(parent, "owned.module", process_factory=lambda _pid: root)
+        self.assertEqual(worker.pid, 11)
+        self.assertIsNone(worker.poll())
+        with self.assertRaisesRegex(RuntimeError, "Cannot identify"):
+            process.owned_module_worker(parent, "unrelated.module", process_factory=lambda _pid: root)
 
     def test_readiness_rejects_dead_process_even_if_probe_is_stale(self):
         worker = exited_process(exit_code=4)
-        probe = Mock(return_value=True)
+        probes: list[bool] = []
         with self.assertRaisesRegex(RuntimeError, "exited"):
-            wait.wait_ready(probe, 1, label="fixture", process=worker)
-        probe.assert_not_called()
+            wait.wait_ready(lambda: probes.append(True) or True, 1, label="fixture", process=worker)
+        self.assertEqual(probes, [])
 
     def test_readiness_deadline_is_bounded_without_real_sleep(self):
         worker = running_process()
-        with (
-            patch.object(wait.time, "monotonic", side_effect=[0, 0, 2]),
-            patch.object(wait.time, "sleep") as sleep,
-            self.assertRaises(TimeoutError),
-        ):
-            wait.wait_ready(lambda: False, 1, label="fixture", process=worker)
-        sleep.assert_called_once_with(0.2)
+        clock = iter([0.0, 0.0, 2.0])
+        sleeps: list[float] = []
+        with self.assertRaises(TimeoutError):
+            wait.wait_ready(
+                lambda: False, 1, label="fixture", process=worker, sleep=sleeps.append, monotonic=lambda: next(clock)
+            )
+        self.assertEqual(sleeps, [0.2])
 
     def test_readiness_heartbeat_reports_elapsed_against_the_budget(self):
-        with (
-            patch.object(wait.time, "monotonic", side_effect=[0, 0, 11, 25]),
-            patch.object(wait.time, "sleep"),
-            contextlib.redirect_stdout(stream := io.StringIO()),
-            self.assertRaises(TimeoutError),
-        ):
-            wait.wait_ready(lambda: False, 20, label="Strata", process=None, interval=1, heartbeat_seconds=10)
+        clock = iter([0.0, 0.0, 11.0, 25.0])
+        with contextlib.redirect_stdout(stream := io.StringIO()), self.assertRaises(TimeoutError):
+            wait.wait_ready(
+                lambda: False,
+                20,
+                label="Strata",
+                process=None,
+                interval=1,
+                heartbeat_seconds=10,
+                sleep=lambda _seconds: None,
+                monotonic=lambda: next(clock),
+            )
         self.assertIn("[WAIT] Strata still starting: 11 s of 20 s", stream.getvalue())
 
     def test_readiness_aborts_with_the_callers_reason(self):
@@ -339,36 +350,60 @@ class SharedRuntimeTests(unittest.TestCase):
 
     def test_owned_graceful_cleanup_escalates_only_after_timeout(self):
         worker = running_process(pid=12345, wait_timeouts=1)
-        with patch.object(process.launch_util, "kill_process_tree") as kill:
-            process.stop_owned(worker, timeout=1, graceful=True)
-        worker.terminate.assert_called_once()
-        kill.assert_called_once_with(12345)
+        events: list[str] = []
+        kills: list[int] = []
+        worker.terminate.side_effect = lambda: events.append("terminate")
+        process.stop_owned(worker, timeout=1, graceful=True, kill=kills.append)
+        self.assertEqual(events, ["terminate"])
+        self.assertEqual(kills, [12345])
 
     def test_healthy_mismatched_service_is_never_stopped_or_replaced(self):
-        with (
-            patch.object(native.launch_util, "launch_process") as start,
-            patch.object(native, "stop_owned") as stop,
-            self.assertRaisesRegex(RuntimeError, "does not match"),
-        ):
-            native.start_server([], [], 12345, "fixture", lambda: True, lambda: False)
-        start.assert_not_called()
-        stop.assert_not_called()
+        launched: list[tuple[object, ...]] = []
+        stopped: list[object] = []
+        with self.assertRaisesRegex(RuntimeError, "does not match"):
+            native.start_server(
+                [],
+                [],
+                12345,
+                "fixture",
+                lambda: True,
+                lambda: False,
+                seams=native.StartupSeams(
+                    launch=lambda *args, **kwargs: launched.append((args, kwargs)),
+                    stop=lambda *args, **kwargs: stopped.append((args, kwargs)),
+                ),
+            )
+        self.assertEqual(launched, [])
+        self.assertEqual(stopped, [])
 
     def test_resident_startup_failure_cleans_owned_process_and_log(self):
         worker = running_process(pid=12345)
+
+        def wait(*_args: object, **_kwargs: object) -> None:
+            raise TimeoutError("fixture")
+
+        stops: list[tuple[object, object]] = []
+
+        def stop_process(process: object, **kwargs: object) -> None:
+            stops.append((process, kwargs.get("timeout")))
+
         with CasePaths(__file__).temporary_directory() as folder:
-            server = ResidentHttp(["fixture.exe"], 12345, Path(folder) / "server.log", model_identity="fixture")
-            with (
-                patch("scripts.benchmarks.shared.resident_http.launch_util.port_listening", return_value=False),
-                patch("scripts.benchmarks.shared.resident_http.launch_util.assign_process_to_job"),
-                patch("scripts.benchmarks.shared.resident_http.subprocess.Popen", return_value=worker),
-                patch("scripts.benchmarks.shared.resident_http.wait_ready", side_effect=TimeoutError("fixture")),
-                patch("scripts.benchmarks.shared.resident_http.stop_owned") as stop,
-                self.assertRaises(TimeoutError),
-                server.lifecycle as timer,
-            ):
+            server = ResidentHttp(
+                ["fixture.exe"],
+                12345,
+                Path(folder) / "server.log",
+                model_identity="fixture",
+                port_open=lambda _port: False,
+                spawn=lambda *_args, **_kwargs: worker,
+                wait=wait,
+                assign_job=lambda _pid: None,
+                stop_process=stop_process,
+            )
+            with self.assertRaises(TimeoutError), server.lifecycle as timer:
                 timer.prepare(server.start, combined=True)
-            stop.assert_called_once_with(worker, timeout=10)
+            self.assertEqual(len(stops), 1)
+            self.assertIs(stops[0][0], worker)
+            self.assertEqual(stops[0][1], 10)
             self.assertTrue(server.stream is not None and server.stream.closed)
 
     def test_server_commands_use_catalog_model_and_requested_port(self):
@@ -385,7 +420,7 @@ class SharedRuntimeTests(unittest.TestCase):
             else:
                 self.assertIn(str(model_cfg.path(profile.models[0])), command)
             self.assertEqual(command[command.index("--port") + 1], "19123")
-        for _name, (command, _) in profiles(19123).items():
+        for _name, (command, _) in profiles(19123, qwen_command=lambda: ["qwen", "--port", "0"]).items():
             self.assertEqual(command[command.index("--port") + 1], "19123")
 
     def test_multipart_binary_roundtrip_uses_independent_mime_parser(self):
@@ -401,16 +436,26 @@ class SharedRuntimeTests(unittest.TestCase):
             audio_upload(audio, {}, filename='bad"name.wav')
 
     def test_library_load_failure_closes_dll_search_paths(self):
-        directory = Mock()
-        directory.__enter__ = Mock(return_value=directory)
-        directory.__exit__ = Mock()
-        with (
-            patch("scripts.launchers.shared.native_abi.native_library.os.add_dll_directory", return_value=directory),
-            patch("scripts.launchers.shared.native_abi.native_library.ctypes.CDLL", side_effect=OSError("fixture")),
-            self.assertRaises(OSError),
-        ):
-            NativeLibrary(Path("fixture.dll"), search_dirs=(Path("fixture"),))
-        directory.__exit__.assert_called_once()
+        events: list[str] = []
+
+        class Directory:
+            def __enter__(self):
+                events.append("enter")
+                return self
+
+            def __exit__(self, *_exc_info):
+                events.append("exit")
+
+        def fail_load(_path: str) -> object:
+            raise OSError("fixture")
+
+        with self.assertRaises(OSError):
+            NativeLibrary(
+                Path("fixture.dll"),
+                search_dirs=(Path("fixture"),),
+                seams=LibrarySeams(add_dll_directory=lambda _path: Directory(), load=fail_load),
+            )
+        self.assertEqual(events, ["enter", "exit"])
 
     def test_abi_reader_rejects_unsupported_fields_before_binding(self):
         with self.assertRaisesRegex(ValueError, "Unsupported installed C ABI"):
@@ -419,15 +464,13 @@ class SharedRuntimeTests(unittest.TestCase):
         self.assertEqual(ctypes.sizeof(types["Config"]), 8)
 
     def test_library_binding_sets_namespace_and_signature_without_loading_a_dll(self):
-        symbol = Mock()
-        dll = Mock()
-        dll.TestCreate = symbol
-        with patch("scripts.launchers.shared.native_abi.native_library.ctypes.CDLL", return_value=dll):
-            library = NativeLibrary(Path("fixture.dll"), prefix="Test")
-            self.assertIs(library.bind("Create", [ctypes.c_int32], ctypes.c_void_p), symbol)
-            self.assertEqual(symbol.argtypes, [ctypes.c_int32])
-            self.assertIs(symbol.restype, ctypes.c_void_p)
-            library.close()
+        symbol = SimpleNamespace(argtypes=None, restype=None)
+        dll = SimpleNamespace(TestCreate=symbol)
+        library = NativeLibrary(Path("fixture.dll"), prefix="Test", seams=LibrarySeams(load=lambda _path: dll))
+        self.assertIs(library.bind("Create", [ctypes.c_int32], ctypes.c_void_p), symbol)
+        self.assertEqual(symbol.argtypes, [ctypes.c_int32])
+        self.assertIs(symbol.restype, ctypes.c_void_p)
+        library.close()
 
     def test_shared_audio_conversion_preserves_channel_average_and_duration(self):
         import numpy as np

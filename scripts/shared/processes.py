@@ -71,7 +71,15 @@ def describe_process(pid: int) -> str:
     return f"{name} | {info.get('exe')} | {cmdline}"
 
 
-def sweep_escaped_children(ports: int | list[int], since: float | None, known: set[int] | None = None) -> list[int]:
+def sweep_escaped_children(
+    ports: int | list[int],
+    since: float | None,
+    known: set[int] | None = None,
+    *,
+    listening: Callable[[int], list[int]] | None = None,
+    start_time: Callable[[int], float | None] | None = None,
+    kill: Callable[[int], None] | None = None,
+) -> list[int]:
     """Kill listeners on `ports` that started at or after `since`.
 
     - A descendant in its own console or session escapes a tree kill, so the
@@ -84,15 +92,18 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
     """
     if since is None:
         return []
+    finder = listening_process_ids if listening is None else listening
+    created_at = process_start_time if start_time is None else start_time
+    stop = kill_process_tree if kill is None else kill
     targets = [ports] if isinstance(ports, int) else list(ports)
     killed: list[int] = []
     kinds: list[str] = []
     for port in targets:
-        for pid in listening_process_ids(port):
-            started = process_start_time(pid)
+        for pid in finder(port):
+            started = created_at(pid)
             if started is None or started < since - 1.0:
                 continue
-            kill_process_tree(pid)
+            stop(pid)
             killed.append(pid)
             kinds.append("stopped remaining child" if known and pid in known else "swept escaped child")
     if killed:
@@ -100,16 +111,25 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
     return killed
 
 
-def kill_process_tree(pid: int, ports: int | list[int] | None = None) -> None:
+def kill_process_tree(
+    pid: int,
+    ports: int | list[int] | None = None,
+    *,
+    start_time: Callable[[int], float | None] | None = None,
+    descendants: Callable[[int], set[int]] | None = None,
+    sweep_children: Callable[..., list[int]] | None = None,
+    kill: Callable[..., None] | None = None,
+) -> None:
     """Force-kill pid and its full descendant tree through the target primitive."""
-    started = process_start_time(pid)
-    known = descendant_pids(pid)
+    started = (process_start_time if start_time is None else start_time)(pid)
+    known = (descendant_pids if descendants is None else descendants)(pid)
+    sweep_fn = sweep_escaped_children if sweep_children is None else sweep_children
 
     def sweep() -> None:
         if ports:
-            sweep_escaped_children(ports, started, known)
+            sweep_fn(ports, started, known)
 
-    platform_api.kill_process_tree(pid, known, sweep, _pid_alive)
+    (platform_api.kill_process_tree if kill is None else kill)(pid, known, sweep, _pid_alive)
 
 
 def kill_processes_on_ports(ports: int | list[int]) -> None:

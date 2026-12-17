@@ -172,7 +172,7 @@ class LauncherBehaviors(unittest.TestCase):
                 (directory / "payload.dll").write_bytes(b"x")
             old = time.time() - 3 * 86400
             os.utime(stale, (old, old))
-            self.assertEqual(launch_util.prune_stale_temp(root=root), 1)
+            self.assertEqual(launch_util._prune_stale_temp(root=root), 1)
             self.assertFalse(stale.exists())
             self.assertTrue(fresh.exists())
 

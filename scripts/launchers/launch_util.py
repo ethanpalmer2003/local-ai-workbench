@@ -49,7 +49,7 @@ from scripts.shared.processes import sweep_escaped_children as sweep_escaped_chi
 from scripts.shared.wait import backend_unavailable, http_ready, wait_ready
 
 
-def set_console_title(title: str) -> None:
+def _set_console_title(title: str) -> None:
     """Keep a shared-console title stable when child servers change it."""
     platform_api.set_console_title(title)
 
@@ -168,7 +168,13 @@ def report_exit(process: subprocess.Popen[Any], title: str) -> int | None:
 
 
 def stop_process(
-    process: subprocess.Popen[Any], title: str, timeout: float = 15, graceful: bool = False, kill_timeout: float = 5
+    process: subprocess.Popen[Any],
+    title: str,
+    timeout: float = 15,
+    graceful: bool = False,
+    kill_timeout: float = 5,
+    *,
+    kill: Callable[[int], None] | None = None,
 ) -> int | None:
     """Stop an owned process and say how it ended, separating our kill from its own death.
 
@@ -176,17 +182,18 @@ def stop_process(
     was already gone carries whatever fault ended it.
     wait() reaps the handle even when the status is already known
     """
+    killer = kill_process_tree if kill is None else kill
     if process.poll() is not None:
         process.wait(timeout=timeout)
         return _exit_line(process, title, "already exited")
     if graceful:
         process.terminate()
     else:
-        kill_process_tree(process.pid)
+        killer(process.pid)
     try:
         process.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
-        kill_process_tree(process.pid)
+        killer(process.pid)
         process.wait(timeout=kill_timeout)
     return _exit_line(process, title, "stopped by this run")
 
@@ -213,7 +220,7 @@ def build_cli_args(options: Mapping[str, object]) -> list[str]:
     return args
 
 
-def prune_stale_temp(max_age_hours: float = 24, root: Path | None = None) -> int:
+def _prune_stale_temp(max_age_hours: float = 24, root: Path | None = None) -> int:
     """Remove PyInstaller extractions a killed child left behind in the shared temp dir.
 
     One-file executables extract to `_MEI*` under TEMP and only remove it on a clean exit, so a forced stop
@@ -336,7 +343,7 @@ def launch_process(
 
     directory = base_cfg.LAUNCH.temp_dir if selected.temp_dir is None else selected.temp_dir
     directory.mkdir(parents=True, exist_ok=True)
-    (prune_stale_temp if selected.prune_temp is None else selected.prune_temp)()
+    (_prune_stale_temp if selected.prune_temp is None else selected.prune_temp)()
 
     child_env = _child_environment(env, directory)
     bound = resolved != base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT or bind_job
@@ -376,12 +383,12 @@ def launch_module(
     )
 
 
-def wait_for_exit(proc: subprocess.Popen[Any]) -> None:
+def _wait_for_exit(proc: subprocess.Popen[Any], *, stop: Callable[..., Any] | None = None) -> None:
     try:
         proc.wait()
     except KeyboardInterrupt:
         print("\n[launcher] interrupted, terminating...")
-        stop_process(proc, "launcher", graceful=True)
+        (stop_process if stop is None else stop)(proc, "launcher", graceful=True)
 
 
 def run_console_launcher(
@@ -394,7 +401,7 @@ def run_console_launcher(
     proc = launch(
         extra_args=sys.argv[1:] if arguments is None else arguments, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE
     )
-    (wait_for_exit if waiter is None else waiter)(proc)
+    (_wait_for_exit if waiter is None else waiter)(proc)
 
 
 def print_ready(tag: str, port: int | str, args: list[str] | None = None, **config: object) -> None:

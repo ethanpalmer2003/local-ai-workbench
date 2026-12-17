@@ -5,8 +5,18 @@ import os
 import signal
 import socket
 from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
 
 psutil = None
+
+
+@dataclass(frozen=True)
+class PosixOps:
+    getpgid: Callable[[int], int] | None = None
+    killpg: Callable[[int, int], None] | None = None
+    kill: Callable[[int, int], None] | None = None
+
 
 __all__ = [
     "assign_current_process_to_job",
@@ -51,26 +61,28 @@ def pid_alive(pid: int) -> bool:
         return True
 
 
-def listening_pids(targets: set[str]) -> list[tuple[str, str]]:
+def listening_pids(targets: set[str], *, process_lib: Any | None = None) -> list[tuple[str, str]]:
     """(port, pid) for every listener on one of targets, read from psutil."""
-    process_lib = _psutil()
+    library = _psutil() if process_lib is None else process_lib
 
     found = []
-    for connection in process_lib.net_connections(kind="inet"):
+    for connection in library.net_connections(kind="inet"):
         if connection.pid is None or not connection.laddr:
             continue
-        if connection.type != socket.SOCK_STREAM or connection.status != process_lib.CONN_LISTEN:
+        if connection.type != socket.SOCK_STREAM or connection.status != library.CONN_LISTEN:
             continue
         if str(connection.laddr.port) in targets:
             found.append((str(connection.laddr.port), str(connection.pid)))
     return found
 
 
-def _kill_tree_posix(pid: int, known: set[int]) -> None:
+def _kill_tree_posix(pid: int, known: set[int], *, ops: PosixOps | None = None) -> None:
     """Kill a POSIX tree by process group when pid leads one, else by the sampled descendants."""
+    selected = PosixOps() if ops is None else ops
     sigkill = getattr(signal, "SIGKILL", 9)
-    killpg = getattr(os, "killpg", None)
-    getpgid = getattr(os, "getpgid", None)
+    killpg = getattr(os, "killpg", None) if selected.killpg is None else selected.killpg
+    getpgid = getattr(os, "getpgid", None) if selected.getpgid is None else selected.getpgid
+    kill = os.kill if selected.kill is None else selected.kill
     if killpg is not None and getpgid is not None:
         try:
             if getpgid(pid) == pid:
@@ -80,14 +92,21 @@ def _kill_tree_posix(pid: int, known: set[int]) -> None:
             pass
     for child_pid in sorted(known, reverse=True):
         with contextlib.suppress(OSError):
-            os.kill(child_pid, sigkill)
+            kill(child_pid, sigkill)
     with contextlib.suppress(OSError):
-        os.kill(pid, sigkill)
+        kill(pid, sigkill)
 
 
-def kill_process_tree(pid: int, descendants: set[int], sweep: Callable[[], None], alive: Callable[[int], bool]) -> None:
+def kill_process_tree(
+    pid: int,
+    descendants: set[int],
+    sweep: Callable[[], None],
+    alive: Callable[[int], bool],
+    *,
+    ops: PosixOps | None = None,
+) -> None:
     """Terminate a Linux process group or the sampled descendant tree."""
-    _kill_tree_posix(pid, descendants)
+    _kill_tree_posix(pid, descendants, ops=ops)
     sweep()
     if alive(pid):
         print(f"[launcher] WARN: pid {pid} survived the kill")

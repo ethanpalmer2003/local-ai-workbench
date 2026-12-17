@@ -479,7 +479,7 @@ def _run_live(frameworks: list[str], context: dict[str, Any]) -> bool:
     rows: list[dict[str, Any]] = []
     progress = ProgressBar(len(frameworks), "launchers")
     console_title = os.environ.get("AI_TEST_TITLE", "Live Launchers")
-    launch_util.set_console_title(console_title)
+    launch_util._set_console_title(console_title)
     passed = True
     for name in frameworks:
         started = time.perf_counter()
@@ -509,11 +509,11 @@ def _run_live(frameworks: list[str], context: dict[str, Any]) -> bool:
         report.status = "completed" if passed else "failed"
         report.save(output)
         print(f"[TIME] {name}: {row['seconds']:.3f}s", flush=True)
-        launch_util.set_console_title(console_title)
+        launch_util._set_console_title(console_title)
     report.status = "completed" if passed else "failed"
     report.results = rows
     report.save(output)
-    launch_util.set_console_title(console_title)
+    launch_util._set_console_title(console_title)
     print(f"[RESULTS] {output.artifacts}")
     return passed
 

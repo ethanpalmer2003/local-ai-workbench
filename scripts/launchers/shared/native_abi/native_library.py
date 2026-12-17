@@ -4,18 +4,30 @@ import ctypes
 import os
 from collections.abc import Callable
 from contextlib import ExitStack
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 
+@dataclass(frozen=True)
+class LibrarySeams:
+    add_dll_directory: Callable[[str], Any] | None = None
+    load: Callable[[str], Any] | None = None
+
+
 class NativeLibrary:
-    def __init__(self, path: Path, search_dirs: tuple[Path, ...] = (), prefix: str = "") -> None:
+    def __init__(
+        self, path: Path, search_dirs: tuple[Path, ...] = (), prefix: str = "", *, seams: LibrarySeams | None = None
+    ) -> None:
+        active = LibrarySeams() if seams is None else seams
+        add_directory = os.add_dll_directory if active.add_dll_directory is None else active.add_dll_directory
+        load = ctypes.CDLL if active.load is None else active.load
         self.resources = ExitStack()
         self.prefix = prefix
         try:
             for directory in search_dirs:
-                self.resources.enter_context(os.add_dll_directory(str(directory)))
-            self.dll = ctypes.CDLL(str(path))
+                self.resources.enter_context(add_directory(str(directory)))
+            self.dll = load(str(path))
         except BaseException:
             self.close()
             raise

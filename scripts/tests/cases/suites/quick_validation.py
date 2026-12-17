@@ -76,7 +76,7 @@ def _run_probes(names: list[str], context: dict[str, object], yes: bool) -> bool
     results = []
     progress = ProgressBar(len(names), "backends")
     console_title = os.environ.get("AI_TEST_TITLE", "Live Backends")
-    launch_util.set_console_title(console_title)
+    launch_util._set_console_title(console_title)
     env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}
     for name in names:
         timeout = PROBES[name][2]
@@ -111,12 +111,12 @@ def _run_probes(names: list[str], context: dict[str, object], yes: bool) -> bool
         report.results = results
         report.save(run)
         print(f"[{'OK' if code == 0 else 'FAIL'}] {name}: {results[-1]['seconds']:.1f}s; exit={code}", flush=True)
-        launch_util.set_console_title(console_title)
+        launch_util._set_console_title(console_title)
     passed = all(result["exit_code"] == 0 for result in results)
     report.status = "completed" if passed else "failed"
     report.results = results
     report.save(run)
-    launch_util.set_console_title(console_title)
+    launch_util._set_console_title(console_title)
     print(f"[RESULTS] {run.artifacts}")
     return passed
 

@@ -283,7 +283,7 @@ def _run_native_suite(
     title = {"launchers": "Live Launchers", "backends": "Live Backends", "all": "Live All"}[suite]
     previous_title = os.environ.get("AI_TEST_TITLE")
     os.environ["AI_TEST_TITLE"] = title
-    launch_util.set_console_title(title)
+    launch_util._set_console_title(title)
     try:
         if suite == "backends":
             return 0 if run_probes(probe_names, yes) else 1
@@ -296,7 +296,7 @@ def _run_native_suite(
         print(f"[REFUSE] {error}", file=sys.stderr)
         return 2
     finally:
-        launch_util.set_console_title(title)
+        launch_util._set_console_title(title)
         if previous_title is None:
             os.environ.pop("AI_TEST_TITLE", None)
         else:

@@ -28,13 +28,18 @@ except OSError:
     _libc = None
 
 
-def _set_parent_death_signal() -> None:
-    """Run in the forked child before exec. Syscall only, because other threads may hold locks."""
-    if _libc is None:
+def _parent_death_signal(libc: ctypes.CDLL | None) -> None:
+    """Set PR_SET_PDEATHSIG on the given libc, or do nothing when no libc is available."""
+    if libc is None:
         return
-    _libc.prctl(1, signal.SIGKILL)
+    libc.prctl(1, signal.SIGKILL)
     if os.getppid() == 1:
         os._exit(1)
+
+
+def _set_parent_death_signal() -> None:
+    """Run in the forked child before exec. Syscall only, because other threads may hold locks."""
+    _parent_death_signal(_libc)
 
 
 def set_console_title(title: str) -> None:
