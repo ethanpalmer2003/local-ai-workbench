@@ -4,10 +4,11 @@ import tempfile
 import unittest
 from contextlib import contextmanager
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from typing import Any
 
 from scripts.benchmarks.language import framework_compare as compare
 from scripts.benchmarks.language import framework_compare_serving as serving
+from scripts.benchmarks.shared.paths import RunPaths
 
 
 class FakeResponse:
@@ -74,11 +75,12 @@ class StreamChatTests(unittest.TestCase):
 
     def test_a_stream_that_only_reports_an_error_fails_loudly(self):
         lines = [b'data: {"error":{"message":"model still loading"}}', b"data: [DONE]"]
-        with (
-            patch.object(compare.requests, "post", return_value=FakeResponse(lines)),
-            self.assertRaises(RuntimeError) as raised,
-        ):
-            compare.stream_chat(served(), "hello", 8)
+
+        def transport(*_args: object, **_kwargs: object) -> FakeResponse:
+            return FakeResponse(lines)
+
+        with self.assertRaises(RuntimeError) as raised:
+            compare._stream_chat(served(), "hello", 8, transport=transport)
         self.assertIn("model still loading", str(raised.exception))
 
     def test_thinking_deltas_are_counted_apart_from_spoken_content(self):
@@ -87,8 +89,11 @@ class StreamChatTests(unittest.TestCase):
             b'data: {"choices":[{"delta":{"reasoning_content":"more"}}]}',
             b"data: [DONE]",
         ]
-        with patch.object(compare.requests, "post", return_value=FakeResponse(lines)):
-            row = compare.stream_chat(served(), "hello", 8)
+
+        def transport(*_args: object, **_kwargs: object) -> FakeResponse:
+            return FakeResponse(lines)
+
+        row = compare._stream_chat(served(), "hello", 8, transport=transport)
         self.assertEqual((row["chunks"], row["reasoning_chunks"]), (0, 2))
         self.assertIsNone(row["first_token_seconds"])
 
@@ -99,48 +104,67 @@ class StreamChatTests(unittest.TestCase):
             b'data: {"choices":[{"delta":{"content":"b"}}]}',
             b"data: [DONE]",
         ]
-        with patch.object(compare.requests, "post", return_value=FakeResponse(lines)) as post:
-            row = compare.stream_chat(served(), "hello", 8)
+        calls: list[tuple[str, dict[str, Any]]] = []
+
+        def transport(url: str, **kwargs: Any) -> FakeResponse:
+            calls.append((url, kwargs))
+            return FakeResponse(lines)
+
+        row = compare._stream_chat(served(), "hello", 8, transport=transport)
         self.assertEqual(row["chunks"], 2)
         self.assertIsNotNone(row["first_token_seconds"])
-        self.assertEqual(post.call_args.kwargs["json"]["max_tokens"], 8)
-        self.assertEqual(post.call_args.args[0], "http://chat/v1/chat/completions")
+        self.assertEqual(calls[0][1]["json"]["max_tokens"], 8)
+        self.assertEqual(calls[0][0], "http://chat/v1/chat/completions")
 
 
 class SpeechLegTests(unittest.TestCase):
     def test_speech_sends_the_language_option_and_records_audio_seconds(self):
         response = FakeResponse(content=b"RIFF....")
+        calls: list[tuple[str, dict[str, Any]]] = []
+
+        def transport(url: str, **kwargs: Any) -> FakeResponse:
+            calls.append((url, kwargs))
+            return response
+
         with tempfile.TemporaryDirectory() as folder:
-            run = MagicMock(artifacts=Path(folder))
-            with (
-                patch.object(compare.requests, "post", return_value=response) as post,
-                patch.object(compare, "decode_audio", return_value=([0.0] * 24000, 24000)),
-            ):
-                row = compare._tts_row(served(), run, ("ja", "ja", "jf_alpha", "こんにちは"))
-            self.assertEqual((Path(folder) / "practice-ja.wav").read_bytes(), b"RIFF....")
+            run = RunPaths(Path(folder) / "run")
+            run.artifacts.mkdir(parents=True)
+            row = compare._tts_row(
+                served(),
+                run,
+                ("ja", "ja", "jf_alpha", "こんにちは"),
+                transport=transport,
+                decoder=lambda _path: ([0.0] * 24000, 24000),
+            )
+            self.assertEqual((run.artifacts / "practice-ja.wav").read_bytes(), b"RIFF....")
         self.assertEqual(row["status"], "measured")
         self.assertAlmostEqual(row["audio_seconds"], 1.0)
-        self.assertEqual(post.call_args.kwargs["json"]["options"], {"language": "ja"})
-        self.assertEqual(post.call_args.args[0], "http://speech/v1/audio/speech")
+        self.assertEqual(calls[0][1]["json"]["options"], {"language": "ja"})
+        self.assertEqual(calls[0][0], "http://speech/v1/audio/speech")
 
     def test_a_rejected_sentence_marks_the_row_unavailable_instead_of_raising(self):
-        with patch.object(compare.requests, "post", side_effect=compare.requests.RequestException("404 no kokoro")):
-            row = compare._tts_row(served(), MagicMock(artifacts=Path("artifacts")), ("fr", "fr-fr", "ff_siwis", "x"))
+        def transport(*_args: object, **_kwargs: object) -> FakeResponse:
+            raise compare.requests.RequestException("404 no kokoro")
+
+        row = compare._tts_row(served(), RunPaths(Path("run")), ("fr", "fr-fr", "ff_siwis", "x"), transport=transport)
         self.assertEqual(row["status"], "unavailable")
         self.assertIn("404 no kokoro", row["reason"])
 
     def test_a_leg_with_no_measured_sentence_keeps_the_first_reason(self):
-        with (
-            patch.object(compare, "_speech", return_value=(b"RIFF....", 0.1)),
-            patch.object(compare, "_tts_row", return_value={"status": "unavailable", "reason": "no backend"}),
-        ):
-            leg = compare._tts_leg(served(), MagicMock())
+        def transport(_url: str, **kwargs: Any) -> FakeResponse:
+            if kwargs["json"]["input"] == "One two three.":
+                return FakeResponse(content=b"RIFF....")
+            raise compare.requests.RequestException("no backend")
+
+        leg = compare._tts_leg(served(), RunPaths(Path("run")), transport=transport)
         self.assertEqual(leg["status"], "unavailable")
         self.assertEqual(leg["reason"], "no backend")
 
     def test_a_speaker_that_cannot_warm_up_skips_the_leg_with_its_reason(self):
-        with patch.object(compare, "_speech", side_effect=compare.requests.RequestException("no kokoro")):
-            leg = compare._tts_leg(served(), MagicMock())
+        def transport(*_args: object, **_kwargs: object) -> FakeResponse:
+            raise compare.requests.RequestException("no kokoro")
+
+        leg = compare._tts_leg(served(), RunPaths(Path("run")), transport=transport)
         self.assertEqual(leg["status"], "unavailable")
         self.assertIn("no kokoro", leg["reason"])
 
@@ -183,7 +207,7 @@ class SpeechPlausibilityTests(unittest.TestCase):
                 },
             }
         ]
-        text = compare.summarize(results)
+        text = compare._summarize(results)
         self.assertIn("[WARN] implausible", text)
         self.assertIn("- speech fr (lemonade): near-silent", text)
 
@@ -192,12 +216,17 @@ class RecognitionLegTests(unittest.TestCase):
     def test_transcription_scores_word_and_character_errors_against_the_reference(self):
         clip = {"id": "en-0", "language": "en", "file": __file__, "reference": "one two three", "duration_seconds": 2.0}
         response = FakeResponse(payload={"text": "one four three"})
-        with patch.object(compare.requests, "post", return_value=response) as post:
-            row = compare._asr_row(served(), clip)
+        calls: list[dict[str, Any]] = []
+
+        def transport(**kwargs: Any) -> FakeResponse:
+            calls.append(kwargs)
+            return response
+
+        row = compare._asr_row(served(), clip, transport=transport)
         self.assertEqual(row["status"], "measured")
         self.assertAlmostEqual(row["wer"], 1 / 3)
         self.assertEqual(row["reference_words"], 3)
-        self.assertIn("multipart/form-data", post.call_args.kwargs["headers"]["Content-Type"])
+        self.assertIn("multipart/form-data", calls[0]["headers"]["Content-Type"])
 
     def test_pooled_scores_group_clips_by_language(self):
         rows = [
@@ -241,7 +270,7 @@ class SummaryTests(unittest.TestCase):
                 "legs": {"chat": {"status": "unavailable", "reason": "no health", "requests": []}},
             },
         ]
-        text = compare.summarize(results)
+        text = compare._summarize(results)
         self.assertIn("| lemonade | m.gguf | 1.0 | 0.60 | 3.50 |", text)
         self.assertIn("| practice | m.gguf | n/a | n/a | n/a |", text)
         self.assertIn("| lemonade | kokoro-v1 | unavailable | - | - | - |", text)
@@ -264,7 +293,7 @@ class SummaryTests(unittest.TestCase):
                 },
             }
         ]
-        self.assertIn("| lemonade | m.gguf | 2.0 | thinking only | thinking only |", compare.summarize(results))
+        self.assertIn("| lemonade | m.gguf | 2.0 | thinking only | thinking only |", compare._summarize(results))
 
     def test_speech_that_differs_in_length_between_stacks_is_named(self):
         results = [
@@ -305,7 +334,7 @@ class SummaryTests(unittest.TestCase):
                 },
             },
         ]
-        self.assertIn("speech fr: the stacks produced different amounts of audio", compare.summarize(results))
+        self.assertIn("speech fr: the stacks produced different amounts of audio", compare._summarize(results))
 
     def test_a_sentence_with_no_audio_is_shown_with_dashes_instead_of_crashing_the_table(self):
         results = [
@@ -329,16 +358,16 @@ class SummaryTests(unittest.TestCase):
                 },
             }
         ]
-        text = compare.summarize(results)
+        text = compare._summarize(results)
         self.assertIn("| lemonade | kokoro-v1 | ja | jf_alpha | - [WARN] implausible | 0.00 |", text)
 
     def test_chunk_counts_that_differ_between_stacks_are_named(self):
         results = [_chat_result(backend, chunks) for backend, chunks in (("practice", 64), ("lemonade", 15))]
-        self.assertIn("chunks per reply differ between stacks (practice 64, lemonade 15)", compare.summarize(results))
+        self.assertIn("chunks per reply differ between stacks (practice 64, lemonade 15)", compare._summarize(results))
 
     def test_comparable_chunk_counts_need_no_note(self):
         results = [_chat_result(backend, chunks) for backend, chunks in (("practice", 64), ("lemonade", 60))]
-        self.assertNotIn("chunks per reply differ", compare.summarize(results))
+        self.assertNotIn("chunks per reply differ", compare._summarize(results))
 
     def test_status_needs_at_least_one_measurement_per_selected_leg_set(self):
         options = serving.Options(legs=("chat", "tts", "asr"), tokens=8, requests_count=1, clips=1)
@@ -355,17 +384,26 @@ class AlternateArmTests(unittest.TestCase):
 
     def test_the_alternate_arm_measures_recognition_only(self):
         options = serving.Options(legs=("chat", "tts", "asr"), tokens=8, requests_count=1, clips=1)
-        asr = {"status": "measured", "rows": [], "languages": []}
-        with (
-            patch.object(compare, "serve", return_value=self.stub("whisper")),
-            patch.object(compare, "_asr_leg", return_value=asr),
-            patch.object(compare, "_chat_leg") as chat,
-            patch.object(compare, "_tts_leg") as tts,
-        ):
-            result = compare.measure("whisper", Path("m.gguf"), MagicMock(), options, [])
+        calls: list[str] = []
+
+        def chat(_served: object, _options: object) -> dict[str, object]:
+            calls.append("chat")
+            return {}
+
+        def tts(_served: object, _run: object) -> dict[str, object]:
+            calls.append("tts")
+            return {}
+
+        def asr(_served: object, _clips: object) -> dict[str, object]:
+            calls.append("asr")
+            return {"status": "measured", "rows": [], "languages": []}
+
+        seams = compare.MeasureSeams(
+            serve=lambda backend, _weights, _run: self.stub(backend), chat_leg=chat, tts_leg=tts, asr_leg=asr
+        )
+        result = compare._measure("whisper", Path("m.gguf"), RunPaths(Path("run")), options, [], seams=seams)
         self.assertEqual(set(result["legs"]), {"asr"})
-        chat.assert_not_called()
-        tts.assert_not_called()
+        self.assertEqual(calls, ["asr"])
 
     def test_the_alternate_arm_names_its_own_weights(self):
         self.assertEqual(
@@ -378,7 +416,7 @@ class AlternateArmTests(unittest.TestCase):
 
     def test_a_recognition_only_arm_is_absent_from_the_chat_and_speech_tables(self):
         results = [{"backend": "whisper", "models": {"chat": "-", "tts": "-", "asr": "whisper"}, "legs": {}}]
-        text = compare.summarize(results)
+        text = compare._summarize(results)
         self.assertNotIn("| whisper |", text)
 
 
