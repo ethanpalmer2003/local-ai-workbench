@@ -353,64 +353,18 @@ def _stale_note(evidence: SimilarityEvidence) -> str | None:
     return None
 
 
+def _template(name: str, values: Mapping[str, str]) -> str:
+    """One Markdown template from the review skill, with its placeholders filled."""
+    text = (project_cfg.REVIEW_QUESTIONS_DIR / name).read_text(encoding="utf-8")
+    for key, value in values.items():
+        text = text.replace("{{" + key + "}}", value)
+    return text
+
+
 def _review_request(records: list[FileRecord], ranked: int = 12) -> list[str]:
     """The instruction a heavier model is given: review for quality, and do not do these things."""
-    lines = [
-        "# Review request",
-        "",
-        "Paste this and attach the bundle folder; `HANDOFF.md` beside it describes the tree.",
-        "",
-        "## What to do",
-        "",
-        "1. Read `HANDOFF.md`.",
-        "2. Read these files in full. The paths are relative to the repository root, so a reviewer holding the",
-        "   checkout opens them there; one without it needs their contents pasted in before the review starts:",
-        "",
-    ]
-    lines.extend(f"- {record['path']}" for record in records[:ranked])
-    lines.extend(
-        (
-            "",
-            "3. Review them the way you would review any codebase, from your own knowledge of design, naming,",
-            "   error handling, data flow and testability. The ranking and metrics in the brief say where the weight",
-            "   sits, not what to look for.",
-            "4. Where a judgment needs this project's own conventions and you have the repository, they are in",
-            "   `.agents/rules/CODE.md`, document budgets in `.agents/rules/NOTES-CONVENTIONS.md`, and",
-            "   folder contracts in `.agents/rules/FOLDERS.md`. Apply them; they are not the review's scope.",
-            "   Without the repository, judge by what the code itself shows and say when a convention is",
-            "   what you lack.",
-            "5. `.agents/skills/third-party/code-review/SKILL.md` offers a reviewer role and an answer",
-            "   shape. Take it into account rather than treat it as the whole rubric; your own judgment",
-            "   decides what matters.",
-            "",
-            "## What not to spend the review on",
-            "",
-            "These exclude what a deterministic rule already settles and keep the effort focused. They do not bound",
-            "what you may propose: a different design, a new abstraction, a library this repository does not have,",
-            "a missing test or a rule it should adopt are all fair findings.",
-            "",
-            "1. Do not report what a deterministic check already fails on: formatting, lint, spelling, ASCII",
-            "   punctuation, duplicate blocks, line and file length, folder caps, dead code, type errors. If one of",
-            "   those rules is itself wrong, say so once.",
-            "2. Do not restate the brief, and keep strengths to the ones a decision depends on.",
-            "3. Do not hedge. A finding names a file, a line and a concrete change, or it is not a finding.",
-            "4. Do not write patches or diffs. Name the change; the light model applies it.",
-            "5. Do not read past the listed files unless one of them proves the answer needs another; name that file",
-            "   and why.",
-            "6. Do not report a deliberate trade-off as a defect. A silent handler or a long function that is",
-            "   commented as intended is deliberate: say so, and mark any rule you propose that has no precedent here.",
-            "",
-            "## How to answer",
-            "",
-            "Take the answer shape from `.agents/skills/third-party/code-review/SKILL.md` where it fits:",
-            "strengths first, then issues by severity (Critical, Important, Minor) with file and line, then a",
-            "verdict of ready to merge or",
-            "not. Say per finding whether it is a defect or deliberate, and where the shape does not fit, answer in",
-            "your own way. Include an engineering-balance check: name any over- or under-engineered choice with one",
-            "concrete pro and one concrete con each, and leave the decision to the reader.",
-        )
-    )
-    return lines
+    files = "\n".join(f"- {record['path']}" for record in records[:ranked])
+    return _template("REQUEST.md", {"files": files}).splitlines()
 
 
 def _last_full_run(directory: Path | None = None) -> FullRun | None:
@@ -506,75 +460,33 @@ def _brief(
     silent = sum(len(record["silent_excepts"]) for record in records)
     broad = sum(len(record["broad_excepts"]) for record in records)
     wide = sum(1 for record in records if len(record["functions"]) > WIDE_SURFACE)
-    lines = [
-        "# Handoff brief",
-        "",
-        "Read this, then the files under **Where to look first**. The rest of the repository does not have to",
-        "be read to judge them: the mechanical findings are already the gate's job, and this bundle omits them.",
-        "",
-        *_full_run_report(_last_full_run() if run is None else run),
-        "",
-        "## What this is",
-        "",
-        "A workspace for testing local AI frameworks across operating systems, GPUs and runtimes, build",
-        "variants, quantization, context and offload settings, and batch size, driven through launchers,",
-        "catalog updaters, benchmarks, a test suite and the review gate that guards them. Rules live in",
-        "`.agents/rules/CODE.md`; the gate's sections and their levels in `.agents/rules/CHECKS.md`. A change lands",
-        "through `python -m scripts.review` and `python -m scripts.tests.run`, both scoped to the change",
-        "and both taking `--all`.",
-        "",
-        "## The rules that decide quality",
-        "",
-        "- One owner per fact: a literal, a rule or a path is spelled once, and every other mention imports it.",
-        "- A name states its object: `selection`, not `scoping`; a folder that holds one thing names it.",
-        "- No unnecessary logic: the presence of something (a field, a file, a flag) carries the decision.",
-        "- Smaller pieces with clear branches beat clever economy; a helper nothing exercises is complexity.",
-        "- A failure is raised and named, never swallowed: a silent `except` is the smell this bundle ranks.",
-        "- A dependency is preferred to a hand-written traversal; the standard library is checked first.",
-        "",
-        "## The shape",
-        "",
-        f"- {len(records)} maintained Python files, {total_functions} public module-level functions.",
-        f"- {silent} silent handler(s) and {broad} broad handler(s) across the tree.",
-        f"- {wide} module(s) expose more than {WIDE_SURFACE} public functions.",
-        "",
-        "## Where the weight sits",
-        "",
-        "| Area | Files | Weight |",
-        "| --- | ---: | ---: |",
-    ]
-    lines.extend(f"| {name} | {files} | {total} |" for name, files, total in _areas(records))
-    lines.extend(
+    shape = "\n".join(
         (
-            "",
-            "## Where to look first",
-            "",
-            "Ranked by how much judgment a file asks for, not by how long it is.",
-            "",
-            "| File | Lines | Public functions | Silent handlers | Broad handlers | Long functions |",
-            "| --- | ---: | ---: | ---: | ---: | ---: |",
+            f"- {len(records)} maintained Python files, {total_functions} public module-level functions.",
+            f"- {silent} silent handler(s) and {broad} broad handler(s) across the tree.",
+            f"- {wide} module(s) expose more than {WIDE_SURFACE} public functions.",
         )
     )
+    areas = "\n".join(f"| {name} | {files} | {total} |" for name, files, total in _areas(records))
+    ranked_rows = []
     for record in records[:ranked]:
         long_functions = sum(1 for item in record["functions"] if int(item["span"]) > LONG_FUNCTION)
-        lines.append(
+        ranked_rows.append(
             f"| {record['path']} | {record['lines']} | {len(record['functions'])} | "
             f"{len(record['silent_excepts'])} | {len(record['broad_excepts'])} | {long_functions} |"
         )
-    lines.extend(_evidence_report(root=base_dir, reports_root=similarity_root, manifest=manifest))
-    lines.extend(
-        (
-            "",
-            "## The instruction",
-            "",
-            "`REVIEW-REQUEST.md` beside this file is what the reviewer is handed: a general quality review from its",
-            "own knowledge, the list of what not to do, and the answer shape. Those rules live only there.",
-            "",
-            "`ast_map.json` beside this file holds every file's public functions, signatures and span, for a",
-            "reader that wants the shape without opening a single file.",
-        )
+    evidence = "\n".join(_evidence_report(root=base_dir, reports_root=similarity_root, manifest=manifest)).lstrip("\n")
+    text = _template(
+        "HANDOFF.md",
+        {
+            "run": "\n".join(_full_run_report(_last_full_run() if run is None else run)),
+            "shape": shape,
+            "areas": areas,
+            "ranked": "\n".join(ranked_rows),
+            "evidence": evidence,
+        },
     )
-    return lines
+    return text.splitlines()
 
 
 def _evidence_report(

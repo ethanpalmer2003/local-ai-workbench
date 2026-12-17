@@ -15,7 +15,7 @@ New engines and models entering the set, screened before they earn a place.
 
 - [ ] Add comparison rows for RustingStrata and LexiEngine. Both need Linux or WSL2 and accept `--engine endpoint` in `benchmark_coding_engines`. [Engine notes](../scripts/benchmarks/inference_engines/README.md). ~2 h
 
-- [ ] Try a decision model that grades both setups: local beside Pi on Qwen4, or remote under OpenCode. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h
+- [ ] Try a decision model and measure whether it improves task performance: local beside Pi on Qwen4, or remote under OpenCode. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h
 
 - [ ] Screen Open WebUI over the local `/v1` links, local-only with data on this PC. Check phone dictation over HTTPS. [Workbench](../scripts/launchers/workbench/README.md). ~1-2 h
 
@@ -24,11 +24,10 @@ New engines and models entering the set, screened before they earn a place.
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
-- [ ] Deferred: Live Linux validation on Mint 22.3: run the checklist in [Linux setup and validation](linux/SETUP-AND-VALIDATION.md) and record results in the owners it names. ~half day live
+- [ ] Deferred: Linux validation on Mint 22.3 or 27 (Mint 27 pending release): run [Linux setup and validation](linux/SETUP-AND-VALIDATION.md) and record results in owners it names. ~half day live
 
 - [ ] Deferred: give the deep-scan rule an OS backstop, since other harnesses can still walk `data/` and `frameworks/`. Prove an ACL option in a shell. [Deep scan](../harness/policies/deep_scan.js). ~2 h
 
-- [ ] Deferred: decide whether to split `handoff._brief`, a 75-line markdown assembler whose long-function trade-off is not settled. [Handoff](../scripts/review/tools/handoff.py). ~30 min
 
 - [ ] Review the pstack poteto-mode skill as a candidate [AGENTS.md](../.agents/AGENTS.md) rule. Source: https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md. ~30 min
 
