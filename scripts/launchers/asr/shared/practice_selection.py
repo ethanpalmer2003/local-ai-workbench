@@ -1,7 +1,9 @@
 """Validated speech-setup switching. The launcher owns process changes after gateway shutdown."""
 
 import threading
+from collections.abc import Callable
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import Any
 
 from scripts.config import launcher_profiles as profile_cfg
@@ -10,8 +12,22 @@ from scripts.launchers.asr.shared import practice_asr, practice_models, stages
 from scripts.launchers.llamacpp import chat_models
 
 
+@dataclass(frozen=True)
+class CatalogProviders:
+    asr: Callable[[], list[dict[str, Any]]]
+    tts: Callable[[], list[dict[str, Any]]]
+    llm: Callable[[], list[dict[str, Any]]]
+
+
 class Selection:
-    def __init__(self, engine: profile_cfg.AsrStartupEngine | None = None, tts: str | None = None, llm=None):
+    def __init__(
+        self,
+        engine: profile_cfg.AsrStartupEngine | None = None,
+        tts: str | None = None,
+        llm=None,
+        *,
+        providers: CatalogProviders | None = None,
+    ):
         """One saved speech selection, validated against the current catalog.
 
         `llm` stays bare because the chat catalog declares an id as `str | bool`, so no single
@@ -21,6 +37,11 @@ class Selection:
         in `error` for the page and launcher log. Startup persists the corrected values so stale ids
         do not survive.
         """
+        self._providers = (
+            CatalogProviders(practice_asr.asr_models, practice_models.tts_models, chat_models.catalog)
+            if providers is None
+            else providers
+        )
         self.engine = engine or profile_cfg.DEFAULT_ASR
         self.tts = tts or profile_cfg.DEFAULT_TTS
         self.llm = llm or profile_cfg.DEFAULT_LLM
@@ -29,13 +50,13 @@ class Selection:
         self.active = 0
         self.error: str | None = None
         corrections: list[str] = []
-        if not any(row["id"] == self.llm for row in chat_models.catalog()):
+        if not any(row["id"] == self.llm for row in self._providers.llm()):
             default_llm = profile_cfg.DEFAULT_LLM
             corrections.append(
                 f"Saved llm selection '{self.llm}' is no longer in the catalog. Using default '{default_llm}'."
             )
             self.llm = default_llm
-        available_tts = {row["id"] for row in practice_models.tts_models() if row["available"]}
+        available_tts = {row["id"] for row in self._providers.tts() if row["available"]}
         if self.tts not in available_tts:
             default_tts = profile_cfg.DEFAULT_TTS
             corrections.append(
@@ -48,9 +69,9 @@ class Selection:
     def catalog(self) -> dict[str, Any]:
         """Catalog with active picks, plain workbench defaults and independent practice defaults."""
         return {
-            "asr": practice_asr.asr_models(),
-            "tts": practice_models.tts_models(),
-            "llm": chat_models.catalog(),
+            "asr": self._providers.asr(),
+            "tts": self._providers.tts(),
+            "llm": self._providers.llm(),
             "selected": {"asr": self.engine.value, "tts": self.tts, "llm": self.llm},
             "defaults": {"workbench": stages.plain_picks(), "practice": stages.multilingual_picks()},
             "test_tts": speech_cfg.AUDIOCPP_SERVICE.model,
