@@ -3,7 +3,6 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
 from scripts.review.checks import layout
@@ -12,17 +11,15 @@ from scripts.tools.maintenance import local_state
 
 class PolicyTests(unittest.TestCase):
     def test_documented_complexity_limit_matches_config(self):
-        self.assertEqual(layout.policy_limit_issues(), [])
+        self.assertEqual(layout._policy_limit_issues(), [])
 
     def test_an_unowned_model_folder_warns_instead_of_failing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "staging").mkdir()
-            with (
-                patch.object(local_state.project_cfg, "HF_MODELS_DIR", root),
-                patch.object(local_state.project_cfg, "COMPONENTS", {}),
-            ):
-                self.assertEqual(local_state.model_root_warnings(), [f"Unregistered model root: {root / 'staging'}"])
+            self.assertEqual(
+                local_state._model_root_warnings(root, components={}), [f"Unregistered model root: {root / 'staging'}"]
+            )
 
     def test_a_file_without_a_role_in_a_high_level_folder_is_rejected(self):
         self.assertEqual(
@@ -54,10 +51,10 @@ class PolicyTests(unittest.TestCase):
 
     def test_placement_reads_tracked_files_only(self):
         stray = project_cfg.BASE_DIR / "stray.txt"
-        with patch.object(layout, "tracked_files", return_value=[stray]):
-            self.assertEqual(layout.placement_issues(), ["File has no place in the workspace root: stray.txt"])
-        with patch.object(layout, "tracked_files", return_value=[]):
-            self.assertEqual(layout.placement_issues(), [])
+        self.assertEqual(
+            layout._tracked_placement_issues([stray]), ["File has no place in the workspace root: stray.txt"]
+        )
+        self.assertEqual(layout._tracked_placement_issues([]), [])
 
     def test_a_package_holding_only_an_empty_init_is_a_placeholder(self):
         from scripts.tests.shared.paths import CasePaths
@@ -67,11 +64,10 @@ class PolicyTests(unittest.TestCase):
             package.mkdir()
             init = package / "__init__.py"
             init.touch()
-            with patch.object(layout, "tracked_files", return_value=[init]):
-                self.assertEqual(
-                    layout.empty_shell_issues(),
-                    [f"Empty package shell: {package.relative_to(project_cfg.BASE_DIR).as_posix()}"],
-                )
+            self.assertEqual(
+                layout._empty_shell_issues([init]),
+                [f"Empty package shell: {package.relative_to(project_cfg.BASE_DIR).as_posix()}"],
+            )
 
     def test_an_empty_folder_in_the_tests_tree_is_reported(self):
         from scripts.tests.shared.paths import CasePaths
@@ -82,11 +78,9 @@ class PolicyTests(unittest.TestCase):
             (root / "tests" / "notes" / "full").mkdir(parents=True)
             (root / "tests" / "notes" / "full" / "page.md").write_text("x", encoding="utf-8")
             (root / "notes").mkdir()
-            with (
-                patch.object(layout.project_cfg, "BASE_DIR", root),
-                patch.object(layout.project_cfg, "TESTS_DIR", root / "tests"),
-            ):
-                self.assertEqual(layout._empty_folder_issues(), ["Empty folder: tests/notes/empty"])
+            self.assertEqual(
+                layout._empty_folder_issues(base=root, tests_dir=root / "tests"), ["Empty folder: tests/notes/empty"]
+            )
 
     def test_a_tools_purpose_folder_is_not_a_component(self):
         self.assertEqual(layout._owner_issue(project_cfg.SCRIPTS_DIR / "tools" / "maintenance" / "cleanup.py"), [])
@@ -94,10 +88,10 @@ class PolicyTests(unittest.TestCase):
     def test_a_batch_outside_the_entry_point_tree_is_reported(self):
         stray = project_cfg.SCRIPTS_DIR / "tools" / "run_thing.bat"
         wrapper = project_cfg.BASE_DIR / "scripts" / "review" / "windows" / "check_repo.bat"
-        with patch.object(layout, "tracked_files", return_value=[stray, wrapper]):
-            self.assertEqual(
-                layout.batch_placement_issues(), ["Batch outside the entry-point tree: scripts/tools/run_thing.bat"]
-            )
+        self.assertEqual(
+            layout._batch_placement_issues([stray, wrapper]),
+            ["Batch outside the entry-point tree: scripts/tools/run_thing.bat"],
+        )
 
     def test_a_batch_hands_its_run_to_the_shared_runner(self):
         self.assertEqual(
@@ -183,14 +177,10 @@ class PolicyTests(unittest.TestCase):
             (root / "notes").mkdir()
             tracked = root / "notes" / "TODO.md"
             tracked.touch()
-            with (
-                patch.object(local_state.project_cfg, "BASE_DIR", root),
-                patch.object(local_state, "tracked_files", return_value=[tracked]),
-            ):
-                self.assertEqual(
-                    local_state.root_folder_issues(),
-                    ["Unexpected root folder: bin (no tracked file, not a runtime root)"],
-                )
+            self.assertEqual(
+                local_state._root_folder_issues(root, tracked=[tracked]),
+                ["Unexpected root folder: bin (no tracked file, not a runtime root)"],
+            )
 
 
 class TrashPathTests(unittest.TestCase):
@@ -201,8 +191,7 @@ class TrashPathTests(unittest.TestCase):
         path = folder / "MODULE.py"
         path.write_text(source, encoding="utf-8")
         try:
-            with patch.object(layout, "maintained_files", return_value=[path]):
-                return layout.trash_path_issues()
+            return layout._trash_path_issues([path])
         finally:
             path.unlink()
             folder.rmdir()
@@ -216,23 +205,37 @@ class TrashPathTests(unittest.TestCase):
         self.assertEqual(self._issues("from pathlib import Path\nNAME = 'trash/2020-01-01'\n"), [])
 
     def test_the_committed_tree_builds_the_trash_path_once(self):
-        self.assertEqual(layout.trash_path_issues(), [])
+        self.assertEqual(layout._trash_path_issues(), [])
 
 
 class ScopedLayoutTests(unittest.TestCase):
     def test_structural_changes_take_the_full_audit(self):
+        calls: list[str] = []
+        seams = layout.ScopedSeams(
+            main=lambda: calls.append("main") or 7,
+            owner=lambda _path: calls.append("owner") or [],
+            index=lambda **_kwargs: calls.append("index") or [],
+        )
         for paths in ([], ["scripts/config/models/catalog.json"], ["notes/deleted.md"], ["README.md"]):
-            with patch.object(layout, "main", return_value=7) as main:
-                self.assertEqual(layout.scoped(paths), 7)
-            main.assert_called_once()
+            calls.clear()
+            self.assertEqual(layout.scoped(paths, seams=seams), 7)
+            self.assertEqual(calls, ["main"])
 
     def test_a_content_edit_checks_only_its_own_file(self):
-        with (
-            patch.object(layout, "main") as main,
-            patch.object(layout, "owner_issues", return_value=[]) as owner,
-            patch.object(layout, "index_issues", return_value=[]) as index,
-        ):
-            self.assertEqual(layout.scoped(["notes/TODO.md"]), 0)
-        main.assert_not_called()
-        owner.assert_called_once()
-        index.assert_called_once()
+        calls: list[tuple[object, ...]] = []
+
+        def main() -> int:
+            calls.append(("main",))
+            return 1
+
+        def owner(path: Path) -> list[str]:
+            calls.append(("owner", path))
+            return []
+
+        def index(*, paths: list[str]) -> list[str]:
+            calls.append(("index", paths))
+            return []
+
+        seams = layout.ScopedSeams(main=main, owner=owner, index=index)
+        self.assertEqual(layout.scoped(["notes/TODO.md"], seams=seams), 0)
+        self.assertEqual(calls, [("owner", project_cfg.BASE_DIR / "notes/TODO.md"), ("index", [])])

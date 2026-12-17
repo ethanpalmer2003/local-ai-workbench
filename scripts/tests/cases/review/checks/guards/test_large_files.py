@@ -13,13 +13,13 @@ class LargeFileTests(unittest.TestCase):
             root = Path(folder)
             small = root / "small.txt"
             small.write_text("ok", encoding="utf-8")
-            self.assertEqual(layout.large_file_issues(paths=[small]), [])
+            self.assertEqual(layout._large_file_issues(paths=[small]), [])
 
     def test_a_file_past_the_limit_is_named_with_its_size(self):
         with CasePaths(__file__).temporary_directory() as folder:
             big = Path(folder) / "bundle.patch"
             big.write_bytes(b"x" * (2 * layout.BYTES_PER_MIB))
-            issues = layout.large_file_issues(limit_mib=1, paths=[big])
+            issues = layout._large_file_issues(limit_mib=1, paths=[big])
         self.assertEqual(len(issues), 1)
         self.assertIn("bundle.patch", issues[0])
         self.assertIn("2.0 MiB", issues[0])

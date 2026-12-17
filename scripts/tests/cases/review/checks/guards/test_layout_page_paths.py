@@ -8,12 +8,12 @@ from scripts.review.checks import layout
 
 
 def issues_for(source: str) -> list[str]:
-    """`write_target_issues` for one file's source, with the tree replaced by a temporary folder."""
+    """`_write_target_issues` for one file's source, with the tree replaced by a temporary folder."""
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         target = root / "generator.py"
         target.write_text(source, encoding="utf-8")
-        return layout.write_target_issues(paths=[target], root=root)
+        return layout._write_target_issues(paths=[target], root=root)
 
 
 class WriteTargetTests(unittest.TestCase):

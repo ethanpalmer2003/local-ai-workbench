@@ -3,6 +3,8 @@
 import ast
 import re
 import tomllib
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import launcher_base as base_cfg
@@ -71,7 +73,7 @@ def _retired_category_issues() -> list[str]:
     return issues
 
 
-def configuration_issues() -> list[str]:
+def _configuration_issues() -> list[str]:
     return [
         *_component_key_issues(),
         *_binding_issues(),
@@ -81,7 +83,7 @@ def configuration_issues() -> list[str]:
     ]
 
 
-def native_mapping_issues() -> list[str]:
+def _native_mapping_issues() -> list[str]:
     issues = []
     native = project_cfg.component("comfyui").config_dir / "extra_model_paths.yaml"
     match = re.search(r'^\s*base_path:\s*"([^"]+)"', config_paths.load_text(native), re.M)
@@ -102,7 +104,7 @@ def _bare_batch_issue(path: Path, text: str) -> list[str]:
     return []
 
 
-def batch_issues(path: Path, text: str) -> list[str]:
+def _batch_issues(path: Path, text: str) -> list[str]:
     issues = []
     if text.startswith("\ufeff"):
         issues.append(f"{path.name}: UTF-8 BOM; batch files cannot be parsed with a BOM prefix")
@@ -245,7 +247,7 @@ PLACEMENT_ROOTS: dict[Path, frozenset[str]] = {
 }
 
 
-def folder_label(folder: Path) -> str:
+def _folder_label(folder: Path) -> str:
     if folder == project_cfg.BASE_DIR:
         return "the workspace root"
     return folder.relative_to(project_cfg.BASE_DIR).as_posix()
@@ -253,7 +255,7 @@ def folder_label(folder: Path) -> str:
 
 def _placement_issues(path: Path) -> list[str] | None:
     """A folder accepts only the files its role allows, at any depth below that role."""
-    label = folder_label(path.parent)
+    label = _folder_label(path.parent)
     names = PLACEMENT_NAMES.get(path.parent)
     if names is not None and path.name not in names:
         return [f"File has no place in {label}: {path.name}"]
@@ -266,7 +268,7 @@ def _placement_issues(path: Path) -> list[str] | None:
     return None
 
 
-def owner_issues(path: Path) -> list[str]:
+def _owner_issues(path: Path) -> list[str]:
     root_batch = _root_batch_issues(path)
     if root_batch is not None:
         return root_batch
@@ -349,7 +351,7 @@ def _duplicate_area_issues() -> list[str]:
     return issues
 
 
-def naming_issues() -> list[str]:
+def _naming_issues() -> list[str]:
     """Folder names across the workspace: lowercase snake_case, meaningful, and never duplicated by placement."""
     issues: list[str] = []
     for root in NAMING_ROOTS:
@@ -359,7 +361,7 @@ def naming_issues() -> list[str]:
     return issues
 
 
-def policy_limit_issues() -> list[str]:
+def _policy_limit_issues() -> list[str]:
     """The documented complexity limit must match the configured one."""
     payload = tomllib.loads((project_cfg.BASE_DIR / "pyproject.toml").read_text(encoding="utf-8"))
     limit = payload.get("tool", {}).get("ruff", {}).get("lint", {}).get("mccabe", {}).get("max-complexity")
@@ -374,16 +376,19 @@ def policy_limit_issues() -> list[str]:
     return []
 
 
-def _empty_folder_issues() -> list[str]:
+def _empty_folder_issues(base: Path | None = None, tests_dir: Path | None = None) -> list[str]:
     """Folders holding no files at all, over the tests and notes trees where folders are authored."""
-    roots = (project_cfg.TESTS_DIR, project_cfg.BASE_DIR / "notes")
-    return [f"Empty folder: {folder.relative_to(project_cfg.BASE_DIR).as_posix()}" for folder in empty_folders(roots)]
+    workspace = project_cfg.BASE_DIR if base is None else base
+    tests = project_cfg.TESTS_DIR if tests_dir is None else tests_dir
+    roots = (tests, workspace / "notes")
+    return [f"Empty folder: {folder.relative_to(workspace).as_posix()}" for folder in empty_folders(roots)]
 
 
-def empty_shell_issues() -> list[str]:
+def _empty_shell_issues(files: Sequence[Path] | None = None) -> list[str]:
     """A package that holds nothing but an empty __init__.py is a placeholder, not an owner."""
     issues: list[str] = _empty_folder_issues()
-    for folder in sorted({path.parent for path in tracked_files()}):
+    paths = tracked_files() if files is None else files
+    for folder in sorted({path.parent for path in paths}):
         if not folder.is_dir():
             continue
         entries = [entry for entry in folder.iterdir() if entry.is_file()]
@@ -391,7 +396,7 @@ def empty_shell_issues() -> list[str]:
         if subfolders or not entries:
             continue
         if all(entry.name == "__init__.py" and entry.stat().st_size == 0 for entry in entries):
-            issues.append(f"Empty package shell: {folder_label(folder)}")
+            issues.append(f"Empty package shell: {_folder_label(folder)}")
     return issues
 
 
@@ -403,10 +408,10 @@ BATCH_WRAPPERS = (
 )
 
 
-def batch_placement_issues() -> list[str]:
+def _batch_placement_issues(files: Sequence[Path] | None = None) -> list[str]:
     """A batch outside the entry-point tree is only one of the wrappers its own guide links."""
     issues = []
-    for path in tracked_files():
+    for path in tracked_files() if files is None else files:
         if path.suffix not in {".bat", ".sh"} or path.is_relative_to(project_cfg.BAT_DIR):
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
@@ -438,7 +443,7 @@ def _executed_lines(text: str) -> str:
     return "\n".join(line for line in text.splitlines() if not COMMENT_LINE.match(line))
 
 
-def batch_runner_issues() -> list[str]:
+def _batch_runner_issues() -> list[str]:
     """A batch sets RUN_MODULE and calls the runner. It never repeats what the runner owns."""
     issues = []
     for path in tracked_files():
@@ -495,17 +500,17 @@ def _root_check_issue(relative: str, text: str) -> list[str]:
     return [f"Batch neither calls _run.bat nor bat/windows/_root.bat, so it never checks its root: {relative}"]
 
 
-def placement_issues() -> list[str]:
+def _tracked_placement_issues(files: Sequence[Path] | None = None) -> list[str]:
     """Every tracked file directly inside a high-level folder, whatever its type."""
 
     issues: list[str] = []
-    for entry in tracked_files():
+    for entry in tracked_files() if files is None else files:
         if entry.parent in PLACEMENT_NAMES or entry.parent in PLACEMENT_SUFFIXES:
             issues += _placement_issues(entry) or []
     return issues
 
 
-def symlink_issues() -> list[str]:
+def _symlink_issues() -> list[str]:
     """No tracked path may be a symlink: a shortcut carries a machine path and a clone cannot follow it.
 
     Git stores a symlink as its target text, so a link to `C:/...` commits the path itself. The blob is
@@ -516,11 +521,11 @@ def symlink_issues() -> list[str]:
     for path in tracked_files():
         if path.is_symlink():
             target = path.readlink() if hasattr(path, "readlink") else ""
-            issues.append(f"Tracked symlink: {folder_label(path)} points at {str(target)[:120]}")
+            issues.append(f"Tracked symlink: {_folder_label(path)} points at {str(target)[:120]}")
     return issues
 
 
-def large_file_issues(limit_mib: int | None = None, *, paths: list[Path] | None = None) -> list[str]:
+def _large_file_issues(limit_mib: int | None = None, *, paths: list[Path] | None = None) -> list[str]:
     """A tracked file past the host's per-file cap is refused at push, after the work is committed.
 
     The limit sits below that cap, so the file has room to become a release asset or go to trash instead of
@@ -534,14 +539,14 @@ def large_file_issues(limit_mib: int | None = None, *, paths: list[Path] | None 
         except OSError:
             continue
         if size_mib > limit:
-            issues.append(f"Tracked file over {limit} MiB: {folder_label(path)} at {size_mib:.1f} MiB")
+            issues.append(f"Tracked file over {limit} MiB: {_folder_label(path)} at {size_mib:.1f} MiB")
     return issues
 
 
 TRASH_OWNER = "scripts/config/trash.py"
 
 
-def trash_path_issues() -> list[str]:
+def _trash_path_issues(files: Sequence[Path] | None = None) -> list[str]:
     """The trash folder's path is built in one place, so its retention rule has one owner too.
 
     A second module that joins a `trash` segment can delete or prune what the owner decides to keep. Both
@@ -549,7 +554,7 @@ def trash_path_issues() -> list[str]:
     a fixture builds its own `trash` folder inside a temporary root, which is not this workspace's
     """
     issues: list[str] = []
-    for path in maintained_files():
+    for path in maintained_files() if files is None else files:
         if path.suffix != ".py":
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
@@ -650,7 +655,7 @@ def _derived_from_file(target: ast.AST, names: set[str]) -> bool:
     )
 
 
-def write_target_issues(*, paths: list[Path] | None = None, root: Path | None = None) -> list[str]:
+def _write_target_issues(*, paths: list[Path] | None = None, root: Path | None = None) -> list[str]:
     """A write target is a `project_config` constant, never built from this file's own location.
 
     `Path(__file__).parent / "tests/notes/page.md"` is relative to the module, so the write lands in the
@@ -683,13 +688,24 @@ def write_target_issues(*, paths: list[Path] | None = None, root: Path | None = 
     return issues
 
 
-def scoped(paths: list[str]) -> int:
+@dataclass(frozen=True)
+class ScopedSeams:
+    main: Callable[[], int] | None = None
+    owner: Callable[[Path], list[str]] | None = None
+    index: Callable[..., list[str]] | None = None
+
+
+def scoped(paths: list[str], *, seams: ScopedSeams | None = None) -> int:
     """Commit-level layout: per-file checks for the change, full audit when structure moved.
 
     Folder caps, naming, and placement of unchanged files cannot newly fail from a content edit, so
     they wait for push. A config, root, added, or deleted path can move those invariants, so it
     takes the full audit here.
     """
+    active = ScopedSeams() if seams is None else seams
+    run_main = main if active.main is None else active.main
+    run_owner = _owner_issues if active.owner is None else active.owner
+    run_index = index_issues if active.index is None else active.index
     base = project_cfg.BASE_DIR
     structural = not paths or any(
         Path(path).parent == Path(".")
@@ -699,15 +715,15 @@ def scoped(paths: list[str]) -> int:
         for path in paths
     )
     if structural:
-        return main()
+        return run_main()
     files = [base / path for path in paths if (base / path).is_file()]
     issues: list[str] = []
     for path in files:
-        issues += owner_issues(path)
+        issues += run_owner(path)
         if path.suffix == ".bat":
-            issues += batch_issues(path, path.read_text(encoding="utf-8-sig"))
+            issues += _batch_issues(path, path.read_text(encoding="utf-8-sig"))
     py_paths = [path.relative_to(base).as_posix() for path in files if path.suffix == ".py"]
-    issues += index_issues(paths=py_paths)
+    issues += run_index(paths=py_paths)
     emit_findings(issues[:MAX_REPORTED])
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
@@ -718,23 +734,23 @@ def scoped(paths: list[str]) -> int:
 def main() -> int:
     files = maintained_files()
     issues = (
-        configuration_issues()
-        + native_mapping_issues()
-        + naming_issues()
-        + policy_limit_issues()
-        + placement_issues()
-        + batch_placement_issues()
-        + batch_runner_issues()
-        + large_file_issues()
-        + trash_path_issues()
-        + write_target_issues()
-        + symlink_issues()
+        _configuration_issues()
+        + _native_mapping_issues()
+        + _naming_issues()
+        + _policy_limit_issues()
+        + _tracked_placement_issues()
+        + _batch_placement_issues()
+        + _batch_runner_issues()
+        + _large_file_issues()
+        + _trash_path_issues()
+        + _write_target_issues()
+        + _symlink_issues()
         + index_issues()
     )
     for path in files:
-        issues += owner_issues(path)
+        issues += _owner_issues(path)
         if path.suffix == ".bat":
-            issues += batch_issues(path, path.read_text(encoding="utf-8-sig"))
+            issues += _batch_issues(path, path.read_text(encoding="utf-8-sig"))
     emit_findings(issues[:MAX_REPORTED])
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
