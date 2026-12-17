@@ -4,6 +4,7 @@ import argparse
 import os
 import shutil
 import stat
+from collections.abc import Callable, Iterable
 from datetime import date, datetime
 from pathlib import Path
 
@@ -27,10 +28,10 @@ MAX_RUNS_PER_AREA = 20
 TRASH_DAYS = 2
 
 
-def _run_directories(root: Path) -> list[Path]:
+def _run_directories(root: Path, *, iterdir: Callable[[Path], Iterable[Path]] | None = None) -> list[Path]:
     """Every run directory under `root`: a leaf named with an epoch stamp, at most six levels down."""
     found: list[Path] = []
-    for path in _walk(root, MAX_DEPTH):
+    for path in _walk(root, MAX_DEPTH, iterdir):
         try:
             populated = any(path.iterdir())
         except OSError:
@@ -145,10 +146,10 @@ def move_to_trash(paths: list[Path], stamp: str, dry_run: bool) -> int:
     return moved
 
 
-def _trash_days() -> list[tuple[Path, int]]:
+def _trash_days(trash_root: Path | None = None) -> list[tuple[Path, int]]:
     """Each dated trash folder and the bytes it holds, newest first."""
     days: list[tuple[Path, int]] = []
-    root = trash.trash_root()
+    root = trash.trash_root() if trash_root is None else trash_root
     if not root.is_dir():
         return days
     for folder in sorted(root.iterdir(), reverse=True):
@@ -167,11 +168,11 @@ def _remove_readonly(function, path: str, _error) -> None:
     function(path)
 
 
-def _expired_days(older_than: int) -> list[tuple[Path, int]]:
+def _expired_days(older_than: int, trash_root: Path | None = None) -> list[tuple[Path, int]]:
     """Dated folders old enough to delete. `empty_trash` and its dry run share the one age rule."""
     today = date.today()
     expired: list[tuple[Path, int]] = []
-    for folder, size in _trash_days():
+    for folder, size in _trash_days(trash_root):
         try:
             day = datetime.strptime(folder.name[:10], "%Y-%m-%d").date()
         except ValueError:
@@ -181,10 +182,10 @@ def _expired_days(older_than: int) -> list[tuple[Path, int]]:
     return expired
 
 
-def _empty_trash(older_than: int) -> int:
+def _empty_trash(older_than: int, trash_root: Path | None = None) -> int:
     """Delete dated trash folders older than `older_than` days. This is the only deletion in the tool."""
     removed = 0
-    for folder, _ in _expired_days(older_than):
+    for folder, _ in _expired_days(older_than, trash_root):
         shutil.rmtree(folder, onexc=_remove_readonly)
         removed += 1
     return removed
@@ -241,12 +242,12 @@ def _empty(older_than: int, dry_run: bool) -> int:
     return 0
 
 
-def _walk(root: Path, depth: int):
+def _walk(root: Path, depth: int, iterdir: Callable[[Path], Iterable[Path]] | None = None):
     """Yield every readable directory under `root`, stopping at `depth` levels."""
     if depth <= 0 or not root.is_dir():
         return
     try:
-        entries = list(root.iterdir())
+        entries = list(root.iterdir() if iterdir is None else iterdir(root))
     except OSError:
         return
     for entry in entries:
@@ -256,7 +257,7 @@ def _walk(root: Path, depth: int):
             continue
         if directory:
             yield entry
-            yield from _walk(entry, depth - 1)
+            yield from _walk(entry, depth - 1, iterdir)
 
 
 def _validate_options(parser: argparse.ArgumentParser, options: argparse.Namespace) -> None:
@@ -275,7 +276,7 @@ def _validate_options(parser: argparse.ArgumentParser, options: argparse.Namespa
         parser.error("--keep and --older-than require --outputs")
 
 
-def main(arguments: list[str] | None = None) -> int:
+def main(arguments: list[str] | None = None, *, pruner: Callable[..., list[str]] | None = None) -> int:
     """Report or perform the cleanup. Without a selector it reports every tree and changes nothing."""
     parser = argparse.ArgumentParser(description="Prune superseded run evidence, state logs and the trash.")
     parser.add_argument("--outputs", action="store_true", help="move superseded runs out of the evidence roots")
@@ -299,7 +300,8 @@ def main(arguments: list[str] | None = None) -> int:
         count, freed = prune_outputs(options.dry_run, keep=options.keep, older_days=options.older_than)
         print(f"[INFO] {count} superseded run(s), {freed / 1e6:.1f} MB")
     if options.state:
-        for line in state_cleanup.prune_generated(7, 30, 30, options.dry_run):
+        prune = state_cleanup.prune_generated if pruner is None else pruner
+        for line in prune(7, 30, 30, options.dry_run):
             print(f"[INFO] {'[WOULD REMOVE]' if options.dry_run else '[REMOVED]'} {line}")
     if options.empty_trash is not None:
         status |= _empty(options.empty_trash, options.dry_run)

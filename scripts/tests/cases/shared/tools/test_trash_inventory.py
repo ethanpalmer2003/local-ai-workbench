@@ -3,9 +3,7 @@
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
-from unittest.mock import patch
 
-from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.review.audit import trash_inventory
 from scripts.tests.shared.paths import CasePaths
@@ -18,12 +16,11 @@ class TrashInventoryTests(unittest.TestCase):
             source = root / "frameworks" / "old"
             source.mkdir(parents=True)
             (source / "server.exe").write_bytes(b"exe")
-            with patch.object(project_cfg, "BASE_DIR", root):
-                archived = trash.archive_path(source, root / "frameworks", reason="replaced by an update")
-                assert archived is not None
-                origin = trash.read_origin(archived)
-                assert origin is not None
-                rows = trash_inventory._entries(sizes=False)
+            archived = trash.archive_path(source, root / "frameworks", reason="replaced by an update", base_dir=root)
+            assert archived is not None
+            origin = trash.read_origin(archived)
+            assert origin is not None
+            rows = trash_inventory._entries(root=trash.trash_root(root), sizes=False)
             self.assertEqual(archived.parent.name, date.today().isoformat())
             self.assertEqual(origin["source"], "frameworks/old")
             self.assertEqual(origin["reason"], "replaced by an update")
@@ -47,8 +44,7 @@ class TrashInventoryTests(unittest.TestCase):
             )
             run.mkdir(parents=True)
             (run / "log.txt").write_text("evidence", encoding="utf-8")
-            with patch.object(project_cfg, "BASE_DIR", root):
-                rows = trash_inventory._entries()
+            rows = trash_inventory._entries(root=trash.trash_root(root))
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0].entry, "runs")
         self.assertEqual(rows[0].reason, "superseded evidence")
@@ -61,8 +57,7 @@ class TrashInventoryTests(unittest.TestCase):
             carried = root / "trash" / "2026-01-02" / "model_admin" / "1794769213228859900" / "data" / "models"
             carried.mkdir(parents=True)
             (carried / "old.gguf").write_bytes(b"weights")
-            with patch.object(project_cfg, "BASE_DIR", root):
-                rows = trash_inventory._entries()
+            rows = trash_inventory._entries(root=trash.trash_root(root))
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0].entry, "old.gguf")
         self.assertEqual(rows[0].source, "data/models/old.gguf")
@@ -74,9 +69,8 @@ class TrashInventoryTests(unittest.TestCase):
             root = Path(folder)
             source = root / "old.txt"
             source.write_text("moved", encoding="utf-8")
-            with patch.object(project_cfg, "BASE_DIR", root):
-                trash.archive_path(source, root)
-                rows = trash_inventory._entries()
+            trash.archive_path(source, root, base_dir=root)
+            rows = trash_inventory._entries(root=trash.trash_root(root))
         self.assertEqual(len(rows), 1)
         self.assertNotIn(trash.ORIGIN_DIR, [row.entry for row in rows])
 

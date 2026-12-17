@@ -15,7 +15,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.benchmarks.shared.paths import Outcome, RunPaths, dated_run, grouped, prune_group
+from scripts.benchmarks.shared.paths import Outcome, RunPaths, _grouped, _prune_group, dated_run
 from scripts.config import project_config as project_cfg
 from scripts.shared.retention import KEEP_PROBE_RUNS, KEEP_SUITE_RUNS, KEEP_TEST_RUNS
 
@@ -109,7 +109,7 @@ class CasePaths:
 
     @property
     def output(self) -> Path:
-        return self._root / grouped(self.relative_source).with_suffix("")
+        return self._root / _grouped(self.relative_source).with_suffix("")
 
     @property
     def frequent(self) -> bool:
@@ -121,10 +121,11 @@ class CasePaths:
         """Where runs land: the temp tree for a suite run, the evidence root for everything else."""
         return project_cfg.TEMP_RUNS_DIR if self.frequent else project_cfg.TEST_OUTPUT_DIR
 
-    def new_run(self, outcome: Outcome = Outcome.UNREVIEWED) -> RunPaths:
+    def new_run(self, outcome: Outcome = Outcome.UNREVIEWED, *, output_root: Path | None = None) -> RunPaths:
         """replacement at write time: a fresh run supersedes the older ones in this outcome folder."""
         relative = self.relative_source.with_suffix("")
-        run = RunPaths(dated_run(self.output / outcome))
+        base = self.output if output_root is None else output_root
+        run = RunPaths(dated_run(base / outcome))
         run.create()
         if self.frequent:
             keep = KEEP_SUITE_RUNS
@@ -132,8 +133,8 @@ class CasePaths:
             keep = KEEP_PROBE_RUNS
         else:
             keep = KEEP_TEST_RUNS
-        prune_group(self.output / outcome, keep)
-        guide = self.output / outcome / "README.md"
+        _prune_group(base / outcome, keep)
+        guide = base / outcome / "README.md"
         if not guide.exists():
             guide.write_text(
                 f"# {relative.stem}: {outcome}\n\nRuns in this folder have outcome `{outcome}`.\n\n"

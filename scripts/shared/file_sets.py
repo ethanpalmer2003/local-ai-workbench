@@ -58,10 +58,16 @@ def git_root() -> Path:
     return Path(top.stdout.strip())
 
 
-def git_run(*args: str, root: Path | None = None, input: bytes | None = None) -> subprocess.CompletedProcess[bytes]:
+GitRunner = Callable[..., subprocess.CompletedProcess[bytes]]
+
+
+def git_run(
+    *args: str, root: Path | None = None, input: bytes | None = None, run: GitRunner | None = None
+) -> subprocess.CompletedProcess[bytes]:
     """Run one git command, raising `GitError` with the command name and stderr on failure."""
     base = project_cfg.BASE_DIR if root is None else root
-    result = subprocess.run(["git", "-C", str(base), *args], input=input, capture_output=True, check=False)
+    runner = subprocess.run if run is None else run
+    result = runner(["git", "-C", str(base), *args], input=input, capture_output=True, check=False)
     if result.returncode != 0:
         detail = result.stderr.decode("utf-8", errors="replace").strip() or f"exit {result.returncode}"
         raise GitError(f"git {' '.join(args)}: {detail}")
@@ -133,7 +139,7 @@ def read_text(path: Path, encoding: str = "utf-8", errors: str = "replace") -> s
     return text
 
 
-def tracked_files(lister: Callable[[], list[str]] | None = None) -> list[Path]:
+def tracked_files(lister: Callable[[], list[str]] | None = None, *, base_dir: Path | None = None) -> list[Path]:
     """Every file Git tracks, whatever its type. Placement rules read this list."""
     held = _CACHE.get("tracked")
     if isinstance(held, list):
@@ -142,7 +148,8 @@ def tracked_files(lister: Callable[[], list[str]] | None = None) -> list[Path]:
         names = git_ls_files() if lister is None else lister()
     except GitError:
         names = []
-    paths = [project_cfg.BASE_DIR / name for name in names]
+    root = project_cfg.BASE_DIR if base_dir is None else base_dir
+    paths = [root / name for name in names]
     if _CACHE.get("enabled"):
         _CACHE["tracked"] = paths
     return list(paths)
@@ -166,7 +173,9 @@ def files_under(
     return files
 
 
-def maintained_files() -> list[Path]:
+def maintained_files(
+    base_dir: Path | None = None, *, scripts_dir: Path | None = None, bat_dir: Path | None = None
+) -> list[Path]:
     """Every Python, Markdown and batch source the checks read, parked trees excluded.
 
     root documents are included so document
@@ -175,13 +184,11 @@ def maintained_files() -> list[Path]:
     held = _CACHE.get("maintained")
     if isinstance(held, list):
         return list(held)
-    files = sorted(project_cfg.BASE_DIR.glob("*.md"))
-    for root in (
-        project_cfg.SCRIPTS_DIR,
-        project_cfg.BAT_DIR,
-        project_cfg.BASE_DIR / "notes",
-        project_cfg.BASE_DIR / ".agents",
-    ):
+    base = project_cfg.BASE_DIR if base_dir is None else base_dir
+    scripts = project_cfg.SCRIPTS_DIR if scripts_dir is None else scripts_dir
+    batches = project_cfg.BAT_DIR if bat_dir is None else bat_dir
+    files = sorted(base.glob("*.md"))
+    for root in (scripts, batches, base / "notes", base / ".agents"):
         files.extend(files_under(root, {".py", ".md", ".bat"}))
     files.sort()
     if _CACHE.get("enabled"):
@@ -194,13 +201,16 @@ def is_text(path: str) -> bool:
     return Path(path).suffix.lower() in TEXT_SUFFIXES
 
 
-def tracked_text_files(root: Path, skip: Collection[str] = frozenset()) -> list[str]:
+def tracked_text_files(
+    root: Path, skip: Collection[str] = frozenset(), *, lister: Callable[[Path], list[str]] | None = None
+) -> list[str]:
     """Every tracked file whose content is text we write, minus the check's own fixtures.
 
     a deletion is still in the index until it is
     committed. Skip files the tree no longer has
     """
-    return [path for path in git_ls_files(root) if is_text(path) and path not in skip and (root / path).is_file()]
+    names = git_ls_files(root) if lister is None else lister(root)
+    return [path for path in names if is_text(path) and path not in skip and (root / path).is_file()]
 
 
 def upstream_known(root: Path | None = None) -> bool:

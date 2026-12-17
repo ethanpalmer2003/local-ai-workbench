@@ -6,7 +6,6 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import ModuleType
-from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui import verify_node
@@ -59,39 +58,38 @@ def node_module(node: type | None = None, display: bool = True) -> ModuleType:
 
 class VerifyNodeTests(unittest.TestCase):
     def test_tracked_node_satisfies_the_startup_contract(self) -> None:
-        self.assertEqual(verify_node.contract_issues(verify_node.load(TRACKED_NODE)), [])
+        self.assertEqual(verify_node._contract_issues(verify_node._load(TRACKED_NODE)), [])
 
     def test_missing_registration_and_display_name_are_reported(self) -> None:
         unregistered = ModuleType("unregistered")
-        self.assertIn("NODE_CLASS_MAPPINGS", verify_node.contract_issues(unregistered)[0])
-        self.assertTrue(verify_node.contract_issues(node_module(display=False)))
+        self.assertIn("NODE_CLASS_MAPPINGS", verify_node._contract_issues(unregistered)[0])
+        self.assertTrue(verify_node._contract_issues(node_module(display=False)))
 
     def test_class_and_input_changes_are_reported(self) -> None:
         class_values = {"FUNCTION": "missing_method", "RETURN_TYPES": ()}
         for name, value in class_values.items():
             with self.subTest(attribute=name):
                 node_class_value = node_class(**{name: value})
-                issues = verify_node.contract_issues(node_module(node_class_value))
+                issues = verify_node._contract_issues(node_module(node_class_value))
                 self.assertTrue(any(name in issue for issue in issues), issues)
         inputs = {"required": {"clip": ("CLIP", {}), "text": ("STRING", {})}, "hidden": {"prompt": "PROMPT"}}
         module = node_module(node_class(INPUTS=inputs))
-        issues = verify_node.contract_issues(module)
+        issues = verify_node._contract_issues(module)
         self.assertEqual(len(issues), 3, issues)
         self.assertTrue(any("is not lazy" in issue for issue in issues), issues)
 
     def test_runtime_issues_name_the_missing_module(self) -> None:
-        with patch.object(verify_node, "RUNTIME_MODULES", ("verify_node_missing_module",)):
-            self.assertTrue(verify_node.runtime_issues(Path(__file__).parent))
-        with patch.object(verify_node, "RUNTIME_MODULES", ()):
-            self.assertEqual(verify_node.runtime_issues(Path(__file__).parent), [])
+        self.assertTrue(verify_node._runtime_issues(Path(__file__).parent, ("verify_node_missing_module",)))
+        self.assertEqual(verify_node._runtime_issues(Path(__file__).parent, ()), [])
 
     def test_main_reports_success_and_failure(self) -> None:
-        with (
-            patch.object(verify_node, "runtime_issues", return_value=[]),
-            patch.object(verify_node, "provider_issues", return_value=[]),
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
-            self.assertEqual(verify_node.main([str(TRACKED_NODE)]), 0)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(
+                verify_node.main(
+                    [str(TRACKED_NODE)], runtime_check=lambda _root: [], provider_check=lambda _folder: []
+                ),
+                0,
+            )
             self.assertIn("[OK] ComfyUI node", output.getvalue())
         with contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertEqual(verify_node.main([str(TRACKED_NODE.parent / "absent.py")]), 1)
@@ -107,14 +105,14 @@ class ProviderTests(unittest.TestCase):
             (provider / "nodes.py").write_text(
                 'NODE_CLASS_MAPPINGS = {\n    "CLIPLoaderGGUF": CLIPLoaderGGUF,\n}\n', encoding="utf-8"
             )
-            issues = verify_node.provider_issues(custom_nodes)
+            issues = verify_node._provider_issues(custom_nodes)
             self.assertNotIn("CLIPLoaderGGUF: custom_nodes/ComfyUI-GGUF does not register it", issues)
 
     def test_missing_folder_and_missing_registration_are_reported(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             custom_nodes = Path(directory)
             (custom_nodes / "ComfyUI-GGUF").mkdir()
-            issues = verify_node.provider_issues(custom_nodes)
+            issues = verify_node._provider_issues(custom_nodes)
             self.assertTrue(any("does not register" in issue for issue in issues), issues)
             self.assertTrue(any("is missing" in issue for issue in issues), issues)
 
@@ -124,7 +122,7 @@ class ProviderTests(unittest.TestCase):
             provider = custom_nodes / "ComfyUI-GGUF"
             provider.mkdir()
             (provider / "notes.py").write_text('"""CLIPLoaderGGUF is handled elsewhere."""\n', encoding="utf-8")
-            issues = verify_node.provider_issues(custom_nodes)
+            issues = verify_node._provider_issues(custom_nodes)
             self.assertTrue(any(issue.startswith("CLIPLoaderGGUF") for issue in issues), issues)
 
 

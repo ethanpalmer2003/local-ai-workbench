@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.file_sets import git_run, git_text_or_none
+from scripts.shared.file_sets import GitRunner, git_run, git_text_or_none
 
 
 def committed_paths(root: Path | None = None) -> list[str]:
@@ -12,22 +12,24 @@ def committed_paths(root: Path | None = None) -> list[str]:
     return sorted({line.strip() for line in lines if line.strip()})
 
 
-def upstream_texts(paths: list[str], root: Path | None = None) -> dict[str, str]:
+def upstream_texts(paths: list[str], root: Path | None = None, *, run: GitRunner | None = None) -> dict[str, str]:
     """The upstream copy of each path's text, which the push stage compares the working tree against."""
-    return _revision_texts("@{upstream}:", paths, root)
+    return _revision_texts("@{upstream}:", paths, root, run=run)
 
 
-def head_texts(paths: list[str], root: Path | None = None) -> dict[str, str]:
+def head_texts(paths: list[str], root: Path | None = None, *, run: GitRunner | None = None) -> dict[str, str]:
     """The `HEAD` copy of each path's text, which the commit stage compares the index against."""
-    return _revision_texts("HEAD:", paths, root)
+    return _revision_texts("HEAD:", paths, root, run=run)
 
 
-def index_texts(paths: list[str], root: Path | None = None) -> dict[str, str]:
+def index_texts(paths: list[str], root: Path | None = None, *, run: GitRunner | None = None) -> dict[str, str]:
     """The staged copy of each path's text, which is what the next commit records."""
-    return _revision_texts(":", paths, root)
+    return _revision_texts(":", paths, root, run=run)
 
 
-def _revision_texts(prefix: str, paths: list[str], root: Path | None = None) -> dict[str, str]:
+def _revision_texts(
+    prefix: str, paths: list[str], root: Path | None = None, *, run: GitRunner | None = None
+) -> dict[str, str]:
     """The `prefix` copy of each path's text, from one `git cat-file --batch` call.
 
     One process answers the whole change set: a `git show` per path costs about 56 ms on this machine,
@@ -39,7 +41,7 @@ def _revision_texts(prefix: str, paths: list[str], root: Path | None = None) -> 
         return {}
     base = project_cfg.BASE_DIR if root is None else root
     request = "".join(f"{prefix}{path}\n" for path in paths).encode()
-    result = git_run("cat-file", "--batch", input=request, root=base)
+    result = git_run("cat-file", "--batch", input=request, root=base, run=run)
     return _split_batch(result.stdout, paths)
 
 

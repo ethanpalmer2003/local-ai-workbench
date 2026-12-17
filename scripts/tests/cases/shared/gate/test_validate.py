@@ -39,12 +39,14 @@ class ValidatePlanTests(unittest.TestCase):
         self.assertEqual(len(validate.plan(DEFAULT)), len(DEFAULT))
 
     def test_dry_run_prints_the_plan_and_spawns_nothing(self) -> None:
+        launched: list[bool] = []
         output = io.StringIO()
-        with (
-            patch.object(validate.stage_runner.subprocess, "Popen", side_effect=AssertionError("no child")),
-            contextlib.redirect_stdout(output),
-        ):
-            self.assertEqual(validate.main(["--dry-run", "--models"]), 0)
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(
+                validate.main(["--dry-run", "--models"], runner=lambda *_args, **_kwargs: launched.append(True) or []),
+                0,
+            )
+        self.assertEqual(launched, [])
         self.assertIn("frameworks", output.getvalue())
         self.assertIn("models", output.getvalue())
         self.assertIn("backends", output.getvalue())
@@ -63,11 +65,16 @@ class ValidatePlanTests(unittest.TestCase):
         self.assertNotIn("\n  frameworks", output.getvalue())
 
     def test_a_real_run_enables_the_model_and_install_checks(self) -> None:
-        with (
-            patch.object(validate.stage_runner, "run", return_value=[]),
-            patch.object(validate.consent, "ask", return_value=True),
-            patch.dict(validate.os.environ, {}, clear=False),
-        ):
+        ran: list[bool] = []
+        with patch.dict(validate.os.environ, {}, clear=False):
             validate.os.environ.pop("AI_MODEL_CHECKS", None)
-            self.assertEqual(validate.main(["--only", "suite"]), 0)
+            self.assertEqual(
+                validate.main(
+                    ["--only", "suite"],
+                    runner=lambda *_args, **_kwargs: ran.append(True) or [],
+                    confirm=lambda *_args: True,
+                ),
+                0,
+            )
             self.assertEqual(validate.os.environ["AI_MODEL_CHECKS"], "1")
+        self.assertEqual(ran, [True])

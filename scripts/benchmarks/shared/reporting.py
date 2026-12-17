@@ -3,7 +3,7 @@
 import csv
 import json
 import time
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -78,10 +78,16 @@ class RunReport:
         models: list[provenance.ModelIdentity],
         frameworks: list[provenance.FrameworkState],
         corpus: dict[str, Any] | None = None,
+        workspace: provenance.WorkspaceState | None = None,
     ) -> None:
         """Stamp what this run used, so the capability matrix can judge it instead of guessing."""
         self.provenance = provenance.block(
-            subject=self.name, config=self.settings, frameworks=frameworks, models=models, corpus=corpus
+            subject=self.name,
+            config=self.settings,
+            frameworks=frameworks,
+            models=models,
+            corpus=corpus,
+            workspace=workspace,
         )
 
     def save(self, output: RunPaths) -> None:
@@ -128,15 +134,20 @@ def record_inputs(
     frameworks: tuple[str, ...] = (),
     models: dict[str, str | Path] | None = None,
     corpus: dict[str, Any] | None = None,
+    *,
+    framework_lookup: Callable[[str], provenance.FrameworkState] | None = None,
+    workspace: provenance.WorkspaceState | None = None,
 ) -> None:
     """Stamp a run with the frameworks it started and the model files it read.
 
     - a producer passes the component keys and paths it actually used. Labels stay short.
     """
+    lookup = provenance.framework_state if framework_lookup is None else framework_lookup
     report.record_provenance(
         models=[provenance.file_identity(label, Path(path)) for label, path in (models or {}).items()],
-        frameworks=[provenance.framework_state(key) for key in frameworks],
+        frameworks=[lookup(key) for key in frameworks],
         corpus=corpus,
+        workspace=workspace,
     )
 
 

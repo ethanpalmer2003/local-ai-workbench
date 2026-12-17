@@ -2,7 +2,6 @@
 
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.tests.shared.process_fixtures import running_process
@@ -10,7 +9,6 @@ from scripts.tests.shared.process_fixtures import running_process
 
 class PracticeLifecycleTests(unittest.TestCase):
     def test_evict_mode_pre_evicts_only_the_lowest_priority_stage_needed_for_known_vram(self):
-        from scripts.launchers.shared.services import service_lifecycle as owner
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
         usage = {"used": 10000.0, "total": 16000.0}
@@ -27,78 +25,90 @@ class PracticeLifecycleTests(unittest.TestCase):
             usage["used"] -= {"401": 0.0, "402": 1000.0, "403": 6000.0}[str(process.pid)]
 
         services = {stage: Service(start(stage)) for stage in ("tts", "asr", "llm")}
-        measured = Mock()
+        measured: list[tuple[str, float]] = []
         manager = ServiceLifecycle(
             services,
             {stage: stage for stage in services},
             models={"llm": "model.gguf"},
             vram=lambda: (usage["used"], usage["total"]),
             estimates={"llm": 6000.0},
-            on_measured=measured,
+            on_measured=lambda stage, value: measured.append((stage, value)),
+            stop=stop,
         )
-        with patch.object(owner, "stop_owned", side_effect=stop):
-            manager.ensure("tts")
-            manager.ensure("asr")
-            manager.modes["tts"] = manager.modes["asr"] = "evictable"
-            manager.modes["llm"] = "evictable"
-            manager.ensure("llm")
-            self.assertIn("tts", services["tts"].residents)
-            self.assertNotIn("asr", services["asr"].residents)
-            self.assertIn("llm", services["llm"].residents)
-            self.assertEqual([row for row in manager.events if row.get("reason") == "evicted"][0]["stage"], "asr")
-            snapshot = manager.snapshot()["stages"]
-            self.assertEqual(snapshot["llm"]["required_mb"], 6000.0)
-            self.assertEqual(snapshot["llm"]["requirement_source"], "measured")
-            measured.assert_any_call("llm", 6000.0)
-            manager.close()
+        manager.ensure("tts")
+        manager.ensure("asr")
+        manager.modes["tts"] = manager.modes["asr"] = "evictable"
+        manager.modes["llm"] = "evictable"
+        manager.ensure("llm")
+        self.assertIn("tts", services["tts"].residents)
+        self.assertNotIn("asr", services["asr"].residents)
+        self.assertIn("llm", services["llm"].residents)
+        self.assertEqual([row for row in manager.events if row.get("reason") == "evicted"][0]["stage"], "asr")
+        snapshot = manager.snapshot()["stages"]
+        self.assertEqual(snapshot["llm"]["required_mb"], 6000.0)
+        self.assertEqual(snapshot["llm"]["requirement_source"], "measured")
+        self.assertIn(("llm", 6000.0), measured)
+        manager.close()
 
     def test_evict_mode_retries_after_failure_skipping_active_and_non_evictable_stages(self):
-        from scripts.launchers.shared.services import service_lifecycle as owner
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
         processes = {
             stage: running_process(pid=pid) for stage, pid in {"tts": 501, "asr": 502, "image": 503, "llm": 504}.items()
         }
-        llm_start = Mock(side_effect=[RuntimeError("out of memory"), processes["llm"]])
+        llm_calls = 0
+
+        def start_llm():
+            nonlocal llm_calls
+            llm_calls += 1
+            if llm_calls == 1:
+                raise RuntimeError("out of memory")
+            return processes["llm"]
+
+        def start_of(stage: str):
+            return lambda: processes[stage]
+
         services = {
-            "tts": Service(Mock(return_value=processes["tts"])),
-            "asr": Service(Mock(return_value=processes["asr"])),
-            "image": Service(Mock(return_value=processes["image"])),
-            "llm": Service(llm_start),
+            "tts": Service(start_of("tts")),
+            "asr": Service(start_of("asr")),
+            "image": Service(start_of("image")),
+            "llm": Service(start_llm),
         }
-        manager = ServiceLifecycle(services, {stage: stage for stage in services})
-        with patch.object(owner, "stop_owned") as stop:
-            for stage in services:
-                manager.modes[stage] = "evictable"
-            manager.ensure("tts")
-            manager.ensure("asr")
-            manager.ensure("image")
-            with manager.use("image"):
-                manager.ensure("llm")
-            self.assertEqual(llm_start.call_count, 2)
-            stop.assert_called_once_with(processes["asr"])
-            self.assertIn("tts", services["tts"].residents)
-            self.assertNotIn("asr", services["asr"].residents)
-            self.assertIn("image", services["image"].residents)
-            self.assertIn("llm", services["llm"].residents)
-            self.assertEqual(manager.events[-1]["phase"], "request")
-            manager.close()
+        stopped: list[object] = []
+        manager = ServiceLifecycle(services, {stage: stage for stage in services}, stop=stopped.append)
+        for stage in services:
+            manager.modes[stage] = "evictable"
+        manager.ensure("tts")
+        manager.ensure("asr")
+        manager.ensure("image")
+        with manager.use("image"):
+            manager.ensure("llm")
+        self.assertEqual(llm_calls, 2)
+        self.assertEqual(stopped, [processes["asr"]])
+        self.assertIn("tts", services["tts"].residents)
+        self.assertNotIn("asr", services["asr"].residents)
+        self.assertIn("image", services["image"].residents)
+        self.assertIn("llm", services["llm"].residents)
+        self.assertEqual(manager.events[-1]["phase"], "request")
+        manager.close()
 
     def test_evict_mode_does_not_evict_non_evictable_residents(self):
-        from scripts.launchers.shared.services import service_lifecycle as owner
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
         tts_process = running_process(pid=601)
-        tts = Service(Mock(return_value=tts_process))
-        llm = Service(Mock(side_effect=RuntimeError("out of memory")))
-        manager = ServiceLifecycle({"tts": tts, "llm": llm}, {"tts": "tts", "llm": "llm"})
-        with patch.object(owner, "stop_owned"):
-            manager.ensure("tts")
-            with self.assertRaisesRegex(RuntimeError, "out of memory"):
-                manager.ensure("llm")
-            self.assertIn("tts", tts.residents)
-            self.assertEqual(manager.states["llm"], "failed")
-            manager.close()
+
+        def start_llm():
+            raise RuntimeError("out of memory")
+
+        tts = Service(lambda: tts_process)
+        llm = Service(start_llm)
+        manager = ServiceLifecycle({"tts": tts, "llm": llm}, {"tts": "tts", "llm": "llm"}, stop=lambda _process: None)
+        manager.ensure("tts")
+        with self.assertRaisesRegex(RuntimeError, "out of memory"):
+            manager.ensure("llm")
+        self.assertIn("tts", tts.residents)
+        self.assertEqual(manager.states["llm"], "failed")
+        manager.close()
 
     def test_reset_default_selects_plain_workbench_picks(self):
         from scripts.launchers.asr.shared import stages as speech_stages
@@ -150,7 +160,7 @@ class PracticeLifecycleTests(unittest.TestCase):
         from scripts.launchers.asr.shared import stages as speech_stages
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
-        manager = ServiceLifecycle({"chat": Service(Mock())}, {"llm": "chat"})
+        manager = ServiceLifecycle({"chat": Service(lambda: None)}, {"llm": "chat"})
         runtime = SimpleNamespace(lifecycle=manager, snapshot=manager.snapshot)
         snapshot = speech_stages.change_priority(runtime, {"stage": "llm", "priority": 2})
         self.assertEqual(snapshot["stages"]["llm"]["priority"], 2)
@@ -167,7 +177,7 @@ class PracticeLifecycleTests(unittest.TestCase):
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
         names = ("asr", "tts", "llm", "image", "video")
-        manager = ServiceLifecycle({name: Service(Mock()) for name in names}, {name: name for name in names})
+        manager = ServiceLifecycle({name: Service(lambda: None) for name in names}, {name: name for name in names})
         runtime = SimpleNamespace(lifecycle=manager, snapshot=manager.snapshot)
         order = ["llm", "tts", "asr", "image", "video"]
         snapshot = speech_stages.change_priority_order(runtime, order)

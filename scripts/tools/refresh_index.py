@@ -83,6 +83,8 @@ LOCK_STALE_SECONDS = 900
 COALESCE_SECONDS = 180
 
 CREATE_NEW_PROCESS_GROUP = 0x00000200
+Commands = Sequence[Sequence[str]]
+Run = Callable[..., Any] | None
 
 
 @dataclass(frozen=True)
@@ -192,7 +194,7 @@ def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binar
     return Plan(step, graphify_commands(tool, root), "", qmd, qmd_skip)
 
 
-def _run_commands(commands: Sequence[Sequence[str]], cwd: str | None) -> tuple[int, str]:
+def _run_commands(commands: Commands, cwd: str | None, *, run: Run = None) -> tuple[int, str]:
     """Run commands in order, stopping at the first failure. Return the exit code and last output line.
 
     Graphify copies a curated graph into a dated folder before each overwrite. That is 11 MB a day
@@ -201,9 +203,10 @@ def _run_commands(commands: Sequence[Sequence[str]], cwd: str | None) -> tuple[i
     Skipping it silently embeds with default models instead of the configured ones.
     """
     environment = {**os.environ, "GRAPHIFY_NO_BACKUP": "1", "QMD_TRUST_LOCAL_CONFIG": "1"}
+    runner = subprocess.run if run is None else run
     code, tail = 0, ""
     for command in commands:
-        result = subprocess.run(list(command), capture_output=True, text=True, check=False, cwd=cwd, env=environment)
+        result = runner(list(command), capture_output=True, text=True, check=False, cwd=cwd, env=environment)
         code = result.returncode
         output = (result.stderr or result.stdout).strip()
         tail = output.splitlines()[-1] if output else ""
@@ -350,13 +353,13 @@ def _wait_turn(name: str, root: Path, timeout: float = 600, lock_paths: dict[str
             time.sleep(1)
 
 
-def run_background_step(name: str, commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
+def run_background_step(name: str, commands: Commands, root: Path, lock: Path | None = None, *, run: Run = None) -> int:
     """Run one rebuild in this process and release the lock whoever ends it."""
     if lock is not None:
         _wait_turn(name, root)
     started = time.monotonic()
     try:
-        code, tail = _run_commands(commands, root.as_posix())
+        code, tail = _run_commands(commands, root.as_posix(), run=run)
     finally:
         if lock is not None:
             lock.unlink(missing_ok=True)
@@ -364,19 +367,19 @@ def run_background_step(name: str, commands: Sequence[Sequence[str]], root: Path
     return code
 
 
-def run_graphify(commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
+def run_graphify(commands: Commands, root: Path, lock: Path | None = None, *, run: Run = None) -> int:
     """Run the architecture rebuild in this process."""
-    return run_background_step("graphify", commands, root, lock)
+    return run_background_step("graphify", commands, root, lock, run=run)
 
 
-def run_memory(commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
+def run_memory(commands: Commands, root: Path, lock: Path | None = None, *, run: Run = None) -> int:
     """Run the call graph rebuild in this process."""
-    return run_background_step("codebase-memory", commands, root, lock)
+    return run_background_step("codebase-memory", commands, root, lock, run=run)
 
 
-def run_qmd(commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
+def run_qmd(commands: Commands, root: Path, lock: Path | None = None, *, run: Run = None) -> int:
     """Run the embedding rebuild in this process."""
-    return run_background_step("qmd", commands, root, lock)
+    return run_background_step("qmd", commands, root, lock, run=run)
 
 
 def default_paths(root: Path) -> list[str]:

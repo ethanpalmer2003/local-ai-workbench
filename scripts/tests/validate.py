@@ -9,6 +9,7 @@ ComfyUI is vendor-managed and updated by hand, so it stays out of the automatic 
 
 import argparse
 import os
+from collections.abc import Callable
 
 from scripts.config.shared import stage_times
 from scripts.shared import consent
@@ -64,7 +65,7 @@ def plan(
     """
     keys = list(only) if only else [key for key in ALL_KEYS if models or key in DEFAULT_KEYS]
     fingerprints = stage_runner.stage_fingerprints()
-    manifests = stage_runner.stage_manifests()
+    manifests = stage_runner._stage_manifests()
     stages = []
     for key in keys:
         stages.append(_stage(key, fingerprints, manifests))
@@ -90,7 +91,12 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    *,
+    runner: Callable[..., list[stage_runner.Result]] | None = None,
+    confirm: Callable[..., bool] | None = None,
+) -> int:
     """an explicit `--only frameworks` with `--no-update` names nothing to run. Say that instead of.
 
       falling back to the default plan, which would quietly run every other stage.
@@ -121,15 +127,17 @@ def main(argv: list[str] | None = None) -> int:
             f"  {'total':<12} {sum(stage.typical for stage in stages):>4.0f} s when nothing is skipped and nothing updates"
         )
         return 0
-    if not consent.ask("Full validation", sum(stage.typical for stage in stages), args.yes):
+    ask = consent.ask if confirm is None else confirm
+    if not ask("Full validation", sum(stage.typical for stage in stages), args.yes):
         return 1
     os.environ["AI_MODEL_CHECKS"] = "1"
-    results = stage_runner.run(
+    run_stages = stage_runner._run if runner is None else runner
+    results = run_stages(
         stages,
         title="validate",
         stream=args.verbose,
         fingerprint_after=lambda key: stage_runner.stage_fingerprints()[key],
-        manifest_after=lambda key: stage_runner.stage_manifests().get(key, {}),
+        manifest_after=lambda key: stage_runner._stage_manifests().get(key, {}),
     )
     return 0 if all(result.status != "failed" for result in results) else 1
 

@@ -55,7 +55,7 @@ def stage_fingerprints() -> dict[str, str]:
     return digests
 
 
-def stage_manifests() -> dict[str, dict[str, str]]:
+def _stage_manifests() -> dict[str, dict[str, str]]:
     """Per-file digests behind each stage fingerprint, so a stale verdict names its files."""
     return {key: staleness.manifest(paths, project_cfg.BASE_DIR) for key, paths in _stage_files().items()}
 
@@ -89,7 +89,7 @@ class Stage:
     manifest: tuple[tuple[str, str], ...] = ()
 
 
-def limit_for(stage: Stage) -> float:
+def _limit_for(stage: Stage) -> float:
     """Wall-clock cap for one stage: an explicit limit, else twice the high mark, never tiny."""
     if stage.limit is not None:
         return stage.limit
@@ -116,11 +116,11 @@ class _Live:
     skipped: bool = False
 
 
-def command(stage: Stage) -> list[str]:
+def _command(stage: Stage) -> list[str]:
     return [sys.executable, "-m", stage.module, *stage.arguments]
 
 
-def parse_progress(line: str) -> tuple[int, int, str] | None:
+def _parse_progress(line: str) -> tuple[int, int, str] | None:
     """`[PROGRESS] launchers [###-] 3/6 sdcpp` -> (3, 6, 'sdcpp')."""
     match = PROGRESS_RE.match(line)
     if not match:
@@ -128,26 +128,26 @@ def parse_progress(line: str) -> tuple[int, int, str] | None:
     return int(match.group(1)), int(match.group(2)), (match.group(3) or "").strip()
 
 
-def skipped(line: str) -> str | None:
+def _skipped(line: str) -> str | None:
     """The stage key on a whole-stage skip line, otherwise None."""
     match = SKIP_RE.match(line)
     return match.group(1) if match else None
 
 
-def echoed(line: str) -> bool:
+def _echoed(line: str) -> bool:
     """Stream mode shows every child line. Blank separators count, progress lines do not."""
     return not PROGRESS_RE.match(line)
 
 
 def _consume(line: str, live: _Live, bar: tqdm[Any], stage: Stage, show: bool = True) -> None:
-    key = skipped(line)
+    key = _skipped(line)
     if key == stage.key:
         live.skipped = True
         live.fraction = 1.0
         if show:
             bar.write(line)
         return
-    progress = parse_progress(line)
+    progress = _parse_progress(line)
     if progress is not None:
         done, total, name = progress
         live.fraction = done / total
@@ -190,7 +190,7 @@ def _tail(path: Path, count: int = 12) -> list[str]:
 
 def _overdue(process: subprocess.Popen[Any], stage: Stage, started: float, bar: tqdm[Any]) -> bool:
     """Stop a child that outlived its cap. True once the tree has been asked to die."""
-    limit = limit_for(stage)
+    limit = _limit_for(stage)
     if time.perf_counter() - started <= limit:
         return False
     bar.write(f"[FAIL] {stage.key}: still running after {limit:.0f} s; stopping it")
@@ -242,7 +242,7 @@ class _Pump:
         if not isinstance(line, str):
             return True
         self.log.write(line + "\n")
-        if self.stream and echoed(line):
+        if self.stream and _echoed(line):
             self.bar.write(line)
         _consume(line, self.live, self.bar, self.stage, show=not self.stream)
         return False
@@ -254,7 +254,7 @@ def _run_stage(stage: Stage, log_path: Path, bar: tqdm[Any], prefix: float, stre
     env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8", "AI_TEST_TITLE": stage.key}
     with log_path.open("w", encoding="utf-8") as log:
         process = subprocess.Popen(
-            command(stage),
+            _command(stage),
             cwd=project_cfg.BASE_DIR,
             env=env,
             stdout=subprocess.PIPE,
@@ -280,7 +280,7 @@ def _run_stage(stage: Stage, log_path: Path, bar: tqdm[Any], prefix: float, stre
     killed = pump.killed or killed_waiting
     status = "skipped" if live.skipped and not code else ("failed" if code or killed else "ok")
     if killed:
-        note = f"timed out after {limit_for(stage):.0f} s"
+        note = f"timed out after {_limit_for(stage):.0f} s"
         bar.write(f"[FAIL] {stage.key}: {note}; tail of {log_path.name}")
         for row in _tail(log_path):
             bar.write(f"  | {row}")
@@ -315,7 +315,7 @@ def _mark(result: Result, stage: Stage) -> str:
     return "SLOW" if stage.high and result.seconds > stage.high else "OK"
 
 
-def summary(results: list[Result], stages: tuple[Stage, ...]) -> None:
+def _summary(results: list[Result], stages: tuple[Stage, ...]) -> None:
     if len(results) < 2:
         return
     by_key = {stage.key: stage for stage in stages}
@@ -335,9 +335,9 @@ def runs_dir(title: str) -> Path:
     return project_cfg.STATE_DIR / "shared" / "logs" / "runs" / title
 
 
-def _previous_summaries(title: str) -> list[dict[str, Any]]:
+def _previous_summaries(title: str, root: Path | None = None) -> list[dict[str, Any]]:
     """Every recorded run of this title, newest last, for the cache comparison."""
-    folder = runs_dir(title)
+    folder = runs_dir(title) if root is None else root
     summaries: list[dict[str, Any]] = []
     for path in sorted(folder.glob("*/summary.json")) if folder.is_dir() else []:
         try:
@@ -349,11 +349,11 @@ def _previous_summaries(title: str) -> list[dict[str, Any]]:
     return summaries
 
 
-def _cached_stage(title: str, stage: Stage) -> str | None:
+def _cached_stage(title: str, stage: Stage, root: Path | None = None) -> str | None:
     """Where the last passing record of this stage still matches its inputs, else None."""
     if not stage.fingerprint:
         return None
-    for summary in reversed(_previous_summaries(title)):
+    for summary in reversed(_previous_summaries(title, root)):
         for row in summary.get("stages") or []:
             if row.get("key") != stage.key:
                 continue
@@ -365,9 +365,9 @@ def _cached_stage(title: str, stage: Stage) -> str | None:
     return None
 
 
-def _previous_manifest(title: str, key: str) -> dict[str, str]:
+def _previous_manifest(title: str, key: str, root: Path | None = None) -> dict[str, str]:
     """The manifest the newest recorded run stored for one stage, or {} when none did."""
-    for summary in reversed(_previous_summaries(title)):
+    for summary in reversed(_previous_summaries(title, root)):
         for row in summary.get("stages") or []:
             if row.get("key") == key:
                 recorded = row.get("manifest")
@@ -375,7 +375,7 @@ def _previous_manifest(title: str, key: str) -> dict[str, str]:
     return {}
 
 
-def write_summary(log_dir: Path, title: str, results: list[Result], stages: tuple[Stage, ...]) -> None:
+def _write_summary(log_dir: Path, title: str, results: list[Result], stages: tuple[Stage, ...]) -> None:
     """One JSON record beside the logs: when this run happened and what every stage returned.
 
     A log holds the child's output, not its verdict, so a reader that was not in this terminal had no way
@@ -401,12 +401,15 @@ def write_summary(log_dir: Path, title: str, results: list[Result], stages: tupl
     (log_dir / "summary.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
-def run(
+def _run(
     stages: tuple[Stage, ...],
     title: str = "stages",
     stream: bool = False,
     fingerprint_after: Callable[[str], str] | None = None,
     manifest_after: Callable[[str], dict[str, str]] | None = None,
+    *,
+    log_root: Path | None = None,
+    run_stage: Callable[..., Result] | None = None,
 ) -> list[Result]:
     """Run every stage in order behind one bar and print a per-stage summary.
 
@@ -420,13 +423,15 @@ def run(
     if not stages:
         return []
     total = sum(stage.typical for stage in stages)
-    log_dir = runs_dir(title) / datetime.now().strftime("%Y%m%d-%H%M%S")
+    root = runs_dir(title) if log_root is None else log_root
+    log_dir = root / datetime.now().strftime("%Y%m%d-%H%M%S")
     log_dir.mkdir(parents=True, exist_ok=True)
     results: list[Result] = []
+    execute = _run_stage if run_stage is None else run_stage
     with tqdm(total=total, unit="s", ascii=True, desc=title, bar_format=BAR_FORMAT) as bar:
         prefix = 0.0
         for stage in stages:
-            cached_at = None if live_stamp.forced() else _cached_stage(title, stage)
+            cached_at = None if live_stamp.forced() else _cached_stage(title, stage, root)
             if cached_at is not None:
                 bar.write(f"[SKIP] {stage.key}: unchanged since {cached_at}")
                 results.append(Result(stage.key, "cached", 0.0, fingerprint=stage.fingerprint, manifest=stage.manifest))
@@ -435,14 +440,14 @@ def run(
                 bar.refresh()
                 continue
             if stage.manifest:
-                previous = _previous_manifest(title, stage.key)
+                previous = _previous_manifest(title, stage.key, root)
                 if previous:
                     changed = staleness.changed_since(previous, dict(stage.manifest))
                     if changed:
                         shown = ", ".join(changed[:5])
                         suffix = f" (+{len(changed) - 5} more)" if len(changed) > 5 else ""
                         bar.write(f"[STALE] {stage.key}: changed inputs: {shown}{suffix}")
-            result = _run_stage(stage, log_dir / f"{stage.key}.log", bar, prefix, stream or stage.stream)
+            result = execute(stage, log_dir / f"{stage.key}.log", bar, prefix, stream or stage.stream)
             result.fingerprint = fingerprint_after(stage.key) if fingerprint_after else stage.fingerprint
             result.manifest = tuple(sorted(manifest_after(stage.key).items())) if manifest_after else stage.manifest
             bar.write(_describe(result, stage, budget=len(stages) == 1))
@@ -450,8 +455,8 @@ def run(
             prefix += stage.typical
             bar.n = prefix
             bar.refresh()
-    summary(results, stages)
-    write_summary(log_dir, title, results, stages)
+    _summary(results, stages)
+    _write_summary(log_dir, title, results, stages)
     print(f"[LOG] {log_dir}")
     return results
 
@@ -497,7 +502,7 @@ def _stage_from_argv(argv: list[str]) -> Stage:
 def main(argv: list[str] | None = None) -> int:
     """Wrap one long command in the shared progress bar, keeping its output."""
     stage = _stage_from_argv(sys.argv[1:] if argv is None else argv)
-    results = run((stage,), title=stage.key, stream=True)
+    results = _run((stage,), title=stage.key, stream=True)
     return 0 if all(result.status != "failed" for result in results) else 1
 
 

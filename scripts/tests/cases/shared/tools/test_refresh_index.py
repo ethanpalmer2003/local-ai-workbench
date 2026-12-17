@@ -79,8 +79,10 @@ class RefreshLockTests(unittest.TestCase):
     def _run(self, lock: Path | None, code: int, output: str) -> tuple[str, int]:
         settled = subprocess.CompletedProcess(args=["graphify"], returncode=code, stdout=output, stderr="")
         buffer = io.StringIO()
-        with contextlib.redirect_stdout(buffer), patch.object(refresh_index.subprocess, "run", return_value=settled):
-            result = refresh_index.run_graphify([["graphify", "update"]], ROOT, lock)
+        with contextlib.redirect_stdout(buffer):
+            result = refresh_index.run_graphify(
+                [["graphify", "update"]], ROOT, lock, run=lambda *_args, **_kwargs: settled
+            )
         return buffer.getvalue(), result
 
     def test_the_background_run_reports_and_releases_the_lock(self):
@@ -102,8 +104,8 @@ class RefreshMemoryTests(unittest.TestCase):
     def _run(self, lock: Path | None, code: int, output: str) -> tuple[str, int]:
         settled = subprocess.CompletedProcess(args=["cbm"], returncode=code, stdout=output, stderr="")
         buffer = io.StringIO()
-        with contextlib.redirect_stdout(buffer), patch.object(refresh_index.subprocess, "run", return_value=settled):
-            result = refresh_index.run_memory([["cbm"]], ROOT, lock)
+        with contextlib.redirect_stdout(buffer):
+            result = refresh_index.run_memory([["cbm"]], ROOT, lock, run=lambda *_args, **_kwargs: settled)
         return buffer.getvalue(), result
 
     def test_the_background_run_reports_and_releases_the_lock(self):
@@ -125,8 +127,10 @@ class RefreshQmdTests(unittest.TestCase):
     def _run(self, lock: Path | None, code: int, output: str) -> tuple[str, int]:
         settled = subprocess.CompletedProcess(args=["qmd"], returncode=code, stdout=output, stderr="")
         buffer = io.StringIO()
-        with contextlib.redirect_stdout(buffer), patch.object(refresh_index.subprocess, "run", return_value=settled):
-            result = refresh_index.run_qmd([["bun", "qmd.js", "update"]], ROOT, lock)
+        with contextlib.redirect_stdout(buffer):
+            result = refresh_index.run_qmd(
+                [["bun", "qmd.js", "update"]], ROOT, lock, run=lambda *_args, **_kwargs: settled
+            )
         return buffer.getvalue(), result
 
     def test_the_background_run_reports_and_releases_the_lock(self):

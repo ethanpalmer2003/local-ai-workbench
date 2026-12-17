@@ -34,11 +34,13 @@ class ServiceLifecycle:
         vram: Callable[[], tuple[float, float | None] | None] | None = None,
         estimates: dict[str, float] | None = None,
         on_measured: Callable[[str, float], None] | None = None,
+        stop: Callable[[Any], None] | None = None,
     ):
         self.services, self.groups, self.sink = services, groups, sink
         self.models = dict(models or {})
         self.vram = vram
         self.on_measured = on_measured
+        self._stop = stop
         self.lock = threading.RLock()
         self.events: list[dict[str, Any]] = []
         self.active = 0
@@ -232,7 +234,7 @@ class ServiceLifecycle:
             service.residents.discard(stage)
             self.states[stage] = "shared resident" if service.residents and not service.unload else "unloaded"
             if not service.residents and service.process is not None:
-                stop_owned(service.process)
+                self._stop_process(service.process)
                 service.process = None
                 for other, group in self.groups.items():
                     if group == self.groups[stage]:
@@ -271,8 +273,11 @@ class ServiceLifecycle:
                 "events": self.events[-100:],
             }
 
+    def _stop_process(self, process: object) -> None:
+        (stop_owned if self._stop is None else self._stop)(process)
+
     def close(self):
         for service in self.services.values():
             if service.process is not None:
-                stop_owned(service.process)
+                self._stop_process(service.process)
                 service.process = None

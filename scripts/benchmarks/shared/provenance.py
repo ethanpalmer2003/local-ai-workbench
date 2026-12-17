@@ -210,13 +210,14 @@ def block(
     frameworks: list[FrameworkState],
     models: list[ModelIdentity],
     corpus: dict[str, Any] | None = None,
+    workspace: WorkspaceState | None = None,
 ) -> ProvenanceBlock:
     """The provenance every long run writes. Keys stay stable so a later run can be compared."""
     return {
         "subject": subject,
         "recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "execution_context": execution_context(),
-        "workspace": _workspace_state(),
+        "workspace": _workspace_state() if workspace is None else workspace,
         "producer": _producer_state(),
         "frameworks": frameworks,
         "models": models,

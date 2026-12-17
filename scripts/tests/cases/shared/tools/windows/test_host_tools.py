@@ -4,7 +4,6 @@ import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from scripts.benchmarks.llamacpp.hrx.windows import hrx_tensor_probe as probe
@@ -26,11 +25,8 @@ class HostToolsTests(unittest.TestCase):
         self.assertEqual(rdna_build.BUILD_DEFAULTS.rocm_path, str(project_cfg.ROCM_DIST_DIR))
 
     def test_the_visual_studio_environment_refuses_off_windows(self):
-        with (
-            patch.object(native_build.platform_api, "TARGET", "linux"),
-            self.assertRaisesRegex(native_build.updater.UpdateError, "Windows-only"),
-        ):
-            native_build.visual_studio_environment()
+        with self.assertRaisesRegex(native_build.updater.UpdateError, "Windows-only"):
+            native_build.visual_studio_environment(target="linux")
 
     def test_consumers_read_the_bindings_instead_of_their_own_literals(self):
         self.assertIs(rocm_inventory.AMD_ROOT, project_cfg.AMD_ROCM_PROGRAM_ROOT)
@@ -51,21 +47,22 @@ class HostToolsTests(unittest.TestCase):
         self.assertIn(str(Path(folder) / "kits/Include/10.0.1/ucrt"), env["INCLUDE"])
 
     def test_the_vswhere_call_uses_the_configured_executable(self):
-        with (
-            TemporaryDirectory() as folder,
-            patch.object(
-                windows_paths, "tool_paths", return_value=SimpleNamespace(vswhere_exe=Path(folder) / "vswhere.exe")
-            ),
-            patch.object(project_cfg, "component", return_value=SimpleNamespace(generated_dir=Path(folder))),
-            patch.object(native_build.subprocess, "check_output") as check,
-        ):
-            (Path(folder) / "vs/VC/Auxiliary/Build").mkdir(parents=True)
-            (Path(folder) / "vs/VC/Auxiliary/Build/vcvarsall.bat").write_text("@echo off\n", encoding="utf-8")
-            check.side_effect = [str(Path(folder) / "vs"), "A=1\n"]
-            env = native_build.visual_studio_environment()
-            self.assertEqual(check.call_args_list[0].args[0][0], str(Path(folder) / "vswhere.exe"))
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            tool_paths = windows_paths.tool_paths({"VSWHERE_PATH": str(root / "vswhere.exe")})
+            (root / "vs/VC/Auxiliary/Build").mkdir(parents=True)
+            (root / "vs/VC/Auxiliary/Build/vcvarsall.bat").write_text("@echo off\n", encoding="utf-8")
+            commands: list[list[str]] = []
+            outputs = iter((str(root / "vs"), "A=1\n"))
+
+            def check_output(command: list[str], **_kwargs: object) -> str:
+                commands.append(command)
+                return next(outputs)
+
+            env = native_build.visual_studio_environment(tool_paths=tool_paths, generated_dir=root, runner=check_output)
+            self.assertEqual(commands[0][0], str(root / "vswhere.exe"))
             self.assertEqual(env, {"A": "1"})
-            self.assertTrue((Path(folder) / "build-environment.cmd").is_file())
+            self.assertTrue((root / "build-environment.cmd").is_file())
 
 
 if __name__ == "__main__":

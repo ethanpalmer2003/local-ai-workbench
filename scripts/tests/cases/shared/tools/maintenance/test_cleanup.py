@@ -4,13 +4,11 @@ import io
 import os
 import time
 import unittest
-import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from scripts.config import project_config as project_cfg
-from scripts.config import trash as trash_config
 from scripts.tools.maintenance import cleanup
 
 
@@ -72,8 +70,7 @@ class CleanupTests(unittest.TestCase):
             blocked = stale / "read-only-object"
             blocked.write_text("object", encoding="utf-8")
             os.chmod(blocked, 0o444)
-            with unittest.mock.patch.object(trash_config, "trash_root", return_value=trash):
-                self.assertEqual(cleanup._empty_trash(1), 1)
+            self.assertEqual(cleanup._empty_trash(1, trash_root=trash), 1)
             self.assertFalse((trash / "2020-01-01").exists())
 
     def test_a_run_the_age_rule_and_the_area_cap_both_name_is_listed_once(self):
@@ -96,14 +93,10 @@ class CleanupTests(unittest.TestCase):
 
     def test_state_cleanup_reports_each_action_in_dry_run_and_apply_modes(self):
         for flag, prefix in (("--dry-run", "[WOULD REMOVE]"), ("--apply", "[REMOVED]")):
-            with (
-                self.subTest(flag=flag),
-                unittest.mock.patch.object(
-                    cleanup.state_cleanup, "prune_generated", return_value=["old logs: 1 item(s), 2.0 MB"]
-                ),
-                redirect_stdout(io.StringIO()) as output,
-            ):
-                self.assertEqual(cleanup.main(["--state", flag]), 0)
+            with self.subTest(flag=flag), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(
+                    cleanup.main(["--state", flag], pruner=lambda *_args: ["old logs: 1 item(s), 2.0 MB"]), 0
+                )
             self.assertIn(f"{prefix} old logs: 1 item(s), 2.0 MB", output.getvalue())
 
     def test_retention_overrides_require_the_output_selector(self):
@@ -137,7 +130,9 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual(stale, [generations[0]])
 
     def test_an_unreadable_directory_does_not_abort_the_walk(self):
+        def locked(_path: Path):
+            raise OSError("locked")
+
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
-            with unittest.mock.patch.object(Path, "iterdir", side_effect=OSError("locked")):
-                self.assertEqual(cleanup._run_directories(root), [])
+            self.assertEqual(cleanup._run_directories(root, iterdir=locked), [])

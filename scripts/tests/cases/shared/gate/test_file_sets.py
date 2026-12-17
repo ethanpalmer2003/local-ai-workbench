@@ -3,9 +3,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets
 
 
@@ -23,9 +21,10 @@ class NestingTests(unittest.TestCase):
             for name in ("a.md", "scripts/b.py", "bin/c.exe"):
                 _write(root, name)
             listed = ["a.md", "scripts/b.py", "bin/c.exe", "gone.md"]
-            with patch.object(file_sets, "git_ls_files", return_value=listed):
-                self.assertEqual(set(file_sets.tracked_text_files(root)), {"a.md", "scripts/b.py"})
-                self.assertLessEqual(set(file_sets.tracked_text_files(root)), set(listed))
+            self.assertEqual(
+                set(file_sets.tracked_text_files(root, lister=lambda _root: listed)), {"a.md", "scripts/b.py"}
+            )
+            self.assertLessEqual(set(file_sets.tracked_text_files(root, lister=lambda _root: listed)), set(listed))
 
     def test_every_maintained_file_is_in_the_tracked_set(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -35,15 +34,15 @@ class NestingTests(unittest.TestCase):
                 _write(base, name)
             _write(base, "scripts/parked/e.py")
             _write(base, "scripts/f.txt")
-            with (
-                patch.object(project_cfg, "BASE_DIR", base),
-                patch.object(project_cfg, "SCRIPTS_DIR", scripts_dir),
-                patch.object(project_cfg, "BAT_DIR", bat_dir),
-            ):
-                maintained = {path.relative_to(base).as_posix() for path in file_sets.maintained_files()}
-                self.assertEqual(maintained, {"top.md", "scripts/a.py", "bat/b.bat", "notes/c.md", ".agents/d.md"})
-                with patch.object(file_sets, "git_ls_files", return_value=sorted(maintained)):
-                    tracked = {path.relative_to(base).as_posix() for path in file_sets.tracked_files()}
+            maintained = {
+                path.relative_to(base).as_posix()
+                for path in file_sets.maintained_files(base, scripts_dir=scripts_dir, bat_dir=bat_dir)
+            }
+            self.assertEqual(maintained, {"top.md", "scripts/a.py", "bat/b.bat", "notes/c.md", ".agents/d.md"})
+            tracked = {
+                path.relative_to(base).as_posix()
+                for path in file_sets.tracked_files(lister=lambda: sorted(maintained), base_dir=base)
+            }
             self.assertLessEqual(maintained, tracked)
 
 

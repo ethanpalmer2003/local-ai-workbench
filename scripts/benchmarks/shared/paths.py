@@ -9,6 +9,7 @@ import json
 import re
 import shutil
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
@@ -26,13 +27,14 @@ MEDIA_INPUT_AREAS = frozenset({"sdcpp", "comfyui"})
 
 
 @lru_cache(maxsize=1)
-def platform_segment() -> str:
+def _platform_segment(snapshot: Callable[[], Any] | None = None) -> str:
     """The OS and adapter-size folder every new run sorts under, so cross-OS evidence never mixes.
 
     Recorded execution context and VRAM baselines inside each report carry the fuller hardware picture.
     """
-    snapshot = get_gpu_memory_snapshot()
-    size = "nogpu" if snapshot is None or snapshot.total_mb is None else f"{round(snapshot.total_mb / 1024)}gb"
+    read = get_gpu_memory_snapshot if snapshot is None else snapshot
+    current = read()
+    size = "nogpu" if current is None or current.total_mb is None else f"{round(current.total_mb / 1024)}gb"
     return f"{platform_api.TARGET}-{size}"
 
 
@@ -61,7 +63,7 @@ def cited_run_ids() -> frozenset[str]:
 _PROCESS_START_NS = time.time_ns()
 
 
-def prune_group(outcome: Path, keep: int) -> None:
+def _prune_group(outcome: Path, keep: int, *, cited: frozenset[str] | None = None) -> None:
     """Replace superseded runs in one outcome folder as a new run lands.
 
     The newest `keep` epoch runs from earlier processes stay, plus any run a tracked file cites.
@@ -79,10 +81,10 @@ def prune_group(outcome: Path, keep: int) -> None:
             )
         except OSError:
             continue
-    cited = cited_run_ids()
+    cited_ids = cited_run_ids() if cited is None else cited
     previous = [run for run in runs if int(run.name) < _PROCESS_START_NS]
     for run in sorted(previous, key=lambda path: path.name, reverse=True)[keep:]:
-        if run.name not in cited:
+        if run.name not in cited_ids:
             shutil.rmtree(run, ignore_errors=True)
     for day in days:
         with contextlib.suppress(OSError):
@@ -94,7 +96,7 @@ def dated_run(base: Path, stamp: str | None = None) -> Path:
     return base / date.today().strftime("%Y-%m-%d") / (stamp or str(time.time_ns()))
 
 
-def grouped(relative: Path) -> Path:
+def _grouped(relative: Path) -> Path:
     """Personal media/chat areas nest under media_inputs/ so their evidence stays apart from core runs."""
     if relative.parts and relative.parts[0] in MEDIA_INPUT_AREAS:
         return Path("media_inputs") / relative
@@ -168,14 +170,21 @@ class BenchmarkPaths:
 
     @property
     def output(self) -> Path:
-        return project_cfg.BENCHMARK_OUTPUT_DIR / grouped(self.relative_source).with_suffix("")
+        return project_cfg.BENCHMARK_OUTPUT_DIR / _grouped(self.relative_source).with_suffix("")
 
-    def new_run(self, outcome: Outcome = Outcome.UNREVIEWED) -> RunPaths:
+    def new_run(
+        self,
+        outcome: Outcome = Outcome.UNREVIEWED,
+        *,
+        output_root: Path | None = None,
+        snapshot: Callable[[], Any] | None = None,
+    ) -> RunPaths:
         relative = self.relative_source.with_suffix("")
-        platform_root = self.output / platform_segment()
+        base = self.output if output_root is None else output_root / _grouped(self.relative_source).with_suffix("")
+        platform_root = base / _platform_segment(snapshot)
         run = RunPaths(dated_run(platform_root / outcome))
         run.create()
-        prune_group(platform_root / outcome, KEEP_BENCHMARK_RUNS)
+        _prune_group(platform_root / outcome, KEEP_BENCHMARK_RUNS)
         guide = platform_root / outcome / "README.md"
         if not guide.exists():
             guide.write_text(

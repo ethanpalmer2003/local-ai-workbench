@@ -2,7 +2,6 @@ import csv
 import json
 import unittest
 from pathlib import Path
-from unittest.mock import PropertyMock, patch
 
 from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.reporting import report_run
@@ -46,9 +45,8 @@ class Reporting(unittest.TestCase):
     def test_run_layout_groups_outcome_and_preserves_internal_folders(self):
         """a run sits under its date, so a day of evidence is one folder."""
         with CasePaths(__file__).temporary_directory() as folder:
-            with patch.object(CasePaths, "output", new_callable=PropertyMock, return_value=Path(folder)):
-                default = CasePaths(__file__).new_run()
-                reviewed = CasePaths(__file__).new_run(Outcome.NO_GAIN)
+            default = CasePaths(__file__).new_run(output_root=Path(folder))
+            reviewed = CasePaths(__file__).new_run(Outcome.NO_GAIN, output_root=Path(folder))
             self.assertEqual(default.root.parent.parent.name, "unreviewed")
             self.assertRegex(default.root.parent.name, r"^\d{4}-\d{2}-\d{2}$")
             self.assertEqual(reviewed.root.parent.parent.name, "no-gain")
@@ -98,31 +96,40 @@ class Reporting(unittest.TestCase):
             self.assertNotIn("provenance", payload)
 
     def test_a_recorded_identity_reaches_the_report(self):
+        workspace: reporting.provenance.WorkspaceState = {"path": "workspace", "commit": None, "dirty": None}
         with CasePaths(__file__).temporary_directory() as folder:
             output = RunPaths(Path(folder))
             output.create()
-            with (
-                patch.object(reporting.provenance, "_workspace_state", return_value={"path": "workspace"}),
-                report_run(output, "fixture", "model-free") as report,
-            ):
-                report.record_provenance(models=[], frameworks=[])
+            with report_run(output, "fixture", "model-free") as report:
+                report.record_provenance(models=[], frameworks=[], workspace=workspace)
             payload = json.loads((output.artifacts / "report.json").read_text(encoding="utf-8"))
             self.assertEqual(payload["provenance"]["subject"], "fixture")
+            self.assertEqual(payload["provenance"]["workspace"]["path"], "workspace")
 
     def test_recorded_inputs_name_the_frameworks_and_files_a_run_used(self):
+        frameworks: reporting.provenance.FrameworkState = {
+            "key": "llamacpp",
+            "dir": "",
+            "commit": None,
+            "dirty": None,
+            "binaries": {},
+        }
+        workspace: reporting.provenance.WorkspaceState = {"path": "workspace", "commit": None, "dirty": None}
         with CasePaths(__file__).temporary_directory() as folder:
             weight = Path(folder) / "weights.gguf"
             weight.write_bytes(b"weights")
             output = RunPaths(Path(folder) / "run")
             output.create()
-            with (
-                patch.object(reporting.provenance, "framework_state", return_value={"key": "llamacpp"}),
-                patch.object(reporting.provenance, "_workspace_state", return_value={"path": "workspace"}),
-                report_run(output, "fixture", "model-free") as report,
-            ):
-                reporting.record_inputs(report, frameworks=("llamacpp",), models={"chat": weight})
+            with report_run(output, "fixture", "model-free") as report:
+                reporting.record_inputs(
+                    report,
+                    frameworks=("llamacpp",),
+                    models={"chat": weight},
+                    framework_lookup=lambda _key: frameworks,
+                    workspace=workspace,
+                )
             payload = json.loads((output.artifacts / "report.json").read_text(encoding="utf-8"))
-            self.assertEqual(payload["provenance"]["frameworks"], [{"key": "llamacpp"}])
+            self.assertEqual(payload["provenance"]["frameworks"], [frameworks])
             self.assertEqual(payload["provenance"]["models"][0]["label"], "chat")
             self.assertTrue(payload["provenance"]["models"][0]["present"])
 

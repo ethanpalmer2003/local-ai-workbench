@@ -10,15 +10,15 @@ from scripts.tools import stage_runner
 
 class StageRunnerTests(unittest.TestCase):
     def test_progress_lines_report_target_counts(self) -> None:
-        self.assertEqual(stage_runner.parse_progress("[PROGRESS] launchers [##--] 2/6 kobold"), (2, 6, "kobold"))
-        self.assertEqual(stage_runner.parse_progress("[PROGRESS] backends [####----] 4/8 gemma"), (4, 8, "gemma"))
-        self.assertIsNone(stage_runner.parse_progress("[TIME] kobold: 16.580s"))
+        self.assertEqual(stage_runner._parse_progress("[PROGRESS] launchers [##--] 2/6 kobold"), (2, 6, "kobold"))
+        self.assertEqual(stage_runner._parse_progress("[PROGRESS] backends [####----] 4/8 gemma"), (4, 8, "gemma"))
+        self.assertIsNone(stage_runner._parse_progress("[TIME] kobold: 16.580s"))
 
     def test_skip_lines_name_their_stage(self) -> None:
-        self.assertEqual(stage_runner.skipped("[SKIP] launchers: sources unchanged"), "launchers")
-        self.assertEqual(stage_runner.skipped("[SKIP] backends: sources unchanged"), "backends")
-        self.assertEqual(stage_runner.skipped("[SKIP] kobold: target not installed"), "kobold")
-        self.assertIsNone(stage_runner.skipped("[TIME] kobold: 16.580s"))
+        self.assertEqual(stage_runner._skipped("[SKIP] launchers: sources unchanged"), "launchers")
+        self.assertEqual(stage_runner._skipped("[SKIP] backends: sources unchanged"), "backends")
+        self.assertEqual(stage_runner._skipped("[SKIP] kobold: target not installed"), "kobold")
+        self.assertIsNone(stage_runner._skipped("[TIME] kobold: 16.580s"))
 
     def test_carriage_return_updates_arrive_as_separate_lines(self) -> None:
         lines: queue.Queue[str | None] = queue.Queue()
@@ -29,9 +29,9 @@ class StageRunnerTests(unittest.TestCase):
         self.assertEqual(seen, ["check 1/3", "check 2/3", "check 3/3"])
 
     def test_stream_mode_keeps_blank_separator_lines(self) -> None:
-        self.assertTrue(stage_runner.echoed(""))
-        self.assertTrue(stage_runner.echoed("=== OTHER ==="))
-        self.assertFalse(stage_runner.echoed("[PROGRESS] launchers [##--] 2/6 kobold"))
+        self.assertTrue(stage_runner._echoed(""))
+        self.assertTrue(stage_runner._echoed("=== OTHER ==="))
+        self.assertFalse(stage_runner._echoed("[PROGRESS] launchers [##--] 2/6 kobold"))
 
     def test_slow_and_failed_stages_are_marked(self) -> None:
         stage = stage_runner.Stage("gate", "scripts.review", typical=55, high=80)
@@ -49,11 +49,11 @@ class StageRunnerTests(unittest.TestCase):
     def test_a_stage_is_capped_at_twice_its_high_mark(self) -> None:
         """a very fast stage keeps a floor, so a cold start is not mistaken for a freeze."""
         stage = stage_runner.Stage("gate", "scripts.review", typical=55, high=80)
-        self.assertEqual(stage_runner.limit_for(stage), 160.0)
+        self.assertEqual(stage_runner._limit_for(stage), 160.0)
         tiny = stage_runner.Stage("quick", "scripts.review", typical=1, high=5)
-        self.assertEqual(stage_runner.limit_for(tiny), stage_runner.MINIMUM_LIMIT)
+        self.assertEqual(stage_runner._limit_for(tiny), stage_runner.MINIMUM_LIMIT)
         explicit = stage_runner.Stage("gate", "scripts.review", typical=55, high=80, limit=42)
-        self.assertEqual(stage_runner.limit_for(explicit), 42.0)
+        self.assertEqual(stage_runner._limit_for(explicit), 42.0)
 
     def test_the_one_stage_cli_accepts_an_explicit_limit(self) -> None:
         stage = stage_runner._stage_from_argv(["pkg.module", "--stage-limit", "90", "--check"])
@@ -62,7 +62,7 @@ class StageRunnerTests(unittest.TestCase):
     def test_a_single_stage_summary_does_not_repeat_the_result(self) -> None:
         stages = (stage_runner.Stage("gate", "scripts.review", typical=1, high=2),)
         with contextlib.redirect_stdout(io.StringIO()) as output:
-            stage_runner.summary([stage_runner.Result("gate", "ok", 1.0)], stages)
+            stage_runner._summary([stage_runner.Result("gate", "ok", 1.0)], stages)
         self.assertEqual(output.getvalue(), "")
 
     def test_a_multi_stage_summary_totals_the_stage_budgets(self) -> None:
@@ -72,7 +72,7 @@ class StageRunnerTests(unittest.TestCase):
         )
         results = [stage_runner.Result("gate", "ok", 12.0), stage_runner.Result("suite", "ok", 30.0)]
         with contextlib.redirect_stdout(io.StringIO()) as output:
-            stage_runner.summary(results, stages)
+            stage_runner._summary(results, stages)
         text = output.getvalue()
         self.assertIn("total", text)
         self.assertIn("60 s", text)
@@ -85,7 +85,7 @@ class StageRunnerTests(unittest.TestCase):
         stages = (stage_runner.Stage("gate", "scripts.review", typical=55, high=80),)
         results = [stage_runner.Result("gate", "ok", 12.5)]
         with tempfile.TemporaryDirectory() as folder:
-            stage_runner.write_summary(Path(folder), "validate", results, stages)
+            stage_runner._write_summary(Path(folder), "validate", results, stages)
             payload = json.loads((Path(folder) / "summary.json").read_text(encoding="utf-8"))
         self.assertEqual(payload["title"], "validate")
         self.assertEqual(payload["total_seconds"], 12.5)
@@ -95,42 +95,42 @@ class StageRunnerTests(unittest.TestCase):
         )
 
     def test_an_empty_plan_runs_nothing(self) -> None:
-        self.assertEqual(stage_runner.run(()), [])
+        self.assertEqual(stage_runner._run(()), [])
 
     def test_a_stale_stage_names_its_changed_inputs(self) -> None:
         import contextlib
         import io
+        import json
         import tempfile
         from pathlib import Path
-        from unittest.mock import patch
 
         stage = stage_runner.Stage(
             "gate", "scripts.review", typical=1, high=2, fingerprint="new", manifest=(("a.py", "1"), ("b.py", "2"))
         )
-        previous = [
-            {
-                "created": "earlier",
-                "stages": [
-                    {
-                        "key": "gate",
-                        "status": "ok",
-                        "fingerprint": "old",
-                        "manifest": {"a.py": "1", "b.py": "9", "c.py": "3"},
-                    }
-                ],
-            }
-        ]
+        previous = {
+            "created": "earlier",
+            "stages": [
+                {
+                    "key": "gate",
+                    "status": "ok",
+                    "fingerprint": "old",
+                    "manifest": {"a.py": "1", "b.py": "9", "c.py": "3"},
+                }
+            ],
+        }
         out = io.StringIO()
         err = io.StringIO()
-        with (
-            tempfile.TemporaryDirectory() as folder,
-            patch.object(stage_runner, "runs_dir", return_value=Path(folder)),
-            patch.object(stage_runner, "_previous_summaries", return_value=previous),
-            patch.object(stage_runner, "_run_stage", return_value=stage_runner.Result("gate", "ok", 0.1)),
-            contextlib.redirect_stdout(out),
-            contextlib.redirect_stderr(err),
-        ):
-            stage_runner.run((stage,), title="validate")
+        with tempfile.TemporaryDirectory() as folder:
+            prior = Path(folder) / "earlier"
+            prior.mkdir()
+            (prior / "summary.json").write_text(json.dumps(previous), encoding="utf-8")
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                stage_runner._run(
+                    (stage,),
+                    title="validate",
+                    log_root=Path(folder),
+                    run_stage=lambda *_args: stage_runner.Result("gate", "ok", 0.1),
+                )
         text = out.getvalue() + err.getvalue()
         self.assertIn("[STALE] gate: changed inputs: b.py, c.py", text)
 

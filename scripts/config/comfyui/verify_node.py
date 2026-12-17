@@ -4,6 +4,7 @@ import argparse
 import importlib.util
 import re
 import sys
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -26,12 +27,12 @@ REQUIRED_PROVIDERS = {
 }
 
 
-def installation_root(node: Path) -> Path:
+def _installation_root(node: Path) -> Path:
     """Installation directory that supplies folder_paths and torch to the node."""
     return node.parents[INSTALLATION_LEVEL] if len(node.parents) > INSTALLATION_LEVEL else node.parent
 
 
-def load(node: Path) -> ModuleType:
+def _load(node: Path) -> ModuleType:
     """Import the installed copy by path, the way ComfyUI's custom-node loader does."""
     name = f"comfyui_node_{node.parent.name.replace('-', '_')}"
     specification = importlib.util.spec_from_file_location(name, node)
@@ -76,7 +77,7 @@ def _registration_issues(module: ModuleType) -> list[str]:
     return [f"NODE_DISPLAY_NAME_MAPPINGS does not name {NODE_CLASS}"]
 
 
-def contract_issues(module: ModuleType) -> list[str]:
+def _contract_issues(module: ModuleType) -> list[str]:
     """Everything ComfyUI needs to queue the node, checked against the loaded module."""
     mapping = getattr(module, "NODE_CLASS_MAPPINGS", None)
     if not isinstance(mapping, dict) or NODE_CLASS not in mapping:
@@ -85,16 +86,13 @@ def contract_issues(module: ModuleType) -> list[str]:
     return [*_class_issues(node), *_input_issues(node), *_registration_issues(module)]
 
 
-def runtime_issues(root: Path) -> list[str]:
+def _runtime_issues(root: Path, modules: Iterable[str] | None = None) -> list[str]:
     """Modules the node imports lazily, proved resolvable from ComfyUI's installation."""
     entry = str(root)
+    selected = RUNTIME_MODULES if modules is None else modules
     sys.path.insert(0, entry)
     try:
-        return [
-            f"{name} is not importable from {root}"
-            for name in RUNTIME_MODULES
-            if importlib.util.find_spec(name) is None
-        ]
+        return [f"{name} is not importable from {root}" for name in selected if importlib.util.find_spec(name) is None]
     finally:
         sys.path.remove(entry)
 
@@ -112,7 +110,7 @@ def _registered(folder: Path, name: str) -> bool:
     return False
 
 
-def provider_issues(custom_nodes: Path) -> list[str]:
+def _provider_issues(custom_nodes: Path) -> list[str]:
     """Providers that must be present for every node type the tracked workflows queue."""
     issues = []
     for name, folder_name in sorted(REQUIRED_PROVIDERS.items()):
@@ -124,16 +122,23 @@ def provider_issues(custom_nodes: Path) -> list[str]:
     return issues
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    *,
+    runtime_check: Callable[[Path], list[str]] | None = None,
+    provider_check: Callable[[Path], list[str]] | None = None,
+) -> int:
     """any import failure is a failed check, not a crashed launcher."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("node", type=Path, help="Installed node copy ComfyUI loads at startup")
     args = parser.parse_args(argv)
+    check_runtime = _runtime_issues if runtime_check is None else runtime_check
+    check_providers = _provider_issues if provider_check is None else provider_check
     if args.node.is_file():
-        issues = runtime_issues(installation_root(args.node))
-        issues += provider_issues(args.node.parent.parent)
+        issues = check_runtime(_installation_root(args.node))
+        issues += check_providers(args.node.parent.parent)
         try:
-            issues += contract_issues(load(args.node))
+            issues += _contract_issues(_load(args.node))
         except Exception as error:
             issues.append(f"{type(error).__name__}: {error}")
     else:
