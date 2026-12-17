@@ -1,14 +1,13 @@
 import csv
-import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.benchmarks import amalgamate_benchmarks as summaries
 from scripts.benchmarks.llamacpp import benchmark_llamacpp_profiles as benchmark
 from scripts.benchmarks.llamacpp import trial
 from scripts.shared.timing import timed
 from scripts.tests.shared.paths import CasePaths, RunPaths
+from scripts.tests.shared.process_fixtures import running_process
 
 
 class ReportOutputs(unittest.TestCase):
@@ -16,46 +15,56 @@ class ReportOutputs(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             output = RunPaths(Path(folder))
             output.create()
-            with (
-                patch.object(benchmark, "output", output),
-                patch.object(benchmark.launch_util, "launch_process"),
-                patch.object(trial, "await_http"),
-                patch.object(trial, "stop_server"),
-                patch.object(benchmark, "post_json", return_value={"choices": [{"message": {"content": "answer"}}]}),
-            ):
-                benchmark.overthink_profile("inkling", {"code": "prompt"}, 1, 1)
+            seams = trial.RunSeams(
+                require_native=lambda _label: None,
+                llama_running=lambda: False,
+                port_open=lambda _port: False,
+                launch=lambda *_args, **_kwargs: running_process(pid=123),
+                wait=lambda *_args: None,
+                stop=lambda _process: None,
+            )
+            benchmark._overthink_profile(
+                "inkling",
+                {"code": "prompt"},
+                1,
+                1,
+                paths=output,
+                seams=seams,
+                post=lambda *_args: {"choices": [{"message": {"content": "answer"}}]},
+            )
             self.assertEqual(len(list((output.artifacts / "overthink").glob("*.json"))), 1)
 
     def test_decode_measurement_requires_native_timings(self):
-        with patch.object(benchmark, "post_json", return_value={"timings": {"predicted_n": 20, "predicted_ms": 500}}):
-            self.assertEqual(benchmark.completion_request("unused", "prompt", 20, 1).tokens_per_second, 40)
-        with patch.object(benchmark, "post_json", return_value={"tokens_predicted": 20}), self.assertRaises(KeyError):
-            benchmark.completion_request("unused", "prompt", 20, 1)
+        sample = benchmark.completion_request(
+            "unused", "prompt", 20, 1, post=lambda *_args: {"timings": {"predicted_n": 20, "predicted_ms": 500}}
+        )
+        self.assertEqual(sample.tokens_per_second, 40)
+        with self.assertRaises(KeyError):
+            benchmark.completion_request("unused", "prompt", 20, 1, post=lambda *_args: {"tokens_predicted": 20})
 
     def test_benchmark_does_not_replace_an_existing_server(self):
-        with (
-            patch.object(sys, "argv", ["benchmark"]),
-            patch.object(benchmark.launch_util, "llama_server_running", return_value=True),
-            patch.object(benchmark, "run_profile") as run,
-            self.assertRaisesRegex(RuntimeError, "Stop the existing llama-server"),
-        ):
-            benchmark.main()
-        run.assert_not_called()
+        calls: list[tuple[object, ...]] = []
+
+        def run(*args: object, **_kwargs: object) -> benchmark.ProfileRun:
+            calls.append(args)
+            raise AssertionError("run_profile must not be called")
+
+        seams = benchmark.ProfileSeams(llama_running=lambda: True, run_profile=run)
+        with self.assertRaisesRegex(RuntimeError, "Stop the existing llama-server"):
+            benchmark.main([], seams=seams)
+        self.assertEqual(calls, [])
 
     def test_benchmark_failure_preserves_report_and_fails_the_command(self):
         with CasePaths(__file__).temporary_directory() as folder:
             output = RunPaths(Path(folder))
             output.create()
-            with (
-                patch.object(sys, "argv", ["benchmark", "--profiles", "inkling"]),
-                patch.object(benchmark.launch_util, "llama_server_running", return_value=False),
-                patch.object(benchmark, "BenchmarkPaths") as paths,
-                patch.object(benchmark, "run_profile", side_effect=RuntimeError("server rejected options")),
-                patch.object(benchmark, "output", output),
-            ):
-                paths.return_value.new_run.return_value = output
-                with self.assertRaisesRegex(RuntimeError, "Profile benchmark failed"):
-                    benchmark.main()
+
+            def fail(*_args: object, **_kwargs: object) -> benchmark.ProfileRun:
+                raise RuntimeError("server rejected options")
+
+            seams = benchmark.ProfileSeams(output=output, llama_running=lambda: False, run_profile=fail)
+            with self.assertRaisesRegex(RuntimeError, "Profile benchmark failed"):
+                benchmark.main(["--profiles", "inkling"], seams=seams)
             report = next(output.artifacts.glob("llama-benchmark-summary-*.txt"))
             self.assertIn("server rejected options", report.read_text(encoding="utf-8"))
 
@@ -63,31 +72,27 @@ class ReportOutputs(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             output = RunPaths(Path(folder))
             output.create()
-            with (
-                patch.object(sys, "argv", ["benchmark"]),
-                patch.object(benchmark.launch_util, "llama_server_running", return_value=False),
-                patch.object(benchmark, "BenchmarkPaths") as paths,
-                patch.object(
-                    benchmark,
-                    "run_profile",
-                    return_value=(
-                        {"code": [benchmark.Sample(16, 1.0, 16.0, 32, 0.4, 0)]},
-                        {"code": benchmark.Sample(32, 1.0, 16.0, 32, 0.4, 0)},
-                        {
-                            "resident": {},
-                            "peak_process_used_mb": None,
-                            "peak_total_used_mb": None,
-                            "prefill_samples": {"code": benchmark.Sample(32, 1.0, 16.0, 32, 0.4, 0)},
-                        },
-                    ),
-                ) as run,
-                patch.object(benchmark, "output", output),
-            ):
-                paths.return_value.new_run.return_value = output
-                benchmark.main()
+            result = benchmark.ProfileRun(
+                {"code": [benchmark.Sample(16, 1.0, 16.0, 32, 0.4, 0)]},
+                {"code": benchmark.Sample(32, 1.0, 16.0, 32, 0.4, 0)},
+                {
+                    "resident": {},
+                    "peak_process_used_mb": None,
+                    "peak_total_used_mb": None,
+                    "prefill_samples": {"code": benchmark.Sample(32, 1.0, 16.0, 32, 0.4, 0)},
+                },
+            )
+            calls: list[str] = []
+
+            def run(profile_name: str, *_args: object, **_kwargs: object) -> benchmark.ProfileRun:
+                calls.append(profile_name)
+                return result
+
+            seams = benchmark.ProfileSeams(output=output, llama_running=lambda: False, run_profile=run)
+            benchmark.main([], seams=seams)
             profiles = benchmark.ALL_LLAMACPP_PROFILES
-            self.assertTrue(all(call.args[0] in profiles for call in run.call_args_list))
-            self.assertEqual([call.args[0] for call in run.call_args_list], ["inkling"])
+            self.assertTrue(all(name in profiles for name in calls))
+            self.assertEqual(calls, ["inkling"])
             self.assertEqual(len(list(output.artifacts.glob("*.csv"))), 1)
             self.assertEqual(len(list(output.artifacts.glob("llama-benchmark-summary-*.txt"))), 1)
 
@@ -105,13 +110,8 @@ class ReportOutputs(unittest.TestCase):
             )
             output = RunPaths(root / "output")
             output.create()
-            with (
-                patch.object(summaries, "SOURCE_DIRS", (root / "input",)),
-                patch.object(summaries, "BenchmarkPaths") as paths,
-            ):
-                paths.return_value.new_run.return_value = output
-                rows = summaries.collect_rows()
-                csv_file, table_file = summaries.write_outputs(rows)
+            rows = summaries._collect_rows(source_dirs=(root / "input",))
+            csv_file, table_file = summaries._write_outputs(rows, output_paths=output)
             self.assertEqual(len(rows), 2)
             self.assertTrue(all(row.model == "" and row.params == "" for row in rows))
             self.assertEqual({row.tok_s for row in rows}, {"4", "10"})
@@ -140,7 +140,7 @@ class ReportOutputs(unittest.TestCase):
                 writer = csv.DictWriter(handle, fieldnames=list(row.__dict__))
                 writer.writeheader()
                 writer.writerow(row.__dict__)
-            self.assertEqual(summaries.parse_summary(summary), [row])
+            self.assertEqual(summaries._parse_summary(summary), [row])
 
 
 if __name__ == "__main__":

@@ -5,12 +5,13 @@ import csv
 import json
 import statistics
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from scripts.benchmarks.llamacpp.trial import await_http, post_json, running_server
+from scripts.benchmarks.llamacpp.trial import JsonPost, RunSeams, await_http, post_json, running_server
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT, report_run
@@ -72,7 +73,15 @@ class Sample:
         return self.prompt_tokens / self.prompt_seconds if self.prompt_seconds > 0 else 0.0
 
 
-def completion_request(base_url: str, prompt: str, n_predict: int, timeout: float, cache_prompt: bool = True) -> Sample:
+def completion_request(
+    base_url: str,
+    prompt: str,
+    n_predict: int,
+    timeout: float,
+    cache_prompt: bool = True,
+    *,
+    post: JsonPost | None = None,
+) -> Sample:
     """Send one /completion request and read both rates from server-reported timings.
 
     - timed from `timings.prompt_ms` and `timings.predicted_ms`, so network
@@ -82,6 +91,7 @@ def completion_request(base_url: str, prompt: str, n_predict: int, timeout: floa
 
     - force fixed-length generation so runs are comparable
     """
+    send = post_json if post is None else post
     payload = {
         "prompt": prompt,
         "n_predict": n_predict,
@@ -90,7 +100,7 @@ def completion_request(base_url: str, prompt: str, n_predict: int, timeout: floa
         "ignore_eos": True,
         "cache_prompt": cache_prompt,
     }
-    result = post_json(f"{base_url}/completion", payload, timeout=timeout)
+    result = send(f"{base_url}/completion", payload, timeout)
     timings = result["timings"]
     tokens = int(timings["predicted_n"])
     seconds = float(timings["predicted_ms"]) / 1000.0
@@ -114,7 +124,14 @@ class ProfileRun(NamedTuple):
     metrics: dict[str, Any]
 
 
-def run_profile(
+@dataclass(frozen=True)
+class ProfileSeams:
+    output: RunPaths | None = None
+    run_profile: Callable[..., ProfileRun] | None = None
+    llama_running: Callable[[], bool] | None = None
+
+
+def _run_profile(
     profile_name: str,
     prompts: dict[str, str],
     max_tokens: int,
@@ -124,12 +141,15 @@ def run_profile(
     request_timeout: float,
     build_name: str | None = None,
     ctx_fill: int = 0,
+    *,
+    paths: RunPaths | None = None,
 ) -> ProfileRun:
     """wait=False hands over the process, so the monitor samples the startup it would otherwise miss.
 
     cache_prompt=False: the warmup is also
     the prefill measurement
     """
+    target = output if paths is None else paths
     context = require_native_execution("llama.cpp benchmark")
 
     config = LlamaConfig(
@@ -138,7 +158,7 @@ def run_profile(
         profiles=ALL_LLAMACPP_PROFILES,
         ini_overrides={"reasoning-effort": BENCHMARK_REASONING_EFFORT},
     )
-    log_file = output.logs / f"llama-benchmark-{build_name or 'active'}-{profile_name}.log"
+    log_file = target.logs / f"llama-benchmark-{build_name or 'active'}-{profile_name}.log"
     baseline = snapshot_dict()
     results: dict[str, list[Sample]] = {}
     prefill: dict[str, Sample] = {}
@@ -150,7 +170,7 @@ def run_profile(
         command,
         process,
     ):
-        monitor = GpuMemoryMonitor(process.pid, output.logs / f"vram-{build_name or 'active'}-{profile_name}.jsonl")
+        monitor = GpuMemoryMonitor(process.pid, target.logs / f"vram-{build_name or 'active'}-{profile_name}.jsonl")
         monitor.stage = "startup"
         with monitor:
             await_http(base_url, process, startup_timeout)
@@ -197,13 +217,13 @@ def run_profile(
         "limitations": "Sampled dedicated-memory counters; peaks may be missed. Per-process allocations can exceed adapter "
         "physical usage. Counter polling may affect CPU load.",
     }
-    (output.artifacts / f"metrics-{build_name or 'active'}-{profile_name}.json").write_text(
+    (target.artifacts / f"metrics-{build_name or 'active'}-{profile_name}.json").write_text(
         json.dumps(metrics, indent=2) + "\n", encoding="utf-8"
     )
     return ProfileRun(results, prefill, metrics)
 
 
-def profile_meta(profile_name: str, build_name: str | None) -> dict[str, str]:
+def _profile_meta(profile_name: str, build_name: str | None) -> dict[str, str]:
     """Resolve a profile's model/ini/params for the CSV record."""
     profile = ALL_LLAMACPP_PROFILES[profile_name]
     params = "; ".join(f"{k}={v}" for k, v in sorted(profile.extra_args.items()))
@@ -216,7 +236,7 @@ def profile_meta(profile_name: str, build_name: str | None) -> dict[str, str]:
     }
 
 
-def summarize(samples: list[Sample]) -> str:
+def _summarize(samples: list[Sample]) -> str:
     values = [s.tokens_per_second for s in samples]
     mean = statistics.mean(values)
     if len(values) > 1:
@@ -225,12 +245,16 @@ def summarize(samples: list[Sample]) -> str:
     return f"{mean:.1f}"
 
 
-def overthink_profile(
+def _overthink_profile(
     profile_name: str,
     prompts: dict[str, str],
     startup_timeout: float,
     request_timeout: float,
     build_name: str | None = None,
+    *,
+    paths: RunPaths | None = None,
+    seams: RunSeams | None = None,
+    post: JsonPost | None = None,
 ) -> dict[str, dict[str, Any]]:
     """One chat request per prompt.
 
@@ -245,25 +269,27 @@ def overthink_profile(
       not a speed benchmark
     Write all transcripts as a single JSON file
     """
+    target = output if paths is None else paths
+    send = post_json if post is None else post
     config = LlamaConfig(
         profile_name,
         build_name=build_name,
         profiles=ALL_LLAMACPP_PROFILES,
         ini_overrides={"reasoning-effort": BENCHMARK_REASONING_EFFORT},
     )
-    log_file = output.logs / f"llama-overthink-{build_name or 'active'}-{profile_name}.log"
+    log_file = target.logs / f"llama-overthink-{build_name or 'active'}-{profile_name}.log"
     results: dict[str, dict[str, Any]] = {}
-    with running_server(config, log_file, title="Model behavior probe", ready_timeout=startup_timeout) as (
+    with running_server(config, log_file, title="Model behavior probe", ready_timeout=startup_timeout, seams=seams) as (
         base_url,
         _command,
         _process,
     ):
         for label, prompt in prompts.items():
             wall_start = time.perf_counter()
-            response = post_json(
+            response = send(
                 f"{base_url}/v1/chat/completions",
                 {"messages": [{"role": "user", "content": prompt}], "temperature": 0.2, "stream": False},
-                timeout=request_timeout,
+                request_timeout,
             )
             wall_elapsed = time.perf_counter() - wall_start
 
@@ -286,7 +312,7 @@ def overthink_profile(
             results[label]["prompt"] = prompt
 
         transcript_path = (
-            output.artifacts / "overthink" / f"{build_name or base_cfg.llamacpp_build('coding')}-{profile_name}.json"
+            target.artifacts / "overthink" / f"{build_name or base_cfg.llamacpp_build('coding')}-{profile_name}.json"
         )
         transcript_path.parent.mkdir(parents=True, exist_ok=True)
         transcript_path.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -294,7 +320,7 @@ def overthink_profile(
     return results
 
 
-def overthink_line(run_label: str, label: str, row: dict[str, Any]) -> str:
+def _overthink_line(run_label: str, label: str, row: dict[str, Any]) -> str:
     """~8k thinking tokens at ~3 chars/token."""
     total_chars = row["think_chars"] + row["answer_chars"]
     share = f"{row['think_chars'] / total_chars:.0%}" if total_chars else "-"
@@ -305,8 +331,13 @@ def overthink_line(run_label: str, label: str, row: dict[str, Any]) -> str:
     )
 
 
-def run_overthink(
-    args: argparse.Namespace, builds: list[str | None], prompts: dict[str, str], summary_lines: list[str]
+def _run_overthink(
+    args: argparse.Namespace,
+    builds: list[str | None],
+    prompts: dict[str, str],
+    summary_lines: list[str],
+    *,
+    paths: RunPaths | None = None,
 ) -> bool:
     summary_lines.append("build/profile\tprompt\ttokens\ttok/s\twall_s\tthink_chars\tanswer_chars\tthink_share\tanswer")
     print(summary_lines[-1])
@@ -316,11 +347,11 @@ def run_overthink(
             run_label = f"{build_name or base_cfg.llamacpp_build('coding')}/{profile_name}"
             print(f"[INFO] {run_label}\t-\tstarting", flush=True)
             try:
-                results = overthink_profile(
-                    profile_name, prompts, args.startup_timeout, args.request_timeout, build_name
+                results = _overthink_profile(
+                    profile_name, prompts, args.startup_timeout, args.request_timeout, build_name, paths=paths
                 )
                 for label, row in results.items():
-                    line = overthink_line(run_label, label, row)
+                    line = _overthink_line(run_label, label, row)
                     summary_lines.append(line)
                     print(line, flush=True)
             except Exception as error:
@@ -331,7 +362,7 @@ def run_overthink(
     return failed
 
 
-def decode_profile(
+def _decode_profile(
     build_name: str | None,
     run_label: str,
     profile_name: str,
@@ -340,7 +371,7 @@ def decode_profile(
     memory: dict[str, Any],
     summary_lines: list[str],
 ) -> list[dict[str, str]]:
-    meta = profile_meta(profile_name, build_name)
+    meta = _profile_meta(profile_name, build_name)
     resident_values = [
         s["process_used_mb"] for s in memory["resident"].values() if s and s["process_used_mb"] is not None
     ]
@@ -361,7 +392,7 @@ def decode_profile(
         line = (
             f"{run_label}\t{label}\t{samples[0].tokens}\t"
             f"{cold.prompt_tokens}\t{cold.prompt_tokens_per_second:.1f}\t"
-            f"{summarize(samples)}"
+            f"{_summarize(samples)}"
         )
         summary_lines.append(line)
         print(line, flush=True)
@@ -374,7 +405,7 @@ def decode_profile(
                 "prefill_tok_s": f"{cold.prompt_tokens_per_second:.1f}",
                 "prefill_s": f"{cold.prompt_seconds:.2f}",
                 "decode_avg_s": f"{avg_seconds:.1f}",
-                "decode_tok_s": summarize(samples),
+                "decode_tok_s": _summarize(samples),
                 "cached_tokens": str(statistics.median(s.cached_tokens for s in samples)),
             }
         )
@@ -385,7 +416,7 @@ def decode_profile(
         line = (
             f"{run_label}\toverall\t{all_samples[0].tokens}\t"
             f"{cold_tokens}\t{cold_tokens / cold_seconds if cold_seconds else 0.0:.1f}\t"
-            f"{summarize(all_samples)}"
+            f"{_summarize(all_samples)}"
         )
         summary_lines.append(line)
         print(line, flush=True)
@@ -398,16 +429,23 @@ def decode_profile(
                 "prefill_tok_s": f"{cold_tokens / cold_seconds:.1f}" if cold_seconds else "",
                 "prefill_s": f"{cold_seconds:.2f}",
                 "decode_avg_s": f"{avg_seconds:.1f}",
-                "decode_tok_s": summarize(all_samples),
+                "decode_tok_s": _summarize(all_samples),
                 "cached_tokens": str(statistics.median(s.cached_tokens for s in all_samples)),
             }
         )
     return csv_rows
 
 
-def run_decode(
-    args: argparse.Namespace, builds: list[str | None], prompts: dict[str, str], summary_lines: list[str]
+def _run_decode(
+    args: argparse.Namespace,
+    builds: list[str | None],
+    prompts: dict[str, str],
+    summary_lines: list[str],
+    *,
+    profile_runner: Callable[..., ProfileRun] | None = None,
+    paths: RunPaths | None = None,
 ) -> tuple[bool, list[dict[str, str]]]:
+    runner = _run_profile if profile_runner is None else profile_runner
     summary_lines.append("build/profile\tprompt\ttokens\tctx_depth\tprefill_tok/s\tdecode_tok/s")
     print(summary_lines[-1])
     failed = False
@@ -417,7 +455,7 @@ def run_decode(
             run_label = f"{build_name or base_cfg.llamacpp_build('coding')}/{profile_name}"
             print(f"[INFO] {run_label}\t-\tstarting", flush=True)
             try:
-                results, prefill, memory = run_profile(
+                results, prefill, memory = runner(
                     profile_name,
                     prompts,
                     args.max_tokens,
@@ -427,8 +465,11 @@ def run_decode(
                     args.request_timeout,
                     build_name,
                     args.ctx_fill,
+                    paths=paths,
                 )
-                csv_rows += decode_profile(build_name, run_label, profile_name, results, prefill, memory, summary_lines)
+                csv_rows += _decode_profile(
+                    build_name, run_label, profile_name, results, prefill, memory, summary_lines
+                )
             except Exception as error:
                 failed = True
                 line = f"{run_label}\tERROR\t{error}"
@@ -437,7 +478,7 @@ def run_decode(
     return failed, csv_rows
 
 
-def write_summary(output: RunPaths, summary_lines: list[str], name: str) -> Path:
+def _write_summary(output: RunPaths, summary_lines: list[str], name: str) -> Path:
     summary_lines.append("")
     summary_lines.append(f"Benchmark finished: {datetime.now().isoformat(timespec='seconds')}")
     summary_file = output.artifacts / f"{name}-{datetime.now():%Y%m%d-%H%M%S}.txt"
@@ -446,7 +487,7 @@ def write_summary(output: RunPaths, summary_lines: list[str], name: str) -> Path
     return summary_file
 
 
-def write_csv(output: RunPaths, csv_rows: list[dict[str, str]]) -> None:
+def _write_csv(output: RunPaths, csv_rows: list[dict[str, str]]) -> None:
     csv_file = output.artifacts / f"llama-benchmark-csv-{datetime.now():%Y%m%d-%H%M%S}.csv"
     fieldnames = [
         "timestamp",
@@ -476,8 +517,9 @@ def write_csv(output: RunPaths, csv_rows: list[dict[str, str]]) -> None:
     print(f"[INFO] CSV written to: {csv_file}")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None, *, seams: ProfileSeams | None = None) -> None:
     """None means "whatever ACTIVE_LLAMACPP_BUILD points at"."""
+    active = ProfileSeams() if seams is None else seams
     parser = argparse.ArgumentParser(description="Benchmark configured llama.cpp profiles")
     parser.add_argument(
         "--profiles",
@@ -517,15 +559,15 @@ def main() -> None:
         help="Behavior probe instead of a speed benchmark. Sends one reasoning-bait chat "
         "request per profile and reports thinking share.",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     context = require_native_execution("llama.cpp benchmark")
     print(f"[OK] Execution context: {json.dumps(context)}", flush=True)
-    if launch_util.llama_server_running():
+    check_running = launch_util.llama_server_running if active.llama_running is None else active.llama_running
+    if check_running():
         raise RuntimeError("Stop the existing llama-server before running profile benchmarks")
-    global output
-    output = BenchmarkPaths(__file__).new_run()
+    target = BenchmarkPaths(__file__).new_run() if active.output is None else active.output
     with report_run(
-        output,
+        target,
         "llamacpp/benchmark_llamacpp_profiles",
         "model-comparison",
         reasoning=BENCHMARK_REASONING_EFFORT if args.overthink else "not applicable (raw completion)",
@@ -536,8 +578,8 @@ def main() -> None:
             prompts = {label: OVERTHINK_PROMPTS[label] for label in OVERTHINK_PROMPTS}
         else:
             prompts = {label: DEFAULT_PROMPTS[label] for label in args.prompt_set}
-        output.logs.mkdir(parents=True, exist_ok=True)
-        output.artifacts.mkdir(parents=True, exist_ok=True)
+        target.logs.mkdir(parents=True, exist_ok=True)
+        target.artifacts.mkdir(parents=True, exist_ok=True)
         summary_lines = [
             f"Benchmark started: {datetime.now().isoformat(timespec='seconds')}",
             f"Mode: {'overthink probe' if args.overthink else 'decode speed'}",
@@ -550,16 +592,18 @@ def main() -> None:
         ]
 
         if args.overthink:
-            failed = run_overthink(args, builds, prompts, summary_lines)
-            summary_file = write_summary(output, summary_lines, "llama-overthink-summary")
+            failed = _run_overthink(args, builds, prompts, summary_lines, paths=target)
+            summary_file = _write_summary(target, summary_lines, "llama-overthink-summary")
             if failed:
                 raise RuntimeError(f"Profile benchmark failed; see {summary_file}")
             return
 
-        failed, csv_rows = run_decode(args, builds, prompts, summary_lines)
-        summary_file = write_summary(output, summary_lines, "llama-benchmark-summary")
+        failed, csv_rows = _run_decode(
+            args, builds, prompts, summary_lines, paths=target, profile_runner=active.run_profile
+        )
+        summary_file = _write_summary(target, summary_lines, "llama-benchmark-summary")
         if csv_rows:
-            write_csv(output, csv_rows)
+            _write_csv(target, csv_rows)
         if failed:
             raise RuntimeError(f"Profile benchmark failed; see {summary_file}")
 

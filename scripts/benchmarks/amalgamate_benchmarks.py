@@ -22,7 +22,7 @@ from dataclasses import dataclass, fields
 from datetime import datetime
 from pathlib import Path
 
-from scripts.benchmarks.shared.paths import BenchmarkPaths
+from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.config import project_config as project_cfg
 from scripts.shared.timing import timed
 
@@ -47,7 +47,7 @@ class Row:
     tok_s: str
 
 
-def parse_summary(path: Path) -> list[Row]:
+def _parse_summary(path: Path) -> list[Row]:
     """Parse one summary txt into normalized rows (both formats).
 
     skip the header row and any non-data line
@@ -114,15 +114,15 @@ def _split_run_label(run_label: str) -> tuple[str, str]:
     return "", run_label
 
 
-def collect_rows() -> list[Row]:
+def _collect_rows(*, source_dirs: tuple[Path, ...] | None = None) -> list[Row]:
     rows: list[Row] = []
-    for source_dir in SOURCE_DIRS:
+    for source_dir in SOURCE_DIRS if source_dirs is None else source_dirs:
         for path in sorted(source_dir.rglob("llama-benchmark-summary-*.txt")):
-            rows.extend(parse_summary(path))
+            rows.extend(_parse_summary(path))
     return rows
 
 
-def mean_tok_s(rows: list[Row]) -> float:
+def _mean_tok_s(rows: list[Row]) -> float:
     values = []
     for row in rows:
         m = re.match(r"([\d.]+)", row.tok_s)
@@ -131,9 +131,9 @@ def mean_tok_s(rows: list[Row]) -> float:
     return sum(values) / len(values) if values else 0.0
 
 
-def write_outputs(rows: list[Row]) -> tuple[Path, Path]:
+def _write_outputs(rows: list[Row], *, output_paths: RunPaths | None = None) -> tuple[Path, Path]:
     """human-readable table, one row per run, sorted by mean tok/s (desc)."""
-    output = BenchmarkPaths(__file__).new_run()
+    output = BenchmarkPaths(__file__).new_run() if output_paths is None else output_paths
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
 
     fieldnames = [field.name for field in fields(Row)]
@@ -158,22 +158,22 @@ def write_outputs(rows: list[Row]) -> tuple[Path, Path]:
         "------------------------------------------------------------",
     ]
     for (build, profile, model, ini, params), run_rows in sorted(
-        by_run.items(), key=lambda item: mean_tok_s(item[1]), reverse=True
+        by_run.items(), key=lambda item: _mean_tok_s(item[1]), reverse=True
     ):
         per_prompt = {r.prompt: r.tok_s for r in run_rows}
         detail = " / ".join(f"{p}={per_prompt.get(p, '-')}" for p in ("code", "prose", "overall"))
-        lines.append(f"{build}/{profile}  {model}  {ini}  {params}  {mean_tok_s(run_rows):.1f}  ({detail})")
+        lines.append(f"{build}/{profile}  {model}  {ini}  {params}  {_mean_tok_s(run_rows):.1f}  ({detail})")
     table_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     return csv_file, table_file
 
 
 def main() -> None:
-    rows = collect_rows()
+    rows = _collect_rows()
     if not rows:
         print("[INFO] No benchmark summaries found.")
         return
-    csv_file, table_file = write_outputs(rows)
+    csv_file, table_file = _write_outputs(rows)
     print(f"[INFO] Amalgamated {len(rows)} rows from all summaries.")
     print(f"[INFO] CSV:  {csv_file}")
     print(f"[INFO] Table: {table_file}")
