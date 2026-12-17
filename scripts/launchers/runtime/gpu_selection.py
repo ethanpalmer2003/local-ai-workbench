@@ -37,7 +37,7 @@ def _device_index(device_id: str) -> int:
     return int("".join(character for character in device_id if character.isdigit()))
 
 
-def devices(text: str) -> list[Device]:
+def _devices(text: str) -> list[Device]:
     """Every GPU adapter a listing names, in the engine's own order."""
     for pattern in (LLAMA_DEVICE, HIP_DEVICE, SD_DEVICE):
         listed = [
@@ -49,10 +49,10 @@ def devices(text: str) -> list[Device]:
     return [Device(f"Vulkan{index}", name.strip(), int(index)) for index, name in AUDIO_DEVICE.findall(text)]
 
 
-def discrete_from_listing(text: str) -> Device:
+def _discrete_from_listing(text: str) -> Device:
     """The listed device whose name is the tracked discrete adapter. A missing one is an error."""
     wanted = hardware.discrete_gpu().lower()
-    listed = devices(text)
+    listed = _devices(text)
     for device in listed:
         if wanted in device.name.lower():
             return device
@@ -64,7 +64,7 @@ def discrete_from_listing(text: str) -> Device:
 def _listing(binary: Path, runner: ListingRunner | None = None) -> str:
     execute = subprocess.run if runner is None else runner
     result = execute(
-        [str(binary), "--list-devices"],
+        [str(binary), "--list-_devices"],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -73,13 +73,13 @@ def _listing(binary: Path, runner: ListingRunner | None = None) -> str:
         check=False,
     )
     if result.returncode != 0:
-        raise RuntimeError(f"{binary} --list-devices exited {result.returncode}: {result.stderr.strip()}")
+        raise RuntimeError(f"{binary} --list-_devices exited {result.returncode}: {result.stderr.strip()}")
     return result.stdout
 
 
 def device_for_binary(binary: Path, *, runner: ListingRunner | None = None) -> Device:
-    """The device this binary must be told to use, resolved from its own `--list-devices`."""
-    return discrete_from_listing(_listing(binary, runner))
+    """The device this binary must be told to use, resolved from its own `--list-_devices`."""
+    return _discrete_from_listing(_listing(binary, runner))
 
 
 def discrete_device_id(binary: Path, *, runner: ListingRunner | None = None) -> str:
@@ -93,7 +93,7 @@ def discrete_index(binary: Path) -> int:
 
 
 def _llamacpp_peer(build: str) -> Path:
-    """A llama.cpp binary that can list devices, for engines that cannot list their own.
+    """A llama.cpp binary that can list _devices, for engines that cannot list their own.
 
     Every ggml binary on this machine reads the same Vulkan loader and ICD, so they enumerate the
     adapters in one order. A startup log from whisper or parakeet confirms the same first device.
@@ -131,7 +131,7 @@ def resolve_env(env: Mapping[str, str | None]) -> dict[str, str]:
 def main(arguments: list[str] | None = None, *, resolver: DeviceResolver | None = None) -> int:
     """Print the resolved device per engine binary. Exit 1 when one cannot find the discrete adapter."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("binaries", nargs="+", help="engine executables that support --list-devices")
+    parser.add_argument("binaries", nargs="+", help="engine executables that support --list-_devices")
     options = parser.parse_args(arguments)
     failed = False
     for name in options.binaries:

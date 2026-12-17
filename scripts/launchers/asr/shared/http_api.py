@@ -109,38 +109,41 @@ def static_get(
             llm_id = (query.get("llm") or [None])[0]
             if tts_id not in {row["id"] for row in tts_rows()}:
                 tts_id = None
-            capability_args: dict[str, str] = {}
-            if tts_id is not None:
-                capability_args["tts_id"] = tts_id
-            if llm_id is not None:
-                capability_args["llm_id"] = llm_id
+            capability_map = (
+                capabilities(engine, tts_id=tts_id, llm_id=llm_id)
+                if tts_id is not None or llm_id is not None
+                else capabilities(engine)
+            )
             status.update(
                 ready=on_demand or (selector.backend(engine).ready() if selector.external(engine) else True),
                 automatic_turns=live.supported(engine),
-                languages=capabilities(engine, **capability_args),
+                languages=capability_map,
             )
         send(handler, 200, json.dumps(status).encode(), "application/json")
         return True
     return False
 
 
-def _workspace_defaults(model: str | None = None) -> dict[str, object]:
+def _workspace_defaults(
+    model: str | None = None,
+    *,
+    spec_provider: Callable[[], dict[str, Any]] | None = None,
+    defaults_provider: Callable[..., dict[str, Any]] | None = None,
+) -> dict[str, object]:
     """Expose selected weights and the common delivery policy. A named model answers with its own.
 
     the practice model answers with its own configured spec.
     Another model answers with its config entry
     """
 
-    plan = tts_plan()
-    spec = practice_models.tts_spec()
+    spec_fn = practice_models.tts_spec if spec_provider is None else spec_provider
+    defaults_fn = audiocpp_catalog.runtime_defaults if defaults_provider is None else defaults_provider
+    spec = spec_fn()
+    plan = tts_plan(spec=spec)
     voice = speech_cfg.TTS_FAMILY_DEFAULT_VOICE.get(str(spec["family"]), speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
     selected = model or spec["id"]
     service = replace(speech_cfg.AUDIOCPP_SERVICE, model=selected, voice=voice)
-    result = (
-        audiocpp_catalog.runtime_defaults(service, specs=[spec])
-        if selected == spec["id"]
-        else audiocpp_catalog.runtime_defaults(service, model=selected)
-    )
+    result = defaults_fn(service, specs=[spec]) if selected == spec["id"] else defaults_fn(service, model=selected)
     result.update(
         practice_gateway=True,
         practice_url="/practice",

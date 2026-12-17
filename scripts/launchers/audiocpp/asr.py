@@ -7,7 +7,9 @@ the practice page names the engine it runs. The file profile names the recognize
 import hashlib
 import json
 import queue
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlencode
 
 from scripts.config import launcher_speech as speech_cfg
@@ -79,10 +81,16 @@ def _validated(request: requests.AudioRequest) -> None:
         raise ValueError("AudioCpp speech models support json or text output")
 
 
-def _pcm(request: requests.AudioRequest) -> bytes:
-
-    samples, rate = decode_audio(request.audio)
-    pcm = (mono_resample(samples, rate).clip(-1, 1) * 32767).astype("<i2").tobytes()
+def _pcm(
+    request: requests.AudioRequest,
+    *,
+    decode: Callable[..., tuple[Any, int]] | None = None,
+    resample: Callable[..., Any] | None = None,
+) -> bytes:
+    decoder = decode_audio if decode is None else decode
+    resampler = mono_resample if resample is None else resample
+    samples, rate = decoder(request.audio)
+    pcm = (resampler(samples, rate).clip(-1, 1) * 32767).astype("<i2").tobytes()
     if not pcm or len(pcm) > 16000 * 2 * 30:
         raise ValueError("AudioCpp speech uploads must contain 0-30 seconds of audio")
     return pcm
@@ -120,12 +128,21 @@ def _await_transcript(stream: StreamingPost, response_format: str) -> tuple[byte
             return json.dumps({"text": text}).encode(), "application/json"
 
 
-def transcribe(body: bytes, content_type: str, headers: dict[str, str] | None = None) -> tuple[bytes, str]:
+def transcribe(
+    body: bytes,
+    content_type: str,
+    headers: dict[str, str] | None = None,
+    *,
+    decode: Callable[..., tuple[Any, int]] | None = None,
+    resample: Callable[..., Any] | None = None,
+    stream_factory: Callable[..., Any] | None = None,
+) -> tuple[bytes, str]:
     """The configured model is streaming. File uploads must use its live transport too."""
     request = requests.parse(body, content_type)
     _validated(request)
-    pcm = _pcm(request)
-    stream = StreamingPost(_stream_url(request), timeout=30)
+    pcm = _pcm(request, decode=decode, resample=resample)
+    transport = StreamingPost if stream_factory is None else stream_factory
+    stream = transport(_stream_url(request), timeout=30)
     try:
         stream.start()
         for offset in range(0, len(pcm), 32768):

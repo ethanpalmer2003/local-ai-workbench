@@ -174,12 +174,13 @@ class PracticeRuntime:
             ids["video"] = package_for_member(video.label) or video.label
         return ids
 
-    def build(self):
+    def build(self, *, audio_service: Callable[[bool], Service] | None = None):
         engine = self.controls.engine
         shared = engine in profile_cfg.AUDIOCPP_ASR_ENGINES
         gemma = self.shares_gemma()
+        audio_factory = self.audio_service if audio_service is None else audio_service
         services = {
-            "audio": self.audio_service(shared),
+            "audio": audio_factory(shared),
             "asr": Service(lambda: selector.backend(engine).start()),
             "llm": Service(lambda: self.start_chat(self.controls.llm)),
             "tts": Service(_start_tts_proxy),

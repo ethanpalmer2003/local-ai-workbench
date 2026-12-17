@@ -250,7 +250,7 @@ def practice_lifecycle() -> dict[str, Any]:
     return payload
 
 
-def practice_hosted() -> bool:
+def _practice_hosted() -> bool:
     """Whether the speech workspace handler is hosted in this process."""
     return _practice_handler_class is not None
 
@@ -270,7 +270,7 @@ def autostart_practice(*, seams: ActionSeams | None = None) -> None:
         print(f"[FAIL] speech workspace autostart failed: {error}", flush=True)
 
 
-def start(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
+def _start(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     active = _seams(seams)
     title, launch = _managed(service_id, active)
     endpoint = api.SERVICE_ENDPOINTS[service_id]
@@ -328,7 +328,7 @@ def _unload_quietly(service_id: str, active: ActionSeams) -> None:
         print(f"[workbench] {service_id} unload before stop failed: {error}")
 
 
-def stop(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
+def _stop(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     active = _seams(seams)
     _managed(service_id, active)
     with _state_lock:
@@ -350,11 +350,11 @@ def _model_route(service_id: str, active: ActionSeams, index: int, missing: str)
     return _state(service_id, active)
 
 
-def load(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
+def _load(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     return _model_route(service_id, _seams(seams), 0, "has no model load route; start or stop it instead")
 
 
-def unload(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
+def _unload(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     return _model_route(service_id, _seams(seams), 1, "has no model unload route; stop it instead")
 
 
@@ -371,7 +371,7 @@ def start_many(service_ids: list[str], *, seams: ActionSeams | None = None) -> d
         results: list[dict[str, Any]] = []
         for service_id in selected:
             try:
-                state = active.start(service_id) if active.start is not None else start(service_id, seams=active)
+                state = active.start(service_id) if active.start is not None else _start(service_id, seams=active)
                 results.append({"id": service_id, "state": state})
             except Exception as error:
                 results.append({"id": service_id, "error": str(error)})
@@ -384,7 +384,12 @@ def start_many(service_ids: list[str], *, seams: ActionSeams | None = None) -> d
 def perform(service_id: str, action: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     """Run one allowlisted action. A second action while one runs is refused."""
     active = _seams(seams)
-    runners: dict[str, Callable[..., dict[str, Any]]] = {"start": start, "stop": stop, "load": load, "unload": unload}
+    runners: dict[str, Callable[..., dict[str, Any]]] = {
+        "start": _start,
+        "stop": _stop,
+        "load": _load,
+        "unload": _unload,
+    }
     if action not in runners:
         raise ValueError(f"Unknown action: {action}")
     if not _action_lock.acquire(blocking=False):

@@ -120,7 +120,7 @@ def server_command(
     return command
 
 
-def new_log_path(
+def _new_log_path(
     usage_profile: str = "standalone",
     *,
     log_dir: Path | None = None,
@@ -133,7 +133,7 @@ def new_log_path(
     return directory / name
 
 
-def start_kobold(
+def _start_kobold(
     usage_profile: str = "standalone",
     no_model: bool = False,
     owned: bool = False,
@@ -146,7 +146,7 @@ def start_kobold(
     selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
     directory = LOG_DIR if log_dir is None else log_dir
     directory.mkdir(parents=True, exist_ok=True)
-    log_path = new_log_path(usage_profile, log_dir=directory, service=selected)
+    log_path = _new_log_path(usage_profile, log_dir=directory, service=selected)
     command = server_command(usage_profile, no_model, service=selected, generated_root=generated_root)
     config_path = selected.config
     kill_ports = (
@@ -184,7 +184,7 @@ def _services(
     )
 
 
-def print_summary(
+def _print_summary(
     log_path: Path,
     usage_profile: str = "standalone",
     *,
@@ -224,7 +224,7 @@ def print_summary(
     print(f"[INFO] Sdcpp:     {'on' if image.enabled else 'off'}")
 
 
-def open_streaming_ui(
+def _open_streaming_ui(
     process: subprocess.Popen[Any] | None = None,
     *,
     service: speech_cfg.KoboldcppStartupServiceSettings | None = None,
@@ -259,7 +259,7 @@ def open_streaming_ui(
     open_url(url)
 
 
-def start_proxy_services(
+def _start_proxy_services(
     processes: list[tuple[str, subprocess.Popen[Any]]],
     usage_profile: str,
     *,
@@ -326,7 +326,7 @@ def start_proxy_services(
             )
 
 
-def build_parser(chat: profile_cfg.SpeechWorkflowDefaults | None = None) -> argparse.ArgumentParser:
+def _build_parser(chat: profile_cfg.SpeechWorkflowDefaults | None = None) -> argparse.ArgumentParser:
     profile = profile_cfg.KOBOLD_CHAT if chat is None else chat
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=sorted(speech_cfg.KOBOLDCPP_MODELS), help="Select a configured chat model")
@@ -360,7 +360,7 @@ def build_parser(chat: profile_cfg.SpeechWorkflowDefaults | None = None) -> argp
     return parser
 
 
-def apply_practice_ui(
+def _apply_practice_ui(
     args: argparse.Namespace, service: speech_cfg.KoboldcppStartupServiceSettings | None = None
 ) -> None:
     """The practice page implies the practice stack. A named model or engine still wins."""
@@ -372,7 +372,7 @@ def apply_practice_ui(
         selected.transcription_engine = profile_cfg.LANGUAGE_PRACTICE.asr_engine
 
 
-def apply_options(
+def _apply_options(
     args: argparse.Namespace,
     parser: argparse.ArgumentParser,
     service: speech_cfg.KoboldcppStartupServiceSettings | None = None,
@@ -380,7 +380,7 @@ def apply_options(
     """Fold the flags into service settings and return whether the LLM runs externally."""
     selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
     if args.practice_ui:
-        apply_practice_ui(args, selected)
+        _apply_practice_ui(args, selected)
     if args.model:
         selected.model = args.model
     if args.speech_engine:
@@ -399,7 +399,7 @@ def apply_options(
     return external
 
 
-def check_profile_ports(
+def _check_profile_ports(
     service: speech_cfg.KoboldcppStartupServiceSettings | None = None,
     audio_service: speech_cfg.AudiocppStartupRequestServiceSettings | None = None,
     *,
@@ -421,7 +421,7 @@ def check_profile_ports(
         raise RuntimeError(f"Kobold profile ports are occupied: {occupied}; close the existing session first")
 
 
-def start_lite_proxy(
+def _start_lite_proxy(
     external: bool,
     service: speech_cfg.KoboldcppStartupServiceSettings | None = None,
     *,
@@ -442,7 +442,7 @@ def start_lite_proxy(
     )
 
 
-def start_stack(
+def _start_stack(
     external: bool,
     usage_profile: str,
     *,
@@ -461,7 +461,7 @@ def start_stack(
         asr_process = transcription.backend(selected.transcription_engine).start()
         if asr_process is not None:
             processes.append(("Transcription", asr_process))
-    start = start_kobold if start_kobold_fn is None else start_kobold_fn
+    start = _start_kobold if start_kobold_fn is None else start_kobold_fn
     process, _, log_path = start(
         usage_profile,
         no_model=external,
@@ -478,8 +478,8 @@ def start_stack(
             0, ("llama.cpp", external_llm.start(directory / f"llamacpp_external_{time.strftime('%Y%m%d-%H%M%S')}.log"))
         )
     if selected.streaming_ui and not backend_running(selected.streaming_ui_port):
-        processes.append(("Streaming Lite", start_lite_proxy(external, selected, launch_module_fn=launch_module_fn)))
-    start_proxy_services(
+        processes.append(("Streaming Lite", _start_lite_proxy(external, selected, launch_module_fn=launch_module_fn)))
+    _start_proxy_services(
         processes,
         usage_profile,
         service=selected,
@@ -491,7 +491,7 @@ def start_stack(
     return processes, log_path
 
 
-def supervise(
+def _supervise(
     processes: list[tuple[str, subprocess.Popen[Any]]], *, sleep_fn: Callable[[float], None] | None = None
 ) -> None:
     """Block while the stack runs. A stopped dependency ends the session."""
@@ -510,7 +510,7 @@ def supervise(
                 raise RuntimeError("llama.cpp server stopped; close this session and relaunch")
 
 
-def fold_image_flags(args: argparse.Namespace) -> None:
+def _fold_image_flags(args: argparse.Namespace) -> None:
     """--no-image clears whatever the overlay default or another flag selected."""
     if args.no_image:
         args.with_image = args.image_on_demand = False
@@ -528,21 +528,23 @@ def main(
     busy_fn: Callable[[int], bool] | None = None,
 ) -> None:
     selected, audio, image = _services(service, audio_service, image_service)
-    parser = build_parser()
+    parser = _build_parser()
     args = parser.parse_args(argv)
-    fold_image_flags(args)
-    external = apply_options(args, parser, selected)
+    _fold_image_flags(args)
+    external = _apply_options(args, parser, selected)
     if args.image_on_demand:
         from scripts.launchers.runtime.image_on_demand import run
 
-        open_ui = (lambda process=None: open_streaming_ui(process, service=selected)) if selected.streaming_ui else None
-        run(lambda: start_kobold("standalone", service=selected)[0], open_ui)
+        open_ui = (
+            (lambda process=None: _open_streaming_ui(process, service=selected)) if selected.streaming_ui else None
+        )
+        run(lambda: _start_kobold("standalone", service=selected)[0], open_ui)
         return
     if args.with_image:
         image.enabled = True
-    check_profile_ports(selected, audio, busy=busy_fn)
+    _check_profile_ports(selected, audio, busy=busy_fn)
     try:
-        processes, log_path = start_stack(
+        processes, log_path = _start_stack(
             external,
             args.usage_profile,
             service=selected,
@@ -550,11 +552,11 @@ def main(
             image_service=image,
             start_kobold_fn=start_kobold_fn,
         )
-        summary = print_summary if print_summary_fn is None else print_summary_fn
+        summary = _print_summary if print_summary_fn is None else print_summary_fn
         summary(log_path, args.usage_profile, service=selected, audio_service=audio, image_service=image)
         if selected.streaming_ui:
-            Thread(target=open_streaming_ui, kwargs={"service": selected}, daemon=True).start()
-        supervise(processes, sleep_fn=sleep_fn)
+            Thread(target=_open_streaming_ui, kwargs={"service": selected}, daemon=True).start()
+        _supervise(processes, sleep_fn=sleep_fn)
     except KeyboardInterrupt:
         print("\n[INFO] Stopping...")
 

@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 from scripts.config import launcher_speech as speech_cfg
@@ -54,7 +55,14 @@ class ResidentBackend:
             component_key=profile.component,
         )
 
-    def transcribe(self, body: bytes, content_type: str, headers: dict[str, str] | None = None) -> tuple[bytes, str]:
+    def transcribe(
+        self,
+        body: bytes,
+        content_type: str,
+        headers: dict[str, str] | None = None,
+        *,
+        post: Callable[..., tuple[bytes, str]] | None = None,
+    ) -> tuple[bytes, str]:
         """Parakeet v3 auto-detects. Its server does not implement language forcing."""
         request = requests.parse(body, content_type)
         if request.suppress_non_speech:
@@ -66,4 +74,5 @@ class ResidentBackend:
         if self.settings.profile != "parakeetcpp-v3":
             fields["language"] = request.language
         body, content_type = audio_upload(request.audio, fields)
-        return requests.post(self.url() + "/v1/audio/transcriptions", body, content_type, headers)
+        send = requests.post if post is None else post
+        return send(self.url() + "/v1/audio/transcriptions", body, content_type, headers)

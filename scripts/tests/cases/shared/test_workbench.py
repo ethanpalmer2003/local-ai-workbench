@@ -243,7 +243,7 @@ class WorkbenchActionTests(unittest.TestCase):
             wait_ready=lambda *_args, **_kwargs: None,
             http_ready=lambda *_args, **_kwargs: True,
         )
-        state = actions.start("sdcpp", seams=seams)
+        state = actions._start("sdcpp", seams=seams)
         self.assertTrue(state["owned"])
         self.assertEqual(state["pid"], 4321)
         self.assertEqual(len(launched), 1)
@@ -256,7 +256,7 @@ class WorkbenchActionTests(unittest.TestCase):
             launches=lambda **_kwargs: {"sdcpp": ("sd.cpp", launch)}, port_listening=lambda _port: True
         )
         with self.assertRaises(RuntimeError):
-            actions.start("sdcpp", seams=seams)
+            actions._start("sdcpp", seams=seams)
 
     def test_practice_autostart_hosts_the_workspace_in_this_process(self):
         closed: list[str] = []
@@ -278,12 +278,12 @@ class WorkbenchActionTests(unittest.TestCase):
         )
         try:
             actions.autostart_practice(seams=seams)
-            self.assertTrue(actions.practice_hosted())
+            self.assertTrue(actions._practice_hosted())
             hosted = actions.practice_handler()
             assert hosted is not None
             self.assertIs(hosted[0], FakeHandler)
             actions._teardown_practice()
-            self.assertFalse(actions.practice_hosted())
+            self.assertFalse(actions._practice_hosted())
             self.assertEqual(closed, ["sessions", "runtime"])
         finally:
             actions._teardown_practice()
@@ -291,7 +291,7 @@ class WorkbenchActionTests(unittest.TestCase):
     def test_stop_refuses_a_process_it_does_not_own(self):
         seams = actions.ActionSeams(launches=lambda **_kwargs: {"sdcpp": ("sd.cpp", lambda: None)})
         with self.assertRaises(RuntimeError):
-            actions.stop("sdcpp", seams=seams)
+            actions._stop("sdcpp", seams=seams)
 
     def test_stop_stops_only_the_owned_process(self):
         process = SimpleNamespace(pid=4321, poll=lambda: None)
@@ -304,7 +304,7 @@ class WorkbenchActionTests(unittest.TestCase):
         seams = actions.ActionSeams(
             launches=lambda **_kwargs: {"sdcpp": ("sd.cpp", lambda: None)}, stop_owned=stop_owned, model_actions={}
         )
-        state = actions.stop("sdcpp", seams=seams)
+        state = actions._stop("sdcpp", seams=seams)
         self.assertEqual(stopped, [(process, "sd.cpp")])
         self.assertFalse(state["owned"])
         self.assertNotIn("sdcpp", actions._owned)
@@ -321,7 +321,7 @@ class WorkbenchActionTests(unittest.TestCase):
             audio_model=lambda: {"id": "tts"},
             post=post,
         )
-        actions.load("audiocpp", seams=seams)
+        actions._load("audiocpp", seams=seams)
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0][1], "/v1/models/load")
         self.assertEqual(calls[0][2], {"id": "tts"})

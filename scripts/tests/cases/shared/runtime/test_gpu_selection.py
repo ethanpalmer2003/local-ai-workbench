@@ -65,13 +65,13 @@ class GpuSelectionTests(unittest.TestCase):
     def test_each_engine_listing_format_yields_the_same_device(self):
         for listing, expected in (("llama", LISTING), ("sd", SD_LISTING), ("audio", AUDIO_LISTING)):
             with self.subTest(engine=listing):
-                device = gpu_selection.discrete_from_listing(expected)
+                device = gpu_selection._discrete_from_listing(expected)
                 self.assertEqual((device.id, device.index), ("Vulkan0", 0))
                 self.assertEqual(device.name, hardware.discrete_gpu())
 
     def test_a_listing_keeps_the_engine_order_and_every_name(self):
         self.assertEqual(
-            gpu_selection.devices(SD_LISTING),
+            gpu_selection._devices(SD_LISTING),
             [
                 gpu_selection.Device("Vulkan1", hardware._read()["integrated_gpu"], 1),
                 gpu_selection.Device("Vulkan0", hardware.discrete_gpu(), 0),
@@ -80,14 +80,14 @@ class GpuSelectionTests(unittest.TestCase):
 
     def test_a_missing_adapter_names_what_was_listed(self):
         with self.assertRaisesRegex(RuntimeError, "available: Vulkan1"):
-            gpu_selection.discrete_from_listing('Vulkan:1 "AMD Radeon(TM) Graphics" [IGPU]\n')
+            gpu_selection._discrete_from_listing('Vulkan:1 "AMD Radeon(TM) Graphics" [IGPU]\n')
 
     def test_a_rocm_listing_resolves_the_same_adapter(self):
         device = gpu_selection.discrete_device_id(
             Path("llama-server.exe"), runner=lambda *_args, **_kwargs: _listing(ROCM_LISTING)
         )
         self.assertEqual(device, "ROCm0")
-        self.assertEqual([item.index for item in gpu_selection.devices(ROCM_LISTING)], [0, 1])
+        self.assertEqual([item.index for item in gpu_selection._devices(ROCM_LISTING)], [0, 1])
 
     def test_the_cli_reports_the_resolved_device(self):
         def resolve(_binary: Path) -> gpu_selection.Device:

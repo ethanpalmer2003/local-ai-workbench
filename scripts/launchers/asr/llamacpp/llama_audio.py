@@ -45,8 +45,11 @@ class LlamaAudioBackend:
         settings: speech_cfg.Qwen3AsrStartupRequestSettings
         | speech_cfg.GemmaAudioAsrStartupRequestSettings
         | None = None,
+        *,
+        device: str | None = None,
     ) -> list[str]:
         settings = self.settings if settings is None else settings
+        selected_device = self.resolved_device() if device is None else device
         return [
             str(settings.exe),
             "-m",
@@ -60,7 +63,7 @@ class LlamaAudioBackend:
             "--alias",
             self.alias,
             "--device",
-            self.resolved_device(),
+            selected_device,
             "-ngl",
             "999",
             "-fa",

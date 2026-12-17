@@ -253,7 +253,7 @@ class LaunchCommands(unittest.TestCase):
                 spawned.append(command)
                 return object()
 
-            _, config_path, _ = kobold.start_kobold(
+            _, config_path, _ = kobold._start_kobold(
                 log_dir=Path(folder), generated_root=Path(folder) / "generated", launch_process_fn=launch_process
             )
             command = spawned[0]
@@ -312,7 +312,7 @@ class LaunchCommands(unittest.TestCase):
 
         opened: list[str] = []
         sleeps: list[float] = []
-        kobold.open_streaming_ui(probe=probe, browser=opened.append, sleep_fn=sleeps.append)
+        kobold._open_streaming_ui(probe=probe, browser=opened.append, sleep_fn=sleeps.append)
         url = f"http://localhost:{speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port}"
         backend_url = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}/"
         self.assertEqual(probes, [backend_url, backend_url, url])

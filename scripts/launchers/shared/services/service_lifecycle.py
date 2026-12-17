@@ -1,5 +1,6 @@
 """On-demand service ownership, model residency, eviction and phase timing. No framework policy."""
 
+import subprocess
 import threading
 import time
 from collections.abc import Callable
@@ -35,12 +36,14 @@ class ServiceLifecycle:
         estimates: dict[str, float] | None = None,
         on_measured: Callable[[str, float], None] | None = None,
         stop: Callable[[Any], None] | None = None,
+        clock: Callable[[], float] | None = None,
     ):
         self.services, self.groups, self.sink = services, groups, sink
         self.models = dict(models or {})
         self.vram = vram
         self.on_measured = on_measured
         self._stop = stop
+        self.clock = time.perf_counter if clock is None else clock
         self.lock = threading.RLock()
         self.events: list[dict[str, Any]] = []
         self.active = 0
@@ -66,7 +69,7 @@ class ServiceLifecycle:
             group=self.groups[stage],
             pid=getattr(service.process, "pid", None),
             owned=not service.external,
-            duration_ms=(time.perf_counter() - started) * 1000,
+            duration_ms=(self.clock() - started) * 1000,
             **fields,
         )
         self.events.append(event)
@@ -140,7 +143,7 @@ class ServiceLifecycle:
         service = self.services[self.groups[stage]]
         if stage in service.residents:
             return
-        started = time.perf_counter()
+        started = self.clock()
         before = self._used_mb()
         self.states[stage] = "loading"
         try:
@@ -156,7 +159,7 @@ class ServiceLifecycle:
                     model_load_ms=None,
                 )
             if service.load and not service.external:
-                loading = time.perf_counter()
+                loading = self.clock()
                 service.load(stage)
                 self.event(stage, "model_load", loading)
             service.residents.add(stage)
@@ -205,7 +208,7 @@ class ServiceLifecycle:
             self.ensure(stage)
             self.active += 1
             self.active_stages[stage] = self.active_stages.get(stage, 0) + 1
-        started = time.perf_counter()
+        started = self.clock()
         outcome = "failed"
         try:
             yield
@@ -228,7 +231,7 @@ class ServiceLifecycle:
             service = self.services[self.groups[stage]]
             if service.external:
                 raise RuntimeError("This service is reused and not owned by this workspace; it was retained")
-            started = time.perf_counter()
+            started = self.clock()
             if stage in service.residents and service.unload:
                 service.unload(stage)
             service.residents.discard(stage)
@@ -273,7 +276,7 @@ class ServiceLifecycle:
                 "events": self.events[-100:],
             }
 
-    def _stop_process(self, process: object) -> None:
+    def _stop_process(self, process: subprocess.Popen[Any]) -> None:
         (stop_owned if self._stop is None else self._stop)(process)
 
     def close(self):

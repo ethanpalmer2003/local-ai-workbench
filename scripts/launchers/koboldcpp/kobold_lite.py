@@ -497,10 +497,15 @@ def run_proxy(
     backend: Any | None = None,
     sender: Callable[..., None] | None = None,
     getter: Callable[..., Any] | None = None,
+    sessions_factory: Callable[..., Any] | None = None,
 ) -> None:
     selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
     upstream = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}"
-    sessions = live.Sessions(selected.transcription_engine)
+    sessions = (
+        live.Sessions(selected.transcription_engine)
+        if sessions_factory is None
+        else sessions_factory(selected.transcription_engine)
+    )
     handler = type(
         "Handler",
         (_KoboldLiteHandler,),

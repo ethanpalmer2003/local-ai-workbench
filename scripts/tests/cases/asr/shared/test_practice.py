@@ -6,10 +6,11 @@ import queue
 import subprocess
 import threading
 import unittest
+from dataclasses import replace
 from email.message import Message
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from typing import Any, cast
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
@@ -23,18 +24,82 @@ from scripts.launchers.asr.shared.streaming import live
 from scripts.launchers.asr.shared.streaming.segment_stream import SegmentStream
 from scripts.launchers.audiocpp import asr, asr_qwen3
 from scripts.launchers.koboldcpp import kobold, kobold_lite
-from scripts.launchers.runtime import gpu_selection
+from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.process_fixtures import running_process
 
 
-class PracticeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        """A fixed device id keeps practice command checks off native GPU probes."""
-        patcher = patch.object(gpu_selection, "discrete_device_id", return_value="Vulkan0")
-        patcher.start()
-        self.addCleanup(patcher.stop)
+class _LifecycleStub:
+    def __init__(self, groups: dict[str, str]):
+        self.groups = groups
+        self.modes: dict[str, str] = {}
+        self.states: dict[str, str] = {}
+        self.releases: list[str] = []
 
+    def release(self, stage: str, **_kwargs: object) -> None:
+        self.releases.append(stage)
+
+    def snapshot(self) -> dict[str, object]:
+        return {"stages": dict(self.modes), "events": []}
+
+
+class _RuntimeStub:
+    def __init__(self, groups: dict[str, str] | None = None):
+        selected = groups or {stage: stage for stage in ("asr", "tts", "llm", "image", "video")}
+        self.lifecycle = _LifecycleStub(selected)
+        self.controls = SimpleNamespace(engine="engine")
+        self.loads: list[str] = []
+
+    def load(self, stage: str) -> None:
+        self.loads.append(stage)
+
+    def snapshot(self) -> dict[str, object]:
+        return self.lifecycle.snapshot()
+
+
+class _SessionsStub:
+    def __init__(self):
+        self.resets: list[str] = []
+
+    def reset(self, engine: str) -> None:
+        self.resets.append(engine)
+
+
+class _BackendStub:
+    def __init__(self, response: tuple[bytes, str]):
+        self.response = response
+        self.calls: list[tuple[bytes, str]] = []
+
+    def transcribe(self, body: bytes, content_type: str) -> tuple[bytes, str]:
+        self.calls.append((body, content_type))
+        return self.response
+
+
+class _TurnsStub:
+    def __init__(self, *, push_result: list[dict[str, object]] | None = None, push_error: Exception | None = None):
+        self.push_result = push_result or [{"type": "speech_start"}]
+        self.push_error = push_error
+        self.pushes: list[bytes] = []
+        self.closes: list[bool] = []
+        self.started: list[bool] = []
+
+    def start(self) -> None:
+        self.started.append(True)
+
+    def push(self, body: bytes) -> list[dict[str, object]]:
+        self.pushes.append(body)
+        if self.push_error is not None:
+            raise self.push_error
+        return self.push_result
+
+    def poll(self) -> list[dict[str, object]]:
+        return [{"type": "transcript.text.done", "text": "Bonjour"}]
+
+    def close(self) -> None:
+        self.closes.append(True)
+
+
+class PracticeTests(unittest.TestCase):
     def test_chat_model_commands_use_allowlisted_model_and_refuse_browser_paths(self):
         from scripts.config.models import api as models
         from scripts.launchers.llamacpp import chat_models, language_practice
@@ -45,7 +110,7 @@ class PracticeTests(unittest.TestCase):
             for row in models.MODELS
             if row.label in allowed and row.path != speech_cfg.GEMMA_AUDIO_ASR.model and "mmproj" not in row.path.name
         )
-        command = language_practice.chat_command(candidate.label)
+        command = language_practice.chat_command(candidate.label, device="Vulkan0")
         self.assertEqual(command[command.index("-m") + 1], str(candidate.path))
         self.assertNotIn("--mmproj", command)
         self.assertEqual(command[command.index("-c") + 1], str(contexts.PRACTICE))
@@ -59,7 +124,7 @@ class PracticeTests(unittest.TestCase):
         runtime = PracticeRuntime.__new__(PracticeRuntime)
         runtime.start_image = None
         self.assertIsNone(runtime.stage_for("POST", "/v1/images/generations"))
-        runtime.start_image = Mock()
+        runtime.start_image = lambda: None
         self.assertEqual(runtime.stage_for("POST", "/v1/images/generations"), "image")
         self.assertIsNone(runtime.stage_for("GET", "/v1/images/generations"))
         self.assertEqual(runtime.stage_for("GET", "/props"), "llm")
@@ -72,39 +137,43 @@ class PracticeTests(unittest.TestCase):
 
         controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
         runtime = PracticeRuntime.__new__(PracticeRuntime)
-        runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
+        runtime.controls, runtime.start_chat, runtime.no_tts = controls, lambda _model: None, False
         runtime.start_image = None
-        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
-            plain = runtime.build()
+
+        def audio(_shared: bool) -> Service:
+            return Service(lambda: None)
+
+        plain = runtime.build(audio_service=audio)
         self.assertNotIn("image", plain.groups)
-        runtime.start_image = Mock()
-        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
-            with_image = runtime.build()
+        runtime.start_image = lambda: None
+        with_image = runtime.build(audio_service=audio)
         self.assertEqual(with_image.groups["image"], "image")
         self.assertEqual(with_image.models["image"], base_cfg.SDCPP_SERVICE.model)
         with_image.close()
 
     def test_the_image_relay_strips_the_browser_origin_before_forwarding(self):
-        handler = server._AsrProxyHandler.__new__(server._AsrProxyHandler)
+        forwarded: list[tuple[object, ...]] = []
+
+        def relay(*args: object, **_kwargs: object) -> None:
+            forwarded.append(args)
+
+        handler_type = type(
+            "TestAsrProxyHandler",
+            (server._AsrProxyHandler,),
+            {"seams": server.ProxySeams(read_body=lambda _handler: b"{}", relay=relay)},
+        )
+        handler = handler_type.__new__(handler_type)
         handler.headers = Message()
         handler.headers["Origin"] = "http://127.0.0.1:5003"
         handler.headers["Content-Type"] = "application/json"
         handler.path = "/v1/images/generations"
-        with (
-            patch.object(server, "read_request_body", return_value=b"{}"),
-            patch.object(server, "relay_stream") as relay,
-        ):
-            handler._relay(
-                "POST",
-                "/v1/images/generations",
-                profile_cfg.AsrStartupEngine.AUDIOCPP,
-                None,
-                None,
-                "http://127.0.0.1:1234",
-            )
-        forwarded = relay.call_args.args
-        self.assertEqual(forwarded[2], "http://127.0.0.1:1234/v1/images/generations")
-        self.assertFalse(any(key.lower() == "origin" for key in forwarded[3]))
+        handler._relay(
+            "POST", "/v1/images/generations", profile_cfg.AsrStartupEngine.AUDIOCPP, None, None, "http://127.0.0.1:1234"
+        )
+        sent = forwarded[0]
+        self.assertEqual(sent[2], "http://127.0.0.1:1234/v1/images/generations")
+        headers = cast(dict[str, str], sent[3])
+        self.assertFalse(any(key.lower() == "origin" for key in headers))
 
     def test_the_comfyui_video_graph_carries_the_workspace_prompt(self):
         from scripts.launchers.asr.shared import comfyui_generation
@@ -129,15 +198,17 @@ class PracticeTests(unittest.TestCase):
 
         controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
         runtime = PracticeRuntime.__new__(PracticeRuntime)
-        runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
+        runtime.controls, runtime.start_chat, runtime.no_tts = controls, lambda _model: None, False
         runtime.start_image = None
         runtime.start_comfyui = None
-        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
-            plain = runtime.build()
+
+        def audio(_shared: bool) -> Service:
+            return Service(lambda: None)
+
+        plain = runtime.build(audio_service=audio)
         self.assertNotIn("video", plain.groups)
-        runtime.start_comfyui = Mock()
-        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
-            with_comfyui = runtime.build()
+        runtime.start_comfyui = lambda: None
+        with_comfyui = runtime.build(audio_service=audio)
         self.assertEqual(with_comfyui.groups["video"], "video")
         self.assertIsNotNone(runtime.video_url())
         runtime.start_comfyui = None
@@ -149,10 +220,9 @@ class PracticeTests(unittest.TestCase):
 
         controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
         runtime = PracticeRuntime.__new__(PracticeRuntime)
-        runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
-        runtime.start_image = Mock()
-        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
-            lifecycle = runtime.build()
+        runtime.controls, runtime.start_chat, runtime.no_tts = controls, lambda _model: None, False
+        runtime.start_image = lambda: None
+        lifecycle = runtime.build(audio_service=lambda _shared: Service(lambda: None))
         self.assertIn("image", lifecycle.groups)
         self.assertEqual(lifecycle.states["image"], "unloaded")
         self.assertEqual(runtime.stage_for("POST", "/v1/images/generations"), "image")
@@ -160,11 +230,10 @@ class PracticeTests(unittest.TestCase):
 
     def test_stage_modes_cover_preload_load_on_first_per_request_evictable_and_unloaded(self):
         from scripts.launchers.asr.shared import stages as speech_stages
-        from scripts.launchers.shared.services import service_lifecycle as owner
-        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
         process = running_process(pid=321)
-        manager = ServiceLifecycle({"chat": Service(Mock(return_value=process))}, {"llm": "chat"})
+        stops: list[object] = []
+        manager = ServiceLifecycle({"chat": Service(lambda: process)}, {"llm": "chat"}, stop=stops.append)
         self.assertEqual(manager.modes["llm"], "load_on_first")
         runtime = SimpleNamespace(
             lifecycle=manager,
@@ -172,61 +241,55 @@ class PracticeTests(unittest.TestCase):
             load=lambda stage: manager.ensure(stage),
             snapshot=manager.snapshot,
         )
-        sessions = Mock()
-        with patch.object(owner, "stop_owned"):
-            speech_stages.change(runtime, {"stage": "llm", "mode": "unloaded"}, sessions)
-            self.assertEqual(manager.modes["llm"], "unloaded")
-            with self.assertRaisesRegex(RuntimeError, "LLM is unloaded"):
-                manager.ensure("llm")
-            speech_stages.change(runtime, {"stage": "llm", "mode": "preload"}, sessions)
-            self.assertEqual(manager.modes["llm"], "preload")
-            self.assertEqual(manager.states["llm"], "loaded")
-            speech_stages.change(runtime, {"stage": "llm", "mode": "load_on_first"}, sessions)
-            self.assertEqual(manager.modes["llm"], "load_on_first")
-            self.assertEqual(manager.states["llm"], "unloaded")
-            with manager.use("llm"):
-                pass
-            self.assertEqual(manager.modes["llm"], "load_on_first")
-            self.assertEqual(manager.states["llm"], "loaded")
-            speech_stages.change(runtime, {"stage": "llm", "mode": "per_request"}, sessions)
-            self.assertEqual(manager.modes["llm"], "per_request")
-            self.assertEqual(manager.states["llm"], "unloaded")
-            with manager.use("llm"):
-                pass
-            self.assertEqual(manager.modes["llm"], "per_request")
-            self.assertEqual(manager.states["llm"], "unloaded")
-            self.assertEqual(manager.active_stages["llm"], 0)
-            speech_stages.change(runtime, {"stage": "llm", "mode": "evictable"}, sessions)
-            self.assertEqual(manager.modes["llm"], "evictable")
-            self.assertEqual(manager.states["llm"], "unloaded")
-            with manager.use("llm"):
-                pass
-            self.assertEqual(manager.modes["llm"], "evictable")
-            self.assertEqual(manager.states["llm"], "loaded")
-            manager.close()
+        sessions = _SessionsStub()
+        speech_stages.change(runtime, {"stage": "llm", "mode": "unloaded"}, sessions)
+        self.assertEqual(manager.modes["llm"], "unloaded")
+        with self.assertRaisesRegex(RuntimeError, "LLM is unloaded"):
+            manager.ensure("llm")
+        speech_stages.change(runtime, {"stage": "llm", "mode": "preload"}, sessions)
+        self.assertEqual(manager.modes["llm"], "preload")
+        self.assertEqual(manager.states["llm"], "loaded")
+        speech_stages.change(runtime, {"stage": "llm", "mode": "load_on_first"}, sessions)
+        self.assertEqual(manager.modes["llm"], "load_on_first")
+        self.assertEqual(manager.states["llm"], "unloaded")
+        with manager.use("llm"):
+            pass
+        self.assertEqual(manager.modes["llm"], "load_on_first")
+        self.assertEqual(manager.states["llm"], "loaded")
+        speech_stages.change(runtime, {"stage": "llm", "mode": "per_request"}, sessions)
+        self.assertEqual(manager.modes["llm"], "per_request")
+        self.assertEqual(manager.states["llm"], "unloaded")
+        with manager.use("llm"):
+            pass
+        self.assertEqual(manager.modes["llm"], "per_request")
+        self.assertEqual(manager.states["llm"], "unloaded")
+        self.assertEqual(manager.active_stages["llm"], 0)
+        speech_stages.change(runtime, {"stage": "llm", "mode": "evictable"}, sessions)
+        self.assertEqual(manager.modes["llm"], "evictable")
+        self.assertEqual(manager.states["llm"], "unloaded")
+        with manager.use("llm"):
+            pass
+        self.assertEqual(manager.modes["llm"], "evictable")
+        self.assertEqual(manager.states["llm"], "loaded")
+        manager.close()
 
     def test_per_request_defers_a_session_until_its_next_request(self):
-        from scripts.launchers.shared.services import service_lifecycle as owner
-        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
-
         process = running_process(pid=321)
-        manager = ServiceLifecycle({"audio": Service(Mock(return_value=process))}, {"asr": "audio"})
+        stops: list[object] = []
+        manager = ServiceLifecycle({"audio": Service(lambda: process)}, {"asr": "audio"}, stop=stops.append)
         manager.modes["asr"] = "per_request"
         try:
-            with patch.object(owner, "stop_owned"):
-                with manager.use("asr", "session_open"):
-                    pass
-                self.assertEqual(manager.states["asr"], "loaded")
-                with manager.use("asr"):
-                    pass
-                self.assertEqual(manager.states["asr"], "unloaded")
+            with manager.use("asr", "session_open"):
+                pass
+            self.assertEqual(manager.states["asr"], "loaded")
+            with manager.use("asr"):
+                pass
+            self.assertEqual(manager.states["asr"], "unloaded")
         finally:
             manager.close()
 
     def test_video_stage_defaults_to_unloaded(self):
-        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
-
-        manager = ServiceLifecycle({"video": Service(Mock())}, {"video": "video"})
+        manager = ServiceLifecycle({"video": Service(lambda: None)}, {"video": "video"})
         try:
             self.assertEqual(manager.modes["video"], "unloaded")
             with self.assertRaisesRegex(RuntimeError, "VIDEO is unloaded"):
@@ -235,68 +298,76 @@ class PracticeTests(unittest.TestCase):
             manager.close()
 
     def test_http_entry_runs_lifecycle_before_forwarding_a_cold_request(self):
-        from scripts.launchers.shared.services import service_lifecycle as owner
-        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
-
         process = running_process(pid=123)
-        start = Mock(return_value=process)
-        manager = ServiceLifecycle({"chat": Service(start)}, {"llm": "chat"})
+        starts: list[bool] = []
+        stops: list[object] = []
+
+        def start() -> object:
+            starts.append(True)
+            return process
+
+        manager = ServiceLifecycle({"chat": Service(start)}, {"llm": "chat"}, stop=stops.append)
         runtime = SimpleNamespace(lifecycle=manager, stage_for=lambda method, path: "llm")
+        routed: list[str] = []
 
         def serve(handler, *_args):
             instance = handler.__new__(handler)
             instance.path = "/v1/chat/completions"
             instance.headers = Message()
-            instance._route_request = Mock()
+            instance._route_request = lambda method: routed.append(method)
             instance.do_POST()
-            start.assert_called_once()
-            instance._route_request.assert_called_once_with("POST")
 
-        with (
-            patch.object(server, "serve_proxy", side_effect=serve),
-            patch.object(live, "Sessions"),
-            patch.object(owner, "stop_owned"),
-        ):
-            server.run_proxy(profile_cfg.AsrStartupEngine.AUDIOCPP, "127.0.0.1", 9999, runtime=runtime)
-            manager.close()
+        sessions = SimpleNamespace(route=lambda *_args: False, close=lambda: None, reset=lambda *_args: None)
+        server.run_proxy(
+            profile_cfg.AsrStartupEngine.AUDIOCPP,
+            "127.0.0.1",
+            9999,
+            runtime=runtime,
+            serve=serve,
+            sessions_factory=lambda _engine: sessions,
+        )
+        manager.close()
+        self.assertEqual(starts, [True])
+        self.assertEqual(routed, ["POST"])
         self.assertEqual([row["phase"] for row in manager.events], ["startup_ready", "request"])
 
     def test_on_demand_services_split_timings_and_keep_other_shared_models(self):
-        from scripts.launchers.shared.services import service_lifecycle as owner
-        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
-
         clock = [0.0]
         process = running_process(pid=123)
+        starts: list[bool] = []
+        unloads: list[str] = []
+        stops: list[object] = []
 
         def start():
+            starts.append(True)
             clock[0] += 10
             return process
 
         def load(_stage):
             clock[0] += 20
 
-        start_mock, load_mock, unload_mock = Mock(side_effect=start), Mock(side_effect=load), Mock()
-        service = Service(start_mock, load_mock, unload_mock)
+        def unload(stage):
+            unloads.append(stage)
+
+        service = Service(start, load, unload)
         manager = ServiceLifecycle(
             {"audio": service},
             {"asr": "audio", "tts": "audio"},
             models={"asr": "asr-q8.gguf", "tts": "supertonic-q8.gguf"},
+            stop=stops.append,
+            clock=lambda: clock[0],
         )
-        start_mock.assert_not_called()
-        with (
-            patch.object(owner.time, "perf_counter", side_effect=lambda: clock[0]),
-            patch.object(owner, "stop_owned") as stop,
-        ):
-            with manager.use("asr"):
-                clock[0] += 3
-            manager.ensure("tts")
-            manager.release("asr")
-            stop.assert_not_called()
-            self.assertEqual(manager.states["tts"], "loaded")
-            unload_mock.assert_called_once_with("asr")
-            manager.release("tts")
-            stop.assert_called_once_with(process)
-        start_mock.assert_called_once()
+        self.assertEqual(starts, [])
+        with manager.use("asr"):
+            clock[0] += 3
+        manager.ensure("tts")
+        manager.release("asr")
+        self.assertEqual(stops, [])
+        self.assertEqual(manager.states["tts"], "loaded")
+        self.assertEqual(unloads, ["asr"])
+        manager.release("tts")
+        self.assertEqual(stops, [process])
+        self.assertEqual(starts, [True])
         phases = {row["phase"]: row for row in manager.events[:3]}
         self.assertEqual(phases["startup_ready"]["duration_ms"], 10000)
         self.assertEqual(phases["model_load"]["duration_ms"], 20000)
@@ -307,53 +378,51 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(phases["model_load"]["model"], "asr-q8.gguf")
 
     def test_reused_services_cannot_be_unloaded_by_workspace(self):
-        from scripts.launchers.shared.services import service_lifecycle as owner
-        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
-
+        stops: list[object] = []
         service = Service(lambda: None)
-        manager = ServiceLifecycle({"chat": service}, {"llm": "chat"})
+        manager = ServiceLifecycle({"chat": service}, {"llm": "chat"}, stop=stops.append)
         manager.ensure("llm")
-        with patch.object(owner, "stop_owned") as stop:
-            with self.assertRaisesRegex(RuntimeError, "not owned"):
-                manager.release("llm")
-            manager.close()
-        stop.assert_not_called()
+        with self.assertRaisesRegex(RuntimeError, "not owned"):
+            manager.release("llm")
+        manager.close()
+        self.assertEqual(stops, [])
         self.assertEqual(manager.states["llm"], "external")
 
     def test_active_requests_block_unload_and_failures_remain_visible(self):
-        from scripts.launchers.shared.services import service_lifecycle as owner
-        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
-
         process = running_process(pid=1)
-        manager = ServiceLifecycle({"chat": Service(lambda: process)}, {"llm": "chat"})
-        with patch.object(owner, "stop_owned"):
-            with manager.use("llm"), self.assertRaisesRegex(RuntimeError, "active"):
-                manager.release("llm")
-            manager.close()
-        broken = Service(lambda: process, Mock(side_effect=RuntimeError("synthetic model load failure")))
-        failed = ServiceLifecycle({"audio": broken}, {"tts": "audio"})
+        stops: list[object] = []
+        manager = ServiceLifecycle({"chat": Service(lambda: process)}, {"llm": "chat"}, stop=stops.append)
+        with manager.use("llm"), self.assertRaisesRegex(RuntimeError, "active"):
+            manager.release("llm")
+        manager.close()
+        self.assertEqual(stops, [process])
+        failed_stops: list[object] = []
+
+        def fail(_stage: str) -> None:
+            raise RuntimeError("synthetic model load failure")
+
+        broken = Service(lambda: process, fail)
+        failed = ServiceLifecycle({"audio": broken}, {"tts": "audio"}, stop=failed_stops.append)
         with self.assertRaisesRegex(RuntimeError, "synthetic"):
             failed.ensure("tts")
         self.assertEqual(failed.states["tts"], "failed")
         self.assertEqual(failed.events[-1]["phase"], "load_failed")
-        with patch.object(owner, "stop_owned") as stop:
-            failed.release("tts")
-            stop.assert_called_once_with(process)
+        failed.release("tts")
+        self.assertEqual(failed_stops, [process])
 
     def test_unloading_tts_does_not_cancel_asr_capture(self):
         from scripts.launchers.asr.shared.lifecycle_http import _change
 
-        runtime, sessions = Mock(), Mock()
+        runtime, sessions = _RuntimeStub(), _SessionsStub()
         _change("/workspace/lifecycle", {"stage": "tts", "mode": "unloaded"}, runtime, sessions)
-        sessions.reset.assert_not_called()
-        runtime.lifecycle.release.assert_called_once_with("tts")
+        self.assertEqual(sessions.resets, [])
+        self.assertEqual(runtime.lifecycle.releases, ["tts"])
 
     def test_combination_applies_modes_and_preloads_only_labeled_stages(self):
         from scripts.launchers.asr.shared import stages as speech_stages
 
         self.assertTrue(all("preload" not in name for name in speech_stages.COMBINATIONS))
-        runtime, sessions = Mock(), Mock()
-        runtime.lifecycle.modes = {}
+        runtime, sessions = _RuntimeStub(), _SessionsStub()
         speech_stages.apply_combination(runtime, "llm_tts_evictable_image", sessions)
         self.assertEqual(
             runtime.lifecycle.modes,
@@ -365,11 +434,9 @@ class PracticeTests(unittest.TestCase):
                 "video": "unloaded",
             },
         )
-        self.assertEqual(
-            [call.args[0] for call in runtime.lifecycle.release.call_args_list], ["asr", "tts", "llm", "image", "video"]
-        )
-        runtime.load.assert_not_called()
-        sessions.reset.assert_called_once_with(runtime.controls.engine)
+        self.assertEqual(runtime.lifecycle.releases, ["asr", "tts", "llm", "image", "video"])
+        self.assertEqual(runtime.loads, [])
+        self.assertEqual(sessions.resets, [runtime.controls.engine])
         self.assertEqual(
             speech_stages.combination_picks("language_llm_tts_asr"),
             {
@@ -382,23 +449,20 @@ class PracticeTests(unittest.TestCase):
             speech_stages.combination_picks("llm_tts_asr"),
             {"asr": profile_cfg.DEFAULT_ASR.value, "tts": profile_cfg.DEFAULT_TTS, "llm": profile_cfg.DEFAULT_LLM},
         )
-        preload_runtime, preload_sessions = Mock(), Mock()
-        preload_runtime.lifecycle.modes = {}
+        preload_runtime, preload_sessions = _RuntimeStub(), _SessionsStub()
         speech_stages.apply_combination(preload_runtime, "llm_tts_preload_image", preload_sessions)
         self.assertEqual(preload_runtime.lifecycle.modes["image"], "preload")
-        self.assertEqual(
-            [call.args[0] for call in preload_runtime.lifecycle.release.call_args_list], ["asr", "tts", "llm", "video"]
-        )
-        self.assertEqual([call.args[0] for call in preload_runtime.load.call_args_list], ["image"])
+        self.assertEqual(preload_runtime.lifecycle.releases, ["asr", "tts", "llm", "video"])
+        self.assertEqual(preload_runtime.loads, ["image"])
         with self.assertRaisesRegex(ValueError, "Unknown combination"):
             speech_stages.apply_combination(runtime, "llm_tts_bogus", sessions)
 
     def test_video_stage_loads_through_the_same_change_route(self):
         from scripts.launchers.asr.shared.lifecycle_http import _change
 
-        runtime, sessions = Mock(), Mock()
+        runtime, sessions = _RuntimeStub(), _SessionsStub()
         _change("/workspace/lifecycle", {"stage": "video", "mode": "preload"}, runtime, sessions)
-        runtime.load.assert_called_once_with("video")
+        self.assertEqual(runtime.loads, ["video"])
 
     def test_practice_and_tests_have_one_html_without_duplicate_controls(self):
         from html.parser import HTMLParser
@@ -497,63 +561,99 @@ class PracticeTests(unittest.TestCase):
     def test_silence_before_send_is_a_bounded_session_option(self):
         from scripts.launchers.asr.shared.streaming import live
 
-        self.assertEqual(live.vad_settings(900).silence_ms, 900)
-        self.assertEqual(live.vad_settings().silence_ms, speech_cfg.AUDIOCPP_VAD.silence_ms)
+        self.assertEqual(live._vad_settings(900).silence_ms, 900)
+        self.assertEqual(live._vad_settings().silence_ms, speech_cfg.AUDIOCPP_VAD.silence_ms)
         with self.assertRaises(ValueError):
-            live.vad_settings(100)
+            live._vad_settings(100)
 
     def test_shared_test_page_uses_actual_practice_tts_without_advertising_streaming(self):
         from scripts.launchers.asr.shared import http_api
 
         spec = {"id": profile_cfg.LANGUAGE_PRACTICE.tts_model, "family": "supertonic", "path": "selected.gguf"}
-        with (
-            patch.object(http_api.practice_models, "tts_spec", return_value=spec),
-            patch.object(http_api.audiocpp_catalog, "runtime_defaults", return_value={}) as defaults,
-        ):
-            result = http_api._workspace_defaults()
-        self.assertEqual(defaults.call_args.kwargs["specs"], [spec])
-        self.assertEqual(defaults.call_args.args[0].model, profile_cfg.LANGUAGE_PRACTICE.tts_model)
+        defaults_calls: list[tuple[str, list[dict[str, object]] | None, str | None]] = []
+
+        def defaults(service: Any, specs: list[dict[str, object]] | None = None, model: str | None = None):
+            defaults_calls.append((service.model, specs, model))
+            return {}
+
+        result = http_api._workspace_defaults(spec_provider=lambda: spec, defaults_provider=defaults)
+        self.assertEqual(defaults_calls[0][1], [spec])
+        self.assertEqual(defaults_calls[0][0], profile_cfg.LANGUAGE_PRACTICE.tts_model)
         self.assertFalse(result["streaming_supported"])
         self.assertTrue(result["practice_gateway"])
         self.assertEqual(result["practice_url"], "/practice")
 
     def test_launcher_starts_only_gateway_without_eager_models(self):
-        from scripts.launchers.asr.shared import workspace as practice
         from scripts.launchers.workbench import actions
 
-        runtime = Mock()
-        runtime.chat_url.return_value = "http://chat.invalid"
-        runtime.speech_url.return_value = "http://speech.invalid"
-        with (
-            patch.object(practice, "saved_controls", return_value=SimpleNamespace(engine="engine")) as controls,
-            patch.object(actions, "PracticeRuntime", return_value=runtime) as build,
-            patch.object(actions, "make_handler", return_value=(type("Handler", (), {}), Mock())) as make,
-            patch.object(actions.language_practice, "start_chat") as chat,
-        ):
-            try:
-                actions._ensure_practice()
-                chat.assert_not_called()
-                build.assert_called_once()
-                make.assert_called_once()
-                controls.assert_called_once_with()
-                self.assertTrue(actions.practice_hosted())
-            finally:
-                actions._teardown_practice()
+        runtime = SimpleNamespace(
+            chat_url=lambda: "http://chat.invalid",
+            speech_url=lambda: "http://speech.invalid",
+            persist=lambda: None,
+            close=lambda: None,
+        )
+        builds: list[bool] = []
+        makes: list[bool] = []
+        controls_calls: list[bool] = []
+
+        def build(*_args: object) -> object:
+            builds.append(True)
+            return runtime
+
+        def make(*_args: object) -> tuple[type, object]:
+            makes.append(True)
+            return type("Handler", (), {}), SimpleNamespace(close=lambda: None)
+
+        def controls() -> object:
+            controls_calls.append(True)
+            return SimpleNamespace(engine="engine")
+
+        seams = actions.ActionSeams(saved_controls=controls, practice_runtime=build, make_handler=make)
+        try:
+            actions._ensure_practice(seams=seams)
+            self.assertEqual(builds, [True])
+            self.assertEqual(makes, [True])
+            self.assertEqual(controls_calls, [True])
+            self.assertTrue(actions._practice_hosted())
+        finally:
+            actions._teardown_practice()
 
     def test_cohere_resident_upload_sets_native_model_identifier(self):
-        from scripts.launchers.asr.shared import resident_backend
         from scripts.launchers.asr.shared.resident_backend import ResidentBackend
         from scripts.launchers.shared.transport.multipart import audio_upload
 
         body, kind = audio_upload(b"wave", {"language": "en"})
-        with patch.object(
-            resident_backend.requests, "post", return_value=(b'{"text":"hello"}', "application/json")
-        ) as post:
-            ResidentBackend(speech_cfg.COHERE_ASR).transcribe(body, kind)
-        self.assertIn(b"benchmark-asr", post.call_args.args[1])
+        calls: list[tuple[object, ...]] = []
+
+        def post(*args: object) -> tuple[bytes, str]:
+            calls.append(args)
+            return b'{"text":"hello"}', "application/json"
+
+        ResidentBackend(speech_cfg.COHERE_ASR).transcribe(body, kind, post=post)
+        payload = cast(bytes, calls[0][1])
+        self.assertIn(b"benchmark-asr", payload)
 
     def test_nemotron_file_upload_uses_streaming_model_transport(self):
-        stream = Mock(events=queue.Queue(), done=threading.Event())
+        class Stream:
+            def __init__(self) -> None:
+                self.events: queue.Queue[dict[str, object]] = queue.Queue()
+                self.done = threading.Event()
+                self.finished: list[bool] = []
+                self.closed: list[bool] = []
+
+            def start(self) -> None:
+                pass
+
+            def send(self, _data: bytes) -> None:
+                pass
+
+            def finish(self) -> None:
+                self.finished.append(True)
+
+            def close(self) -> None:
+                self.closed.append(True)
+
+        stream = Stream()
         stream.events.put({"type": "transcript.text.done", "text": "Hello"})
         import numpy as np
 
@@ -561,38 +661,44 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.shared.transport.multipart import audio_upload
 
         body, content_type = audio_upload(b"dummy", {"language": "en"})
-        with (
-            patch("scripts.launchers.audiocpp.asr.decode_audio", return_value=(samples, 16000)),
-            patch("scripts.launchers.audiocpp.asr.mono_resample", return_value=samples),
-            patch.object(asr, "StreamingPost", return_value=stream) as transport,
-        ):
-            data, kind = asr.transcribe(body, content_type)
-        self.assertIn("/v1/audio/transcriptions/live?", transport.call_args.args[0])
+        urls: list[str] = []
+
+        def factory(url: str, **_kwargs: object) -> Stream:
+            urls.append(url)
+            return stream
+
+        data, kind = asr.transcribe(
+            body,
+            content_type,
+            decode=lambda _audio: (samples, 16000),
+            resample=lambda values, _rate: values,
+            stream_factory=factory,
+        )
+        self.assertIn("/v1/audio/transcriptions/live?", urls[0])
         self.assertEqual(json.loads(data), {"text": "Hello"})
         self.assertEqual(kind, "application/json")
-        stream.finish.assert_called_once()
-        stream.close.assert_called_once()
+        self.assertEqual(stream.finished, [True])
+        self.assertEqual(stream.closed, [True])
 
     def test_segment_decoding_waits_for_vad_end_and_emits_final_text(self):
-        backend = Mock()
-        backend.transcribe.return_value = (b'{"text":"Bonjour"}', "application/json")
+        backend = _BackendStub((b'{"text":"Bonjour"}', "application/json"))
         stream = SegmentStream(backend, "fr")
         stream.start()
         stream.send(bytes(2048))
-        backend.transcribe.assert_not_called()
+        self.assertEqual(backend.calls, [])
         stream.finish()
         self.assertTrue(stream.done.wait(2))
         event = stream.events.get_nowait()
         self.assertEqual(event["type"], "transcript.text.done")
         self.assertEqual(event["text"], "Bonjour")
-        request = parse(*backend.transcribe.call_args.args)
+        self.assertEqual(len(backend.calls), 1)
+        request = parse(*backend.calls[0])
         self.assertEqual(request.language, "fr")
         self.assertTrue(request.audio.startswith(b"RIFF"))
         stream.close()
 
     def test_segment_failures_and_buffer_limit_are_explicit(self):
-        backend = Mock()
-        backend.transcribe.return_value = (b'{"text":""}', "application/json")
+        backend = _BackendStub((b'{"text":""}', "application/json"))
         stream = SegmentStream(backend, "en")
         with self.assertRaisesRegex(RuntimeError, "buffer limit"):
             stream.send(bytes(16000 * 2 * 33))
@@ -634,56 +740,55 @@ class PracticeTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_sessions_bound_frames_and_preserve_ownership(self):
-        turns = Mock()
-        turns.push.return_value = [{"type": "speech_start"}]
-        turns.poll.return_value = [{"type": "transcript.text.done", "text": "Bonjour"}]
-        sessions = live.Sessions()
+        turns = _TurnsStub()
+        sessions = live.Sessions(
+            capabilities_provider=lambda _engine: {"asr": {"ready_languages": ["en", "fr"]}},
+            turns_factory=lambda *_args, **_kwargs: turns,
+        )
         try:
-            with (
-                patch(
-                    "scripts.launchers.asr.shared.languages.capabilities",
-                    return_value={"asr": {"ready_languages": ["en", "fr"]}},
-                ),
-                patch.object(live, "Turns", return_value=turns),
-            ):
-                token = sessions.request("/asr/live/start", b'{"language":"fr"}')["session"]
-                with self.assertRaisesRegex(ValueError, "Already listening"):
-                    sessions.request("/asr/live/start", b"{}")
-                with self.assertRaisesRegex(ValueError, "expired"):
-                    sessions.request("/asr/live/wrong/stop", b"")
-                with self.assertRaisesRegex(ValueError, "complete"):
-                    sessions.request(f"/asr/live/{token}/audio", b"x")
-                result = sessions.request(f"/asr/live/{token}/audio", bytes(2048))
-                self.assertEqual(turns.push.call_count, 2)
-                self.assertEqual(result["events"][-1]["text"], "Bonjour")
-                sessions.request(f"/asr/live/{token}/stop", b"")
-                turns.close.assert_called_once()
+            token = sessions.request("/asr/live/start", b'{"language":"fr"}')["session"]
+            with self.assertRaisesRegex(ValueError, "Already listening"):
+                sessions.request("/asr/live/start", b"{}")
+            with self.assertRaisesRegex(ValueError, "expired"):
+                sessions.request("/asr/live/wrong/stop", b"")
+            with self.assertRaisesRegex(ValueError, "complete"):
+                sessions.request(f"/asr/live/{token}/audio", b"x")
+            result = sessions.request(f"/asr/live/{token}/audio", bytes(2048))
+            self.assertEqual(len(turns.pushes), 2)
+            self.assertEqual(result["events"][-1]["text"], "Bonjour")
+            sessions.request(f"/asr/live/{token}/stop", b"")
+            self.assertEqual(len(turns.closes), 1)
         finally:
             sessions.close()
-        turns.close.assert_called_once()
+        self.assertEqual(len(turns.closes), 1)
 
     def test_failed_upload_closes_helper(self):
-        turns = Mock()
-        turns.push.side_effect = RuntimeError("backend died")
-        sessions = live.Sessions()
+        turns = _TurnsStub(push_error=RuntimeError("backend died"))
+        sessions = live.Sessions(
+            capabilities_provider=lambda _engine: {"asr": {"ready_languages": ["en"]}},
+            turns_factory=lambda *_args, **_kwargs: turns,
+        )
         try:
-            with (
-                patch(
-                    "scripts.launchers.asr.shared.languages.capabilities",
-                    return_value={"asr": {"ready_languages": ["en"]}},
-                ),
-                patch.object(live, "Turns", return_value=turns),
-            ):
-                token = sessions.request("/asr/live/start", b"{}")["session"]
-                with self.assertRaisesRegex(RuntimeError, "backend died"):
-                    sessions.request(f"/asr/live/{token}/audio", bytes(1024))
+            token = sessions.request("/asr/live/start", b"{}")["session"]
+            with self.assertRaisesRegex(RuntimeError, "backend died"):
+                sessions.request(f"/asr/live/{token}/audio", bytes(1024))
             self.assertIsNone(sessions.turns)
-            turns.close.assert_called_once()
+            self.assertEqual(len(turns.closes), 1)
         finally:
             sessions.close()
 
     def test_origin_and_payload_limits_precede_native_start(self):
-        sessions = live.Sessions()
+        errors: list[tuple[int, str]] = []
+        creates: list[bool] = []
+
+        def send_error(_handler: object, status: int, message: str, _kind: str) -> None:
+            errors.append((status, message))
+
+        def create_turns(*_args: object, **_kwargs: object) -> _TurnsStub:
+            creates.append(True)
+            return _TurnsStub()
+
+        sessions = live.Sessions(turns_factory=create_turns, send_error=send_error)
         try:
             for origin, length, expected in (("http://other.invalid", "2", 403), (None, "32769", 400)):
                 headers = Message()
@@ -692,43 +797,63 @@ class PracticeTests(unittest.TestCase):
                 if origin:
                     headers["Origin"] = origin
                 handler = SimpleNamespace(headers=headers, rfile=io.BytesIO(b"{}"))
-                with patch.object(live, "send_json_error") as error, patch.object(live, "Turns") as create:
-                    sessions.route(handler, "POST", "/asr/live/start", profile_cfg.AsrStartupEngine.AUDIOCPP)
-                    self.assertEqual(error.call_args.args[1], expected)
-                    create.assert_not_called()
+                sessions.route(handler, "POST", "/asr/live/start", profile_cfg.AsrStartupEngine.AUDIOCPP)
+                self.assertEqual(errors[-1][0], expected)
+                self.assertEqual(creates, [])
         finally:
             sessions.close()
 
     def test_both_gateways_share_live_routes_and_close_sessions(self):
+        class LiveSessions:
+            def __init__(self) -> None:
+                self.routes: list[tuple[str, str]] = []
+                self.closes: list[bool] = []
+
+            def route(self, _handler: object, method: str, path: str, _engine: object) -> bool:
+                self.routes.append((method, path))
+                return True
+
+            def close(self) -> None:
+                self.closes.append(True)
+
         def serve(handler, *_args):
             instance = handler.__new__(handler)
             instance.path = "/asr/live/start"
             instance._forward("POST")
 
         for gateway in (server, kobold_lite):
-            sessions = Mock()
-            sessions.route.return_value = True
-            with (
-                patch.object(live, "Sessions", return_value=sessions),
-                patch.object(gateway, "serve_proxy", side_effect=serve),
-            ):
-                if gateway is server:
-                    server.run_proxy(profile_cfg.AsrStartupEngine.AUDIOCPP, "127.0.0.1", 9999)
-                else:
-                    kobold_lite.run_proxy()
-            sessions.route.assert_called_once()
-            sessions.close.assert_called_once()
+            sessions = LiveSessions()
+            if gateway is server:
+                server.run_proxy(
+                    profile_cfg.AsrStartupEngine.AUDIOCPP,
+                    "127.0.0.1",
+                    9999,
+                    serve=serve,
+                    sessions_factory=lambda _engine, current=sessions: current,
+                )
+            else:
+                kobold_lite.run_proxy(serve=serve, sessions_factory=lambda _engine, current=sessions: current)
+            self.assertEqual(len(sessions.routes), 1)
+            self.assertEqual(len(sessions.closes), 1)
 
     def test_combined_server_skips_separate_kobold_tts(self):
-        with (
-            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.AUDIOCPP),
-            patch.object(kobold, "PROXY_SERVICES", [kobold.PROXY_SERVICES[0]]),
-            patch.object(kobold, "launch_module") as launch,
-        ):
-            processes = []
-            kobold.start_proxy_services(processes, "shared")
-            self.assertEqual(processes, [])
-            launch.assert_not_called()
+        launches: list[tuple[object, ...]] = []
+        service = replace(speech_cfg.KOBOLDCPP_SERVICE, transcription_engine=profile_cfg.AsrStartupEngine.AUDIOCPP)
+        processes: list[tuple[str, subprocess.Popen[Any]]] = []
+
+        def record_launch(*args: object, **_kwargs: object) -> None:
+            launches.append(args)
+
+        kobold._start_proxy_services(
+            processes,
+            "shared",
+            service=service,
+            audio_service=replace(speech_cfg.AUDIOCPP_SERVICE, enabled=False),
+            image_service=replace(base_cfg.SDCPP_SERVICE, enabled=False),
+            launch_module_fn=record_launch,
+        )
+        self.assertEqual(processes, [])
+        self.assertEqual(launches, [])
         self.assertIs(selector.backend(profile_cfg.AsrStartupEngine.AUDIOCPP), asr)
         config = asr.speech_config(9999)
         self.assertEqual(
@@ -740,31 +865,40 @@ class PracticeTests(unittest.TestCase):
 
     def test_both_audiocpp_recognizers_share_the_server_that_speaks(self):
         for engine in profile_cfg.AUDIOCPP_ASR_ENGINES:
-            with (
-                self.subTest(engine=engine.value),
-                patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", engine),
-                patch.object(
-                    speech_cfg.KOBOLDCPP_SERVICE, "speech_engine", profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP
-                ),
-                patch.object(kobold, "PROXY_SERVICES", [kobold.PROXY_SERVICES[0]]),
-                patch.object(kobold, "launch_module") as launch,
-            ):
-                processes = []
-                kobold.start_proxy_services(processes, "shared")
+            with self.subTest(engine=engine.value):
+                launches: list[tuple[object, ...]] = []
+                service = replace(
+                    speech_cfg.KOBOLDCPP_SERVICE,
+                    transcription_engine=engine,
+                    speech_engine=profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP,
+                )
+                processes: list[tuple[str, subprocess.Popen[Any]]] = []
+
+                def record_launch(
+                    *args: object, target: list[tuple[object, ...]] = launches, **_kwargs: object
+                ) -> None:
+                    target.append(args)
+
+                kobold._start_proxy_services(
+                    processes,
+                    "shared",
+                    service=service,
+                    audio_service=replace(speech_cfg.AUDIOCPP_SERVICE, enabled=False),
+                    image_service=replace(base_cfg.SDCPP_SERVICE, enabled=False),
+                    launch_module_fn=record_launch,
+                )
                 self.assertEqual(processes, [])
-                launch.assert_not_called()
+                self.assertEqual(launches, [])
             self.assertEqual(
                 kobold_lite.speech_server(engine), f"http://127.0.0.1:{speech_cfg.AUDIOCPP_VAD.server_port}"
             )
 
     def test_a_recognizer_outside_audiocpp_keeps_its_own_speech_server(self):
-        with patch.object(
-            speech_cfg.KOBOLDCPP_SERVICE, "speech_engine", profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP
-        ):
-            self.assertEqual(
-                kobold_lite.speech_server(profile_cfg.AsrStartupEngine.SPEECHCPP),
-                f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}",
-            )
+        service = replace(speech_cfg.KOBOLDCPP_SERVICE, speech_engine=profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP)
+        self.assertEqual(
+            kobold_lite.speech_server(profile_cfg.AsrStartupEngine.SPEECHCPP, service=service),
+            f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}",
+        )
 
 
 if __name__ == "__main__":

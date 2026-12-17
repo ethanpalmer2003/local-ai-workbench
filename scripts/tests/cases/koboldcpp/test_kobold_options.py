@@ -11,10 +11,10 @@ from scripts.launchers.koboldcpp import kobold
 class KoboldOptionTests(unittest.TestCase):
     def _service(self, *argv: str):
         """apply_options folds flags into the shared service object, so it works on a copy."""
-        parser = kobold.build_parser()
+        parser = kobold._build_parser()
         args = parser.parse_args(list(argv))
         service = replace(speech_cfg.KOBOLDCPP_SERVICE)
-        kobold.apply_options(args, parser, service)
+        kobold._apply_options(args, parser, service)
         return service
 
     def _fold(self, *argv: str) -> str:
@@ -47,13 +47,13 @@ class KoboldOptionTests(unittest.TestCase):
         self.assertEqual(self._fold(), profile_cfg.KOBOLD_CHAT.llm_model)
 
     def test_image_flags_default_to_the_chat_profile_and_no_image_clears_them(self):
-        plain = kobold.build_parser().parse_args([])
+        plain = kobold._build_parser().parse_args([])
         self.assertEqual(plain.with_image, profile_cfg.KOBOLD_CHAT.image == "with")
         self.assertEqual(plain.image_on_demand, profile_cfg.KOBOLD_CHAT.image == "on-demand")
-        parser = kobold.build_parser(replace(profile_cfg.KOBOLD_CHAT, image="on-demand"))
+        parser = kobold._build_parser(replace(profile_cfg.KOBOLD_CHAT, image="on-demand"))
         self.assertTrue(parser.parse_args([]).image_on_demand)
         disabled = parser.parse_args(["--no-image"])
-        kobold.fold_image_flags(disabled)
+        kobold._fold_image_flags(disabled)
         self.assertFalse(disabled.with_image)
         self.assertFalse(disabled.image_on_demand)
 

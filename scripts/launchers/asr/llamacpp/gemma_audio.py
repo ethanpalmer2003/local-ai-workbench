@@ -12,7 +12,11 @@ from scripts.launchers.shared.media.audio import decode_audio, mono_resample, pc
 
 BACKEND = LlamaAudioBackend(speech_cfg.GEMMA_AUDIO_ASR, alias="gemma-audio", label="Gemma audio")
 
-url, ready, command, matching_server, start = module_api.bind(BACKEND, globals())
+url, ready, _bound_command, matching_server, start = module_api.bind(BACKEND, globals())
+
+
+def command(*, device: str | None = None) -> list[str]:
+    return BACKEND.command(device=device)
 
 
 def prepare_audio(audio: bytes) -> tuple[str, float]:

@@ -5,6 +5,7 @@ import json
 import threading
 from collections.abc import Callable
 from contextlib import nullcontext
+from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
@@ -31,6 +32,14 @@ from scripts.launchers.proxy_util import (
 )
 
 
+@dataclass(frozen=True)
+class ProxySeams:
+    """Optional request-body and relay collaborators for one proxy handler."""
+
+    read_body: Callable[..., bytes] | None = None
+    relay: Callable[..., Any] | None = None
+
+
 class _AsrProxyHandler(ProxyHandlerMixin):
     """set by run_proxy on the per-run subclass.
 
@@ -38,6 +47,7 @@ class _AsrProxyHandler(ProxyHandlerMixin):
     """
 
     protocol_version = "HTTP/1.1"
+    seams: ClassVar[ProxySeams] = ProxySeams()
     engine: ClassVar[Any]
     runtime: ClassVar[Any] = None
     controls: ClassVar[Any] = None
@@ -174,12 +184,14 @@ class _AsrProxyHandler(ProxyHandlerMixin):
         image_url: str | None = None,
     ) -> None:
         """the browser origin names the workspace port while the image server accepts only its own."""
-        body = read_request_body(self)
+        read_body = read_request_body if self.seams.read_body is None else self.seams.read_body
+        relay = relay_stream if self.seams.relay is None else self.seams.relay
+        body = read_body(self)
         if method == "POST" and path in ("/v1/audio/transcriptions", "/api/extra/transcribe"):
             http_api.transcribe(self, body, selected_engine)
             return
         if method == "GET" and path == "/proxy/speech-models" and speech_url:
-            relay_stream(
+            relay(
                 self,
                 method,
                 speech_url + "/v1/models" + self.path.removeprefix(path),
@@ -189,25 +201,26 @@ class _AsrProxyHandler(ProxyHandlerMixin):
             )
             return
         if path == "/v1/audio/speech" and speech_url:
-            self._relay_speech(method, body, speech_url)
+            self._relay_speech(method, body, speech_url, relay)
             return
         if path == "/v1/images/generations" and image_url:
             headers = {k: v for k, v in build_forward_headers(self.headers, body).items() if k.lower() != "origin"}
-            relay_stream(self, method, image_url + self.path, headers, body, "image")
+            relay(self, method, image_url + self.path, headers, body, "image")
             return
         if chat_url:
-            relay_stream(
-                self, method, chat_url + self.path, build_forward_headers(self.headers, body), body, "llama-chat"
-            )
+            relay(self, method, chat_url + self.path, build_forward_headers(self.headers, body), body, "llama-chat")
             return
         send_bytes(self, 404, b'{"error":"ASR service has no chat upstream"}', "application/json")
 
-    def _relay_speech(self, method: str, body: bytes, speech_url: str) -> None:
+    def _relay_speech(
+        self, method: str, body: bytes, speech_url: str, relay_fn: Callable[..., Any] | None = None
+    ) -> None:
         """a named model or a comparison is the test view's direct request. The practice defaults.
 
         would rewrite its model and delivery, so
         it is relayed untouched.
         """
+        relay = (relay_stream if self.seams.relay is None else self.seams.relay) if relay_fn is None else relay_fn
         try:
             payload = json.loads(body)
             if not isinstance(payload, dict) or not isinstance(payload.get("options", {}), dict):
@@ -220,7 +233,7 @@ class _AsrProxyHandler(ProxyHandlerMixin):
         except (ValueError, TypeError) as error:
             send_json_error(self, 400, str(error), "invalid_request_error")
             return
-        relay_stream(
+        relay(
             self,
             method,
             speech_url + self.path,
@@ -243,9 +256,18 @@ class DispatchServer:
             self._on_shutdown()
 
 
-def make_handler(engine, chat_upstream=None, speech_upstream=None, controls=None, runtime=None, image_upstream=None):
+def make_handler(
+    engine,
+    chat_upstream=None,
+    speech_upstream=None,
+    controls=None,
+    runtime=None,
+    image_upstream=None,
+    *,
+    sessions_factory: Callable[..., Any] | None = None,
+):
     """The workspace handler class and its sessions, shared by the socket server and in-process dispatch."""
-    sessions = live.Sessions(engine)
+    sessions = live.Sessions(engine) if sessions_factory is None else sessions_factory(engine)
     handler = type(
         "Handler",
         (_AsrProxyHandler,),
@@ -272,11 +294,17 @@ def run_proxy(
     controls: Selection | None = None,
     runtime: object | None = None,
     image_upstream: str | None = None,
+    *,
+    serve: Callable[..., Any] | None = None,
+    sessions_factory: Callable[..., Any] | None = None,
 ) -> bool:
     """the route tests pass their own runtime double, so this stays the shape run_proxy itself needs."""
-    handler, sessions = make_handler(engine, chat_upstream, speech_upstream, controls, runtime, image_upstream)
+    handler, sessions = make_handler(
+        engine, chat_upstream, speech_upstream, controls, runtime, image_upstream, sessions_factory=sessions_factory
+    )
+    serve_fn = serve_proxy if serve is None else serve
     try:
-        serve_proxy(handler, host, port, chat_upstream or selector.backend(engine).url(), "asr", on_server)
+        serve_fn(handler, host, port, chat_upstream or selector.backend(engine).url(), "asr", on_server)
     finally:
         sessions.close()
     return bool(handler.restart_requested)

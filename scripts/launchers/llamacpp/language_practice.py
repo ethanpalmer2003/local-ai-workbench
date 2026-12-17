@@ -19,9 +19,9 @@ from scripts.shared.platform import api as platform_api
 from scripts.shared.wait import http_ready
 
 
-def chat_command(model_id: str | None = None) -> list[str]:
+def chat_command(model_id: str | None = None, *, device: str | None = None) -> list[str]:
     """practice chat runs at its own tier, not the ASR backend's lite context."""
-    command = gemma_audio.command()
+    command = gemma_audio.command(device=device)
     command[command.index("-m") + 1] = str(chat_models.path(model_id))
     index = command.index("--mmproj")
     del command[index : index + 2]

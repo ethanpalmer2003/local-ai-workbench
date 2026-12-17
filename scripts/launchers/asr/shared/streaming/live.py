@@ -8,6 +8,7 @@ import json
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
@@ -23,7 +24,7 @@ from scripts.launchers.asr.shared.streaming.websocket_stream import WebSocketBri
 from scripts.launchers.proxy_util import read_request_body, same_workspace_origin, send_bytes, send_json_error
 
 
-def vad_settings(silence_ms: int | None = None):
+def _vad_settings(silence_ms: int | None = None):
     """The VAD settings for one session. A client may shorten or lengthen the silence that ends a turn."""
     if silence_ms is None:
         return speech_cfg.AUDIOCPP_VAD
@@ -33,8 +34,18 @@ def vad_settings(silence_ms: int | None = None):
 
 
 class Sessions:
-    def __init__(self, engine: profile_cfg.AsrStartupEngine | None = profile_cfg.AsrStartupEngine.AUDIOCPP):
+    def __init__(
+        self,
+        engine: profile_cfg.AsrStartupEngine | None = profile_cfg.AsrStartupEngine.AUDIOCPP,
+        *,
+        capabilities_provider: Callable[..., Any] | None = None,
+        turns_factory: Callable[..., Any] | None = None,
+        send_error: Callable[..., Any] | None = None,
+    ):
         self.engine = engine
+        self._capabilities = capabilities if capabilities_provider is None else capabilities_provider
+        self._turns_factory = Turns if turns_factory is None else turns_factory
+        self._send_error = send_json_error if send_error is None else send_error
         self.lock = threading.Lock()
         self.turns = None
         self.token = ""
@@ -85,9 +96,9 @@ class Sessions:
         if not isinstance(request, dict):
             raise ValueError("Expected a JSON object")
         language = request.get("language", "auto")
-        self.vad_settings = vad_settings(request.get("silence_ms"))
+        self.vad_settings = _vad_settings(request.get("silence_ms"))
 
-        allowed = capabilities(self.engine)["asr"]["ready_languages"]
+        allowed = self._capabilities(self.engine)["asr"]["ready_languages"]
         if language != "auto" and language not in allowed:
             raise ValueError("Choose a language supported by the selected ASR model")
         folder = project_cfg.component("audiocpp").logs_dir
@@ -102,7 +113,7 @@ class Sessions:
         transport = self._nemo_transport(streaming, language)
         if transport is not None:
             factory = transport.stream
-        turns = Turns(
+        turns = self._turns_factory(
             selector.backend(self.engine).url(),
             folder / f"silero-{time.time_ns()}.log",
             language=language,
@@ -151,15 +162,15 @@ class Sessions:
         if not path.startswith("/asr/live/"):
             return False
         if engine is None:
-            send_json_error(handler, 400, "Transcription is off for this stack", "invalid_request_error")
+            self._send_error(handler, 400, "Transcription is off for this stack", "invalid_request_error")
             return True
         if not supported(engine) or method != "POST":
-            send_json_error(
+            self._send_error(
                 handler, 400, "This recognizer does not have automatic turns; POST is required", "invalid_request_error"
             )
             return True
         if not same_workspace_origin(handler.headers.get("Origin"), handler.headers.get("Host")):
-            send_json_error(handler, 403, "Use the practice page on this server", "invalid_request_error")
+            self._send_error(handler, 403, "Use the practice page on this server", "invalid_request_error")
             return True
         try:
             length = int(handler.headers.get("Content-Length", "0"))
@@ -168,9 +179,9 @@ class Sessions:
             result = self.request(path, read_request_body(handler))
             send_bytes(handler, 200, json.dumps(result).encode(), "application/json")
         except (ValueError, TypeError, AttributeError) as error:
-            send_json_error(handler, 400, str(error), "invalid_request_error")
+            self._send_error(handler, 400, str(error), "invalid_request_error")
         except (RuntimeError, OSError) as error:
-            send_json_error(handler, 502, str(error), "backend_response_error")
+            self._send_error(handler, 502, str(error), "backend_response_error")
         return True
 
 
