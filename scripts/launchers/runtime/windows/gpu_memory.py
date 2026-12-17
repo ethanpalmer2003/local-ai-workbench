@@ -24,6 +24,7 @@ __all__ = [
     "adapter_counter",
     "adapter_gpu_memory_snapshot",
     "gpu_memory_snapshot",
+    "parse_adapter_counter",
     "parse_windows_memory",
 ]
 
@@ -246,7 +247,12 @@ def gpu_memory_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:
     return rocm_memory.rocm_snapshot(pid)
 
 
-_persistent_counter: GpuAdapterCounter | None = None
+class _CounterHolder:
+    def __init__(self) -> None:
+        self.value: GpuAdapterCounter | None = None
+
+
+_persistent_counter = _CounterHolder()
 _persistent_counter_lock = threading.Lock()
 
 
@@ -260,19 +266,28 @@ def parse_adapter_counter(counter: GpuAdapterCounter) -> GpuMemorySnapshot | Non
     return parse_windows_memory(counter.samples(), set(), {})
 
 
-def adapter_gpu_memory_snapshot() -> GpuMemorySnapshot | None:
+def adapter_gpu_memory_snapshot(
+    *,
+    holder: _CounterHolder | None = None,
+    counter_factory: Callable[[], GpuAdapterCounter] | None = None,
+    total_mb_fn: Callable[[], float | None] | None = None,
+) -> GpuMemorySnapshot | None:
     """Adapter-only snapshot from one persistent counter, created on first use."""
-    global _persistent_counter
+    cache = _persistent_counter if holder is None else holder
     with _persistent_counter_lock:
         try:
-            if _persistent_counter is None:
-                _persistent_counter = adapter_counter()
-            snapshot = parse_adapter_counter(_persistent_counter)
+            counter = cache.value
+            if counter is None:
+                create = adapter_counter if counter_factory is None else counter_factory
+                counter = create()
+                cache.value = counter
+            snapshot = parse_adapter_counter(counter)
         except Exception:
-            _persistent_counter = None
+            cache.value = None
             return None
     if snapshot is not None and snapshot.total_mb is None:
-        snapshot = replace(snapshot, total_mb=_dxgi_total_mb())
+        total = _dxgi_total_mb if total_mb_fn is None else total_mb_fn
+        snapshot = replace(snapshot, total_mb=total())
     return snapshot
 
 

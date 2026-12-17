@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from scripts.shared.platform import api as platform_api
-from scripts.shared.platform.gpu_memory_types import GpuMemorySnapshot
+from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot
 
 
 class UsageWindow(TypedDict):
@@ -88,7 +88,17 @@ class GpuMemoryReport:
 class GpuMemoryMonitor:
     """Sample shared OS GPU counters without blocking the generation event loop."""
 
-    def __init__(self, pid: int | None, log_path: Path, enabled: bool = True, fast_adapter: bool = False) -> None:
+    def __init__(
+        self,
+        pid: int | None,
+        log_path: Path,
+        enabled: bool = True,
+        fast_adapter: bool = False,
+        *,
+        snapshotter: Callable[[int | None], GpuMemorySnapshot | None] | None = None,
+        counter_factory: Callable[[], GpuAdapterCounter] | None = None,
+        counter_parser: Callable[[GpuAdapterCounter], GpuMemorySnapshot | None] | None = None,
+    ) -> None:
         if fast_adapter and pid is not None:
             raise ValueError("Persistent fast adapter sampling is adapter-only; process sampling remains separate")
         self.pid = pid
@@ -100,6 +110,9 @@ class GpuMemoryMonitor:
         self.started = time.monotonic()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._snapshot = get_gpu_memory_snapshot if snapshotter is None else snapshotter
+        self._counter_factory = platform_api.adapter_counter if counter_factory is None else counter_factory
+        self._counter_parser = platform_api.parse_adapter_counter if counter_parser is None else counter_parser
 
     def __enter__(self) -> "GpuMemoryMonitor":
         if self.enabled:
@@ -115,7 +128,7 @@ class GpuMemoryMonitor:
     def _sample(self, reader: Callable[[], GpuMemorySnapshot | None] | None = None) -> dict[str, Any]:
         started = time.monotonic()
         stage = self.stage
-        snapshot = reader() if reader else get_gpu_memory_snapshot(self.pid)
+        snapshot = reader() if reader else self._snapshot(self.pid)
         return {
             "seconds": time.monotonic() - self.started,
             "query_seconds": time.monotonic() - started,
@@ -133,10 +146,10 @@ class GpuMemoryMonitor:
             reader = None
             if self.fast_adapter:
                 try:
-                    counter = stack.enter_context(platform_api.adapter_counter())
+                    counter = stack.enter_context(self._counter_factory())
 
                     def read_counter() -> GpuMemorySnapshot | None:
-                        return platform_api.parse_adapter_counter(counter)
+                        return self._counter_parser(counter)
 
                     reader = read_counter
                 except Exception as error:
@@ -176,20 +189,20 @@ class GpuMemoryMonitor:
             "peak_total_used_mb": peak(valid, "used_mb"),
             "peak_process_used_mb": peak(valid, "process_used_mb"),
             "minimum_available_mb": min(available) if available else None,
-            "usage_distribution": sampled_usage(self.samples),
-            "process_usage_distribution": sampled_usage(self.samples, "process_used_mb"),
+            "usage_distribution": _sampled_usage(self.samples),
+            "process_usage_distribution": _sampled_usage(self.samples, "process_used_mb"),
             "stage_peaks": {
                 stage: {
                     "total_used_mb": peak([s for s in valid if s["stage"] == stage], "used_mb"),
                     "process_used_mb": peak([s for s in valid if s["stage"] == stage], "process_used_mb"),
-                    "usage_distribution": sampled_usage([s for s in self.samples if s["stage"] == stage]),
+                    "usage_distribution": _sampled_usage([s for s in self.samples if s["stage"] == stage]),
                 }
                 for stage in dict.fromkeys(sample["stage"] for sample in valid)
             },
         }
 
 
-def sampled_usage(samples: list[dict[str, Any]], field: str = "used_mb") -> UsageDistribution:
+def _sampled_usage(samples: list[dict[str, Any]], field: str = "used_mb") -> UsageDistribution:
     values = [
         sample["memory"][field]
         for sample in samples
@@ -226,7 +239,7 @@ def sampled_usage(samples: list[dict[str, Any]], field: str = "used_mb") -> Usag
 _BUFFER_LINE = re.compile(r"^\S+:\s+(\S+)\s+(?:model|KV|compute) buffer size\s*=\s*([\d.]+)\s*MiB", re.IGNORECASE)
 
 
-def parse_koboldcpp_buffer_report(log_path: str) -> dict[str, float]:
+def _parse_koboldcpp_buffer_report(log_path: str) -> dict[str, float]:
     """Sum koboldcpp's own startup-log buffer-size lines (model, KV and compute) per device.
 
     The loader declares what it allocated, deterministically tied to config (moecpu, gpulayers,
@@ -331,7 +344,7 @@ def report_vram_usage(
 
     reported = ""
     if log_file:
-        totals = parse_koboldcpp_buffer_report(log_file)
+        totals = _parse_koboldcpp_buffer_report(log_file)
         if totals:
             parts = "; ".join(f"{device}: {mib / 1024:.1f} GiB" for device, mib in sorted(totals.items()))
             reported = f"; reported (from log): {parts}"

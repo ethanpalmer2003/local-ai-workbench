@@ -36,7 +36,6 @@
     "scripts/tests/cases/shared/regression/test_boundaries.py": 14,
     "scripts/tests/cases/shared/reports/test_reports.py": 23,
     "scripts/tests/cases/shared/runtime/test_backend_sessions.py": 41,
-    "scripts/tests/cases/shared/runtime/test_gpu_memory_monitor.py": 11,
     "scripts/tests/cases/shared/runtime/test_image_on_demand.py": 50,
     "scripts/tests/cases/shared/runtime/test_shared_runtime.py": 54,
     "scripts/tests/cases/shared/test_workbench.py": 65,
