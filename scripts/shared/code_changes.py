@@ -1,6 +1,8 @@
 """Which changed paths carry a code change, answered from source rather than from text."""
 
 import ast
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -8,8 +10,17 @@ from scripts.shared.file_sets import GitError
 from scripts.shared.import_graph import ast_parse_text_or_file
 from scripts.shared.io.changes import head_texts, index_texts, upstream_texts
 
+type TextReader = Callable[[list[str], Path | None], Mapping[str, str]]
 
-def python_code_changed(paths: list[str], root: Path | None = None) -> bool:
+
+@dataclass(frozen=True)
+class TextSources:
+    upstream: TextReader | None = None
+    head: TextReader | None = None
+    index: TextReader | None = None
+
+
+def python_code_changed(paths: list[str], root: Path | None = None, *, sources: TextSources | None = None) -> bool:
     """Whether any changed Python file carries a code change. A document or config path never counts.
 
     The pre-push stage asks this, so a push that only edits Markdown, a batch file or configuration runs
@@ -17,35 +28,41 @@ def python_code_changed(paths: list[str], root: Path | None = None) -> bool:
 
     Filter first, so a prose-only push never pays for a git read.
     """
-    return bool(paths_with_code_changes([path for path in paths if path.endswith(".py")], root))
+    return bool(paths_with_code_changes([path for path in paths if path.endswith(".py")], root, sources=sources))
 
 
-def paths_with_code_changes(paths: list[str], root: Path | None = None, staged: bool = False) -> list[str]:
+def paths_with_code_changes(
+    paths: list[str], root: Path | None = None, staged: bool = False, *, sources: TextSources | None = None
+) -> list[str]:
     """The changed Python paths that carry a code change. A Python prose-only edit is left out."""
+    active = TextSources() if sources is None else sources
     python_paths = [path for path in paths if path.endswith(".py")]
     if not python_paths:
         return []
     base = root or project_cfg.BASE_DIR
     readable = [path for path in python_paths if (base / path).is_file()]
     if staged:
-        return _staged_code_changes(python_paths, readable, root)
+        return _staged_code_changes(python_paths, readable, root, active)
+    read_upstream = upstream_texts if active.upstream is None else active.upstream
     try:
-        previous = upstream_texts(readable, root)
+        previous = read_upstream(readable, root)
     except GitError:
         previous = {}
     return [path for path in python_paths if _code_changed_since_upstream(path, previous.get(path), root)]
 
 
-def _staged_code_changes(paths: list[str], readable: list[str], root: Path | None) -> list[str]:
+def _staged_code_changes(paths: list[str], readable: list[str], root: Path | None, sources: TextSources) -> list[str]:
     """The commit-stage verdict: `HEAD`'s copy against the index's copy, so an unstaged edit cannot count.
 
     Both copies come from git, so the working tree is never read. A path the index no longer holds is a
     deletion, and a path absent from `readable` is not on disk, and both are a change. `paths` holds only
     Python paths, filtered by the caller.
     """
+    read_head = head_texts if sources.head is None else sources.head
+    read_index = index_texts if sources.index is None else sources.index
     try:
-        before = head_texts(readable, root)
-        after = index_texts(readable, root)
+        before = read_head(readable, root)
+        after = read_index(readable, root)
     except GitError:
         return list(paths)
     return [
