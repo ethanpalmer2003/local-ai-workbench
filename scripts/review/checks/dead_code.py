@@ -24,7 +24,7 @@ WALKED = frozenset({"workflows"})
 REFERENCES = frozenset({".py", ".bat", ".md", ".toml"})
 
 
-def relative_name(line: str) -> str:
+def _relative_name(line: str) -> str:
     """The repo-relative posix path a vulture finding names."""
     name = line.split(":", 1)[0]
     path = Path(name)
@@ -34,12 +34,12 @@ def relative_name(line: str) -> str:
         return Path(name.replace("\\", "/")).as_posix()
 
 
-def is_discovered_test(path: str) -> bool:
+def _is_discovered_test(path: str) -> bool:
     """Whether `registry.py` finds this file's classes by scanning it rather than by an import."""
     return path.startswith("scripts/tests/cases/") and Path(path).name.startswith("test_")
 
 
-def findings(output: str) -> list[str]:
+def _findings(output: str) -> list[str]:
     """Vulture findings whose name has no reader anywhere, or whose block no path reaches.
 
     a discovered test class is read by the suite, even
@@ -50,13 +50,13 @@ def findings(output: str) -> list[str]:
         line = raw.strip()
         if not line or not ACTIONABLE.search(line):
             continue
-        if "unused class" in line and is_discovered_test(relative_name(line)):
+        if "unused class" in line and _is_discovered_test(_relative_name(line)):
             continue
         kept.append(line)
     return kept
 
 
-def identifiers(tree: ast.Module) -> Counter[str]:
+def _identifiers(tree: ast.Module) -> Counter[str]:
     """Every identifier a file defines, imports or names, which is all vulture can react to."""
     names: Counter[str] = Counter()
     for node in ast.walk(tree):
@@ -73,10 +73,10 @@ def identifiers(tree: ast.Module) -> Counter[str]:
     return names
 
 
-def verdict_cannot_change(
+def _verdict_cannot_change(
     paths: list[str], root: Path | None = None, *, git_text: Callable[..., str | None] | None = None
 ) -> bool:
-    """Whether every changed file names the same identifiers as its upstream copy.
+    """Whether every changed file names the same _identifiers as its upstream copy.
 
     A definition becomes dead only when a reference to it disappears. A new one becomes dead only
     when it arrives without a reference, so an unchanged identifier multiset means vulture has
@@ -94,12 +94,12 @@ def verdict_cannot_change(
         previous = read("show", f"@{{upstream}}:{path}", root=root)
         before = ast_parse_text_or_file(previous) if previous else None
         after = ast_parse_text_or_file(current)
-        if before is None or after is None or identifiers(before) != identifiers(after):
+        if before is None or after is None or _identifiers(before) != _identifiers(after):
             return False
     return True
 
 
-def data_candidates(paths: list[Path] | None = None) -> list[Path]:
+def _data_candidates(paths: list[Path] | None = None) -> list[Path]:
     """Tracked config files a reader would have to name, minus the folders a loader walks."""
     considered = tracked_files() if paths is None else paths
     return [
@@ -111,7 +111,7 @@ def data_candidates(paths: list[Path] | None = None) -> list[Path]:
     ]
 
 
-def detect_orphans(candidates: list[Path], corpus: list[Path]) -> list[str]:
+def _detect_orphans(candidates: list[Path], corpus: list[Path]) -> list[str]:
     """Which candidate files no corpus file names, as repo-relative paths when they are in the repo."""
     text = {path: path.read_text(encoding="utf-8", errors="ignore") for path in corpus if path.is_file()}
     orphans = []
@@ -130,14 +130,21 @@ def _reported(path: Path) -> str:
         return path.as_posix()
 
 
-def orphan_data(paths: list[Path] | None = None) -> int:
+def _orphan_data(
+    paths: list[Path] | None = None,
+    *,
+    candidates_fn: Callable[[list[Path] | None], list[Path]] | None = None,
+    tracked_fn: Callable[[], list[Path]] | None = None,
+) -> int:
     """Warn about config files nothing names. Always succeeds, because a kept file is the caller's call."""
-    candidates = data_candidates(paths)
+    provider = _data_candidates if candidates_fn is None else candidates_fn
+    candidates = provider(paths)
     if not candidates:
         print("[OK] Orphan data: no config file to judge")
         return 0
-    corpus = [path for path in tracked_files() if path not in candidates and path.suffix in REFERENCES]
-    orphans = detect_orphans(candidates, corpus)
+    tracked = tracked_files if tracked_fn is None else tracked_fn
+    corpus = [path for path in tracked() if path not in candidates and path.suffix in REFERENCES]
+    orphans = _detect_orphans(candidates, corpus)
     if orphans:
         print(
             render_table(
@@ -157,16 +164,19 @@ def scoped(
     *,
     verdict: Callable[..., bool] | None = None,
     scan: Callable[[list[str]], int] | None = None,
+    orphan: Callable[[], int] | None = None,
 ) -> int:
     """Scan the tree unless the change cannot move the verdict, which keeps a commit cheap.
 
     The orphan half reads the tracked file list, which starts a git process, so it runs only when a
     data file changed rather than on every commit that happens to touch code.
     """
-    can_skip = verdict_cannot_change if verdict is None else verdict
+    can_skip = _verdict_cannot_change if verdict is None else verdict
     if can_skip(python_files, root):
         print(f"[OK] Dead code: {len(python_files)} file(s) unchanged, verdict stands")
-        return orphan_data() if data_changed else 0
+        if data_changed:
+            return (_orphan_data if orphan is None else orphan)()
+        return 0
     run_scan = main if scan is None else scan
     return run_scan([])
 
@@ -204,14 +214,14 @@ def main(argv: list[str] | None = None, *, executor: Callable[..., Any] | None =
             print(f"[FAIL] vulture could not scan: {(result.stderr or '').strip()[:400] or result.returncode}")
             return 1
         output.append(result.stdout or "")
-    found = findings("\n".join(output))
+    found = _findings("\n".join(output))
     emit_findings(found[:MAX_REPORTED])
     if not found:
         print(f"[OK] Dead code: {len(paths)} files, nothing unreferenced")
     else:
         print(f"[FAIL] Dead code: {len(found)} finding(s); a definition with no reader is safe to delete")
     if args.orphans:
-        orphan_data()
+        _orphan_data()
     return 1 if found else 0
 
 

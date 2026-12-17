@@ -19,11 +19,11 @@ def helper() -> int:
 class FindingTests(unittest.TestCase):
     def test_an_unused_function_is_a_finding(self):
         line = "scripts/tools/cleanup.py:249: unused function '_report' (60% confidence)"
-        self.assertEqual(dead_code.findings(line), [line])
+        self.assertEqual(dead_code._findings(line), [line])
 
     def test_an_unreachable_block_is_a_finding(self):
         line = "scripts/tools/y.py:9: unreachable code after 'return' (100% confidence)"
-        self.assertEqual(dead_code.findings(line), [line])
+        self.assertEqual(dead_code._findings(line), [line])
 
     def test_a_method_or_attribute_a_framework_reads_outside_the_scan_is_not_a_finding(self):
         output = "\n".join(
@@ -33,38 +33,38 @@ class FindingTests(unittest.TestCase):
                 "scripts/config/models/ids.py:3: unused variable 'QWEN' (60% confidence)",
             ]
         )
-        self.assertEqual(dead_code.findings(output), [])
+        self.assertEqual(dead_code._findings(output), [])
 
     def test_a_class_in_a_discovered_test_file_is_read_by_the_suite_and_dropped(self):
         line = "scripts/tests/cases/review/test_dead_code.py:4: unused class 'Cases' (60% confidence)"
-        self.assertEqual(dead_code.findings(line), [])
+        self.assertEqual(dead_code._findings(line), [])
 
     def test_a_class_the_suite_imports_is_still_a_finding(self):
         line = "scripts/tests/shared/helper.py:4: unused class 'Helper' (60% confidence)"
-        self.assertEqual(dead_code.findings(line), [line])
+        self.assertEqual(dead_code._findings(line), [line])
 
 
 class IdentifierTests(unittest.TestCase):
     def test_every_name_a_file_defines_imports_or_spells_is_counted(self):
         tree = ast.parse("import os\nfrom a import b as c\n\n\ndef f(x):\n    return os.path, c(x)\n")
-        self.assertEqual(dead_code.identifiers(tree)["os"], 2)
-        self.assertEqual(dead_code.identifiers(tree)["c"], 2)
-        self.assertEqual(dead_code.identifiers(tree)["f"], 1)
-        self.assertEqual(dead_code.identifiers(tree)["x"], 2)
+        self.assertEqual(dead_code._identifiers(tree)["os"], 2)
+        self.assertEqual(dead_code._identifiers(tree)["c"], 2)
+        self.assertEqual(dead_code._identifiers(tree)["f"], 1)
+        self.assertEqual(dead_code._identifiers(tree)["x"], 2)
 
     def test_a_second_spelling_of_the_same_name_still_changes_the_multiset(self):
-        before = dead_code.identifiers(ast.parse("f()\nf()\n"))
-        after = dead_code.identifiers(ast.parse("f()\n"))
+        before = dead_code._identifiers(ast.parse("f()\nf()\n"))
+        after = dead_code._identifiers(ast.parse("f()\n"))
         self.assertNotEqual(before, after)
 
 
 class VerdictTests(unittest.TestCase):
     def test_an_empty_change_set_never_skips_the_scan(self):
-        self.assertFalse(dead_code.verdict_cannot_change([]))
+        self.assertFalse(dead_code._verdict_cannot_change([]))
 
     def test_a_deleted_module_never_skips_the_scan(self):
         with tempfile.TemporaryDirectory() as folder:
-            self.assertFalse(dead_code.verdict_cannot_change(["scripts/gone.py"], Path(folder)))
+            self.assertFalse(dead_code._verdict_cannot_change(["scripts/gone.py"], Path(folder)))
 
     def test_the_same_names_as_upstream_skip_the_scan(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -72,7 +72,7 @@ class VerdictTests(unittest.TestCase):
             (root / "scripts").mkdir()
             (root / "scripts" / "a.py").write_text(SOURCE, encoding="utf-8")
             self.assertTrue(
-                dead_code.verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: SOURCE)
+                dead_code._verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: SOURCE)
             )
 
     def test_a_name_that_disappeared_runs_the_scan(self):
@@ -81,7 +81,7 @@ class VerdictTests(unittest.TestCase):
             (root / "scripts").mkdir()
             (root / "scripts" / "a.py").write_text(SOURCE, encoding="utf-8")
             self.assertFalse(
-                dead_code.verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: "")
+                dead_code._verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: "")
             )
 
     def test_a_new_file_runs_the_scan_because_upstream_has_no_copy(self):
@@ -90,7 +90,7 @@ class VerdictTests(unittest.TestCase):
             (root / "scripts").mkdir()
             (root / "scripts" / "a.py").write_text(SOURCE, encoding="utf-8")
             self.assertFalse(
-                dead_code.verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: None)
+                dead_code._verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: None)
             )
 
 

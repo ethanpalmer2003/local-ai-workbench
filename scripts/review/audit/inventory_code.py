@@ -92,7 +92,7 @@ class FunctionSize:
     depth: int
 
 
-def nesting(node: ast.AST, depth: int = 0) -> int:
+def _nesting(node: ast.AST, depth: int = 0) -> int:
     """An elif is an alternative at the same level, not a nested if."""
     if isinstance(node, (*FUNCTIONS, ast.ClassDef, ast.Lambda)):
         return depth
@@ -112,11 +112,11 @@ def nesting(node: ast.AST, depth: int = 0) -> int:
                 and child.col_offset == node.col_offset
             )
             base = depth if is_elif else current
-            result = max(result, nesting(child, base))
+            result = max(result, _nesting(child, base))
     return result
 
 
-def code_line_numbers(source: str, tree: ast.Module) -> set[int]:
+def _code_line_numbers(source: str, tree: ast.Module) -> set[int]:
     ignored = set()
     for node in ast.walk(tree):
         if not isinstance(node, (ast.Module, *FUNCTIONS, ast.ClassDef)):
@@ -141,9 +141,9 @@ def code_line_numbers(source: str, tree: ast.Module) -> set[int]:
     return lines - ignored
 
 
-def inspect_source(source: str, path: str) -> list[FunctionSize]:
+def _inspect_source(source: str, path: str) -> list[FunctionSize]:
     tree = ast.parse(source, filename=path)
-    code_lines = code_line_numbers(source, tree)
+    code_lines = _code_line_numbers(source, tree)
     results = []
     for node in ast.walk(tree):
         if not isinstance(node, FUNCTIONS):
@@ -155,7 +155,7 @@ def inspect_source(source: str, path: str) -> list[FunctionSize]:
             for statement in child.body:
                 own_lines.difference_update(range(statement.lineno, (statement.end_lineno or statement.lineno) + 1))
         count = len(own_lines)
-        depth = max((nesting(child) for child in node.body), default=0)
+        depth = max((_nesting(child) for child in node.body), default=0)
         results.append(FunctionSize(path, node.name, node.lineno, count, depth))
     return results
 
@@ -251,7 +251,7 @@ def tree_totals(root: Path) -> tuple[int, int]:
     return sizes.tree_usage(root)
 
 
-def workspace_totals(root: Path) -> list[TreeTotal]:
+def _workspace_totals(root: Path) -> list[TreeTotal]:
     """Every top-level tree and loose root file, with the evidence trees reported on their own.
 
     Run evidence lives outside `scripts` now, so a tree that is itself evidence is reported once, by the
@@ -281,7 +281,7 @@ def workspace_totals(root: Path) -> list[TreeTotal]:
     return totals + evidence
 
 
-def workspace_report(totals: list[TreeTotal], tracked: int) -> list[str]:
+def _workspace_report(totals: list[TreeTotal], tracked: int) -> list[str]:
     """Where the files and bytes of the whole workspace sit, in the order a reader looks for them."""
     total_files = sum(item.files for item in totals)
     total_bytes = sum(item.bytes for item in totals)
@@ -311,7 +311,7 @@ def workspace_report(totals: list[TreeTotal], tracked: int) -> list[str]:
     return lines
 
 
-def section_group_prompts(root: Path) -> list[tuple[str, int]]:
+def _section_group_prompts(root: Path) -> list[tuple[str, int]]:
     """Files whose section headers pass the prompt, which asks for a split when the file is next touched."""
     prompts: list[tuple[str, int]] = []
     for path in maintained_python(root):
@@ -324,7 +324,7 @@ def section_group_prompts(root: Path) -> list[tuple[str, int]]:
     return sorted(prompts, key=lambda item: (-item[1], item[0]))
 
 
-def group_prompt_report(prompts: list[tuple[str, int]]) -> list[str]:
+def _group_prompt_report(prompts: list[tuple[str, int]]) -> list[str]:
     """Name the files over the prompt, with the reading that a group is a stage rather than a fault."""
     lines = [
         "",
@@ -341,7 +341,7 @@ def group_prompt_report(prompts: list[tuple[str, int]]) -> list[str]:
     return lines
 
 
-def folder_inventory_report(
+def _folder_inventory_report(
     folders: list[FolderRecord],
     single_folders: list[FolderRecord],
     small_folders: list[FolderRecord],
@@ -490,7 +490,7 @@ def file_lengths(source_files: list[SourceFileRecord]) -> FileLengths:
     return FileLengths(over, long)
 
 
-def file_length_report(lengths: FileLengths) -> list[str]:
+def _file_length_report(lengths: FileLengths) -> list[str]:
     """The file rule's section: what fails and what is approaching the cap."""
     lines = [
         "",
@@ -509,7 +509,7 @@ def file_length_report(lengths: FileLengths) -> list[str]:
     return lines
 
 
-def print_file_lengths(lengths: FileLengths) -> None:
+def _print_file_lengths(lengths: FileLengths) -> None:
     """The gate's lines for the file rule."""
     if lengths.over:
         print(f"[FAIL] {len(lengths.over)} file(s) over {MAX_FILE_LINES} lines; split them by purpose")
@@ -528,7 +528,7 @@ def _print_folder_candidates(small_folders: list[FolderRecord], chained_folders:
             print(f"[INFO] {count} {message}")
 
 
-def report(
+def _report(
     results: list[FunctionSize],
     files: int,
     folders: list[FolderRecord],
@@ -540,7 +540,7 @@ def report(
 ) -> int:
     single_folders, small_folders, crowded_folders, chained_folders = folder_validation(folders)
     lengths = file_lengths(source_files)
-    groups = section_group_prompts(project_cfg.SCRIPTS_DIR)
+    groups = _section_group_prompts(project_cfg.SCRIPTS_DIR)
     largest = sorted(results, key=lambda item: (-item.code_lines, -item.depth, item.path, item.line))[
         :LARGEST_FUNCTIONS
     ]
@@ -580,12 +580,12 @@ def report(
         "| --- | --- | ---: |",
     ]
     if totals is not None:
-        report_lines = workspace_report(totals, len(tracked_files()))
+        report_lines = _workspace_report(totals, len(tracked_files()))
         lines.extend(report_lines)
     lines.extend(f"| {item['path']} | {item['type']} | {item['lines']} |" for item in source_files[:100])
-    lines.extend(folder_inventory_report(folders, single_folders, small_folders, crowded_folders, chained_folders))
-    lines.extend(group_prompt_report(groups))
-    lines.extend(file_length_report(lengths))
+    lines.extend(_folder_inventory_report(folders, single_folders, small_folders, crowded_folders, chained_folders))
+    lines.extend(_group_prompt_report(groups))
+    lines.extend(_file_length_report(lengths))
     lines.extend(
         (
             "",
@@ -610,7 +610,7 @@ def report(
     if single_folders:
         print(f"[FAIL] {len(single_folders)} folder(s) holding one file and nothing else; move it to the parent")
         print(render_table([[item["directory"], "1"] for item in single_folders], ("folder", "files")))
-    print_file_lengths(lengths)
+    _print_file_lengths(lengths)
     if groups:
         print(f"[INFO] {len(groups)} file(s) over {GROUP_PROMPT} section groups; split when next touched")
     _print_folder_candidates(small_folders, chained_folders)
@@ -627,7 +627,7 @@ def _debt_row(item: dict[str, Any], root: Path) -> tuple[int, str, str]:
     return int(match.group(2)), f"{path}:{location.get('row', 0)}", f"`{match.group(1)}`"
 
 
-def complexity_debt(root: Path) -> int:
+def _complexity_debt(root: Path) -> int:
     """Rewrite the debt table from ruff's McCabe count with the grandfathering noqa ignored."""
     result = subprocess.run(
         [
@@ -661,7 +661,7 @@ def complexity_debt(root: Path) -> int:
     return len(rows)
 
 
-def python_sources(root: Path):
+def _python_sources(root: Path):
     """Every maintained Python file, tests included. Generated evidence and vendors excluded."""
     for directory, folders, names in os.walk(root):
         parent = Path(directory)
@@ -681,10 +681,10 @@ def _comment_lines(source: str):
         return
 
 
-def suppression_issues(root: Path) -> list[str]:
+def _suppression_issues(root: Path) -> list[str]:
     """Inline `# noqa` is banned: every suppression belongs in pyproject's per-file ignores."""
     issues = []
-    for path in python_sources(root):
+    for path in _python_sources(root):
         try:
             source = path.read_text(encoding="utf-8-sig", errors="replace")
         except OSError:
@@ -698,21 +698,21 @@ def suppression_issues(root: Path) -> list[str]:
 def main(dependencies: dict[str, int] | None = None, paths: list[Path] | None = None) -> int:
     """the folder rows and the length rules need the tree. A scoped run reads only the change's files."""
     if "--complexity-debt" in sys.argv[1:]:
-        print(f"[INFO] Complexity debt rows: {complexity_debt(project_cfg.BASE_DIR)} -> {DEBT_DOC.name}")
+        print(f"[INFO] Complexity debt rows: {_complexity_debt(project_cfg.BASE_DIR)} -> {DEBT_DOC.name}")
         return 0
     root = project_cfg.SCRIPTS_DIR
     files = list(maintained_python(root)) if paths is None else [path for path in paths if path.is_file()]
     results = [
         result
         for path in files
-        for result in inspect_source(path.read_text(encoding="utf-8-sig"), path.relative_to(root).as_posix())
+        for result in _inspect_source(path.read_text(encoding="utf-8-sig"), path.relative_to(root).as_posix())
     ]
     folders, source_files = repository_inventory(project_cfg.BASE_DIR)
-    suppressions = suppression_issues(root)
-    totals = workspace_totals(project_cfg.BASE_DIR) if "--measure" in sys.argv[1:] else None
+    suppressions = _suppression_issues(root)
+    totals = _workspace_totals(project_cfg.BASE_DIR) if "--measure" in sys.argv[1:] else None
     artifacts = project_cfg.component("shared").generated_dir / "code_review" / str(time.time_ns())
     artifacts.mkdir(parents=True, exist_ok=False)
-    status = report(results, len(files), folders, source_files, artifacts, suppressions, dependencies, totals)
+    status = _report(results, len(files), folders, source_files, artifacts, suppressions, dependencies, totals)
     return int(bool(suppressions) or status)
 
 

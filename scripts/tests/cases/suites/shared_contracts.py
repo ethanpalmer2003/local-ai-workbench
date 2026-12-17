@@ -17,7 +17,7 @@ from scripts.launchers import proxy_util
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 from scripts.launchers.runtime import gpu_memory
 from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib
-from scripts.review.audit.inventory_code import inspect_source
+from scripts.review.audit.inventory_code import _inspect_source
 from scripts.shared.timing import timed
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths
@@ -42,20 +42,20 @@ class SharedContracts(unittest.TestCase):
                 return item
     return nested()
 '''
-        outer, inner = inspect_source(source, "example.py")
+        outer, inner = _inspect_source(source, "example.py")
         self.assertEqual((outer.code_lines, outer.depth), (7, 1))
         self.assertEqual((inner.code_lines, inner.depth), (4, 2))
 
     def test_structure_audit_measures_nested_control_flow(self):
         source = "def deep():\n    for a in []:\n        if a:\n            while a:\n                with a:\n                    pass\n"
-        self.assertEqual(inspect_source(source, "deep.py")[0].depth, 4)
+        self.assertEqual(_inspect_source(source, "deep.py")[0].depth, 4)
 
     def test_structure_audit_measures_factory_methods_separately(self):
         source = (
             "def factory():\n    class Handler:\n        def handle(self):\n            for item in []:\n      "
             "          pass\n    return Handler\n"
         )
-        factory, method = inspect_source(source, "factory.py")
+        factory, method = _inspect_source(source, "factory.py")
         self.assertEqual((factory.code_lines, factory.depth), (3, 0))
         self.assertEqual((method.code_lines, method.depth), (3, 1))
 
