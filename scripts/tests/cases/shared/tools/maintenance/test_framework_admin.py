@@ -4,7 +4,6 @@ import ast
 import contextlib
 import io
 import unittest
-from unittest.mock import patch
 
 from scripts.tools.maintenance import framework_admin
 
@@ -69,11 +68,8 @@ class FrameworkAdminTests(unittest.TestCase):
             encoding="utf-8"
         )
         output = io.StringIO()
-        with (
-            patch.object(framework_admin.file_sets, "tracked_files", return_value=[]),
-            contextlib.redirect_stdout(output),
-        ):
-            self.assertEqual(framework_admin.main(["where", "asr/nemo-speechcpp"]), 0)
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(framework_admin.main(["where", "asr/nemo-speechcpp"], tracked=lambda: []), 0)
             self.assertEqual(framework_admin.main(["remove", "asr/nemo-speechcpp"]), 0)
         text = output.getvalue()
         self.assertIn("Component: asr/nemo-speechcpp", text)

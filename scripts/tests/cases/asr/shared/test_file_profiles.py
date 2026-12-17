@@ -2,23 +2,15 @@
 
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.benchmarks.asr.metrics import pooled_scores, unicode_errors
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.launchers.asr.shared.file_cli import _build_command, _required_files
-from scripts.launchers.runtime import gpu_selection
 
 
 class FileProfiles(unittest.TestCase):
-    def setUp(self) -> None:
-        """Fixed Vulkan device keeps file-profile command building off native GPU probes."""
-        patcher = patch.object(gpu_selection, "discrete_device_id", return_value="Vulkan0")
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
     def test_latency_separates_clip_end_from_estimated_speech_end(self):
         from scripts.tests.cases.probes.asr.latency import latency_metrics
 
@@ -61,7 +53,11 @@ class FileProfiles(unittest.TestCase):
         self.assertIn("--vad", _build_command("parakeetcpp-v3", audio))
         with self.assertRaises(ValueError):
             _build_command("parakeetcpp-v3", audio, "streaming")
-        self.assertTrue(profiles(12345)["parakeetcpp-v3"][0][0].endswith("parakeet-server.exe"))
+        self.assertTrue(
+            profiles(12345, qwen_command=lambda: ["qwen", "--port", "12345"])["parakeetcpp-v3"][0][0].endswith(
+                "parakeet-server.exe"
+            )
+        )
 
     def test_summary_pools_error_counts_instead_of_averaging_clip_rates(self):
         base = {

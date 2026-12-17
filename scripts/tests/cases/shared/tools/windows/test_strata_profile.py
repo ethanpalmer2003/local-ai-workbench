@@ -3,7 +3,6 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.review.audit.windows import strata_profile
 
@@ -24,14 +23,13 @@ class StrataProfileLinkTests(unittest.TestCase):
             self.assertEqual((target / "b.txt").read_text(encoding="utf-8"), "keep")
 
     def test_a_missing_profile_folder_is_reported(self):
-        with tempfile.TemporaryDirectory() as folder, patch.object(strata_profile, "LOCAL", Path(folder)):
-            self.assertEqual(strata_profile.state("Strata"), "missing")
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(strata_profile._state("Strata", Path(folder)), "missing")
 
     def test_a_real_folder_is_reported_as_real(self):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "Strata").mkdir()
-            with patch.object(strata_profile, "LOCAL", Path(folder)):
-                self.assertEqual(strata_profile.state("Strata"), "real")
+            self.assertEqual(strata_profile._state("Strata", Path(folder)), "real")
 
 
 if __name__ == "__main__":

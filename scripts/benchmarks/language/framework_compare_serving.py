@@ -6,7 +6,6 @@ Lemonade names these by its own catalog: kokoro-v1 for speech, whisper.cpp model
 --- SERVING ---
 """
 
-import socket
 import threading
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, contextmanager
@@ -19,6 +18,7 @@ from unittest.mock import patch
 import psutil
 import requests
 
+from scripts.benchmarks.shared import preflight
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
@@ -57,13 +57,6 @@ class Options:
     tokens: int
     requests_count: int
     clips: int
-
-
-def _free_port() -> int:
-    """A port the OS just confirmed is free. Exclusive binds refuse a recycled one."""
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
 
 
 def _await_exit(pid: int, timeout_s: float = 90) -> None:
@@ -131,7 +124,7 @@ def _serve_practice(
     box: dict[str, Any] = {}
     chat = speech = recogniser = thread = None
     engine = recogniser_engine or speech_cfg.ASR_SERVICE.engine
-    chat_port, speech_port, gateway_port = _free_port(), _free_port(), _free_port()
+    chat_port, speech_port, gateway_port = preflight.free_port(), preflight.free_port(), preflight.free_port()
     command = _chat_command(weights, chat_port)
     with (
         patch.object(speech_cfg.LLAMACPP_PRACTICE, "internal_port", chat_port),
@@ -229,7 +222,7 @@ def _serve_lemonade(weights: Path, run: RunPaths) -> Iterator[Served]:
       first chat request, where nothing of ours can see it stall
     """
     models_dir = weights.parent
-    port = _free_port()
+    port = preflight.free_port()
     with lemonade.run_config(models_dir, port):
         process, log = lemonade.start(models_dir, port, owned=True)
         base = f"http://127.0.0.1:{port}"

@@ -7,7 +7,7 @@ the roots that hold installs and weights, in the order a caller usually wants th
 """
 
 import argparse
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -16,7 +16,7 @@ DEFAULT_DEPTH = 4
 KNOWN_ROOTS = (project_cfg.HF_MODELS_DIR, project_cfg.FRAMEWORKS_DIR)
 
 
-def locate(suffixes: Sequence[str], roots: Iterable[Path] = KNOWN_ROOTS, depth: int = DEFAULT_DEPTH) -> list[Path]:
+def _locate(suffixes: Sequence[str], roots: Iterable[Path] = KNOWN_ROOTS, depth: int = DEFAULT_DEPTH) -> list[Path]:
     """Return files under `roots` whose name ends with one of `suffixes`, stopping at `depth` levels."""
     wanted = tuple(suffix.lower() for suffix in suffixes)
     found: list[Path] = []
@@ -42,13 +42,14 @@ def _walk(root: Path, suffixes: tuple[str, ...], depth: int) -> list[Path]:
     return found
 
 
-def main(arguments: Sequence[str] | None = None) -> int:
+def main(arguments: Sequence[str] | None = None, *, locator: Callable[..., list[Path]] | None = None) -> int:
     """Print one matching path per line. Exit 1 when nothing matches."""
     parser = argparse.ArgumentParser(description="List files by suffix under the known roots.")
     parser.add_argument("suffixes", nargs="+", help="file suffixes such as .gguf or .safetensors")
     parser.add_argument("--depth", type=int, default=DEFAULT_DEPTH, help=f"levels to descend, default {DEFAULT_DEPTH}")
     options = parser.parse_args(arguments)
-    matches = locate(options.suffixes, depth=options.depth)
+    finder = _locate if locator is None else locator
+    matches = finder(options.suffixes, depth=options.depth)
     for path in matches:
         try:
             size = path.stat().st_size / 1_000_000

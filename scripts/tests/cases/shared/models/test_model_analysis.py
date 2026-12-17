@@ -5,7 +5,6 @@ import struct
 import unittest
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 from scripts.config.models.gguf_metadata import inspect_metadata, read_metadata
 from scripts.download.models import analyze_model, metadata_evidence, metadata_formats, metadata_summary
@@ -116,10 +115,7 @@ class ModelAnalysisTests(unittest.TestCase):
             name: {"registry": [{"url": f"https://huggingface.co/org/repo/resolve/main/{name}/model.gguf"}]}
             for name in ("first", "second")
         }
-        with patch.object(
-            analyze_model.metadata_sources, "hub_metadata", side_effect=lambda source: {"file": source.filename}
-        ):
-            analyze_model._enrich_hub(records, {})
+        analyze_model._enrich_hub(records, {}, fetch=lambda source: {"file": source.filename})
         self.assertNotEqual(records["first"]["hub"][0]["file"], records["second"]["hub"][0]["file"])
 
     def test_malformed_header_is_recorded_without_aborting_inventory(self):

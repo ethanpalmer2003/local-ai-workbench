@@ -16,17 +16,17 @@ LOCAL = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local"))
 PAIRS = {"Strata": "desktop", "ai.strata.desktop": "webview"}
 
 
-def expected(name: str) -> Path:
+def _expected(name: str) -> Path:
     return project_cfg.STATE_DIR / "strata" / PAIRS[name]
 
 
-def state(name: str) -> str:
+def _state(name: str, local: Path | None = None) -> str:
     """junction, real, missing, or wrong-target for one profile folder."""
-    link = LOCAL / name
+    link = (LOCAL if local is None else local) / name
     if not link.exists():
         return "missing"
     if link.is_junction():
-        return "junction" if link.resolve() == expected(name).resolve() else "wrong-target"
+        return "junction" if link.resolve() == _expected(name).resolve() else "wrong-target"
     return "real"
 
 
@@ -45,9 +45,9 @@ def _merge(source: Path, target: Path) -> None:
     source.rmdir()
 
 
-def repair(name: str) -> str:
+def _repair(name: str) -> str:
     link = LOCAL / name
-    target = expected(name)
+    target = _expected(name)
     target.mkdir(parents=True, exist_ok=True)
     if link.is_junction():
         if link.resolve() == target.resolve():
@@ -59,7 +59,7 @@ def repair(name: str) -> str:
     return "junction"
 
 
-def running() -> bool:
+def _running() -> bool:
     result = subprocess.run(
         ["tasklist", "/FI", "IMAGENAME eq strata-desktop.exe", "/NH"], capture_output=True, text=True, check=False
     )
@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fix", action="store_true", help="move real folders back into state and recreate junctions")
     args = parser.parse_args(argv)
-    states = {name: state(name) for name in PAIRS}
+    states = {name: _state(name) for name in PAIRS}
     for name, value in states.items():
         print(f"[{'OK' if value == 'junction' else 'WARN'}] {LOCAL / name} -> {value}")
     if all(value == "junction" for value in states.values()):
@@ -79,12 +79,12 @@ def main(argv: list[str] | None = None) -> int:
     if not args.fix:
         print("[NEXT] --fix relocates them (close Strata first)")
         return 1
-    if running():
+    if _running():
         print("[FAIL] close Strata before moving profiles")
         return 1
     for name in PAIRS:
         if states[name] != "junction":
-            print(f"[FIX] {name} -> {repair(name)}")
+            print(f"[FIX] {name} -> {_repair(name)}")
     print("[OK] Strata profile folders are junctions into state")
     return 0
 

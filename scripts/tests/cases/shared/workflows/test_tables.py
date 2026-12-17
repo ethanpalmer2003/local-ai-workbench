@@ -4,9 +4,7 @@ import contextlib
 import io
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from scripts.config import project_config as project_cfg
 from scripts.config.models.types import ModelDownload
 from scripts.download.models import download_catalog
 from scripts.shared.tables import render_fields, render_grouped_table, render_table
@@ -65,14 +63,14 @@ class ModelListingTests(unittest.TestCase):
             download_catalog._print_models(models)
         return printed.getvalue()
 
-    def model(self, label: str, filename: str) -> ModelDownload:
+    def model(self, label: str, filename: str, root: Path) -> ModelDownload:
         return ModelDownload(
             category="tts",
             group="audiocpp",
             label=label,
             filename=filename,
             url="https://example.test/file",
-            destination=f"huggingface/models/audiocpp/{filename}",
+            destination=str(root / "huggingface/models/audiocpp" / filename),
         )
 
     def test_one_row_per_model_with_its_size(self):
@@ -80,10 +78,12 @@ class ModelListingTests(unittest.TestCase):
             data = Path(folder)
             (data / "huggingface/models/audiocpp").mkdir(parents=True)
             (data / "huggingface/models/audiocpp/present.gguf").write_bytes(b"x" * (2 * 2**20))
-            with patch.object(project_cfg, "DATA_DIR", data):
-                text = self.listing(
-                    [self.model("audiocpp/present", "present.gguf"), self.model("audiocpp/absent", "absent.gguf")]
-                )
+            text = self.listing(
+                [
+                    self.model("audiocpp/present", "present.gguf", data),
+                    self.model("audiocpp/absent", "absent.gguf", data),
+                ]
+            )
         self.assertIn("| model", text)
         self.assertIn("audiocpp/present", text)
         self.assertIn("yes, 2 MiB", text)
@@ -98,8 +98,7 @@ class ModelListingTests(unittest.TestCase):
             data = Path(folder)
             (data / "huggingface/models/audiocpp").mkdir(parents=True)
             (data / "huggingface/models/audiocpp/voice.pt").write_bytes(b"x" * 2048)
-            with patch.object(project_cfg, "DATA_DIR", data):
-                text = self.listing([self.model("audiocpp/voice", "voice.pt")])
+            text = self.listing([self.model("audiocpp/voice", "voice.pt", data)])
         self.assertIn("yes, 2 KiB", text)
 
 

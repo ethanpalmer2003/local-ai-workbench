@@ -1,5 +1,6 @@
 """Avalon adapter contract and normalized result semantics. No model or GPU required."""
 
+import os
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -23,7 +24,8 @@ class InferenceEngines(unittest.TestCase):
         self.assertEqual(avalon.ENV["GGML_CUDA_MOE_CACHE_MIN_EXPERT_KB"], "1")
 
     def test_missing_avalon_install_is_skipped(self):
-        with patch.object(avalon, "server_exe", return_value=Path("missing/llama-server.exe")):
+        missing = str(Path("missing/llama-server.exe"))
+        with patch.dict(os.environ, {"AVALON_SERVER": missing}):
             ready, reason = AvalonEngine().available(RunSpec("avalon/strata"))
         self.assertFalse(ready)
         self.assertIn("not installed", reason)

@@ -13,7 +13,6 @@ import io
 import re
 import sys
 import unittest
-from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
 from scripts.review.checks.layout import BATCH_RUNS_ALONE
@@ -84,11 +83,15 @@ class BatLaunchers(unittest.TestCase):
                     and parameter.kind in (parameter.POSITIONAL_ONLY, parameter.POSITIONAL_OR_KEYWORD)
                 ]
                 self.assertEqual(required, [], f"{relative}: {module_name}.main() requires arguments")
-                with (
-                    patch.object(sys, "argv", [module_name, "--help"]),
-                    contextlib.redirect_stdout(io.StringIO()),
-                    contextlib.redirect_stderr(io.StringIO()),
-                    self.assertRaises(SystemExit) as raised,
-                ):
-                    entry()
+                original = sys.argv
+                sys.argv = [module_name, "--help"]
+                try:
+                    with (
+                        contextlib.redirect_stdout(io.StringIO()),
+                        contextlib.redirect_stderr(io.StringIO()),
+                        self.assertRaises(SystemExit) as raised,
+                    ):
+                        entry()
+                finally:
+                    sys.argv = original
                 self.assertEqual(raised.exception.code, 0, f"{relative}: {module_name} rejected --help")

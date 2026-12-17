@@ -5,7 +5,6 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from scripts.benchmarks.inference_engines import retest_llm_engines as retest
 
@@ -30,21 +29,15 @@ class RetestSelectionTests(unittest.TestCase):
 class RetestRunTests(unittest.TestCase):
     def test_a_zero_exit_is_a_pass(self):
         row = retest.Retest("check", "Check", "working", (sys.executable, "-c", "print('ok')"))
-        with (
-            TemporaryDirectory() as folder,
-            patch.object(retest.subprocess, "run", return_value=SimpleNamespace(returncode=0)),
-        ):
-            result = retest._run_command(row, Path(folder))
+        with TemporaryDirectory() as folder:
+            result = retest._run_command(row, Path(folder), run=lambda *_args, **_kwargs: SimpleNamespace(returncode=0))
         self.assertEqual(result["status"], "passed")
         self.assertEqual(result["exit_code"], 0)
 
     def test_a_nonzero_exit_is_a_failure(self):
         row = retest.Retest("check", "Check", "working", (sys.executable, "-c", "raise SystemExit(3)"))
-        with (
-            TemporaryDirectory() as folder,
-            patch.object(retest.subprocess, "run", return_value=SimpleNamespace(returncode=3)),
-        ):
-            result = retest._run_command(row, Path(folder))
+        with TemporaryDirectory() as folder:
+            result = retest._run_command(row, Path(folder), run=lambda *_args, **_kwargs: SimpleNamespace(returncode=3))
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["exit_code"], 3)
 

@@ -326,7 +326,8 @@ def start_proxy_services(
             )
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser(chat: profile_cfg.SpeechWorkflowDefaults | None = None) -> argparse.ArgumentParser:
+    profile = profile_cfg.KOBOLD_CHAT if chat is None else chat
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=sorted(speech_cfg.KOBOLDCPP_MODELS), help="Select a configured chat model")
     parser.add_argument(
@@ -337,7 +338,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--with-image",
         action="store_true",
-        default=profile_cfg.KOBOLD_CHAT.image == "with",
+        default=profile.image == "with",
         help="Include sd.cpp using the shared GPU profile (default from the overlay's chat.image)",
     )
     parser.add_argument("--usage-profile", choices=profile_cfg.USAGE_PROFILES, default="shared")
@@ -350,7 +351,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--image-on-demand",
         action="store_true",
-        default=profile_cfg.KOBOLD_CHAT.image == "on-demand",
+        default=profile.image == "on-demand",
         help="Keep Kobold loaded. Swap TTS/Nova through native APIs (default from the overlay's chat.image).",
     )
     parser.add_argument(

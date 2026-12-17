@@ -3,7 +3,6 @@
 import unittest
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 from scripts.benchmarks.inference_engines import loom_probe
 from scripts.tests.shared.paths import CasePaths
@@ -26,16 +25,16 @@ def status(*states: tuple[str, str]) -> dict[str, Any]:
 
 class RegistrationTests(unittest.TestCase):
     def test_a_failure_carries_its_message_and_duration(self):
-        rows = loom_probe.registration(status(("failed", "LOWERING/045: target_mismatch")))
+        rows = loom_probe._registration(status(("failed", "LOWERING/045: target_mismatch")))
         self.assertEqual(rows[0].state, "failed")
         self.assertIn("target_mismatch", rows[0].error)
         self.assertAlmostEqual(rows[0].seconds, 0.0000003)
 
     def test_only_a_failure_or_a_full_set_of_ready_models_ends_the_wait(self):
-        self.assertTrue(loom_probe.settled(loom_probe.registration(status(("failed", "boom")))))
-        self.assertTrue(loom_probe.settled(loom_probe.registration(status(("ready", "")))))
-        self.assertFalse(loom_probe.settled(loom_probe.registration(status(("preparing", "")))))
-        self.assertFalse(loom_probe.settled([]))
+        self.assertTrue(loom_probe._settled(loom_probe._registration(status(("failed", "boom")))))
+        self.assertTrue(loom_probe._settled(loom_probe._registration(status(("ready", "")))))
+        self.assertFalse(loom_probe._settled(loom_probe._registration(status(("preparing", "")))))
+        self.assertFalse(loom_probe._settled([]))
 
     def test_a_failed_registration_is_read_once_and_returns(self):
         calls = []
@@ -72,8 +71,7 @@ class ServeChoiceTests(unittest.TestCase):
             standalone = loom_root / "serve" / "loom-serve.exe"
             wheel.write_bytes(b"exe")
             standalone.write_bytes(b"exe")
-            with patch.object(loom_probe, "LOOM_DIR", loom_root):
-                self.assertEqual(loom_probe.serve_exe(), wheel)
+            self.assertEqual(loom_probe.serve_exe(loom_root), wheel)
 
     def test_the_standalone_server_is_the_fallback(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -81,8 +79,7 @@ class ServeChoiceTests(unittest.TestCase):
             (loom_root / "serve").mkdir(parents=True)
             standalone = loom_root / "serve" / "loom-serve.exe"
             standalone.write_bytes(b"exe")
-            with patch.object(loom_probe, "LOOM_DIR", loom_root):
-                self.assertEqual(loom_probe.serve_exe(), standalone)
+            self.assertEqual(loom_probe.serve_exe(loom_root), standalone)
 
 
 if __name__ == "__main__":

@@ -28,9 +28,15 @@ class RegressionFixtures(unittest.TestCase):
         self.assertEqual(untimed.poll(), 0)
 
     def test_process_fixture_never_calls_popen_even_when_popen_is_patched(self):
-        with patch("subprocess.Popen") as launch:
+        launches: list[tuple[tuple[object, ...], dict[str, object]]] = []
+
+        def unexpected_popen(*args, **kwargs):
+            launches.append((args, kwargs))
+            raise AssertionError("process fixture called subprocess.Popen")
+
+        with patch("subprocess.Popen", side_effect=unexpected_popen):
             worker = running_process()
-        launch.assert_not_called()
+        self.assertEqual(launches, [])
         self.assertIsNone(worker.poll())
         with self.assertRaises(AttributeError):
             worker.nonexistent_process_api()
@@ -41,7 +47,7 @@ class RegressionFixtures(unittest.TestCase):
             self.assertEqual(opened.read(), b"\x00binary")
             self.assertEqual(opened.headers.get("content-range"), "bytes 0-6/7")
             raise ValueError("fixture failure")
-        response.close.assert_called_once()
+        self.assertEqual(response.events, ["close"])
         self.assertEqual(json_response({"text": "caf\u00e9"}).json(), {"text": "caf\u00e9"})
 
     def test_error_status_and_stream_chunks_remain_explicit(self):

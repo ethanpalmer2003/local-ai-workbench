@@ -3,7 +3,6 @@
 import json
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.config.models.types import ModelDownload
 from scripts.tests.shared.paths import CasePaths
@@ -22,8 +21,7 @@ class ModelSupportTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             weights = Path(folder) / "Inkling.gguf"
             weights.write_bytes(b"x")
-            with patch.object(model_support.model_cfg, "path", return_value=weights):
-                rows = list(model_support._profile_rows("inkling"))
+            rows = list(model_support._profile_rows("inkling", resolve=lambda _model: weights))
             by_name = {row[1]: row for row in rows}
             self.assertEqual(by_name["inkling"][3], "yes")
 

@@ -5,7 +5,6 @@ import sys
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
-from unittest.mock import patch
 
 from scripts.shared import consent
 
@@ -28,12 +27,13 @@ class ManualRefusalTests(unittest.TestCase):
 
     def _entry_refuses(self, module: str, arguments: list[str] | None = None) -> str:
         buffer = StringIO()
-        with (
-            patch.object(sys, "argv", [module, *(arguments or [])]),
-            redirect_stdout(buffer),
-            self.assertRaises(SystemExit) as outcome,
-        ):
-            runpy.run_module(module, run_name="__main__", alter_sys=True)
+        original = sys.argv
+        sys.argv = [module, *(arguments or [])]
+        try:
+            with redirect_stdout(buffer), self.assertRaises(SystemExit) as outcome:
+                runpy.run_module(module, run_name="__main__", alter_sys=True)
+        finally:
+            sys.argv = original
         self.assertEqual(outcome.exception.code, 2)
         return buffer.getvalue()
 

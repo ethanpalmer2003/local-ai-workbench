@@ -2,7 +2,6 @@
 
 import unittest
 from dataclasses import replace
-from unittest.mock import patch
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
@@ -14,9 +13,9 @@ class KoboldOptionTests(unittest.TestCase):
         """apply_options folds flags into the shared service object, so it works on a copy."""
         parser = kobold.build_parser()
         args = parser.parse_args(list(argv))
-        with patch.object(speech_cfg, "KOBOLDCPP_SERVICE", replace(speech_cfg.KOBOLDCPP_SERVICE)):
-            kobold.apply_options(args, parser)
-            return speech_cfg.KOBOLDCPP_SERVICE
+        service = replace(speech_cfg.KOBOLDCPP_SERVICE)
+        kobold.apply_options(args, parser, service)
+        return service
 
     def _fold(self, *argv: str) -> str:
         return self._service(*argv).model
@@ -51,11 +50,10 @@ class KoboldOptionTests(unittest.TestCase):
         plain = kobold.build_parser().parse_args([])
         self.assertEqual(plain.with_image, profile_cfg.KOBOLD_CHAT.image == "with")
         self.assertEqual(plain.image_on_demand, profile_cfg.KOBOLD_CHAT.image == "on-demand")
-        with patch.object(profile_cfg, "KOBOLD_CHAT", replace(profile_cfg.KOBOLD_CHAT, image="on-demand")):
-            parser = kobold.build_parser()
-            self.assertTrue(parser.parse_args([]).image_on_demand)
-            disabled = parser.parse_args(["--no-image"])
-            kobold.fold_image_flags(disabled)
+        parser = kobold.build_parser(replace(profile_cfg.KOBOLD_CHAT, image="on-demand"))
+        self.assertTrue(parser.parse_args([]).image_on_demand)
+        disabled = parser.parse_args(["--no-image"])
+        kobold.fold_image_flags(disabled)
         self.assertFalse(disabled.with_image)
         self.assertFalse(disabled.image_on_demand)
 

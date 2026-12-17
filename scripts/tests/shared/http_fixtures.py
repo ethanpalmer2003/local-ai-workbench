@@ -21,6 +21,7 @@ def http_response(
             "__exit__",
             "read",
             "close",
+            "events",
             "iter_content",
             "raise_for_status",
             "json",
@@ -40,6 +41,8 @@ def http_response(
     response.read.return_value = body
     response.iter_content.return_value = list(chunks) if chunks is not None else [body]
     response.json.side_effect = lambda: json.loads(body)
+    response.events = []
+    response.close.side_effect = lambda: response.events.append("close")
     response.__enter__.return_value = response
 
     def finish(*_):

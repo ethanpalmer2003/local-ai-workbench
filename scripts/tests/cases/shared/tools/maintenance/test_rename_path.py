@@ -5,7 +5,6 @@ import io
 import subprocess
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.tests.shared.paths import CasePaths
 from scripts.tools.maintenance import rename_path
@@ -13,25 +12,25 @@ from scripts.tools.maintenance import rename_path
 
 class MoveParsingTests(unittest.TestCase):
     def test_a_move_pairs_two_repo_relative_paths(self):
-        self.assertEqual(rename_path.parse_moves(["notes/OLD.md=notes/NEW.md"]), {"notes/OLD.md": "notes/NEW.md"})
+        self.assertEqual(rename_path._parse_moves(["notes/OLD.md=notes/NEW.md"]), {"notes/OLD.md": "notes/NEW.md"})
 
     def test_a_move_cannot_escape_the_workspace(self):
         for value in ("../outside.md=notes/NEW.md", "notes/OLD.md=D:/work/elsewhere.md"):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "inside the workspace"):
-                rename_path.parse_moves([value])
+                rename_path._parse_moves([value])
 
     def test_conflicting_targets_for_one_source_are_refused(self):
         with self.assertRaisesRegex(ValueError, "Conflicting mappings"):
-            rename_path.parse_moves(["notes/OLD.md=notes/A.md", "notes/OLD.md=notes/B.md"])
+            rename_path._parse_moves(["notes/OLD.md=notes/A.md", "notes/OLD.md=notes/B.md"])
 
     def test_a_file_keeps_its_basename_and_path_spellings(self):
-        forms = dict(rename_path.reference_forms("notes/LABELS.md", "notes/GROUPINGS-INDEX.md"))
+        forms = dict(rename_path._reference_forms("notes/LABELS.md", "notes/GROUPINGS-INDEX.md"))
         self.assertEqual(forms["LABELS.md"], "GROUPINGS-INDEX.md")
         self.assertEqual(forms["notes/LABELS.md"], "notes/GROUPINGS-INDEX.md")
 
     def test_a_folder_move_stops_at_the_path(self):
         self.assertEqual(
-            rename_path.reference_forms("scripts/config/shared", "scripts/config/common"),
+            rename_path._reference_forms("scripts/config/shared", "scripts/config/common"),
             [
                 ("scripts/config/shared", "scripts/config/common"),
                 ("scripts\\config\\shared", "scripts\\config\\common"),
@@ -40,19 +39,19 @@ class MoveParsingTests(unittest.TestCase):
 
     def test_a_python_module_also_renames_its_dotted_name(self):
         self.assertEqual(
-            rename_path.dotted_forms("scripts/tests/scoping.py", "scripts/tests/selection.py"),
+            rename_path._dotted_forms("scripts/tests/scoping.py", "scripts/tests/selection.py"),
             [("scripts.tests.scoping", "scripts.tests.selection")],
         )
 
     def test_a_package_init_and_a_folder_have_no_dotted_form(self):
-        self.assertEqual(rename_path.dotted_forms("scripts/tests/__init__.py", "scripts/tests/sub/__init__.py"), [])
-        self.assertEqual(rename_path.dotted_forms("scripts/config/shared", "scripts/config/common"), [])
+        self.assertEqual(rename_path._dotted_forms("scripts/tests/__init__.py", "scripts/tests/sub/__init__.py"), [])
+        self.assertEqual(rename_path._dotted_forms("scripts/config/shared", "scripts/config/common"), [])
 
 
 class ImportRewriteTests(unittest.TestCase):
     def _rewritten(self, text: str, old: str, new: str) -> str:
         dotted = rename_path._moved_forms({old: new})
-        updated, _changes = rename_path.rewrite_text(text, [], dotted, path=Path("caller.py"))
+        updated, _changes = rename_path._rewrite_text(text, [], dotted, path=Path("caller.py"))
         return updated
 
     def test_a_module_imported_by_name_is_renamed_and_its_alias_kept(self):
@@ -93,7 +92,7 @@ class ReferenceRewriteTests(unittest.TestCase):
                 "python -m scripts.tools.reporting.yaml_table notes\\OLD-INDEX.md\n", encoding="utf-8"
             )
             moves = {"notes/OLD-INDEX.md": "notes/NEW-INDEX.md"}
-            changed = rename_path.rewrite_references(moves, dry_run=False, root=root)
+            changed = rename_path._rewrite_references(moves, dry_run=False, root=root)
             self.assertEqual(len(changed), 3)
             doc = (root / "notes" / "doc.md").read_text(encoding="utf-8")
             self.assertNotIn("OLD-INDEX", doc, "every spelling beside the moved file is repointed")
@@ -117,7 +116,7 @@ class ReferenceRewriteTests(unittest.TestCase):
             )
             (root / "notes").mkdir()
             (root / "notes" / "doc.md").write_text("See low.py.\n", encoding="utf-8")
-            rename_path.rewrite_references(
+            rename_path._rewrite_references(
                 {"review/audit/low.py": "review/audit/windows_low.py"}, dry_run=False, root=root
             )
             readme = (root / "tools" / "README.md").read_text(encoding="utf-8")
@@ -133,7 +132,7 @@ class ReferenceRewriteTests(unittest.TestCase):
             (root / "suites" / "README.md").write_text("[smoke](frameworks_smoke.py)\n", encoding="utf-8")
             (root / "asr").mkdir()
             (root / "asr" / "smoke.py").write_text("X = 1\n", encoding="utf-8")
-            rename_path.rewrite_references({"asr/smoke.py": "asr/parakeetcpp.py"}, dry_run=False, root=root)
+            rename_path._rewrite_references({"asr/smoke.py": "asr/parakeetcpp.py"}, dry_run=False, root=root)
             readme = (root / "suites" / "README.md").read_text(encoding="utf-8")
         self.assertIn("frameworks_smoke.py", readme, "a longer name sharing the basename is a different file")
 
@@ -142,7 +141,7 @@ class ReferenceRewriteTests(unittest.TestCase):
             root = Path(folder)
             target = root / "doc.md"
             target.write_text("notes/OLD-INDEX.md\n", encoding="utf-8")
-            changed = rename_path.rewrite_references(
+            changed = rename_path._rewrite_references(
                 {"notes/OLD-INDEX.md": "notes/NEW-INDEX.md"}, dry_run=True, root=root
             )
             self.assertEqual(len(changed), 1)
@@ -154,7 +153,7 @@ class ReferenceRewriteTests(unittest.TestCase):
             (root / "use.py").write_text(
                 "from scripts.tests import scoping\nfrom scripts.tests.scoping import select\n", encoding="utf-8"
             )
-            rename_path.rewrite_references(
+            rename_path._rewrite_references(
                 {"scripts/tests/scoping.py": "scripts/tests/selection.py"}, dry_run=False, root=root
             )
             text = (root / "use.py").read_text(encoding="utf-8")
@@ -169,7 +168,7 @@ class ReferenceRewriteTests(unittest.TestCase):
                 (root / name).mkdir()
                 (root / name / "README.md").write_text(f"# {name}\n", encoding="utf-8")
             (root / "doc.md").write_text("See [a](a/README.md) and b/README.md.\n", encoding="utf-8")
-            rename_path.rewrite_references({"a/README.md": "a/RETIRED.md"}, dry_run=False, root=root)
+            rename_path._rewrite_references({"a/README.md": "a/RETIRED.md"}, dry_run=False, root=root)
             doc = (root / "doc.md").read_text(encoding="utf-8")
         self.assertIn("[a](a/RETIRED.md)", doc)
         self.assertIn("b/README.md", doc)
@@ -187,7 +186,7 @@ class ReferenceRewriteTests(unittest.TestCase):
             (root / "frameworks").mkdir()
             junk = root / "frameworks" / "junk.md"
             junk.write_text("See notes/OLD-INDEX.md.\n", encoding="utf-8")
-            rename_path.rewrite_references({"notes/OLD-INDEX.md": "notes/NEW-INDEX.md"}, dry_run=False, root=root)
+            rename_path._rewrite_references({"notes/OLD-INDEX.md": "notes/NEW-INDEX.md"}, dry_run=False, root=root)
             self.assertIn("notes/NEW-INDEX.md", page.read_text(encoding="utf-8"))
             self.assertIn(
                 "notes/OLD-INDEX.md", junk.read_text(encoding="utf-8"), "the root workspace tree stays out of the scan"
@@ -199,7 +198,7 @@ class PreviewTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             (root / "a.md").write_text("notes/OLD.md and notes/OLD.md\n", encoding="utf-8")
-            planned = rename_path.preview({"notes/OLD.md": "notes/NEW.md"}, root=root)
+            planned = rename_path._preview({"notes/OLD.md": "notes/NEW.md"}, root=root)
             self.assertEqual([(path.name, count) for path, count in planned], [("a.md", 2)])
             self.assertIn("OLD", (root / "a.md").read_text(encoding="utf-8"))
 
@@ -208,8 +207,8 @@ class PreviewTests(unittest.TestCase):
             root = Path(folder)
             (root / "a.md").write_text("notes/OLD.md\n", encoding="utf-8")
             printed = io.StringIO()
-            with patch.object(rename_path, "ROOT", root), contextlib.redirect_stdout(printed):
-                self.assertEqual(rename_path.main(["--move", "notes/OLD.md=notes/NEW.md"]), 0)
+            with contextlib.redirect_stdout(printed):
+                self.assertEqual(rename_path.main(["--move", "notes/OLD.md=notes/NEW.md"], root=root), 0)
             self.assertIn("OLD", (root / "a.md").read_text(encoding="utf-8"))
         self.assertIn("[PREVIEW] 1 reference(s) in 1 file(s)", printed.getvalue())
         self.assertIn("[NEXT] re-run with --apply", printed.getvalue())
@@ -227,10 +226,13 @@ class CollapseTests(unittest.TestCase):
             (root / "scripts" / "caller.py").write_text(
                 "from scripts.use import impl\nfrom scripts.use.impl import VALUE\n", encoding="utf-8"
             )
-            with patch.object(
-                rename_path.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, stdout="", stderr="")
-            ):
-                rename_path.collapse("scripts/use", "scripts/use_impl.py", dry_run=False, root=root)
+            rename_path._collapse(
+                "scripts/use",
+                "scripts/use_impl.py",
+                dry_run=False,
+                root=root,
+                runner=lambda *_args, **_kwargs: subprocess.CompletedProcess([], 1, stdout="", stderr=""),
+            )
             self.assertFalse(package.exists())
             self.assertTrue((root / "scripts" / "use_impl.py").is_file())
             caller = (root / "scripts" / "caller.py").read_text(encoding="utf-8")
@@ -245,7 +247,7 @@ class CollapseTests(unittest.TestCase):
             (package / "__init__.py").write_text("VALUE = 1\n", encoding="utf-8")
             (package / "impl.py").write_text("OTHER = 2\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "merge it into the module"):
-                rename_path.collapse_plan("scripts/use", "scripts/use.py", root=root)
+                rename_path._collapse_plan("scripts/use", "scripts/use.py", root=root)
 
     def test_a_package_with_a_subdirectory_is_refused(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -255,14 +257,14 @@ class CollapseTests(unittest.TestCase):
             (package / "__init__.py").write_text("", encoding="utf-8")
             (package / "impl.py").write_text("VALUE = 1\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "subdirectory"):
-                rename_path.collapse_plan("scripts/use", "scripts/use.py", root=root)
+                rename_path._collapse_plan("scripts/use", "scripts/use.py", root=root)
 
 
 class ScanScopeTests(unittest.TestCase):
     def test_the_scan_never_enters_a_workspace_tree(self):
         """a whole-workspace walk is the way this tool goes from a fifth of a second to minutes."""
         root_level = {"data", "frameworks", "trash", "runs", ".qmd", "graphify-out"}
-        scanned = [path.relative_to(rename_path.ROOT) for path in rename_path.text_files(rename_path.ROOT)]
+        scanned = [path.relative_to(rename_path.ROOT) for path in rename_path._text_files(rename_path.ROOT)]
         self.assertFalse(
             [str(path) for path in scanned if path.parts and path.parts[0] in root_level],
             "a workspace tree at the root is never a source",

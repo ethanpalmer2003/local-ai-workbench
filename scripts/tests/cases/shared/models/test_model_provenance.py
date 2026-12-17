@@ -3,9 +3,8 @@
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
-from scripts.config import project_config as project_cfg
 from scripts.review.checks import model_references
 from scripts.tests.shared.paths import CasePaths
 
@@ -41,8 +40,7 @@ class ModelLinkTests(unittest.TestCase):
             (scripts / "launchers" / "example.py").write_text(
                 'URL = "https://huggingface.co/org/repo/resolve/main/model.gguf"\n', encoding="utf-8"
             )
-            with patch.object(project_cfg, "SCRIPTS_DIR", scripts):
-                issues = model_references._link_issues()
+            issues = model_references._link_issues(model_references._link_paths(scripts))
         self.assertEqual(len(issues), 1)
         self.assertIn("example.py:1", issues[0])
 
@@ -54,8 +52,7 @@ class ModelLinkTests(unittest.TestCase):
                 'PAGE = "https://huggingface.co/org/repo"\nDOC = "https://example.test/resolve/main/x.gguf"\n',
                 encoding="utf-8",
             )
-            with patch.object(project_cfg, "SCRIPTS_DIR", scripts):
-                self.assertEqual(model_references._link_issues(), [])
+            self.assertEqual(model_references._link_issues(model_references._link_paths(scripts)), [])
 
 
 if __name__ == "__main__":

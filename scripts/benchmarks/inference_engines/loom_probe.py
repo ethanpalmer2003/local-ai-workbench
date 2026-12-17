@@ -6,7 +6,6 @@ so the probe returns then instead of waiting for a ready model that cannot appea
 
 import argparse
 import json
-import socket
 import subprocess
 import time
 import urllib.request
@@ -14,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from scripts.benchmarks.shared import preflight
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.shared.tables import render_table
@@ -25,11 +25,12 @@ WAIT_SECONDS = 60
 POLL_SECONDS = 0.5
 
 
-def serve_exe() -> Path:
+def serve_exe(root: Path | None = None) -> Path:
     """The wheel's server links the C++ importer. The standalone archive answers `input format 'cxx'`."""
+    directory = LOOM_DIR if root is None else root
     candidates = (
-        LOOM_DIR / "sdk/bin" / project_cfg.exe_name("loom-serve"),
-        LOOM_DIR / "serve" / project_cfg.exe_name("loom-serve"),
+        directory / "sdk/bin" / project_cfg.exe_name("loom-serve"),
+        directory / "serve" / project_cfg.exe_name("loom-serve"),
     )
     for candidate in candidates:
         if candidate.is_file():
@@ -44,7 +45,7 @@ class Registration:
     seconds: float = 0.0
 
 
-def registration(payload: object) -> list[Registration]:
+def _registration(payload: object) -> list[Registration]:
     """Every model registration a status document names, with its failure and preparation time."""
     rows = []
     items = payload.get("data") if isinstance(payload, dict) else None
@@ -65,7 +66,7 @@ def registration(payload: object) -> list[Registration]:
     return rows
 
 
-def settled(rows: list[Registration]) -> bool:
+def _settled(rows: list[Registration]) -> bool:
     """True when no registration can change any more: one failed, or all are ready."""
     return any(row.state == "failed" for row in rows) or (bool(rows) and all(row.state == "ready" for row in rows))
 
@@ -79,8 +80,8 @@ def await_registration(
     """Poll the status document until it settles or the budget ends. A failure returns at once."""
     deadline = clock() + seconds
     while True:
-        rows = registration(read() or {})
-        if settled(rows) or clock() >= deadline:
+        rows = _registration(read() or {})
+        if _settled(rows) or clock() >= deadline:
             return rows
         sleep(POLL_SECONDS)
 
@@ -98,13 +99,7 @@ def reader(port: int, timeout: float = 5.0) -> Callable[[], object]:
     return read
 
 
-def free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
-def probe(
+def _probe(
     device: str, model: Path = MODEL, seconds: float = WAIT_SECONDS, serve: Path | None = None
 ) -> list[Registration]:
     """Start the server on `device`, wait for the model to settle, and stop it again."""
@@ -113,7 +108,7 @@ def probe(
         raise FileNotFoundError(f"loom-serve is not installed: {serve}")
     if not model.is_file():
         raise FileNotFoundError(f"no Loom model card to probe: {model}")
-    port = free_port()
+    port = preflight.free_port()
     command = [str(serve), f"--device={device}", f"--model={model}", f"--listen=127.0.0.1:{port}"]
     process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True)
     try:
@@ -137,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     started = time.perf_counter()
     try:
-        rows = probe(args.device, args.model, seconds=args.seconds, serve=args.serve)
+        rows = _probe(args.device, args.model, seconds=args.seconds, serve=args.serve)
     except (FileNotFoundError, OSError) as error:
         print(f"[FAIL] Loom probe: {error}")
         return 1

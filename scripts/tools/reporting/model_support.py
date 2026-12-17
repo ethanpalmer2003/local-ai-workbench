@@ -11,7 +11,7 @@ import re
 import subprocess
 import urllib.error
 import urllib.request
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -41,11 +41,11 @@ def _catalog_rows(term: str, models: Iterable[ModelDownload]) -> Iterator[tuple[
             yield "llama.cpp catalog", model.label, model.path.name, installed
 
 
-def _profile_rows(term: str) -> Iterator[tuple[str, str, str, str]]:
+def _profile_rows(term: str, resolve: Callable[[str], Path] | None = None) -> Iterator[tuple[str, str, str, str]]:
     """llama.cpp profiles whose catalog model names the model."""
     for name, profile in sorted(ALL_LLAMACPP_PROFILES.items()):
         if _mentions(term, profile.model):
-            path = model_cfg.path(profile.model)
+            path = model_cfg.path(profile.model) if resolve is None else resolve(profile.model)
             yield "llama.cpp profile", name, profile.model, "yes" if path.is_file() else "no"
 
 

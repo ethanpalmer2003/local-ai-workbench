@@ -82,17 +82,19 @@ def manifest_path() -> Path:
     return project_cfg.component("benchmarks").config_dir / "language_corpus.json"
 
 
-def spec() -> Manifest:
+def spec(path: Path | None = None) -> Manifest:
     """The committed corpus manifest."""
-    value = json.loads(manifest_path().read_text(encoding="utf-8"))
+    source = manifest_path() if path is None else path
+    value = json.loads(source.read_text(encoding="utf-8"))
     if not isinstance(value, dict) or not value.get("corpus") or not value.get("clips"):
-        raise ValueError(f"Corpus manifest needs a corpus name and clips: {manifest_path()}")
+        raise ValueError(f"Corpus manifest needs a corpus name and clips: {source}")
     data: dict[str, Any] = value
     return Manifest(**data)
 
 
-def manifest_sha256() -> str:
-    return hashlib.sha256(manifest_path().read_bytes()).hexdigest()
+def manifest_sha256(path: Path | None = None) -> str:
+    source = manifest_path() if path is None else path
+    return hashlib.sha256(source.read_bytes()).hexdigest()
 
 
 def corpus_root(manifest: Manifest | None = None) -> Path:
@@ -179,7 +181,7 @@ def _configs(manifest: Manifest) -> list[str]:
     return list(dict.fromkeys(str(clip["config"]) for clip in manifest["clips"]))
 
 
-def download(force: bool = False) -> DownloadRecord:
+def _download(force: bool = False) -> DownloadRecord:
     """Fetch every archive a manifest clip belongs to, then extract those clips."""
     manifest = spec()
     root = corpus_root(manifest)
@@ -212,7 +214,7 @@ def download(force: bool = False) -> DownloadRecord:
     return recorded
 
 
-def state() -> dict[str, Any]:
+def _state() -> dict[str, Any]:
     """What is on disk right now, without touching the network."""
     manifest = spec()
     root = corpus_root(manifest)
@@ -239,10 +241,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.download and not consent.ask("FLEURS corpus download", CORPUS_SECONDS, args.yes):
         return 1
     if args.download:
-        recorded = download(args.force)
+        recorded = _download(args.force)
         print(f"[OK] {len(recorded['clips'])} clips in {corpus_root()}")
         return 0
-    current = state()
+    current = _state()
     present = current["clips"] - len(current["missing"])
     print(f"[INFO] {current['corpus']} @ {current['revision']}")
     print(f"[INFO] manifest {current['manifest_sha256']}")

@@ -2,18 +2,23 @@
 
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.shared import file_sets
 
 
 class SharedWalkTests(unittest.TestCase):
     def test_the_listing_is_walked_once_inside_a_run(self):
-        with patch.object(file_sets, "git_ls_files", return_value=["a.py"]) as walk, file_sets.cached():
-            first = file_sets.tracked_files()
-            second = file_sets.tracked_files()
+        calls: list[str] = []
+
+        def walk() -> list[str]:
+            calls.append("walk")
+            return ["a.py"]
+
+        with file_sets.cached():
+            first = file_sets.tracked_files(walk)
+            second = file_sets.tracked_files(walk)
         self.assertEqual(first, second)
-        self.assertEqual(walk.call_count, 1)
+        self.assertEqual(len(calls), 1)
 
     def test_the_maintained_set_is_walked_once_inside_a_run(self):
         with file_sets.cached():
@@ -39,11 +44,16 @@ class SharedWalkTests(unittest.TestCase):
         self.assertFalse(stripped.startswith("\ufeff"))
 
     def test_nothing_is_held_after_the_run_ends(self):
-        with patch.object(file_sets, "git_ls_files", return_value=["a.py"]) as walk:
-            with file_sets.cached():
-                file_sets.tracked_files()
-            file_sets.tracked_files()
-        self.assertEqual(walk.call_count, 2)
+        calls: list[str] = []
+
+        def walk() -> list[str]:
+            calls.append("walk")
+            return ["a.py"]
+
+        with file_sets.cached():
+            file_sets.tracked_files(walk)
+        file_sets.tracked_files(walk)
+        self.assertEqual(len(calls), 2)
 
     def test_a_writer_outside_the_run_sees_its_own_change(self):
         target = Path(__file__).with_name("__fresh_probe__.txt")

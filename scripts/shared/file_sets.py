@@ -2,7 +2,7 @@
 
 import contextlib
 import subprocess
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -133,13 +133,13 @@ def read_text(path: Path, encoding: str = "utf-8", errors: str = "replace") -> s
     return text
 
 
-def tracked_files() -> list[Path]:
+def tracked_files(lister: Callable[[], list[str]] | None = None) -> list[Path]:
     """Every file Git tracks, whatever its type. Placement rules read this list."""
     held = _CACHE.get("tracked")
     if isinstance(held, list):
         return list(held)
     try:
-        names = git_ls_files()
+        names = git_ls_files() if lister is None else lister()
     except GitError:
         names = []
     paths = [project_cfg.BASE_DIR / name for name in names]

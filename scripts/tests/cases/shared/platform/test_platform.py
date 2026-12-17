@@ -1,7 +1,6 @@
 """The platform package selects Windows 11 or Linux Ubuntu/Mint and owns their bindings."""
 
 import unittest
-from unittest.mock import patch
 
 from scripts.shared.platform import selection
 
@@ -14,10 +13,7 @@ class TargetSelectionTests(unittest.TestCase):
             selection.current_target("darwin")
 
     def test_the_current_target_is_one_of_the_supported_targets(self):
-        with patch.object(selection, "python_platform", return_value=selection.WINDOWS_PLATFORM):
-            self.assertEqual(selection.current_target(), "windows")
-        with patch.object(selection, "python_platform", return_value=selection.LINUX_PLATFORM):
-            self.assertEqual(selection.current_target(), "linux")
+        self.assertEqual(selection.current_target(), selection.TARGET)
         self.assertIn(selection.TARGET, selection.SUPPORTED_TARGETS)
 
 

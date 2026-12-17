@@ -6,7 +6,7 @@ import shutil
 import struct
 import subprocess
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,6 +19,7 @@ from scripts.config.models import model_languages
 from scripts.download.models import metadata_evidence, metadata_formats, metadata_sources, metadata_summary, model_sync
 
 VERSION = 1
+HubFetch = Callable[[Any], dict[str, Any]]
 
 
 def _discover(groups: Sequence[str] | None = None, paths: Sequence[Path] = ()) -> dict[str, dict[str, Any]]:
@@ -105,10 +106,10 @@ def _hub_jobs(records) -> dict[tuple[str, str, str], Any]:
     return jobs
 
 
-def _fetch_hub(item) -> tuple[str, dict[str, Any]]:
+def _fetch_hub(item, fetch: HubFetch) -> tuple[str, dict[str, Any]]:
     key, source = item
     try:
-        result = metadata_sources.hub_metadata(source)
+        result = fetch(source)
         result.update(status="ok", checked_at=datetime.now(UTC).isoformat())
     except Exception as error:
         result = {"status": "error", "repo": source.repo_id, "requested_revision": source.revision, "error": str(error)}
@@ -124,11 +125,12 @@ def _record_hub_keys(record) -> set[str]:
     return keys
 
 
-def _enrich_hub(records, cache) -> None:
+def _enrich_hub(records, cache, *, fetch: HubFetch | None = None) -> None:
     """Preserve last good metadata on transient/network errors and retain the new error."""
     jobs = _hub_jobs(records)
+    fetch_hub = metadata_sources.hub_metadata if fetch is None else fetch
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for key, result in pool.map(_fetch_hub, jobs.items()):
+        for key, result in pool.map(lambda item: _fetch_hub(item, fetch_hub), jobs.items()):
             if result["status"] == "error" and cache.get(key, {}).get("status") == "ok":
                 cache[key]["last_error"] = result
             else:

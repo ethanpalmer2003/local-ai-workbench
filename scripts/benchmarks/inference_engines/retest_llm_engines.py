@@ -2,14 +2,16 @@
 
 import argparse
 import json
-import socket
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from scripts.benchmarks.inference_engines import loom_probe
+from scripts.benchmarks.shared import preflight
 from scripts.benchmarks.shared.paths import dated_run
 from scripts.config import project_config as project_cfg
 from scripts.shared.progress import progress
@@ -71,9 +73,10 @@ def _selected(kind: str) -> list[Retest]:
     return [retest for retest in RETESTS if kind in ("all", retest.status)]
 
 
-def _run_command(retest: Retest, run_dir: Path) -> dict[str, object]:
+def _run_command(retest: Retest, run_dir: Path, *, run: Callable[..., Any] | None = None) -> dict[str, object]:
     started = time.perf_counter()
-    completed = subprocess.run(retest.command, cwd=BASE, check=False)
+    runner = subprocess.run if run is None else run
+    completed = runner(retest.command, cwd=BASE, check=False)
     return {
         "key": retest.key,
         "label": retest.label,
@@ -81,12 +84,6 @@ def _run_command(retest: Retest, run_dir: Path) -> dict[str, object]:
         "exit_code": completed.returncode,
         "seconds": round(time.perf_counter() - started, 2),
     }
-
-
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
 
 
 def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
@@ -117,7 +114,7 @@ def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
         timeout=60,
     )
     (logs / "amdf-info.json").write_text(info.stdout + info.stderr, encoding="utf-8")
-    port = _free_port()
+    port = preflight.free_port()
     command = [str(serve_exe), "--device=amdgpu", f"--listen=127.0.0.1:{port}"]
     if loom_probe.MODEL.is_file():
         command.append(f"--model={loom_probe.MODEL}")

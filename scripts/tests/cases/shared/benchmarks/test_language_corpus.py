@@ -7,7 +7,6 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.benchmarks.language import language_corpus
 from scripts.download import benchmarks as fleurs
@@ -42,17 +41,16 @@ class CorpusManifestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "corpus.json"
             path.write_text(json.dumps({"corpus": "a", "clips": [1]}), encoding="utf-8")
-            with patch.object(fleurs, "manifest_path", return_value=path):
-                first = fleurs.manifest_sha256()
-                path.write_text(json.dumps({"corpus": "b", "clips": [1]}), encoding="utf-8")
-                self.assertNotEqual(first, fleurs.manifest_sha256())
+            first = fleurs.manifest_sha256(path)
+            path.write_text(json.dumps({"corpus": "b", "clips": [1]}), encoding="utf-8")
+            self.assertNotEqual(first, fleurs.manifest_sha256(path))
 
     def test_an_incomplete_manifest_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "corpus.json"
             path.write_text(json.dumps({"corpus": "a", "clips": []}), encoding="utf-8")
-            with patch.object(fleurs, "manifest_path", return_value=path), self.assertRaises(ValueError):
-                fleurs.spec()
+            with self.assertRaises(ValueError):
+                fleurs.spec(path)
 
     def test_the_manifest_states_the_speaking_rate_each_script_must_fall_inside(self):
         bands = language_corpus.speech_rate()

@@ -4,7 +4,6 @@ import base64
 import io
 import json
 import unittest
-from unittest.mock import patch
 
 from scripts.launchers.asr.llamacpp import gemma_audio
 from scripts.tests.shared.media_fixtures import pcm_wav as wav
@@ -38,11 +37,16 @@ class GemmaAudioTests(unittest.TestCase):
         for response_format in ("json", "text"):
             payload["response_format"] = response_format
             response = {"choices": [{"message": {"content": "  Un caf\u00e9.  "}, "finish_reason": "stop"}]}
-            with patch.object(
-                gemma_audio.requests, "post", return_value=(json.dumps(response).encode(), "application/json")
-            ) as post:
-                data, kind = gemma_audio.transcribe(json.dumps(payload).encode(), "application/json")
-            sent = json.loads(post.call_args.args[1])
+            captured: list[bytes] = []
+
+            def post(
+                _url: str, body: bytes, _content_type: str, _headers=None, captured=captured, response=response
+            ) -> tuple[bytes, str]:
+                captured.append(body)
+                return json.dumps(response).encode(), "application/json"
+
+            data, kind = gemma_audio.transcribe(json.dumps(payload).encode(), "application/json", post=post)
+            sent = json.loads(captured[0])
             prompt = sent["messages"][0]["content"][0]["text"]
             self.assertIn("French", prompt)
             self.assertIn("caf\u00e9", prompt)
@@ -58,14 +62,12 @@ class GemmaAudioTests(unittest.TestCase):
             {"choices": [{"message": {"content": "Partial"}, "finish_reason": "length"}]},
         )
         for value in responses:
-            with (
-                self.subTest(value=value),
-                patch.object(
-                    gemma_audio.requests, "post", return_value=(json.dumps(value).encode(), "application/json")
-                ),
-                self.assertRaises(RuntimeError),
-            ):
-                gemma_audio.transcribe(payload, "application/json")
+
+            def post(_url: str, _body: bytes, _content_type: str, _headers=None, value=value) -> tuple[bytes, str]:
+                return json.dumps(value).encode(), "application/json"
+
+            with self.subTest(value=value), self.assertRaises(RuntimeError):
+                gemma_audio.transcribe(payload, "application/json", post=post)
 
 
 if __name__ == "__main__":

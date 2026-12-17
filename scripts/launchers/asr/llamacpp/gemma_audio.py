@@ -2,6 +2,7 @@
 
 import base64
 import json
+from collections.abc import Callable
 
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr.llamacpp import module_api
@@ -60,11 +61,16 @@ def chat_request(request: requests.AudioRequest) -> bytes:
 
 
 def transcribe(
-    body: bytes, content_type: str, headers: dict[str, str] | None = None, server_url: str | None = None
+    body: bytes,
+    content_type: str,
+    headers: dict[str, str] | None = None,
+    server_url: str | None = None,
+    post: Callable[..., tuple[bytes, str]] | None = None,
 ) -> tuple[bytes, str]:
     request = requests.parse(body, content_type)
     payload = chat_request(request)
-    data, _ = requests.post((server_url or url()) + "/v1/chat/completions", payload, "application/json", headers)
+    send = requests.post if post is None else post
+    data, _ = send((server_url or url()) + "/v1/chat/completions", payload, "application/json", headers)
     response = json.loads(data)
     if not isinstance(response, dict):
         raise ValueError("Expected a JSON object")

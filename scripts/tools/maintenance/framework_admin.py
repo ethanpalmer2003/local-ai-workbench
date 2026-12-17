@@ -10,6 +10,7 @@ import ast
 import json
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -297,10 +298,10 @@ def _mention_needles(framework: _Framework) -> set[str]:
     return {needle for needle in needles if needle}
 
 
-def _mentions(framework: _Framework) -> list[tuple[str, int, str]]:
+def _mentions(framework: _Framework, files: list[Path] | None = None) -> list[tuple[str, int, str]]:
     needles = _mention_needles(framework)
     found: list[tuple[str, int, str]] = []
-    for path in file_sets.tracked_files():
+    for path in file_sets.tracked_files() if files is None else files:
         if path.suffix.lower() not in file_sets.TEXT_SUFFIXES:
             continue
         try:
@@ -387,9 +388,9 @@ def _apply(framework: _Framework, edits: dict[Path, str], archives: list[tuple[P
     return status
 
 
-def _where(framework: _Framework) -> int:
+def _where(framework: _Framework, files: list[Path] | None = None) -> int:
     _print_plan(framework, _text_edits(framework))
-    rows = _mentions(framework)
+    rows = _mentions(framework, files)
     print(f"[INFO] Tracked mentions: {len(rows)}")
     _print_mentions(rows)
     return 0
@@ -407,7 +408,7 @@ def _remove(framework: _Framework, apply: bool, keep_source: bool, keep_models: 
     return _apply(framework, edits, archives, keep_models)
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, tracked: Callable[[], list[Path]] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     where = sub.add_parser("where", help="List component, updater, model, source and tracked references")
@@ -421,7 +422,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     framework = _resolve(args.key)
     if args.command == "where":
-        return _where(framework)
+        return _where(framework, None if tracked is None else tracked())
     return _remove(framework, args.apply, args.keep_source, args.keep_models, args.keep_installed)
 
 

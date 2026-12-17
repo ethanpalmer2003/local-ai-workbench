@@ -7,7 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
@@ -45,7 +45,7 @@ FROM_IMPORT = re.compile(r"^(?P<head>\s*from\s+(?P<package>[\w.]+)\s+import\s+)(
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def parse_moves(values: list[str]) -> dict[str, str]:
+def _parse_moves(values: list[str]) -> dict[str, str]:
     """Repo-relative OLD=NEW pairs, refusing anything that escapes the workspace.
 
     a drive letter is absolute on Windows even though
@@ -66,7 +66,7 @@ def parse_moves(values: list[str]) -> dict[str, str]:
     return moves
 
 
-def reference_forms(old: str, new: str, bare: bool = True) -> list[tuple[str, str]]:
+def _reference_forms(old: str, new: str, bare: bool = True) -> list[tuple[str, str]]:
     """Every spelling a reference can take, longest first so a path wins over a basename.
 
     The bare basename is only a reference when the tree holds one file by that name: rewriting
@@ -82,7 +82,7 @@ def reference_forms(old: str, new: str, bare: bool = True) -> list[tuple[str, st
     return sorted(pairs, key=lambda pair: len(pair[0]), reverse=True)
 
 
-def dotted_forms(old: str, new: str) -> list[DottedPair]:
+def _dotted_forms(old: str, new: str) -> list[DottedPair]:
     """A moved Python module is also imported by its dotted name, which a path rewrite never sees.
 
     A package `__init__.py` keeps the package name, so it has no dotted form of its own.
@@ -95,7 +95,7 @@ def dotted_forms(old: str, new: str) -> list[DottedPair]:
     return [DottedPair(".".join(old_path.with_suffix("").parts), ".".join(new_path.with_suffix("").parts))]
 
 
-def move_paths(moves: dict[str, str], dry_run: bool, root: Path = ROOT) -> None:
+def _move_paths(moves: dict[str, str], dry_run: bool, root: Path = ROOT) -> None:
     for old, new in moves.items():
         if not (root / old).exists():
             raise FileNotFoundError(f"Nothing to move at {old}")
@@ -120,7 +120,7 @@ def _kept_subfolders(folder: Path, root: Path, subfolders: list[str]) -> list[st
     return [name for name in subfolders if name not in blocked]
 
 
-def text_files(root: Path) -> Iterable[Path]:
+def _text_files(root: Path) -> Iterable[Path]:
     """Prune the excluded trees while walking. A workspace walk through 700k files takes minutes."""
     for folder, subfolders, files in os.walk(root):
         subfolders[:] = _kept_subfolders(Path(folder), root, subfolders)
@@ -140,7 +140,7 @@ def _name_counts(root: Path) -> dict[str, int]:
     return counts
 
 
-def rename_collapsed_imports(text: str, forms: list[CollapsedRename]) -> str:
+def _rename_collapsed_imports(text: str, forms: list[CollapsedRename]) -> str:
     """`from old.package import module` becomes `from new.parent import renamed`, because the package is gone."""
     if not forms:
         return text
@@ -198,7 +198,7 @@ def _follow_from_imports(updated: str, original: str, moves: dict[str, str]) -> 
     return updated, hits
 
 
-def rewrite_text(
+def _rewrite_text(
     text: str,
     pairs: list[tuple[str, str]],
     dotted: list[DottedPair],
@@ -219,7 +219,7 @@ def rewrite_text(
     for old_package, old_name, _package, _name in collapsed or []:
         pattern = rf"^\s*from\s+{re.escape(old_package)}\s+import\s+[^\n]*\b{re.escape(old_name)}\b"
         changes += len(re.findall(pattern, updated, re.MULTILINE))
-    updated = rename_collapsed_imports(updated, collapsed or [])
+    updated = _rename_collapsed_imports(updated, collapsed or [])
     moves = {pair.old: pair.new for pair in dotted}
     if path.suffix == ".py":
         updated, imported = rewrite_imports.rewrite_source(updated, path, moves)
@@ -232,7 +232,7 @@ def rewrite_text(
 
 def _moved_forms(moves: dict[str, str]) -> list[DottedPair]:
     """The dotted forms a move produces, which do not depend on where the move happens."""
-    return [pair for old, new in moves.items() for pair in dotted_forms(old, new)]
+    return [pair for old, new in moves.items() for pair in _dotted_forms(old, new)]
 
 
 def _pairs(moves: dict[str, str], root: Path = ROOT) -> tuple[list[tuple[str, str]], LocalForms]:
@@ -242,7 +242,7 @@ def _pairs(moves: dict[str, str], root: Path = ROOT) -> tuple[list[tuple[str, st
     A parent README may do that for files in its subfolders. A shared basename is repointed only
     beside the moved file, where it cannot mean another file.
     """
-    pairs = [pair for move, target in moves.items() for pair in reference_forms(move, target, bare=False)]
+    pairs = [pair for move, target in moves.items() for pair in _reference_forms(move, target, bare=False)]
     local: dict[Path, list[tuple[str, str]]] = {}
     counts: dict[str, int] | None = None
     directories: set[Path] | None = None
@@ -255,7 +255,7 @@ def _pairs(moves: dict[str, str], root: Path = ROOT) -> tuple[list[tuple[str, st
                 counts = _name_counts(root)
             if counts.get(old_name, 0) <= 1:
                 if directories is None:
-                    directories = {path.parent for path in text_files(root)}
+                    directories = {path.parent for path in _text_files(root)}
                 for directory in directories:
                     local.setdefault(directory, []).append((old_name, new_name))
                 continue
@@ -272,11 +272,11 @@ def _rewrite_file(
     local: LocalForms,
 ) -> tuple[str, str, int]:
     text = path.read_text(encoding="utf-8", errors="replace")
-    updated, changes = rewrite_text(text, pairs, dotted, path=path, collapsed=collapsed, local=local.get(path.parent))
+    updated, changes = _rewrite_text(text, pairs, dotted, path=path, collapsed=collapsed, local=local.get(path.parent))
     return text, updated, changes
 
 
-def plan_forms(
+def _plan_forms(
     pairs: list[tuple[str, str]],
     dotted: list[DottedPair],
     root: Path = ROOT,
@@ -286,21 +286,21 @@ def plan_forms(
     """Every file a rewrite would touch and how many references each holds, without writing."""
     local = local or {}
     planned = []
-    for path in text_files(root):
+    for path in _text_files(root):
         text, updated, changes = _rewrite_file(path, pairs, dotted, collapsed, local)
         if updated != text:
             planned.append((path, changes))
     return planned
 
 
-def preview(moves: dict[str, str], root: Path = ROOT) -> Planned:
+def _preview(moves: dict[str, str], root: Path = ROOT) -> Planned:
     """Every file the rewrite would touch and how many references each holds, without writing."""
     pairs, local = _pairs(moves, root)
     dotted = _moved_forms(moves)
-    return plan_forms(pairs, dotted, root=root, local=local)
+    return _plan_forms(pairs, dotted, root=root, local=local)
 
 
-def rewrite_forms(
+def _rewrite_forms(
     pairs: list[tuple[str, str]],
     dotted: list[DottedPair],
     dry_run: bool,
@@ -311,7 +311,7 @@ def rewrite_forms(
     """Apply one set of reference forms to every source file, writing only when asked."""
     local = local or {}
     changed = []
-    for path in text_files(root):
+    for path in _text_files(root):
         text, updated, changes = _rewrite_file(path, pairs, dotted, collapsed, local)
         if updated == text:
             continue
@@ -322,10 +322,10 @@ def rewrite_forms(
     return changed
 
 
-def rewrite_references(moves: dict[str, str], dry_run: bool, root: Path = ROOT) -> list[Path]:
+def _rewrite_references(moves: dict[str, str], dry_run: bool, root: Path = ROOT) -> list[Path]:
     pairs, local = _pairs(moves, root)
     dotted = _moved_forms(moves)
-    return rewrite_forms(pairs, dotted, dry_run=dry_run, root=root, local=local)
+    return _rewrite_forms(pairs, dotted, dry_run=dry_run, root=root, local=local)
 
 
 class Collapse(NamedTuple):
@@ -339,7 +339,7 @@ class Collapse(NamedTuple):
     imports: list[CollapsedRename]
 
 
-def collapse_plan(package: str, target: str, root: Path = ROOT) -> Collapse:
+def _collapse_plan(package: str, target: str, root: Path = ROOT) -> Collapse:
     """Validate that `package` holds one module and one docstring `__init__`, then plan the fold.
 
     the package disappears, so its one module is imported
@@ -365,7 +365,7 @@ def collapse_plan(package: str, target: str, root: Path = ROOT) -> Collapse:
         module=module,
         init=init,
         pairs=pairs,
-        dotted=dotted_forms(old, target),
+        dotted=_dotted_forms(old, target),
         imports=[
             CollapsedRename(
                 ".".join(PurePosixPath(package).parts),
@@ -377,40 +377,48 @@ def collapse_plan(package: str, target: str, root: Path = ROOT) -> Collapse:
     )
 
 
-def collapse(package: str, target: str, dry_run: bool, root: Path = ROOT) -> list[Path]:
+def _collapse(
+    package: str,
+    target: str,
+    dry_run: bool,
+    root: Path = ROOT,
+    *,
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
+) -> list[Path]:
     """Fold a one-module package into `target` and repoint every reference to it.
 
     only the excluded caches can remain, since the
     package held one module and nothing else
     """
-    plan = collapse_plan(package, target, root=root)
+    plan = _collapse_plan(package, target, root=root)
     if not dry_run:
+        run = subprocess.run if runner is None else runner
         module = plan.module.relative_to(root).as_posix()
-        tracked = subprocess.run(
+        tracked = run(
             ["git", "ls-files", "--error-unmatch", module], cwd=root, capture_output=True, text=True, check=False
         )
         if tracked.returncode == 0:
-            subprocess.run(["git", "mv", module, target], cwd=root, check=True)
-            subprocess.run(["git", "rm", "-q", plan.init.relative_to(root).as_posix()], cwd=root, check=True)
+            run(["git", "mv", module, target], cwd=root, check=True)
+            run(["git", "rm", "-q", plan.init.relative_to(root).as_posix()], cwd=root, check=True)
         else:
             plan.module.rename(root / target)
             plan.init.unlink()
         shutil.rmtree(plan.package, ignore_errors=True)
-    return rewrite_forms(plan.pairs, plan.dotted, dry_run=dry_run, root=root, collapsed=plan.imports)
+    return _rewrite_forms(plan.pairs, plan.dotted, dry_run=dry_run, root=root, collapsed=plan.imports)
 
 
-def leftovers(moves: dict[str, str], root: Path = ROOT) -> list[str]:
+def _leftovers(moves: dict[str, str], root: Path = ROOT) -> list[str]:
     """References that survived the rewrite, which a manual review then has to explain.
 
     a path is reported wherever it appears. A dotted name only as a whole name, so a longer module
       that merely contains it is not reported as a leftover
     """
     patterns = [
-        (pair[0], False) for move, target in moves.items() for pair in reference_forms(move, target, bare=False)
+        (pair[0], False) for move, target in moves.items() for pair in _reference_forms(move, target, bare=False)
     ]
-    patterns += [(old, True) for old, _new in dotted_forms_all(moves)]
+    patterns += [(old, True) for old, _new in _dotted_forms_all(moves)]
     found = []
-    for path in text_files(root):
+    for path in _text_files(root):
         text = path.read_text(encoding="utf-8", errors="replace")
         for name, bounded in patterns:
             pattern = rf"(?<![\w.]){re.escape(name)}(?![\w])" if bounded else re.escape(name)
@@ -419,12 +427,12 @@ def leftovers(moves: dict[str, str], root: Path = ROOT) -> list[str]:
     return found
 
 
-def dotted_forms_all(moves: dict[str, str]) -> list[DottedPair]:
+def _dotted_forms_all(moves: dict[str, str]) -> list[DottedPair]:
     """Every moved module's dotted form, for the leftover scan."""
-    return [pair for old, new in moves.items() for pair in dotted_forms(old, new)]
+    return [pair for old, new in moves.items() for pair in _dotted_forms(old, new)]
 
 
-def parse_collapses(values: list[str]) -> list[tuple[str, str]]:
+def _parse_collapses(values: list[str]) -> list[tuple[str, str]]:
     """PACKAGE=MODULE.py pairs. The target names the module the collapsed package becomes."""
     collapses: list[tuple[str, str]] = []
     for value in values:
@@ -435,7 +443,7 @@ def parse_collapses(values: list[str]) -> list[tuple[str, str]]:
     return collapses
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, root: Path | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--move", action="append", default=[], metavar="OLD=NEW", help="Repo-relative path mapping")
     parser.add_argument(
@@ -450,27 +458,28 @@ def main(argv: list[str] | None = None) -> int:
     consent.flag(parser)
     args = parser.parse_args(argv)
     try:
-        moves = parse_moves(args.move)
-        collapses = parse_collapses(args.collapse)
+        moves = _parse_moves(args.move)
+        collapses = _parse_collapses(args.collapse)
     except ValueError as error:
         parser.error(str(error))
     if not moves and not collapses:
         parser.error("Provide at least one --move OLD_PATH=NEW_PATH or --collapse PACKAGE=MODULE.py")
 
-    planned = preview(moves, root=ROOT)
+    base = ROOT if root is None else root
+    planned = _preview(moves, root=base)
     for package, target in collapses:
         try:
-            plan = collapse_plan(package, target, root=ROOT)
+            plan = _collapse_plan(package, target, root=base)
         except ValueError as error:
             parser.error(str(error))
-        planned += plan_forms(plan.pairs, plan.dotted, root=ROOT, collapsed=plan.imports)
+        planned += _plan_forms(plan.pairs, plan.dotted, root=base, collapsed=plan.imports)
     references = sum(count for _path, count in planned)
-    print(f"[SCAN] {len(list(text_files(ROOT)))} text file(s) under {ROOT}")
+    print(f"[SCAN] {len(list(_text_files(base)))} text file(s) under {base}")
     print(f"[PREVIEW] {references} reference(s) in {len(planned)} file(s)")
     if planned:
         print(
             render_table(
-                [[path.relative_to(ROOT).as_posix(), str(count)] for path, count in planned], ("file", "references")
+                [[path.relative_to(base).as_posix(), str(count)] for path, count in planned], ("file", "references")
             )
         )
     if not args.apply or args.dry_run:
@@ -480,12 +489,12 @@ def main(argv: list[str] | None = None) -> int:
     if not consent.confirm(summary, args.yes):
         return 1
 
-    move_paths(moves, dry_run=False)
+    _move_paths(moves, dry_run=False, root=base)
     for package, target in collapses:
-        collapse(package, target, dry_run=False)
-    changed = rewrite_references(moves, dry_run=False)
+        _collapse(package, target, dry_run=False, root=base)
+    changed = _rewrite_references(moves, dry_run=False, root=base)
     print(f"[OK] moved {len(moves)} path(s), collapsed {len(collapses)}, updated {len(changed)} file(s)")
-    remaining = leftovers(moves)
+    remaining = _leftovers(moves, root=base)
     if remaining:
         print(render_table([[line] for line in remaining], ("reference outside the rewrite",)))
     return int(bool(remaining))
