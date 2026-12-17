@@ -38,7 +38,7 @@ class SpeakerProfileTests(unittest.TestCase):
                 encoding="utf-8",
             )
             self.assertEqual(
-                speaker_profiles.installed_loras(loras), ["alpha-style.safetensors", "beta-style.safetensors"]
+                speaker_profiles._installed_loras(loras), ["alpha-style.safetensors", "beta-style.safetensors"]
             )
             rows = speaker_profiles.profiles(overlay=overlay, loras=loras)
         self.assertEqual([row["id"] for row in rows], ["alpha", "beta", "gamma"])

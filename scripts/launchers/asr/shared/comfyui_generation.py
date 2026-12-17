@@ -8,6 +8,7 @@ import base64
 import json
 import time
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -41,7 +42,7 @@ def _video_graph(request: dict[str, Any]) -> dict[str, Any]:
     return workflow(saved, overrides)
 
 
-def image_graph(request: dict[str, Any]) -> dict[str, Any]:
+def image_graph(request: dict[str, Any], *, lora_folder: Path | None = None) -> dict[str, Any]:
     """The Nova3D SDXL graph: GGUF unet with separately loaded clip and VAE safetensors."""
     graph: dict[str, Any] = {
         "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": NOVA_UNET}},
@@ -63,7 +64,7 @@ def image_graph(request: dict[str, Any]) -> dict[str, Any]:
     }
     model_ref = ["1", 0]
     clip_ref = ["2", 0]
-    for index, row in enumerate(speaker_profiles.lora_rows(request.get("loras")), start=100):
+    for index, row in enumerate(speaker_profiles.lora_rows(request.get("loras"), folder=lora_folder), start=100):
         node_id = str(index)
         graph[node_id] = {
             "class_type": "LoraLoader",
@@ -111,11 +112,19 @@ def submit(base: str, graph: dict[str, Any]) -> str:
     return str(submitted["prompt_id"])
 
 
-def wait(base: str, prompt_id: str) -> dict[str, Any]:
+def wait(
+    base: str,
+    prompt_id: str,
+    *,
+    fetcher: Callable[..., Any] | None = None,
+    sleeper: Callable[[float], None] | None = None,
+) -> dict[str, Any]:
+    fetch_history = requests.get if fetcher is None else fetcher
+    sleep = time.sleep if sleeper is None else sleeper
     deadline = time.monotonic() + POLL_TIMEOUT
     while time.monotonic() < deadline:
         try:
-            history = requests.get(base + "/history/" + prompt_id, timeout=SUBMIT_TIMEOUT).json()
+            history = fetch_history(base + "/history/" + prompt_id, timeout=SUBMIT_TIMEOUT).json()
         except requests.RequestException as error:
             raise RuntimeError(f"ComfyUI stopped answering while polling prompt {prompt_id}: {error}") from error
         if not isinstance(history, dict):
@@ -128,7 +137,7 @@ def wait(base: str, prompt_id: str) -> dict[str, Any]:
             if status.get("status_str") == "error":
                 messages = [str(m.get("exception_message", m)) for m in status.get("messages", [])]
                 raise RuntimeError(f"ComfyUI execution failed: {'; '.join(messages) or entry}")
-        time.sleep(2)
+        sleep(2)
     raise TimeoutError("ComfyUI generation exceeded 900 seconds")
 
 
@@ -158,7 +167,16 @@ def fetch(base: str, item: dict[str, Any]) -> bytes:
     return response.content
 
 
-def generate(base: str, request: dict[str, Any], output_dir: Path) -> dict[str, Any]:
+def generate(
+    base: str,
+    request: dict[str, Any],
+    output_dir: Path,
+    *,
+    submit_fn: Callable[..., str] | None = None,
+    wait_fn: Callable[..., dict[str, Any]] | None = None,
+    output_fn: Callable[..., dict[str, Any]] | None = None,
+    fetch_fn: Callable[..., bytes] | None = None,
+) -> dict[str, Any]:
     """Generate one video or image through ComfyUI, save the output, and describe it."""
     backend = request.get("backend")
     if backend == "comfyui-image":
@@ -169,10 +187,14 @@ def generate(base: str, request: dict[str, Any], output_dir: Path) -> dict[str, 
         folder = output_dir / "video" / "comfyui"
     else:
         raise ValueError("Choose a ComfyUI backend")
-    prompt_id = submit(base, graph)
-    entry = wait(base, prompt_id)
-    item = output_file(entry, kind)
-    raw = fetch(base, item)
+    submit_prompt = submit if submit_fn is None else submit_fn
+    wait_for = wait if wait_fn is None else wait_fn
+    pick_output = output_file if output_fn is None else output_fn
+    download = fetch if fetch_fn is None else fetch_fn
+    prompt_id = submit_prompt(base, graph)
+    entry = wait_for(base, prompt_id)
+    item = pick_output(entry, kind)
+    raw = download(base, item)
     folder.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
     if kind == "images":

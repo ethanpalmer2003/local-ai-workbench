@@ -5,7 +5,6 @@
     "scripts/tests/cases/asr/shared/practice.cjs": 28,
     "scripts/tests/cases/asr/shared/test_practice.py": 69,
     "scripts/tests/cases/asr/shared/test_practice_selection.py": 16,
-    "scripts/tests/cases/asr/shared/test_practice_workspace.py": 13,
     "scripts/tests/cases/asr/shared/test_startup_contracts.py": 12,
     "scripts/tests/cases/asr/test_whisper_profiles.py": 17,
     "scripts/tests/cases/audiocpp/audio_comparison.py": 20,

@@ -470,15 +470,15 @@ class SdcppProxyRequestPromptSettings:
     lora_selections: str = local_overlay.setting("image.loras", "")
 
     @staticmethod
-    def _lora_tags(loras: object) -> str:
+    def _lora_tags(loras: object, folder: Path | None = None) -> str:
         return ", ".join(
             f"<lora:{Path(str(row['file'])).stem}:{float(row['weight']):g}>"
-            for row in speaker_profiles.lora_rows(loras)
+            for row in speaker_profiles.lora_rows(loras, folder=folder)
         )
 
-    def build(self, inner_prompt: str | None = None, loras: object = None) -> str:
+    def build(self, inner_prompt: str | None = None, loras: object = None, *, lora_folder: Path | None = None) -> str:
         inner = inner_prompt or self.default_inner_prompt
-        tags = self._lora_tags(loras)
+        tags = self._lora_tags(loras, lora_folder)
         return ", ".join(part for part in (tags, self.lora_selections, self.prefix, inner, self.suffix) if part)
 
 

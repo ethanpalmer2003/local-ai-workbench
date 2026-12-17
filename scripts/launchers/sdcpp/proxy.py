@@ -22,7 +22,7 @@ __all__ = ["launch_proxy", "load_model", "main", "transform"]
 TRANSFORM_PATHS = frozenset({"/v1/images/generations"})
 
 
-def transform(payload: dict[str, object]) -> dict[str, object]:
+def transform(payload: dict[str, object], *, lora_folder: Path | None = None) -> dict[str, object]:
     """internal marker, never forwarded upstream.
 
     fill in any generation params the request left out (or left null)
@@ -38,7 +38,7 @@ def transform(payload: dict[str, object]) -> dict[str, object]:
     if prompt is not None and not isinstance(prompt, str):
         raise ValueError("prompt must be a string")
     loras = payload.pop("loras", None)
-    payload["prompt"] = speech_cfg.SDCPP_PROXY_PROMPT.build(prompt, loras)
+    payload["prompt"] = speech_cfg.SDCPP_PROXY_PROMPT.build(prompt, loras, lora_folder=lora_folder)
     print(f"[sdcpp-proxy] wrapped prompt: {payload['prompt'][:100]}...")
 
     for key, value in speech_cfg.SDCPP_REQUEST_DEFAULTS.items():

@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections.abc import Callable
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler
 from typing import Any
@@ -46,16 +47,27 @@ def static_get(
     llm_model: str | None = None,
     chat_ui_url: str | None = None,
     delivery_plan: dict[str, Any] | None = None,
+    *,
+    sender: Callable[..., None] | None = None,
+    speaker_rows: Callable[[], list[dict[str, object]]] | None = None,
+    speaker_default: Callable[[], str] | None = None,
+    tts_models: Callable[[], list[dict[str, Any]]] | None = None,
+    capability_provider: Callable[..., dict[str, Any]] | None = None,
 ) -> bool:
+    send = send_bytes if sender is None else sender
+    rows = speaker_profiles.profiles if speaker_rows is None else speaker_rows
+    default_speaker = speaker_profiles.default_speaker if speaker_default is None else speaker_default
+    tts_rows = practice_models.tts_models if tts_models is None else tts_models
+    capabilities = languages.capabilities if capability_provider is None else capability_provider
     if (asset := tts_proxy.test_asset(path)) is not None:
-        send_bytes(handler, 200, asset[0], asset[1])
+        send(handler, 200, asset[0], asset[1])
         return True
     if path == "/proxy/config":
         model = parse_qs(urlsplit(handler.path).query).get("model", [None])[0]
-        send_bytes(handler, 200, json.dumps(_workspace_defaults(model)).encode(), "application/json")
+        send(handler, 200, json.dumps(_workspace_defaults(model)).encode(), "application/json")
         return True
     if path == "/proxy/comparison-catalog":
-        send_bytes(handler, 200, json.dumps(audiocpp_catalog.comparison_catalog()).encode(), "application/json")
+        send(handler, 200, json.dumps(audiocpp_catalog.comparison_catalog()).encode(), "application/json")
         return True
     if path == "/asr/status":
         chat_port = (
@@ -78,15 +90,15 @@ def static_get(
                 "image": {"runtime": "sd.cpp", "model": base_cfg.SDCPP_SERVICE.model},
                 "video": {"runtime": "ComfyUI", "model": profile_cfg.default_video_model()},
             },
-            "speakers": speaker_profiles.profiles(),
-            "default_speaker": speaker_profiles.default_speaker(),
+            "speakers": rows(),
+            "default_speaker": default_speaker(),
             "languages": {},
         }
         if engine is not None:
             query = parse_qs(urlsplit(handler.path).query)
             tts_id = (query.get("tts") or [None])[0]
             llm_id = (query.get("llm") or [None])[0]
-            if tts_id not in {row["id"] for row in practice_models.tts_models()}:
+            if tts_id not in {row["id"] for row in tts_rows()}:
                 tts_id = None
             capability_args: dict[str, str] = {}
             if tts_id is not None:
@@ -96,9 +108,9 @@ def static_get(
             status.update(
                 ready=on_demand or (selector.backend(engine).ready() if selector.external(engine) else True),
                 automatic_turns=live.supported(engine),
-                languages=languages.capabilities(engine, **capability_args),
+                languages=capabilities(engine, **capability_args),
             )
-        send_bytes(handler, 200, json.dumps(status).encode(), "application/json")
+        send(handler, 200, json.dumps(status).encode(), "application/json")
         return True
     return False
 

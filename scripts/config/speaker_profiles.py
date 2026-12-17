@@ -13,7 +13,7 @@ class LoraRow(TypedDict):
     weight: float
 
 
-def installed_loras(folder: Path | None = None) -> list[str]:
+def _installed_loras(folder: Path | None = None) -> list[str]:
     """Image LoRA filenames installed beside the sd.cpp weights."""
     directory = base_cfg.SDCPP_LORA_DIR if folder is None else folder
     if not directory.is_dir():
@@ -33,7 +33,7 @@ def default_speaker(*, overlay: Path | None = None, loras: Path | None = None) -
 def lora_rows(raw: object, *, folder: Path | None = None) -> list[LoraRow]:
     """Validated installed LoRA rows from a request or overlay value."""
     entries = raw if isinstance(raw, list) else [raw] if isinstance(raw, dict) else []
-    allowed = set(installed_loras(folder))
+    allowed = set(_installed_loras(folder))
     rows: list[LoraRow] = []
     seen: set[str] = set()
     for item in entries:

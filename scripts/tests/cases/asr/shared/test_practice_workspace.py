@@ -5,7 +5,6 @@ import unittest
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
@@ -23,53 +22,74 @@ def status_handler(path: str) -> BaseHTTPRequestHandler:
 
 class PracticeWorkspaceMediaTests(unittest.TestCase):
     def test_workspace_status_exposes_private_speaker_profiles(self):
-        from scripts.config import speaker_profiles
         from scripts.launchers.asr.shared import http_api
 
-        rows = [{"id": "alpha", "label": "Alpha", "voice": "alpha", "description": "Visible", "loras": []}]
-        with (
-            patch.object(speaker_profiles, "profiles", return_value=rows),
-            patch.object(speaker_profiles, "default_speaker", return_value="alpha"),
-            patch.object(http_api, "send_bytes") as send,
-        ):
-            self.assertTrue(
-                http_api.static_get(
-                    status_handler("/asr/status"), "/asr/status", profile_cfg.AsrStartupEngine.AUDIOCPP, "test"
-                )
+        rows: list[dict[str, object]] = [
+            {"id": "alpha", "label": "Alpha", "voice": "alpha", "description": "Visible", "loras": []}
+        ]
+        sent: list[tuple[int, bytes, str]] = []
+
+        def send(_handler: object, status: int, body: bytes, content_type: str) -> None:
+            sent.append((status, body, content_type))
+
+        self.assertTrue(
+            http_api.static_get(
+                status_handler("/asr/status"),
+                "/asr/status",
+                profile_cfg.AsrStartupEngine.AUDIOCPP,
+                "test",
+                sender=send,
+                speaker_rows=lambda: rows,
+                speaker_default=lambda: "alpha",
+                capability_provider=lambda *_args, **_kwargs: {},
             )
-        payload = json.loads(send.call_args.args[2])
+        )
+        payload = json.loads(sent[0][1])
         self.assertEqual(payload["speakers"], rows)
         self.assertEqual(payload["default_speaker"], "alpha")
 
     def test_workspace_status_reports_requested_route_models_without_switching(self):
         from scripts.launchers.asr.shared import http_api
 
-        with (
-            patch.object(http_api.practice_models, "tts_models", return_value=[{"id": "tts"}]),
-            patch.object(http_api.languages, "capabilities", return_value={}) as capabilities,
-            patch.object(http_api, "send_bytes"),
-        ):
-            self.assertTrue(
-                http_api.static_get(
-                    status_handler("/asr/status?tts=tts&llm=llm"),
-                    "/asr/status",
-                    profile_cfg.AsrStartupEngine.COHERE,
-                    "test",
-                    on_demand=True,
-                )
+        calls: list[tuple[object, dict[str, str]]] = []
+
+        def capabilities(engine: object, **kwargs: str) -> dict[str, object]:
+            calls.append((engine, kwargs))
+            return {}
+
+        sent: list[tuple[int, bytes, str]] = []
+
+        def send(_handler: object, status: int, body: bytes, content_type: str) -> None:
+            sent.append((status, body, content_type))
+
+        self.assertTrue(
+            http_api.static_get(
+                status_handler("/asr/status?tts=tts&llm=llm"),
+                "/asr/status",
+                profile_cfg.AsrStartupEngine.COHERE,
+                "test",
+                on_demand=True,
+                sender=send,
+                speaker_rows=lambda: [],
+                speaker_default=lambda: "",
+                tts_models=lambda: [{"id": "tts"}],
+                capability_provider=capabilities,
             )
-        capabilities.assert_called_once_with(profile_cfg.AsrStartupEngine.COHERE, tts_id="tts", llm_id="llm")
+        )
+        self.assertEqual(calls, [(profile_cfg.AsrStartupEngine.COHERE, {"tts_id": "tts", "llm_id": "llm"})])
 
     def test_installed_speaker_loras_reach_sdcpp_and_comfyui_image_requests(self):
-        from scripts.config import speaker_profiles
         from scripts.launchers.asr.shared import comfyui_generation
         from scripts.launchers.sdcpp import proxy
 
         loras = [{"file": "style.safetensors", "weight": 0.6}, {"file": "unknown.safetensors", "weight": 1}]
-        with patch.object(speaker_profiles, "installed_loras", return_value=["style.safetensors"]):
-            graph = comfyui_generation.image_graph({"prompt": "a cube", "loras": loras})
-            forwarded = proxy.transform({"prompt": "a cube", "loras": loras})
-            built = speech_cfg.SDCPP_PROXY_PROMPT.build("a cube", loras)
+        with TemporaryDirectory() as folder:
+            lora_folder = Path(folder) / "loras"
+            lora_folder.mkdir()
+            (lora_folder / "style.safetensors").write_bytes(b"lora")
+            graph = comfyui_generation.image_graph({"prompt": "a cube", "loras": loras}, lora_folder=lora_folder)
+            forwarded = proxy.transform({"prompt": "a cube", "loras": loras}, lora_folder=lora_folder)
+            built = speech_cfg.SDCPP_PROXY_PROMPT.build("a cube", loras, lora_folder=lora_folder)
         self.assertEqual(graph["100"]["class_type"], "LoraLoader")
         self.assertEqual(graph["100"]["inputs"]["lora_name"], "style.safetensors")
         self.assertEqual(graph["100"]["inputs"]["strength_model"], 0.6)
@@ -88,11 +108,12 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
         from scripts.launchers.asr.shared import comfyui_generation
 
         refused = comfyui_generation.requests.ConnectionError("refused")
-        with (
-            patch.object(comfyui_generation.requests, "get", side_effect=refused),
-            self.assertRaisesRegex(RuntimeError, "stopped answering while polling"),
-        ):
-            comfyui_generation.wait("http://127.0.0.1:18188", "prompt-1")
+
+        def fetcher(*_args: object, **_kwargs: object) -> object:
+            raise refused
+
+        with self.assertRaisesRegex(RuntimeError, "stopped answering while polling"):
+            comfyui_generation.wait("http://127.0.0.1:18188", "prompt-1", fetcher=fetcher)
 
     def test_a_video_output_is_read_from_the_images_key(self):
         from scripts.launchers.asr.shared import comfyui_generation
@@ -106,15 +127,15 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
         from scripts.tests.shared.media_fixtures import PLACEHOLDER_PNG
 
         with TemporaryDirectory() as folder:
-            with (
-                patch.object(comfyui_generation, "submit", return_value="prompt-1"),
-                patch.object(comfyui_generation, "wait", return_value={}),
-                patch.object(comfyui_generation, "output_file", return_value={"filename": "image.png"}),
-                patch.object(comfyui_generation, "fetch", return_value=PLACEHOLDER_PNG),
-            ):
-                result = comfyui_generation.generate(
-                    "http://127.0.0.1:8188", {"backend": "comfyui-image", "prompt": "cube"}, Path(folder)
-                )
+            result = comfyui_generation.generate(
+                "http://127.0.0.1:8188",
+                {"backend": "comfyui-image", "prompt": "cube"},
+                Path(folder),
+                submit_fn=lambda *_args, **_kwargs: "prompt-1",
+                wait_fn=lambda *_args, **_kwargs: {},
+                output_fn=lambda *_args, **_kwargs: {"filename": "image.png"},
+                fetch_fn=lambda *_args, **_kwargs: PLACEHOLDER_PNG,
+            )
             saved = list((Path(folder) / "image" / "comfyui").glob("*.webp"))
             self.assertEqual(len(saved), 1)
             self.assertEqual(saved[0].read_bytes(), webp_bytes(PLACEHOLDER_PNG))
