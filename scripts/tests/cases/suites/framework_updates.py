@@ -1,10 +1,8 @@
 import contextlib
 import io
-import sys
 import tarfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, patch
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import framework_catalog as cfg
@@ -14,52 +12,72 @@ from scripts.download.frameworks import update_types
 from scripts.download.frameworks.asr import whispercpp
 from scripts.download.frameworks.shared import other_updates
 from scripts.shared.timing import timed
-from scripts.tests.shared.http_fixtures import http_response
 from scripts.tests.shared.paths import CasePaths
+
+
+class FakeResult:
+    def __init__(self, stdout: str = "", returncode: int = 0, stderr: str = ""):
+        self.args: list[str] = []
+        self.stdout = stdout
+        self.stderr = stderr
+        self.returncode = returncode
+
+
+class FakeRun:
+    def __init__(self, results):
+        self.results = list(results) if isinstance(results, list) else [results]
+        self.calls: list[tuple[list[str], dict[str, object]]] = []
+
+    def __call__(self, command, **kwargs):
+        self.calls.append((command, kwargs))
+        return self.results.pop(0) if self.results else FakeResult()
+
+
+class FakeJson:
+    def __init__(self, payload):
+        self.payload = payload
+        self.calls: list[object] = []
+
+    def __call__(self, url, *args, **kwargs):
+        self.calls.append(url)
+        return self.payload
+
+
+class FakeHttpResponse:
+    def __init__(self, content: bytes):
+        self.content = content
+        self.chunks = [content]
+
+    def raise_for_status(self) -> None:
+        return None
+
+    def iter_content(self, chunk_size: int = 0):
+        return iter(self.chunks)
 
 
 class FrameworkUpdates(unittest.TestCase):
     pi_tool = next(tool for tool in cfg.TOOLS if tool.package == "@earendil-works/pi-coding-agent")
-
-    def setUp(self):
-        """Toolchain checks run real executables. The model-free suite forbids starting processes.
-
-        a mocked check writes nothing, so its log directory
-        must not land in the real logs folder
-        """
-        check = patch.object(entry.toolchains, "check", return_value=[])
-        check.start()
-        self.addCleanup(check.stop)
-        apply_toolchains = patch.object(entry.toolchains, "apply", return_value=False)
-        apply_toolchains.start()
-        self.addCleanup(apply_toolchains.stop)
-        scratch = contextlib.ExitStack()
-        self.addCleanup(scratch.close)
-        folder = scratch.enter_context(CasePaths(__file__).temporary_directory())
-        logs = patch.object(project_cfg, "LOGS_DIR", Path(folder))
-        logs.start()
-        self.addCleanup(logs.stop)
 
     def test_category_selects_only_speech_and_preserves_check_only(self):
         tools = [
             cfg.ToolSpec("llamacpp/demo", "tool.exe", cfg.ReleaseType.DATE, category="llamacpp"),
             cfg.ToolSpec("tts/demo", "tool.exe", cfg.ReleaseType.DATE, category="speech"),
         ]
+        seen: list[tuple[str, bool]] = []
 
-        def check(tool: cfg.ToolSpec, directory: Path, check_only: bool, summary: updater.UpdateSummary | None = None):
-            self.assertTrue(check_only)
+        def check(tool: cfg.ToolSpec, _folder: Path, check_only: bool, summary: updater.UpdateSummary | None = None):
+            seen.append((tool.name, check_only))
             assert summary is not None
             summary.record(tool, "current")
             return True
 
-        with (
-            patch.object(sys, "argv", ["update_frameworks", "--category", "speech", "--check-only"]),
-            patch.object(cfg, "TOOLS", tools),
-            patch.object(updater, "process_tool", side_effect=check) as process,
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
-            self.assertEqual(entry.main(), 0)
-        self.assertEqual([call.args[0].name for call in process.call_args_list], ["tts/demo"])
+        with CasePaths(__file__).temporary_directory() as folder:
+            runtime = entry.UpdateRuntime(
+                tools=tools, process_tool=check, cache_dir=Path(folder), logs_dir=Path(folder)
+            )
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(entry.main(["--category", "speech", "--check-only"], runtime=runtime), 0)
+        self.assertEqual(seen, [("tts/demo", True)])
         self.assertIn("=== TTS / ASR ===", output.getvalue())
         self.assertNotIn("=== LLAMA.CPP ===", output.getvalue())
 
@@ -75,18 +93,17 @@ class FrameworkUpdates(unittest.TestCase):
                     member = tarfile.TarInfo("vendor/" + name)
                     member.size = len(data)
                     output.addfile(member, io.BytesIO(data))
-            response = http_response(archive.getvalue())
             destination = root / "frameworks/sherpa"
-            with (
-                patch.object(project_cfg, "FRAMEWORKS_DIR", root / "frameworks"),
-                patch.object(updater.requests, "get", return_value=response),
-            ):
-                updater.update_tool(
-                    {"name": "sherpa.tar.bz2", "browser_download_url": "https://example.test/archive"},
-                    destination,
-                    scratch,
-                    "bin/tts.exe",
-                )
+            hooks = updater.UpdateHooks(http_get=lambda _url, **_kwargs: FakeHttpResponse(archive.getvalue()))
+            updater.update_tool(
+                {"name": "sherpa.tar.bz2", "browser_download_url": "https://example.test/archive"},
+                destination,
+                scratch,
+                "bin/tts.exe",
+                hooks=hooks,
+                frameworks_dir=root / "frameworks",
+                base_dir=root,
+            )
             self.assertTrue((destination / "bin/tts.exe").is_file())
             self.assertTrue((destination / "lib/onnxruntime.dll").is_file())
             self.assertTrue((destination / "share/espeak/data").is_file())
@@ -109,27 +126,23 @@ class FrameworkUpdates(unittest.TestCase):
             "name": "audio-v0.9.7-bin-ubuntu-x64-rocm10.0.0-test.tar.gz",
             "browser_download_url": "https://example.test/ubuntu.tar.gz",
         }
-        response = Mock()
-        response.json.return_value = {
+        payload = {
             "tag_name": "v0.9.7",
             "published_at": "2026-12-01T00:00:00Z",
             "prerelease": False,
             "assets": [ubuntu, rocblas, plain],
         }
-        with patch.object(updater.requests, "get", return_value=response):
-            _, selected = updater.get_release(tool)
+        _, selected = updater.get_release(tool, hooks=updater.UpdateHooks(get_json=FakeJson(payload)))
         self.assertEqual(selected, rocblas)
 
     def test_whisper_stable_release_resolves_its_linked_binary_release(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "asr/whispercpp/vulkan-build")
-        stable = Mock()
-        stable.json.return_value = {
+        payload = {
             "tag_name": "v1.9.5",
             "assets": [],
             "body": "Nightly build: [b5454](https://github.com/ggml-org/whisper.cpp/releases/tag/b5454)",
         }
-        with patch.object(whispercpp.github.requests, "get", return_value=stable):
-            self.assertEqual(whispercpp._latest_source_tag(tool), "b5454")
+        self.assertEqual(whispercpp._latest_source_tag(tool, get_json=FakeJson(payload)), "b5454")
 
     def test_the_native_whisper_build_is_the_only_whisper_entry(self):
         tools = [tool for tool in cfg.TOOLS if tool.name.startswith("asr/whispercpp/")]
@@ -150,15 +163,17 @@ class FrameworkUpdates(unittest.TestCase):
             updater.report_rebuild(tool, summary)
             return True
 
-        with (
-            patch.object(sys, "argv", ["update_frameworks", "--check-only"]),
-            patch.object(cfg, "TOOLS", tools),
-            patch.object(updater, "process_tool", side_effect=process) as run,
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
-            self.assertEqual(entry.main(), 0)
+        with CasePaths(__file__).temporary_directory() as folder:
+            runtime = entry.UpdateRuntime(
+                tools=tools,
+                process_tool=process,
+                toolchain_check=lambda: [],
+                cache_dir=Path(folder),
+                logs_dir=Path(folder),
+            )
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(entry.main(["--check-only"], runtime=runtime), 0)
         text = output.getvalue()
-        self.assertEqual(run.call_count, 1)
         self.assertEqual(text.count("| manual merge/rebuild |"), 1)
         self.assertNotIn("NOT CURRENTLY IN USE", text)
         self.assertNotIn("unused-a", text)
@@ -186,69 +201,52 @@ class FrameworkUpdates(unittest.TestCase):
     def test_comfyui_commit_match_skips_the_external_updater(self):
         """one call: the commit comparison. The updater never runs when the commits match."""
         tool = self._comfyui_tool()
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(other_updates.subprocess, "run", return_value=Mock(stdout="abc\n")) as run,
-            patch.object(other_updates.requests, "get", return_value=Mock(json=lambda: {"sha": "abc"})),
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
+        run = FakeRun([FakeResult(stdout="abc\n")])
+        hooks = updater.UpdateHooks(run=run, get_json=FakeJson({"sha": "abc"}))
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
             summary = updater.UpdateSummary()
-            other_updates.process_bat(tool, Path(folder), Path(folder) / tool.exe, False, summary)
+            other_updates.process_bat(tool, Path(folder), Path(folder) / tool.exe, False, summary, hooks=hooks)
         self.assertIn("UP TO DATE", output.getvalue())
         self.assertEqual(summary.current, [tool.name])
-        self.assertEqual(run.call_count, 1)
+        self.assertEqual(len(run.calls), 1)
 
     def test_comfyui_newer_commit_runs_the_external_updater_and_records_success(self):
         tool = self._comfyui_tool()
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(
-                other_updates.subprocess, "run", side_effect=[Mock(stdout="local\n"), Mock(returncode=0)]
-            ) as run,
-            patch.object(other_updates.requests, "get", return_value=Mock(json=lambda: {"sha": "remote"})),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
+        run = FakeRun([FakeResult(stdout="local\n"), FakeResult(returncode=0)])
+        hooks = updater.UpdateHooks(run=run, get_json=FakeJson({"sha": "remote"}))
+        with CasePaths(__file__).temporary_directory() as folder:
             summary = updater.UpdateSummary()
             updater_exe = Path(folder) / tool.exe
             updater_exe.write_text("@echo off\n")
-            other_updates.process_bat(tool, Path(folder), updater_exe, False, summary)
-        self.assertEqual(run.call_count, 2)
+            other_updates.process_bat(tool, Path(folder), updater_exe, False, summary, hooks=hooks)
+        self.assertEqual(len(run.calls), 2)
         self.assertTrue(summary.current[0].startswith(tool.name))
         self.assertEqual(summary.failures, [])
 
     def test_a_failed_external_updater_is_a_failure_not_an_available_update(self):
         """a fetch that dies mid-transfer must not read as a finished update."""
         tool = self._comfyui_tool()
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(
-                other_updates.subprocess,
-                "run",
-                side_effect=[Mock(stdout="local\n"), Mock(returncode=1, stdout="", stderr="")],
-            ),
-            patch.object(other_updates.requests, "get", return_value=Mock(json=lambda: {"sha": "remote"})),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
+        run = FakeRun([FakeResult(stdout="local\n"), FakeResult(returncode=1)])
+        hooks = updater.UpdateHooks(run=run, get_json=FakeJson({"sha": "remote"}))
+        with CasePaths(__file__).temporary_directory() as folder:
             summary = updater.UpdateSummary()
             updater_exe = Path(folder) / tool.exe
             updater_exe.write_text("@echo off\n")
-            other_updates.process_bat(tool, Path(folder), updater_exe, False, summary)
+            other_updates.process_bat(tool, Path(folder), updater_exe, False, summary, hooks=hooks)
         self.assertTrue(summary.failures[0].startswith(tool.name))
         self.assertIn("exit", summary.failures[0])
         self.assertEqual(summary.available, [])
 
     def test_the_updater_runs_under_the_relaunch_name_and_removes_its_copy(self):
         """that name disables the vendor's self-relaunch, whose second window would outlive this run."""
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(other_updates.subprocess, "run", return_value=Mock(returncode=0)) as run,
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
+        run = FakeRun([FakeResult(returncode=0)])
+        with CasePaths(__file__).temporary_directory() as folder:
             dest = Path(folder)
             exe = dest / "comfyui-rocm-updater.bat"
             exe.write_text("@echo off\n", encoding="utf-8")
-            self.assertEqual(other_updates._run_updater(exe, dest), 0)
-            command = run.call_args.args[0]
+            code = other_updates._run_updater(exe, dest, hooks=updater.UpdateHooks(run=run))
+            self.assertEqual(code, 0)
+            command = run.calls[0][0]
             self.assertEqual(Path(command[-1]).name, other_updates.RELAUNCH_NAME)
             self.assertFalse((dest / other_updates.RELAUNCH_NAME).exists())
             self.assertTrue(exe.is_file(), "the installed script is read, never rewritten")
@@ -377,13 +375,9 @@ class FrameworkUpdates(unittest.TestCase):
             (config / "config").write_text(
                 '[remote "origin"]\n\turl = https://github.com/owner/node-a.git\n', encoding="utf-8"
             )
-            with (
-                patch.object(
-                    other_updates.subprocess, "run", side_effect=[Mock(stdout="main\n"), Mock(stdout="abc1234\n")]
-                ),
-                patch.object(other_updates.shared.github, "get_json", return_value={"sha": "def5678"}),
-            ):
-                drift = other_updates.checkout_drift(root / "custom_nodes", {"ComfyUI-Manager"})
+            run = FakeRun([FakeResult(stdout="main\n"), FakeResult(stdout="abc1234\n")])
+            hooks = updater.UpdateHooks(run=run, get_json=FakeJson({"sha": "def5678"}))
+            drift = other_updates.checkout_drift(root / "custom_nodes", {"ComfyUI-Manager"}, hooks=hooks)
         self.assertEqual(drift, [("Node-A", "abc1234", "def5678", False)])
 
     def test_managed_nodes_are_read_from_the_vendor_updater(self):
@@ -404,19 +398,15 @@ class FrameworkUpdates(unittest.TestCase):
 
     def test_matching_core_commit_with_a_behind_node_still_queues_the_updater(self):
         tool = self._comfyui_tool()
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(
-                other_updates.subprocess,
-                "run",
-                side_effect=[Mock(stdout="core\n"), Mock(stdout="main\n"), Mock(stdout="node1\n")],
-            ),
-            patch.object(other_updates.shared.github, "get_json", return_value={"sha": "core"}),
-            patch.object(other_updates, "checkout_drift", return_value=[("Node-A", "node1", "node2", False)]),
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
+        run = FakeRun([FakeResult(stdout="core\n")])
+        hooks = updater.UpdateHooks(
+            run=run,
+            get_json=FakeJson({"sha": "core"}),
+            checkout_drift=lambda _folder, _managed, **_kwargs: [("Node-A", "node1", "node2", False)],
+        )
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
             summary = updater.UpdateSummary()
-            other_updates.process_bat(tool, Path(folder), Path(folder) / tool.exe, True, summary)
+            other_updates.process_bat(tool, Path(folder), Path(folder) / tool.exe, True, summary, hooks=hooks)
         self.assertIn("Node-A", output.getvalue())
         self.assertIn("updater pull", output.getvalue())
         self.assertEqual(summary.available[0].split(" :: ")[0], tool.name)
@@ -444,14 +434,16 @@ class FrameworkUpdates(unittest.TestCase):
             return True
 
         with CasePaths(__file__).temporary_directory() as folder:
-            with (
-                patch.object(sys, "argv", ["update_frameworks", "--yes"]),
-                patch.object(cfg, "TOOLS", tools),
-                patch.object(project_cfg, "LOGS_DIR", Path(folder)),
-                patch.object(updater, "process_tool", side_effect=process),
-                contextlib.redirect_stdout(io.StringIO()) as output,
-            ):
-                self.assertEqual(entry.main(), 1)
+            runtime = entry.UpdateRuntime(
+                tools=tools,
+                process_tool=process,
+                toolchain_check=lambda: [],
+                toolchain_apply=lambda _rows: False,
+                cache_dir=Path(folder),
+                logs_dir=Path(folder),
+            )
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(entry.main(["--yes"], runtime=runtime), 1)
             text = output.getvalue()
             self.assertNotIn("Status: SOURCE UP TO DATE", text)
             self.assertIn("1 up to date", text)
@@ -464,8 +456,6 @@ class FrameworkUpdates(unittest.TestCase):
             self.assertIn("Status: SOURCE UP TO DATE", log)
 
     def test_pi_package_installation_is_deferred_until_after_all_checks(self):
-        from scripts.download.frameworks.coding_agent.pi import packages as pi_packages
-
         events = []
 
         def process(tool: cfg.ToolSpec, _folder: Path, check_only: bool, summary: updater.UpdateSummary | None = None):
@@ -475,129 +465,134 @@ class FrameworkUpdates(unittest.TestCase):
             summary.record(tool, "current")
             return True
 
-        with (
-            patch.object(sys, "argv", ["update_frameworks", "--yes"]),
-            patch.object(cfg, "TOOLS", [self.pi_tool]),
-            patch.object(updater, "process_tool", side_effect=process),
-            patch.object(pi_packages, "sync_plan", return_value=(["new-extension"], [])),
-            patch.object(pi_packages, "sync", side_effect=lambda **_: events.append("sync")),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(entry.main(), 0)
+        with CasePaths(__file__).temporary_directory() as folder:
+            runtime = entry.UpdateRuntime(
+                tools=[self.pi_tool],
+                process_tool=process,
+                toolchain_check=lambda: [],
+                toolchain_apply=lambda _rows: False,
+                pi_sync_plan=lambda: (["new-extension"], []),
+                pi_sync=lambda **_kwargs: events.append("sync"),
+                cache_dir=Path(folder),
+                logs_dir=Path(folder),
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(entry.main(["--yes"], runtime=runtime), 0)
         self.assertEqual(events, ["check", "sync"])
 
     def test_pending_patch_backups_use_fresh_local_state_without_merging(self):
         tool = cfg.hrx_tools()[0]
         summary = updater.UpdateSummary(patch_sources=[(tool, Path("source"), "upstream")])
-        with (
-            patch.object(
-                updater.subprocess, "run", side_effect=[Mock(stdout="fresh-head\n"), Mock(stdout=" M local.cpp\n")]
-            ) as run,
-            patch.object(updater, "snapshot_source_patches", return_value=Path("backup")) as snapshot,
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertFalse(updater.save_pending_patches(summary, io.StringIO()))
-        snapshot.assert_called_once_with(tool, Path("source"), "fresh-head", "upstream", " M local.cpp\n")
-        self.assertEqual(run.call_count, 2)
-        self.assertFalse(any("pull" in call.args[0] for call in run.call_args_list))
+        run = FakeRun([FakeResult(stdout="fresh-head\n"), FakeResult(stdout=" M local.cpp\n")])
+        snapshots: list[tuple[object, ...]] = []
+
+        def snapshot(*args):
+            snapshots.append(args)
+            return Path("backup")
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(
+                updater.save_pending_patches(
+                    summary, io.StringIO(), hooks=updater.UpdateHooks(run=run, snapshot=snapshot)
+                )
+            )
+        self.assertEqual(snapshots, [(tool, Path("source"), "fresh-head", "upstream", " M local.cpp\n")])
+        self.assertEqual(len(run.calls), 2)
+        self.assertFalse(any("pull" in call[0] for call in run.calls))
 
     def test_asset_checksum_mismatch_prevents_replacement(self):
-        response = http_response(b"wrong content")
         asset: updater.Asset = {
             "name": "tool.zip",
             "browser_download_url": "https://example.test/tool.zip",
             "digest": "sha256:" + "0" * 64,
         }
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(project_cfg, "FRAMEWORKS_DIR", Path(folder)),
-            patch.object(updater.requests, "get", return_value=response),
-            patch.object(updater, "replace_installation") as replace,
-        ):
+        replaced: list[object] = []
+        hooks = updater.UpdateHooks(
+            http_get=lambda _url, **_kwargs: FakeHttpResponse(b"wrong content"),
+            replace=lambda staged, dest: replaced.append((staged, dest)),
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
             with self.assertRaisesRegex(updater.UpdateError, "checksum mismatch"):
-                updater.update_tool(asset, Path(folder) / "tool", Path(folder), "tool.exe")
-            replace.assert_not_called()
+                updater.update_tool(
+                    asset, Path(folder) / "tool", Path(folder), "tool.exe", hooks=hooks, frameworks_dir=Path(folder)
+                )
+            self.assertEqual(replaced, [])
 
     def test_clean_build_only_source_reports_a_build_and_pulls_only_when_applying(self):
         tool = cfg.ToolSpec("avalon", "", cfg.ReleaseType.SOURCE, repo="example/avalon", rebuild_required=True)
-        response = Mock()
-        response.json.return_value = {"sha": "upstream"}
+        response = FakeJson({"sha": "upstream"})
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            with (
-                patch.object(updater.requests, "get", return_value=response),
-                patch.object(updater.subprocess, "check_output", return_value="base\n"),
-                patch.object(updater.subprocess, "run") as run,
-            ):
-                run.side_effect = [Mock(stdout="base\n"), Mock(returncode=1), Mock(stdout="0\n"), Mock(stdout="")]
-                summary = updater.UpdateSummary()
-                self.assertEqual(updater.process_source(tool, root, True, summary=summary), "base")
-                self.assertEqual(summary.source_build, ["avalon"])
-                self.assertIn("avalon", summary.apply_keys)
-                self.assertFalse(any("pull" in call.args[0] for call in run.call_args_list))
+            self.assertFalse(root.exists() and any(root.iterdir()))
+            run = FakeRun(
+                [FakeResult(stdout="base\n"), FakeResult(returncode=1), FakeResult(stdout="0\n"), FakeResult(stdout="")]
+            )
+            hooks = updater.UpdateHooks(get_json=response, run=run, check_output=lambda *_args, **_kwargs: "base\n")
+            summary = updater.UpdateSummary()
+            self.assertEqual(updater.process_source(tool, root, True, summary=summary, hooks=hooks), "base")
+            self.assertEqual(summary.source_build, ["avalon"])
+            self.assertIn("avalon", summary.apply_keys)
+            self.assertFalse(any("pull" in call[0] for call in run.calls))
 
-                run.side_effect = [
-                    Mock(stdout="base\n"),
-                    Mock(returncode=1),
-                    Mock(stdout="0\n"),
-                    Mock(stdout=""),
-                    Mock(),
+            run = FakeRun(
+                [
+                    FakeResult(stdout="base\n"),
+                    FakeResult(returncode=1),
+                    FakeResult(stdout="0\n"),
+                    FakeResult(stdout=""),
+                    FakeResult(),
                 ]
-                summary = updater.UpdateSummary()
-                updater.process_source(tool, root, False, summary=summary)
-                self.assertTrue(any("pull" in call.args[0] for call in run.call_args_list))
-                self.assertEqual(summary.manual_rebuild, [])
-                self.assertEqual(summary.source_build, ["avalon"])
+            )
+            hooks = updater.UpdateHooks(get_json=response, run=run, check_output=lambda *_args, **_kwargs: "base\n")
+            summary = updater.UpdateSummary()
+            updater.process_source(tool, root, False, summary=summary, hooks=hooks)
+            self.assertTrue(any("pull" in call[0] for call in run.calls))
+            self.assertEqual(summary.manual_rebuild, [])
+            self.assertEqual(summary.source_build, ["avalon"])
 
     def test_source_with_local_edits_reports_a_merge_instead_of_failing_the_pull(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "avalon")
-        response = Mock()
-        response.json.return_value = {"sha": "upstream"}
+        response = FakeJson({"sha": "upstream"})
+        run = FakeRun(
+            [
+                FakeResult(stdout="base\n"),
+                FakeResult(returncode=1),
+                FakeResult(stdout="0\n"),
+                FakeResult(stdout=" M ggml/src/ggml-cuda/moe-cache.cu\n"),
+            ]
+        )
+        hooks = updater.UpdateHooks(get_json=response, run=run, check_output=lambda *_args, **_kwargs: "base\n")
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            with (
-                patch.object(updater.requests, "get", return_value=response),
-                patch.object(updater.subprocess, "check_output", return_value="base\n"),
-                patch.object(updater.subprocess, "run") as run,
-            ):
-                run.side_effect = [
-                    Mock(stdout="base\n"),
-                    Mock(returncode=1),
-                    Mock(stdout="0\n"),
-                    Mock(stdout=" M ggml/src/ggml-cuda/moe-cache.cu\n"),
-                ]
-                summary = updater.UpdateSummary()
-                self.assertEqual(updater.process_source(tool, root, False, summary=summary), "base")
-                self.assertFalse(any("pull" in call.args[0] for call in run.call_args_list))
-                self.assertEqual(summary.manual_rebuild, ["avalon"])
-                self.assertEqual(summary.source_build, [])
+            summary = updater.UpdateSummary()
+            self.assertEqual(updater.process_source(tool, root, False, summary=summary, hooks=hooks), "base")
+            self.assertFalse(any("pull" in call[0] for call in run.calls))
+            self.assertEqual(summary.manual_rebuild, ["avalon"])
+            self.assertEqual(summary.source_build, [])
 
     def test_local_commit_ahead_of_upstream_is_replayed_instead_of_reported(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "avalon")
-        response = Mock()
-        response.json.return_value = {"sha": "upstream"}
+        response = FakeJson({"sha": "upstream"})
+        run = FakeRun(
+            [
+                FakeResult(stdout="base\n"),
+                FakeResult(returncode=1),
+                FakeResult(stdout="1\n", returncode=0),
+                FakeResult(stdout=""),
+                FakeResult(),
+            ]
+        )
+        hooks = updater.UpdateHooks(get_json=response, run=run, check_output=lambda *_args, **_kwargs: "base\n")
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            with (
-                patch.object(updater.requests, "get", return_value=response),
-                patch.object(updater.subprocess, "check_output", return_value="base\n"),
-                patch.object(updater.subprocess, "run") as run,
-            ):
-                run.side_effect = [
-                    Mock(stdout="base\n"),
-                    Mock(returncode=1),
-                    Mock(stdout="1\n", returncode=0),
-                    Mock(stdout=""),
-                    Mock(),
-                ]
-                summary = updater.UpdateSummary()
-                updater.process_source(tool, root, False, summary=summary)
-                pulls = [call.args[0] for call in run.call_args_list if "pull" in call.args[0]]
-                self.assertEqual(len(pulls), 1)
-                self.assertIn("--rebase", pulls[0])
-                self.assertIn("--autostash", pulls[0])
-                self.assertEqual(summary.manual_rebuild, [])
-                self.assertEqual(summary.source_build, ["avalon"])
+            summary = updater.UpdateSummary()
+            updater.process_source(tool, root, False, summary=summary, hooks=hooks)
+            pulls = [call[0] for call in run.calls if "pull" in call[0]]
+            self.assertEqual(len(pulls), 1)
+            self.assertIn("--rebase", pulls[0])
+            self.assertIn("--autostash", pulls[0])
+            self.assertEqual(summary.manual_rebuild, [])
+            self.assertEqual(summary.source_build, ["avalon"])
 
     feed_yaml = (
         "version: 0.2.2-rc.1\n"

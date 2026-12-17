@@ -7,7 +7,10 @@ minutes of network and unpacking
 import argparse
 import re
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import deferred as parked_records
@@ -19,6 +22,20 @@ from scripts.download.frameworks.coding_agent.pi import packages as pi_packages
 from scripts.shared import consent
 
 UPDATE_SECONDS = 600
+
+
+@dataclass(frozen=True)
+class UpdateRuntime:
+    """Collaborators and roots a test can supply to one update run."""
+
+    tools: list[cfg.ToolSpec] | None = None
+    process_tool: Callable[..., Any] | None = None
+    toolchain_check: Callable[..., list[toolchains.Row]] | None = None
+    toolchain_apply: Callable[..., bool] | None = None
+    pi_sync_plan: Callable[..., tuple[list[str], list[str]]] | None = None
+    pi_sync: Callable[..., Any] | None = None
+    cache_dir: Path | None = None
+    logs_dir: Path | None = None
 
 
 def _tokens(text: str) -> set[str]:
@@ -42,7 +59,7 @@ def _mark_broken(summary: updater.UpdateSummary, tools: list[cfg.ToolSpec]) -> N
         summary.categories[label] = "broken"
 
 
-def main() -> int:
+def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None) -> int:
     """Inactive entries are ignored outright: no check, no network call, no listing.
 
     asked here, before the first check, so no phase stops the progress for an answer
@@ -56,12 +73,13 @@ def main() -> int:
     parser.add_argument("--only", help="select a catalog name or group prefix, for example llamacpp/additions/hrx")
     parser.add_argument("--category", choices=tuple(cfg.CATEGORIES), help="select llama.cpp, TTS/ASR, or other tools")
     consent.flag(parser)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if not args.check_only and not consent.ask("Framework update", UPDATE_SECONDS, args.yes):
         return 1
+    catalog = cfg.TOOLS if runtime is None or runtime.tools is None else runtime.tools
     tools = [
         tool
-        for tool in cfg.TOOLS
+        for tool in catalog
         if (not args.only or tool.name == args.only or tool.name.startswith(args.only + "/"))
         and (not args.category or tool.category == args.category)
     ]
@@ -78,24 +96,39 @@ def main() -> int:
         summary.skipped = [updater.tool_label(tool) for tool in tools if tool.name == "comfyui/rocm"]
         tools = [tool for tool in tools if tool.name != "comfyui/rocm"]
     pi_selected = any(tool.name == "coding_agent/pi" for tool in tools)
+    plan_pi = pi_packages.sync_plan if runtime is None or runtime.pi_sync_plan is None else runtime.pi_sync_plan
+    sync_pi = pi_packages.sync if runtime is None or runtime.pi_sync is None else runtime.pi_sync
     if pi_selected:
-        additions, removals = pi_packages.sync_plan()
+        additions, removals = plan_pi()
         summary.package_sync = [f"Install {name}" for name in additions] + [f"Remove {name}" for name in removals]
-    cache = project_cfg.component("shared").cache_dir / "framework_updates"
+    cache_root = (
+        project_cfg.component("shared").cache_dir if runtime is None or runtime.cache_dir is None else runtime.cache_dir
+    )
+    logs_root = (
+        project_cfg.component("shared").logs_dir if runtime is None or runtime.logs_dir is None else runtime.logs_dir
+    )
+    cache = cache_root / "framework_updates"
     cache.mkdir(parents=True, exist_ok=True)
-    log_path = project_cfg.component("shared").logs_dir / "framework_updates" / f"{time.time_ns()}" / "update.log"
+    log_path = logs_root / "framework_updates" / f"{time.time_ns()}" / "update.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
+    process_tool = updater.process_tool if runtime is None or runtime.process_tool is None else runtime.process_tool
+    check_toolchains = (
+        toolchains.check if runtime is None or runtime.toolchain_check is None else runtime.toolchain_check
+    )
+    apply_toolchains = (
+        toolchains.apply if runtime is None or runtime.toolchain_apply is None else runtime.toolchain_apply
+    )
     with (
         updater.staging_scope(cache, prefix="framework-updates-") as folder,
         log_path.open("w", encoding="utf-8", buffering=1) as log,
     ):
-        updater.check_tools(tools, Path(folder), summary, log)
+        updater.check_tools(tools, Path(folder), summary, log, process=process_tool)
         _mark_broken(summary, tools)
         summary.print()
         failed = bool(summary.failures)
         toolchain_rows: list[toolchains.Row] = []
         if not args.only and not args.category:
-            toolchain_rows = toolchains.check()
+            toolchain_rows = check_toolchains()
         if not args.check_only:
             pi_needs_sync = pi_selected and bool(summary.package_sync)
             if updater.stop_update_services(
@@ -108,9 +141,9 @@ def main() -> int:
                 failed = updater.save_pending_patches(summary, log) or failed
                 if pi_needs_sync:
                     print("\n=== PI PACKAGE SYNC ===")
-                    pi_packages.sync(apply=True)
-                failed = updater.apply_updates(tools, Path(folder), summary, log) or failed
-                failed = toolchains.apply(toolchain_rows) or failed
+                    sync_pi(apply=True)
+                failed = updater.apply_updates(tools, Path(folder), summary, log, process=process_tool) or failed
+                failed = apply_toolchains(toolchain_rows) or failed
                 summary.print_timings()
     print(f"\n[INFO] Details: {log_path}")
     print("\n=== COMPLETE ===")

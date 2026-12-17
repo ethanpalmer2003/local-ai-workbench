@@ -25,8 +25,9 @@ def _visual_studio_environment() -> dict[str, str]:
     return native_build.visual_studio_environment("asr/whispercpp")
 
 
-def _latest_source_tag(tool: ToolSpec) -> str:
-    release = github.get_json(f"{github.API}/repos/{tool.repo}/releases/latest")
+def _latest_source_tag(tool: ToolSpec, *, get_json=None) -> str:
+    fetch_json = github.get_json if get_json is None else get_json
+    release = fetch_json(f"{github.API}/repos/{tool.repo}/releases/latest")
     linked = re.search(r"https://github\.com/ggml-org/whisper\.cpp/releases/tag/(b\d+)", release.get("body") or "")
     tag = linked.group(1) if linked else release["tag_name"]
     if not re.fullmatch(r"b\d+|v\d+\.\d+\.\d+", tag):

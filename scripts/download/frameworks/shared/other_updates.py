@@ -256,7 +256,9 @@ def managed_nodes(script: Path) -> list[tuple[str, str]]:
     return UPDATER_NODE.findall(script.read_text(encoding="utf-8", errors="replace"))
 
 
-def _checkout_drift(checkout: Path, managed: set[str]) -> tuple[str, str, str, bool] | None:
+def _checkout_drift(
+    checkout: Path, managed: set[str], *, hooks: shared.UpdateHooks | None = None
+) -> tuple[str, str, str, bool] | None:
     config = checkout / ".git" / "config"
     if not config.is_file():
         return None
@@ -264,19 +266,24 @@ def _checkout_drift(checkout: Path, managed: set[str]) -> tuple[str, str, str, b
     if remote is None:
         return None
     command = ["git", "-c", f"safe.directory={checkout.as_posix()}", "-C", str(checkout)]
-    branch = subprocess.run(
+    run = shared.command_runner(hooks)
+    branch = run(
         [*command, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True, check=False
     ).stdout.strip()
-    local = subprocess.run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    local = run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
     if not branch or not local.stdout.strip():
         return None
-    latest = shared.github.get_json(f"{shared.github.API}/repos/{remote.group(1)}/{remote.group(2)}/commits/{branch}")
+    latest = shared.json_fetcher(hooks)(
+        f"{shared.github.API}/repos/{remote.group(1)}/{remote.group(2)}/commits/{branch}"
+    )
     if local.stdout.strip() != latest["sha"]:
         return (checkout.name, local.stdout.strip()[:7], latest["sha"][:7], checkout.name in managed)
     return None
 
 
-def checkout_drift(folder: Path, managed: set[str]) -> list[tuple[str, str, str, bool]]:
+def checkout_drift(
+    folder: Path, managed: set[str], *, hooks: shared.UpdateHooks | None = None
+) -> list[tuple[str, str, str, bool]]:
     """Checkouts whose HEAD is behind their GitHub origin. The flag marks vendor-managed ones.
 
     Each checkout costs one git read and one API call, so a few run at once. The result keeps the
@@ -288,19 +295,22 @@ def checkout_drift(folder: Path, managed: set[str]) -> list[tuple[str, str, str,
     if not checkouts:
         return []
     with ThreadPoolExecutor(max_workers=min(4, len(checkouts))) as pool:
-        return [row for row in pool.map(lambda path: _checkout_drift(path, managed), checkouts) if row is not None]
+        return [
+            row
+            for row in pool.map(lambda path: _checkout_drift(path, managed, hooks=hooks), checkouts)
+            if row is not None
+        ]
 
 
-def pull_checkout(checkout: Path) -> str:
+def pull_checkout(checkout: Path, *, hooks: shared.UpdateHooks | None = None) -> str:
     """Fast-forward a single checkout. Raises when upstream and local have diverged."""
     command = ["git", "-c", f"safe.directory={checkout.as_posix()}", "-C", str(checkout)]
-    branch = subprocess.run(
+    run = shared.command_runner(hooks)
+    branch = run(
         [*command, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True, check=False
     ).stdout.strip()
-    subprocess.run([*command, "pull", "--ff-only", "origin", branch], check=True, timeout=180)
-    return subprocess.run(
-        [*command, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True, check=False
-    ).stdout.strip()
+    run([*command, "pull", "--ff-only", "origin", branch], check=True, timeout=180)
+    return run([*command, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True, check=False).stdout.strip()
 
 
 def _report_drift(drift: list[tuple[str, str, str, bool]]) -> None:
@@ -316,14 +326,16 @@ def _report_drift(drift: list[tuple[str, str, str, bool]]) -> None:
         )
 
 
-def _pull_drift(folder: Path, drift: list[tuple[str, str, str, bool]]) -> None:
+def _pull_drift(
+    folder: Path, drift: list[tuple[str, str, str, bool]], *, hooks: shared.UpdateHooks | None = None
+) -> None:
     for name, _local_sha, _remote_sha, via_vendor in drift:
         if not via_vendor:
             print(f"[INFO] Status: PULLING {name}")
-            pull_checkout(folder / name)
+            pull_checkout(folder / name, hooks=hooks)
 
 
-def _run_updater(exe: Path, dest_dir: Path) -> int:
+def _run_updater(exe: Path, dest_dir: Path, *, hooks: shared.UpdateHooks | None = None) -> int:
     """Run the vendor updater attached, under the name that suppresses its self-relaunch."""
     environment = os.environ.copy()
     environment["PIP_REQUIRE_VIRTUALENV"] = "false"
@@ -332,7 +344,7 @@ def _run_updater(exe: Path, dest_dir: Path) -> int:
         shutil.copyfile(exe, guard)
     print("[INFO] Status: UPDATING IN THIS RUN; vendor output goes to the log")
     try:
-        completed = subprocess.run(
+        completed = shared.command_runner(hooks)(
             [*platform_api.batch_shell_prefix(), str(guard)],
             cwd=dest_dir,
             env=environment,
@@ -356,7 +368,13 @@ RELAUNCH_NAME = "_updater_relaunch.bat"
 
 
 def _vendor_batch_state(
-    tool: ToolSpec, dest_dir: Path, exe: Path, check_only: bool, summary: shared.UpdateSummary | None
+    tool: ToolSpec,
+    dest_dir: Path,
+    exe: Path,
+    check_only: bool,
+    summary: shared.UpdateSummary | None,
+    *,
+    hooks: shared.UpdateHooks | None = None,
 ) -> bool:
     """None-safe report of a vendor-managed checkout: True when the call is finished."""
     if not tool.repo:
@@ -365,11 +383,13 @@ def _vendor_batch_state(
             summary.record(tool, "app_update", "external updater; version check unavailable", actionable=True)
         return True
     command = ["git", "-c", f"safe.directory={dest_dir.as_posix()}", "-C", str(dest_dir)]
-    local = subprocess.run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
-    latest = shared.github.get_json(f"{shared.github.API}/repos/{tool.repo}/commits/{tool.branch}")["sha"]
+    run = shared.command_runner(hooks)
+    local = run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    latest = shared.json_fetcher(hooks)(f"{shared.github.API}/repos/{tool.repo}/commits/{tool.branch}")["sha"]
     print(render_fields((("Local commit", local.stdout.strip() or "NOT INSTALLED"), ("Upstream commit", latest))))
     folder = dest_dir / tool.tracked_checkouts
-    drift = checkout_drift(folder, {name for name, _url in managed_nodes(exe)}) if tool.tracked_checkouts else []
+    drift_fn = checkout_drift if hooks is None or hooks.checkout_drift is None else hooks.checkout_drift
+    drift = drift_fn(folder, {name for name, _url in managed_nodes(exe)}, hooks=hooks) if tool.tracked_checkouts else []
     _report_drift(drift)
     core_stale = local.stdout.strip() != latest
     if not core_stale and not drift:
@@ -382,7 +402,7 @@ def _vendor_batch_state(
         summary.record(tool, "available", f"{len(drift)} custom node(s) behind" if drift else "")
     if check_only:
         return True
-    _pull_drift(folder, drift)
+    _pull_drift(folder, drift, hooks=hooks)
     if not core_stale and not any(entry[3] for entry in drift):
         print("[INFO] Status: UPDATED")
         return True
@@ -390,18 +410,24 @@ def _vendor_batch_state(
 
 
 def process_bat(
-    tool: ToolSpec, dest_dir: Path, exe: Path, check_only: bool, summary: shared.UpdateSummary | None
+    tool: ToolSpec,
+    dest_dir: Path,
+    exe: Path,
+    check_only: bool,
+    summary: shared.UpdateSummary | None,
+    *,
+    hooks: shared.UpdateHooks | None = None,
 ) -> None:
     """Compare the checkout's commit when the entry names its repo, then run its updater.
 
     the check recorded an available update. Its
     outcome replaces that line
     """
-    if _vendor_batch_state(tool, dest_dir, exe, check_only, summary):
+    if _vendor_batch_state(tool, dest_dir, exe, check_only, summary, hooks=hooks):
         return
     if not exe.exists():
         raise shared.UpdateError(f"Updater not found: {exe}")
-    code = _run_updater(exe, dest_dir)
+    code = _run_updater(exe, dest_dir, hooks=hooks)
     if summary is not None:
         summary.discard(tool)
         if code == 0:

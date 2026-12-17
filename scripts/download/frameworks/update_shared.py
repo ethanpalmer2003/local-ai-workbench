@@ -14,7 +14,7 @@ import traceback
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import NotRequired, TextIO, TypedDict
+from typing import Any, NotRequired, TextIO, TypedDict
 
 import psutil
 import requests
@@ -48,6 +48,33 @@ STATUS_LABELS = {
     "SKIPPED BY OPTION": "skipped",
 }
 TABLE_COLUMNS = ("tool", "source", "status", "detail")
+
+
+@dataclass(frozen=True)
+class UpdateHooks:
+    """Collaborators a test can inject without patching module globals."""
+
+    get_json: Callable[..., Any] | None = None
+    http_get: Callable[..., Any] | None = None
+    run: Callable[..., Any] | None = None
+    check_output: Callable[..., Any] | None = None
+    snapshot: Callable[..., Path] | None = None
+    source_dirty: Callable[..., bool] | None = None
+    source_ahead: Callable[..., bool] | None = None
+    replace: Callable[..., None] | None = None
+    checkout_drift: Callable[..., Any] | None = None
+
+
+def json_fetcher(hooks: UpdateHooks | None) -> Callable[..., Any]:
+    return github.get_json if hooks is None or hooks.get_json is None else hooks.get_json
+
+
+def command_runner(hooks: UpdateHooks | None) -> Callable[..., Any]:
+    return subprocess.run if hooks is None or hooks.run is None else hooks.run
+
+
+def _check_output(hooks: UpdateHooks | None) -> Callable[..., Any]:
+    return subprocess.check_output if hooks is None or hooks.check_output is None else hooks.check_output
 
 
 class Asset(TypedDict):
@@ -307,14 +334,15 @@ def _release(raw: object, where: str) -> Release:
     return release
 
 
-def get_release(tool: cfg.ToolSpec) -> tuple[Release, Asset]:
+def get_release(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> tuple[Release, Asset]:
     """a release is visible before all its assets finish uploading, so the newest one can lack this build."""
     if tool.repo is None or tool.asset_pattern is None:
         raise UpdateError(f"Tool {tool.name} is missing release configuration")
 
+    fetch_json = json_fetcher(hooks)
     url = f"{github.API}/repos/{tool.repo}/releases"
     if tool.release_type == cfg.ReleaseType.PRERELEASE:
-        raw_releases = github.get_json(url)
+        raw_releases = fetch_json(url)
         if not isinstance(raw_releases, list):
             raise UpdateError(f"{tool.name}: release list is malformed")
         releases = []
@@ -325,7 +353,7 @@ def get_release(tool: cfg.ToolSpec) -> tuple[Release, Asset]:
         if not releases:
             raise UpdateError("No prerelease found")
     else:
-        releases = [_release(github.get_json(url + "/latest"), tool.name)]
+        releases = [_release(fetch_json(url + "/latest"), tool.name)]
 
     for release in releases:
         asset = next((asset for asset in release["assets"] if re.search(tool.asset_pattern, asset["name"])), None)
@@ -403,9 +431,10 @@ def get_local_version(tool: cfg.ToolSpec, exe: Path) -> str | None:
     return None
 
 
-def download_asset(asset: Asset, tmp_dir: Path) -> Path:
+def download_asset(asset: Asset, tmp_dir: Path, *, hooks: UpdateHooks | None = None) -> Path:
     dest_file = tmp_dir / asset["name"]
-    resp = requests.get(asset["browser_download_url"], stream=True, timeout=60)
+    get = requests.get if hooks is None or hooks.http_get is None else hooks.http_get
+    resp = get(asset["browser_download_url"], stream=True, timeout=60)
     resp.raise_for_status()
     with open(dest_file, "wb") as f:
         for chunk in resp.iter_content(chunk_size=1 << 20):
@@ -439,11 +468,21 @@ def staging_scope(parent: Path, prefix: str = "") -> Iterator[Path]:
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def update_tool(asset: Asset, dest_dir: Path, tmp_dir: Path, exe_name: str) -> None:
+def update_tool(
+    asset: Asset,
+    dest_dir: Path,
+    tmp_dir: Path,
+    exe_name: str,
+    *,
+    hooks: UpdateHooks | None = None,
+    frameworks_dir: Path | None = None,
+    base_dir: Path | None = None,
+) -> None:
     """Keep versioned standalone executables/installers at their catalog filename."""
+    root = project_cfg.FRAMEWORKS_DIR if frameworks_dir is None else frameworks_dir
     dest_dir = dest_dir.resolve()
-    dest_dir.relative_to(project_cfg.FRAMEWORKS_DIR.resolve())
-    dest_file = download_asset(asset, tmp_dir)
+    dest_dir.relative_to(root.resolve())
+    dest_file = download_asset(asset, tmp_dir, hooks=hooks)
     staged = staging_directory(tmp_dir, prefix=dest_dir.name + "-")
     if any(dest_file.name.endswith(suffix) for suffix in (".zip", ".tar.gz", ".tar.bz2", ".tar.xz", ".tar")):
         shutil.unpack_archive(str(dest_file), str(staged))
@@ -457,7 +496,12 @@ def update_tool(asset: Asset, dest_dir: Path, tmp_dir: Path, exe_name: str) -> N
                 staged = staged.parent
     if not (staged / exe_name).is_file():
         raise UpdateError(f"Downloaded release is missing {exe_name}")
-    replace_installation(staged, dest_dir)
+    if hooks is not None and hooks.replace is not None:
+        hooks.replace(staged, dest_dir)
+    elif frameworks_dir is None and base_dir is None:
+        replace_installation(staged, dest_dir)
+    else:
+        replace_installation(staged, dest_dir, frameworks_dir=frameworks_dir, base_dir=base_dir)
 
 
 def replace_installation(
@@ -655,30 +699,33 @@ def snapshot_source_patches(tool: cfg.ToolSpec, dest_dir: Path, local: str, late
     return SOURCE_PATCH_WRITER(tool, dest_dir, local, latest, status)
 
 
-def source_ahead(command: list[str], branch: str) -> bool:
+def source_ahead(command: list[str], branch: str, *, hooks: UpdateHooks | None = None) -> bool:
     """Local commits on top of upstream make a --ff-only pull impossible."""
-    result = subprocess.run(
+    run = command_runner(hooks)
+    result = run(
         [*command, "rev-list", "--count", f"origin/{branch}..HEAD"], capture_output=True, text=True, check=False
     )
     count = result.stdout.strip()
     return result.returncode == 0 and count.isdigit() and int(count) > 0
 
 
-def source_tree_dirty(command: list[str]) -> bool:
+def source_tree_dirty(command: list[str], *, hooks: UpdateHooks | None = None) -> bool:
     """Tracked local edits block a fast-forward. Untracked build output does not."""
-    status = subprocess.run(
+    run = command_runner(hooks)
+    status = run(
         [*command, "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True, check=False
     )
     return bool(status.stdout.strip())
 
 
-def _head_commit(dest_dir: Path) -> str:
-    return subprocess.check_output(["git", "-C", str(dest_dir), "rev-parse", "HEAD"], text=True).strip()
+def _head_commit(dest_dir: Path, *, hooks: UpdateHooks | None = None) -> str:
+    check_output = _check_output(hooks)
+    return check_output(["git", "-C", str(dest_dir), "rev-parse", "HEAD"], text=True).strip()
 
 
-def _clone_source(tool: cfg.ToolSpec, dest_dir: Path) -> str:
+def _clone_source(tool: cfg.ToolSpec, dest_dir: Path, *, hooks: UpdateHooks | None = None) -> str:
     dest_dir.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
+    command_runner(hooks)(
         [
             "git",
             "clone",
@@ -693,27 +740,36 @@ def _clone_source(tool: cfg.ToolSpec, dest_dir: Path) -> str:
         check=True,
     )
     print("[INFO] Status: SOURCE INSTALLED (not compiled)")
-    return _head_commit(dest_dir)
+    return _head_commit(dest_dir, hooks=hooks)
 
 
 def _install_missing_source(
-    tool: cfg.ToolSpec, dest_dir: Path, summary: UpdateSummary | None, check_only: bool, latest: str
+    tool: cfg.ToolSpec,
+    dest_dir: Path,
+    summary: UpdateSummary | None,
+    check_only: bool,
+    latest: str,
+    *,
+    hooks: UpdateHooks | None = None,
 ) -> str:
     if summary is not None:
         summary.record(tool, "available", "source missing")
     print(render_fields((("Local commit", "SOURCE MISSING"), ("Upstream commit", latest))))
-    return latest if check_only else _clone_source(tool, dest_dir)
+    return latest if check_only else _clone_source(tool, dest_dir, hooks=hooks)
 
 
-def _checkout_ahead(tool: cfg.ToolSpec, command: list[str], dest_dir: Path) -> bool:
+def _checkout_ahead(
+    tool: cfg.ToolSpec, command: list[str], dest_dir: Path, *, hooks: UpdateHooks | None = None
+) -> bool:
     """Check whether local commits above upstream block a --ff-only pull."""
-    if SOURCE_AHEAD_CHECK and SOURCE_AHEAD_CHECK(tool, dest_dir):
+    check = SOURCE_AHEAD_CHECK if hooks is None or hooks.source_ahead is None else hooks.source_ahead
+    if check and check(tool, dest_dir):
         return True
-    return source_ahead(command, tool.branch)
+    return source_ahead(command, tool.branch, hooks=hooks)
 
 
-def _pull(command: list[str], branch: str, options: tuple[str, ...] = ()) -> None:
-    result = subprocess.run(
+def _pull(command: list[str], branch: str, options: tuple[str, ...] = (), *, hooks: UpdateHooks | None = None) -> None:
+    result = command_runner(hooks)(
         [*command, "pull", "--quiet", *options, "origin", branch], capture_output=True, text=True, check=False
     )
     stderr = result.stderr if isinstance(result.stderr, str) else ""
@@ -732,18 +788,30 @@ def without_submodule_noise(text: str) -> str:
 
 
 def _replay_local_commit(
-    tool: cfg.ToolSpec, command: list[str], summary: UpdateSummary | None, check_only: bool
+    tool: cfg.ToolSpec,
+    command: list[str],
+    summary: UpdateSummary | None,
+    check_only: bool,
+    *,
+    hooks: UpdateHooks | None = None,
 ) -> None:
     """Our own patch commit is replayed on top of upstream, so it stays one known change."""
     print("[INFO] Status: UPDATE AVAILABLE; LOCAL COMMIT REPLAYED ON PULL")
     if summary is not None:
         summary.record(tool, "source_build" if tool.rebuild_required else "available", actionable=True)
     if not check_only:
-        _pull(command, tool.branch, ("--rebase", "--autostash"))
+        _pull(command, tool.branch, ("--rebase", "--autostash"), hooks=hooks)
         print("[INFO] Status: SOURCE UPDATED; REBUILD REQUIRED")
 
 
-def _fast_forward(tool: cfg.ToolSpec, command: list[str], summary: UpdateSummary | None, check_only: bool) -> None:
+def _fast_forward(
+    tool: cfg.ToolSpec,
+    command: list[str],
+    summary: UpdateSummary | None,
+    check_only: bool,
+    *,
+    hooks: UpdateHooks | None = None,
+) -> None:
     """clean checkout: fast-forward is safe, but the binary stays stale until.
 
     someone recompiles, so this is not
@@ -752,40 +820,54 @@ def _fast_forward(tool: cfg.ToolSpec, command: list[str], summary: UpdateSummary
     if tool.rebuild_required:
         report_source_build(tool, summary)
         if not check_only:
-            _pull(command, tool.branch, ("--ff-only",))
+            _pull(command, tool.branch, ("--ff-only",), hooks=hooks)
             print("[INFO] Status: SOURCE UPDATED; BUILD REQUIRED")
         return
     if summary is not None:
         summary.record(tool, "available")
     print("[INFO] Status: UPDATE AVAILABLE")
     if not check_only:
-        _pull(command, tool.branch, ("--ff-only",))
+        _pull(command, tool.branch, ("--ff-only",), hooks=hooks)
         print("[INFO] Status: UPDATED")
 
 
 def _apply_behind(
-    tool: cfg.ToolSpec, command: list[str], dest_dir: Path, summary: UpdateSummary | None, check_only: bool, ahead: bool
+    tool: cfg.ToolSpec,
+    command: list[str],
+    dest_dir: Path,
+    summary: UpdateSummary | None,
+    check_only: bool,
+    ahead: bool,
+    *,
+    hooks: UpdateHooks | None = None,
 ) -> None:
     """Report, and where it is safe, move a checkout that is behind upstream."""
     if tool.rebase_local:
-        if source_tree_dirty(command):
+        if source_tree_dirty(command, hooks=hooks):
             report_local_changes(tool, summary)
         else:
-            _replay_local_commit(tool, command, summary, check_only)
+            _replay_local_commit(tool, command, summary, check_only, hooks=hooks)
         return
     if tool.manual_merge or ahead:
         report_rebuild(tool, summary)
         return
-    if source_tree_dirty(command):
+    if source_tree_dirty(command, hooks=hooks):
         report_local_changes(tool, summary)
         return
-    _fast_forward(tool, command, summary, check_only)
+    _fast_forward(tool, command, summary, check_only, hooks=hooks)
 
 
-def process_source(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool, summary: UpdateSummary | None = None) -> str:
+def process_source(
+    tool: cfg.ToolSpec,
+    dest_dir: Path,
+    check_only: bool,
+    summary: UpdateSummary | None = None,
+    *,
+    hooks: UpdateHooks | None = None,
+) -> str:
     url = f"{github.API}/repos/{tool.repo}/commits/{tool.branch}"
     try:
-        latest = github.get_json(url)["sha"]
+        latest = json_fetcher(hooks)(url)["sha"]
     except requests.HTTPError as error:
         if error.response is not None and error.response.status_code == 404:
             raise UpdateError(
@@ -794,22 +876,25 @@ def process_source(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool, summary
             ) from error
         raise
     if not dest_dir.exists():
-        return _install_missing_source(tool, dest_dir, summary, check_only, latest)
+        return _install_missing_source(tool, dest_dir, summary, check_only, latest, hooks=hooks)
     command = ["git", "-c", f"safe.directory={dest_dir.as_posix()}", "-C", str(dest_dir)]
-    local = subprocess.run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
+    run = command_runner(hooks)
+    local = run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
     print(render_fields((("Local commit", local.stdout.strip()), ("Upstream commit", latest))))
-    if SOURCE_DIRTY_CHECK and SOURCE_DIRTY_CHECK(tool, dest_dir, local.stdout.strip(), latest, check_only, summary):
+    dirty_check = SOURCE_DIRTY_CHECK if hooks is None or hooks.source_dirty is None else hooks.source_dirty
+    if dirty_check and dirty_check(tool, dest_dir, local.stdout.strip(), latest, check_only, summary):
         return local.stdout.strip()
-    contains = subprocess.run([*command, "merge-base", "--is-ancestor", latest, "HEAD"], capture_output=True)
+    contains = run([*command, "merge-base", "--is-ancestor", latest, "HEAD"], capture_output=True)
     if contains.returncode == 0:
         if summary is not None:
             summary.record(tool, "current")
         print("[INFO] Status: SOURCE UP TO DATE")
     elif contains.returncode in (1, 128):
-        _apply_behind(tool, command, dest_dir, summary, check_only, _checkout_ahead(tool, command, dest_dir))
+        ahead = _checkout_ahead(tool, command, dest_dir, hooks=hooks)
+        _apply_behind(tool, command, dest_dir, summary, check_only, ahead, hooks=hooks)
     else:
         raise UpdateError(contains.stderr.decode("utf-8", errors="replace"))
-    return _head_commit(dest_dir)
+    return _head_commit(dest_dir, hooks=hooks)
 
 
 def installed_release_asset(tool: cfg.ToolSpec, dest_dir: Path) -> str | None:
@@ -938,7 +1023,8 @@ def end_progress() -> None:
         print()
 
 
-def check_tools(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummary, log: TextIO) -> None:
+def check_tools(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummary, log: TextIO, *, process=None) -> None:
+    run_tool = process_tool if process is None else process
     total = len(tools)
     for index, tool in enumerate(tools, 1):
         print_progress("frameworks", index, total, tool.name)
@@ -946,7 +1032,7 @@ def check_tools(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummary,
         started = time.perf_counter()
         try:
             with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
-                success = process_tool(tool, folder, True, summary=summary)
+                success = run_tool(tool, folder, True, summary=summary)
         finally:
             if summary is not None:
                 summary.time(tool, "check", started)
@@ -959,21 +1045,19 @@ def check_tools(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummary,
         end_progress()
 
 
-def save_pending_patches(summary: UpdateSummary, log: TextIO) -> bool:
+def save_pending_patches(summary: UpdateSummary, log: TextIO, *, hooks: UpdateHooks | None = None) -> bool:
     failed = []
+    run = command_runner(hooks)
+    snapshot = snapshot_source_patches if hooks is None or hooks.snapshot is None else hooks.snapshot
     if summary.patch_sources:
         print("\n=== LOCAL PATCH BACKUPS ===")
     for tool, directory, latest in summary.patch_sources:
         command = ["git", "-c", f"safe.directory={directory.as_posix()}", "-C", str(directory)]
         try:
-            local = subprocess.run(
-                [*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=True
-            ).stdout.strip()
-            dirty = subprocess.run(
-                [*command, "status", "--porcelain"], capture_output=True, text=True, check=True
-            ).stdout
+            local = run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+            dirty = run([*command, "status", "--porcelain"], capture_output=True, text=True, check=True).stdout
             if dirty.strip():
-                path = snapshot_source_patches(tool, directory, local, latest, dirty)
+                path = snapshot(tool, directory, local, latest, dirty)
                 print(f"[INFO] - {tool.name}: {path}")
         except (OSError, subprocess.SubprocessError) as error:
             failed.append(tool.name)
@@ -994,7 +1078,9 @@ def selected_for_apply(tools: list[cfg.ToolSpec], summary: UpdateSummary) -> lis
     ]
 
 
-def apply_updates(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummary, log: TextIO) -> bool:
+def apply_updates(
+    tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummary, log: TextIO, *, process=None
+) -> bool:
     selected = selected_for_apply(tools, summary)
     if not selected:
         return False
@@ -1006,7 +1092,7 @@ def apply_updates(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummar
     for index, tool in enumerate(selected, 1):
         print_progress("apply", index, len(selected), tool_label(tool))
         started = time.perf_counter()
-        success = apply_one_update(tool, folder, log)
+        success = apply_one_update(tool, folder, log, process=process)
         summary.time(tool, "update", started)
         (updated if success else failed).append(tool_label(tool))
     end_progress()
@@ -1028,11 +1114,12 @@ def apply_updates(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummar
     return bool(failed)
 
 
-def apply_one_update(tool: cfg.ToolSpec, folder: Path, log: TextIO) -> bool:
+def apply_one_update(tool: cfg.ToolSpec, folder: Path, log: TextIO, *, process=None) -> bool:
+    run_tool = process_tool if process is None else process
     captured = io.StringIO()
     try:
         with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
-            success = process_tool(tool, folder, False)
+            success = run_tool(tool, folder, False)
             if success:
                 success = run_post_install(tool)
     finally:
