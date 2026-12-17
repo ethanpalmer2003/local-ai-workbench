@@ -5,11 +5,12 @@ import ast
 import json
 import shutil
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import cache
 from pathlib import Path
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from scripts.config import project_config as project_cfg
 from scripts.review.audit.inventory_code import maintained_python
@@ -249,7 +250,12 @@ def _similarity_findings(raw: object) -> list[SimilarityFinding]:
     return findings
 
 
-def _similarity_evidence(limit: int = 10, root: Path | None = None) -> SimilarityEvidence | None:
+def _similarity_evidence(
+    limit: int = 10,
+    root: Path | None = None,
+    reports_root: Path | None = None,
+    manifest: Mapping[str, str] | None = None,
+) -> SimilarityEvidence | None:
     """What the newest code-similarity run still describes, or None when no run wrote a report.
 
     The check needs the embedding model, so this reads whatever the last opt-in run wrote and starts
@@ -258,7 +264,8 @@ def _similarity_evidence(limit: int = 10, root: Path | None = None) -> Similarit
     reader would otherwise hunt for a function renamed in the commit after the run.
     """
     directory = root or project_cfg.BASE_DIR
-    reports = sorted(SIMILARITY_ROOT.glob("*/report.json")) if SIMILARITY_ROOT.is_dir() else []
+    folder = SIMILARITY_ROOT if reports_root is None else reports_root
+    reports = sorted(folder.glob("*/report.json")) if folder.is_dir() else []
     for report in reversed(reports):
         try:
             payload = json.loads(report.read_text(encoding="utf-8"))
@@ -271,7 +278,7 @@ def _similarity_evidence(limit: int = 10, root: Path | None = None) -> Similarit
         return SimilarityEvidence(
             created=str(payload.get("created") or "unknown"),
             threshold=float(payload.get("threshold") or 0.0),
-            changed=_changed_since_report(payload.get("sources")),
+            changed=_changed_since_report(payload.get("sources"), manifest),
             findings=live[:limit],
             dropped=len(findings) - len(live),
         )
@@ -303,7 +310,7 @@ def _pair_exists(label: str, root: Path) -> bool:
     return not symbol or symbol in _symbols(path)
 
 
-def _changed_since_report(recorded: object) -> int:
+def _changed_since_report(recorded: object, manifest: Mapping[str, str] | None = None) -> int:
     """How many of the files that report recorded have changed since it ran.
 
     The report's own `changed_since_last` counts what moved before that run, so reading it would describe
@@ -312,7 +319,7 @@ def _changed_since_report(recorded: object) -> int:
     """
     if not isinstance(recorded, dict) or not recorded:
         return 0
-    current = staleness.manifest(maintained_files(), project_cfg.BASE_DIR)
+    current = staleness.manifest(maintained_files(), project_cfg.BASE_DIR) if manifest is None else manifest
     return sum(1 for relative, digest in recorded.items() if current.get(relative) != digest)
 
 
@@ -482,7 +489,15 @@ def _full_run_report(run: FullRun | None) -> list[str]:
     return lines
 
 
-def _brief(records: list[FileRecord], ranked: int = 12) -> list[str]:
+def _brief(
+    records: list[FileRecord],
+    ranked: int = 12,
+    *,
+    run: FullRun | None = None,
+    similarity_root: Path | None = None,
+    base_dir: Path | None = None,
+    manifest: Mapping[str, str] | None = None,
+) -> list[str]:
     """The markdown a heavier model reads first, and the only thing it needs before opening files."""
     total_functions = sum(len(record["functions"]) for record in records)
     silent = sum(len(record["silent_excepts"]) for record in records)
@@ -494,7 +509,7 @@ def _brief(records: list[FileRecord], ranked: int = 12) -> list[str]:
         "Read this, then the files under **Where to look first**. The rest of the repository does not have to",
         "be read to judge them: the mechanical findings are already the gate's job, and this bundle omits them.",
         "",
-        *_full_run_report(_last_full_run()),
+        *_full_run_report(_last_full_run() if run is None else run),
         "",
         "## What this is",
         "",
@@ -543,7 +558,7 @@ def _brief(records: list[FileRecord], ranked: int = 12) -> list[str]:
             f"| {record['path']} | {record['lines']} | {len(record['functions'])} | "
             f"{len(record['silent_excepts'])} | {len(record['broad_excepts'])} | {long_functions} |"
         )
-    lines.extend(_evidence_report())
+    lines.extend(_evidence_report(root=base_dir, reports_root=similarity_root, manifest=manifest))
     lines.extend(
         (
             "",
@@ -559,7 +574,9 @@ def _brief(records: list[FileRecord], ranked: int = 12) -> list[str]:
     return lines
 
 
-def _evidence_report(root: Path | None = None) -> list[str]:
+def _evidence_report(
+    root: Path | None = None, *, reports_root: Path | None = None, manifest: Mapping[str, str] | None = None
+) -> list[str]:
     """What the opt-in checks already found, read from their last run rather than re-run here."""
     lines = [
         "",
@@ -568,7 +585,7 @@ def _evidence_report(root: Path | None = None) -> list[str]:
         "Semantic code pairs from the last `--code` similarity run:",
         "",
     ]
-    evidence = _similarity_evidence(root=root)
+    evidence = _similarity_evidence(root=root, reports_root=reports_root, manifest=manifest)
     if evidence is None:
         lines.append(
             "None available. That check needs the embedding model, so it is opt-in: "
@@ -624,7 +641,7 @@ def _carry_reviews(stale: list[Path], destination: Path) -> list[Path]:
     return carried
 
 
-def _prune_superseded(destination: Path) -> list[Path]:
+def _prune_superseded(destination: Path, *, trash: Callable[..., Any] | None = None) -> list[Path]:
     """Move every bundle but the newest two to trash: a handoff is superseded by the next one.
 
     The folder grows once a day at most, so two cover the current review and the one it replaced. Anything
@@ -638,11 +655,21 @@ def _prune_superseded(destination: Path) -> list[Path]:
     for path in _carry_reviews(stale, destination):
         print(f"[KEEP] review copied into this bundle: {path.name}")
     if stale:
-        cleanup.move_to_trash(stale, datetime.now().strftime("%Y-%m-%d"), dry_run=False)
+        mover = cleanup.move_to_trash if trash is None else trash
+        mover(stale, datetime.now().strftime("%Y-%m-%d"), dry_run=False)
     return stale
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    *,
+    base_dir: Path | None = None,
+    validation_dir: Path | None = None,
+    fingerprints: dict[str, str] | None = None,
+    similarity_root: Path | None = None,
+    manifest: Mapping[str, str] | None = None,
+    trash: Callable[..., Any] | None = None,
+) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ranked", type=int, default=12, help="how many files the brief names first")
     parser.add_argument("--path", help="limit the index to a subtree, for example scripts/launchers")
@@ -650,30 +677,35 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.ranked < 0:
         parser.error("--ranked must not be negative")
-    scope = (project_cfg.BASE_DIR / args.path).resolve() if args.path else None
+    base = project_cfg.BASE_DIR if base_dir is None else base_dir
+    scope = (base / args.path).resolve() if args.path else None
     if scope is not None:
         try:
-            scope.relative_to(project_cfg.BASE_DIR.resolve())
+            scope.relative_to(base.resolve())
         except ValueError:
             print(f"[FAIL] --path must stay inside the workspace: {args.path}")
             return 1
         if not scope.is_dir():
             print(f"[FAIL] No such folder: {args.path}")
             return 1
-    issues = _full_run_issues(_last_full_run())
+    full_run = _last_full_run(validation_dir)
+    issues = _full_run_issues(full_run, fingerprints)
     if issues:
         emit_findings(issues)
         return 1
-    records = _index(project_cfg.BASE_DIR, scope)
+    records = _index(base, scope)
     destination = (
         Path(args.out) if args.out else project_cfg.component("shared").generated_dir / "handoff" / str(time.time_ns())
     )
     destination.mkdir(parents=True, exist_ok=False)
-    (destination / BUNDLE_NAME).write_text("\n".join(_brief(records, args.ranked)) + "\n", encoding="utf-8")
+    brief = _brief(
+        records, args.ranked, run=full_run, similarity_root=similarity_root, base_dir=base, manifest=manifest
+    )
+    (destination / BUNDLE_NAME).write_text("\n".join(brief) + "\n", encoding="utf-8")
     (destination / REQUEST_NAME).write_text("\n".join(_review_request(records, args.ranked)) + "\n", encoding="utf-8")
     (destination / "ast_map.json").write_text(json.dumps({"files": records}, indent=2) + "\n", encoding="utf-8")
     silent = sum(len(record["silent_excepts"]) for record in records)
-    for stale in _prune_superseded(destination):
+    for stale in _prune_superseded(destination, trash=trash):
         print(f"[PRUNE] superseded bundle moved to trash: {stale.name}")
     print(f"[OK] Handoff: {len(records)} files, {silent} silent handler(s)")
     print(f"[OK] Bundle: {destination / BUNDLE_NAME}")

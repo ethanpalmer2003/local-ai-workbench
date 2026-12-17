@@ -10,6 +10,7 @@ True incremental streaming backends. ASR_CHUNKED adds VAD/segment backends that 
 import json
 import threading
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
@@ -26,37 +27,39 @@ def tts_supported(streaming: bool) -> list[str]:
     return ["streaming", "chunked", "whole"] if streaming else ["chunked", "whole"]
 
 
-def state_path():
+def _state_path() -> Path:
     return project_cfg.component("shared").state_dir / "speech_delivery.json"
 
 
-def overrides():
+def overrides(path: Path | None = None) -> dict[str, str]:
     with _LOCK:
-        path = state_path()
-        if not path.is_file():
+        source = _state_path() if path is None else path
+        if not source.is_file():
             return {}
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = json.loads(source.read_text(encoding="utf-8"))
         if not isinstance(payload, dict):
             return {}
         return payload.get("overrides", {})
 
 
-def save(stage, model, mode):
+def save(stage: str, model: str, mode: str, *, path: Path | None = None) -> None:
     if stage not in ("asr", "llm", "tts") or mode not in ("auto", *MODES):
         raise ValueError("Invalid delivery stage or mode")
     with _LOCK:
-        values = overrides()
+        values = overrides(path)
         key = f"{stage}:{model}"
         if mode == "auto":
             values.pop(key, None)
         else:
             values[key] = mode
-        path = state_path()
-        atomic.write_text(path, json.dumps({"version": 1, "overrides": values}, indent=2))
+        target = _state_path() if path is None else path
+        atomic.write_text(target, json.dumps({"version": 1, "overrides": values}, indent=2))
 
 
-def resolve(stage: str, model: str, supported: Sequence[str], values: dict[str, str] | None = None) -> dict[str, Any]:
-    requested = (overrides() if values is None else values).get(f"{stage}:{model}", "auto")
+def resolve(
+    stage: str, model: str, supported: Sequence[str], values: dict[str, str] | None = None, *, path: Path | None = None
+) -> dict[str, Any]:
+    requested = (overrides(path) if values is None else values).get(f"{stage}:{model}", "auto")
     order = MODES[MODES.index(requested) :] if requested in MODES else MODES
     chain = [mode for mode in order if mode in supported]
     return {
@@ -68,7 +71,7 @@ def resolve(stage: str, model: str, supported: Sequence[str], values: dict[str, 
     }
 
 
-def asr_plan(engine):
+def asr_plan(engine: str, values: dict[str, str] | None = None) -> dict[str, Any]:
     supported = [
         mode
         for mode, available in (
@@ -78,4 +81,4 @@ def asr_plan(engine):
         )
         if available
     ]
-    return resolve("asr", engine, supported)
+    return resolve("asr", engine, supported, values)

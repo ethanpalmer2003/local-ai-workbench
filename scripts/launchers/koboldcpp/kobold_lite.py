@@ -11,7 +11,7 @@ import re
 from collections.abc import Callable
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Protocol
 from urllib.parse import urlsplit
 
 import requests
@@ -36,18 +36,21 @@ from scripts.launchers.proxy_util import (
 )
 from scripts.shared.wait import backend_unavailable
 
+_UNSET = object()
 
-def audio_delivery_plan():
+
+def audio_delivery_plan(
+    *, engine: profile_cfg.AsrStartupEngine | None | object = _UNSET, plan: dict[str, Any] | None = None
+):
     (
         """The practice gateway's TTS plan and model id. Lite's own TTS cannot stream, so streaming needs the """
         """AudioCpp """
         """path."""
     )
-    external = (
-        speech_cfg.KOBOLDCPP_SERVICE.transcription_engine in profile_cfg.AUDIOCPP_ASR_ENGINES or speech.selected()
-    )
-    plan = practice_models.delivery_plan()
-    return plan if external else {**plan, "mode": "whole", "supported": ["whole"]}
+    selected = speech_cfg.KOBOLDCPP_SERVICE.transcription_engine if engine is _UNSET else engine
+    external = selected in profile_cfg.AUDIOCPP_ASR_ENGINES or speech.selected()
+    resolved = practice_models.delivery_plan() if plan is None else plan
+    return resolved if external else {**resolved, "mode": "whole", "supported": ["whole"]}
 
 
 def speech_server(engine: profile_cfg.AsrStartupEngine | None) -> str | None:
@@ -319,6 +322,14 @@ def main() -> None:
     )
 
 
+class _PageResponse(Protocol):
+    @property
+    def status_code(self) -> int: ...
+    @property
+    def text(self) -> str: ...
+    def raise_for_status(self) -> None: ...
+
+
 class _KoboldLiteHandler(ProxyHandlerMixin):
     """set by run_proxy on the per-run subclass."""
 
@@ -375,6 +386,12 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
         capabilities["transcribe"] = transcription.backend(self.engine).ready()
         send_bytes(self, 200, json.dumps(capabilities).encode(), "application/json")
 
+    def _fetch_page(self) -> _PageResponse:
+        return requests.get(self.upstream + self.path, timeout=10)
+
+    def _send_page(self, status: int, body: bytes, content_type: str) -> None:
+        send_bytes(self, status, body, content_type)
+
     def _serve_page(self) -> None:
         """the page runs in the client's browser, so loopback would point at the phone.
 
@@ -382,12 +399,12 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
         503, not a dropped connection
         """
         try:
-            response = requests.get(self.upstream + self.path, timeout=10)
+            response = self._fetch_page()
         except (requests.ConnectionError, requests.Timeout):
-            send_bytes(self, 503, b"KoboldCpp is not ready yet", "text/plain; charset=utf-8")
+            self._send_page(503, b"KoboldCpp is not ready yet", "text/plain; charset=utf-8")
             return
         if backend_unavailable(response.status_code):
-            send_bytes(self, 503, b"KoboldCpp is not ready yet", "text/plain; charset=utf-8")
+            self._send_page(503, b"KoboldCpp is not ready yet", "text/plain; charset=utf-8")
             return
         response.raise_for_status()
         seed = self.external
@@ -398,9 +415,9 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
             page = patch_lite(response.text, self.variant, seed)
         except ValueError as error:
             print(f"[kobold-lite] {error}", flush=True)
-            send_bytes(self, 503, str(error).encode(), "text/plain; charset=utf-8")
+            self._send_page(503, str(error).encode(), "text/plain; charset=utf-8")
             return
-        send_bytes(self, 200, page.encode(), "text/html; charset=utf-8")
+        self._send_page(200, page.encode(), "text/html; charset=utf-8")
 
     def _relay(self, method: str, path: str) -> None:
         """the embedded page posts here even with an OpenAI provider configured.

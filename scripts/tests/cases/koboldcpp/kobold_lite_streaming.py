@@ -4,7 +4,6 @@ import subprocess
 import unittest
 from email.message import Message
 from pathlib import Path
-from unittest.mock import Mock, patch
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
@@ -82,21 +81,32 @@ class StreamingPatch(unittest.TestCase):
 
     def test_a_page_the_patch_no_longer_knows_answers_a_named_503(self):
         """serve time is where upstream drift used to surface as a dropped connection."""
-        handler_class = type(
-            "Handler",
-            (kobold_lite._KoboldLiteHandler,),
-            {"upstream": "http://127.0.0.1:5002", "variant": "local", "external": None},
-        )
-        handler = handler_class.__new__(handler_class)
+        sent: list[tuple[int, bytes, str]] = []
+
+        class Response:
+            status_code = 200
+            text = "<html>new</html>"
+
+            def raise_for_status(self) -> None:
+                pass
+
+        class Handler(kobold_lite._KoboldLiteHandler):
+            upstream = "http://127.0.0.1:5002"
+            variant = "local"
+            external = None
+
+            def _fetch_page(self) -> Response:
+                return Response()
+
+            def _send_page(self, status: int, body: bytes, content_type: str) -> None:
+                sent.append((status, body, content_type))
+
+        handler = Handler.__new__(Handler)
         handler.path = "/"
         handler.headers = Message()
-        with (
-            patch.object(kobold_lite.requests, "get", return_value=Mock(status_code=200, text="<html>new</html>")),
-            patch.object(kobold_lite, "send_bytes") as send,
-        ):
-            handler._serve_page()
-        self.assertEqual(send.call_args.args[1], 503)
-        self.assertIn("Installed Lite", send.call_args.args[2].decode())
+        handler._serve_page()
+        self.assertEqual(sent[0][0], 503)
+        self.assertIn("Installed Lite", sent[0][1].decode())
 
     @fixture_processes()
     def test_shared_player_and_browser_integrations(self):
@@ -116,31 +126,24 @@ class StreamingPatch(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_default_streaming_follows_the_shared_delivery_policy(self):
-        from scripts.config.shared import speech_delivery
         from scripts.launchers.asr.shared import practice_models
-        from scripts.launchers.koboldcpp import kobold_lite
 
-        spec = {
-            "id": profile_cfg.LANGUAGE_PRACTICE.tts_model,
-            "family": "supertonic",
-            "path": "unused",
-            "mode": "streaming",
-        }
-        with (
-            patch.object(practice_models, "active_tts_id", None),
-            patch.object(practice_models, "tts_spec", return_value=spec),
-            patch.object(speech_delivery, "overrides", return_value={}),
-        ):
-            self.assertEqual(kobold_lite.audio_delivery_plan()["mode"], "whole", "Lite-native TTS cannot stream")
-            with patch.object(
-                speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.AUDIOCPP
-            ):
-                self.assertEqual(kobold_lite.audio_delivery_plan()["mode"], "streaming")
-                with patch.object(
-                    speech_delivery, "overrides", return_value={f"tts:{practice_models.tts_id()}": "whole"}
-                ):
-                    self.assertEqual(kobold_lite.audio_delivery_plan()["mode"], "whole")
-                    self.assertEqual(kobold_lite.audio_delivery_plan()["mode"], "whole")
+        model = profile_cfg.LANGUAGE_PRACTICE.tts_model
+        spec = {"id": model, "family": "supertonic", "path": "unused", "mode": "streaming"}
+        plan = practice_models.delivery_plan(spec=spec, values={}, model_id=model)
+        self.assertEqual(
+            kobold_lite.audio_delivery_plan(engine=None, plan=plan)["mode"], "whole", "Lite-native TTS cannot stream"
+        )
+        self.assertEqual(
+            kobold_lite.audio_delivery_plan(engine=profile_cfg.AsrStartupEngine.AUDIOCPP, plan=plan)["mode"],
+            "streaming",
+        )
+        overridden = practice_models.delivery_plan(spec=spec, values={f"tts:{model}": "whole"}, model_id=model)
+        self.assertEqual(
+            kobold_lite.audio_delivery_plan(engine=profile_cfg.AsrStartupEngine.AUDIOCPP, plan=overridden)["mode"],
+            "whole",
+        )
+        self.assertEqual(kobold_lite.audio_delivery_plan(engine=None, plan=overridden)["mode"], "whole")
 
     def test_incompatible_upstream_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -159,8 +162,7 @@ class StreamingPatch(unittest.TestCase):
         self.assertEqual(command[command.index("--alias") + 1], external_llm.ALIAS)
         self.assertNotIn("--nomodel", command)
 
-        with patch.object(kobold.speech_cfg.KOBOLDCPP_SERVICE, "streaming_ui", True):
-            server = kobold.server_command("shared", no_model=True)
+        server = kobold.server_command("shared", no_model=True)
         self.assertIn("--nomodel", server)
         self.assertNotIn("--model", server)
         script = kobold_lite.external_script("http://127.0.0.1:9931/v1", "chat-external")

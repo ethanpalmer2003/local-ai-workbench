@@ -123,11 +123,17 @@ def language_profiles(key: str | None = None):
     ]
 
 
-def speech_body(payload: dict[str, object]) -> dict[str, object]:
+def speech_body(
+    payload: dict[str, object],
+    *,
+    spec: dict[str, Any] | None = None,
+    values: dict[str, str] | None = None,
+    model_id: str | None = None,
+) -> dict[str, object]:
     """Preset voices live in request options. The language comes from the text, so no locale field."""
-    spec = tts_spec()
-    plan = delivery_plan()
-    payload["model"] = spec["id"]
+    resolved = tts_spec() if spec is None else spec
+    plan = delivery_plan(spec=resolved, values=values, model_id=model_id)
+    payload["model"] = resolved["id"]
     payload.setdefault("stream", plan["mode"] == "streaming")
     if payload["stream"] and "streaming" not in plan["supported"]:
         raise ValueError("Streaming is not supported by this TTS model")
@@ -136,7 +142,7 @@ def speech_body(payload: dict[str, object]) -> dict[str, object]:
         payload.setdefault("stream_format", "audio")
     else:
         payload.pop("stream_format", None)
-    if spec["family"] == "kokoro_tts":
+    if resolved["family"] == "kokoro_tts":
         clean_speech_payload(payload, language=speech_cfg.KOKORO_TTS.language)
         payload.setdefault("voice", speech_cfg.KOKORO_TTS.voice)
         options = payload.setdefault("options", {})
@@ -145,13 +151,15 @@ def speech_body(payload: dict[str, object]) -> dict[str, object]:
         options.setdefault("language", speech_cfg.KOKORO_TTS.language)
         return payload
 
-    if spec["family"] == "supertonic":
+    if resolved["family"] == "supertonic":
         payload.pop("voice", None)
         options = payload.setdefault("options", {})
         if not isinstance(options, dict):
             raise ValueError("Speech options must be an object")
         options.setdefault("voice_id", speech_cfg.SUPERTONIC_TTS.voice)
-    elif audiocpp_catalog.supports_clone(spec["id"]) and not audiocpp_catalog.declares_voice_presets(spec["id"]):
+    elif audiocpp_catalog.supports_clone(resolved["id"]) and not audiocpp_catalog.declares_voice_presets(
+        resolved["id"]
+    ):
         payload.setdefault("voice", speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
     else:
         payload.pop("voice", None)
@@ -161,16 +169,18 @@ def speech_body(payload: dict[str, object]) -> dict[str, object]:
     return value
 
 
-def delivery_plan():
-
-    spec = tts_spec()
-    service = replace(speech_cfg.AUDIOCPP_SERVICE, model=spec["id"])
+def delivery_plan(
+    *, spec: dict[str, Any] | None = None, values: dict[str, str] | None = None, model_id: str | None = None
+) -> dict[str, Any]:
+    resolved = tts_spec() if spec is None else spec
+    service = replace(speech_cfg.AUDIOCPP_SERVICE, model=resolved["id"])
     preset = (
-        speech_cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(speech_cfg.AudiocppModel(spec["id"]))
-        if spec["id"] in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS
+        speech_cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(speech_cfg.AudiocppModel(resolved["id"]))
+        if resolved["id"] in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS
         else None
     )
-    streaming = spec.get("mode") == "streaming" and (preset is None or preset.streaming_supported)
-    result = speech_delivery.resolve("tts", tts_id(), speech_delivery.tts_supported(streaming))
-    result.update(audiocpp_catalog.streaming_defaults(service, spec["id"]))
+    streaming = resolved.get("mode") == "streaming" and (preset is None or preset.streaming_supported)
+    key = tts_id() if model_id is None else model_id
+    result = speech_delivery.resolve("tts", key, speech_delivery.tts_supported(streaming), values)
+    result.update(audiocpp_catalog.streaming_defaults(service, resolved["id"]))
     return result

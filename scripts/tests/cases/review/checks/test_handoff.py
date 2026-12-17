@@ -4,11 +4,11 @@ import ast
 import io
 import json
 import unittest
-import unittest.mock
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from scripts.review.tools import handoff
 from scripts.tests.shared.paths import CasePaths
@@ -55,17 +55,21 @@ def _run(
     *args: str,
     fingerprints: dict[str, str] | None = None,
     similarity_root: Path | None = None,
+    manifest: Mapping[str, str] | None = None,
+    trash: Callable[..., Any] | None = None,
 ) -> tuple[int, str]:
     current = fingerprints if fingerprints is not None else {"gate": "fp", "launchers": "fp", "suite": "fp"}
     similarity = similarity_root or validation / "no-similarity"
-    with (
-        unittest.mock.patch.object(handoff.project_cfg, "BASE_DIR", workspace),
-        unittest.mock.patch.object(handoff.stage_runner, "runs_dir", return_value=validation),
-        unittest.mock.patch.object(handoff.stage_runner, "stage_fingerprints", return_value=current),
-        unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", similarity),
-        redirect_stdout(io.StringIO()) as output,
-    ):
-        code = handoff.main(["--out", str(out), *args])
+    with redirect_stdout(io.StringIO()) as output:
+        code = handoff.main(
+            ["--out", str(out), *args],
+            base_dir=workspace,
+            validation_dir=validation,
+            fingerprints=current,
+            similarity_root=similarity,
+            manifest=manifest,
+            trash=trash,
+        )
     return code, output.getvalue()
 
 
@@ -79,11 +83,22 @@ def _bundle(
     total: float = 653.0,
     write_summary: bool = True,
     similarity_root: Path | None = None,
+    manifest: Mapping[str, str] | None = None,
+    trash: Callable[..., Any] | None = None,
 ) -> tuple[int, str, Path]:
     workspace, validation, out = _setup(root, files)
     if write_summary:
         _summary(validation, stages=stages, created=created, total=total)
-    code, output = _run(workspace, out, validation, *argv, fingerprints=fingerprints, similarity_root=similarity_root)
+    code, output = _run(
+        workspace,
+        out,
+        validation,
+        *argv,
+        fingerprints=fingerprints,
+        similarity_root=similarity_root,
+        manifest=manifest,
+        trash=trash,
+    )
     return code, output, out
 
 
@@ -306,8 +321,9 @@ class BundleTests(unittest.TestCase):
         report_folder = similarity / "1800000000000000000"
         report_folder.mkdir(parents=True)
         (report_folder / "report.json").write_text(json.dumps(report), encoding="utf-8")
-        with unittest.mock.patch.object(handoff.staleness, "manifest", return_value=manifest or {}):
-            code, output, out = _bundle(root, files, similarity_root=similarity)
+        code, output, out = _bundle(
+            root, files, similarity_root=similarity, manifest={} if manifest is None else manifest
+        )
         return code, output if code else (out / "HANDOFF.md").read_text(encoding="utf-8")
 
     def test_evidence_reads_a_live_similarity_report(self):
@@ -471,10 +487,9 @@ class RetentionTests(unittest.TestCase):
             for name in ("1", "2", "3"):
                 (bundles / name).mkdir(parents=True)
             moved: list[Path] = []
-            with unittest.mock.patch.object(
-                handoff.cleanup, "move_to_trash", side_effect=lambda paths, stamp, dry_run: moved.extend(paths)
-            ):
-                code, output = _run(workspace, bundles / "4", validation)
+            code, output = _run(
+                workspace, bundles / "4", validation, trash=lambda paths, stamp, dry_run: moved.extend(paths)
+            )
         self.assertEqual(code, 0)
         self.assertEqual([item.name for item in moved], ["2", "1"])
         self.assertIn("[PRUNE] superseded bundle moved to trash: 2", output)
@@ -487,10 +502,9 @@ class RetentionTests(unittest.TestCase):
             bundles = root / "bundles"
             (bundles / "1").mkdir(parents=True)
             moved: list[Path] = []
-            with unittest.mock.patch.object(
-                handoff.cleanup, "move_to_trash", side_effect=lambda paths, stamp, dry_run: moved.extend(paths)
-            ):
-                code, _ = _run(workspace, bundles / "2", validation)
+            code, _ = _run(
+                workspace, bundles / "2", validation, trash=lambda paths, stamp, dry_run: moved.extend(paths)
+            )
         self.assertEqual(code, 0)
         self.assertEqual(moved, [])
 
@@ -505,10 +519,9 @@ class RetentionTests(unittest.TestCase):
             (bundles / "1" / "REVIEW.md").write_text("# Findings\n", encoding="utf-8")
             (bundles / "1" / "HANDOFF.md").write_text("# Brief\n", encoding="utf-8")
             moved: list[Path] = []
-            with unittest.mock.patch.object(
-                handoff.cleanup, "move_to_trash", side_effect=lambda paths, stamp, dry_run: moved.extend(paths)
-            ):
-                code, _ = _run(workspace, bundles / "4", validation)
+            code, _ = _run(
+                workspace, bundles / "4", validation, trash=lambda paths, stamp, dry_run: moved.extend(paths)
+            )
             carried = (bundles / "4" / "REVIEW-1.md").read_text(encoding="utf-8")
             carried_brief = (bundles / "4" / "HANDOFF-1.md").exists()
         self.assertEqual(code, 0)

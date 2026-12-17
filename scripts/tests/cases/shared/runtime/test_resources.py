@@ -3,54 +3,96 @@
 import threading
 import time
 import unittest
+from collections.abc import Callable
+from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from typing import Any
+from unittest.mock import MagicMock
+
+import psutil
 
 from scripts.launchers.runtime import resources
 from scripts.tests.shared.process_fixtures import running_process
 
 
+class _Gpu:
+    def __init__(self, summary: dict[str, object]) -> None:
+        self.summary_value = summary
+        self.entered = 0
+
+    def __enter__(self) -> "_Gpu":
+        self.entered += 1
+        return self
+
+    def __exit__(self, *_args: object) -> bool:
+        return False
+
+    def summary(self) -> dict[str, object]:
+        return dict(self.summary_value)
+
+
+def _sampler(
+    target: object,
+    *,
+    cpu_count: Callable[[], int | None] | None = None,
+    process: Callable[[int], object] | None = None,
+    virtual_memory: Callable[[], Any] | None = None,
+) -> resources._SamplerSources:
+    return resources._SamplerSources(
+        cpu_count=(lambda: 16) if cpu_count is None else cpu_count,
+        process=(lambda _pid: target) if process is None else process,
+        cpu_percent=lambda: 30,
+        virtual_memory=(
+            (lambda: SimpleNamespace(available=2**29, percent=98)) if virtual_memory is None else virtual_memory
+        ),
+        disk_io_counters=lambda: None,
+        no_such_process=psutil.NoSuchProcess,
+        error=psutil.Error,
+    )
+
+
 class ResourceTests(unittest.TestCase):
     def test_owned_monitor_preserves_unknown_gpu_and_summarizes_after_failure(self):
-        from pathlib import Path
+        gpu = _Gpu({"peak_process_used_mb": None})
+        created: list[tuple[int, Path]] = []
 
-        gpu = MagicMock()
-        gpu.summary.return_value = {"peak_process_used_mb": None}
+        def factory(pid: int, path: Path) -> _Gpu:
+            created.append((pid, path))
+            return gpu
+
         with (
-            patch("scripts.launchers.runtime.resources.GpuMemoryMonitor", return_value=gpu) as factory,
-            patch.object(resources, "watch_resources"),
             self.assertRaisesRegex(RuntimeError, "fixture"),
-            resources.monitor_process(running_process(pid=123), Path("unused.jsonl")) as result,
+            resources.monitor_process(
+                running_process(pid=123), Path("unused.jsonl"), monitor_factory=factory, watcher=lambda *_args: None
+            ) as result,
         ):
             raise RuntimeError("fixture")
-        factory.assert_called_once_with(123, Path("unused.jsonl"))
+        self.assertEqual(created, [(123, Path("unused.jsonl"))])
         self.assertEqual(result["gpu"]["peak_process_used_mb"], None)
         self.assertEqual(result["pid"], 123)
         self.assertEqual(result["cpu_ram"]["whole_run"]["process_rss_bytes"]["maximum"], None)
 
     def test_owned_monitor_reports_a_guard_abort_in_its_summary(self):
-        from pathlib import Path
-
-        gpu = MagicMock()
-        gpu.summary.return_value = {}
+        gpu = _Gpu({})
 
         def sample_once(process, stop, samples, deadline, phase):
             samples.append({"phase": "resident", "abort": "Available RAM below 1 GiB"})
 
-        with (
-            patch("scripts.launchers.runtime.resources.GpuMemoryMonitor", return_value=gpu),
-            patch.object(resources, "watch_resources", side_effect=sample_once),
-            resources.monitor_process(running_process(pid=123), Path("unused.jsonl")) as result,
-        ):
+        with resources.monitor_process(
+            running_process(pid=123), Path("unused.jsonl"), monitor_factory=lambda *_args: gpu, watcher=sample_once
+        ) as result:
             pass
         self.assertEqual(result["guard_abort"], "Available RAM below 1 GiB")
 
     def test_short_process_exit_before_sampling_is_unavailable(self):
-        import psutil
+        def missing_process(pid: int) -> object:
+            raise psutil.NoSuchProcess(pid)
 
         samples = []
-        with patch("psutil.Process", side_effect=psutil.NoSuchProcess(123)):
-            resources.watch_resources(running_process(pid=123), threading.Event(), samples, time.monotonic() + 1)
+        fake = _sampler(SimpleNamespace(), process=missing_process, cpu_count=lambda: 1)
+        resources.watch_resources(
+            running_process(pid=123), threading.Event(), samples, time.monotonic() + 1, sampler=fake
+        )
         self.assertEqual(samples, [])
 
     def test_low_free_ram_never_aborts_the_owned_process(self):
@@ -59,15 +101,11 @@ class ResourceTests(unittest.TestCase):
         target.cpu_times.return_value = SimpleNamespace(user=1, system=0)
         target.io_counters.return_value = SimpleNamespace(read_bytes=0, write_bytes=0)
         target.memory_info.return_value = SimpleNamespace(rss=100)
-        samples = []
-        with (
-            patch("psutil.Process", return_value=target),
-            patch("psutil.virtual_memory", return_value=SimpleNamespace(available=2**29, percent=99)),
-            patch("psutil.disk_io_counters", return_value=None),
-            patch.object(resources.launch_util, "kill_process_tree") as kill,
-        ):
-            resources.watch_resources(process, stop, samples, time.monotonic() + 60)
-        kill.assert_not_called()
+        samples: list[dict[str, object]] = []
+        kills: list[int] = []
+        fake = _sampler(target, virtual_memory=lambda: SimpleNamespace(available=2**29, percent=99))
+        resources.watch_resources(process, stop, samples, time.monotonic() + 60, sampler=fake, kill=kills.append)
+        self.assertEqual(kills, [])
         self.assertNotIn("abort", samples[0])
         self.assertNotIn("minimum_free_ram_gib", resources.summarize_resources(samples)["guards"])
 
@@ -99,17 +137,18 @@ class ResourceTests(unittest.TestCase):
         target.io_counters.return_value = SimpleNamespace(read_bytes=10, write_bytes=5)
         target.memory_info.return_value = SimpleNamespace(rss=100)
         target.oneshot.return_value.__enter__.return_value = target
-        samples = []
-        with (
-            patch("psutil.Process", return_value=target),
-            patch("psutil.cpu_count", return_value=16),
-            patch("psutil.cpu_percent", return_value=30),
-            patch("psutil.virtual_memory", return_value=SimpleNamespace(available=2**29, percent=98)),
-            patch("psutil.disk_io_counters", return_value=None),
-            patch.object(resources.launch_util, "kill_process_tree") as kill,
-        ):
-            resources.watch_resources(process, threading.Event(), samples, time.monotonic() - 1, lambda: "startup")
-        kill.assert_called_once_with(123)
+        samples: list[dict[str, object]] = []
+        kills: list[int] = []
+        resources.watch_resources(
+            process,
+            threading.Event(),
+            samples,
+            time.monotonic() - 1,
+            lambda: "startup",
+            sampler=_sampler(target),
+            kill=kills.append,
+        )
+        self.assertEqual(kills, [123])
         self.assertIn("abort", samples[0])
         self.assertIsNone(samples[0]["process_cpu_percent_machine"])
         self.assertIsNone(samples[0]["system_disk_read_bytes"])

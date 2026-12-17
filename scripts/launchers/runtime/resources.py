@@ -11,6 +11,7 @@ import threading
 import time
 from collections.abc import Callable
 from contextlib import contextmanager
+from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
 
@@ -21,6 +22,29 @@ from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.launchers.shared.services.process import owned_module_worker
 
 
+@dataclass(frozen=True)
+class _SamplerSources:
+    cpu_count: Callable[[], int | None]
+    process: Callable[[int], Any]
+    cpu_percent: Callable[[], float]
+    virtual_memory: Callable[[], Any]
+    disk_io_counters: Callable[[], Any]
+    no_such_process: type[BaseException]
+    error: type[BaseException]
+
+
+def _default_sampler() -> _SamplerSources:
+    return _SamplerSources(
+        cpu_count=psutil.cpu_count,
+        process=psutil.Process,
+        cpu_percent=psutil.cpu_percent,
+        virtual_memory=psutil.virtual_memory,
+        disk_io_counters=psutil.disk_io_counters,
+        no_such_process=psutil.NoSuchProcess,
+        error=psutil.Error,
+    )
+
+
 @contextmanager
 def monitor_process(
     process,
@@ -28,6 +52,9 @@ def monitor_process(
     seconds: float = 240,
     phase: Callable[[], str] = lambda: "resident",
     worker_module: str | None = None,
+    *,
+    monitor_factory: Callable[..., Any] | None = None,
+    watcher: Callable[..., Any] | None = None,
 ):
     """Reuse CPU/RSS and GPU samplers for one owned process. Absent counters stay unknown.
 
@@ -40,10 +67,12 @@ def monitor_process(
         process = owned_module_worker(process, worker_module)
 
     stop, samples, result = threading.Event(), [], {}
+    watch = watch_resources if watcher is None else watcher
+    factory = GpuMemoryMonitor if monitor_factory is None else monitor_factory
     worker = threading.Thread(
-        target=watch_resources, args=(process, stop, samples, time.monotonic() + seconds, phase), daemon=True
+        target=watch, args=(process, stop, samples, time.monotonic() + seconds, phase), daemon=True
     )
-    gpu = GpuMemoryMonitor(process.pid, gpu_log)
+    gpu = factory(process.pid, gpu_log)
     try:
         with gpu:
             worker.start()
@@ -86,22 +115,31 @@ def stop_watched_process(process, stop, watcher) -> None:
 
 
 def watch_resources(
-    process, stop, samples, deadline, phase: Callable[[], str] = lambda: "unknown", clock_origin: float | None = None
+    process,
+    stop,
+    samples,
+    deadline,
+    phase: Callable[[], str] = lambda: "unknown",
+    clock_origin: float | None = None,
+    *,
+    sampler: _SamplerSources | None = None,
+    kill: Callable[[int], Any] | None = None,
 ):
-
-    logical = psutil.cpu_count() or 1
+    source = _default_sampler() if sampler is None else sampler
+    terminate = launch_util.kill_process_tree if kill is None else kill
+    logical = source.cpu_count() or 1
     try:
-        target = psutil.Process(process.pid)
+        target = source.process(process.pid)
         target.cpu_percent()
-    except psutil.NoSuchProcess:
+    except source.no_such_process:
         return
-    psutil.cpu_percent()
+    source.cpu_percent()
     started = time.monotonic() if clock_origin is None else clock_origin
     previous = None
     while not stop.is_set() and process.poll() is None:
         now = time.monotonic()
-        memory = psutil.virtual_memory()
-        disk = psutil.disk_io_counters()
+        memory = source.virtual_memory()
+        disk = source.disk_io_counters()
         sample: dict[str, Any] = {
             "time": time.time(),
             "seconds": now - started,
@@ -109,7 +147,7 @@ def watch_resources(
             "logical_cpus": logical,
             "available_gib": memory.available / 2**30,
             "system_ram_used_percent": memory.percent,
-            "system_cpu_percent": psutil.cpu_percent() if previous else None,
+            "system_cpu_percent": source.cpu_percent() if previous else None,
             "process_rss_bytes": None,
             "process_cpu_percent_machine": None,
             "process_cpu_percent_one_core": None,
@@ -132,7 +170,7 @@ def watch_resources(
                     process_io_read_bytes=io.read_bytes,
                     process_io_write_bytes=io.write_bytes,
                 )
-        except (psutil.Error, AttributeError):
+        except (source.error, AttributeError):
             pass
         for name in ("system_disk_read_bytes", "system_disk_write_bytes"):
             current, before = sample[name], previous.get(name) if previous else None
@@ -146,7 +184,7 @@ def watch_resources(
         previous = sample
         if now > deadline:
             sample["abort"] = "whole-run budget exhausted"
-            launch_util.kill_process_tree(process.pid)
+            terminate(process.pid)
             return
         stop.wait(0.5)
 

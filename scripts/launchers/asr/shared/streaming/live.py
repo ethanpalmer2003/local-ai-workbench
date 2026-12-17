@@ -174,5 +174,5 @@ class Sessions:
         return True
 
 
-def supported(engine: profile_cfg.AsrStartupEngine) -> bool:
-    return speech_delivery.asr_plan(engine.value)["mode"] != "whole"
+def supported(engine: profile_cfg.AsrStartupEngine, values: dict[str, str] | None = None) -> bool:
+    return speech_delivery.asr_plan(engine.value, values)["mode"] != "whole"
