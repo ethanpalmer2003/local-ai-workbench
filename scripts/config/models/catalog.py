@@ -248,31 +248,31 @@ def overlay_path() -> Path:
     return local_overlay.model_overlay_path()
 
 
-def entry_home(label: str) -> Path:
+def entry_home(label: str, *, catalog_path: Path | None = None, overlay: Path | None = None) -> Path:
     """The file that lists this label: the tracked catalog first, otherwise the local overlay."""
-    if any(str(entry.get("label")) == label for entry in load_entries()):
-        return CATALOG_PATH
-    return overlay_path()
+    public = CATALOG_PATH if catalog_path is None else catalog_path
+    if any(str(entry.get("label")) == label for entry in load_entries(public)):
+        return public
+    return overlay_path() if overlay is None else overlay
 
 
 def _save_entries(entries: list[dict[str, Any]], target: Path) -> None:
-    if target == CATALOG_PATH:
-        save_catalog(entries)
-    else:
-        save_catalog(entries, target)
+    save_catalog(entries, target)
 
 
-def upsert_entry(entry: dict[str, Any], path: Path | None = None) -> Path:
+def upsert_entry(
+    entry: dict[str, Any], path: Path | None = None, *, catalog_path: Path | None = None, overlay: Path | None = None
+) -> Path:
     """Add or replace one entry in an explicit file, or in the file that already owns it."""
-    target = path or entry_home(str(entry.get("label")))
+    target = path or entry_home(str(entry.get("label")), catalog_path=catalog_path, overlay=overlay)
     entries = [item for item in load_entries(target) if str(item.get("label")) != str(entry.get("label"))]
     _save_entries([*entries, entry], target)
     return target
 
 
-def remove_entry(label: str) -> Path | None:
+def remove_entry(label: str, *, catalog_path: Path | None = None, overlay: Path | None = None) -> Path | None:
     """Drop one entry from its owning file. None when no file lists it."""
-    home = entry_home(label)
+    home = entry_home(label, catalog_path=catalog_path, overlay=overlay)
     if not home.is_file():
         return None
     entries = load_entries(home)

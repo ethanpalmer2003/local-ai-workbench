@@ -2,6 +2,7 @@
 
 import argparse
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -99,38 +100,66 @@ def _plan(api: updates.Hub, models: list[ModelDownload]) -> list[Action]:
     return actions
 
 
-def _apply_upgrade(action: Action) -> bool:
+@dataclass(frozen=True)
+class UpgradeSeams:
+    references: Callable[[ModelDownload], tuple[list[Any], list[Any]]] | None = None
+    entry_home: Callable[[str], Path] | None = None
+    upsert: Callable[[dict[str, Any], Path], Any] | None = None
+    get: Callable[[str], ModelDownload] | None = None
+    download: Callable[[ModelDownload], Any] | None = None
+    remove: Callable[[str], Any] | None = None
+    replace: Callable[..., int] | None = None
+
+
+@dataclass(frozen=True)
+class RefreshSeams:
+    fetch: Callable[..., Path] | None = None
+    move: Callable[..., Any] | None = None
+
+
+def _apply_upgrade(action: Action, *, seams: UpgradeSeams | None = None) -> bool:
     """- a failed download must leave the old entry in place."""
+    active = UpgradeSeams() if seams is None else seams
+    references = model_admin.references if active.references is None else active.references
+    entry_home = catalog.entry_home if active.entry_home is None else active.entry_home
+    upsert = catalog.upsert_entry if active.upsert is None else active.upsert
+    get = catalog.get if active.get is None else active.get
+    download = transfer.download if active.download is None else active.download
+    remove = catalog.remove_entry if active.remove is None else active.remove
+    replace = model_admin.command_replace if active.replace is None else active.replace
     old = action.model
     entry = action.entry
     if entry is None:
         tqdm.write(f"[FAIL] {old.label}: upgrade action has no catalog entry")
         return False
-    refs, _ = model_admin.references(old)
+    refs, _ = references(old)
     if any(ref.source.startswith("Strata:") for ref in refs):
         tqdm.write(f"[SKIP] {old.label}: a Strata config references the old path")
         return True
-    catalog.upsert_entry(entry, catalog.entry_home(old.label))
-    new = catalog.get(action.label)
+    upsert(entry, entry_home(old.label))
+    new = get(action.label)
     try:
-        transfer.download(new)
+        download(new)
     except Exception as error:
-        catalog.remove_entry(action.label)
+        remove(action.label)
         tqdm.write(f"[FAIL] {old.label} -> {action.label}: {error}")
         return False
-    return model_admin.command_replace(old, new, apply=True, include_docs=False) == 0
+    return replace(old, new, apply=True, include_docs=False) == 0
 
 
-def _apply_refresh(action: Action) -> bool:
+def _apply_refresh(action: Action, *, seams: RefreshSeams | None = None) -> bool:
+    active = RefreshSeams() if seams is None else seams
+    fetch = transfer.fetch if active.fetch is None else active.fetch
+    move = model_admin.move_to_trash if active.move is None else active.move
     model = action.model
     if not model.url or not model.url.startswith("https://huggingface.co/"):
         tqdm.write(f"[SKIP] {model.label}: refresh is only implemented for Hub files")
         return True
     try:
-        part = transfer.fetch(model, action.expected)
+        part = fetch(model, action.expected)
         size = part.stat().st_size
         if model.path.is_file():
-            model_admin.move_to_trash(model.path, str(time.time_ns()))
+            move(model.path, str(time.time_ns()))
         transfer.commit(part, model.path)
         tqdm.write(f"[OK] Refreshed {model.label} ({size} bytes)")
         return True

@@ -6,7 +6,6 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
-from unittest.mock import patch
 
 import yaml
 
@@ -65,9 +64,9 @@ class ModelUpdatesTests(unittest.TestCase):
 
     def test_an_lfs_digest_is_read_from_the_field_the_client_publishes(self) -> None:
         """hub clients before 0.24 called the same value `oid`."""
-        self.assertEqual(updates.lfs_digest(SimpleNamespace(lfs=SimpleNamespace(sha256="abc"))), "abc")
-        self.assertEqual(updates.lfs_digest(SimpleNamespace(lfs=SimpleNamespace(oid="def"))), "def")
-        self.assertIsNone(updates.lfs_digest(SimpleNamespace(lfs=None)))
+        self.assertEqual(updates._lfs_digest(SimpleNamespace(lfs=SimpleNamespace(sha256="abc"))), "abc")
+        self.assertEqual(updates._lfs_digest(SimpleNamespace(lfs=SimpleNamespace(oid="def"))), "def")
+        self.assertIsNone(updates._lfs_digest(SimpleNamespace(lfs=None)))
 
     def test_a_verified_check_compares_the_published_digest(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -76,15 +75,20 @@ class ModelUpdatesTests(unittest.TestCase):
             digest = transfer.file_digest(path)
             hub = FakeHub({})
             sibling = SimpleNamespace(rfilename="weights.gguf", size=7, lfs=SimpleNamespace(sha256="0" * 64))
-            with patch.object(updates, "_pinned", return_value=(sibling, SimpleNamespace(repo_id="o/r"))):
-                self.assertEqual(
-                    updates.check(_model("https://huggingface.co/o/r", path), hub, verify=True).source, "changed"
-                )
+            source = SimpleNamespace(repo_id="o/r")
+
+            def pinned(_api: object, _model: object) -> tuple[object, object]:
+                return sibling, source
+
+            self.assertEqual(
+                updates.check(_model("https://huggingface.co/o/r", path), hub, verify=True, pinned_fn=pinned).source,
+                "changed",
+            )
             sibling.lfs.sha256 = digest
-            with patch.object(updates, "_pinned", return_value=(sibling, SimpleNamespace(repo_id="o/r"))):
-                self.assertEqual(
-                    updates.check(_model("https://huggingface.co/o/r", path), hub, verify=True).source, "ok"
-                )
+            self.assertEqual(
+                updates.check(_model("https://huggingface.co/o/r", path), hub, verify=True, pinned_fn=pinned).source,
+                "ok",
+            )
 
     def test_matching_source_and_size_is_ok(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -207,32 +211,40 @@ class UpdateModelsTests(unittest.TestCase):
         entry = update_models._entry(old, "Family-v1.2-IQ3_XXS.gguf", "a/Family-v1.2-GGUF")
         new = cast(ModelDownload, cast(object, SimpleNamespace(label=entry["label"])))
         action = update_models.Action("upgrade", old, entry)
-        with (
-            patch.object(update_models.model_admin, "references", return_value=([], [])),
-            patch.object(update_models.catalog, "entry_home", return_value=Path("overlay.json")),
-            patch.object(update_models.catalog, "upsert_entry") as upsert,
-            patch.object(update_models.catalog, "get", return_value=new),
-            patch.object(update_models.transfer, "download") as download,
-            patch.object(update_models.model_admin, "command_replace", return_value=0) as replace,
-        ):
-            self.assertTrue(update_models._apply_upgrade(action))
-        upsert.assert_called_once_with(entry, Path("overlay.json"))
-        download.assert_called_once_with(new)
-        replace.assert_called_once()
+        upserts: list[tuple[dict[str, Any], Path]] = []
+        downloads: list[ModelDownload] = []
+        replaces: list[tuple[object, ...]] = []
+        seams = update_models.UpgradeSeams(
+            references=lambda _model: ([], []),
+            entry_home=lambda _label: Path("overlay.json"),
+            upsert=lambda item, path: upserts.append((item, path)),
+            get=lambda _label: new,
+            download=lambda model: downloads.append(model),
+            replace=lambda *args, **_kwargs: replaces.append(args) or 0,
+        )
+        self.assertTrue(update_models._apply_upgrade(action, seams=seams))
+        self.assertEqual(upserts, [(entry, Path("overlay.json"))])
+        self.assertEqual(downloads, [new])
+        self.assertEqual(len(replaces), 1)
 
     def test_a_failed_upgrade_download_keeps_the_old_entry(self) -> None:
         old = self._old()
         entry = update_models._entry(old, "Family-v1.2-IQ3_XXS.gguf", "a/Family-v1.2-GGUF")
         action = update_models.Action("upgrade", old, entry)
-        with (
-            patch.object(update_models.model_admin, "references", return_value=([], [])),
-            patch.object(update_models.catalog, "upsert_entry"),
-            patch.object(update_models.catalog, "remove_entry") as remove,
-            patch.object(update_models.catalog, "get", return_value=object()),
-            patch.object(update_models.transfer, "download", side_effect=OSError("offline")),
-        ):
-            self.assertFalse(update_models._apply_upgrade(action))
-        remove.assert_called_once_with(entry["label"])
+        removed: list[str] = []
+
+        def fail_download(_model: ModelDownload) -> object:
+            raise OSError("offline")
+
+        seams = update_models.UpgradeSeams(
+            references=lambda _model: ([], []),
+            upsert=lambda _item, _path: None,
+            remove=lambda label: removed.append(label),
+            get=lambda _label: cast(ModelDownload, object()),
+            download=fail_download,
+        )
+        self.assertFalse(update_models._apply_upgrade(action, seams=seams))
+        self.assertEqual(removed, [entry["label"]])
 
     def test_refresh_swaps_in_the_complete_download(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -240,24 +252,28 @@ class UpdateModelsTests(unittest.TestCase):
             staging = transfer._staging_dir(model)
             part = staging / model.path.name
 
-            def fake_fetch(target: ModelDownload, expected: int | None = None) -> Path:
+            def fake_fetch(_target: ModelDownload, _expected: int | None = None) -> Path:
                 staging.mkdir(parents=True, exist_ok=True)
                 part.write_bytes(b"new")
                 return part
 
-            with (
-                patch.object(update_models.transfer, "fetch", side_effect=fake_fetch),
-                patch.object(update_models.model_admin, "move_to_trash") as move,
-            ):
-                self.assertTrue(update_models._apply_refresh(update_models.Action("refresh", model, expected=3)))
+            moved: list[tuple[Path, str]] = []
+            seams = update_models.RefreshSeams(fetch=fake_fetch, move=lambda path, stamp: moved.append((path, stamp)))
+            self.assertTrue(
+                update_models._apply_refresh(update_models.Action("refresh", model, expected=3), seams=seams)
+            )
             self.assertEqual(model.path.read_bytes(), b"new")
-        move.assert_called_once()
+            self.assertEqual(len(moved), 1)
 
     def test_a_failed_refresh_keeps_the_old_file(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             model = self._drifted(folder)
-            with patch.object(update_models.transfer, "fetch", side_effect=RuntimeError("HTTP 500")):
-                self.assertFalse(update_models._apply_refresh(update_models.Action("refresh", model)))
+
+            def fail_fetch(_target: ModelDownload, _expected: int | None = None) -> Path:
+                raise RuntimeError("HTTP 500")
+
+            seams = update_models.RefreshSeams(fetch=fail_fetch)
+            self.assertFalse(update_models._apply_refresh(update_models.Action("refresh", model), seams=seams))
             self.assertEqual(model.path.read_bytes(), b"12345678")
 
 
@@ -278,8 +294,7 @@ class TransferTests(unittest.TestCase):
             def fake_hub(**kwargs: Any) -> str:
                 return str(self._staged_file(kwargs["local_dir"], kwargs["filename"]))
 
-            with patch("huggingface_hub.hf_hub_download", side_effect=fake_hub):
-                staged = transfer.fetch(model, expected=5)
+            staged = transfer.fetch(model, expected=5, downloader=fake_hub)
             self.assertEqual(staged.read_bytes(), b"fresh")
             self.assertFalse((staging / "stale.lock").exists())
 
@@ -290,8 +305,8 @@ class TransferTests(unittest.TestCase):
             def fake_hub(**kwargs: Any) -> str:
                 return str(self._staged_file(kwargs["local_dir"], kwargs["filename"]))
 
-            with patch("huggingface_hub.hf_hub_download", side_effect=fake_hub), self.assertRaises(RuntimeError):
-                transfer.fetch(model, expected=99)
+            with self.assertRaises(RuntimeError):
+                transfer.fetch(model, expected=99, downloader=fake_hub)
 
     def test_fetch_rejects_a_digest_mismatch_before_it_can_be_moved(self) -> None:
         import hashlib
@@ -303,11 +318,8 @@ class TransferTests(unittest.TestCase):
             def fake_hub(**kwargs: Any) -> str:
                 return str(self._staged_file(kwargs["local_dir"], kwargs["filename"]))
 
-            with (
-                patch("huggingface_hub.hf_hub_download", side_effect=fake_hub),
-                self.assertRaisesRegex(RuntimeError, "SHA-256 mismatch"),
-            ):
-                transfer.fetch(model)
+            with self.assertRaisesRegex(RuntimeError, "SHA-256 mismatch"):
+                transfer.fetch(model, downloader=fake_hub)
             self.assertFalse(model.path.exists())
 
     def test_fetch_accepts_the_recorded_digest(self) -> None:
@@ -320,8 +332,7 @@ class TransferTests(unittest.TestCase):
             def fake_hub(**kwargs: Any) -> str:
                 return str(self._staged_file(kwargs["local_dir"], kwargs["filename"]))
 
-            with patch("huggingface_hub.hf_hub_download", side_effect=fake_hub):
-                staged = transfer.fetch(model)
+            staged = transfer.fetch(model, downloader=fake_hub)
             self.assertEqual(staged.read_bytes(), b"fresh")
 
     def test_commit_moves_the_file_and_removes_the_staging_folder(self) -> None:
@@ -338,14 +349,27 @@ class TransferTests(unittest.TestCase):
 
 class DownloadModelsTests(unittest.TestCase):
     def test_no_arguments_fetch_missing_catalog_files(self) -> None:
-        with patch.object(download_models.download_catalog, "main") as main:
-            self.assertEqual(download_models.main(["--yes"]), 0)
-        main.assert_called_once_with(["--yes", "--download"])
+        calls: list[list[str]] = []
+
+        def catalog_main(args: list[str]) -> int:
+            calls.append(args)
+            return 0
+
+        self.assertEqual(download_models.main(["--yes"], catalog_main=catalog_main), 0)
+        self.assertEqual(calls, [["--yes", "--download"]])
 
     def test_repo_flags_go_to_the_arbitrary_downloader(self) -> None:
-        with patch.object(download_models.cli_download, "main") as main:
-            self.assertEqual(download_models.main(["--yes", "--url", "https://huggingface.co/a/b/blob/main/f.gguf"]), 0)
-        main.assert_called_once()
+        calls: list[list[str]] = []
+
+        def cli_main(args: list[str]) -> int:
+            calls.append(args)
+            return 0
+
+        self.assertEqual(
+            download_models.main(["--yes", "--url", "https://huggingface.co/a/b/blob/main/f.gguf"], cli_main=cli_main),
+            0,
+        )
+        self.assertEqual(len(calls), 1)
 
 
 class CatalogOverlayTests(unittest.TestCase):
@@ -373,19 +397,14 @@ class CatalogOverlayTests(unittest.TestCase):
         """an unknown label defaults to the overlay, which is where personal entries live."""
         with tempfile.TemporaryDirectory() as folder:
             public, overlay = self._files(Path(folder))
-            with (
-                patch.object(catalog, "CATALOG_PATH", public),
-                patch.object(catalog, "overlay_path", return_value=overlay),
-                patch.object(catalog, "clear_cache"),
-            ):
-                catalog.upsert_entry(self._entry("koboldcpp/overlay"), overlay)
-                self.assertEqual(catalog.entry_home("koboldcpp/overlay"), overlay)
-                catalog.upsert_entry(self._entry("llamacpp/public"), public)
-                self.assertEqual(catalog.entry_home("llamacpp/public"), public)
-                catalog.upsert_entry(self._entry("koboldcpp/second"))
-                self.assertEqual(catalog.entry_home("koboldcpp/second"), overlay)
-                self.assertEqual(catalog.remove_entry("koboldcpp/overlay"), overlay)
-                self.assertIsNone(catalog.remove_entry("koboldcpp/overlay"))
+            catalog.upsert_entry(self._entry("koboldcpp/overlay"), overlay)
+            self.assertEqual(catalog.entry_home("koboldcpp/overlay", catalog_path=public, overlay=overlay), overlay)
+            catalog.upsert_entry(self._entry("llamacpp/public"), public)
+            self.assertEqual(catalog.entry_home("llamacpp/public", catalog_path=public, overlay=overlay), public)
+            catalog.upsert_entry(self._entry("koboldcpp/second"), catalog_path=public, overlay=overlay)
+            self.assertEqual(catalog.entry_home("koboldcpp/second", catalog_path=public, overlay=overlay), overlay)
+            self.assertEqual(catalog.remove_entry("koboldcpp/overlay", catalog_path=public, overlay=overlay), overlay)
+            self.assertIsNone(catalog.remove_entry("koboldcpp/overlay", catalog_path=public, overlay=overlay))
             self.assertEqual(
                 [entry["label"] for entry in yaml.safe_load(overlay.read_text(encoding="utf-8"))["models"]],
                 ["koboldcpp/second"],

@@ -6,7 +6,7 @@ version token in the same family. A replacement stays an explicit `model_admin r
 
 import argparse
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, NamedTuple, Protocol
 
@@ -113,7 +113,7 @@ def _pinned(api: Hub, model: ModelDownload) -> tuple[Any, Any] | None:
     return sibling, source
 
 
-def lfs_digest(sibling: object) -> str | None:
+def _lfs_digest(sibling: object) -> str | None:
     """The sha256 of an LFS object. The Hub client names it `sha256`, older releases `oid`."""
     lfs = getattr(sibling, "lfs", None)
     if lfs is None:
@@ -127,13 +127,20 @@ def upstream_digest(model: ModelDownload, api: Hub) -> str | None:
     if pinned is None:
         return None
     sibling, _source = pinned
-    return lfs_digest(sibling)
+    return _lfs_digest(sibling)
 
 
-def check(model: ModelDownload, api: Hub, verify: bool = False) -> Row:
+def check(
+    model: ModelDownload,
+    api: Hub,
+    verify: bool = False,
+    *,
+    pinned_fn: Callable[[Hub, ModelDownload], tuple[Any, Any] | None] | None = None,
+) -> Row:
     installed = _installed(model)
     label, size = model.label, _size(installed)
-    pinned = _pinned(api, model)
+    lookup = _pinned if pinned_fn is None else pinned_fn
+    pinned = lookup(api, model)
     if not model.url:
         return Row(label, "no url", size, "-", "")
     if pinned is None:
@@ -146,7 +153,7 @@ def check(model: ModelDownload, api: Hub, verify: bool = False) -> Row:
     upstream = _size(upstream_bytes)
     if installed and upstream_bytes and installed != upstream_bytes:
         return Row(label, "changed", size, upstream, newer, upstream_bytes)
-    expected = lfs_digest(sibling)
+    expected = _lfs_digest(sibling)
     if verify and expected and installed and expected != file_digest(model.path):
         return Row(label, "changed", size, upstream, newer, upstream_bytes)
     return Row(label, "ok", size, upstream, newer, upstream_bytes)

@@ -4,6 +4,7 @@ This never looks for newer versions. `update_models` is the one that replaces an
 """
 
 import sys
+from collections.abc import Callable
 
 from scripts.download.models import cli_download, download_catalog
 from scripts.download.models.transfer import DOWNLOAD_SECONDS
@@ -12,19 +13,26 @@ from scripts.shared import consent
 ARBITRARY = {"--repo", "--url", "--file", "--local-dir", "--revision"}
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    *,
+    catalog_main: Callable[..., int | None] | None = None,
+    cli_main: Callable[..., int | None] | None = None,
+) -> int:
     """printing usage starts no download, so it answers before the consent question."""
+    run_catalog = download_catalog.main if catalog_main is None else catalog_main
+    run_cli = cli_download.main if cli_main is None else cli_main
     given, args = consent.take(sys.argv[1:] if argv is None else argv)
     if args and ("--help" in args or "-h" in args):
         if ARBITRARY & set(args):
-            return cli_download.main(args) or 0
-        return download_catalog.main(args) or 0
+            return run_cli(args) or 0
+        return run_catalog(args) or 0
     if not consent.ask("Model download", DOWNLOAD_SECONDS, given):
         return 1
     if args and ARBITRARY & set(args):
-        cli_download.main(consent.forward(given, args))
+        run_cli(consent.forward(given, args))
         return 0
-    download_catalog.main(consent.forward(given, args or ["--download"]))
+    run_catalog(consent.forward(given, args or ["--download"]))
     return 0
 
 
