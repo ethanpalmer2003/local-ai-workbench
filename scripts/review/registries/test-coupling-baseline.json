@@ -21,7 +21,6 @@
     "scripts/tests/cases/shared/runtime/test_shared_runtime.py": 54,
     "scripts/tests/cases/shared/test_workbench.py": 65,
     "scripts/tests/cases/shared/tools/maintenance/test_model_admin.py": 55,
-    "scripts/tests/cases/shared/tools/maintenance/test_strata_pack_admin.py": 20,
     "scripts/tests/cases/strata/test_strata_pi.py": 25
   }
 }

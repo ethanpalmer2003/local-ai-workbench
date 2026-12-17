@@ -6,6 +6,8 @@ import json
 import shutil
 import subprocess
 import urllib.request
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -26,19 +28,35 @@ PACKS = STRATA_MODELS / "packs"
 MODELS = STRATA_MODELS / "models"
 
 
+@dataclass(frozen=True)
+class AdminSources:
+    packs: Path | None = None
+    models: Path | None = None
+    facts: Callable[[], dict[str, Any]] | None = None
+    folder: Callable[[str], Path | None] | None = None
+    revision: Callable[[str], str] | None = None
+    changed: Callable[[tuple[str, ...], str, str, str], tuple[str, ...]] | None = None
+    control_dir: Path | None = None
+    reference_finder: Callable[[str], tuple[Path, ...]] | None = None
+    archive: Callable[[Path, Path], Path | None] | None = None
+    base_dir: Path | None = None
+
+
 def _checked(name: str) -> str:
     if not name or Path(name).name != name or name in (".", ".."):
         raise ValueError(f"Invalid pack name: {name!r}")
     return name
 
 
-def pack_dir(name: str) -> Path:
-    return PACKS / _checked(name)
+def _pack_dir(name: str, *, sources: AdminSources | None = None) -> Path:
+    active = AdminSources() if sources is None else sources
+    root = PACKS if active.packs is None else active.packs
+    return root / _checked(name)
 
 
-def source_shards(name: str) -> tuple[str, ...]:
+def _source_shards(name: str, *, sources: AdminSources | None = None) -> tuple[str, ...]:
     """The GGUF shard names the pack conversion records as its source."""
-    manifest = pack_dir(name) / "conversions.json"
+    manifest = _pack_dir(name, sources=sources) / "conversions.json"
     if not manifest.is_file():
         return ()
     try:
@@ -50,16 +68,18 @@ def source_shards(name: str) -> tuple[str, ...]:
     return tuple(str(item.get("name")) for item in payload.get("source_shards") or [] if item.get("name"))
 
 
-def model_dirs(name: str) -> tuple[Path, ...]:
+def _model_dirs(name: str, *, sources: AdminSources | None = None) -> tuple[Path, ...]:
     """Model folders that hold any source shard, so split parts leave together."""
-    shards = set(source_shards(name))
-    if not shards or not MODELS.is_dir():
+    active = AdminSources() if sources is None else sources
+    models = MODELS if active.models is None else active.models
+    shards = set(_source_shards(name, sources=active))
+    if not shards or not models.is_dir():
         return ()
-    folders = {path.parent for path in MODELS.rglob("*.gguf") if path.name in shards}
+    folders = {path.parent for path in models.rglob("*.gguf") if path.name in shards}
     return tuple(sorted(folders))
 
 
-def references(name: str) -> tuple[Path, ...]:
+def _references(name: str) -> tuple[Path, ...]:
     """Tracked JSON configs that still name the pack."""
     needle = f"packs/{_checked(name)}"
     return tuple(
@@ -69,7 +89,7 @@ def references(name: str) -> tuple[Path, ...]:
     )
 
 
-def app_mtp(control: Path | None = None) -> dict[str, Any]:
+def _app_mtp(control: Path | None = None) -> dict[str, Any]:
     """The app's own MTP constants, read from its module so an app update moves them with it."""
     control = control or agent_settings.STRATA_SERVICE.control_dir
     python = control / "python" / project_cfg.exe_name("python")
@@ -86,12 +106,12 @@ def app_mtp(control: Path | None = None) -> dict[str, Any]:
     return json.loads(done.stdout)
 
 
-def model_folder(name: str) -> Path | None:
-    folders = model_dirs(name)
+def _model_folder(name: str, *, sources: AdminSources | None = None) -> Path | None:
+    folders = _model_dirs(name, sources=sources)
     return folders[0] if folders else None
 
 
-def runtime_state(folder: Path, runtime: str) -> dict[str, Any]:
+def _runtime_state(folder: Path, runtime: str) -> dict[str, Any]:
     rt = folder / runtime
     source = rt / "source.json"
     built_from = json.loads(source.read_text(encoding="utf-8")) if source.is_file() else None
@@ -103,7 +123,7 @@ def runtime_state(folder: Path, runtime: str) -> dict[str, Any]:
     }
 
 
-def hub_revision(repo: str) -> str:
+def _hub_revision(repo: str) -> str:
     with urllib.request.urlopen(f"{HUB_API}/{repo}", timeout=30) as response:
         payload: dict[str, object] = json.load(response)
         if not isinstance(payload, dict):
@@ -111,7 +131,7 @@ def hub_revision(repo: str) -> str:
     return str(payload["sha"])
 
 
-def hub_tree(repo: str, revision: str) -> dict[str, str]:
+def _hub_tree(repo: str, revision: str) -> dict[str, str]:
     """Each file at a revision, by its content id, so a moved pin and a changed file are different answers."""
     with urllib.request.urlopen(f"{HUB_API}/{repo}/tree/{revision}", timeout=60) as response:
         payload = json.load(response)
@@ -120,7 +140,7 @@ def hub_tree(repo: str, revision: str) -> dict[str, str]:
     return {str(item["path"]): str((item.get("lfs") or {}).get("oid") or item.get("oid") or "") for item in payload}
 
 
-def mtp_source_shards(work: Path) -> tuple[str, ...]:
+def _mtp_source_shards(work: Path) -> tuple[str, ...]:
     """The source shards the recorded MTP download names."""
     manifest = work / "mtp-local-work-manifest.json"
     if not manifest.is_file():
@@ -134,29 +154,34 @@ def mtp_source_shards(work: Path) -> tuple[str, ...]:
     return tuple(sorted({str(item["shard"]) for item in items if item.get("shard")}))
 
 
-def changed_shards(shards: tuple[str, ...], repo: str, pinned: str, latest: str) -> tuple[str, ...]:
+def _changed_shards(shards: tuple[str, ...], repo: str, pinned: str, latest: str) -> tuple[str, ...]:
     if not shards or pinned == latest:
         return ()
-    old = hub_tree(repo, pinned)
-    new = hub_tree(repo, latest)
+    old = _hub_tree(repo, pinned)
+    new = _hub_tree(repo, latest)
     return tuple(name for name in shards if old.get(name) != new.get(name))
 
 
-def command_mtp_check(name: str) -> int:
-    pack = pack_dir(name)
-    folder = model_folder(name)
+def _command_mtp_check(name: str, *, sources: AdminSources | None = None) -> int:
+    active = AdminSources() if sources is None else sources
+    pack = _pack_dir(name, sources=active)
+    folder_finder = _model_folder if active.folder is None else active.folder
+    folder = folder_finder(name)
     if folder is None:
         print(f"[FAIL] No model folder holds the source shards of {name}; nothing to check.")
         return 1
-    facts = app_mtp()
-    state = runtime_state(folder, facts["runtime"])
+    facts_for = _app_mtp if active.facts is None else active.facts
+    revision_for = _hub_revision if active.revision is None else active.revision
+    changed_for = _changed_shards if active.changed is None else active.changed
+    facts = facts_for()
+    state = _runtime_state(folder, facts["runtime"])
     recorded_from = state["built_from"] or {}
-    shards = mtp_source_shards(folder / facts["workdir"]) or tuple(recorded_from.get("shards") or ())
+    shards = _mtp_source_shards(folder / facts["workdir"]) or tuple(recorded_from.get("shards") or ())
     pinned = str(facts["revision"])
     baseline = str(recorded_from.get("revision") or pinned)
     try:
-        latest = hub_revision(str(facts["repo"]))
-        changed = changed_shards(shards, str(facts["repo"]), baseline, latest)
+        latest = revision_for(str(facts["repo"]))
+        changed = changed_for(shards, str(facts["repo"]), baseline, latest)
     except OSError as error:
         latest, changed = None, ()
         print(f"[WARN] The Hub did not answer ({error}); showing the local and pinned state only.")
@@ -185,12 +210,12 @@ def command_mtp_check(name: str) -> int:
     return 0
 
 
-def page_hub(repo: str, revision: str) -> str:
+def _page_hub(repo: str, revision: str) -> str:
     """The file address the app builds for the MTP chain."""
     return f"https://huggingface.co/{repo}/resolve/{revision}/"
 
 
-def refresh_steps(
+def _refresh_steps(
     control: Path, facts: dict[str, Any], work: Path, staging: Path, repo_url: str
 ) -> list[tuple[str, list[str]]]:
     python = str(control / "python" / project_cfg.exe_name("python"))
@@ -203,7 +228,7 @@ def refresh_steps(
     ]
 
 
-def sha256_of(path: Path) -> str:
+def _sha256_of(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -211,7 +236,7 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
-def build_runtime(steps: list[tuple[str, list[str]]], staging: Path) -> int:
+def _build_runtime(steps: list[tuple[str, list[str]]], staging: Path) -> int:
     for what, command in progress(steps, "build"):
         done = subprocess.run(command, check=False)
         if done.returncode != 0:
@@ -225,24 +250,28 @@ def build_runtime(steps: list[tuple[str, list[str]]], staging: Path) -> int:
     return 0
 
 
-def command_refresh(name: str, revision: str, apply: bool) -> int:
-    folder = model_folder(name)
+def _command_refresh(name: str, revision: str, apply: bool, *, sources: AdminSources | None = None) -> int:
+    active = AdminSources() if sources is None else sources
+    folder_finder = _model_folder if active.folder is None else active.folder
+    folder = folder_finder(name)
     if folder is None:
         print(f"[FAIL] No model folder holds the source shards of {name}; nothing to refresh.")
         return 1
-    facts = app_mtp()
-    control = agent_settings.STRATA_SERVICE.control_dir
+    facts_for = _app_mtp if active.facts is None else active.facts
+    revision_for = _hub_revision if active.revision is None else active.revision
+    facts = facts_for()
+    control = agent_settings.STRATA_SERVICE.control_dir if active.control_dir is None else active.control_dir
     runtime = str(facts["runtime"])
     target = str(facts["revision"]) if revision == "pinned" else revision
     if target == "latest":
-        target = hub_revision(str(facts["repo"]))
+        target = revision_for(str(facts["repo"]))
     if len(target) != 40 or any(char not in "0123456789abcdef" for char in target):
         print(f"[FAIL] {revision!r} is not a revision sha, 'latest' or 'pinned'.")
         return 1
-    old = runtime_state(folder, runtime)
+    old = _runtime_state(folder, runtime)
     work = folder / str(facts["workdir"])
     staging = folder / f"{runtime}.new"
-    steps = refresh_steps(control, facts, work, staging, page_hub(str(facts["repo"]), target))
+    steps = _refresh_steps(control, facts, work, staging, _page_hub(str(facts["repo"]), target))
     rows = [
         ["model folder", str(folder), "yes"],
         ["drafter", str(old["path"]), f"{old['bytes']} bytes" if old["exists"] else "missing"],
@@ -259,13 +288,13 @@ def command_refresh(name: str, revision: str, apply: bool) -> int:
         return 1
     print()
     shutil.rmtree(staging, ignore_errors=True)
-    if build_runtime(steps, staging) != 0:
+    if _build_runtime(steps, staging) != 0:
         return 1
-    hashes = {part: sha256_of(staging / part) for part in ("dense.bin", "experts.bin")}
+    hashes = {part: _sha256_of(staging / part) for part in ("dense.bin", "experts.bin")}
     source = {
         "repo": facts["repo"],
         "revision": target,
-        "shards": list(mtp_source_shards(work)),
+        "shards": list(_mtp_source_shards(work)),
         "built": datetime.now(UTC).isoformat(timespec="seconds"),
         "sha256": hashes,
     }
@@ -280,11 +309,11 @@ def command_refresh(name: str, revision: str, apply: bool) -> int:
     return 0
 
 
-def command_where(name: str) -> int:
-    pack = pack_dir(name)
-    shards = source_shards(name)
-    folders = model_dirs(name)
-    found = references(name)
+def _command_where(name: str) -> int:
+    pack = _pack_dir(name)
+    shards = _source_shards(name)
+    folders = _model_dirs(name)
+    found = _references(name)
     rows = [
         ["pack", str(pack), "yes" if pack.is_dir() else "no"],
         ["source shards", str(len(shards)), ", ".join(shards) or "-"],
@@ -295,11 +324,17 @@ def command_where(name: str) -> int:
     return 1 if found else 0
 
 
-def command_remove(name: str, apply: bool, force: bool, include: list[Path]) -> int:
-    pack = pack_dir(name)
-    targets = [pack, *model_dirs(name), *include]
+def _command_remove(
+    name: str, apply: bool, force: bool, include: list[Path], *, sources: AdminSources | None = None
+) -> int:
+    active = AdminSources() if sources is None else sources
+    pack = _pack_dir(name, sources=active)
+    targets = [pack, *_model_dirs(name, sources=active), *include]
     targets = [path for path in dict.fromkeys(targets) if path.exists()]
-    found = references(name)
+    reference_finder = _references if active.reference_finder is None else active.reference_finder
+    archiver = trash.archive_path if active.archive is None else active.archive
+    base_dir = project_cfg.BASE_DIR if active.base_dir is None else active.base_dir
+    found = reference_finder(name)
     print(f"[INFO] Remove Strata pack {name}")
     if targets:
         print(render_table([[str(target)] for target in targets], ("move",)))
@@ -315,7 +350,7 @@ def command_remove(name: str, apply: bool, force: bool, include: list[Path]) -> 
         print("\n[NEXT] --apply moves paths to trash")
         return 0
     for target in targets:
-        destination = trash.archive_path(target, project_cfg.BASE_DIR)
+        destination = archiver(target, base_dir)
         if destination is not None:
             print(f"[OK] {target} -> {destination}")
     return 0
@@ -339,12 +374,12 @@ def main(argv: list[str] | None = None) -> int:
     refresh.add_argument("--apply", action="store_true", help="Build the runtime and swap it in")
     args = parser.parse_args(argv)
     if args.command == "where":
-        return command_where(args.name)
+        return _command_where(args.name)
     if args.command == "mtp-check":
-        return command_mtp_check(args.name)
+        return _command_mtp_check(args.name)
     if args.command == "refresh":
-        return command_refresh(args.name, args.revision, args.apply)
-    return command_remove(args.name, args.apply, args.force, args.include)
+        return _command_refresh(args.name, args.revision, args.apply)
+    return _command_remove(args.name, args.apply, args.force, args.include)
 
 
 if __name__ == "__main__":

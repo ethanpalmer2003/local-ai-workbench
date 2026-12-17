@@ -4,9 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
 
-from scripts.config import trash
 from scripts.tools.maintenance import strata_pack_admin
 
 
@@ -30,26 +28,35 @@ class StrataPackAdminTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             self._layout(root)
-            with (
-                patch.object(strata_pack_admin, "PACKS", root / "packs"),
-                patch.object(strata_pack_admin, "MODELS", root / "models"),
-            ):
-                self.assertEqual(strata_pack_admin.source_shards("swift-iq2_xs")[0], "model-00001-of-00002.gguf")
-                self.assertEqual(strata_pack_admin.model_dirs("swift-iq2_xs"), (root / "models" / "model",))
+            sources = strata_pack_admin.AdminSources(packs=root / "packs", models=root / "models")
+            self.assertEqual(
+                strata_pack_admin._source_shards("swift-iq2_xs", sources=sources)[0], "model-00001-of-00002.gguf"
+            )
+            self.assertEqual(
+                strata_pack_admin._model_dirs("swift-iq2_xs", sources=sources), (root / "models" / "model",)
+            )
 
     def test_remove_moves_the_pack_and_model_folder_to_trash(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             pack = self._layout(root)
-            with (
-                patch.object(strata_pack_admin, "PACKS", root / "packs"),
-                patch.object(strata_pack_admin, "MODELS", root / "models"),
-                patch.object(strata_pack_admin, "references", return_value=()),
-                patch.object(strata_pack_admin.project_cfg, "BASE_DIR", root),
-                patch.object(trash, "trash_root", return_value=root / "trash"),
-                redirect_stdout(io.StringIO()),
-            ):
-                self.assertEqual(strata_pack_admin.command_remove("swift-iq2_xs", True, False, []), 0)
+
+            def archive(target: Path, _base: Path) -> Path:
+                trash_dir = root / "trash"
+                trash_dir.mkdir(parents=True, exist_ok=True)
+                destination = trash_dir / target.name
+                target.rename(destination)
+                return destination
+
+            sources = strata_pack_admin.AdminSources(
+                packs=root / "packs",
+                models=root / "models",
+                reference_finder=lambda _name: (),
+                archive=archive,
+                base_dir=root,
+            )
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(strata_pack_admin._command_remove("swift-iq2_xs", True, False, [], sources=sources), 0)
             self.assertFalse(pack.exists())
             self.assertFalse((root / "models" / "model").exists())
             self.assertTrue(any((root / "trash").iterdir()))
@@ -58,18 +65,16 @@ class StrataPackAdminTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             pack = self._layout(root)
-            with (
-                patch.object(strata_pack_admin, "PACKS", root / "packs"),
-                patch.object(strata_pack_admin, "MODELS", root / "models"),
-                patch.object(strata_pack_admin, "references", return_value=(root / "config.json",)),
-                redirect_stdout(io.StringIO()),
-            ):
-                self.assertEqual(strata_pack_admin.command_remove("swift-iq2_xs", True, False, []), 1)
+            sources = strata_pack_admin.AdminSources(
+                packs=root / "packs", models=root / "models", reference_finder=lambda _name: (root / "config.json",)
+            )
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(strata_pack_admin._command_remove("swift-iq2_xs", True, False, [], sources=sources), 1)
             self.assertTrue(pack.exists())
 
     def test_a_short_name_cannot_escape_the_pack_root(self):
         with self.assertRaises(ValueError):
-            strata_pack_admin.pack_dir("../outside")
+            strata_pack_admin._pack_dir("../outside")
 
 
 class StrataMtpTests(unittest.TestCase):
@@ -98,23 +103,23 @@ class StrataMtpTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             folder = self._folder(Path(temp))
             self.assertEqual(
-                strata_pack_admin.mtp_source_shards(folder / "mtp-bf16"), ("model-00001-of-00002.safetensors",)
+                strata_pack_admin._mtp_source_shards(folder / "mtp-bf16"), ("model-00001-of-00002.safetensors",)
             )
 
     def test_equal_pins_report_no_changed_shards_without_a_request(self):
-        self.assertEqual(strata_pack_admin.changed_shards(("x",), "repo", "a" * 40, "a" * 40), ())
+        self.assertEqual(strata_pack_admin._changed_shards(("x",), "repo", "a" * 40, "a" * 40), ())
 
     def test_check_warns_when_the_pinned_source_shards_moved(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = self._folder(Path(temp))
-            with (
-                patch.object(strata_pack_admin, "app_mtp", return_value=dict(self._FACTS)),
-                patch.object(strata_pack_admin, "model_folder", return_value=folder),
-                patch.object(strata_pack_admin, "hub_revision", return_value="b" * 40),
-                patch.object(strata_pack_admin, "changed_shards", return_value=("model-00001-of-00002.safetensors",)),
-                redirect_stdout(io.StringIO()) as output,
-            ):
-                self.assertEqual(strata_pack_admin.command_mtp_check("pack"), 1)
+            sources = strata_pack_admin.AdminSources(
+                facts=lambda: dict(self._FACTS),
+                folder=lambda _name: folder,
+                revision=lambda _repo: "b" * 40,
+                changed=lambda *_args: ("model-00001-of-00002.safetensors",),
+            )
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(strata_pack_admin._command_mtp_check("pack", sources=sources), 1)
             self.assertIn("refresh pack --revision latest", output.getvalue())
 
     def test_check_reads_the_revision_recorded_by_a_refresh(self):
@@ -124,26 +129,21 @@ class StrataMtpTests(unittest.TestCase):
             (folder / "mtp-rt" / "source.json").write_text(
                 json.dumps({"revision": "b" * 40, "shards": ["x"]}), encoding="utf-8"
             )
-            with (
-                patch.object(strata_pack_admin, "app_mtp", return_value=dict(self._FACTS)),
-                patch.object(strata_pack_admin, "model_folder", return_value=folder),
-                patch.object(strata_pack_admin, "hub_revision", return_value="b" * 40),
-                redirect_stdout(io.StringIO()) as output,
-            ):
-                self.assertEqual(strata_pack_admin.command_mtp_check("pack"), 0)
+            sources = strata_pack_admin.AdminSources(
+                facts=lambda: dict(self._FACTS), folder=lambda _name: folder, revision=lambda _repo: "b" * 40
+            )
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(strata_pack_admin._command_mtp_check("pack", sources=sources), 0)
             self.assertIn("built from latest shards", output.getvalue())
 
     def test_refresh_is_a_dry_run_unless_applied(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = self._folder(Path(temp))
-            service = type("Service", (), {"control_dir": Path(temp) / "control", "port": 1})()
-            with (
-                patch.object(strata_pack_admin, "app_mtp", return_value=dict(self._FACTS)),
-                patch.object(strata_pack_admin, "model_folder", return_value=folder),
-                patch.object(strata_pack_admin.agent_settings, "STRATA_SERVICE", service),
-                redirect_stdout(io.StringIO()) as output,
-            ):
-                self.assertEqual(strata_pack_admin.command_refresh("pack", "pinned", False), 0)
+            sources = strata_pack_admin.AdminSources(
+                facts=lambda: dict(self._FACTS), folder=lambda _name: folder, control_dir=Path(temp) / "control"
+            )
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(strata_pack_admin._command_refresh("pack", "pinned", False, sources=sources), 0)
             self.assertIn("[NEXT] --apply", output.getvalue())
             self.assertTrue((folder / "mtp-rt" / "dense.bin").is_file())
 

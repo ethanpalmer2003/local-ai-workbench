@@ -27,14 +27,14 @@ def trash_dir(stamp: str | None = None, base_dir: Path | None = None) -> Path:
     return (trash_root(base_dir) / (stamp or datetime.now().strftime("%Y-%m-%d"))).resolve()
 
 
-def trash_path(name: str, base_dir: Path | None = None) -> Path:
+def _trash_path(name: str, base_dir: Path | None = None) -> Path:
     """A destination inside today's trash folder, created for the caller that names its own entry."""
     destination = trash_dir(base_dir=base_dir) / name
     destination.parent.mkdir(parents=True, exist_ok=True)
     return destination
 
 
-def origin_path(archived: Path) -> Path:
+def _origin_path(archived: Path) -> Path:
     """Where the record for one archived entry lives, beside the day folder rather than inside it."""
     return archived.parent / ORIGIN_DIR / f"{archived.name}.json"
 
@@ -42,7 +42,7 @@ def origin_path(archived: Path) -> Path:
 def read_origin(archived: Path) -> dict[str, Any] | None:
     """The record written beside an archived entry, or None for one moved before records existed."""
     try:
-        return json.loads(origin_path(archived).read_text(encoding="utf-8"))
+        return json.loads(_origin_path(archived).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
 
@@ -61,7 +61,7 @@ def _write_origin(
         "reason": reason,
         "archived_at": datetime.now().isoformat(timespec="seconds"),
     }
-    target = origin_path(archived)
+    target = _origin_path(archived)
     try:
         atomic.write_text(target, json.dumps(record, indent=2) + "\n")
     except OSError as error:
@@ -87,7 +87,7 @@ def archive_path(path: Path, root: Path, reason: str = "", *, base_dir: Path | N
         return None
     kind = "directory" if path.is_dir() else "file"
     trash = trash_dir(base_dir=base_dir)
-    destination = trash_path(f"{path.name}-{time.time_ns()}", base_dir=base_dir)
+    destination = _trash_path(f"{path.name}-{time.time_ns()}", base_dir=base_dir)
     destination.relative_to(trash)
     shutil.move(str(path), str(destination))
     _write_origin(destination, path, root, kind, reason, base_dir)
