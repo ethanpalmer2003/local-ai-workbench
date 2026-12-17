@@ -11,6 +11,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, TypedDict
@@ -176,12 +177,17 @@ def _result_row(result: Result) -> ResultRow:
 
 
 def save_results(
-    root: Path, results: list[Result], conf: llamacpp.LlamaConfig, metadata: list[ResultMetadata] | None = None
+    root: Path,
+    results: list[Result],
+    conf: llamacpp.LlamaConfig,
+    metadata: list[ResultMetadata] | None = None,
+    *,
+    sources: Mapping[str, coding_clients.SharedStartupRequestCodingClientSettings] | None = None,
 ) -> None:
     for memory_report in root.parent.glob("*/round-*/logs/llamacpp/*.memory.json"):
         backend, round_name = memory_report.relative_to(root.parent).parts[:2]
         shutil.copyfile(memory_report, root / f"gpu-memory-{backend}-{round_name}.json")
-    clients = client_sources()
+    clients = client_sources() if sources is None else sources
     versions = {}
     for name in dict.fromkeys(result.client for result in results):
         entry = clients[name].entry

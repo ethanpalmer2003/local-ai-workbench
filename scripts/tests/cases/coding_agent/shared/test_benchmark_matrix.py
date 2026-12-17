@@ -6,7 +6,7 @@ import unittest
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from types import SimpleNamespace
 
 from scripts.benchmarks.coding_agent.shared import benchmark_agents as benchmark
 from scripts.benchmarks.coding_agent.shared.benchmark_backends import BenchmarkEndpoint, benchmark_llama_config
@@ -70,31 +70,47 @@ class BenchmarkMatrixTests(unittest.TestCase):
                 model=relay.endpoint.model,
             )
 
+        @contextmanager
         def relay(endpoint, _settings, **_kwargs):
-            manager = MagicMock()
-            manager.__enter__.return_value.endpoint = endpoint
-            return manager
+            yield SimpleNamespace(endpoint=endpoint)
 
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(benchmark, "preflight"),
-            patch.object(benchmark, "backend_endpoint", side_effect=endpoint),
-            patch.object(benchmark, "BenchmarkVram"),
-            patch.object(benchmark, "warmup", return_value={}),
-            patch.object(benchmark, "endpoint_identity", return_value="mock-process:model"),
-            patch.object(benchmark, "BenchmarkRelay", side_effect=relay),
-            patch.object(benchmark.launch_util, "listening_process_ids", return_value=[]),
-            patch.object(benchmark, "run_task", side_effect=trial),
-            patch.object(benchmark, "save_results") as save,
-        ):
+        class Memory:
+            stage = ""
+
+            def __enter__(self) -> "Memory":
+                return self
+
+            def __exit__(self, *_args: object) -> bool:
+                return False
+
+            def watch_backend(self, *_args: object) -> None:
+                pass
+
+        saved: list[tuple[object, ...]] = []
+
+        def save_results(*args: object) -> None:
+            saved.append(args)
+
+        hooks = benchmark._MatrixHooks(
+            preflight=lambda *_args, **_kwargs: None,
+            endpoint=endpoint,
+            memory=lambda *_args, **_kwargs: Memory(),
+            identity=lambda *_args, **_kwargs: "mock-process:model",
+            warmup=lambda _endpoint: {},
+            relay=relay,
+            listening=lambda _port: [],
+            task_runner=trial,
+            saver=save_results,
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
             output = RunPaths(Path(folder))
             output.create()
-            results = benchmark.run_matrix(args, [TASKS[0]], benchmark_llama_config({}), output, {})
+            results = benchmark.run_matrix(args, [TASKS[0]], benchmark_llama_config({}), output, {}, hooks=hooks)
         self.assertEqual(starts, ["llamacpp", "strata", "strata", "llamacpp"])
         self.assertEqual(len(results), 8)
         self.assertEqual(trials[:2], [("llamacpp", "pi", 1), ("llamacpp", "ohmypi", 1)])
         self.assertEqual(trials[4:6], [("strata", "ohmypi", 2), ("strata", "pi", 2)])
-        self.assertEqual(save.call_count, 9)
+        self.assertEqual(len(saved), 9)
 
     def test_strata_report_does_not_claim_a_llama_build_or_zero_missing_tokens(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -106,8 +122,7 @@ class BenchmarkMatrixTests(unittest.TestCase):
             result = benchmark.Result(
                 "pi", "proverb", 1, False, 3, 1, False, "workspace", True, 12, backend="strata", model="big-swift"
             )
-            with patch.object(coding_clients, "PI_CLIENT", client):
-                benchmark.save_results(root, [result], benchmark_llama_config({}))
+            benchmark.save_results(root, [result], benchmark_llama_config({}), sources={"pi": client})
             data = json.loads((root / "results.json").read_text(encoding="utf-8"))
             self.assertEqual(data["model"], "big-swift")
             self.assertIsNone(data["configured_build"])

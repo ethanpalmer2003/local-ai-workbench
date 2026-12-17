@@ -11,8 +11,8 @@ import shutil
 import statistics
 import subprocess
 import time
-from collections.abc import Mapping
-from dataclasses import asdict, replace
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -49,6 +49,19 @@ from scripts.shared.timing import timed
 CLIENTS = ("pi", "littlecoder", "ohmypi", "nanocoder")
 DEFAULT_CLIENTS = ("pi",)
 PROFILES = dict(LLAMACPP_PROFILES)
+
+
+@dataclass(frozen=True)
+class _MatrixHooks:
+    preflight: Callable[..., Any] | None = None
+    endpoint: Callable[..., Any] | None = None
+    memory: Callable[..., Any] | None = None
+    identity: Callable[..., Any] | None = None
+    warmup: Callable[..., Any] | None = None
+    relay: Callable[..., Any] | None = None
+    listening: Callable[[int], list[int]] | None = None
+    task_runner: Callable[..., Any] | None = None
+    saver: Callable[..., Any] | None = None
 
 
 def configure_python_env(env: dict[str, str]) -> None:
@@ -279,12 +292,15 @@ def _run_round_tasks(
     relay: BenchmarkRelay,
     memory: BenchmarkVram,
     repeat: int,
+    hooks: _MatrixHooks,
 ) -> None:
+    runner = run_task if hooks.task_runner is None else hooks.task_runner
+    saver = save_results if hooks.saver is None else hooks.saver
     for task in tasks:
         for client in measured_order(args.clients, repeat - 1):
             memory.stage = f"{client}/{task.name}/{repeat}"
             results.append(
-                run_task(
+                runner(
                     client,
                     task,
                     repeat,
@@ -296,7 +312,7 @@ def _run_round_tasks(
                     pi_extensions=getattr(args, "pi_extensions", False),
                 )
             )
-            save_results(output.artifacts, results, conf, metadata)
+            saver(output.artifacts, results, conf, metadata)
 
 
 def _run_backend_round(
@@ -310,12 +326,19 @@ def _run_backend_round(
     settings: dict[str, Any],
     backend: str,
     repeat: int,
+    hooks: _MatrixHooks,
 ) -> None:
+    endpoint_factory = backend_endpoint if hooks.endpoint is None else hooks.endpoint
+    memory_factory = BenchmarkVram if hooks.memory is None else hooks.memory
+    identity = endpoint_identity if hooks.identity is None else hooks.identity
+    warmup_fn = warmup if hooks.warmup is None else hooks.warmup
+    relay_factory = BenchmarkRelay if hooks.relay is None else hooks.relay
+    listening = launch_util.listening_process_ids if hooks.listening is None else hooks.listening
     backend_output = RunPaths(output.root / backend / f"round-{repeat}")
     backend_output.create()
     with (
-        BenchmarkVram(backend_output, execution_context) as memory,
-        backend_endpoint(backend, conf, backend_output, args.strata_config) as endpoint,
+        memory_factory(backend_output, execution_context) as memory,
+        endpoint_factory(backend, conf, backend_output, args.strata_config) as endpoint,
     ):
         endpoint.max_tokens = args.max_output_tokens
         if endpoint.context_window != args.context_size:
@@ -333,16 +356,14 @@ def _run_backend_round(
             **endpoint.metadata,
         }
         metadata.append(entry)
-        memory.watch_backend(backend, launch_util.listening_process_ids(urlsplit(endpoint.base_url).port or 80))
+        memory.watch_backend(backend, listening(urlsplit(endpoint.base_url).port or 80))
         memory.stage = "warmup"
-        lifecycle = BenchmarkLifecycle(
-            lambda: endpoint_identity(urlsplit(endpoint.base_url).port or 80, endpoint.model)
-        )
+        lifecycle = BenchmarkLifecycle(lambda: identity(urlsplit(endpoint.base_url).port or 80, endpoint.model))
         lifecycle.adopt_prepared(endpoint.metadata["startup_seconds"])
-        lifecycle.warmup(lambda: entry.update(warmup=warmup(endpoint)))
+        lifecycle.warmup(lambda: entry.update(warmup=warmup_fn(endpoint)))
         entry["benchmark"] = lifecycle.record()
-        with BenchmarkRelay(endpoint, settings, lifecycle=lifecycle) as relay:
-            _run_round_tasks(args, tasks, conf, output, results, metadata, relay, memory, repeat)
+        with relay_factory(endpoint, settings, lifecycle=lifecycle) as relay:
+            _run_round_tasks(args, tasks, conf, output, results, metadata, relay, memory, repeat, hooks)
         memory.stage = "shutdown"
 
 
@@ -352,8 +373,13 @@ def run_matrix(
     conf: llamacpp.LlamaConfig,
     output: RunPaths,
     execution_context: dict[str, Any],
+    *,
+    hooks: _MatrixHooks | None = None,
 ) -> list[Result]:
-    preflight(conf, args.backends, args.strata_config)
+    actual = _MatrixHooks() if hooks is None else hooks
+    preflight_fn = preflight if actual.preflight is None else actual.preflight
+    saver = save_results if actual.saver is None else actual.saver
+    preflight_fn(conf, args.backends, args.strata_config)
     results: list[Result] = []
     metadata: list[dict[str, Any]] = []
     settings = {
@@ -369,10 +395,10 @@ def run_matrix(
         for repeat in range(1, args.repeats + 1):
             for backend in measured_order(args.backends, repeat - 1):
                 _run_backend_round(
-                    args, tasks, conf, output, execution_context, results, metadata, settings, backend, repeat
+                    args, tasks, conf, output, execution_context, results, metadata, settings, backend, repeat, actual
                 )
     finally:
-        save_results(output.artifacts, results, conf, metadata)
+        saver(output.artifacts, results, conf, metadata)
     return results
 
 
