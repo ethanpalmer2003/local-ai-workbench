@@ -1,24 +1,19 @@
-"""Capability matrix rows, freshness marks and headline extraction. No run evidence is created."""
+"""Capability matrix _rows, _freshness marks and headline extraction. No run evidence is created."""
 
 import contextlib
 import io
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.benchmarks.language import language_corpus
 from scripts.shared import staleness
 from scripts.tools.reporting import capability_matrix as matrix
 
 
-def fake_git(command, **_kwargs):
+def fake_framework(key: str) -> dict[str, object]:
     """A clean checkout at a fixed commit. Git itself never starts in the model-free suite."""
-    if "--show-toplevel" in command:
-        return subprocess.CompletedProcess(command, 0, stdout=f"{command[2]}\n")
-    output = f"{'a' * 40}\n" if "rev-parse" in command else ""
-    return subprocess.CompletedProcess(command, 0, stdout=output)
+    return {"key": key, "dir": "", "commit": "a" * 40, "dirty": False, "binaries": {}}
 
 
 def provenanced(models: list[object] | None = None) -> dict[str, object]:
@@ -33,17 +28,17 @@ def provenanced(models: list[object] | None = None) -> dict[str, object]:
 
 class FreshnessTests(unittest.TestCase):
     def test_a_capability_without_evidence_is_never_run(self):
-        self.assertEqual(matrix.freshness(None), "never run")
+        self.assertEqual(matrix._freshness(None), "never run")
 
     def test_a_run_that_recorded_no_provenance_cannot_be_checked(self):
-        self.assertEqual(matrix.freshness({"status": "completed"}), "[WARN] unprovenanced")
+        self.assertEqual(matrix._freshness({"status": "completed"}), "[WARN] unprovenanced")
 
     def test_a_run_that_did_not_complete_is_not_current(self):
         for status in ("incomplete", "failed", "unreviewed"):
-            self.assertEqual(matrix.freshness({"status": status}), f"[WARN] last run {status}")
+            self.assertEqual(matrix._freshness({"status": status}), f"[WARN] last run {status}")
 
     def test_a_passed_run_is_treated_as_completed(self):
-        self.assertEqual(matrix.freshness({"status": "passed"}), "[WARN] unprovenanced")
+        self.assertEqual(matrix._freshness({"status": "passed"}), "[WARN] unprovenanced")
 
     def test_matching_provenance_is_current(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -51,7 +46,7 @@ class FreshnessTests(unittest.TestCase):
             weight.write_bytes(b"weights")
             block = provenanced()
             block["models"] = [matrix.provenance.file_identity("chat", weight)]
-            self.assertEqual(matrix.freshness({"provenance": block}), "[OK]")
+            self.assertEqual(matrix._freshness({"provenance": block}), "[OK]")
 
     def test_a_replaced_weight_makes_the_row_stale_and_names_it(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -60,18 +55,19 @@ class FreshnessTests(unittest.TestCase):
             recorded = matrix.provenance.file_identity("chat", weight)
             weight.write_bytes(b"replaced weights")
             block = provenanced([recorded])
-            self.assertEqual(matrix.freshness({"provenance": block}), "[WARN] stale: chat changed")
+            self.assertEqual(matrix._freshness({"provenance": block}), "[WARN] stale: chat changed")
 
     def test_a_moved_framework_makes_the_row_stale(self):
         block = provenanced()
         block["frameworks"] = [{"key": "llamacpp", "commit": "0" * 40}]
-        with patch.object(matrix.provenance.subprocess, "run", side_effect=fake_git):
-            self.assertEqual(matrix.freshness({"provenance": block}), "[WARN] stale: llamacpp moved")
+        self.assertEqual(
+            matrix._freshness({"provenance": block}, framework_state=fake_framework), "[WARN] stale: llamacpp moved"
+        )
 
     def test_a_changed_corpus_manifest_makes_the_row_stale(self):
         block = provenanced()
         block["corpus"] = {**language_corpus.identity(), "manifest_sha256": "0" * 64}
-        self.assertIn("corpus manifest changed", matrix.freshness({"provenance": block}))
+        self.assertIn("corpus manifest changed", matrix._freshness({"provenance": block}))
 
     def test_a_rebuilt_engine_binary_makes_the_row_stale_and_names_it(self):
         block = provenanced()
@@ -79,17 +75,16 @@ class FreshnessTests(unittest.TestCase):
             {"key": "llamacpp", "commit": None, "binaries": {"rocm/lemonade/llama-server.exe": {"bytes": 1}}}
         ]
         current = {"key": "llamacpp", "commit": None, "binaries": {"rocm/lemonade/llama-server.exe": {"bytes": 2}}}
-        with patch.object(matrix.provenance, "framework_state", return_value=current):
-            self.assertEqual(
-                matrix.freshness({"provenance": block}),
-                "[WARN] stale: llamacpp rebuilt: rocm/lemonade/llama-server.exe",
-            )
+        self.assertEqual(
+            matrix._freshness({"provenance": block}, framework_state=lambda _key: current),
+            "[WARN] stale: llamacpp rebuilt: rocm/lemonade/llama-server.exe",
+        )
 
     def test_a_changed_producer_makes_the_row_stale_and_names_it(self):
         block = provenanced()
         block["producer"] = {"scripts/tools/reporting/capability_matrix.py": "0" * 64}
         self.assertEqual(
-            matrix.freshness({"provenance": block}),
+            matrix._freshness({"provenance": block}),
             "[WARN] stale: producer changed: scripts/tools/reporting/capability_matrix.py",
         )
 
@@ -97,7 +92,7 @@ class FreshnessTests(unittest.TestCase):
         producer = matrix.project_cfg.BASE_DIR / "scripts/tools/reporting/capability_matrix.py"
         block = provenanced()
         block["producer"] = staleness.manifest([producer], matrix.project_cfg.BASE_DIR)
-        self.assertEqual(matrix.freshness({"provenance": block}), "[OK]")
+        self.assertEqual(matrix._freshness({"provenance": block}), "[OK]")
 
 
 class HeadlineTests(unittest.TestCase):
@@ -126,8 +121,7 @@ class HeadlineTests(unittest.TestCase):
 
 class RenderTests(unittest.TestCase):
     def test_every_registered_capability_gets_one_row(self):
-        with patch.object(matrix.provenance.subprocess, "run", side_effect=fake_git):
-            text = matrix.render(matrix.rows())
+        text = matrix._render(matrix._rows(), framework_state=fake_framework)
         self.assertIn("Generated by `python -m scripts.tools.reporting.capability_matrix`", text)
         self.assertIn("| Work | Category | Last run | Status | Result | Freshness | Evidence |", text)
         for _, label in matrix.CAPABILITIES:
@@ -135,20 +129,20 @@ class RenderTests(unittest.TestCase):
 
     def test_a_row_keeps_its_numbers_and_links_its_evidence(self):
         row = matrix.Row("Work", "subject", None, None)
-        text = matrix.render([row])
+        text = matrix._render([row])
         self.assertIn("| Work | probe | - | - | - | never run | - |", text)
 
     def test_parked_work_is_marked_and_explained(self):
         row = matrix.Row("Drama offload screen", "shared/drama3_offload", None, None)
-        text = matrix.render([row])
+        text = matrix._render([row])
         self.assertIn("| Drama offload screen | benchmark | - | - | - | [defer] | - |", text)
         self.assertIn("Deferred, no rerun planned: Drama offload screen (", text)
 
     def test_parked_work_is_not_counted_as_a_rerun(self):
         row = matrix.Row("Drama offload screen", "shared/drama3_offload", None, None)
         printed = io.StringIO()
-        with patch.object(matrix, "rows", return_value=[row]), contextlib.redirect_stdout(printed):
-            self.assertEqual(matrix.main(["--check"]), 0)
+        with contextlib.redirect_stdout(printed):
+            self.assertEqual(matrix.main(["--check"], rows_provider=lambda: [row]), 0)
         self.assertIn("1 capabilities, 0 needing a rerun, 1 deferred", printed.getvalue())
 
     def test_the_page_it_writes_is_the_tracked_one(self):
@@ -159,26 +153,30 @@ class RenderTests(unittest.TestCase):
 
     def test_a_write_goes_through_the_shared_publish_step(self):
         row = matrix.Row("Work", "subject", None, None)
-        with (
-            patch.object(matrix, "rows", return_value=[row]),
-            patch.object(matrix, "publish", return_value=0) as publish,
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(matrix.main([]), 0)
-        publish.assert_called_once_with(
-            matrix.OUTPUT, matrix.render([row]), False, "scripts.tools.reporting.capability_matrix"
+        published: list[tuple[object, ...]] = []
+
+        def publish(*args: object) -> int:
+            published.append(args)
+            return 0
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(matrix.main([], rows_provider=lambda: [row], publisher=publish), 0)
+        self.assertEqual(
+            published, [(matrix.OUTPUT, matrix._render([row]), False, "scripts.tools.reporting.capability_matrix")]
         )
 
     def test_verify_compares_the_committed_page_to_its_render(self):
         row = matrix.Row("Work", "subject", None, None)
-        with (
-            patch.object(matrix, "rows", return_value=[row]),
-            patch.object(matrix, "publish", return_value=1) as publish,
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(matrix.main(["--verify"]), 1)
-        publish.assert_called_once_with(
-            matrix.OUTPUT, matrix.render([row]), True, "scripts.tools.reporting.capability_matrix"
+        published: list[tuple[object, ...]] = []
+
+        def publish(*args: object) -> int:
+            published.append(args)
+            return 1
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(matrix.main(["--verify"], rows_provider=lambda: [row], publisher=publish), 1)
+        self.assertEqual(
+            published, [(matrix.OUTPUT, matrix._render([row]), True, "scripts.tools.reporting.capability_matrix")]
         )
 
 

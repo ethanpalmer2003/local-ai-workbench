@@ -274,8 +274,9 @@ class LlamaAllocationReport:
 
 
 class LlamaMonitor:
-    def __init__(self, log_file: Path) -> None:
+    def __init__(self, log_file: Path, *, waiter: Callable[..., bool] | None = None) -> None:
         self.log_file: Path = log_file
+        self._waiter = wait_for_backend if waiter is None else waiter
 
     def wait_ready(self, port: int, process: subprocess.Popen[Any] | None) -> bool:
         """readiness comes from /health, never from the log: "all slots are.
@@ -286,7 +287,7 @@ class LlamaMonitor:
         """
         print("[llm] waiting for llama-server...")
 
-        return wait_for_backend(port, base_cfg.LLAMACPP_SERVICE.ready_timeout_s, process=process)
+        return self._waiter(port, base_cfg.LLAMACPP_SERVICE.ready_timeout_s, process=process)
 
     def allocation_report(self) -> LlamaAllocationReport:
         report = LlamaAllocationReport()
@@ -435,29 +436,44 @@ def launch(
     return proc
 
 
-def _sample_vram(stop: threading.Event, peak: dict[str, float], pid: int) -> None:
+def _sample_vram(
+    stop: threading.Event, peak: dict[str, float], pid: int, snapshotter: Callable[[int], Any] | None = None
+) -> None:
     """Follow total GPU use while the request runs, because the load peak is the fit question."""
+    read = get_gpu_memory_snapshot if snapshotter is None else snapshotter
     while not stop.wait(0.2):
-        snapshot = get_gpu_memory_snapshot(pid)
+        snapshot = read(pid)
         if snapshot is not None:
             peak["used"] = max(peak["used"], snapshot.used_mb)
             if snapshot.total_mb is not None:
                 peak["total"] = snapshot.total_mb
 
 
-def probe(conf: LlamaConfig, prompt: str = "Write a short sentence about the sea.", max_tokens: int = 48) -> int:
+def probe(
+    conf: LlamaConfig,
+    prompt: str = "Write a short sentence about the sea.",
+    max_tokens: int = 48,
+    *,
+    launcher: Callable[..., Any] | None = None,
+    requester: Callable[..., Any] | None = None,
+    snapshotter: Callable[[int], Any] | None = None,
+    killer: Callable[..., Any] | None = None,
+) -> int:
     """Start the profile's server, send one request, report the reply, timings and peak VRAM, then stop it."""
+    launch_fn = launch if launcher is None else launcher
     try:
-        process = launch(conf=conf, clear_port=False)
+        process = launch_fn(conf=conf, clear_port=False)
     except (OSError, TimeoutError, RuntimeError) as error:
         print(f"[FAIL] {conf.name} did not start: {error}")
         return 1
     peak = {"used": 0.0, "total": 0.0}
     stop = threading.Event()
-    sampler = threading.Thread(target=_sample_vram, args=(stop, peak, process.pid), daemon=True)
+    sampler = threading.Thread(target=_sample_vram, args=(stop, peak, process.pid, snapshotter), daemon=True)
     sampler.start()
+    post = requests.post if requester is None else requester
+    kill = kill_process_tree if killer is None else killer
     try:
-        response = requests.post(
+        response = post(
             f"{base_cfg.llama_base_url(conf.port)}/chat/completions",
             json={
                 "model": conf.alias,
@@ -491,10 +507,10 @@ def probe(conf: LlamaConfig, prompt: str = "Write a short sentence about the sea
         if peak["used"]:
             total = f" of {peak['total'] / 1024:.1f} GiB" if peak["total"] else ""
             print(f"  [INFO] vram: {peak['used'] / 1024:.2f} GiB used{total}")
-        kill_process_tree(process.pid, ports=conf.port)
+        kill(process.pid, ports=conf.port)
 
 
-def probe_main(argv: list[str]) -> int:
+def probe_main(argv: list[str], *, runner: Callable[[LlamaConfig], int] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="llamacpp --probe", description=probe.__doc__)
     parser.add_argument("--probe", action="store_true", help="Run the profile once and exit")
     parser.add_argument("--ini-profile", default=None, help="Profile to probe (default: the configured active profile)")
@@ -504,7 +520,8 @@ def probe_main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     overrides = _parse_kv_list(args.ini_set)
     config = LlamaConfig(args.ini_profile, build_name=args.llama_cpp_build, ini_overrides=overrides, port=args.port)
-    return probe(config)
+    run = probe if runner is None else runner
+    return run(config)
 
 
 def main() -> None:

@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -141,7 +142,7 @@ def _load(path: Path) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def rows() -> list[Row]:
+def _rows() -> list[Row]:
     """One row per registered capability, with its latest evidence when any exists."""
     result = []
     for subject, label in CAPABILITIES:
@@ -190,11 +191,14 @@ def _changed(report_model: dict[str, Any]) -> str | None:
     return None
 
 
-def _framework_moved(report_framework: dict[str, Any]) -> str | None:
+FrameworkLookup = Callable[[str], Mapping[str, Any]]
+
+
+def _framework_moved(report_framework: dict[str, Any], framework_state: FrameworkLookup | None = None) -> str | None:
     key = str(report_framework.get("key", ""))
     if not key or key not in project_cfg.COMPONENTS:
         return None
-    current = provenance.framework_state(key)
+    current = provenance.framework_state(key) if framework_state is None else framework_state(key)
     recorded = report_framework.get("commit")
     if recorded and current.get("commit") and recorded != current["commit"]:
         return f"{key} moved"
@@ -204,17 +208,17 @@ def _framework_moved(report_framework: dict[str, Any]) -> str | None:
     return None
 
 
-def category(subject: str) -> str:
+def _category(subject: str) -> str:
     """How much work one capability is, used for its runner budget."""
     return CATEGORY.get(subject, DEFAULT_CATEGORY)
 
 
-def section(subject: str) -> str:
+def _section(subject: str) -> str:
     """Whether the row tests the shipped default or an alternative."""
     return SECTION.get(subject, DEFAULT_SECTION)
 
 
-def deferred(subject: str) -> str | None:
+def _deferred(subject: str) -> str | None:
     """Why a parked capability is not judged. None for work that is expected to run.
 
     Work parked on purpose keeps its row so the page says why it is not judged, and a rerun is not expected.
@@ -223,7 +227,7 @@ def deferred(subject: str) -> str | None:
     return entry.reason if entry else None
 
 
-def freshness(report: dict[str, Any] | None) -> str:
+def _freshness(report: dict[str, Any] | None, *, framework_state: FrameworkLookup | None = None) -> str:
     """Whether the recorded build, weights, corpus and producing scripts still describe this workspace."""
     if not report:
         return "never run"
@@ -236,7 +240,9 @@ def freshness(report: dict[str, Any] | None) -> str:
     models = [model for model in state.get("models") or [] if isinstance(model, dict)]
     reasons = [reason for reason in map(_changed, models) if reason]
     frameworks = [framework for framework in state.get("frameworks") or [] if isinstance(framework, dict)]
-    reasons.extend(reason for reason in map(_framework_moved, frameworks) if reason)
+    reasons.extend(
+        reason for reason in (_framework_moved(framework, framework_state) for framework in frameworks) if reason
+    )
     producer = state.get("producer")
     if isinstance(producer, dict):
         reasons.extend(f"producer changed: {name}" for name in provenance.changed_manifest(producer))
@@ -279,7 +285,7 @@ HEADER = "| Work | Category | Last run | Status | Result | Freshness | Evidence 
 HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- |"
 
 
-def render(rows_: list[Row]) -> str:
+def _render(rows_: list[Row], *, framework_state: FrameworkLookup | None = None) -> str:
     lines = [
         "# Capability matrix",
         "",
@@ -292,41 +298,49 @@ def render(rows_: list[Row]) -> str:
         ("defaults", "Does the shipped default still work?"),
         ("alternatives", "Is an alternative better than the default?"),
     ):
-        selected = [row for row in rows_ if section(row.subject) == name]
+        selected = [row for row in rows_ if _section(row.subject) == name]
         if not selected:
             continue
         lines += ["", f"## {name.title()} testing", "", question, "", HEADER, HEADER_RULE]
         for row in selected:
-            mark = "[defer]" if deferred(row.subject) else freshness(row.report)
+            mark = "[defer]" if _deferred(row.subject) else _freshness(row.report, framework_state=framework_state)
             lines.append(
-                f"| {row.label} | {category(row.subject)} | {_when(row, row.report)} | {_status(row.report)} | "
+                f"| {row.label} | {_category(row.subject)} | {_when(row, row.report)} | {_status(row.report)} | "
                 f"{_headline(row.report)} | {mark} | {_evidence_link(row)} |"
             )
-    parked = [f"{row.label} ({deferred(row.subject)})" for row in rows_ if deferred(row.subject)]
+    parked = [f"{row.label} ({_deferred(row.subject)})" for row in rows_ if _deferred(row.subject)]
     if parked:
         lines += ["", "Deferred, no rerun planned: " + ", ".join(parked) + "."]
     return "\n".join(lines) + "\n"
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    *,
+    rows_provider: Callable[[], list[Row]] | None = None,
+    publisher: Callable[..., int] | None = None,
+) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Report stale rows and exit non-zero without writing")
+    parser.add_argument("--check", action="store_true", help="Report stale _rows and exit non-zero without writing")
     parser.add_argument(
         "--verify", action="store_true", help="Fail when the committed page no longer matches its source"
     )
     args = parser.parse_args(argv)
-    rows_ = rows()
-    text = render(rows_)
-    parked = [row.label for row in rows_ if deferred(row.subject)]
-    stale = [row.label for row in rows_ if deferred(row.subject) is None and freshness(row.report).startswith("[WARN]")]
+    rows_ = _rows() if rows_provider is None else rows_provider()
+    text = _render(rows_)
+    parked = [row.label for row in rows_ if _deferred(row.subject)]
+    stale = [
+        row.label for row in rows_ if _deferred(row.subject) is None and _freshness(row.report).startswith("[WARN]")
+    ]
+    write = publish if publisher is None else publisher
     if args.verify:
-        return publish(OUTPUT, text, True, "scripts.tools.reporting.capability_matrix")
+        return write(OUTPUT, text, True, "scripts.tools.reporting.capability_matrix")
     if args.check:
         print(f"[INFO] {len(rows_)} capabilities, {len(stale)} needing a rerun, {len(parked)} deferred")
         if stale:
             print(render_table([[label] for label in stale], ("stale",)))
         return 1 if stale else 0
-    publish(OUTPUT, text, False, "scripts.tools.reporting.capability_matrix")
+    write(OUTPUT, text, False, "scripts.tools.reporting.capability_matrix")
     print(
         f"[INFO] {len(rows_)} capabilities, {len(stale)} stale, {len(parked)} deferred, "
         f"{sum(row.report is None for row in rows_)} never run"
