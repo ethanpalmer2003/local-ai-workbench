@@ -15,9 +15,9 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
   sandbox can make a piped child process, a loopback socket or a `0700` temp directory fail while the same work
   succeeds outside. Say which context a result came from. A sandboxed socket error is inconclusive, not a
   service that is down.
-- The launcher under `runs/state/opencode/bin` roots OpenCode state, caches, and local app data under
-  `runs/state/opencode`. Shared uv, Bun and QMD tooling lives under `runs/state/tools`, and QMD models live under
-  `data/qmd/models`.
+- [The OpenCode launcher](../scripts/launchers/coding_agent/opencode.py) roots OpenCode state, caches, and local
+  app data under `runs/state/opencode`. Shared uv, Bun and QMD tooling lives under `runs/state/tools`, and QMD
+  models live under `data/qmd/models`.
 
 ## Shell
 
