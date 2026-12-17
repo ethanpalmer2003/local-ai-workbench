@@ -40,7 +40,7 @@ llm_mode = "kobold"
 SPEECH_TEXT = "Hello there, this is a short voice test."
 
 
-def text_target() -> tuple[int, str]:
+def _text_target() -> tuple[int, str]:
     """Kobold's own model, or the llama.cpp server that replaces it."""
     if llm_mode == "external":
         return base_cfg.LLAMACPP_SERVICE.internal_port, external_llm.ALIAS
@@ -49,7 +49,7 @@ def text_target() -> tuple[int, str]:
 
 def _request_spec(kind: str, text: str, text_port: int | None) -> tuple[dict[str, object], int, str]:
     if kind == "text":
-        target_port, target_model = text_target()
+        target_port, target_model = _text_target()
         payload: dict[str, object] = {
             "model": target_model,
             "messages": [
@@ -98,12 +98,23 @@ class PerformedRequest(NamedTuple):
     content_type: str
 
 
-def _perform_request(kind: str, port: int, route: str, payload: dict[str, object], text: str) -> PerformedRequest:
+def _perform_request(
+    kind: str,
+    port: int,
+    route: str,
+    payload: dict[str, object],
+    text: str,
+    *,
+    request_fn: Callable[..., Any] | None = None,
+    speech_fn: Callable[..., dict[str, Any]] | None = None,
+) -> PerformedRequest:
     """Speech goes through the streaming client. Everything else is one JSON POST."""
+    post = request if request_fn is None else request_fn
     if kind != "audio":
-        status, body, content_type = request(f"http://127.0.0.1:{port}{route}", payload, timeout=90)
+        status, body, content_type = post(f"http://127.0.0.1:{port}{route}", payload, timeout=90)
         return PerformedRequest(None, status, body, content_type)
-    speech = speech_request(text[:240], 90)
+    speak = speech_request if speech_fn is None else speech_fn
+    speech = speak(text[:240], 90)
     pcm = speech.pop("pcm")
     with io.BytesIO() as buffer:
         with wave.open(buffer, "wb") as audio:
@@ -130,7 +141,14 @@ def _describe_audio(result: dict[str, Any], paths: RunPaths, label: str, body: b
             raise RuntimeError("Audio response is empty or silent")
 
 
-def _describe_image(result: dict[str, Any], paths: RunPaths, label: str, body: bytes) -> None:
+def _describe_image(
+    result: dict[str, Any],
+    paths: RunPaths,
+    label: str,
+    body: bytes,
+    *,
+    expected_dimensions: tuple[int, int] | None = None,
+) -> None:
     payload = json.loads(body)
     if not isinstance(payload, dict):
         raise RuntimeError("Image response is not a JSON object")
@@ -139,7 +157,11 @@ def _describe_image(result: dict[str, Any], paths: RunPaths, label: str, body: b
     if not image.startswith(b"\x89PNG\r\n\x1a\n"):
         raise RuntimeError("Image response is not PNG")
     result["dimensions"] = struct.unpack(">II", image[16:24])
-    expected = speech_cfg.SDCPP_REQUEST_DEFAULTS["width"], speech_cfg.SDCPP_REQUEST_DEFAULTS["height"]
+    expected = (
+        (speech_cfg.SDCPP_REQUEST_DEFAULTS["width"], speech_cfg.SDCPP_REQUEST_DEFAULTS["height"])
+        if expected_dimensions is None
+        else expected_dimensions
+    )
     if result["dimensions"] != expected:
         raise RuntimeError(f"Expected image {expected}, received {result['dimensions']}")
 
@@ -159,6 +181,8 @@ def _describe_result(
     content_type: str,
     speech: dict[str, Any] | None,
     started: float,
+    *,
+    expected_dimensions: tuple[int, int] | None = None,
 ) -> DescribedResult:
     result: dict[str, Any] = {"kind": kind, "seconds": time.monotonic() - started, "content_type": content_type}
     if speech is not None:
@@ -168,19 +192,29 @@ def _describe_result(
     if kind == "audio":
         _describe_audio(result, paths, label, body)
         return DescribedResult(result, None)
-    _describe_image(result, paths, label, body)
+    _describe_image(result, paths, label, body, expected_dimensions=expected_dimensions)
     return DescribedResult(result, None)
 
 
-def generate(
-    kind: str, paths: RunPaths, label: str, text: str = SPEECH_TEXT, text_port: int | None = None
+def _generate(
+    kind: str,
+    paths: RunPaths,
+    label: str,
+    text: str = SPEECH_TEXT,
+    text_port: int | None = None,
+    *,
+    request_fn: Callable[..., Any] | None = None,
+    speech_fn: Callable[..., dict[str, Any]] | None = None,
+    expected_dimensions: tuple[int, int] | None = None,
 ) -> str | None:
     """Run one generation. Return the reply text, or None for audio and image kinds."""
     started = time.monotonic()
     payload, port, route = _request_spec(kind, text, text_port)
     (paths.artifacts / f"{label}-{kind}-request.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
     try:
-        speech, status, body, content_type = _perform_request(kind, port, route, payload, text)
+        speech, status, body, content_type = _perform_request(
+            kind, port, route, payload, text, request_fn=request_fn, speech_fn=speech_fn
+        )
     except TimeoutError:
         (paths.artifacts / f"{label}-{kind}-result.json").write_text(
             json.dumps({"kind": kind, "status": "timeout", "seconds": time.monotonic() - started}, indent=2),
@@ -190,7 +224,9 @@ def generate(
     if status != 200:
         (paths.logs / f"{label}-{kind}-error.txt").write_bytes(body)
         raise RuntimeError(f"{kind} HTTP {status}: {body[:300]!r}")
-    result, prompt_text = _describe_result(kind, paths, label, body, content_type, speech, started)
+    result, prompt_text = _describe_result(
+        kind, paths, label, body, content_type, speech, started, expected_dimensions=expected_dimensions
+    )
     (paths.artifacts / f"{label}-{kind}-result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(f"[OK] {label} {kind}: {result['seconds']:.2f}s", flush=True)
     return prompt_text
@@ -213,22 +249,22 @@ def _measure_sequence(
         monitor.stage = "audio_loading"
         start_backend("audio")
         monitor.stage = "audio_cold_generation"
-        generate("audio", paths, "audio-cold")
+        _generate("audio", paths, "audio-cold")
         for combo in ("kobold_audio", "kobold_audio_image"):
             if combo.endswith("image"):
                 monitor.stage = "image_loading"
                 start_backend("image")
                 monitor.stage = "image_warmup"
-                generate("image", paths, "image-warmup")
+                _generate("image", paths, "image-warmup")
             monitor.stage = combo + "_idle"
             time.sleep(8)
             monitor.stage = combo + "_text"
-            reply = generate("text", paths, combo + "-serial")
+            reply = _generate("text", paths, combo + "-serial")
             monitor.stage = combo + "_audio"
-            generate("audio", paths, combo + "-serial", reply or SPEECH_TEXT)
+            _generate("audio", paths, combo + "-serial", reply or SPEECH_TEXT)
             if combo.endswith("image"):
                 monitor.stage = combo + "_image"
-                generate("image", paths, combo + "-serial")
+                _generate("image", paths, combo + "-serial")
             monitor.stage = combo + "_after"
             time.sleep(6)
             (paths.artifacts / "vram.json").write_text(json.dumps(monitor.summary(), indent=2), encoding="utf-8")
@@ -281,7 +317,7 @@ def _finish(
     )
 
 
-def preflight() -> None:
+def _preflight() -> None:
     """Fail in seconds: paths, mode flags and free ports before any model load."""
     external = llm_mode == "external"
     inputs = (
@@ -386,7 +422,7 @@ def _settings(audio_model: dict[str, Any], guards: dict[str, Any]) -> dict[str, 
     }
 
 
-def run() -> None:
+def _run() -> None:
     context = dict(require_native_execution("Combined Kobold/AudioCpp/sd.cpp benchmark"))
     paths = BenchmarkPaths(__file__).new_run()
     print(f"[OUTPUT] {paths.root}", flush=True)
@@ -415,7 +451,7 @@ def run() -> None:
         if get_gpu_memory_snapshot() is None:
             raise RuntimeError("GPU counters unavailable; run from a normal host terminal")
         Thread(target=_ram_guard, args=(stop, started, owned, report), daemon=True).start()
-        preflight()
+        _preflight()
         models = {
             "chat": speech_cfg.kobold_chat_model_path() if llm_mode != "external" else external_llm.model_path(),
             "speech": Path(audio_model["path"]),
@@ -439,18 +475,26 @@ def run() -> None:
         _finish(paths, report, monitor, stop, watchers, resource_samples, owned, started)
 
 
-def main() -> None:
+def main(
+    argv: list[str] | None = None,
+    *,
+    worker_fn: Callable[[str], Any] | None = None,
+    sys_argv: list[str] | None = None,
+    run_fn: Callable[[], Any] | None = None,
+) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", choices=("kobold", "audio", "image"))
     parser.add_argument("--llm", choices=("kobold", "external"), default="kobold")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     global llm_mode
     llm_mode = args.llm
     if args.worker:
-        sys.argv = [sys.argv[0]]
-        backends.worker(args.worker)
+        target = sys.argv if sys_argv is None else sys_argv
+        target[:] = [target[0]]
+        worker = backends.worker if worker_fn is None else worker_fn
+        worker(args.worker)
     else:
-        run()
+        (_run if run_fn is None else run_fn)()
 
 
 if __name__ == "__main__":

@@ -27,14 +27,18 @@ def image_args(binary: Path | None = None) -> tuple[str, ...]:
     return ("--backend", f"{device.id},te=cpu", *VAE_ARGS)
 
 
-def audio_config(source: Path, port: int) -> Path:
+def audio_config(
+    source: Path, port: int, *, device_index: int | None = None, generated_dir: Path | None = None
+) -> Path:
     """Derive a native server config because its CLI has no session-option override.
 
     the native JSON names a default index. The tracked
     adapter decides the one this launch uses
     """
     config = audio_cfg.read(source)
-    config["device"] = gpu_selection.discrete_index(project_cfg.AUDIOCPP_SERVER_EXE)
+    config["device"] = (
+        gpu_selection.discrete_index(project_cfg.AUDIOCPP_SERVER_EXE) if device_index is None else device_index
+    )
     for model in config["models"]:
         options = AUDIO_SESSION_OPTIONS.get(model.get("family"))
         if options:
@@ -42,6 +46,7 @@ def audio_config(source: Path, port: int) -> Path:
         path = Path(model["path"])
         if not path.is_absolute():
             model["path"] = str((source.parent / path).resolve())
-    target = project_cfg.component("audiocpp").generated_dir / f"shared-{port}.json"
+    folder = project_cfg.component("audiocpp").generated_dir if generated_dir is None else generated_dir
+    target = folder / f"shared-{port}.json"
     atomic.write_text(target, json.dumps(config, indent=2) + "\n")
     return target

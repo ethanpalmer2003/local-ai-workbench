@@ -5,14 +5,11 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 from scripts.benchmarks.coding_agent.shared import benchmark_backends as backends
 from scripts.benchmarks.coding_agent.shared.benchmark_agents import client_command
 from scripts.config.coding_agent import clients as coding_clients
-from scripts.config.strata import connections
 from scripts.config.strata.connections import StrataConnection
-from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import llamacpp
 from scripts.tests.shared.paths import CasePaths, RunPaths
 
@@ -30,20 +27,20 @@ class BenchmarkBackendsTests(unittest.TestCase):
             source.mkdir()
             original = '{"packages":["npm:unrelated-extension"],"defaultTools":["+codemode"]}'
             (source / "settings.json").write_text(original)
-            with patch.object(coding_clients, "PI_CLIENT", replace(coding_clients.PI_CLIENT, agent_dir=source)):
-                for backend in ("llamacpp", "strata"):
-                    endpoint = backends.BenchmarkEndpoint(backend, "swift", "http://127.0.0.1:19999/v1", "noop")
-                    state = root / backend
-                    command, env = client_command("pi", benchmark_config(), endpoint, state)
-                    self.assertIn("--no-extensions", command)
-                    self.assertNotIn("--no-lens-context", command)
-                    settings = json.loads((state / "settings.json").read_text())
-                    self.assertEqual(settings["packages"], [])
-                    self.assertNotIn("defaultTools", settings)
-                    self.assertEqual(env["PI_CODING_AGENT_DIR"], str(state))
-                command, _ = client_command("pi", benchmark_config(), endpoint, root / "enabled", True)
-                self.assertNotIn("--no-extensions", command)
-                self.assertIn("--no-lens-context", command)
+            sources = {"pi": replace(coding_clients.PI_CLIENT, agent_dir=source)}
+            for backend in ("llamacpp", "strata"):
+                endpoint = backends.BenchmarkEndpoint(backend, "swift", "http://127.0.0.1:19999/v1", "noop")
+                state = root / backend
+                command, env = client_command("pi", benchmark_config(), endpoint, state, sources=sources)
+                self.assertIn("--no-extensions", command)
+                self.assertNotIn("--no-lens-context", command)
+                settings = json.loads((state / "settings.json").read_text())
+                self.assertEqual(settings["packages"], [])
+                self.assertNotIn("defaultTools", settings)
+                self.assertEqual(env["PI_CODING_AGENT_DIR"], str(state))
+            command, _ = client_command("pi", benchmark_config(), endpoint, root / "enabled", True, sources=sources)
+            self.assertNotIn("--no-extensions", command)
+            self.assertIn("--no-lens-context", command)
             self.assertEqual((source / "settings.json").read_text(), original)
 
     def test_strata_config_withholds_credentials_and_preserves_memory_options(self):
@@ -57,7 +54,7 @@ class BenchmarkBackendsTests(unittest.TestCase):
                 "vram_reserve_mib": 512,
             }
             source = StrataConnection(output.temp / "original.json", data, 8080, "secret")
-            connection = backends.strata_config(source, output, benchmark_config())
+            connection = backends._strata_config(source, output, benchmark_config())
             self.assertEqual(connection.config["args"], ["--max-context", "32768", "--vram-reserve-mib", "512"])
             self.assertEqual(connection.config["reasoning_budget_tokens"], 2048)
             self.assertEqual(connection.config["reasoning_effort"], "low")
@@ -69,16 +66,17 @@ class BenchmarkBackendsTests(unittest.TestCase):
         conf = benchmark_config()
         with CasePaths(__file__).temporary_directory() as folder:
             source = StrataConnection(Path(folder) / "saved.json", {}, 18501, "secret")
-            with (
-                patch.object(backends, "port_in_use", return_value=True),
-                patch.object(launch_util, "listening_process_ids", return_value=[1234]),
-                patch.object(launch_util, "kill_processes_on_ports") as stop,
-                patch.object(connections, "saved_connections", return_value=[source]),
-            ):
-                backends.preflight(conf, ["strata", "llamacpp"], None)
-        self.assertEqual(
-            {call.args[0] for call in stop.call_args_list}, {conf.port, coding_clients.STRATA_SERVICE.port, 18501}
-        )
+            stopped: list[int] = []
+            backends.preflight(
+                conf,
+                ["strata", "llamacpp"],
+                None,
+                control=backends._PortControl(
+                    port_open=lambda _port: True, process_ids=lambda _port: [1234], stop=stopped.append
+                ),
+                saved_connections=lambda _path: [source],
+            )
+        self.assertEqual(set(stopped), {conf.port, coding_clients.STRATA_SERVICE.port, 18501})
 
     def test_context_override_reaches_final_llama_command(self):
         conf = benchmark_config()
@@ -94,27 +92,20 @@ class BenchmarkBackendsTests(unittest.TestCase):
                 name: replace(getattr(coding_clients, name.upper() + "_CLIENT"), agent_dir=root / name / "agent")
                 for name in ("pi", "littlecoder", "ohmypi", "nanocoder")
             }
-            with (
-                patch.object(coding_clients, "PI_CLIENT", clients["pi"]),
-                patch.object(coding_clients, "LITTLECODER_CLIENT", clients["littlecoder"]),
-                patch.object(coding_clients, "OHMYPI_CLIENT", clients["ohmypi"]),
-                patch.object(coding_clients, "NANOCODER_CLIENT", clients["nanocoder"]),
-                patch.dict("os.environ", {"PI_CODING_AGENT_DIR": str(root / "empty-source")}),
-            ):
-                for name in clients:
-                    clients[name].agent_dir.mkdir(parents=True, exist_ok=True)
-                    marker = clients[name].agent_dir / "models.json"
-                    marker.write_text('{"providers":{"existing":{}}}', encoding="utf-8")
-                    state = root / "isolated" / name
-                    command, env = client_command(name, benchmark_config(), endpoint, state)
-                    self.assertEqual(command[command.index("--provider") + 1], "strata")
-                    self.assertEqual(command[command.index("--model") + 1], "swift")
-                    if name in ("pi", "littlecoder"):
-                        model = json.loads((state / "models.json").read_text())["providers"]["strata"]
-                        self.assertEqual(model["baseUrl"], endpoint.base_url)
-                    elif name == "nanocoder":
-                        self.assertEqual(json.loads(env["NANOCODER_PROVIDERS"])[0]["baseUrl"], endpoint.base_url)
-                    self.assertEqual(json.loads(marker.read_text()), {"providers": {"existing": {}}})
+            for name in clients:
+                clients[name].agent_dir.mkdir(parents=True, exist_ok=True)
+                marker = clients[name].agent_dir / "models.json"
+                marker.write_text('{"providers":{"existing":{}}}', encoding="utf-8")
+                state = root / "isolated" / name
+                command, env = client_command(name, benchmark_config(), endpoint, state, sources=clients)
+                self.assertEqual(command[command.index("--provider") + 1], "strata")
+                self.assertEqual(command[command.index("--model") + 1], "swift")
+                if name in ("pi", "littlecoder"):
+                    model = json.loads((state / "models.json").read_text())["providers"]["strata"]
+                    self.assertEqual(model["baseUrl"], endpoint.base_url)
+                elif name == "nanocoder":
+                    self.assertEqual(json.loads(env["NANOCODER_PROVIDERS"])[0]["baseUrl"], endpoint.base_url)
+                self.assertEqual(json.loads(marker.read_text()), {"providers": {"existing": {}}})
 
 
 if __name__ == "__main__":

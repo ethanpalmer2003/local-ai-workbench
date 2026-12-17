@@ -11,6 +11,7 @@ import shutil
 import statistics
 import subprocess
 import time
+from collections.abc import Mapping
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
@@ -63,8 +64,10 @@ def client_command(
     endpoint: BenchmarkEndpoint | None = None,
     state_dir: Path | None = None,
     pi_extensions: bool = False,
+    *,
+    sources: Mapping[str, agent_settings.SharedStartupRequestCodingClientSettings] | None = None,
 ) -> tuple[list[str], dict[str, str]]:
-    source = client_sources()[name]
+    source = (client_sources() if sources is None else sources)[name]
     if name == "pi" and not pi_extensions and state_dir is None:
         raise ValueError("Extension-free Pi benchmarks require isolated state")
     client = isolated_client(source, state_dir) if state_dir else source

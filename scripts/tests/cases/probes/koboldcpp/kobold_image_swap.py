@@ -10,7 +10,7 @@ from threading import Event, Thread
 from types import SimpleNamespace
 from typing import Any
 
-from scripts.benchmarks.koboldcpp.kobold_stack_vram import generate
+from scripts.benchmarks.koboldcpp.kobold_stack_vram import _generate
 from scripts.benchmarks.shared import backends
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
@@ -130,12 +130,12 @@ class SwapProbe:
                 return
 
     def speech(self, label: str) -> None:
-        self.record(label, partial(generate, "audio", self.paths, label, SPEECH))
+        self.record(label, partial(_generate, "audio", self.paths, label, SPEECH))
 
     def parallel_conversation(self, label: str) -> None:
         self.memory.stage = label
         with ThreadPoolExecutor(max_workers=2) as pool:
-            jobs = [pool.submit(generate, kind, self.paths, label, SPEECH) for kind in ("text", "audio")]
+            jobs = [pool.submit(_generate, kind, self.paths, label, SPEECH) for kind in ("text", "audio")]
             for job in jobs:
                 job.result()
 
@@ -145,7 +145,7 @@ class SwapProbe:
             self.start_backend("image", f"cycle-{cycle}-image-start")
             for image in (1, 2):
                 label = f"cycle-{cycle}-image-{image}"
-                self.record(label, partial(generate, "image", self.paths, label))
+                self.record(label, partial(_generate, "image", self.paths, label))
             self.stop_backend("image", f"cycle-{cycle}-image-stop")
             self.start_backend("audio", f"cycle-{cycle}-audio-start")
             self.speech(f"cycle-{cycle}-audio-first")

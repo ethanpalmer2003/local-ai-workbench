@@ -9,7 +9,7 @@ from dataclasses import asdict
 from threading import Event, Thread
 from typing import Any
 
-from scripts.benchmarks.koboldcpp.kobold_stack_vram import generate
+from scripts.benchmarks.koboldcpp.kobold_stack_vram import _generate
 from scripts.benchmarks.shared import backends
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
@@ -88,7 +88,7 @@ class NativeSessionProbe:
 
     def generate_one(self, kind: str, label: str):
         self.memory.stage = label
-        result = generate(kind, self.paths, label, SPEECH, text_port=speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port)
+        result = _generate(kind, self.paths, label, SPEECH, text_port=speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port)
         self.save()
         print(f"[DONE] {label}", flush=True)
         return result
@@ -131,7 +131,7 @@ class NativeSessionProbe:
         with ThreadPoolExecutor(max_workers=2) as pool:
             jobs = [
                 pool.submit(
-                    generate,
+                    _generate,
                     kind,
                     self.paths,
                     "conversation-concurrent",

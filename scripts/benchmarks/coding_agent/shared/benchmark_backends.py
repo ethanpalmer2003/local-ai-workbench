@@ -5,7 +5,7 @@ import json
 import secrets
 import socket
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -67,37 +67,58 @@ def benchmark_llama_config(
     return conf
 
 
-def port_in_use(port: int) -> bool:
+def _port_in_use(port: int) -> bool:
     with socket.socket() as connection:
         connection.settimeout(0.5)
         return connection.connect_ex(("127.0.0.1", port)) == 0
 
 
-def free_ports(ports: int | list[int], label: str) -> None:
+@dataclass(frozen=True)
+class _PortControl:
+    port_open: Callable[[int], bool] | None = None
+    process_ids: Callable[[int], list[int]] | None = None
+    stop: Callable[[int], None] | None = None
+
+
+def _free_ports(ports: int | list[int], label: str, control: _PortControl | None = None) -> None:
     """A benchmark run owns the host: whatever holds its ports is stopped, not reported."""
+    selected = _PortControl() if control is None else control
+    opened = _port_in_use if selected.port_open is None else selected.port_open
+    ids_for = launch_util.listening_process_ids if selected.process_ids is None else selected.process_ids
+    terminate = launch_util.kill_processes_on_ports if selected.stop is None else selected.stop
     for port in [ports] if isinstance(ports, int) else ports:
-        if port_in_use(port):
-            pids = launch_util.listening_process_ids(port)
+        if opened(port):
+            pids = ids_for(port)
             print(f"[INFO] Stopping {label} on port {port}: {', '.join(str(pid) for pid in pids) or 'unknown'}")
-            launch_util.kill_processes_on_ports(port)
+            terminate(port)
 
 
-def preflight(conf: llamacpp.LlamaConfig, backends: list[str], config_path: Path | None = None) -> None:
+def preflight(
+    conf: llamacpp.LlamaConfig,
+    backends: list[str],
+    config_path: Path | None = None,
+    *,
+    control: _PortControl | None = None,
+    saved_connections: Callable[[Path | None], list[strata_connections.StrataConnection]] | None = None,
+) -> None:
     if "llamacpp" in backends or "avalon" in backends:
-        free_ports(conf.port, "llama.cpp model")
+        _free_ports(conf.port, "llama.cpp model", control)
+    load_connections = strata_connections.saved_connections if saved_connections is None else saved_connections
     try:
-        connections = strata_connections.saved_connections(config_path)
+        connections = load_connections(config_path)
     except FileNotFoundError:
         if "strata" in backends:
             raise
         connections = []
-    free_ports(sorted({coding_clients.STRATA_SERVICE.port, *(item.port for item in connections)}), "Strata backend")
+    _free_ports(
+        sorted({coding_clients.STRATA_SERVICE.port, *(item.port for item in connections)}), "Strata backend", control
+    )
 
 
 @contextlib.contextmanager
-def llama_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[BenchmarkEndpoint]:
+def _llama_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[BenchmarkEndpoint]:
     """the status is reported before the sweep: a server that died on its own is the evidence."""
-    free_ports(conf.port, "llama.cpp server")
+    _free_ports(conf.port, "llama.cpp server")
     settings = {**conf.get_ini(), **conf.profile.extra_args}
     started = time.perf_counter()
     process = llamacpp.launch(
@@ -132,7 +153,7 @@ def llama_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Ben
         launch_util.sweep_escaped_children(conf.port, process_started)
 
 
-def strata_config(
+def _strata_config(
     source: strata_connections.StrataConnection, output: RunPaths, conf: llamacpp.LlamaConfig
 ) -> strata_connections.StrataConnection:
     data = strata_benchmark.runtime_config(source, output.logs / "strata-engine.log", api_key=source.api_key)
@@ -154,15 +175,15 @@ def strata_config(
 
 
 @contextlib.contextmanager
-def strata_endpoint(
+def _strata_endpoint(
     conf: llamacpp.LlamaConfig, output: RunPaths, config_path: Path | None = None
 ) -> Iterator[BenchmarkEndpoint]:
     """Runtime paths are scoped to this run. Normal Pi/Strata launcher state is not rewritten."""
     connections = strata_connections.saved_connections(config_path)
-    free_ports(sorted({coding_clients.STRATA_SERVICE.port, *(item.port for item in connections)}), "Strata backend")
+    _free_ports(sorted({coding_clients.STRATA_SERVICE.port, *(item.port for item in connections)}), "Strata backend")
     source = max(connections, key=lambda item: item.config_path.stat().st_mtime_ns)
     source.api_key = secrets.token_hex(32)
-    connection = strata_config(source, output, conf)
+    connection = _strata_config(source, output, conf)
     control = coding_clients.STRATA_SERVICE.control_dir
     command = [
         str(control / "python" / project_cfg.exe_name("python")),
@@ -212,10 +233,10 @@ def strata_endpoint(
 
 
 @contextlib.contextmanager
-def avalon_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[BenchmarkEndpoint]:
+def _avalon_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[BenchmarkEndpoint]:
 
     port = base_cfg.LLAMACPP_SERVICE.port
-    free_ports(port, "llama.cpp/Avalon server")
+    _free_ports(port, "llama.cpp/Avalon server")
     for check in (avalon.server_exe(), avalon.model_path(), avalon.mtp_path()):
         if not check.is_file():
             raise RuntimeError(f"Avalon component missing: {check}")
@@ -266,7 +287,7 @@ def avalon_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Be
 
 def backend_endpoint(name: str, conf: llamacpp.LlamaConfig, output: RunPaths, config_path: Path | None = None):
     if name == "strata":
-        return strata_endpoint(conf, output, config_path)
+        return _strata_endpoint(conf, output, config_path)
     if name == "avalon":
-        return avalon_endpoint(conf, output)
-    return llama_endpoint(conf, output)
+        return _avalon_endpoint(conf, output)
+    return _llama_endpoint(conf, output)

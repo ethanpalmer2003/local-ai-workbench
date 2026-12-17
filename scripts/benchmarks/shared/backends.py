@@ -4,6 +4,7 @@ import argparse
 import os
 import subprocess
 import sys
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from typing import Any
@@ -45,8 +46,9 @@ def ports(backend: str) -> tuple[int, ...]:
     return service.port, service.internal_port
 
 
-def require_free(backend: str) -> None:
-    occupied = [port for port in ports(backend) if listening(port)]
+def require_free(backend: str, *, is_listening: Callable[[int], bool] | None = None) -> None:
+    check = listening if is_listening is None else is_listening
+    occupied = [port for port in ports(backend) if check(port)]
     if occupied:
         raise RuntimeError(f"{backend} ports already occupied: {occupied}; existing services will not be replaced")
 

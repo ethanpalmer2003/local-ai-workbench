@@ -3,7 +3,7 @@
 import json
 import unittest
 from dataclasses import replace
-from unittest.mock import patch
+from pathlib import Path
 
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers import lemonade_server as lemonade
@@ -13,20 +13,31 @@ from scripts.tests.shared.paths import CasePaths
 
 class LemonadeOwnedStartTests(unittest.TestCase):
     def test_an_owned_start_joins_the_launch_job_and_a_plain_start_does_not(self):
-        from unittest.mock import MagicMock, patch
-
-        from scripts.launchers import lemonade_server as lemonade
-
         process = process_fixtures.fake_process(pid=99)
-        with (
-            patch.object(lemonade.launch_util, "launch_process", return_value=process) as launched,
-            patch.object(lemonade, "ready", return_value=True),
-            patch.object(lemonade, "new_log_path", return_value=MagicMock()),
-        ):
-            lemonade.start(MagicMock(), 1234, owned=True)
-            self.assertTrue(launched.call_args.kwargs["bind_job"])
-            lemonade.start(MagicMock(), 1234)
-            self.assertFalse(launched.call_args.kwargs["bind_job"])
+        binds: list[bool] = []
+
+        def launch(_command, **options):
+            binds.append(options["bind_job"])
+            return process
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            log_path = Path(folder) / "lemonade.log"
+            lemonade.start(
+                Path(folder),
+                1234,
+                owned=True,
+                launcher=launch,
+                readiness=lambda *_args, **_kwargs: True,
+                log_path_maker=lambda: log_path,
+            )
+            lemonade.start(
+                Path(folder),
+                1234,
+                launcher=launch,
+                readiness=lambda *_args, **_kwargs: True,
+                log_path_maker=lambda: log_path,
+            )
+        self.assertEqual(binds, [True, False])
 
 
 class LemonadeLauncherTests(unittest.TestCase):
@@ -40,14 +51,14 @@ class LemonadeLauncherTests(unittest.TestCase):
         self.config.write_text(self.original, encoding="utf-8")
 
     def service(self):
-        return patch.object(speech_cfg, "LEMONADE_SERVICE", replace(speech_cfg.LEMONADE_SERVICE, config=self.config))
+        return replace(speech_cfg.LEMONADE_SERVICE, config=self.config)
 
     def settings(self) -> dict[str, object]:
         return json.loads(self.config.read_text(encoding="utf-8"))
 
     def test_run_config_points_the_server_at_our_weights_then_restores(self):
         output = self.paths.temp / "gguf"
-        with self.service(), lemonade.run_config(output, port=14001):
+        with lemonade.run_config(output, port=14001, service=self.service()):
             settings = self.settings()
             self.assertEqual(settings["extra_models_dir"], str(output))
             self.assertEqual(settings["port"], 14001)
@@ -57,38 +68,28 @@ class LemonadeLauncherTests(unittest.TestCase):
 
     def test_run_config_restores_after_a_failed_run(self):
         with (
-            self.service(),
             self.assertRaisesRegex(RuntimeError, "comparison failed"),
-            lemonade.run_config(self.paths.temp / "gguf"),
+            lemonade.run_config(self.paths.temp / "gguf", service=self.service()),
         ):
             raise RuntimeError("comparison failed")
         self.assertEqual(self.config.read_text(encoding="utf-8"), self.original)
 
     def test_command_and_health_route_come_from_the_service_settings(self):
-        with self.service():
-            self.assertEqual(
-                lemonade.server_command(),
-                [str(speech_cfg.LEMONADE_SERVICE.exe), "--port", str(speech_cfg.LEMONADE_SERVICE.port)],
-            )
-            self.assertEqual(
-                lemonade.health_url(), f"http://127.0.0.1:{speech_cfg.LEMONADE_SERVICE.port}/api/v0/health"
-            )
-            self.assertEqual(lemonade.server_command(14002)[-1], "14002")
+        service = self.service()
+        self.assertEqual(lemonade._server_command(service=service), [str(service.exe), "--port", str(service.port)])
+        self.assertEqual(lemonade._health_url(service=service), f"http://127.0.0.1:{service.port}/api/v0/health")
+        self.assertEqual(lemonade._server_command(14002, service=service)[-1], "14002")
 
     def test_ready_needs_a_listening_port_and_an_answering_route(self):
-        with patch.object(lemonade.launch_util, "port_listening", return_value=False):
-            self.assertFalse(lemonade.ready(timeout_s=0.01))
-        with (
-            patch.object(lemonade.launch_util, "port_listening", return_value=True),
-            patch.object(lemonade, "_answers", return_value=False) as answers,
-        ):
-            self.assertFalse(lemonade.ready(timeout_s=0.2))
-        self.assertGreater(answers.call_count, 0)
-        with (
-            patch.object(lemonade.launch_util, "port_listening", return_value=True),
-            patch.object(lemonade, "_answers", return_value=True),
-        ):
-            self.assertTrue(lemonade.ready(timeout_s=1))
+        self.assertFalse(lemonade._ready(timeout_s=0.01, listening=lambda _port: False, answering=lambda _port: False))
+        answers: list[int] = []
+        self.assertFalse(
+            lemonade._ready(
+                timeout_s=0.2, listening=lambda _port: True, answering=lambda port: bool(answers.append(port))
+            )
+        )
+        self.assertGreater(len(answers), 0)
+        self.assertTrue(lemonade._ready(timeout_s=1, listening=lambda _port: True, answering=lambda _port: True))
 
 
 if __name__ == "__main__":

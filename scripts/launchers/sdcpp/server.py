@@ -45,6 +45,7 @@ def launch(
     *,
     launch_process_fn: Callable[..., Any] | None = None,
     service: base_cfg.SdcppStartupRequestServiceSettings | None = None,
+    image_args_fn: Callable[[Path], tuple[str, ...]] | None = None,
 ):
     selected = base_cfg.SDCPP_SERVICE if service is None else service
     parser = argparse.ArgumentParser(add_help=False)
@@ -56,7 +57,8 @@ def launch(
     directory = build_dir(selection.build)
     server_exe = str(directory / project_cfg.exe_name("sd-server"))
     if selection.usage_profile == "shared":
-        native_args = [*shared_gpu.image_args(Path(server_exe)), *native_args]
+        image_args = shared_gpu.image_args if image_args_fn is None else image_args_fn
+        native_args = [*image_args(Path(server_exe)), *native_args]
     port = port if port is not None else selected.port
 
     server_opts = {**base_cfg.SDCPP_SERVER_ARGS, "listen-ip": selected.listen_ip, "listen-port": port}
