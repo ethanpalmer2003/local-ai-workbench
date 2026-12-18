@@ -42,7 +42,10 @@ class WorkbenchVramProbeTests(unittest.TestCase):
             total_mb=16000.0,
             available_mb=None,
         )
-        self.assertIsNone(probe.memory_snapshot(snapshot)["process_used_mb"])
+        row = probe.memory_snapshot(snapshot)
+        self.assertIsNotNone(row)
+        assert row is not None
+        self.assertIsNone(row["process_used_mb"])
         self.assertIsNone(probe.memory_snapshot(None))
 
 

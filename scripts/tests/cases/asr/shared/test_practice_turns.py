@@ -21,7 +21,7 @@ from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.tests.shared.model_free import fixture_processes
 
 
-def _combined_services(service: object):
+def _combined_services(service: speech_cfg.KoboldcppStartupServiceSettings | None):
     launches: list[tuple[object, ...]] = []
     processes: list[tuple[str, subprocess.Popen[Any]]] = []
 

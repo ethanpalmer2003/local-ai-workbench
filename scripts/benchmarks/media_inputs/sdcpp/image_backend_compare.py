@@ -30,7 +30,9 @@ PROMPT = backend_compare.PROMPT
 def _nova_model_id() -> str:
     path = Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])
     label = model_cfg.label_for_path(path)
-    return package_for_member(label) or label or str(base_cfg.SDCPP_SERVICE.model)
+    if label:
+        return package_for_member(label) or label
+    return str(base_cfg.SDCPP_SERVICE.model)
 
 
 def _comfy_request(prompt: str, seed: int) -> dict[str, Any]:

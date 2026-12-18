@@ -12,6 +12,7 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from typing import Any
 
 import networkx
 
@@ -25,7 +26,7 @@ def _digraph(edges: dict[str, tuple[str, ...]]) -> networkx.DiGraph[str]:
 
 def _touched_with_sections(gate, changed, *, pushing: bool = False):
     printed = StringIO()
-    captured: list[list[object]] = []
+    captured: list[list[Any]] = []
     seams = gate.GateSeams(
         run_and_report=lambda sections, _summary: captured.append(sections) or {},
         write_timings=lambda: Path("log"),

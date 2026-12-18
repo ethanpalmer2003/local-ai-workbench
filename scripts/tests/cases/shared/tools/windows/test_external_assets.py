@@ -76,7 +76,7 @@ class ExternalAssetTests(unittest.TestCase):
         base = Path("C:/AI")
         processes = [
             external_assets.ProcessRow(1, "opencode-cli.exe", "C:/AI/runs/state/opencode/opencode-cli.exe"),
-            external_assets.ProcessRow(2, "opencode-desktop.exe", "C:/Users/demo/OpenCode/opencode-desktop.exe"),
+            external_assets.ProcessRow(2, "opencode-desktop.exe", "D:/OpenCode/opencode-desktop.exe"),
             external_assets.ProcessRow(3, "codex-windows-sandbox-service.exe", ""),
         ]
         outside = external_assets._outside_processes(processes, base)
@@ -90,10 +90,8 @@ class ExternalAssetTests(unittest.TestCase):
         self.assertFalse(external_assets._matches_harness("notepad.exe"))
 
     def test_main_prints_assets_and_outside_processes(self) -> None:
-        row = external_assets.AssetRow(
-            "app", "OpenCode", "C:/Users/demo/OpenCode", 1, "3 B", 3, "2026-01-02 03:04", True
-        )
-        process = external_assets.ProcessRow(4, "opencode-desktop.exe", "C:/Users/demo/OpenCode/opencode-desktop.exe")
+        row = external_assets.AssetRow("app", "OpenCode", "D:/OpenCode", 1, "3 B", 3, "2026-01-02 03:04", True)
+        process = external_assets.ProcessRow(4, "opencode-desktop.exe", "D:/OpenCode/opencode-desktop.exe")
         output = io.StringIO()
         with (
             patch("scripts.review.audit.windows.external_assets._specs", return_value=[]),

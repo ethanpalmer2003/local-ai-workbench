@@ -14,6 +14,7 @@ from urllib.parse import unquote
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.review.core.reuse import MAX_REPORTED
+from scripts.review.tools.docs_report import prose_words, skill_frontmatter_issues
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.section_output import emit_findings
@@ -215,24 +216,14 @@ def _print_role_counts(files: list[Path]) -> int:
     return int("unclassified" in counts)
 
 
-def _prose_words(text: str) -> int:
-    """Words a reader reads: code fences, inline code, link targets and table rules are structure."""
-    cleaned = re.sub(r"```.*?```", " ", text, flags=re.DOTALL)
-    cleaned = re.sub(r"`[^`]*`", " ", cleaned)
-    cleaned = re.sub(r"\]\([^)]*\)", "] ", cleaned)
-    cleaned = re.sub(r"(?m)^\s*\|[-: |]+\|\s*$", " ", cleaned)
-    return len(cleaned.replace("|", " ").split())
-
-
 def _word_rows(files: list[Path]) -> list[tuple[int, int, str, bool]]:
-    """Every maintained document with its word count, budget and whether it exceeds it."""
     rows = []
     for path in files:
         if path.suffix != ".md":
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         budget = _markdown_budget(relative)
-        words = _prose_words(_cached_text(path))
+        words = prose_words(_cached_text(path))
         rows.append((words, budget or 0, relative, budget is not None and words > budget))
     return sorted(rows, reverse=True)
 
@@ -270,7 +261,7 @@ def _near_cap_documents(files: list[Path]) -> list[tuple[int, int, str]]:
         budget = _markdown_budget(relative)
         if budget is None:
             continue
-        words = _prose_words(_cached_text(path))
+        words = prose_words(_cached_text(path))
         if _near_cap(words, budget):
             near.append((words, budget, relative))
     return sorted(near, reverse=True)
@@ -288,14 +279,14 @@ def _entry_line_issues(relative: str, number: int, line: str) -> list[str]:
             return []
         found: list[str] = []
         for cell in line.strip("|").split("|"):
-            count = _prose_words(cell)
+            count = prose_words(cell)
             if count > ENTRY_WORD_LIMIT:
                 found.append(f"{relative}:{number}: table cell has {count} words, limit {ENTRY_WORD_LIMIT}")
         return found
     match = LIST_ENTRY.match(line)
     if match is None:
         return []
-    count = _prose_words(match.group(1))
+    count = prose_words(match.group(1))
     if count <= ENTRY_WORD_LIMIT:
         return []
     return [f"{relative}:{number}: entry has {count} words, limit {ENTRY_WORD_LIMIT}"]
@@ -369,34 +360,6 @@ def _pointer_stats(files: list[Path], *, tracked: Callable[[Path], bool] | None 
     }
 
 
-def _print_pointer_counts(files: list[Path]) -> int:
-    """Markdown pointers, the most-linked documents and the ones nothing points at."""
-    stats = _pointer_stats(files)
-    targets: Counter[str] = stats["targets"]
-    print(
-        f"[INFO] {sum(targets.values())} Markdown pointers from {len(stats['sources'])} documents to {len(targets)} targets"
-    )
-    print(f"[INFO] {stats['external']} external links; {stats['other']} links to other files")
-    print(
-        f"[INFO] {stats['self_links']} self links; {stats['anchors']} same-document anchors; "
-        f"{len(stats['duplicates'])} documents link one target more than once"
-    )
-    if stats["duplicates"]:
-        print(render_table([list(pair) for pair in stats["duplicates"]], ("source", "target")))
-    untracked: list[str] = stats["untracked"]
-    print(f"[INFO] {len(untracked)} untracked target(s) linked (absent from a clone):")
-    if untracked:
-        print(render_table([[name] for name in untracked], ("untracked",)))
-    print("\n[INFO] most linked:")
-    for name, count in targets.most_common(10):
-        print(f"[INFO] {count:5}  {name}")
-    unlinked: list[str] = stats["unlinked"]
-    print(f"\n{len(unlinked)} document(s) no other document points at:")
-    if unlinked:
-        print(render_table([[name] for name in unlinked], ("unlinked",)))
-    return 0
-
-
 @cache
 def _markdown_anchors(path: Path) -> set[str]:
     anchors = set()
@@ -436,31 +399,32 @@ def _markdown_hygiene(relative: str, text: str) -> list[str]:
     return issues
 
 
-SKILL_FRONTMATTER_KEYS = ("name:", "description:", "metadata:", "disable-model-invocation:")
-
-
-def _skill_frontmatter_issues(relative: str, text: str) -> list[str]:
-    """A skill's YAML frontmatter keeps each key on its own line, so loaders see the trigger."""
-    if not (relative.startswith(".agents/skills/") and relative.endswith("/SKILL.md")):
-        return []
-    lines = text.splitlines()
-    if not lines or lines[0] != "---":
-        return [f"{relative}: SKILL.md needs YAML frontmatter"]
-    try:
-        closing = lines.index("---", 1)
-    except ValueError:
-        return [f"{relative}: SKILL.md frontmatter has no closing delimiter"]
-    block = lines[1:closing]
-    issues = []
-    names = [line for line in block if line.startswith("name:")]
-    descriptions = [line for line in block if line.startswith("description:")]
-    if len(names) != 1 or not names[0][len("name:") :].strip() or " description:" in names[0]:
-        issues.append(f"{relative}: skill frontmatter needs one name line and description line")
-    if len(descriptions) != 1 or not descriptions[0][len("description:") :].strip():
-        issues.append(f"{relative}: skill frontmatter needs one description line")
-    if any(line and not line[0].isspace() and not line.startswith(SKILL_FRONTMATTER_KEYS) for line in block):
-        issues.append(f"{relative}: skill frontmatter keeps each key on its own line")
-    return issues
+def _print_pointer_counts(files: list[Path]) -> int:
+    """Markdown pointers, the most-linked documents and the ones nothing points at."""
+    stats = _pointer_stats(files)
+    targets: Counter[str] = stats["targets"]
+    print(
+        f"[INFO] {sum(targets.values())} Markdown pointers from {len(stats['sources'])} documents to {len(targets)} targets"
+    )
+    print(f"[INFO] {stats['external']} external links; {stats['other']} links to other files")
+    print(
+        f"[INFO] {stats['self_links']} self links; {stats['anchors']} same-document anchors; "
+        f"{len(stats['duplicates'])} documents link one target more than once"
+    )
+    if stats["duplicates"]:
+        print(render_table([list(pair) for pair in stats["duplicates"]], ("source", "target")))
+    untracked: list[str] = stats["untracked"]
+    print(f"[INFO] {len(untracked)} untracked target(s) linked (absent from a clone):")
+    if untracked:
+        print(render_table([[name] for name in untracked], ("untracked",)))
+    print("\n[INFO] most linked:")
+    for name, count in targets.most_common(10):
+        print(f"[INFO] {count:5}  {name}")
+    unlinked: list[str] = stats["unlinked"]
+    print(f"\n{len(unlinked)} document(s) no other document points at:")
+    if unlinked:
+        print(render_table([[name] for name in unlinked], ("unlinked",)))
+    return 0
 
 
 def _link_problem(relative: str, raw: str, target: str) -> str | None:
@@ -628,11 +592,11 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
     issues = []
     relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
     budget = _markdown_budget(relative)
-    words = _prose_words(text)
+    words = prose_words(text)
     if budget is not None and words > budget:
         issues.append(f"{relative}: {words} words exceeds {budget}; keep procedures in one owner guide")
     issues.extend(_markdown_hygiene(relative, text))
-    issues.extend(_skill_frontmatter_issues(relative, text))
+    issues.extend(skill_frontmatter_issues(relative, text))
     issues.extend(_link_issues(path, relative, text, tracked=tracked))
     issues.extend(_batch_reference_issues(relative, text))
     issues.extend(_module_reference_issues(relative, text))

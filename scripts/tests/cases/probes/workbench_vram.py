@@ -189,8 +189,9 @@ def _record_stage(
     stage_info = lifecycle["stages"][stage]
     pid = stage_info.get("pid")
     if pid and stage not in runtime["process_summaries"]:
-        pids[stage] = int(pid)
-        monitor = _start_monitor(pids[stage], runtime["run"], f"{runtime['combination']}-{stage}", f"{stage}_load")
+        stage_pid = int(pid)
+        pids[stage] = stage_pid
+        monitor = _start_monitor(stage_pid, runtime["run"], f"{runtime['combination']}-{stage}", f"{stage}_load")
         monitors.append(monitor)
     runtime["stage_loads"][stage] = {
         "api_seconds": load_seconds,
@@ -274,7 +275,9 @@ def _stage_model_id(stage: str, selected: dict[str, Any]) -> str | None:
     if stage == "image":
         path = Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])
         label = model_cfg.label_for_path(path)
-        return package_for_member(label) or label or str(base_cfg.SDCPP_SERVICE.model)
+        if label:
+            return package_for_member(label) or label
+        return str(base_cfg.SDCPP_SERVICE.model)
     return None
 
 
