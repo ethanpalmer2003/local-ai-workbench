@@ -123,7 +123,21 @@ class PracticeTests(unittest.TestCase):
         with_image = runtime.build(audio_service=_audio_service)
         self.assertEqual(with_image.groups["image"], "image")
         self.assertEqual(with_image.models["image"], base_cfg.SDCPP_SERVICE.model)
+        self.assertIsNone(with_image.services["image"].load)
         with_image.close()
+
+    def test_the_image_service_load_waits_for_the_model_warmup(self):
+        runtime = _practice_runtime()
+        runtime.start_image = lambda: None
+        calls: list[bool] = []
+        runtime.load_image = lambda: calls.append(True)
+        lifecycle = runtime.build(audio_service=_audio_service)
+        service = lifecycle.services["image"]
+        self.assertIsNotNone(service.load)
+        assert service.load is not None
+        service.load("image")
+        self.assertEqual(calls, [True])
+        lifecycle.close()
 
     def test_the_image_relay_strips_the_browser_origin_before_forwarding(self):
         forwarded: list[tuple[object, ...]] = []

@@ -191,6 +191,8 @@ def _record_stage(
         "api_seconds": load_seconds,
         "pid": pid,
         "state": stage_info.get("state"),
+        "required_mb_after": stage_info.get("required_mb"),
+        "requirement_source_after": stage_info.get("requirement_source"),
         "settle": _wait_image_loaded(int(pid)) if stage == "image" and pid else _wait_stable(),
     }
 
@@ -296,14 +298,29 @@ def _measure_combination(
         result["selected"] = _api(session, "GET", base, "/api/speech-models").get("selected")
         result["active_stages"] = active
         result["modes"] = {stage: applied["stages"][stage].get("mode") for stage in active}
+        result["static_requirements"] = {
+            stage: {
+                "required_mb": applied["stages"][stage].get("required_mb"),
+                "requirement_source": applied["stages"][stage].get("requirement_source"),
+            }
+            for stage in active
+        }
         for stage in active:
             _record_stage(result, session, base, stage, adapter, monitors, pids)
         _set_stage(adapter, monitors, "all_loaded")
         time.sleep(2.0)
+        all_stages = _api(session, "GET", base, "/api/speech-lifecycle")["stages"]
         result["all_loaded"] = {
             "adapter": memory_snapshot(gpu_memory.get_adapter_snapshot()),
             "processes": _process_snapshots(pids),
-            "stages": _api(session, "GET", base, "/api/speech-lifecycle")["stages"],
+            "stages": all_stages,
+            "requirements": {
+                stage: {
+                    "required_mb": all_stages[stage].get("required_mb"),
+                    "requirement_source": all_stages[stage].get("requirement_source"),
+                }
+                for stage in active
+            },
         }
         if result["all_loaded"]["adapter"] and result["baseline_adapter"]:
             result["all_loaded"]["adapter_delta_from_baseline_mb"] = round(

@@ -382,6 +382,17 @@ class NativePassthroughTests(unittest.TestCase):
         self.assertEqual(native.closes, [True])
         self.assertEqual(stopped, [123])
 
+    def test_load_model_waits_for_the_warmup_request(self):
+        calls: list[dict[str, object]] = []
+
+        def trigger(**kwargs: object) -> None:
+            calls.append(kwargs)
+
+        sdcpp_proxy.load_model(port_open=lambda _port: True, trigger=trigger)
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(calls[0]["enabled"])
+        self.assertFalse(calls[0]["background"])
+
     def test_preload_failure_closes_proxies_and_processes(self):
         process = running_process(pid=123)
         stopped: list[int] = []

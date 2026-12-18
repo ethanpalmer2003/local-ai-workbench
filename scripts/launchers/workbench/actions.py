@@ -183,6 +183,7 @@ def _ensure_practice(seams: ActionSeams | None = None) -> None:
             False,
             language_practice.start_image,
             language_practice.start_comfyui,
+            sdcpp_proxy.load_model,
         )
         try:
             handler, sessions = handler_fn(controls.engine, runtime.chat_url(), runtime.speech_url(), controls, runtime)

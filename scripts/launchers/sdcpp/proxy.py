@@ -59,9 +59,12 @@ def transform(payload: dict[str, object], *, lora_folder: Path | None = None) ->
     return payload
 
 
-def _trigger_sdcpp_preload(force: bool = False) -> None:
+def _trigger_sdcpp_preload(
+    force: bool = False, background: bool = True, *, trigger: Callable[..., None] | None = None
+) -> None:
     """warmup image, don't write it to SDCPP_OUT_DIR."""
-    trigger_preload(
+    send = trigger_preload if trigger is None else trigger
+    send(
         enabled=True if force else base_cfg.SDCPP_SERVICE.warmup,
         tag="sdcpp",
         ready_url=ready_url("sdcpp", base_cfg.SDCPP_SERVICE.internal_port),
@@ -74,14 +77,16 @@ def _trigger_sdcpp_preload(force: bool = False) -> None:
             "response_format": "b64_json",
             "_skip_save": True,
         },
+        background=background,
     )
 
 
-def load_model() -> None:
-    """Load the configured image model with the same one-step warmup the proxy uses at startup."""
-    if not port_listening(base_cfg.SDCPP_SERVICE.port):
+def load_model(*, port_open: Callable[[int], bool] | None = None, trigger: Callable[..., None] | None = None) -> None:
+    """Load the configured image model and wait for the one-step warmup to finish."""
+    ready = port_listening if port_open is None else port_open
+    if not ready(base_cfg.SDCPP_SERVICE.port):
         raise RuntimeError("sd.cpp proxy is not listening; start it first")
-    _trigger_sdcpp_preload(force=True)
+    _trigger_sdcpp_preload(force=True, background=False, trigger=trigger)
 
 
 def _open_test_page(process: subprocess.Popen[Any] | None = None) -> None:

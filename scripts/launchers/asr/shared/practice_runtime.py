@@ -75,6 +75,8 @@ def _start_tts_proxy() -> subprocess.Popen[Any] | None:
 
 
 class PracticeRuntime:
+    load_image: Callable[[], None] | None = None
+
     def __init__(
         self,
         controls: Selection,
@@ -83,11 +85,13 @@ class PracticeRuntime:
         no_tts: bool = False,
         start_image: Callable[[], Any] | None = None,
         start_comfyui: Callable[[], Any] | None = None,
+        load_image: Callable[[], None] | None = None,
     ):
         self.controls, self.start_chat, self.context = controls, start_chat, context
         self.no_tts = no_tts
         self.start_image = start_image
         self.start_comfyui = start_comfyui
+        self.load_image = load_image
         folder = project_cfg.component("asr/shared").logs_dir
         folder.mkdir(parents=True, exist_ok=True)
         self.log = folder / f"practice-lifecycle-{time.time_ns()}.jsonl"
@@ -189,7 +193,9 @@ class PracticeRuntime:
         models = {"asr": selector.model(engine).name, "tts": self.controls.tts, "llm": self.llm_path().name}
         start_image = self.start_image
         if start_image is not None:
-            services["image"] = Service(start_image)
+            load_image = self.load_image
+            image_load = (lambda _stage: load_image()) if load_image is not None else None
+            services["image"] = Service(start_image, image_load)
             groups["image"] = "image"
             models["image"] = base_cfg.SDCPP_SERVICE.model
         start_comfyui = getattr(self, "start_comfyui", None)
