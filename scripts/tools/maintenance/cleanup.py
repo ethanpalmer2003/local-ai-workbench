@@ -164,8 +164,11 @@ def _remove_readonly(function, path: str, _error) -> None:
     A `.git/objects` entry is read-only, and a test run's temp tree keeps one, so a plain `rmtree` stops
     on it with a permission error and leaves the rest of the trash folder in place.
     """
-    os.chmod(path, stat.S_IWRITE)
-    function(path)
+    try:
+        os.chmod(path, stat.S_IWRITE)
+        function(path)
+    except OSError:
+        pass
 
 
 def _expired_days(older_than: int, trash_root: Path | None = None) -> list[tuple[Path, int]]:
@@ -182,13 +185,36 @@ def _expired_days(older_than: int, trash_root: Path | None = None) -> list[tuple
     return expired
 
 
+def _remove_tree(path: Path) -> bool:
+    """Remove one tree. A locked file such as a loaded DLL is left for the next prune run.
+
+    The running program holds it, so deleting it now is impossible. Leaving the rest of the
+    folder behind would abort the whole expiry sweep, so report the leftover instead.
+    """
+    try:
+        shutil.rmtree(path, onexc=_remove_readonly)
+    except OSError as error:
+        print(f"[WARN] Could not remove {path}: {error}")
+        return False
+    if path.exists():
+        remaining = state_cleanup.path_size(path)
+        print(f"[WARN] Locked trash entry: {path} | {remaining} bytes remain | next prune retries")
+        return False
+    return True
+
+
 def _empty_trash(older_than: int, trash_root: Path | None = None) -> int:
     """Delete dated trash folders older than `older_than` days. This is the only deletion in the tool."""
     removed = 0
     for folder, _ in _expired_days(older_than, trash_root):
-        shutil.rmtree(folder, onexc=_remove_readonly)
-        removed += 1
+        if _remove_tree(folder):
+            removed += 1
     return removed
+
+
+def expired_trash(trash_root: Path | None = None) -> list[tuple[Path, int]]:
+    """Dated folders past `TRASH_DAYS`. This is the audit list and never deletes anything."""
+    return _expired_days(TRASH_DAYS, trash_root)
 
 
 def prune_trash() -> int:

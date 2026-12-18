@@ -73,6 +73,27 @@ class CleanupTests(unittest.TestCase):
             self.assertEqual(cleanup._empty_trash(1, trash_root=trash), 1)
             self.assertFalse((trash / "2020-01-01").exists())
 
+    def test_a_locked_tree_is_reported_and_left_for_the_next_prune(self):
+        with TemporaryDirectory() as temporary:
+            trash = Path(temporary) / "trash"
+            stale = trash / "2020-01-01"
+            stale.mkdir(parents=True)
+            (stale / "held.txt").write_text("held", encoding="utf-8")
+
+            def refuses(_path, **_kwargs):
+                raise OSError("locked")
+
+            original = cleanup.shutil.rmtree
+            cleanup.shutil.rmtree = refuses
+            try:
+                with redirect_stdout(io.StringIO()) as output:
+                    removed = cleanup._empty_trash(1, trash_root=trash)
+            finally:
+                cleanup.shutil.rmtree = original
+            self.assertEqual(removed, 0)
+            self.assertTrue((trash / "2020-01-01" / "held.txt").exists())
+            self.assertIn("Could not remove", output.getvalue())
+
     def test_a_run_the_age_rule_and_the_area_cap_both_name_is_listed_once(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)

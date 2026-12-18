@@ -68,6 +68,7 @@ FRAMEWORK_CACHE_DIRS = (
     project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/sccache/cache",
     project_cfg.COMFYUI_ROCM_DIR / "triton-cache",
 )
+TOOL_CACHE_DIRS = (project_cfg.TOOL_BUN_CACHE_DIR, project_cfg.TOOL_UV_DIR / "cache")
 
 
 def _remove_paths(paths: list[Path], dry_run: bool) -> tuple[int, int]:
@@ -196,28 +197,21 @@ def _prune_launch_cache(cutoff: float, dry_run: bool, *, root: Path | None = Non
     return count, freed
 
 
-def _outside_launch(path: Path, launch: Path) -> bool:
-    """True for anything the launch scratch rules do not already own."""
-    return launch not in path.parents and path != launch
-
-
-def _stale_cache_files(root: Path, launch: Path, cutoff: float) -> list[Path]:
-    """Files under the cache tree past the cap, leaving the launch scratch tree to its own rules."""
+def _stale_cache_files(root: Path, cutoff: float) -> list[Path]:
+    """Files under the cache tree past the cap."""
     stale: list[Path] = []
     for path in sorted(root.rglob("*")):
         try:
-            if _outside_launch(path, launch) and path.is_file() and path.stat().st_mtime < cutoff:
+            if path.is_file() and path.stat().st_mtime < cutoff:
                 stale.append(path)
         except OSError:
             continue
     return stale
 
 
-def _drop_empty_folders(root: Path, launch: Path) -> None:
+def _drop_empty_folders(root: Path) -> None:
     """A folder the sweep emptied would otherwise stay behind as a level nothing uses."""
     for folder in sorted((item for item in root.rglob("*") if item.is_dir()), reverse=True):
-        if not _outside_launch(folder, launch):
-            continue
         try:
             if not any(folder.iterdir()):
                 folder.rmdir()
@@ -225,17 +219,14 @@ def _drop_empty_folders(root: Path, launch: Path) -> None:
             continue
 
 
-def _prune_cache_root(
-    cutoff: float, dry_run: bool, *, state_dir: Path | None = None, launch: Path | None = None
-) -> tuple[int, int]:
-    """Files under `CACHE_DIR` past the age cap, then the folders they leave empty."""
+def _prune_cache_root(cutoff: float, dry_run: bool, *, state_dir: Path | None = None) -> tuple[int, int]:
+    """Files under the cache dir past the age cap, then the folders they leave empty."""
     root = (project_cfg.STATE_DIR if state_dir is None else state_dir) / "cache"
-    launch_dir = base_cfg.LAUNCH.temp_dir if launch is None else launch
     if not root.is_dir():
         return 0, 0
-    count, freed = _remove_paths(_stale_cache_files(root, launch_dir, cutoff), dry_run)
+    count, freed = _remove_paths(_stale_cache_files(root, cutoff), dry_run)
     if count and not dry_run:
-        _drop_empty_folders(root, launch_dir)
+        _drop_empty_folders(root)
     return count, freed
 
 
@@ -362,17 +353,15 @@ def _prune_suite_runs(dry_run: bool, *, root: Path | None = None) -> tuple[int, 
     return count, freed
 
 
-def _prune_scratch_files(cutoff: float, dry_run: bool, *, state_dir: Path | None = None) -> tuple[int, int]:
-    """Loose files and folders in `STATE_DIR/temp`.
+def _prune_scratch_files(cutoff: float, dry_run: bool, *, root: Path | None = None) -> tuple[int, int]:
+    """Loose files and folders in the scratch dir past the age cap.
 
-    A one-off probe or a staging copy leaves one there and no run folder owns it. The suite
-    output root stays.
+    Test runs live in a sibling tree with their own pruner.
     """
-    root = (project_cfg.STATE_DIR if state_dir is None else state_dir) / "temp"
-    if not root.is_dir():
+    selected = project_cfg.TEMP_ROOT / "scratch" if root is None else root
+    if not selected.is_dir():
         return 0, 0
-    keep = {"runs"}
-    return _prune_entries((path for path in root.iterdir() if path.name not in keep), cutoff, dry_run)
+    return _prune_entries(selected.iterdir(), cutoff, dry_run)
 
 
 def _prune_graphify(cache_cutoff: float, dry_run: bool) -> tuple[int, float]:
@@ -395,14 +384,9 @@ def _prune_graphify(cache_cutoff: float, dry_run: bool) -> tuple[int, float]:
             freed -= path_size(entry)
     cache = root / "cache"
     if cache.is_dir():
-        for item in cache.rglob("*"):
-            if not item.is_file() or item.stat().st_mtime >= cache_cutoff:
-                continue
-            freed += item.stat().st_size
-            count += 1
-            if not dry_run and not _remove(item):
-                count -= 1
-                freed -= item.stat().st_size
+        cache_count, cache_freed = _prune_cache_tree(cache, cache_cutoff, dry_run)
+        count += cache_count
+        freed += cache_freed
     return (count, freed)
 
 
@@ -422,12 +406,7 @@ def _prune_cache_tree(root: Path, cache_cutoff: float, dry_run: bool) -> tuple[i
         count += 1
         freed += size
     if not dry_run:
-        for folder in sorted((item for item in root.rglob("*") if item.is_dir()), reverse=True):
-            try:
-                if not any(folder.iterdir()):
-                    folder.rmdir()
-            except OSError:
-                continue
+        _drop_empty_folders(root)
     return count, freed
 
 
@@ -435,9 +414,19 @@ def _prune_framework_caches(
     cache_cutoff: float, dry_run: bool, *, roots: Sequence[Path] | None = None
 ) -> tuple[int, float]:
     """Delete stale files in framework compiler caches and any folders they empty."""
+    return _prune_cache_dirs(cache_cutoff, dry_run, FRAMEWORK_CACHE_DIRS if roots is None else roots)
+
+
+def _prune_tool_caches(cache_cutoff: float, dry_run: bool, *, roots: Sequence[Path] | None = None) -> tuple[int, float]:
+    """Delete stale files in the tool download caches by age. Live runtimes stay."""
+    return _prune_cache_dirs(cache_cutoff, dry_run, TOOL_CACHE_DIRS if roots is None else roots)
+
+
+def _prune_cache_dirs(cache_cutoff: float, dry_run: bool, roots: Sequence[Path]) -> tuple[int, float]:
+    """Delete stale files in each cache dir and any folders they empty."""
     count = 0
     freed = 0.0
-    for root in FRAMEWORK_CACHE_DIRS if roots is None else roots:
+    for root in roots:
         if not root.is_dir():
             continue
         root_count, root_freed = _prune_cache_tree(root, cache_cutoff, dry_run)
@@ -483,7 +472,7 @@ def prune_generated(
     cutoff = now - days * 86400
     log_cutoff = now - log_days * 86400
     cache_cutoff = now - cache_days * 86400
-    downloads = project_cfg.STATE_DIR / "downloads"
+    downloads = project_cfg.DOWNLOADS_DIR
     extraction_limits = _extraction_limits(clear_extractions)
     steps: tuple[tuple[str, tuple[int, float]], ...] = (
         ("old run logs", _prune("*.log", project_cfg.LOGS_DIR, log_cutoff, dry_run)),
@@ -504,6 +493,7 @@ def prune_generated(
         ("old cache entries", _prune_cache_root(cache_cutoff, dry_run)),
         ("stale graphify cache", _prune_graphify(cache_cutoff, dry_run)),
         ("stale framework caches", _prune_framework_caches(cache_cutoff, dry_run)),
+        ("stale tool caches", _prune_tool_caches(cache_cutoff, dry_run)),
         ("stale run staging", _prune_run_temps(cutoff, dry_run)),
         ("old framework updates", _prune_update_logs(dry_run)),
     )

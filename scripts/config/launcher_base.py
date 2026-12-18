@@ -41,7 +41,7 @@ class GenericStartupWarmupSettings:
 class GenericStartupLaunchSettings:
     console_terminal_mode: ConsoleTerminalLaunchMode = ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT
     existing_service_policy: ExistingServicePolicy = ExistingServicePolicy.KILL
-    temp_dir: Path = project_cfg.component("shared").cache_dir / "launch"
+    temp_dir: Path = project_cfg.TEMP_ROOT / "launch"
     warmup_policy: GenericStartupWarmupSettings = field(default_factory=GenericStartupWarmupSettings)
 
 

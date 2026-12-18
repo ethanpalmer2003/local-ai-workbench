@@ -3,7 +3,6 @@
 import io
 import subprocess
 import unittest
-from collections.abc import Callable
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -14,17 +13,15 @@ from scripts.review.tools import tree_sizes
 class TreeSizesTests(unittest.TestCase):
     root = project_cfg.BASE_DIR / "harness"
 
-    def _run(
-        self,
-        arguments: list[str],
-        roots: list[Path],
-        ignored: set[Path],
-        size_reader: Callable[[Path], tuple[int, int]] | None = None,
-    ) -> tuple[int, str]:
+    def _run(self, arguments: list[str], roots: list[Path], ignored: set[Path], size_reader=None) -> tuple[int, str]:
         output = io.StringIO()
         with redirect_stdout(output):
             status = tree_sizes.main(
-                arguments, roots_provider=lambda: roots, ignore_provider=lambda _roots: ignored, size_reader=size_reader
+                arguments,
+                roots_provider=lambda: roots,
+                ignore_provider=lambda _roots: ignored,
+                size_reader=size_reader,
+                owned_provider=set,
             )
         return status, output.getvalue()
 
@@ -50,7 +47,7 @@ class TreeSizesTests(unittest.TestCase):
             measured.append(root)
             return 7, 11
 
-        self.assertEqual(tree_sizes._measure(self.root, tree_totals=totals), (7, 11))
+        self.assertEqual(tree_sizes._measure(self.root, tree_totals=totals), (7, 11, 0, 0, 7))
         self.assertEqual(measured, [self.root])
 
     def test_default_pass_lists_without_measuring(self):

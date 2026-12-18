@@ -1,11 +1,6 @@
-"""Machine folders a clone cannot see: install roots, model roots, loose state and stray root folders.
+"""Machine folders a clone cannot see, plus expired trash warnings. Runs with `--local` only.
 
-The content gate reads tracked files only. These rules read this machine, so they run by hand with
-`python -m scripts.review --local` instead of in a commit hook.
-
-root folders that hold runtime data or tool state rather than tracked files. Tool caches live under
-  the state cache directory instead, so a .pytest_cache or .ruff_cache here is a finding. graphify-out is the
-  junction the graph plugin's MCP server needs at its canonical path
+Expired trash warns here and never deletes. Emptying trash stays with the owner.
 """
 
 from collections.abc import Mapping, Sequence
@@ -15,6 +10,7 @@ from typing import Any
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import tracked_files
 from scripts.shared.section_output import emit_findings
+from scripts.tools.maintenance import cleanup
 
 REPORT_LIMIT = 60
 
@@ -78,9 +74,20 @@ def _root_folder_issues(root: Path | None = None, *, tracked: Sequence[Path] | N
     ]
 
 
+def _trash_warnings(trash_root: Path | None = None) -> list[str]:
+    """Dated trash past the two day expiry. Warning only. The owner decides when trash empties."""
+    return [
+        (
+            f"Expired trash folder: {folder.relative_to(project_cfg.BASE_DIR).as_posix()} "
+            f"({size / 1_000_000_000:.2f} GB past the {cleanup.TRASH_DAYS} day expiry)"
+        )
+        for folder, size in cleanup.expired_trash(trash_root)
+    ]
+
+
 def main() -> int:
     issues = _install_root_issues() + _state_issues() + _root_folder_issues()
-    warnings = _model_root_warnings()
+    warnings = _model_root_warnings() + _trash_warnings()
     emit_findings(issues[:REPORT_LIMIT])
     emit_findings(warnings[:REPORT_LIMIT])
     print(f"[{'FAIL' if issues else 'OK'}] Local state: {len(issues)} issues, {len(warnings)} warning(s)")

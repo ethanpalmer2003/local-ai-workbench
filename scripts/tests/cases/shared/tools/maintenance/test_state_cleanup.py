@@ -52,6 +52,35 @@ class StateCleanupTests(unittest.TestCase):
         self.assertTrue((old_run / "artifacts" / "report.json").is_file())
         self.assertTrue((new_run / "temp" / "staged.bin").is_file())
 
+    def test_scratch_prunes_by_age_without_touching_the_sibling_test_runs_tree(self):
+        scratch = self.root() / "temp" / "scratch"
+        scratch.mkdir(parents=True)
+        old = scratch / "stale.bin"
+        new = scratch / "fresh.bin"
+        old.write_bytes(b"old")
+        new.write_bytes(b"new")
+        self.age(old, 40)
+        count, freed = state_cleanup._prune_scratch_files(time.time() - 30 * 86400, False, root=scratch)
+        self.assertEqual(count, 1)
+        self.assertGreater(freed, 0)
+        self.assertFalse(old.exists())
+        self.assertTrue(new.exists())
+
+    def test_tool_caches_prune_only_files_past_the_age_cutoff(self):
+        root = self.root()
+        cache = root / "bun" / "cache"
+        cache.mkdir(parents=True)
+        old = cache / "old.pkg"
+        new = cache / "new.pkg"
+        old.write_bytes(b"old")
+        new.write_bytes(b"new")
+        self.age(old, 40)
+        count, freed = state_cleanup._prune_tool_caches(time.time() - 30 * 86400, False, roots=(cache,))
+        self.assertEqual(count, 1)
+        self.assertGreater(freed, 0)
+        self.assertFalse(old.exists())
+        self.assertTrue(new.exists())
+
     def test_path_size_counts_a_file_and_a_tree_and_survives_a_missing_path(self):
         root = self.root()
         (root / "one.bin").write_bytes(b"x" * 4)
@@ -193,22 +222,24 @@ class StateCleanupTests(unittest.TestCase):
 
     def test_stray_scratch_files_and_folders_leave_but_the_suite_root_stays(self):
         root = self.root()
-        temp = root / "temp"
-        (temp / "runs").mkdir(parents=True)
-        old, new = temp / "probe.py", temp / "fresh.py"
+        scratch = root / "temp" / "scratch"
+        test_runs = root / "temp" / "test-runs"
+        scratch.mkdir(parents=True)
+        test_runs.mkdir(parents=True)
+        old, new = scratch / "probe.py", scratch / "fresh.py"
         for path in (old, new):
             path.write_text("print()", encoding="utf-8")
-        stale = temp / "staged-model"
+        stale = scratch / "staged-model"
         (stale / "weights").mkdir(parents=True)
         (stale / "weights" / "shard.gguf").write_bytes(b"x" * 64)
         self.age(old, 9)
         self.age(stale, 9)
-        count, _ = state_cleanup._prune_scratch_files(time.time() - 7 * 86400, False, state_dir=root)
+        count, _ = state_cleanup._prune_scratch_files(time.time() - 7 * 86400, False, root=scratch)
         self.assertEqual(count, 2)
         self.assertFalse(old.exists())
         self.assertFalse(stale.exists())
         self.assertTrue(new.exists())
-        self.assertTrue((temp / "runs").is_dir())
+        self.assertTrue(test_runs.is_dir())
 
     def test_a_read_only_entry_does_not_stop_the_folder_removal(self):
         folder = self.root() / "locked"
@@ -222,7 +253,7 @@ class StateCleanupTests(unittest.TestCase):
     def test_the_cache_cap_empties_old_entries_and_leaves_the_launch_scratch(self):
         root = self.root()
         cache = root / "cache"
-        launch = root / "launch"
+        launch = root / "temp" / "launch"
         old_entry = cache / "uv" / "wheel.whl"
         new_entry = cache / "ruff" / "cache.bin"
         live = launch / "audiocpp-gguf" / "weights.gguf"
@@ -231,7 +262,7 @@ class StateCleanupTests(unittest.TestCase):
             path.write_bytes(b"x")
         self.age(old_entry, 40)
         self.age(live, 40)
-        count, _ = state_cleanup._prune_cache_root(time.time() - 30 * 86400, False, state_dir=root, launch=launch)
+        count, _ = state_cleanup._prune_cache_root(time.time() - 30 * 86400, False, state_dir=root)
         self.assertEqual(count, 1)
         self.assertFalse(old_entry.exists())
         self.assertFalse((cache / "uv").exists())

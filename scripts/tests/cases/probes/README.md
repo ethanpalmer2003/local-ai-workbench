@@ -4,7 +4,9 @@ Probes are one of the three fundamental kinds of verification work here, alongsi
 benchmarks:
 
 - **Tests** (`scripts/tests/cases/` outside this folder) assert correctness without native work or
-  with disposable output. Their runs land in the pruned temp tree.
+  with disposable output. Their runs land in `runs/temp/test-runs/` under the single temp home
+  `runs/temp/`. This folder is the retained-evidence folder. Moving a case here makes its runs
+  permanent. Moving it out makes them temp. No per-test flag exists.
 - **Benchmarks** (`scripts/benchmarks/`) measure performance or task outcomes for comparison.
   Their evidence is permanent under `data/benchmarks/`.
 - **Probes** (this folder) run live native checks: does a framework, device or model start, serve

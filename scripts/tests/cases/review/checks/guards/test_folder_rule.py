@@ -140,7 +140,7 @@ class WorkspaceTotalTests(unittest.TestCase):
             (root / "runs" / "state" / "run.log").write_text("log\n", encoding="utf-8")
             (root / "notes").mkdir()
             (root / "README.md").write_text("readme\n", encoding="utf-8")
-            totals = inventory_code._workspace_totals(root)
+            totals = inventory_code._workspace_totals(root, owned=set())
             rows = {item.tree: item for item in totals}
             self.assertEqual(rows["scripts"].files, 1)
             self.assertEqual(rows["scripts"].kind, "our source")
@@ -155,7 +155,7 @@ class WorkspaceTotalTests(unittest.TestCase):
             for name, payload in (("frameworks", "engine.exe"), ("data", "weights.gguf")):
                 (root / name).mkdir(parents=True)
                 (root / name / payload).write_bytes(b"x" * 10)
-            rows = {item.tree: item for item in inventory_code._workspace_totals(root)}
+            rows = {item.tree: item for item in inventory_code._workspace_totals(root, owned=set())}
             self.assertEqual((rows["frameworks"].kind, rows["frameworks"].bytes), ("installs", 10))
             self.assertEqual((rows["data"].kind, rows["data"].bytes), ("weights", 10))
 
@@ -174,7 +174,7 @@ class WorkspaceTotalTests(unittest.TestCase):
             inventory_code.TreeTotal("scripts", "our source", 25, 1024**3),
         ]
         text = "\n".join(inventory_code._workspace_report(rows, tracked=40))
-        self.assertIn("| frameworks | installs | 75 | 75.0 | 3.00 | 75.0 |", text)
+        self.assertIn("| frameworks | installs | 75 | 0 | 0 | 0 | 75.0 | 3.00 | 75.0 |", text)
         self.assertIn("40 tracked files", text)
 
 
