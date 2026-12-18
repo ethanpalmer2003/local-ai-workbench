@@ -20,13 +20,51 @@ class WorkbenchModelTests(unittest.TestCase):
             model = SimpleNamespace(
                 label="z/measured", group="z", category="llm-chat", path=weights, filename="weights.gguf", notes=""
             )
-            rows = api.model_rows(models=[model], packages=(), measured_reader=lambda: {"z/measured": 1234.5})
+            rows = api.model_rows(
+                models=[model],
+                packages=(),
+                measured_reader=lambda: {"z/measured": 1234.5},
+                measurement_reader=lambda: [{"model_id": "z/measured", "framework": "llamacpp", "stage": "llm"}],
+            )
             self.assertEqual(rows[0]["estimated_vram_mb"], 400.0)
             self.assertEqual(rows[0]["real_vram_mb"], 1234.5)
+            self.assertEqual(rows[0]["measurements"][0]["framework"], "llamacpp")
             measurements = Path(folder) / "measurements.json"
             vram_estimate.record_measured_vram("z/one", 123.46, stage="llm", path=measurements)
             vram_estimate.record_measured_vram("z/two", 67.89, path=measurements)
             self.assertEqual(vram_estimate.read_measured_vram(path=measurements), {"z/one": 123.5, "z/two": 67.9})
+
+    def test_measurements_record_load_and_generation_per_model_and_framework(self):
+        from scripts.launchers.shared.services import vram_estimate
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "measurements.json"
+            vram_estimate.record_measured_vram(
+                "z/model", 100.0, stage="image", framework="sdcpp", source="load-run", path=path
+            )
+            vram_estimate.record_generation_vram(
+                "z/model", "sdcpp", "image", 200.0, samples=4, source="generate-run", path=path
+            )
+            vram_estimate.record_generation_vram("z/model", "comfyui", "image", 300.0, path=path)
+            rows = {row["framework"]: row for row in vram_estimate.read_vram_measurements(path=path)}
+            self.assertEqual(rows["sdcpp"]["load_mb"], 100.0)
+            self.assertEqual(rows["sdcpp"]["generate_peak_mb"], 200.0)
+            self.assertEqual(rows["sdcpp"]["generate_samples"], 4)
+            self.assertEqual(rows["comfyui"]["load_mb"], None)
+            self.assertEqual(rows["comfyui"]["generate_peak_mb"], 300.0)
+            self.assertEqual(vram_estimate.read_measured_vram(path=path), {"z/model": 100.0})
+
+    def test_legacy_measurement_file_reads_as_load_records(self):
+        from scripts.launchers.shared.services import vram_estimate
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "measurements.json"
+            path.write_text('{"z/old": {"stage": "image", "vram_mb": 123.4}}', encoding="utf-8")
+            rows = vram_estimate.read_vram_measurements(path=path)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["framework"], "sdcpp")
+        self.assertEqual(rows[0]["load_mb"], 123.4)
+        self.assertEqual(rows[0]["load_source"], "legacy")
 
     def test_models_merge_package_members_and_keep_singles_unmerged(self):
         from scripts.config.models.packages import ModelPackage
@@ -90,15 +128,12 @@ class WorkbenchModelTests(unittest.TestCase):
                 self.assertTrue(set(phase) <= set(package.members), package.id)
             self.assertTrue({label for label, _ in package.vram_cpu_moe} <= set(package.members), package.id)
 
-    def test_nova_packages_estimate_sdcpp_and_comfyui_separately(self):
+    def test_nova_package_estimate_covers_all_model_files(self):
         from scripts.config.models.packages import PACKAGES, package_for_member
 
-        sdcpp = next(item for item in PACKAGES if item.id == "sdcpp/nova3d-xl")
-        comfyui = next(item for item in PACKAGES if item.id == "comfyui/nova3d-xl")
-        self.assertEqual(sdcpp.vram_ignore, ("sdcpp/clip_g", "sdcpp/clip_l", "sdcpp/xlVAEC_c91"))
-        self.assertEqual(comfyui.vram_ignore, ())
-        self.assertTrue(sdcpp.primary)
-        self.assertFalse(comfyui.primary)
+        package = next(item for item in PACKAGES if item.id == "sdcpp/nova3d-xl")
+        self.assertEqual(package.vram_ignore, ())
+        self.assertEqual(len(package.members), 4)
         self.assertEqual(package_for_member("sdcpp/nova3DCGXL_ilV90_q4_K"), "sdcpp/nova3d-xl")
 
     def test_qwen4_kv_cache_counts_full_attention_layers_only(self):

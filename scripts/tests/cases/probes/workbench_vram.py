@@ -12,15 +12,20 @@ import base64
 import secrets
 import threading
 import time
+from pathlib import Path
 from typing import Any, TypedDict
 
 import requests
 
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config import speaker_profiles
+from scripts.config.models import api as model_cfg
+from scripts.config.models.packages import package_for_member
 from scripts.launchers import launch_util
 from scripts.launchers.asr.shared import stages as speech_stages
 from scripts.launchers.runtime import gpu_memory
+from scripts.launchers.shared.services.vram_estimate import record_generation_vram
 from scripts.launchers.workbench import actions, server
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.native_suites import native_policy, refuse_existing_sessions, service_ports
@@ -262,6 +267,42 @@ def _send_image(
     }
 
 
+def _stage_model_id(stage: str, selected: dict[str, Any]) -> str | None:
+    if stage in ("llm", "tts"):
+        value = selected.get(stage)
+        return str(value) if value else None
+    if stage == "image":
+        path = Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])
+        label = model_cfg.label_for_path(path)
+        return package_for_member(label) or label or str(base_cfg.SDCPP_SERVICE.model)
+    return None
+
+
+def _record_generation(
+    result: dict[str, Any],
+    monitors: list[gpu_memory.GpuMemoryMonitor],
+    pids: dict[str, int | None],
+    selected: dict[str, Any],
+    run: RunPaths,
+) -> None:
+    if "llm_request" not in result or "image_request" not in result:
+        return
+    source = str(run.root / "artifacts" / "report.json")
+    for stage, phase, framework in (("llm", "llm_request", "llamacpp"), ("image", "image_request", "sdcpp")):
+        model_id = _stage_model_id(stage, selected)
+        monitor = next((item for item in monitors if item.pid == pids.get(stage)), None)
+        if model_id is None or monitor is None:
+            continue
+        stage_peak = monitor.summary()["stage_peaks"].get(phase, {})
+        peak = stage_peak.get("process_used_mb")
+        if peak is None:
+            continue
+        samples = sum(
+            1 for sample in monitor.samples if sample.get("stage") == phase and sample.get("memory") is not None
+        )
+        record_generation_vram(model_id, framework, stage, float(peak), samples=samples, source=source)
+
+
 def _unload_stages(session: requests.Session, base: str) -> dict[str, Any]:
     lifecycle = _api(session, "GET", base, "/api/speech-lifecycle")
     errors: list[str] = []
@@ -331,6 +372,7 @@ def _measure_combination(
             result["llm_request"] = chat
             result["image_request"] = _send_image(session, base, chat["reply"], adapter, monitors, pids)
             result["stages_after_requests"] = _api(session, "GET", base, "/api/speech-lifecycle")["stages"]
+            _record_generation(result, monitors, pids, result["selected"] or {}, run)
         elif args.workload == "auto":
             result["workload_note"] = "Only load measurement ran for this combination"
     except Exception as error:

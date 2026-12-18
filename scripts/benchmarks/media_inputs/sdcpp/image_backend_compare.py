@@ -11,8 +11,11 @@ from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as backe
 from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import RunPaths
+from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
+from scripts.config.models.packages import package_for_member
 from scripts.launchers.asr.shared import comfyui_generation
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
@@ -22,6 +25,12 @@ COMFY_PORT = 18188
 COMFY_DIR = project_cfg.COMFYUI_ROCM_DIR
 COMFY_PYTHON = COMFY_DIR / "python_env" / "python.exe"
 PROMPT = backend_compare.PROMPT
+
+
+def _nova_model_id() -> str:
+    path = Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])
+    label = model_cfg.label_for_path(path)
+    return package_for_member(label) or label or str(base_cfg.SDCPP_SERVICE.model)
 
 
 def _comfy_request(prompt: str, seed: int) -> dict[str, Any]:
@@ -64,6 +73,7 @@ def comfy_server_arm(
     measured: Callable[[int], dict[str, Any]],
     request: dict[str, Any],
     warmup_budget_seconds: float | None = None,
+    record: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
     """One resident ComfyUI server arm through the shared server runner."""
     command = [str(COMFY_PYTHON), "main.py", "--listen", "127.0.0.1", "--port", str(COMFY_PORT)]
@@ -90,6 +100,7 @@ def comfy_server_arm(
         measured,
         request=request,
         warmup_budget_seconds=warmup_budget_seconds,
+        record=record,
     )
 
 
@@ -106,7 +117,14 @@ def _comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float) -> di
         return row
 
     return comfy_server_arm(
-        output, context, deadline, warmup, measured, _comfy_request(PROMPT, 42), warmup_budget_seconds=120.0
+        output,
+        context,
+        deadline,
+        warmup,
+        measured,
+        _comfy_request(PROMPT, 42),
+        warmup_budget_seconds=120.0,
+        record=(_nova_model_id(), "comfyui"),
     )
 
 
@@ -122,10 +140,22 @@ def main(argv: list[str] | None = None) -> None:
     deadline = time.monotonic() + 1500
     arms = [
         ("comfyui", lambda folder: _comfy_arm(folder, context, deadline)),
-        ("rocm", lambda folder: backend_compare.arm("rocm", folder, context, deadline, warmup_budget_seconds=120.0)),
+        (
+            "rocm",
+            lambda folder: backend_compare.arm(
+                "rocm", folder, context, deadline, warmup_budget_seconds=120.0, record=(_nova_model_id(), "sdcpp-rocm")
+            ),
+        ),
         (
             "vulkan",
-            lambda folder: backend_compare.arm("vulkan", folder, context, deadline, warmup_budget_seconds=120.0),
+            lambda folder: backend_compare.arm(
+                "vulkan",
+                folder,
+                context,
+                deadline,
+                warmup_budget_seconds=120.0,
+                record=(_nova_model_id(), "sdcpp-vulkan"),
+            ),
         ),
     ]
     selected = [(name, run) for name, run in arms if not args.arm or name in args.arm]

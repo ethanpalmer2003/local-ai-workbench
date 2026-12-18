@@ -43,6 +43,23 @@ def _adapter_vram() -> tuple[float, float | None] | None:
     return snapshot.used_mb, snapshot.total_mb
 
 
+def _stage_framework(stage: str, engine: profile_cfg.AsrStartupEngine) -> str:
+    if stage == "asr":
+        return {
+            profile_cfg.AsrStartupEngine.COHERE: "audiocpp",
+            profile_cfg.AsrStartupEngine.AUDIOCPP: "audiocpp",
+            profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: "audiocpp",
+            profile_cfg.AsrStartupEngine.NEMO: "nemo-speechcpp",
+            profile_cfg.AsrStartupEngine.PARAKEET_STREAM: "parakeetcpp",
+            profile_cfg.AsrStartupEngine.PARAKEET_V3: "parakeetcpp",
+            profile_cfg.AsrStartupEngine.SPEECHCPP: "speechcpp",
+            profile_cfg.AsrStartupEngine.WHISPER_VULKAN: "whispercpp",
+            profile_cfg.AsrStartupEngine.QWEN3_ASR: "llamacpp",
+            profile_cfg.AsrStartupEngine.GEMMA_AUDIO: "llamacpp",
+        }.get(engine, engine.value)
+    return {"llm": "llamacpp", "image": "sdcpp", "tts": "audiocpp", "video": "comfyui"}.get(stage, "unknown")
+
+
 def _comfyui_video_model() -> model_cfg.ModelDownload | None:
     return next(
         (
@@ -208,7 +225,13 @@ class PracticeRuntime:
         def record(stage: str, vram_mb: float) -> None:
             model_id = catalog_ids.get(stage)
             if model_id is not None:
-                record_measured_vram(model_id, vram_mb, stage=stage)
+                record_measured_vram(
+                    model_id,
+                    vram_mb,
+                    stage=stage,
+                    framework=_stage_framework(stage, self.controls.engine),
+                    source=str(self.log),
+                )
 
         return ServiceLifecycle(
             services,

@@ -31,6 +31,7 @@ from scripts.launchers.shared.services.vram_estimate import (
     gguf_cpu_moe_estimate_mb,
     model_vram_estimate_mb,
     read_measured_vram,
+    read_vram_measurements,
 )
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
@@ -113,6 +114,7 @@ class ModelRow(TypedDict):
     size_bytes: int | None
     estimated_vram_mb: float | None
     real_vram_mb: float | None
+    measurements: list[dict[str, Any]]
     modifier: bool
     merged_from: list[str] | None
     filename: str | None
@@ -245,6 +247,7 @@ def model_rows(
     models: Sequence[Any] | None = None,
     packages: Sequence[Any] | None = None,
     measured_reader: Callable[[], dict[str, float]] | None = None,
+    measurement_reader: Callable[[], list[dict[str, Any]]] | None = None,
 ) -> list[ModelRow]:
     """Every catalog entry with its local install, size and VRAM estimates (cached 5 minutes)."""
     model_entries = model_cfg.MODELS if models is None else models
@@ -257,6 +260,10 @@ def model_rows(
     )
     rows = _cached(key, 300, lambda: _model_rows(model_entries, package_entries))
     measured = read_measured_vram() if measured_reader is None else measured_reader()
+    measurements = read_vram_measurements() if measurement_reader is None else measurement_reader()
+    by_model: dict[str, list[dict[str, Any]]] = {}
+    for item in measurements:
+        by_model.setdefault(str(item["model_id"]), []).append(item)
     return [
         {
             "id": row["id"],
@@ -265,6 +272,7 @@ def model_rows(
             "size_bytes": row["size_bytes"],
             "estimated_vram_mb": row["estimated_vram_mb"],
             "real_vram_mb": measured.get(row["id"]),
+            "measurements": by_model.get(row["id"], []),
             "modifier": row["modifier"],
             "merged_from": row["merged_from"],
             "filename": row["filename"],
@@ -322,6 +330,7 @@ def _package_rows(
                 "size_bytes": sum(known_sizes) if len(known_sizes) == len(sizes) else None,
                 "estimated_vram_mb": estimated,
                 "real_vram_mb": None,
+                "measurements": [],
                 "modifier": False,
                 "merged_from": list(package.members),
                 "filename": None,
@@ -354,6 +363,7 @@ def _model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any] | N
                 else None
             ),
             "real_vram_mb": None,
+            "measurements": [],
             "modifier": model.label in CPU_ONLY_MODELS or str(model.filename or "").startswith(MODIFIER_PREFIXES),
             "merged_from": None,
             "filename": model.filename,

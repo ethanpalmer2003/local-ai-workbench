@@ -14,6 +14,16 @@ export async function render(container) {
       text: `${merged.length} merged, ${unmerged.length} unmerged, ${modifiers.length} modifiers`,
     });
     const search = el('input', { type: 'search', placeholder: 'Filter models, categories, files or notes' });
+    const measurements = models.flatMap((model) => model.measurements || []);
+    const measurementRows = measurements.map((row) => [
+      sortCell(el('span', { class: 'mono', text: row.model_id }), row.model_id),
+      row.framework || '-',
+      row.stage || '-',
+      sortCell(vram(row.load_mb), row.load_mb),
+      sortCell(vram(row.generate_peak_mb), row.generate_peak_mb),
+      row.updated || '-',
+      row.load_source || row.generate_source || '-',
+    ]);
     const mergedResults = el('div');
     const unmergedResults = el('div');
     const modifierResults = el('div');
@@ -84,6 +94,15 @@ export async function render(container) {
     search.addEventListener('input', draw);
     container.replaceChildren(
       card('Catalog models', el('div', { class: 'toolbar' }, search, status)),
+      card(
+        'Real VRAM usage',
+        measurementRows.length
+          ? table(
+              ['model', 'framework', 'stage', 'load_mb', 'generate_peak_mb', 'updated', 'source'],
+              measurementRows,
+            )
+          : el('p', { class: 'muted', text: 'No real VRAM measurements recorded yet.' }),
+      ),
       card('Merged models', mergedResults),
       card('Unmerged models', unmergedResults),
       card('Modifiers and helpers', modifierResults),

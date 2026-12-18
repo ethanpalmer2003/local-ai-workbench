@@ -29,8 +29,10 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.launchers.sdcpp import server as sdcpp
+from scripts.launchers.shared.services.vram_estimate import record_generation_vram
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
+from scripts.shared.json_values import object_value
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready, wait_ready
 
@@ -187,6 +189,7 @@ def run_server_arm(
     request: dict[str, Any] | None = None,
     fast_adapter_sampling: bool = False,
     warmup_budget_seconds: float | None = None,
+    record: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
     """One server arm end to end: process, VRAM watch, warmup, measured repetitions, cleanup."""
     result: dict[str, Any] = {"build": name, "command": command, "samples": [], "status": "running"}
@@ -226,8 +229,41 @@ def run_server_arm(
                 launch_util.kill_process_tree(process.pid)
             process.wait(timeout=15)
             _finalize_resources(result, samples, output, started)
+    if record is not None:
+        _record_generation(output, record)
     (output.artifacts / "results.json").write_text(json.dumps(result, indent=2))
     return result
+
+
+def _record_generation(output: RunPaths, record: tuple[str, str]) -> None:
+    path = output.artifacts / "vram.json"
+    if not path.is_file():
+        return
+    payload = object_value(json.loads(path.read_text(encoding="utf-8")), str(path))
+    backends = object_value(payload.get("backends", {}), f"{path}: backends")
+    processes: list[dict[str, Any]] = []
+    for backend_row in backends.values():
+        if not isinstance(backend_row, dict):
+            continue
+        rows = backend_row.get("processes", [])
+        if isinstance(rows, list):
+            processes.extend(process for process in rows if isinstance(process, dict))
+    peaks = [
+        float(process["peak_process_used_mb"])
+        for process in processes
+        if process.get("peak_process_used_mb") is not None
+    ]
+    if not peaks:
+        return
+    samples = max((int(process.get("samples", 0)) for process in processes), default=0)
+    record_generation_vram(
+        record[0],
+        record[1],
+        "image",
+        max(peaks),
+        samples=samples,
+        source=str(output.root / "artifacts" / "report.json"),
+    )
 
 
 def _check_warmup_budget(result: dict[str, Any], name: str, budget: float | None) -> None:
@@ -289,6 +325,7 @@ def arm(
     fresh_prompts: bool = False,
     fast_adapter_sampling: bool = False,
     warmup_budget_seconds: float | None = None,
+    record: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
     directory, command, env = _launch_context(build, extra_args)
     warmup_body = _request_body(PROMPT + " Warmup view: sunset." if fresh_prompts else PROMPT)
@@ -322,6 +359,7 @@ def arm(
         request=warmup_body,
         fast_adapter_sampling=fast_adapter_sampling,
         warmup_budget_seconds=warmup_budget_seconds,
+        record=record,
     )
 
 

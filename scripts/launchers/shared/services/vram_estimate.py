@@ -2,6 +2,7 @@
 
 import json
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,10 @@ from scripts.config.shared import contexts
 
 MIB = 1024 * 1024
 COMPUTE_ALLOWANCE_MIB = 400.0
+Record = dict[str, Any]
+StageRecords = dict[str, Record]
+FrameworkRecords = dict[str, StageRecords]
+ModelRecords = dict[str, FrameworkRecords]
 
 
 def _kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> float:
@@ -114,8 +119,41 @@ def _measured_vram_path() -> Path:
     return project_cfg.component("asr/shared").state_dir / "vram_measurements.json"
 
 
-def read_measured_vram(path: Path | None = None) -> dict[str, float]:
-    """Catalog id to last measured load VRAM in MiB."""
+def _measurement_framework(stage: str) -> str:
+    return {"llm": "llamacpp", "image": "sdcpp", "tts": "audiocpp", "video": "comfyui"}.get(stage, "unknown")
+
+
+def _empty_record() -> Record:
+    return {
+        "load_mb": None,
+        "load_metric": None,
+        "load_samples": None,
+        "load_source": None,
+        "generate_peak_mb": None,
+        "generate_metric": None,
+        "generate_samples": None,
+        "generate_source": None,
+        "updated": None,
+    }
+
+
+def _legacy_records(payload: dict[str, Any]) -> ModelRecords:
+    records: ModelRecords = {}
+    for model_id, value in payload.items():
+        if not isinstance(value, dict):
+            continue
+        stage = str(value.get("stage", ""))
+        amount = value.get("vram_mb")
+        if not isinstance(amount, (int, float)) or isinstance(amount, bool):
+            continue
+        framework = _measurement_framework(stage)
+        entry = _empty_record()
+        entry.update(load_mb=round(float(amount), 1), load_metric="adapter_delta", load_samples=1, load_source="legacy")
+        records.setdefault(str(model_id), {}).setdefault(framework, {})[stage] = entry
+    return records
+
+
+def _read_records(path: Path | None = None) -> ModelRecords:
     source = _measured_vram_path() if path is None else path
     try:
         payload = json.loads(source.read_text(encoding="utf-8"))
@@ -123,25 +161,108 @@ def read_measured_vram(path: Path | None = None) -> dict[str, float]:
         return {}
     if not isinstance(payload, dict):
         return {}
-    measured: dict[str, float] = {}
-    for model_id, value in payload.items():
-        entry = value.get("vram_mb") if isinstance(value, dict) else value
-        if isinstance(entry, (int, float)) and not isinstance(entry, bool):
-            measured[str(model_id)] = round(float(entry), 1)
-    return measured
+    if payload.get("schema") == 2 and isinstance(payload.get("records"), dict):
+        records = payload["records"]
+        return records if isinstance(records, dict) else {}
+    return _legacy_records(payload)
 
 
-def record_measured_vram(model_id: str, vram_mb: float, stage: str = "", *, path: Path | None = None) -> None:
-    """Keep the latest measured load VRAM for one catalog model."""
+def _write_records(path: Path | None, records: ModelRecords) -> None:
     target = _measured_vram_path() if path is None else path
-    try:
-        payload = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        payload = {}
-    if not isinstance(payload, dict):
-        payload = {}
-    payload[model_id] = {"vram_mb": round(float(vram_mb), 1), "stage": stage}
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_suffix(".tmp")
-    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+    temporary.write_text(json.dumps({"schema": 2, "records": records}, indent=2, sort_keys=True), encoding="utf-8")
     temporary.replace(target)
+
+
+def read_vram_measurements(path: Path | None = None) -> list[dict[str, Any]]:
+    """Every measured model, framework and stage row with load and generation fields."""
+    rows: list[dict[str, Any]] = []
+    for model_id, frameworks in _read_records(path).items():
+        if not isinstance(frameworks, dict):
+            continue
+        for framework, stages in frameworks.items():
+            if not isinstance(stages, dict):
+                continue
+            for stage, entry in stages.items():
+                if not isinstance(entry, dict):
+                    continue
+                row = {"model_id": str(model_id), "framework": str(framework), "stage": str(stage), **_empty_record()}
+                row.update({key: entry.get(key) for key in row if key in entry})
+                if row["load_mb"] is not None or row["generate_peak_mb"] is not None:
+                    rows.append(row)
+    return sorted(rows, key=lambda row: (row["model_id"], row["framework"], row["stage"]))
+
+
+def read_measured_vram(path: Path | None = None) -> dict[str, float]:
+    """Catalog id to latest measured load VRAM in MiB."""
+    latest: dict[str, tuple[float, str]] = {}
+    for row in read_vram_measurements(path):
+        load_mb = row["load_mb"]
+        if load_mb is None:
+            continue
+        updated = str(row.get("updated") or "")
+        current = latest.get(row["model_id"])
+        if current is None or updated >= current[1]:
+            latest[row["model_id"]] = (float(load_mb), updated)
+    return {model_id: value for model_id, (value, _updated) in latest.items()}
+
+
+def _entry_for(records: ModelRecords, model_id: str, framework: str, stage: str) -> Record:
+    entry = records.setdefault(model_id, {}).setdefault(framework, {}).setdefault(stage, _empty_record())
+    if not isinstance(entry, dict):
+        entry = _empty_record()
+        records[model_id][framework][stage] = entry
+    return entry
+
+
+def record_measured_vram(
+    model_id: str,
+    vram_mb: float,
+    stage: str = "",
+    *,
+    path: Path | None = None,
+    framework: str = "",
+    metric: str = "adapter_delta",
+    samples: int = 1,
+    source: str = "",
+) -> None:
+    """Keep the latest measured load VRAM for one model and framework."""
+    records = _read_records(path)
+    entry = _entry_for(records, model_id, framework or _measurement_framework(stage), stage)
+    entry.update(
+        load_mb=round(float(vram_mb), 1),
+        load_metric=metric,
+        load_samples=samples,
+        load_source=source,
+        updated=_timestamp(),
+    )
+    _write_records(path, records)
+
+
+def record_generation_vram(
+    model_id: str,
+    framework: str,
+    stage: str,
+    vram_mb: float,
+    *,
+    path: Path | None = None,
+    metric: str = "process_peak",
+    samples: int = 1,
+    source: str = "",
+) -> None:
+    """Keep the latest measured generation peak VRAM for one model and framework."""
+    records = _read_records(path)
+    entry = _entry_for(records, model_id, framework, stage)
+    entry.update(
+        generate_peak_mb=round(float(vram_mb), 1),
+        generate_metric=metric,
+        generate_samples=samples,
+        generate_source=source,
+        updated=_timestamp(),
+    )
+    _write_records(path, records)
+
+
+def _timestamp() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
