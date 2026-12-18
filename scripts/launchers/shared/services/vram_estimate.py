@@ -184,7 +184,18 @@ def _merge_record(
     record.update({key: entry.get(key) for key in record if key in entry})
     if not record.get("framework_version"):
         record["framework_version"] = framework_identity.framework_version(name, selected_build)
-    normalized.setdefault(model_id, {}).setdefault(name, {}).setdefault(selected_build, {})[stage] = record
+    stages = normalized.setdefault(model_id, {}).setdefault(name, {}).setdefault(selected_build, {})
+    current = stages.get(stage)
+    if current is None:
+        stages[stage] = record
+        return
+    newer, older = (
+        (record, current) if (record.get("updated") or "") >= (current.get("updated") or "") else (current, record)
+    )
+    for key, value in older.items():
+        if newer.get(key) is None and value is not None:
+            newer[key] = value
+    stages[stage] = newer
 
 
 def _iter_entries(records: dict[str, Any]) -> Iterator[tuple[str, str, str, str, dict[str, Any]]]:

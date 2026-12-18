@@ -78,6 +78,25 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual(rows[0]["load_mb"], 123.4)
         self.assertEqual(rows[0]["load_source"], "legacy")
 
+    def test_unknown_framework_merges_into_measured_stage(self):
+        from scripts.launchers.shared.services import vram_estimate
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "measurements.json"
+            path.write_text(
+                '{"schema": 3, "records": {"z/asr": {'
+                '"audiocpp": {"vulkan": {"asr": {"load_mb": 0.0, "load_source": "run", '
+                '"generate_peak_mb": 12.0, "updated": "2026-12-17T00:00:00+00:00"}}}, '
+                '"unknown": {"unknown": {"asr": {"load_mb": 23.0, "load_source": "legacy"}}}}}}',
+                encoding="utf-8",
+            )
+            rows = vram_estimate.read_vram_measurements(path=path)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["framework"], "audiocpp")
+        self.assertEqual(rows[0]["load_mb"], 0.0)
+        self.assertEqual(rows[0]["load_source"], "run")
+        self.assertEqual(rows[0]["generate_peak_mb"], 12.0)
+
     def test_models_merge_package_members_and_keep_singles_unmerged(self):
         from scripts.config.models.packages import ModelPackage
 

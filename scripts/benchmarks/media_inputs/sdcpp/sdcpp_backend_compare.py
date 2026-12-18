@@ -235,7 +235,7 @@ def run_server_arm(
     return result
 
 
-def _record_generation(output: RunPaths, record: tuple[str, str, str]) -> None:
+def _record_generation(output: RunPaths, record: tuple[str, str, str], *, store_path: Path | None = None) -> None:
     path = output.artifacts / "vram.json"
     if not path.is_file():
         return
@@ -263,7 +263,8 @@ def _record_generation(output: RunPaths, record: tuple[str, str, str]) -> None:
         max(peaks),
         build=record[2],
         samples=samples,
-        source=str(output.root / "artifacts" / "report.json"),
+        source=str(output.root.parent / "artifacts" / "report.json"),
+        path=store_path,
     )
 
 

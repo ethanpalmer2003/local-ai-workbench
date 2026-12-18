@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as compare
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.config import launcher_speech as speech_cfg
+from scripts.launchers.shared.services import vram_estimate
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -22,6 +23,24 @@ class SdcppBackendCompareTests(unittest.TestCase):
         self.assertEqual(native["clip_skip"], defaults["clip_skip"])
         self.assertEqual(native["sample_params"]["sample_steps"], defaults["steps"])
         self.assertEqual(native["sample_params"]["guidance"]["txt_cfg"], defaults["cfg_scale"])
+
+    def test_generation_record_source_points_to_comparison_report(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            output = RunPaths(Path(folder) / "run" / "comfyui")
+            output.create()
+            store = Path(folder) / "measurements.json"
+            (output.artifacts / "vram.json").write_text(
+                json.dumps({"backends": {"gpu": {"processes": [{"peak_process_used_mb": 123.0, "samples": 4}]}}}),
+                encoding="utf-8",
+            )
+            compare._record_generation(output, ("z/model", "comfyui", "rocm"), store_path=store)
+            rows = vram_estimate.read_vram_measurements(path=store)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["framework"], "comfyui")
+        self.assertEqual(rows[0]["build"], "rocm")
+        self.assertEqual(rows[0]["generate_peak_mb"], 123.0)
+        self.assertEqual(rows[0]["generate_samples"], 4)
+        self.assertEqual(rows[0]["generate_source"], str(output.root.parent / "artifacts" / "report.json"))
 
 
 class _FakeVram:
