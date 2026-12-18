@@ -15,3 +15,6 @@ Live cases that used to sit under their component folders (`audiocpp/`, `asr/`, 
 `llamacpp/`, `suites/`) now live here by nature. Component folders keep only model-free unit tests
 and the helpers those imports need. Retention is the latest run plus the one before it, with cited
 runs exempt.
+
+- `scripts/tests/cases/probes/workbench_vram.py` measures workbench combination VRAM and runs the
+  chat-then-image flow when LLM and image are active.

@@ -1,0 +1,416 @@
+"""Measure workbench speech-combination VRAM through the hosted workbench pipeline.
+
+The probe starts the real workbench HTTP handler in this process, selects each requested combination,
+preloads its active stages through the workbench stage API and records adapter plus per-stage process
+VRAM. When LLM and image are both active it sends one chat message, then generates an image from the
+LLM reply using the default speaker description and LoRAs. Existing native sessions and occupied
+service ports are refused, and every stage is unloaded before the hosted runtime is torn down.
+"""
+
+import argparse
+import base64
+import secrets
+import threading
+import time
+from typing import Any, TypedDict
+
+import requests
+
+from scripts.config import project_config as project_cfg
+from scripts.config import speaker_profiles
+from scripts.launchers import launch_util
+from scripts.launchers.asr.shared import stages as speech_stages
+from scripts.launchers.runtime import gpu_memory
+from scripts.launchers.workbench import actions, server
+from scripts.shared.execution_context import require_native_execution
+from scripts.tests.shared.native_suites import native_policy, refuse_existing_sessions, service_ports
+from scripts.tests.shared.paths import CasePaths, RunPaths
+
+TOKEN = secrets.token_urlsafe(24)
+HEADERS = {"X-Workbench-Token": TOKEN}
+DEFAULT_MESSAGE = "Describe a quiet scouting mission near an enemy facility with a teammate."
+
+
+class _MemorySnapshot(TypedDict):
+    used_mb: float | None
+    process_used_mb: float | None
+    other_ai_mb: float | None
+    other_non_ai_mb: float | None
+    total_mb: float | None
+    available_mb: float | None
+
+
+class _ProbeHandler(server.WorkbenchHandler):
+    seams = server.ServerSeams(token=lambda: TOKEN)
+
+
+def active_stages(lifecycle: dict[str, Any]) -> list[str]:
+    """Stages whose mode is not unloaded, in the shared stage order."""
+    states = lifecycle.get("stages") if isinstance(lifecycle, dict) else None
+    if not isinstance(states, dict):
+        return []
+    return [
+        stage
+        for stage in speech_stages.STAGES
+        if isinstance(states.get(stage), dict) and states[stage].get("mode") != "unloaded"
+    ]
+
+
+def image_request_payload(reply: str, description: str, loras: object) -> dict[str, Any]:
+    """The full-stack test image payload for one assistant reply."""
+    prompt = ", ".join(part for part in (description.strip(), reply.strip()) if part)
+    payload: dict[str, Any] = {"prompt": prompt, "response_format": "b64_json"}
+    if isinstance(loras, list) and loras:
+        payload["loras"] = loras
+    return payload
+
+
+def memory_snapshot(snapshot: Any) -> _MemorySnapshot | None:
+    """One GPU snapshot as a JSON-safe comparison row."""
+    if snapshot is None:
+        return None
+    return {
+        "used_mb": snapshot.used_mb,
+        "process_used_mb": snapshot.process_used_mb,
+        "other_ai_mb": snapshot.other_ai_mb,
+        "other_non_ai_mb": snapshot.other_non_ai_mb,
+        "total_mb": snapshot.total_mb,
+        "available_mb": snapshot.available_mb,
+    }
+
+
+def _api(
+    session: requests.Session,
+    method: str,
+    base: str,
+    path: str,
+    payload: dict[str, Any] | None = None,
+    timeout: float = 180,
+) -> dict[str, Any]:
+    url = base + path
+    if method == "GET":
+        response = session.get(url, headers=HEADERS, timeout=timeout)
+    else:
+        response = session.post(
+            url, json=payload, headers={**HEADERS, "Content-Type": "application/json"}, timeout=timeout
+        )
+    if not response.ok:
+        raise RuntimeError(f"{method} {path} answered {response.status_code}: {response.text[:300]}")
+    return response.json()
+
+
+def _await_workbench(session: requests.Session, base: str, deadline: float) -> dict[str, Any]:
+    last = ""
+    while time.monotonic() < deadline:
+        try:
+            response = session.get(base + "/api/speech-lifecycle", headers=HEADERS, timeout=3)
+            if response.ok:
+                payload = response.json()
+                if isinstance(payload, dict) and "stages" in payload:
+                    return payload
+                last = str(payload)[:160]
+            else:
+                last = f"HTTP {response.status_code}"
+        except Exception as error:
+            last = str(error)
+        time.sleep(0.2)
+    raise TimeoutError(f"workbench practice runtime did not become ready: {last}")
+
+
+def _set_stage(adapter: gpu_memory.GpuMemoryMonitor, monitors: list[gpu_memory.GpuMemoryMonitor], stage: str) -> None:
+    adapter.stage = stage
+    for monitor in monitors:
+        monitor.stage = stage
+
+
+def _process_snapshots(pids: dict[str, int | None]) -> dict[str, _MemorySnapshot | None]:
+    return {
+        stage: memory_snapshot(gpu_memory.get_gpu_memory_snapshot(pid)) if pid else None for stage, pid in pids.items()
+    }
+
+
+def _wait_stable(deadline_seconds: float = 90.0, minimum_seconds: float = 3.0) -> dict[str, Any]:
+    started = time.monotonic()
+    stable = 0
+    last: float | None = None
+    samples = 0
+    while time.monotonic() - started < deadline_seconds:
+        time.sleep(1.0)
+        samples += 1
+        snapshot = gpu_memory.get_adapter_snapshot()
+        value = None if snapshot is None else snapshot.used_mb
+        if value is not None and last is not None and abs(value - last) < 50:
+            stable += 1
+        else:
+            stable = 0
+        last = value
+        if stable >= 4 and time.monotonic() - started >= minimum_seconds:
+            return {"seconds": round(time.monotonic() - started, 2), "samples": samples, "stable": True}
+    return {"seconds": round(time.monotonic() - started, 2), "samples": samples, "stable": False}
+
+
+def _wait_image_loaded(pid: int, deadline_seconds: float = 120.0) -> dict[str, Any]:
+    started = time.monotonic()
+    while time.monotonic() - started < deadline_seconds:
+        snapshot = gpu_memory.get_gpu_memory_snapshot(pid)
+        used = None if snapshot is None else snapshot.process_used_mb
+        if used is not None and used > 100:
+            return {"seconds": round(time.monotonic() - started, 2), **_wait_stable(60.0, 3.0)}
+        time.sleep(1.0)
+    return {"seconds": round(time.monotonic() - started, 2), "stable": False}
+
+
+def _start_monitor(pid: int, run: RunPaths, name: str, stage: str) -> gpu_memory.GpuMemoryMonitor:
+    monitor = gpu_memory.GpuMemoryMonitor(pid, run.logs / f"{name}-process-vram.jsonl")
+    monitor.stage = stage
+    monitor.__enter__()
+    return monitor
+
+
+def _record_stage(
+    runtime: dict[str, Any],
+    session: requests.Session,
+    base: str,
+    stage: str,
+    adapter: gpu_memory.GpuMemoryMonitor,
+    monitors: list[gpu_memory.GpuMemoryMonitor],
+    pids: dict[str, int | None],
+) -> None:
+    _set_stage(adapter, monitors, f"{stage}_load")
+    started = time.perf_counter()
+    _api(session, "POST", base, "/api/speech-stage", {"stage": stage, "mode": "preload"}, timeout=240)
+    load_seconds = round(time.perf_counter() - started, 2)
+    lifecycle = _api(session, "GET", base, "/api/speech-lifecycle")
+    stage_info = lifecycle["stages"][stage]
+    pid = stage_info.get("pid")
+    if pid and stage not in runtime["process_summaries"]:
+        pids[stage] = int(pid)
+        monitor = _start_monitor(pids[stage], runtime["run"], f"{runtime['combination']}-{stage}", f"{stage}_load")
+        monitors.append(monitor)
+    runtime["stage_loads"][stage] = {
+        "api_seconds": load_seconds,
+        "pid": pid,
+        "state": stage_info.get("state"),
+        "settle": _wait_image_loaded(int(pid)) if stage == "image" and pid else _wait_stable(),
+    }
+
+
+def _send_chat(
+    session: requests.Session,
+    base: str,
+    message: str,
+    adapter: gpu_memory.GpuMemoryMonitor,
+    monitors: list[gpu_memory.GpuMemoryMonitor],
+    pids: dict[str, int | None],
+) -> dict[str, Any]:
+    _set_stage(adapter, monitors, "llm_request")
+    payload = {
+        "messages": [{"role": "user", "content": message}],
+        "max_tokens": 256,
+        "temperature": 0.5,
+        "stream": False,
+        "reasoning_effort": "none",
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
+    started = time.perf_counter()
+    response = _api(session, "POST", base, "/gateway/practice/v1/chat/completions", payload, timeout=180)
+    reply = response["choices"][0]["message"]["content"].strip()
+    if not reply:
+        raise RuntimeError(f"LLM returned an empty reply: {response}")
+    time.sleep(2.0)
+    return {
+        "seconds": round(time.perf_counter() - started, 2),
+        "reply": reply,
+        "reply_chars": len(reply),
+        "adapter_after": memory_snapshot(gpu_memory.get_adapter_snapshot()),
+        "processes_after": _process_snapshots(pids),
+    }
+
+
+def _send_image(
+    session: requests.Session,
+    base: str,
+    reply: str,
+    adapter: gpu_memory.GpuMemoryMonitor,
+    monitors: list[gpu_memory.GpuMemoryMonitor],
+    pids: dict[str, int | None],
+) -> dict[str, Any]:
+    profiles = speaker_profiles.profiles()
+    default_id = speaker_profiles.default_speaker()
+    speaker = next((row for row in profiles if row["id"] == default_id), {})
+    description = str(speaker.get("description") or "")
+    loras = speaker.get("loras") if isinstance(speaker, dict) else []
+    payload = image_request_payload(reply, description, loras)
+    _set_stage(adapter, monitors, "image_request")
+    started = time.perf_counter()
+    response = _api(session, "POST", base, "/gateway/practice/v1/images/generations", payload, timeout=240)
+    data = response.get("data") or []
+    if not data or not data[0].get("b64_json"):
+        raise RuntimeError(f"Image response carried no b64_json: {str(response)[:240]}")
+    image_bytes = base64.b64decode(data[0]["b64_json"])
+    time.sleep(3.0)
+    return {
+        "seconds": round(time.perf_counter() - started, 2),
+        "prompt_chars": len(payload["prompt"]),
+        "speaker_description_chars": len(description),
+        "speaker_lora_count": len(loras) if isinstance(loras, list) else 0,
+        "image_bytes": len(image_bytes),
+        "adapter_after": memory_snapshot(gpu_memory.get_adapter_snapshot()),
+        "processes_after": _process_snapshots(pids),
+    }
+
+
+def _unload_stages(session: requests.Session, base: str) -> dict[str, Any]:
+    lifecycle = _api(session, "GET", base, "/api/speech-lifecycle")
+    errors: list[str] = []
+    for stage in reversed(active_stages(lifecycle)):
+        try:
+            _api(session, "POST", base, "/api/speech-stage", {"stage": stage, "mode": "unloaded"}, timeout=30)
+        except Exception as error:
+            errors.append(f"{stage}: {error}")
+    time.sleep(1.0)
+    return {"errors": errors, "adapter_after": memory_snapshot(gpu_memory.get_adapter_snapshot())}
+
+
+def _measure_combination(
+    combination: str, args: argparse.Namespace, session: requests.Session, base: str, run: RunPaths
+) -> dict[str, Any]:
+    _await_workbench(session, base, time.monotonic() + 30)
+    adapter = gpu_memory.GpuMemoryMonitor(None, run.logs / f"{combination}-adapter-vram.jsonl", fast_adapter=True)
+    adapter.stage = "baseline"
+    adapter.__enter__()
+    monitors: list[gpu_memory.GpuMemoryMonitor] = []
+    pids: dict[str, int | None] = {}
+    result: dict[str, Any] = {
+        "combination": combination,
+        "baseline_adapter": memory_snapshot(gpu_memory.get_adapter_snapshot()),
+        "run": run,
+        "stage_loads": {},
+        "process_summaries": {},
+        "workload": args.workload,
+    }
+    try:
+        time.sleep(2.0)
+        applied = _api(session, "POST", base, "/api/speech-load-combination", {"combination": combination})
+        active = active_stages(applied)
+        result["selected"] = _api(session, "GET", base, "/api/speech-models").get("selected")
+        result["active_stages"] = active
+        result["modes"] = {stage: applied["stages"][stage].get("mode") for stage in active}
+        for stage in active:
+            _record_stage(result, session, base, stage, adapter, monitors, pids)
+        _set_stage(adapter, monitors, "all_loaded")
+        time.sleep(2.0)
+        result["all_loaded"] = {
+            "adapter": memory_snapshot(gpu_memory.get_adapter_snapshot()),
+            "processes": _process_snapshots(pids),
+            "stages": _api(session, "GET", base, "/api/speech-lifecycle")["stages"],
+        }
+        if result["all_loaded"]["adapter"] and result["baseline_adapter"]:
+            result["all_loaded"]["adapter_delta_from_baseline_mb"] = round(
+                result["all_loaded"]["adapter"]["used_mb"] - result["baseline_adapter"]["used_mb"], 1
+            )
+        if args.workload == "auto" and "llm" in active and "image" in active:
+            chat = _send_chat(session, base, args.message, adapter, monitors, pids)
+            result["llm_request"] = chat
+            result["image_request"] = _send_image(session, base, chat["reply"], adapter, monitors, pids)
+            result["stages_after_requests"] = _api(session, "GET", base, "/api/speech-lifecycle")["stages"]
+        elif args.workload == "auto":
+            result["workload_note"] = "Only load measurement ran for this combination"
+    except Exception as error:
+        result["error"] = f"{type(error).__name__}: {error}"
+        raise
+    finally:
+        result["unload"] = _unload_stages(session, base)
+        for monitor in monitors:
+            monitor.__exit__()
+        adapter.__exit__()
+        result["adapter_summary"] = adapter.summary()
+        for stage, pid in pids.items():
+            monitor = next((item for item in monitors if item.pid == pid), None)
+            if monitor is not None:
+                result["process_summaries"][stage] = monitor.summary()
+        for key in ("baseline_adapter", "run"):
+            result[key] = result[key] if key != "run" else str(result[key].root)
+    return result
+
+
+def _serve_workbench(run: RunPaths) -> tuple[server.ExclusiveThreadingHTTPServer, threading.Thread, str]:
+    actions.autostart_practice()
+    httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _ProbeHandler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    return httpd, thread, f"http://127.0.0.1:{httpd.server_port}"
+
+
+def _restore_selection(original: bytes | None) -> None:
+    if original is None:
+        return
+    state = project_cfg.component("asr/shared").state_dir / "practice_models.json"
+    if state.is_file() and state.read_bytes() != original:
+        state.write_bytes(original)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--combinations",
+        nargs="+",
+        choices=speech_stages.COMBINATIONS,
+        default=["llm_image"],
+        help="Workbench combinations to measure in order",
+    )
+    parser.add_argument("--workload", choices=("auto", "none"), default="auto", help="auto runs chat then image")
+    parser.add_argument("--message", default=DEFAULT_MESSAGE, help="Chat message used for the LLM request")
+    args = parser.parse_args()
+    context = dict(require_native_execution("Workbench combination VRAM"))
+    run = CasePaths(__file__).new_run()
+    state = project_cfg.component("asr/shared").state_dir / "practice_models.json"
+    original_state = state.read_bytes() if state.is_file() else None
+    report: dict[str, Any] = {
+        "name": "workbench_vram",
+        "category": "probes",
+        "status": "running",
+        "reasoning": "Workbench hosted pipeline; sampled GPU counters",
+        "execution_context": context,
+        "combinations": [],
+        "evidence_root": str(run.root),
+    }
+    started = time.perf_counter()
+    httpd = thread = None
+    base = ""
+    session = requests.Session()
+    success = False
+    try:
+        with native_policy():
+            refuse_existing_sessions()
+            httpd, thread, base = _serve_workbench(run)
+            _await_workbench(session, base, time.monotonic() + 60)
+            for combination in args.combinations:
+                row = _measure_combination(combination, args, session, base, run)
+                report["combinations"].append(row)
+                print(f"[OK] {combination} measured", flush=True)
+            remaining = [port for port in service_ports() if launch_util.port_listening(port)]
+            report["cleanup_ports_clear"] = not remaining
+            report["remaining_ports"] = remaining
+            success = not remaining
+    except Exception as error:
+        report["error"] = f"{type(error).__name__}: {error}"
+        print(f"[FAIL] {report['error']}", flush=True)
+    finally:
+        if httpd is not None:
+            httpd.shutdown()
+            httpd.server_close()
+        if thread is not None:
+            thread.join(timeout=5)
+        actions._teardown_practice()
+        _restore_selection(original_state)
+        report["status"] = "completed" if success else "failed"
+        report["total_seconds"] = round(time.perf_counter() - started, 2)
+        report["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        run.write_report(report)
+        print(f"[OUTPUT] {run.root}", flush=True)
+    return 0 if success else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
