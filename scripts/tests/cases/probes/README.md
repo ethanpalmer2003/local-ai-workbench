@@ -16,5 +16,6 @@ Live cases that used to sit under their component folders (`audiocpp/`, `asr/`, 
 and the helpers those imports need. Retention is the latest run plus the one before it, with cited
 runs exempt.
 
-- `scripts/tests/cases/probes/workbench_vram.py` measures workbench combination VRAM and runs the
-  chat-then-image flow when LLM and image are active.
+- `scripts/tests/cases/probes/workbench_vram.py` measures workbench combination VRAM, runs the
+  chat-then-image flow when LLM and image are active, and with `--defaults` measures generation peaks
+  for every plain workbench default stage.

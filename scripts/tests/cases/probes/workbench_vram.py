@@ -18,14 +18,17 @@ from typing import Any, TypedDict
 import requests
 
 from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config import speaker_profiles
 from scripts.config.models import api as model_cfg
 from scripts.config.models.packages import package_for_member
 from scripts.launchers import launch_util
+from scripts.launchers.asr import selector as asr_selector
 from scripts.launchers.asr.shared import stages as speech_stages
 from scripts.launchers.runtime import gpu_memory
 from scripts.launchers.shared.services.vram_estimate import record_generation_vram
+from scripts.launchers.shared.transport.multipart import audio_upload
 from scripts.launchers.workbench import actions, server
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.native_suites import native_policy, refuse_existing_sessions, service_ports
@@ -271,14 +274,39 @@ def _send_image(
 def _stage_model_id(stage: str, selected: dict[str, Any]) -> str | None:
     if stage in ("llm", "tts"):
         value = selected.get(stage)
-        return str(value) if value else None
+        return (package_for_member(str(value)) or str(value)) if value else None
     if stage == "image":
         path = Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])
         label = model_cfg.label_for_path(path)
         if label:
             return package_for_member(label) or label
         return str(base_cfg.SDCPP_SERVICE.model)
+    if stage == "asr":
+        value = selected.get("asr")
+        if not value:
+            return None
+        engine = profile_cfg.AsrStartupEngine(str(value))
+        label = model_cfg.label_for_path(asr_selector.model(engine))
+        return package_for_member(label) or label if label else None
+    if stage == "video":
+        video = next(
+            (
+                row
+                for row in model_cfg.models_for("video")
+                if row.group == "comfyui" and (row.filename or "").startswith("unet/")
+            ),
+            None,
+        )
+        if video is not None:
+            return package_for_member(video.label) or video.label
     return None
+
+
+def _stage_framework(stage: str, selected: dict[str, Any]) -> str:
+    if stage == "asr":
+        value = str(selected.get("asr") or "")
+        return "audiocpp" if value.startswith("audiocpp") else value.split("-", 1)[0]
+    return {"llm": "llamacpp", "tts": "audiocpp", "image": "sdcpp", "video": "comfyui"}.get(stage, "unknown")
 
 
 def _record_generation(
@@ -304,6 +332,108 @@ def _record_generation(
             1 for sample in monitor.samples if sample.get("stage") == phase and sample.get("memory") is not None
         )
         record_generation_vram(model_id, framework, stage, float(peak), samples=samples, source=source)
+
+
+def _wait_comfyui(deadline_seconds: float = 180.0) -> dict[str, Any]:
+    started = time.monotonic()
+    deadline = started + deadline_seconds
+    while time.monotonic() < deadline:
+        try:
+            response = requests.get(f"http://127.0.0.1:{base_cfg.COMFYUI_PORT}/system_stats", timeout=2)
+            if response.ok:
+                return {"ready": True, "seconds": round(time.monotonic() - started, 2)}
+        except requests.RequestException:
+            pass
+        time.sleep(0.5)
+    return {"ready": False, "seconds": round(time.monotonic() - started, 2)}
+
+
+def _send_tts(
+    session: requests.Session,
+    base: str,
+    adapter: gpu_memory.GpuMemoryMonitor,
+    monitors: list[gpu_memory.GpuMemoryMonitor],
+    pids: dict[str, int | None],
+) -> tuple[dict[str, Any], bytes]:
+    _set_stage(adapter, monitors, "tts_request")
+    payload = {"input": "Hello there, this is a short voice test.", "response_format": "wav", "stream": False}
+    started = time.perf_counter()
+    response = session.post(
+        base + "/gateway/practice/v1/audio/speech",
+        json=payload,
+        headers={**HEADERS, "Content-Type": "application/json"},
+        timeout=180,
+    )
+    if not response.ok:
+        raise RuntimeError(f"TTS request answered {response.status_code}: {response.text[:300]}")
+    audio = response.content
+    if not audio.startswith(b"RIFF"):
+        raise RuntimeError("TTS request returned no WAV audio")
+    time.sleep(2.0)
+    return (
+        {
+            "seconds": round(time.perf_counter() - started, 2),
+            "wav_bytes": len(audio),
+            "adapter_after": memory_snapshot(gpu_memory.get_adapter_snapshot()),
+            "processes_after": _process_snapshots(pids),
+        },
+        audio,
+    )
+
+
+def _send_asr(
+    session: requests.Session,
+    base: str,
+    audio: bytes,
+    adapter: gpu_memory.GpuMemoryMonitor,
+    monitors: list[gpu_memory.GpuMemoryMonitor],
+    pids: dict[str, int | None],
+) -> dict[str, Any]:
+    if not audio:
+        raise RuntimeError("No TTS WAV available for the ASR request")
+    body, content_type = audio_upload(audio, {"language": "en", "response_format": "json"})
+    _set_stage(adapter, monitors, "asr_request")
+    started = time.perf_counter()
+    response = session.post(
+        base + "/gateway/practice/v1/audio/transcriptions",
+        data=body,
+        headers={**HEADERS, "Content-Type": content_type},
+        timeout=180,
+    )
+    if not response.ok:
+        raise RuntimeError(f"ASR request answered {response.status_code}: {response.text[:300]}")
+    time.sleep(2.0)
+    return {
+        "seconds": round(time.perf_counter() - started, 2),
+        "response_bytes": len(response.content),
+        "adapter_after": memory_snapshot(gpu_memory.get_adapter_snapshot()),
+        "processes_after": _process_snapshots(pids),
+    }
+
+
+def _send_video(
+    session: requests.Session,
+    base: str,
+    prompt: str,
+    adapter: gpu_memory.GpuMemoryMonitor,
+    monitors: list[gpu_memory.GpuMemoryMonitor],
+    pids: dict[str, int | None],
+) -> dict[str, Any]:
+    _set_stage(adapter, monitors, "video_request")
+    payload = {"backend": "comfyui-video", "prompt": prompt}
+    started = time.perf_counter()
+    response = _api(session, "POST", base, "/gateway/practice/workspace/generate", payload, timeout=900)
+    result = response.get("video") or response.get("image") or {}
+    if not isinstance(result, dict) or not result.get("b64"):
+        raise RuntimeError(f"ComfyUI video response carried no video: {str(response)[:300]}")
+    video_bytes = base64.b64decode(result["b64"])
+    time.sleep(3.0)
+    return {
+        "seconds": round(time.perf_counter() - started, 2),
+        "video_bytes": len(video_bytes),
+        "adapter_after": memory_snapshot(gpu_memory.get_adapter_snapshot()),
+        "processes_after": _process_snapshots(pids),
+    }
 
 
 def _unload_stages(session: requests.Session, base: str) -> dict[str, Any]:
@@ -396,6 +526,129 @@ def _measure_combination(
     return result
 
 
+def _default_workload(
+    stage: str,
+    args: argparse.Namespace,
+    session: requests.Session,
+    base: str,
+    adapter: gpu_memory.GpuMemoryMonitor,
+    monitors: list[gpu_memory.GpuMemoryMonitor],
+    pids: dict[str, int | None],
+    audio: bytes,
+) -> tuple[dict[str, Any], bytes]:
+    if stage == "tts":
+        return _send_tts(session, base, adapter, monitors, pids)
+    if stage == "asr":
+        return _send_asr(session, base, audio, adapter, monitors, pids), audio
+    if stage == "llm":
+        return _send_chat(session, base, args.message, adapter, monitors, pids), audio
+    if stage == "image":
+        return _send_image(session, base, args.message, adapter, monitors, pids), audio
+    return _send_video(session, base, args.message, adapter, monitors, pids), audio
+
+
+def _record_default_generation(
+    result: dict[str, Any], monitor: gpu_memory.GpuMemoryMonitor | None, run: RunPaths
+) -> None:
+    if monitor is None or not result["model_id"]:
+        return
+    stage = result["stage"]
+    phase = f"{stage}_request"
+    peak = monitor.summary()["stage_peaks"].get(phase, {}).get("process_used_mb")
+    if peak is None:
+        return
+    samples = sum(1 for sample in monitor.samples if sample.get("stage") == phase and sample.get("memory") is not None)
+    record_generation_vram(
+        str(result["model_id"]),
+        str(result["framework"]),
+        stage,
+        float(peak),
+        samples=samples,
+        source=str(run.root / "artifacts" / "report.json"),
+    )
+    result["generation"] = {"peak_process_mb": peak, "samples": samples}
+
+
+def _measure_default_stage(
+    stage: str,
+    args: argparse.Namespace,
+    session: requests.Session,
+    base: str,
+    run: RunPaths,
+    selected: dict[str, Any],
+    audio: bytes,
+) -> tuple[dict[str, Any], bytes]:
+    adapter = gpu_memory.GpuMemoryMonitor(None, run.logs / f"default-{stage}-adapter-vram.jsonl", fast_adapter=True)
+    adapter.stage = "baseline"
+    adapter.__enter__()
+    monitors: list[gpu_memory.GpuMemoryMonitor] = []
+    pids: dict[str, int | None] = {}
+    result: dict[str, Any] = {
+        "stage": stage,
+        "model_id": _stage_model_id(stage, selected),
+        "framework": _stage_framework(stage, selected),
+        "baseline_adapter": memory_snapshot(gpu_memory.get_adapter_snapshot()),
+    }
+    try:
+        time.sleep(1.5)
+        _set_stage(adapter, monitors, f"{stage}_load")
+        started = time.perf_counter()
+        _api(session, "POST", base, "/api/speech-stage", {"stage": stage, "mode": "preload"}, timeout=300)
+        load_seconds = round(time.perf_counter() - started, 2)
+        lifecycle = _api(session, "GET", base, "/api/speech-lifecycle")
+        stage_info = lifecycle["stages"][stage]
+        pid = stage_info.get("pid")
+        if pid:
+            stage_pid = int(pid)
+            pids[stage] = stage_pid
+            monitors.append(_start_monitor(stage_pid, run, f"default-{stage}", f"{stage}_load"))
+        if stage == "image" and pid:
+            settle = _wait_image_loaded(int(pid))
+        elif stage == "video":
+            settle = _wait_comfyui()
+        else:
+            settle = _wait_stable()
+        result["load"] = {
+            "api_seconds": load_seconds,
+            "pid": pid,
+            "state": stage_info.get("state"),
+            "required_mb": stage_info.get("required_mb"),
+            "requirement_source": stage_info.get("requirement_source"),
+            "settle": settle,
+        }
+        request, audio = _default_workload(stage, args, session, base, adapter, monitors, pids, audio)
+        result[f"{stage}_request"] = request
+        _record_default_generation(result, monitors[0] if monitors else None, run)
+    except Exception as error:
+        result["error"] = f"{type(error).__name__}: {error}"
+        raise
+    finally:
+        result["unload"] = _unload_stages(session, base)
+        for monitor in monitors:
+            monitor.__exit__()
+        adapter.__exit__()
+        result["adapter_summary"] = adapter.summary()
+        for pid in pids.values():
+            monitor = next((item for item in monitors if item.pid == pid), None)
+            if monitor is not None:
+                result["process_summary"] = monitor.summary()
+    return result, audio
+
+
+def _measure_defaults(
+    args: argparse.Namespace, session: requests.Session, base: str, run: RunPaths
+) -> list[dict[str, Any]]:
+    _api(session, "POST", base, "/api/speech-default", {})
+    selected = _api(session, "GET", base, "/api/speech-models").get("selected") or {}
+    rows: list[dict[str, Any]] = []
+    audio = b""
+    for stage in ("tts", "asr", "llm", "image", "video"):
+        row, audio = _measure_default_stage(stage, args, session, base, run, selected, audio)
+        rows.append(row)
+        print(f"[OK] default {stage} measured", flush=True)
+    return rows
+
+
 def _serve_workbench(run: RunPaths) -> tuple[server.ExclusiveThreadingHTTPServer, threading.Thread, str]:
     actions.autostart_practice()
     httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _ProbeHandler)
@@ -423,8 +676,11 @@ def main() -> int:
     )
     parser.add_argument("--workload", choices=("auto", "none"), default="auto", help="auto runs chat then image")
     parser.add_argument("--message", default=DEFAULT_MESSAGE, help="Chat message used for the LLM request")
+    parser.add_argument(
+        "--defaults", action="store_true", help="Measure generation peaks for every plain workbench default stage"
+    )
     args = parser.parse_args()
-    context = dict(require_native_execution("Workbench combination VRAM"))
+    context = dict(require_native_execution("Workbench VRAM measurement"))
     run = CasePaths(__file__).new_run()
     state = project_cfg.component("asr/shared").state_dir / "practice_models.json"
     original_state = state.read_bytes() if state.is_file() else None
@@ -435,6 +691,7 @@ def main() -> int:
         "reasoning": "Workbench hosted pipeline; sampled GPU counters",
         "execution_context": context,
         "combinations": [],
+        "defaults": [],
         "evidence_root": str(run.root),
     }
     started = time.perf_counter()
@@ -447,10 +704,13 @@ def main() -> int:
             refuse_existing_sessions()
             httpd, thread, base = _serve_workbench(run)
             _await_workbench(session, base, time.monotonic() + 60)
-            for combination in args.combinations:
-                row = _measure_combination(combination, args, session, base, run)
-                report["combinations"].append(row)
-                print(f"[OK] {combination} measured", flush=True)
+            if args.defaults:
+                report["defaults"] = _measure_defaults(args, session, base, run)
+            else:
+                for combination in args.combinations:
+                    row = _measure_combination(combination, args, session, base, run)
+                    report["combinations"].append(row)
+                    print(f"[OK] {combination} measured", flush=True)
             remaining = [port for port in service_ports() if launch_util.port_listening(port)]
             report["cleanup_ports_clear"] = not remaining
             report["remaining_ports"] = remaining
