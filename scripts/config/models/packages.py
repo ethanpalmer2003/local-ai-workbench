@@ -15,6 +15,7 @@ class ModelPackage:
     vram_phases: tuple[tuple[str, ...], ...] = ()
     vram_cpu_moe: tuple[tuple[str, int], ...] = ()
     notes: str = ""
+    primary: bool = True
 
 
 PACKAGES: tuple[ModelPackage, ...] = (
@@ -46,7 +47,14 @@ PACKAGES: tuple[ModelPackage, ...] = (
         "image",
         ("sdcpp/nova3DCGXL_ilV90_q4_K", "sdcpp/clip_g", "sdcpp/clip_l", "sdcpp/xlVAEC_c91"),
         vram_ignore=("sdcpp/clip_g", "sdcpp/clip_l", "sdcpp/xlVAEC_c91"),
-        notes="sd.cpp loads bundled CLIP and VAE inside the GGUF; separate files serve ComfyUI.",
+        notes="sd.cpp loads bundled CLIP and VAE inside the GGUF.",
+    ),
+    ModelPackage(
+        "comfyui/nova3d-xl",
+        "image",
+        ("sdcpp/nova3DCGXL_ilV90_q4_K", "sdcpp/clip_g", "sdcpp/clip_l", "sdcpp/xlVAEC_c91"),
+        notes="ComfyUI loads the GGUF unet plus separate CLIP and VAE files.",
+        primary=False,
     ),
     ModelPackage(
         "llamacpp/gemma-4-E4B",
@@ -91,6 +99,6 @@ PACKAGES: tuple[ModelPackage, ...] = (
 
 
 def package_for_member(label: str) -> str | None:
-    """Package id when a catalog label belongs to exactly one package."""
-    matches = {package.id for package in PACKAGES if label in package.members}
+    """Primary package id when a catalog label belongs to exactly one primary package."""
+    matches = {package.id for package in PACKAGES if package.primary and label in package.members}
     return next(iter(matches)) if len(matches) == 1 else None

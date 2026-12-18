@@ -90,12 +90,16 @@ class WorkbenchModelTests(unittest.TestCase):
                 self.assertTrue(set(phase) <= set(package.members), package.id)
             self.assertTrue({label for label, _ in package.vram_cpu_moe} <= set(package.members), package.id)
 
-    def test_nova_package_estimates_the_sdcpp_bundle_only(self):
-        from scripts.config.models.packages import PACKAGES
+    def test_nova_packages_estimate_sdcpp_and_comfyui_separately(self):
+        from scripts.config.models.packages import PACKAGES, package_for_member
 
-        package = next(item for item in PACKAGES if item.id == "sdcpp/nova3d-xl")
-        self.assertEqual(package.vram_ignore, ("sdcpp/clip_g", "sdcpp/clip_l", "sdcpp/xlVAEC_c91"))
-        self.assertIn("sd.cpp", package.notes)
+        sdcpp = next(item for item in PACKAGES if item.id == "sdcpp/nova3d-xl")
+        comfyui = next(item for item in PACKAGES if item.id == "comfyui/nova3d-xl")
+        self.assertEqual(sdcpp.vram_ignore, ("sdcpp/clip_g", "sdcpp/clip_l", "sdcpp/xlVAEC_c91"))
+        self.assertEqual(comfyui.vram_ignore, ())
+        self.assertTrue(sdcpp.primary)
+        self.assertFalse(comfyui.primary)
+        self.assertEqual(package_for_member("sdcpp/nova3DCGXL_ilV90_q4_K"), "sdcpp/nova3d-xl")
 
     def test_qwen4_kv_cache_counts_full_attention_layers_only(self):
         from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib
