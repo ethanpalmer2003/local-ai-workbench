@@ -189,7 +189,7 @@ def run_server_arm(
     request: dict[str, Any] | None = None,
     fast_adapter_sampling: bool = False,
     warmup_budget_seconds: float | None = None,
-    record: tuple[str, str] | None = None,
+    record_target: tuple[str, str, str] | None = None,
 ) -> dict[str, Any]:
     """One server arm end to end: process, VRAM watch, warmup, measured repetitions, cleanup."""
     result: dict[str, Any] = {"build": name, "command": command, "samples": [], "status": "running"}
@@ -229,13 +229,13 @@ def run_server_arm(
                 launch_util.kill_process_tree(process.pid)
             process.wait(timeout=15)
             _finalize_resources(result, samples, output, started)
-    if record is not None:
-        _record_generation(output, record)
+    if record_target is not None:
+        _record_generation(output, record_target)
     (output.artifacts / "results.json").write_text(json.dumps(result, indent=2))
     return result
 
 
-def _record_generation(output: RunPaths, record: tuple[str, str]) -> None:
+def _record_generation(output: RunPaths, record: tuple[str, str, str]) -> None:
     path = output.artifacts / "vram.json"
     if not path.is_file():
         return
@@ -261,6 +261,7 @@ def _record_generation(output: RunPaths, record: tuple[str, str]) -> None:
         record[1],
         "image",
         max(peaks),
+        build=record[2],
         samples=samples,
         source=str(output.root / "artifacts" / "report.json"),
     )
@@ -325,7 +326,7 @@ def arm(
     fresh_prompts: bool = False,
     fast_adapter_sampling: bool = False,
     warmup_budget_seconds: float | None = None,
-    record: tuple[str, str] | None = None,
+    record: tuple[str, str, str] | None = None,
 ) -> dict[str, Any]:
     directory, command, env = _launch_context(build, extra_args)
     warmup_body = _request_body(PROMPT + " Warmup view: sunset." if fresh_prompts else PROMPT)
@@ -359,7 +360,7 @@ def arm(
         request=warmup_body,
         fast_adapter_sampling=fast_adapter_sampling,
         warmup_budget_seconds=warmup_budget_seconds,
-        record=record,
+        record_target=record,
     )
 
 

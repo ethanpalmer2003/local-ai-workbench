@@ -75,7 +75,7 @@ def comfy_server_arm(
     measured: Callable[[int], dict[str, Any]],
     request: dict[str, Any],
     warmup_budget_seconds: float | None = None,
-    record: tuple[str, str] | None = None,
+    record: tuple[str, str, str] | None = None,
 ) -> dict[str, Any]:
     """One resident ComfyUI server arm through the shared server runner."""
     command = [str(COMFY_PYTHON), "main.py", "--listen", "127.0.0.1", "--port", str(COMFY_PORT)]
@@ -126,7 +126,7 @@ def _comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float) -> di
         measured,
         _comfy_request(PROMPT, 42),
         warmup_budget_seconds=120.0,
-        record=(_nova_model_id(), "comfyui"),
+        record=(_nova_model_id(), "comfyui", "rocm"),
     )
 
 
@@ -145,7 +145,12 @@ def main(argv: list[str] | None = None) -> None:
         (
             "rocm",
             lambda folder: backend_compare.arm(
-                "rocm", folder, context, deadline, warmup_budget_seconds=120.0, record=(_nova_model_id(), "sdcpp-rocm")
+                "rocm",
+                folder,
+                context,
+                deadline,
+                warmup_budget_seconds=120.0,
+                record=(_nova_model_id(), "sdcpp", "rocm"),
             ),
         ),
         (
@@ -156,7 +161,7 @@ def main(argv: list[str] | None = None) -> None:
                 context,
                 deadline,
                 warmup_budget_seconds=120.0,
-                record=(_nova_model_id(), "sdcpp-vulkan"),
+                record=(_nova_model_id(), "sdcpp", "vulkan"),
             ),
         ),
     ]

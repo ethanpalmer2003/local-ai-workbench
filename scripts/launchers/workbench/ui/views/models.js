@@ -18,6 +18,8 @@ export async function render(container) {
     const measurementRows = measurements.map((row) => [
       sortCell(el('span', { class: 'mono', text: row.model_id }), row.model_id),
       row.framework || '-',
+      row.build || '-',
+      row.framework_version || '-',
       row.stage || '-',
       sortCell(vram(row.load_mb), row.load_mb),
       sortCell(vram(row.generate_peak_mb), row.generate_peak_mb),
@@ -98,7 +100,17 @@ export async function render(container) {
         'Real VRAM usage',
         measurementRows.length
           ? table(
-              ['model', 'framework', 'stage', 'load_mb', 'generate_peak_mb', 'updated', 'source'],
+              [
+                'model',
+                'framework',
+                'build',
+                'version',
+                'stage',
+                'load_mb',
+                'generate_peak_mb',
+                'updated',
+                'source',
+              ],
               measurementRows,
             )
           : el('p', { class: 'muted', text: 'No real VRAM measurements recorded yet.' }),

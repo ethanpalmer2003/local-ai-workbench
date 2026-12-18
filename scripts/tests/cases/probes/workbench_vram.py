@@ -10,6 +10,7 @@ service ports are refused, and every stage is unloaded before the hosted runtime
 import argparse
 import base64
 import secrets
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -27,6 +28,7 @@ from scripts.launchers import launch_util
 from scripts.launchers.asr import selector as asr_selector
 from scripts.launchers.asr.shared import stages as speech_stages
 from scripts.launchers.runtime import gpu_memory
+from scripts.launchers.shared.services import framework_identity
 from scripts.launchers.shared.services.vram_estimate import record_generation_vram
 from scripts.launchers.shared.transport.multipart import audio_upload
 from scripts.launchers.workbench import actions, server
@@ -302,11 +304,31 @@ def _stage_model_id(stage: str, selected: dict[str, Any]) -> str | None:
     return None
 
 
+def _framework_version(framework: str) -> str | None:
+    version = framework_identity.framework_version(framework)
+    if version or framework != "llamacpp":
+        return version
+    build_info = base_cfg.LLAMACPP_BUILDS.get(framework_identity.framework_build(framework))
+    executable = build_info.bin_dir / project_cfg.exe_name("llama-server") if build_info else None
+    if executable is None or not executable.is_file():
+        return None
+    try:
+        result = subprocess.run([str(executable), "--version"], capture_output=True, text=True, timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    lines = [line.strip() for line in (result.stdout + "\n" + result.stderr).splitlines() if line.strip()]
+    if not lines:
+        return None
+    return lines[0].removeprefix("version: ").strip() or None
+
+
 def _stage_framework(stage: str, selected: dict[str, Any]) -> str:
     if stage == "asr":
         value = str(selected.get("asr") or "")
         return "audiocpp" if value.startswith("audiocpp") else value.split("-", 1)[0]
-    return {"llm": "llamacpp", "tts": "audiocpp", "image": "sdcpp", "video": "comfyui"}.get(stage, "unknown")
+    return {"llm": "llamacpp", "tts": "audiocpp", "asr": "audiocpp", "image": "sdcpp", "video": "comfyui"}.get(
+        stage, "unknown"
+    )
 
 
 def _record_generation(
@@ -331,7 +353,15 @@ def _record_generation(
         samples = sum(
             1 for sample in monitor.samples if sample.get("stage") == phase and sample.get("memory") is not None
         )
-        record_generation_vram(model_id, framework, stage, float(peak), samples=samples, source=source)
+        record_generation_vram(
+            model_id,
+            framework,
+            stage,
+            float(peak),
+            framework_version=_framework_version(framework),
+            samples=samples,
+            source=source,
+        )
 
 
 def _wait_comfyui(deadline_seconds: float = 180.0) -> dict[str, Any]:
@@ -563,6 +593,7 @@ def _record_default_generation(
         str(result["framework"]),
         stage,
         float(peak),
+        framework_version=_framework_version(str(result["framework"])),
         samples=samples,
         source=str(run.root / "artifacts" / "report.json"),
     )
@@ -642,7 +673,7 @@ def _measure_defaults(
     selected = _api(session, "GET", base, "/api/speech-models").get("selected") or {}
     rows: list[dict[str, Any]] = []
     audio = b""
-    for stage in ("tts", "asr", "llm", "image", "video"):
+    for stage in ("tts", "asr", "llm", "image"):
         row, audio = _measure_default_stage(stage, args, session, base, run, selected, audio)
         rows.append(row)
         print(f"[OK] default {stage} measured", flush=True)
@@ -677,7 +708,7 @@ def main() -> int:
     parser.add_argument("--workload", choices=("auto", "none"), default="auto", help="auto runs chat then image")
     parser.add_argument("--message", default=DEFAULT_MESSAGE, help="Chat message used for the LLM request")
     parser.add_argument(
-        "--defaults", action="store_true", help="Measure generation peaks for every plain workbench default stage"
+        "--defaults", action="store_true", help="Measure generation peaks for plain workbench defaults, excluding video"
     )
     args = parser.parse_args()
     context = dict(require_native_execution("Workbench VRAM measurement"))

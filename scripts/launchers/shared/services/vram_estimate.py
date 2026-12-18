@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -9,12 +10,14 @@ from typing import Any
 from scripts.config import project_config as project_cfg
 from scripts.config.models.gguf_metadata import inspect_metadata, read_metadata
 from scripts.config.shared import contexts
+from scripts.launchers.shared.services import framework_identity
 
 MIB = 1024 * 1024
 COMPUTE_ALLOWANCE_MIB = 400.0
 Record = dict[str, Any]
 StageRecords = dict[str, Record]
-FrameworkRecords = dict[str, StageRecords]
+BuildRecords = dict[str, StageRecords]
+FrameworkRecords = dict[str, BuildRecords]
 ModelRecords = dict[str, FrameworkRecords]
 
 
@@ -120,7 +123,9 @@ def _measured_vram_path() -> Path:
 
 
 def _measurement_framework(stage: str) -> str:
-    return {"llm": "llamacpp", "image": "sdcpp", "tts": "audiocpp", "video": "comfyui"}.get(stage, "unknown")
+    return {"llm": "llamacpp", "image": "sdcpp", "tts": "audiocpp", "asr": "audiocpp", "video": "comfyui"}.get(
+        stage, "unknown"
+    )
 
 
 def _empty_record() -> Record:
@@ -133,8 +138,18 @@ def _empty_record() -> Record:
         "generate_metric": None,
         "generate_samples": None,
         "generate_source": None,
+        "framework_version": None,
         "updated": None,
     }
+
+
+def _normalize_framework(framework: str, stage: str = "") -> tuple[str, str]:
+    if framework in ("sdcpp-vulkan", "sdcpp-rocm"):
+        name, build = framework.split("-", 1)
+        return name, build
+    if framework in ("", "unknown"):
+        framework = _measurement_framework(stage)
+    return framework, framework_identity.framework_build(framework)
 
 
 def _legacy_records(payload: dict[str, Any]) -> ModelRecords:
@@ -146,11 +161,52 @@ def _legacy_records(payload: dict[str, Any]) -> ModelRecords:
         amount = value.get("vram_mb")
         if not isinstance(amount, (int, float)) or isinstance(amount, bool):
             continue
-        framework = _measurement_framework(stage)
+        framework, build = _normalize_framework(_measurement_framework(stage))
         entry = _empty_record()
-        entry.update(load_mb=round(float(amount), 1), load_metric="adapter_delta", load_samples=1, load_source="legacy")
-        records.setdefault(str(model_id), {}).setdefault(framework, {})[stage] = entry
+        entry.update(
+            load_mb=round(float(amount), 1),
+            load_metric="adapter_delta",
+            load_samples=1,
+            load_source="legacy",
+            framework_version=framework_identity.framework_version(framework, build),
+        )
+        records.setdefault(str(model_id), {}).setdefault(framework, {}).setdefault(build, {})[stage] = entry
     return records
+
+
+def _merge_record(
+    normalized: ModelRecords, model_id: str, framework: str, build: str, stage: str, entry: dict[str, Any]
+) -> None:
+    name, selected_build = _normalize_framework(framework, stage)
+    if build not in ("", "unknown"):
+        selected_build = build
+    record = _empty_record()
+    record.update({key: entry.get(key) for key in record if key in entry})
+    if not record.get("framework_version"):
+        record["framework_version"] = framework_identity.framework_version(name, selected_build)
+    normalized.setdefault(model_id, {}).setdefault(name, {}).setdefault(selected_build, {})[stage] = record
+
+
+def _iter_entries(records: dict[str, Any]) -> Iterator[tuple[str, str, str, str, dict[str, Any]]]:
+    for model_id, frameworks in records.items():
+        if not isinstance(frameworks, dict):
+            continue
+        for framework, builds in frameworks.items():
+            if not isinstance(builds, dict):
+                continue
+            for build, stages in builds.items():
+                if not isinstance(stages, dict):
+                    continue
+                for stage, entry in stages.items():
+                    if isinstance(entry, dict):
+                        yield str(model_id), str(framework), str(build), str(stage), entry
+
+
+def _normalize_records(records: dict[str, Any]) -> ModelRecords:
+    normalized: ModelRecords = {}
+    for model_id, framework, build, stage, entry in _iter_entries(records):
+        _merge_record(normalized, model_id, framework, build, stage, entry)
+    return normalized
 
 
 def _read_records(path: Path | None = None) -> ModelRecords:
@@ -161,9 +217,8 @@ def _read_records(path: Path | None = None) -> ModelRecords:
         return {}
     if not isinstance(payload, dict):
         return {}
-    if payload.get("schema") == 2 and isinstance(payload.get("records"), dict):
-        records = payload["records"]
-        return records if isinstance(records, dict) else {}
+    if payload.get("schema") in (2, 3) and isinstance(payload.get("records"), dict):
+        return _normalize_records(payload["records"])
     return _legacy_records(payload)
 
 
@@ -171,27 +226,19 @@ def _write_records(path: Path | None, records: ModelRecords) -> None:
     target = _measured_vram_path() if path is None else path
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_suffix(".tmp")
-    temporary.write_text(json.dumps({"schema": 2, "records": records}, indent=2, sort_keys=True), encoding="utf-8")
+    temporary.write_text(json.dumps({"schema": 3, "records": records}, indent=2, sort_keys=True), encoding="utf-8")
     temporary.replace(target)
 
 
 def read_vram_measurements(path: Path | None = None) -> list[dict[str, Any]]:
-    """Every measured model, framework and stage row with load and generation fields."""
+    """Every measured model, framework, build and stage row with load and generation fields."""
     rows: list[dict[str, Any]] = []
-    for model_id, frameworks in _read_records(path).items():
-        if not isinstance(frameworks, dict):
-            continue
-        for framework, stages in frameworks.items():
-            if not isinstance(stages, dict):
-                continue
-            for stage, entry in stages.items():
-                if not isinstance(entry, dict):
-                    continue
-                row = {"model_id": str(model_id), "framework": str(framework), "stage": str(stage), **_empty_record()}
-                row.update({key: entry.get(key) for key in row if key in entry})
-                if row["load_mb"] is not None or row["generate_peak_mb"] is not None:
-                    rows.append(row)
-    return sorted(rows, key=lambda row: (row["model_id"], row["framework"], row["stage"]))
+    for model_id, framework, build, stage, entry in _iter_entries(_read_records(path)):
+        row = {"model_id": model_id, "framework": framework, "build": build, "stage": stage, **_empty_record()}
+        row.update({key: entry.get(key) for key in row if key in entry})
+        if row["load_mb"] is not None or row["generate_peak_mb"] is not None:
+            rows.append(row)
+    return sorted(rows, key=lambda row: (row["model_id"], row["framework"], row["build"], row["stage"]))
 
 
 def read_measured_vram(path: Path | None = None) -> dict[str, float]:
@@ -208,11 +255,16 @@ def read_measured_vram(path: Path | None = None) -> dict[str, float]:
     return {model_id: value for model_id, (value, _updated) in latest.items()}
 
 
-def _entry_for(records: ModelRecords, model_id: str, framework: str, stage: str) -> Record:
-    entry = records.setdefault(model_id, {}).setdefault(framework, {}).setdefault(stage, _empty_record())
+def _entry_for(records: ModelRecords, model_id: str, framework: str, build: str, stage: str) -> Record:
+    entry = (
+        records.setdefault(model_id, {})
+        .setdefault(framework, {})
+        .setdefault(build, {})
+        .setdefault(stage, _empty_record())
+    )
     if not isinstance(entry, dict):
         entry = _empty_record()
-        records[model_id][framework][stage] = entry
+        records[model_id][framework][build][stage] = entry
     return entry
 
 
@@ -223,18 +275,24 @@ def record_measured_vram(
     *,
     path: Path | None = None,
     framework: str = "",
+    build: str = "",
+    framework_version: str = "",
     metric: str = "adapter_delta",
     samples: int = 1,
     source: str = "",
 ) -> None:
-    """Keep the latest measured load VRAM for one model and framework."""
+    """Keep the latest measured load VRAM for one model, framework and build."""
+    selected_framework = framework or _measurement_framework(stage)
+    selected_build = build or framework_identity.framework_build(selected_framework)
+    selected_version = framework_version or framework_identity.framework_version(selected_framework, selected_build)
     records = _read_records(path)
-    entry = _entry_for(records, model_id, framework or _measurement_framework(stage), stage)
+    entry = _entry_for(records, model_id, selected_framework, selected_build, stage)
     entry.update(
         load_mb=round(float(vram_mb), 1),
         load_metric=metric,
         load_samples=samples,
         load_source=source,
+        framework_version=selected_version,
         updated=_timestamp(),
     )
     _write_records(path, records)
@@ -247,18 +305,23 @@ def record_generation_vram(
     vram_mb: float,
     *,
     path: Path | None = None,
+    build: str = "",
+    framework_version: str = "",
     metric: str = "process_peak",
     samples: int = 1,
     source: str = "",
 ) -> None:
-    """Keep the latest measured generation peak VRAM for one model and framework."""
+    """Keep the latest measured generation peak VRAM for one model, framework and build."""
+    selected_build = build or framework_identity.framework_build(framework)
+    selected_version = framework_version or framework_identity.framework_version(framework, selected_build)
     records = _read_records(path)
-    entry = _entry_for(records, model_id, framework, stage)
+    entry = _entry_for(records, model_id, framework, selected_build, stage)
     entry.update(
         generate_peak_mb=round(float(vram_mb), 1),
         generate_metric=metric,
         generate_samples=samples,
         generate_source=source,
+        framework_version=selected_version,
         updated=_timestamp(),
     )
     _write_records(path, records)

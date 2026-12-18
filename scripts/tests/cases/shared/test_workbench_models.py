@@ -43,13 +43,24 @@ class WorkbenchModelTests(unittest.TestCase):
                 "z/model", 100.0, stage="image", framework="sdcpp", source="load-run", path=path
             )
             vram_estimate.record_generation_vram(
-                "z/model", "sdcpp", "image", 200.0, samples=4, source="generate-run", path=path
+                "z/model",
+                "sdcpp",
+                "image",
+                200.0,
+                build="vulkan",
+                framework_version="sd-test",
+                samples=4,
+                source="generate-run",
+                path=path,
             )
             vram_estimate.record_generation_vram("z/model", "comfyui", "image", 300.0, path=path)
             rows = {row["framework"]: row for row in vram_estimate.read_vram_measurements(path=path)}
+            self.assertEqual(rows["sdcpp"]["build"], "vulkan")
+            self.assertEqual(rows["sdcpp"]["framework_version"], "sd-test")
             self.assertEqual(rows["sdcpp"]["load_mb"], 100.0)
             self.assertEqual(rows["sdcpp"]["generate_peak_mb"], 200.0)
             self.assertEqual(rows["sdcpp"]["generate_samples"], 4)
+            self.assertEqual(rows["comfyui"]["build"], "rocm")
             self.assertEqual(rows["comfyui"]["load_mb"], None)
             self.assertEqual(rows["comfyui"]["generate_peak_mb"], 300.0)
             self.assertEqual(vram_estimate.read_measured_vram(path=path), {"z/model": 100.0})
@@ -63,6 +74,7 @@ class WorkbenchModelTests(unittest.TestCase):
             rows = vram_estimate.read_vram_measurements(path=path)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["framework"], "sdcpp")
+        self.assertEqual(rows[0]["build"], "vulkan")
         self.assertEqual(rows[0]["load_mb"], 123.4)
         self.assertEqual(rows[0]["load_source"], "legacy")
 

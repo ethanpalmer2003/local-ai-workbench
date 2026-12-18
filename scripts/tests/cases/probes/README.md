@@ -18,4 +18,4 @@ runs exempt.
 
 - `scripts/tests/cases/probes/workbench_vram.py` measures workbench combination VRAM, runs the
   chat-then-image flow when LLM and image are active, and with `--defaults` measures generation peaks
-  for every plain workbench default stage.
+  for the plain workbench defaults, excluding video.
