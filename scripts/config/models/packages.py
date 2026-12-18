@@ -42,7 +42,11 @@ PACKAGES: tuple[ModelPackage, ...] = (
         notes="Peak estimate: max(text encoder, diffusion/decode); conv VAE alternate not counted.",
     ),
     ModelPackage(
-        "sdcpp/nova3d-xl", "image", ("sdcpp/nova3DCGXL_ilV90_q4_K", "sdcpp/clip_g", "sdcpp/clip_l", "sdcpp/xlVAEC_c91")
+        "sdcpp/nova3d-xl",
+        "image",
+        ("sdcpp/nova3DCGXL_ilV90_q4_K", "sdcpp/clip_g", "sdcpp/clip_l", "sdcpp/xlVAEC_c91"),
+        vram_ignore=("sdcpp/clip_g", "sdcpp/clip_l", "sdcpp/xlVAEC_c91"),
+        notes="sd.cpp loads bundled CLIP and VAE inside the GGUF; separate files serve ComfyUI.",
     ),
     ModelPackage(
         "llamacpp/gemma-4-E4B",
