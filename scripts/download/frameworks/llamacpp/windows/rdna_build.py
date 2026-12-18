@@ -1,5 +1,6 @@
 """Build ggml-org/llama.cpp layered with the stew675 RDNA-boosts patch stack.
 
+Pending build-time estimate: `python -m scripts.download.frameworks.llamacpp.windows.rdna_estimate`.
 Can be run standalone:
     python -m scripts.download.frameworks.llamacpp.windows.rdna_build
 or imported by another CLI.

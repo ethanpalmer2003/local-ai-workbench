@@ -2,6 +2,7 @@
 
 - `benchmark_speedbench`: fresh generation / speculation `benchmark_specspeed`: upstream source-copy/edit workload `benchmark_ngram`: matched local copy/generation cases `benchmark_repetition`: repetition-loop screen across sampler settings.
 - `benchmark_context_stream`: context occupancy/cache behavior `benchmark_llamacpp_profiles`: build/profile screen.
+- `benchmark_backends`: paired HRX and ROCm Lemonade screen, parked with HRX work.
 - Downloaded tools: `frameworks/benchmarks/{speed-bench,specspeed,club-rdna16}`. Project runners and English/code scope remain owned here.
 - Native checks are live work. Match request/settings/order. Warm up. Record exact model/template/hash/reasoning and sampled resource baselines.
 - Shared benchmark reasoning is low. Normal launcher default is medium. Historical mixed/template-default reasoning cannot rank medium performance.
