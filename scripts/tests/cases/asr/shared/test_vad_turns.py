@@ -6,8 +6,8 @@ import unittest
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
+from scripts.launchers.asr.shared.streaming.turns import Turns
 from scripts.launchers.asr.shared.streaming.vad import _command, _parse_event
-from scripts.launchers.audiocpp.asr_turns import Turns
 from scripts.launchers.shared.transport.streaming_http import StreamingPost
 from scripts.shared.http_server import _server
 

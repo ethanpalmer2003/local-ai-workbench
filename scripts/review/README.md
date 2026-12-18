@@ -14,7 +14,9 @@ suite class unless a later commit touched what it checks. Long runs ask first, t
 
 The gate runs the repository's own checks and four external tools: `ruff` (lint and formatting),
 `basedpyright` (Python types), `deptry` (package audit) and `typescript` (`checkJs` over the workbench
-UI and Pi extensions). What each repository check catches is in the [generated check list](registries/GENERATED-CHECKS.md).
+UI and Pi extensions). What each repository check catches is in the
+[generated check list](registries/GENERATED-CHECKS.md), and the generated reporters in the
+[reporters index](registries/GENERATED-REPORTERS.md).
 Costs, levels and when a section asks are in [checks](../../.agents/rules/CHECKS.md).
 
 Reports go to `runs/state/generated/shared/code_review/<run>/` . The inventory registries the largest

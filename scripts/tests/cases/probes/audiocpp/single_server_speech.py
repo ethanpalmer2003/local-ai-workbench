@@ -20,7 +20,7 @@ from scripts.benchmarks.shared.resident_http import ResidentHttp
 from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers.audiocpp.asr_turns import speech_config
+from scripts.launchers.audiocpp.asr import speech_config
 from scripts.launchers.audiocpp.tts_server import audio_environment
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample

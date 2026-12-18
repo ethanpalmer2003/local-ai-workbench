@@ -14,7 +14,8 @@ from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.resident_http import ResidentHttp
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers.audiocpp.asr_turns import Turns, speech_config
+from scripts.launchers.asr.shared.streaming.turns import Turns
+from scripts.launchers.audiocpp.asr import speech_config
 from scripts.launchers.audiocpp.tts_server import audio_environment
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
 from scripts.shared.execution_context import require_native_execution
