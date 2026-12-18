@@ -7,9 +7,15 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from scripts.benchmarks.shared.paths import RunPaths
+from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor, MonitorSummary, get_gpu_memory_snapshot
 
 MEMORY_SOURCE = "Windows dedicated-memory counters; per-process allocations and whole-adapter usage are distinct"
+VRAM_CAVEATS = [
+    line[2:].strip()
+    for line in (project_cfg.REPORT_TEMPLATES_DIR / "VRAM-CAVEATS.md").read_text(encoding="utf-8").splitlines()
+    if line.startswith("- ")
+]
 
 
 class BackendEvidence(TypedDict):
@@ -124,13 +130,7 @@ class BenchmarkVram:
                 }
                 for name, processes in self.processes.items()
             },
-            "limits": [
-                "Baseline is recorded for context only; no VRAM floor gates the run.",
-                "Sampled peaks can miss transients; polling adds overhead.",
-                "Process values include descendants; overlapping trees must not be added together.",
-                "Windows process allocations can exceed physical dedicated-memory use.",
-                "Missing measurements are null; no zero-use assumption.",
-            ],
+            "limits": list(VRAM_CAVEATS),
         }
         (self.run.artifacts / "vram.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         peaks = {
@@ -152,7 +152,7 @@ class BenchmarkVram:
             "",
             f"- Backend process peak VRAM: {peak_line}.",
             "- Adapter totals, baseline, ready state, stage peaks and usage distribution: [vram.json](vram.json).",
-            "- Raw samples: ../logs/vram-*.jsonl. Sampled peaks may miss transients; polling adds overhead.",
+            f"- Raw samples: ../logs/vram-*.jsonl. {VRAM_CAVEATS[0]}",
         ]
         (self.run.artifacts / "vram.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
         report = self.run.artifacts / "report.json"

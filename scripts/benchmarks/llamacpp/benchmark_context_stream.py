@@ -22,7 +22,7 @@ from scripts.benchmarks.llamacpp.trial import await_http, post_json, stop_server
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, Outcome, RunPaths
-from scripts.benchmarks.shared.vram import snapshot_dict
+from scripts.benchmarks.shared.vram import VRAM_CAVEATS, snapshot_dict
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
@@ -339,7 +339,7 @@ def _write_outputs(run: RunPaths, evidence: dict[str, Any]) -> None:
         "include buffering/speculative bursts. "
         "Shared prompt prefix may be cached after first prefill; inspect native cache_n/tokens_cached to determine actual "
         "reuse. Each request retains its recorded actual input depth. "
-        "VRAM peaks are sampled lower bounds. Build revisions differ; this compares installed builds, not isolated backend "
+        f"{VRAM_CAVEATS[0]} Build revisions differ; this compares installed builds, not isolated backend "
         "code."
     )
     (run.artifacts / "results.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")

@@ -20,7 +20,7 @@ from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.shared.vram import VRAM_CAVEATS, BenchmarkVram
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
@@ -247,7 +247,7 @@ def write_summary(run: RunPaths) -> None:
     )
     text = f"# Embedded versus external image\n\n{header}\n" + "\n".join(rows)
     text += (
-        "\n\n- Whole-adapter GPU usage includes desktop/other allocations; peaks are sampled lower bounds.\n"
+        f"\n\n- Whole-adapter GPU usage includes desktop and other allocations. {VRAM_CAVEATS[0]}\n"
         "- Server workers are sampled after readiness, including Kobold's extracted child executable.\n"
         "- Images: identical quantized checkpoint, Vulkan, 512x512, 12 Euler A steps, CFG 4, CLIP skip 2, seed 42, ETA "
         "1. "

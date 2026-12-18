@@ -22,7 +22,7 @@ import requests
 
 from scripts.benchmarks.asr.audiocpp_runtime import BUILDS, SERVER_BACKENDS, provenance, wait_for_health
 from scripts.benchmarks.shared import provenance as shared_provenance
-from scripts.benchmarks.shared.vram import _process_evidence, snapshot_dict
+from scripts.benchmarks.shared.vram import VRAM_CAVEATS, _process_evidence, snapshot_dict
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
@@ -274,9 +274,7 @@ LIMITATIONS = (
     "not a quality comparison or a definitive backend ranking. Request elapsed time excludes server startup and "
     "the warmup request; warmup_s includes model loading and first inference, so it is not a pure model-load timer. "
     "No instruct option is supplied; profiles record fixed voice options when supported. Breeze uses each build's default "
-    "voice. "
-    "VRAM peaks are sampled lower bounds. Windows per-process dedicated allocations can exceed adapter physical usage; "
-    "counter polling can affect CPU load."
+    f"voice. {VRAM_CAVEATS[0]} {VRAM_CAVEATS[4]} Counter polling can affect CPU load."
 )
 
 
