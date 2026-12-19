@@ -132,7 +132,9 @@ class ReferenceRewriteTests(unittest.TestCase):
             (root / "suites" / "README.md").write_text("[smoke](frameworks_smoke.py)\n", encoding="utf-8")
             (root / "asr").mkdir()
             (root / "asr" / "smoke.py").write_text("X = 1\n", encoding="utf-8")
-            rename_path._rewrite_references({"asr/smoke.py": "asr/parakeetcpp.py"}, dry_run=False, root=root)
+            rename_path._rewrite_references(
+                {"speech/asr/smoke.py": "speech/asr/parakeetcpp.py"}, dry_run=False, root=root
+            )
             readme = (root / "suites" / "README.md").read_text(encoding="utf-8")
         self.assertIn("frameworks_smoke.py", readme, "a longer name sharing the basename is a different file")
 

@@ -4,9 +4,9 @@
   "results": [
     {
       "model_ids": [
-        "audiocpp/nemotron-3.5-q8_0",
-        "asr/nemo-speechcpp/nemotron-3.5-q8_0",
-        "asr/parakeetcpp/nemotron-3.5-streaming-q8_0"
+        "speech/audiocpp/nemotron-3.5-q8_0",
+        "speech/asr/nemo-speechcpp/nemotron-3.5-q8_0",
+        "speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0"
       ],
       "publisher_model": "nvidia/nemotron-3.5-asr-streaming-0.6b",
       "source": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b#performance",
@@ -71,7 +71,7 @@
     },
     {
       "model_ids": [
-        "asr/llamacpp/qwen3-asr-1.7b-q8_0"
+        "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"
       ],
       "publisher_model": "Qwen/Qwen3-ASR-1.7B",
       "source": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B#evaluation",
@@ -102,7 +102,7 @@
     },
     {
       "model_ids": [
-        "asr/speechcpp/qwen3-asr-0.6b-q8_0"
+        "speech/asr/speechcpp/qwen3-asr-0.6b-q8_0"
       ],
       "publisher_model": "Qwen/Qwen3-ASR-0.6B",
       "source": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B#evaluation",
@@ -146,7 +146,7 @@
     },
     {
       "model_ids": [
-        "asr/llamacpp/qwen3-asr-1.7b-q8_0"
+        "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"
       ],
       "publisher_model": "Qwen/Qwen3-ASR-1.7B",
       "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",
@@ -157,7 +157,7 @@
     },
     {
       "model_ids": [
-        "asr/llamacpp/qwen3-asr-1.7b-q8_0"
+        "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"
       ],
       "publisher_model": "Qwen/Qwen3-ASR-1.7B-hf",
       "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",
@@ -173,7 +173,7 @@
     },
     {
       "model_ids": [
-        "asr/speechcpp/qwen3-asr-0.6b-q8_0"
+        "speech/asr/speechcpp/qwen3-asr-0.6b-q8_0"
       ],
       "publisher_model": "Qwen/Qwen3-ASR-0.6B-hf",
       "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",
@@ -189,7 +189,7 @@
     },
     {
       "model_ids": [
-        "asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0"
+        "speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0"
       ],
       "publisher_model": "nvidia/parakeet-tdt-0.6b-v3",
       "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",

@@ -13,8 +13,8 @@ from typing import Any
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
-from scripts.config.audiocpp import server as audiocpp_server
 from scripts.config.models import api as models
+from scripts.config.speech.audiocpp import server as audiocpp_server
 from scripts.shared.section_output import emit_findings
 
 MODEL_FILE_URL = re.compile(r"https://huggingface\.co/[\w.\-]+/[\w.\-]+/(?:resolve|blob)/")

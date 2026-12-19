@@ -16,9 +16,9 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
-from scripts.launchers.audiocpp import audiocpp_proxy
 from scripts.launchers.koboldcpp import external_llm, kobold
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
+from scripts.launchers.speech.audiocpp import audiocpp_proxy
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.platform import api as platform_api
 from scripts.shared.processes import ready_url

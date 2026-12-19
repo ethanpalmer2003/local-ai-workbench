@@ -52,10 +52,10 @@ def run_probes(names: list[str], yes: bool = False) -> bool:
 
 
 PROBE_COMPONENTS: dict[str, tuple[str, ...]] = {
-    "parakeet": ("asr/parakeetcpp",),
-    "practice-whisper": ("asr/whispercpp", "audiocpp", "koboldcpp"),
-    "practice-qwen": ("asr/llamacpp", "audiocpp"),
-    "gemma": ("asr/llamacpp", "audiocpp"),
+    "parakeet": ("speech/asr/parakeetcpp",),
+    "practice-whisper": ("speech/asr/whispercpp", "audiocpp", "koboldcpp"),
+    "practice-qwen": ("speech/asr", "audiocpp"),
+    "gemma": ("speech/asr", "audiocpp"),
     "images": ("koboldcpp", "sdcpp"),
     "ming3-audio": ("audiocpp",),
 }

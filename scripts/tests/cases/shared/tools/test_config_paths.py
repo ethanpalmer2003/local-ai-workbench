@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
-from scripts.config.asr.file_profiles import _binary
+from scripts.config.speech.asr.file_profiles import _binary
 from scripts.shared.platform import api as platform_api
 
 
@@ -35,8 +35,8 @@ class PlatformDerivationTests(unittest.TestCase):
         self.assertEqual(project_cfg.exe_name("llama-server", ""), "llama-server")
 
     def test_asr_binary_name_follows_the_suffix(self):
-        self.assertEqual(_binary("audiocpp", "vulkan/audiocpp_cli.exe", ".exe").name, "audiocpp_cli.exe")
-        self.assertEqual(_binary("audiocpp", "vulkan/audiocpp_cli.exe", "").name, "audiocpp_cli")
+        self.assertEqual(_binary("speech/audiocpp", "vulkan/audiocpp_cli.exe", ".exe").name, "audiocpp_cli.exe")
+        self.assertEqual(_binary("speech/audiocpp", "vulkan/audiocpp_cli.exe", "").name, "audiocpp_cli")
 
 
 if __name__ == "__main__":

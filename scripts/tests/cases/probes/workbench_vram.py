@@ -25,12 +25,12 @@ from scripts.config import speaker_profiles
 from scripts.config.models import api as model_cfg
 from scripts.config.models.packages import package_for_member
 from scripts.launchers import launch_util
-from scripts.launchers.asr import selector as asr_selector
-from scripts.launchers.asr.shared import stages as speech_stages
 from scripts.launchers.runtime import gpu_memory
 from scripts.launchers.shared.services import framework_identity
 from scripts.launchers.shared.services.vram_estimate import record_generation_vram
 from scripts.launchers.shared.transport.multipart import audio_upload
+from scripts.launchers.speech.asr import selector as asr_selector
+from scripts.launchers.speech.asr.shared import stages as speech_stages
 from scripts.launchers.workbench import actions, server
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.native_suites import native_policy, refuse_existing_sessions, service_ports
@@ -691,7 +691,7 @@ def _serve_workbench(run: RunPaths) -> tuple[server.ExclusiveThreadingHTTPServer
 def _restore_selection(original: bytes | None) -> None:
     if original is None:
         return
-    state = project_cfg.component("asr/shared").state_dir / "practice_models.json"
+    state = project_cfg.component("speech/asr/shared").state_dir / "practice_models.json"
     if state.is_file() and state.read_bytes() != original:
         state.write_bytes(original)
 
@@ -713,7 +713,7 @@ def main() -> int:
     args = parser.parse_args()
     context = dict(require_native_execution("Workbench VRAM measurement"))
     run = CasePaths(__file__).new_run()
-    state = project_cfg.component("asr/shared").state_dir / "practice_models.json"
+    state = project_cfg.component("speech/asr/shared").state_dir / "practice_models.json"
     original_state = state.read_bytes() if state.is_file() else None
     report: dict[str, Any] = {
         "name": "workbench_vram",

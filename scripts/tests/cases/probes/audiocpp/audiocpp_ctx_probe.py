@@ -27,7 +27,7 @@ def get_json(base: str, path: str) -> object:
 
 def main() -> None:
     output = CasePaths(__file__).new_run()
-    with report_run(output, "audiocpp/audiocpp_ctx_probe", "audio-probe"):
+    with report_run(output, "speech/audiocpp/audiocpp_ctx_probe", "audio-probe"):
         ports = (speech_cfg.AUDIOCPP_SERVICE.internal_port, speech_cfg.AUDIOCPP_SERVICE.port, 18889)
         port = next((port for port in ports if backend_running(port)), 18889)
         base = f"http://127.0.0.1:{port}"
@@ -74,5 +74,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    with timed("audiocpp/audiocpp_ctx_probe"):
+    with timed("speech/audiocpp/audiocpp_ctx_probe"):
         main()

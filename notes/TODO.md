@@ -8,7 +8,7 @@
 ## Measure engines and models
 Engines, models and tools already in the set that still need live measurement or end-to-end validation.
 
-- [ ] One live microphone session: finish live voice-practice on both chat consumers and measure microphone latency. [Scenarios](../scripts/launchers/asr/MULTIUSE-SCENARIOS.md). ~2 h live
+- [ ] One live microphone session: finish live voice-practice on both chat consumers and measure microphone latency. [Scenarios](../scripts/launchers/speech/asr/MULTIUSE-SCENARIOS.md). ~2 h live
 
 ## Add or screen engines and models
 New engines and models entering the set, screened before they earn a place.
@@ -30,5 +30,9 @@ This repo's own tooling, checks, and screens.
 
 
 - [ ] Review the pstack poteto-mode skill as a candidate [AGENTS.md](../.agents/AGENTS.md) rule. Source: https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md. ~30 min
+
+- [ ] Decide D3 test-purpose folders with no component. Register, exempt, or move under `cases/shared/`. Audit reports only. ~1 h
+- [ ] Decide D6 missing mirrors. Optional, declared-required, or all-eight-required. Audit reports only. ~1 h
+- [ ] Decide D8 nested speech leaves. Leaves never mirror, or full mirrors per leaf. ~1 h
 
 

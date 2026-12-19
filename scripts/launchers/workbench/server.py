@@ -23,9 +23,9 @@ import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
+from scripts.launchers.speech.asr.shared import practice_models
 from scripts.launchers.workbench import actions, api
 
 UI_DIR = Path(__file__).resolve().parent / "ui"

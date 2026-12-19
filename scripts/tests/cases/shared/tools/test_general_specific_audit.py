@@ -26,13 +26,13 @@ class GeneralSpecificAuditTests(unittest.TestCase):
         self.assertIsNone(audit._known_doc(".agents/rules/FOLDERS.md", "asr"))
         self.assertIsNone(audit._known_doc(".agents/skills/custom/failure-modes/SKILL.md", "llama.cpp"))
         self.assertIsNotNone(
-            audit._known_code("scripts/review/registries/taxonomies.py", "scripts.benchmarks.asr.coverage")
+            audit._known_code("scripts/review/registries/taxonomies.py", "scripts.benchmarks.speech.asr.coverage")
         )
         self.assertIsNone(audit._known_code("scripts/review/registries/taxonomies.py", "scripts.launchers.sdcpp"))
 
     def test_a_domain_import_is_a_hit_and_a_shared_import_is_not(self):
-        tree = ast.parse("from scripts.launchers.asr.shared import runtime\nfrom scripts.shared import wait\n")
-        self.assertEqual(audit._import_hits(tree), ["scripts.launchers.asr.shared"])
+        tree = ast.parse("from scripts.launchers.speech.asr.shared import runtime\nfrom scripts.shared import wait\n")
+        self.assertEqual(audit._import_hits(tree), ["scripts.launchers.speech.asr.shared"])
 
     def test_the_live_tree_has_no_unclassified_or_stale_hits(self):
         with contextlib.redirect_stdout(io.StringIO()) as output:

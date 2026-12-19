@@ -34,6 +34,6 @@ label failures, unsupported languages and untested quality distinctly.
 
 Evidence: Cohere resident check
 (../../runs/tests/asr/shared/resident_compare/unreviewed/1793254500105109300/artifacts/report.json),
-[capabilities](../../scripts/launchers/asr/CAPABILITIES.md) ,
+[capabilities](../../scripts/launchers/speech/asr/CAPABILITIES.md) ,
 [language coverage](../../scripts/config/notes/MODEL-LANGUAGES.md) . TTS framework selection is separate:
-AudioCpp is the choice ([overview](../../scripts/launchers/audiocpp/README.md)).
+AudioCpp is the choice ([overview](../../scripts/launchers/speech/audiocpp/README.md)).

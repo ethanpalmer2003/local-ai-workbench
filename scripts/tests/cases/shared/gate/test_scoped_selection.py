@@ -188,13 +188,15 @@ class TestSelection(unittest.TestCase):
 
         edges = _graph(
             {
-                "scripts.launchers.audiocpp.audiocpp_proxy": (),
-                "scripts.tests.cases.suites.frameworks_smoke_proxy": ("scripts.launchers.audiocpp.audiocpp_proxy",),
+                "scripts.launchers.speech.audiocpp.audiocpp_proxy": (),
+                "scripts.tests.cases.suites.frameworks_smoke_proxy": (
+                    "scripts.launchers.speech.audiocpp.audiocpp_proxy",
+                ),
             }
         )
         seams = self.seams(edges=edges)
         kept = scoped_selection.select_test_classes(
-            DEFAULT_CLASSES, change_set=["scripts/launchers/audiocpp/audiocpp_proxy.py"], seams=seams
+            DEFAULT_CLASSES, change_set=["scripts/launchers/speech/audiocpp/audiocpp_proxy.py"], seams=seams
         )
         dropped = scoped_selection.select_test_classes(
             DEFAULT_CLASSES, change_set=["scripts/tools/maintenance/rename_path.py"], seams=seams

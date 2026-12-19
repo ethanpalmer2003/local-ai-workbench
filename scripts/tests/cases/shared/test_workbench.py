@@ -10,7 +10,7 @@ from typing import Any, cast
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
-from scripts.launchers.asr.shared import stages as speech_stages
+from scripts.launchers.speech.asr.shared import stages as speech_stages
 from scripts.launchers.workbench import actions, api
 
 
@@ -52,12 +52,14 @@ class WorkbenchApiTests(unittest.TestCase):
             return SimpleNamespace(label=label, group=group, category=category, path=Path("x"), filename="x", notes="")
 
         models = [
-            model("audiocpp/tts-one", "audiocpp", "tts-multilingual"),
-            model("audiocpp/asr-one", "audiocpp", "asr"),
+            model("speech/audiocpp/tts-one", "audiocpp", "tts-multilingual"),
+            model("speech/audiocpp/asr-one", "audiocpp", "asr"),
             model("zeta/llm-one", "zeta", "llm-coding"),
         ]
         rows = api.model_rows(models=models)
-        self.assertEqual([row["id"] for row in rows], ["audiocpp/asr-one", "zeta/llm-one", "audiocpp/tts-one"])
+        self.assertEqual(
+            [row["id"] for row in rows], ["speech/audiocpp/asr-one", "zeta/llm-one", "speech/audiocpp/tts-one"]
+        )
 
     def test_recent_runs_filter_image_and_video_views(self):
         with TemporaryDirectory() as folder:

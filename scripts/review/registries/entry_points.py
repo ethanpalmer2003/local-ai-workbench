@@ -76,6 +76,7 @@ ALL: dict[str, str] = {
     "scripts.tools.reporting.harness_coverage": "generate",
     "scripts.tools.reporting.language_matrix": "generate",
     "scripts.review.audit.local_work": "report",
+    "scripts.review.audit.mirror_audit": "check",
     "scripts.review.audit.locate_files": "report",
     "scripts.review.audit.option_sprawl": "check",
     "scripts.review.audit.trash_inventory": "report",

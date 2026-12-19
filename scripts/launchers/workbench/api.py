@@ -25,7 +25,6 @@ from scripts.config.models.catalog import CATEGORIES as MODEL_CATEGORIES
 from scripts.config.models.packages import CPU_ONLY_MODELS, MODIFIER_PREFIXES, PACKAGES
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
-from scripts.launchers.asr.shared import stages
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
 from scripts.launchers.shared.services.vram_estimate import (
     gguf_cpu_moe_estimate_mb,
@@ -33,6 +32,7 @@ from scripts.launchers.shared.services.vram_estimate import (
     read_measured_vram,
     read_vram_measurements,
 )
+from scripts.launchers.speech.asr.shared import stages
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
 

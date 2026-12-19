@@ -118,7 +118,7 @@ class StreamingPatch(unittest.TestCase):
             "image_generation.cjs",
         ):
             with self.subTest(name=name):
-                owner = "koboldcpp" if name == "kobold_streaming.cjs" else "audiocpp"
+                owner = "koboldcpp" if name == "kobold_streaming.cjs" else "speech/audiocpp"
                 path = Path(__file__).parent.parent / owner / name
                 result = subprocess.run(
                     [coding_clients.PI_CLIENT.runtime_cmd, str(path)], capture_output=True, text=True, timeout=20
@@ -126,7 +126,7 @@ class StreamingPatch(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_default_streaming_follows_the_shared_delivery_policy(self):
-        from scripts.launchers.asr.shared import practice_models
+        from scripts.launchers.speech.asr.shared import practice_models
 
         model = profile_cfg.LANGUAGE_PRACTICE.tts_model
         spec = {"id": model, "family": "supertonic", "path": "unused", "mode": "streaming"}

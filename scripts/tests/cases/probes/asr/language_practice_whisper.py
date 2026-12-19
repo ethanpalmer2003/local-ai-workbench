@@ -14,20 +14,20 @@ from typing import Any
 
 import requests
 
-from scripts.benchmarks.asr.corpus import prepare_corpus
-from scripts.benchmarks.asr.metrics import word_errors
-from scripts.benchmarks.asr.requests import multipart
 from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.reporting import report_run
+from scripts.benchmarks.speech.asr.corpus import prepare_corpus
+from scripts.benchmarks.speech.asr.metrics import word_errors
+from scripts.benchmarks.speech.asr.requests import multipart
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
-from scripts.launchers.asr import selector as transcription
-from scripts.launchers.asr import whispercpp as whisper
-from scripts.launchers.asr.llamacpp import qwen3_asr as qwen_asr
 from scripts.launchers.koboldcpp import kobold, kobold_lite
+from scripts.launchers.speech.asr import selector as transcription
+from scripts.launchers.speech.asr import whispercpp as whisper
+from scripts.launchers.speech.asr.llamacpp import qwen3_asr as qwen_asr
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.wait import http_ready, wait_ready
 from scripts.tests.shared.paths import CasePaths, RunPaths
@@ -180,7 +180,7 @@ def main() -> None:
     servers: list[ThreadingHTTPServer] = []
     thread: threading.Thread | None = None
     deadline = time.monotonic() + 180
-    with report_run(run, "asr/shared/language_practice_whisper", "audio", settings=settings) as report:
+    with report_run(run, "speech/asr/shared/language_practice_whisper", "audio", settings=settings) as report:
         clips = prepare_corpus(run, None)
         with contextlib.ExitStack() as stack:
             try:
@@ -194,7 +194,7 @@ def main() -> None:
                 reporting.record_inputs(
                     report,
                     frameworks=(
-                        "llamacpp" if engine is profile_cfg.AsrStartupEngine.QWEN3_ASR else "asr/whispercpp",
+                        "llamacpp" if engine is profile_cfg.AsrStartupEngine.QWEN3_ASR else "speech/asr/whispercpp",
                         "koboldcpp",
                     ),
                     models={"asr": transcription.model(engine), "chat": speech_cfg.GEMMA_AUDIO_ASR.model},

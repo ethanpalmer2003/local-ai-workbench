@@ -16,21 +16,21 @@ from typing import Any
 
 import requests
 
-from scripts.benchmarks.asr.corpus import _default_corpus
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
+from scripts.benchmarks.speech.asr.corpus import _default_corpus
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers import launch_util
-from scripts.launchers.asr import selector, server, whispercpp
-from scripts.launchers.asr.shared import practice_models
-from scripts.launchers.audiocpp import asr, asr_qwen3
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.llamacpp.language_practice import _start_tts, chat_command
 from scripts.launchers.runtime.resources import monitor_process
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
 from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.process import stop_owned
+from scripts.launchers.speech.asr import selector, server, whispercpp
+from scripts.launchers.speech.asr.shared import practice_models
+from scripts.launchers.speech.audiocpp import asr, asr_qwen3
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.wait import http_ready
 from scripts.tests.shared.native_suites import refuse_existing_sessions
@@ -40,11 +40,11 @@ ENGINE_COMPONENTS = {
     profile_cfg.AsrStartupEngine.AUDIOCPP: "audiocpp",
     profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: "audiocpp",
     profile_cfg.AsrStartupEngine.COHERE: "audiocpp",
-    profile_cfg.AsrStartupEngine.NEMO: "asr/nemo-speechcpp",
-    profile_cfg.AsrStartupEngine.PARAKEET_STREAM: "asr/parakeetcpp",
-    profile_cfg.AsrStartupEngine.PARAKEET_V3: "asr/parakeetcpp",
-    profile_cfg.AsrStartupEngine.SPEECHCPP: "asr/speechcpp",
-    profile_cfg.AsrStartupEngine.WHISPER_VULKAN: "asr/whispercpp",
+    profile_cfg.AsrStartupEngine.NEMO: "speech/asr/nemo-speechcpp",
+    profile_cfg.AsrStartupEngine.PARAKEET_STREAM: "speech/asr/parakeetcpp",
+    profile_cfg.AsrStartupEngine.PARAKEET_V3: "speech/asr/parakeetcpp",
+    profile_cfg.AsrStartupEngine.SPEECHCPP: "speech/asr/speechcpp",
+    profile_cfg.AsrStartupEngine.WHISPER_VULKAN: "speech/asr/whispercpp",
     profile_cfg.AsrStartupEngine.QWEN3_ASR: "llamacpp",
     profile_cfg.AsrStartupEngine.GEMMA_AUDIO: "llamacpp",
 }
@@ -501,7 +501,7 @@ def main():
             recognizer_timer.warmup(lambda: _recognize_upload(engine, upload, config))
             target = asr_process or process
             module = (
-                "scripts.launchers.asr.parakeetcpp.streaming_server"
+                "scripts.launchers.speech.asr.parakeetcpp.streaming_server"
                 if engine == profile_cfg.AsrStartupEngine.PARAKEET_STREAM
                 else None
             )

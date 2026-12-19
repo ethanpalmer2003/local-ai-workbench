@@ -27,8 +27,8 @@ This package contains cross-backend helpers grouped by job:
   adapters retain their own model structs, configuration and native object
   destruction.
 
-ASR [file profiles](../../config/asr/file_profiles.py) own CLI/server
-argument metadata. The [resident catalog](../asr/shared/resident_profiles.py)
+ASR [file profiles](../../config/speech/asr/file_profiles.py) own CLI/server
+argument metadata. The [resident catalog](../speech/asr/shared/resident_profiles.py)
 builds server commands from those profiles and launcher builders. Consumers must
 not import command definitions from test modules.
 

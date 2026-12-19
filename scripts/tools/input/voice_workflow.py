@@ -12,9 +12,9 @@ from pathlib import Path
 from typing import Any
 
 from scripts.config.trash import archive_path
-from scripts.launchers.asr.llamacpp import qwen3_asr
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.launchers.shared.transport.multipart import audio_upload
+from scripts.launchers.speech.asr.llamacpp import qwen3_asr
 from scripts.shared.tables import render_table
 from scripts.tools.input.voice_model import (
     DATA,

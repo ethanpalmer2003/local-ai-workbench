@@ -7,7 +7,7 @@
 | Active service/client/model defaults | [launcher_base.py](launcher_base.py), [launcher_profiles.py](launcher_profiles.py), [launcher_speech.py](launcher_speech.py) |
 | llama.cpp profiles / native INI | [profiles](llamacpp/profiles.py), [llamacpp/](llamacpp/) |
 | Pi packages/extensions/environment | [coding_agent/pi/](coding_agent/pi/README.md) |
-| AudioCpp native model/session options | [audiocpp/server.json](audiocpp/server.json) |
+| AudioCpp native model/session options | [audiocpp/server.json](speech/audiocpp/server.json) |
 | Framework update coverage | [framework_catalog.py](../download/frameworks/framework_catalog.py) |
 | ComfyUI paths/workflows/node | [comfyui/](comfyui/README.md) |
 | Device tuning decisions | `TUNING.md` per component: [comfyui](comfyui/TUNING.md), [sdcpp](sdcpp/TUNING.md), [llamacpp](llamacpp/TUNING.md), [strata](strata/TUNING.md) |

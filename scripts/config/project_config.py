@@ -73,7 +73,7 @@ QMD_ENTRY = TOOL_QMD_DIR / "dist" / "cli" / "qmd.js"
 QMD_CACHE_HOME = DATA_DIR
 QMD_MODELS_DIR = DATA_DIR / "qmd" / "models"
 GENERATED_LANGUAGE_MATRIX_PAGE = CONFIG_DIR / "notes" / "GENERATED-LANGUAGE-MATRIX.md"
-GENERATED_ASR_ENGINES_PAGE = SCRIPTS_DIR / "launchers" / "asr" / "GENERATED-ASR-ENGINES.md"
+GENERATED_ASR_ENGINES_PAGE = SCRIPTS_DIR / "launchers" / "speech" / "asr" / "GENERATED-ASR-ENGINES.md"
 SDCPP_OUTPUT_DIR = OUTPUT_DIR / "images" / "sdcpp"
 TOOLS_DIR = SCRIPTS_DIR / "tools"
 REVIEW_DIR = SCRIPTS_DIR / "review"
@@ -156,15 +156,15 @@ class ComponentPaths:
 COMPONENTS = {
     key: ComponentPaths(key)
     for key in (
-        "asr",
-        "asr/whispercpp",
-        "asr/parakeetcpp",
-        "asr/shared",
-        "asr/nemo-speechcpp",
-        "asr/speechcpp",
-        "audiocpp",
-        "audiocpp/additions/espeak-ng",
-        "audiocpp/additions/mecab",
+        "speech/asr",
+        "speech/asr/whispercpp",
+        "speech/asr/parakeetcpp",
+        "speech/asr/shared",
+        "speech/asr/nemo-speechcpp",
+        "speech/asr/speechcpp",
+        "speech/audiocpp",
+        "speech/audiocpp/additions/espeak-ng",
+        "speech/audiocpp/additions/mecab",
         "avalon",
         "llamacpp",
         "loom",
@@ -180,8 +180,6 @@ COMPONENTS = {
         "shared",
         "workbench",
         "coding_agent/gaiacpp",
-        "localai",
-        "text-generation-webui",
         "benchmarks",
     )
 }
@@ -196,19 +194,11 @@ COMPONENTS.update(
             "koboldcpp", framework_override="llm/koboldcpp", models_override="huggingface/models/llm/chat_models"
         ),
         "lemonade_server": ComponentPaths("lemonade_server", framework_override="llm/lemonade_server"),
-        "localai": ComponentPaths("localai", framework_override="llm/LocalAI"),
-        "text-generation-webui": ComponentPaths(
-            "text-generation-webui", framework_override="llm/text-generation-webui"
-        ),
-        "asr/llamacpp": ComponentPaths("asr/llamacpp", framework_override="llamacpp"),
-        "asr/audiocpp": ComponentPaths("asr/audiocpp", framework_override="audiocpp"),
         "comfyui": ComponentPaths("comfyui", models_override="videogen"),
         "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embedding"),
         "benchmarks": ComponentPaths("benchmarks", models_override="benchmarks"),
         "strata": ComponentPaths("strata", framework_override="llm/strata"),
-        "coding_agent/commandcode": ComponentPaths(
-            "coding_agent/commandcode", framework_override="coding_agents/commandcode"
-        ),
+        "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
     }
 )
 MODEL_DISCOVERY_SUBDIRS = {"strata": "models"}
@@ -245,8 +235,8 @@ COMFYUI_OUTPUT_DIR = COMFYUI_ROCM_DIR / "output"
 COMFYUI_MODELS_DIR = component("comfyui").models_dir
 
 
-AUDIOCPP_FRAMEWORK_DIR = component("audiocpp").framework_dir
-AUDIOCPP_MODELS_DIR = component("audiocpp").models_dir
+AUDIOCPP_FRAMEWORK_DIR = component("speech/audiocpp").framework_dir
+AUDIOCPP_MODELS_DIR = component("speech/audiocpp").models_dir
 AUDIOCPP_ROCM_DIR = AUDIOCPP_FRAMEWORK_DIR / "rocm"
 AUDIOCPP_ROCM_BIN_DIR = AUDIOCPP_ROCM_DIR
 AUDIOCPP_VULKAN_DIR = AUDIOCPP_FRAMEWORK_DIR / "vulkan"

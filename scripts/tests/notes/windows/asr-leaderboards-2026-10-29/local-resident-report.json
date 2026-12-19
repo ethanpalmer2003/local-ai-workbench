@@ -35,9 +35,9 @@
       "command": [
         "frameworks/llamacpp/vulkan/llama-server.exe",
         "-m",
-        "data/huggingface/models/asr/llamacpp/qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "data/huggingface/models/speech/asr/llamacpp/qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
         "--mmproj",
-        "data/huggingface/models/asr/llamacpp/qwen3_asr/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
+        "data/huggingface/models/speech/asr/llamacpp/qwen3_asr/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
         "--host",
         "127.0.0.1",
         "--port",
@@ -60,7 +60,7 @@
         "512",
         "--jinja"
       ],
-      "model": "data/huggingface/models/asr/llamacpp/qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
+      "model": "data/huggingface/models/speech/asr/llamacpp/qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
       "model_sha256": "58e22d0532d4eacaf034cfac17a6fed159f37c41390c710186783be439d1fc57",
       "status": "completed",
       "samples": [
@@ -156,7 +156,7 @@
         }
       ],
       "projector": {
-        "file": "data/huggingface/models/asr/llamacpp/qwen3_asr/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
+        "file": "data/huggingface/models/speech/asr/llamacpp/qwen3_asr/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
         "sha256": "46c1d533af3f354ceb37ce855dbceff7da7fa7cf1e6a523df3b13440bd164c0d"
       },
       "resources": {
@@ -414,7 +414,7 @@
         "--port",
         "18941"
       ],
-      "model": "data/huggingface/models/asr/audiocpp/cohere-transcribe-03-2026-q8_0.gguf",
+      "model": "data/huggingface/models/speech/audiocpp/cohere-transcribe-03-2026-q8_0.gguf",
       "model_sha256": "b892857b820f0f937500ebd0bc4dc73f57e69a7ca548b63132e688b316193813",
       "status": "completed",
       "samples": [
@@ -1466,9 +1466,9 @@
       "command": [
         "frameworks/llamacpp/vulkan/llama-server.exe",
         "-m",
-        "data/huggingface/models/asr/llamacpp/granite-speech-5.0-2b-Q8_0.gguf",
+        "data/huggingface/models/speech/asr/llamacpp/granite-speech-5.0-2b-Q8_0.gguf",
         "--mmproj",
-        "data/huggingface/models/asr/llamacpp/granite-speech-5.0-2b-mmproj-f16.gguf",
+        "data/huggingface/models/speech/asr/llamacpp/granite-speech-5.0-2b-mmproj-f16.gguf",
         "--host",
         "127.0.0.1",
         "--port",
@@ -1491,7 +1491,7 @@
         "512",
         "--jinja"
       ],
-      "model": "data/huggingface/models/asr/llamacpp/granite-speech-5.0-2b-Q8_0.gguf",
+      "model": "data/huggingface/models/speech/asr/llamacpp/granite-speech-5.0-2b-Q8_0.gguf",
       "model_sha256": "4972786fa455b71ee1f020e8ae1b147ca6cd2b1e5b0818048011d7f1da242790",
       "status": "completed",
       "samples": [
@@ -1587,7 +1587,7 @@
         }
       ],
       "projector": {
-        "file": "data/huggingface/models/asr/llamacpp/granite-speech-5.0-2b-mmproj-f16.gguf",
+        "file": "data/huggingface/models/speech/asr/llamacpp/granite-speech-5.0-2b-mmproj-f16.gguf",
         "sha256": "c0d108e1a3cf345b22c411245fc2762319f1c6b6e56bb15bdffe748c9342ca7d"
       },
       "resources": {

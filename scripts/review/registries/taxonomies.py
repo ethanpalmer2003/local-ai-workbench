@@ -13,15 +13,15 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from scripts.benchmarks.asr.coverage import coverage
 from scripts.benchmarks.shared.paths import Outcome
+from scripts.benchmarks.speech.asr.coverage import coverage
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
-from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import catalog, model_languages
 from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines, speech_delivery
 from scripts.config.shared.test_plans import BACKEND_PROBES, LAUNCHER_TARGETS, TEST_SUITES
+from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.review.registries import entry_points
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.section_output import emit_findings
@@ -172,8 +172,8 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
         "Breeze parenthesis mode": Taxonomy(
             "Breeze parenthesis mode",
             "selection",
-            "scripts/launchers/audiocpp/tts_text_processing.py",
-            _declared_members("scripts/launchers/audiocpp/tts_text_processing.py", "BreezeParenMode"),
+            "scripts/launchers/speech/audiocpp/tts_text_processing.py",
+            _declared_members("scripts/launchers/speech/audiocpp/tts_text_processing.py", "BreezeParenMode"),
         ),
         "CJK language": Taxonomy(
             "CJK language",
@@ -220,8 +220,8 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
         "Launcher stage": Taxonomy(
             "Launcher stage",
             "selection",
-            "scripts/launchers/asr/shared/stages.py",
-            _declared_members("scripts/launchers/asr/shared/stages.py", "STAGES"),
+            "scripts/launchers/speech/asr/shared/stages.py",
+            _declared_members("scripts/launchers/speech/asr/shared/stages.py", "STAGES"),
         ),
         "Practice language": Taxonomy(
             "Practice language",

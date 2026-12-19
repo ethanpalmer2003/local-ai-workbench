@@ -13,19 +13,19 @@ import subprocess
 import threading
 from typing import Any, TextIO
 
-from scripts.benchmarks.asr.corpus import prepare_corpus
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle, RequestTiming
 from scripts.benchmarks.shared.resident_http import ResidentHttp
+from scripts.benchmarks.speech.asr.corpus import prepare_corpus
 from scripts.config import project_config as project_cfg
-from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
+from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.launchers import launch_util
-from scripts.launchers.asr.shared.file_cli import environment
-from scripts.launchers.asr.shared.resident_profiles import audio_config, profiles
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
 from scripts.launchers.shared.services.process import stop_owned
+from scripts.launchers.speech.asr.shared.file_cli import environment
+from scripts.launchers.speech.asr.shared.resident_profiles import audio_config, profiles
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths
 
@@ -39,8 +39,8 @@ ENGINES = (
 ENGINE_COMPONENTS = {
     "audiocpp-vulkan": "audiocpp",
     "audiocpp-qwen3": "audiocpp",
-    "nemo-speechcpp": "asr/nemo-speechcpp",
-    "speechcpp": "asr/speechcpp",
+    "nemo-speechcpp": "speech/asr/nemo-speechcpp",
+    "speechcpp": "speech/asr/speechcpp",
 }
 ENGINE_PROTOCOLS = {
     "audiocpp-vulkan": "audio",
@@ -75,7 +75,10 @@ class Client:
     def start(self):
         self.log = (self.run.logs / "transport.log").open("a", encoding="utf-8")
         self.process = subprocess.Popen(
-            [coding_clients.PI_CLIENT.runtime_cmd, str(project_cfg.TEST_CASES_DIR / "asr/shared/paced_client.mjs")],
+            [
+                coding_clients.PI_CLIENT.runtime_cmd,
+                str(project_cfg.TEST_CASES_DIR / "speech/asr/shared/paced_client.mjs"),
+            ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=self.log,
@@ -130,7 +133,7 @@ def configuration(engine, automatic, clip, run, port):
         path.write_text(json.dumps(audio_config(engine, mode="streaming")), encoding="utf-8")
         cmd = [part.replace("{config}", str(path)) for part in cmd]
     if protocol == "speech" and automatic:
-        cmd.insert(3, str(model_cfg.path("asr/speechcpp/silero-vad")))
+        cmd.insert(3, str(model_cfg.path("speech/asr/speechcpp/silero-vad")))
     audio, source_rate = decode_audio(clip["file"])
     pcm = (mono_resample(audio, source_rate, target_rate=rate).clip(-1, 1) * 32767).astype("<i2").tobytes()
     speech_bytes = len(pcm)
@@ -238,9 +241,9 @@ def main():
     selected = [(engine, automatic) for engine, automatic in ENGINES if not args.engines or engine in args.engines]
     models = {engine: model_cfg.path(ASR_FILE_PROFILES[engine].models[0]) for engine, _ in selected}
     if any(engine == "speechcpp" and automatic for engine, automatic in selected):
-        models["speechcpp-vad"] = model_cfg.path("asr/speechcpp/silero-vad")
+        models["speechcpp-vad"] = model_cfg.path("speech/asr/speechcpp/silero-vad")
     report["provenance"] = provenance.block(
-        subject="asr/shared/latency",
+        subject="speech/asr/shared/latency",
         config={"engines": [engine for engine, _ in selected], "limits": report["limits"]},
         frameworks=[
             provenance.framework_state(key) for key in sorted({ENGINE_COMPONENTS[engine] for engine, _ in selected})

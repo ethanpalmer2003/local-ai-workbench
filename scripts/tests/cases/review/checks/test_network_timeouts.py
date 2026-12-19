@@ -65,7 +65,7 @@ class NetworkTimeoutTests(unittest.TestCase):
         self.assertEqual(self._issues(body), [])
 
     def test_the_project_local_wrapper_owns_its_timeout(self):
-        body = "from scripts.launchers.asr.shared import requests\nrequests.post(url, body, kind)\n"
+        body = "from scripts.launchers.speech.asr.shared import requests\nrequests.post(url, body, kind)\n"
         self.assertEqual(self._issues(body), [])
 
 

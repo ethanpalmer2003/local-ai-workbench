@@ -2,7 +2,9 @@
 
 from dataclasses import dataclass
 
-CPU_ONLY_MODELS = frozenset({"audiocpp/silero-vad", "asr/speechcpp/silero-vad", "asr/parakeetcpp/silero-vad-f16"})
+CPU_ONLY_MODELS = frozenset(
+    {"speech/audiocpp/silero-vad", "speech/asr/speechcpp/silero-vad", "speech/asr/parakeetcpp/silero-vad-f16"}
+)
 MODIFIER_PREFIXES = ("lora/",)
 
 
@@ -69,22 +71,24 @@ PACKAGES: tuple[ModelPackage, ...] = (
         notes="Default repo settings: 128K context, int8/q8_0 KV, n-cpu-moe 20. PLE stays on CPU/SSD.",
     ),
     ModelPackage(
-        "asr/llamacpp/qwen3-asr-1.7b",
+        "speech/asr/llamacpp/qwen3-asr-1.7b",
         "asr",
-        ("asr/llamacpp/qwen3-asr-1.7b-q8_0", "asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0"),
+        ("speech/asr/llamacpp/qwen3-asr-1.7b-q8_0", "speech/asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0"),
     ),
     ModelPackage(
-        "asr/speechcpp/qwen3-asr-0.6b", "asr", ("asr/speechcpp/qwen3-asr-0.6b-q8_0", "asr/speechcpp/silero-vad")
+        "speech/asr/speechcpp/qwen3-asr-0.6b",
+        "asr",
+        ("speech/asr/speechcpp/qwen3-asr-0.6b-q8_0", "speech/asr/speechcpp/silero-vad"),
     ),
     ModelPackage(
-        "asr/parakeetcpp/parakeet-tdt-0.6b-v3",
+        "speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3",
         "asr",
-        ("asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0", "asr/parakeetcpp/silero-vad-f16"),
+        ("speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0", "speech/asr/parakeetcpp/silero-vad-f16"),
     ),
     ModelPackage(
-        "asr/parakeetcpp/nemotron-3.5-streaming",
+        "speech/asr/parakeetcpp/nemotron-3.5-streaming",
         "asr",
-        ("asr/parakeetcpp/nemotron-3.5-streaming-q8_0", "asr/parakeetcpp/silero-vad-f16"),
+        ("speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0", "speech/asr/parakeetcpp/silero-vad-f16"),
     ),
 )
 

@@ -337,16 +337,16 @@ def run_comparison(args: argparse.Namespace, run: RunPaths, memory: BenchmarkVra
         "text/seed for each matched comparison.",
     }
     identity = provenance.block(
-        subject="audiocpp/audiocpp_streaming",
+        subject="speech/audiocpp/audiocpp_streaming",
         config={"profiles": list(profiles), "texts": list(texts), "budget_seconds": args.budget_seconds},
-        frameworks=[provenance.framework_state("audiocpp")],
+        frameworks=[provenance.framework_state("speech/audiocpp")],
         models=_tts_models(run),
     )
     report["provenance"] = identity
     write_summary(run.artifacts, report)
     run.write_report(
         {
-            "name": "audiocpp/audiocpp_streaming",
+            "name": "speech/audiocpp/audiocpp_streaming",
             "category": "audiocpp",
             "status": "failed" if transport_failed else "completed",
             "total_seconds": report["elapsed"],

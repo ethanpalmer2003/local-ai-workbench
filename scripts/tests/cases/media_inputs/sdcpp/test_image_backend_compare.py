@@ -4,7 +4,7 @@ import unittest
 
 from scripts.benchmarks.media_inputs.sdcpp import image_backend_compare as compare
 from scripts.config import launcher_speech as speech_cfg
-from scripts.launchers.asr.shared import comfyui_generation
+from scripts.launchers.speech.asr.shared import comfyui_generation
 
 
 class ImageBackendCompareTests(unittest.TestCase):

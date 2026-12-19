@@ -119,7 +119,7 @@ def model_vram_estimate_mb(category: str, path: Path) -> float | None:
 
 
 def _measured_vram_path() -> Path:
-    return project_cfg.component("asr/shared").state_dir / "vram_measurements.json"
+    return project_cfg.component("speech/asr/shared").state_dir / "vram_measurements.json"
 
 
 def _measurement_framework(stage: str) -> str:

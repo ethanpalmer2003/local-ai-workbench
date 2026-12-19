@@ -97,6 +97,10 @@ def visibility_main() -> int:
     return _load("scripts.review.audit.visibility_audit").main([])
 
 
+def mirror_main() -> int:
+    return _load("scripts.review.audit.mirror_audit").main([])
+
+
 def general_specific_audit_main() -> int:
     return _load("scripts.review.audit.general_specific_audit").main([])
 

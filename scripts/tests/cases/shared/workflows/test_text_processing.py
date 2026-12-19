@@ -5,9 +5,9 @@ import unittest
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.launchers.audiocpp import tts_text_processing
 from scripts.launchers.koboldcpp import speech
 from scripts.launchers.shared.media import text_processing
+from scripts.launchers.speech.audiocpp import tts_text_processing
 
 
 class TextProcessingTests(unittest.TestCase):

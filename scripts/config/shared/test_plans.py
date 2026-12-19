@@ -17,7 +17,7 @@ BACKEND_PROBES = {
         ["--transcription-engine", "llamacpp-qwen-1.7b"],
         240,
     ),
-    "gemma": ("scripts.benchmarks.asr.gemma_audio_compare", ["--engines", "llamacpp", "--repeats", "1"], 300),
+    "gemma": ("scripts.benchmarks.speech.asr.gemma_audio_compare", ["--engines", "llamacpp", "--repeats", "1"], 300),
     "images": (
         "scripts.tests.cases.probes.koboldcpp.kobold_embedded_compare",
         ["--arms", "internal", "--repeats", "1"],

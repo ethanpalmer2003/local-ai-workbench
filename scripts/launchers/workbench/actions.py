@@ -13,16 +13,16 @@ from typing import Any
 import requests
 
 from scripts.config import launcher_speech as speech_cfg
-from scripts.config.audiocpp import server as audio_cfg
 from scripts.config.coding_agent import clients as coding_clients
+from scripts.config.speech.audiocpp import server as audio_cfg
 from scripts.launchers import launch_all, launch_util
-from scripts.launchers.asr.server import DispatchServer, make_handler
-from scripts.launchers.asr.shared import stages as speech_stages
-from scripts.launchers.asr.shared import workspace as speech_workspace
-from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
 from scripts.launchers.llamacpp import language_practice
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.shared.services.process import stop_owned
+from scripts.launchers.speech.asr.server import DispatchServer, make_handler
+from scripts.launchers.speech.asr.shared import stages as speech_stages
+from scripts.launchers.speech.asr.shared import workspace as speech_workspace
+from scripts.launchers.speech.asr.shared.practice_runtime import PracticeRuntime
 from scripts.launchers.workbench import api
 from scripts.shared.execution_context import execution_context
 from scripts.shared.wait import http_ready, wait_ready

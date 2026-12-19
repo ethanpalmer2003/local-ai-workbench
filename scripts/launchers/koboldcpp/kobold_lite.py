@@ -18,10 +18,6 @@ import requests
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.launchers.asr import selector as transcription
-from scripts.launchers.asr.shared import http_api, practice_models
-from scripts.launchers.asr.shared.streaming import live
-from scripts.launchers.audiocpp import audiocpp_catalog, tts_text_processing
 from scripts.launchers.koboldcpp import external_bridge, speech
 from scripts.launchers.proxy_util import (
     ProxyHandlerMixin,
@@ -34,6 +30,10 @@ from scripts.launchers.proxy_util import (
     send_json_error,
     serve_proxy,
 )
+from scripts.launchers.speech.asr import selector as transcription
+from scripts.launchers.speech.asr.shared import http_api, practice_models
+from scripts.launchers.speech.asr.shared.streaming import live
+from scripts.launchers.speech.audiocpp import audiocpp_catalog, tts_text_processing
 from scripts.shared.wait import backend_unavailable
 
 _UNSET = object()
@@ -61,7 +61,7 @@ def speech_server(
 ) -> str | None:
     """Where a recognizer's speech requests go. None keeps them on the upstream server."""
     if engine in profile_cfg.AUDIOCPP_ASR_ENGINES:
-        from scripts.launchers.audiocpp import asr
+        from scripts.launchers.speech.audiocpp import asr
 
         return asr.url()
     if speech.selected(service):

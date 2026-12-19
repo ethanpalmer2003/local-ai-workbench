@@ -83,8 +83,8 @@ class SpeechWorkflowDefaults:
     image: str = "off"
 
 
-SUPERTONIC_MODEL = model_cfg.ModelId.AUDIOCPP_SUPERTONIC_3_Q8_0.value
-KOKORO_MODEL = model_cfg.ModelId.AUDIOCPP_KOKORO_AUDIOCPP_MULTILINGUAL_Q8_0.value
+SUPERTONIC_MODEL = model_cfg.ModelId.SPEECH_AUDIOCPP_SUPERTONIC_3_Q8_0.value
+KOKORO_MODEL = model_cfg.ModelId.SPEECH_AUDIOCPP_KOKORO_AUDIOCPP_MULTILINGUAL_Q8_0.value
 
 PRACTICE_LANGUAGES = ("en", "es", "fr", "ja", "de")
 
@@ -93,7 +93,7 @@ DEFAULT_MULTILINGUAL_LLM = model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS.valu
 
 DEFAULT_MULTILINGUAL_TTS = SUPERTONIC_MODEL
 DEFAULT_LLM = local_overlay.setting("chat.llm", DEFAULT_MULTILINGUAL_LLM)
-DEFAULT_TTS = local_overlay.setting("chat.tts.model", model_cfg.ModelId.AUDIOCPP_BREEZE_TTS_2_Q4_0.value)
+DEFAULT_TTS = local_overlay.setting("chat.tts.model", model_cfg.ModelId.SPEECH_AUDIOCPP_BREEZE_TTS_2_Q4_0.value)
 DEFAULT_ASR = AsrStartupEngine.COHERE
 
 

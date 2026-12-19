@@ -28,4 +28,4 @@ Sherpa's first screen recognized speech but failed extraction: this Windows CLI 
 stderr. The parser now reads that stream. All repeated Sherpa cases pass. Initial failed evidence remains
 under run `1793160718443868800` . Model-free tests cover this stderr path and weighted error aggregation.
 
-Procedures: [comparison guide](../../scripts/tests/cases/asr/COMPARISON.md), [launch commands](../../scripts/launchers/asr/FILE-ENGINES.md). Further work: [TODO](../TODO.md).
+Procedures: [comparison guide](../../scripts/tests/cases/speech/asr/COMPARISON.md), [launch commands](../../scripts/launchers/speech/asr/FILE-ENGINES.md). Further work: [TODO](../TODO.md).

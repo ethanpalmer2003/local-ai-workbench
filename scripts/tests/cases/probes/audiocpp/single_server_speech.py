@@ -12,18 +12,18 @@ from typing import Any, cast
 
 import requests
 
-from scripts.benchmarks.asr.corpus import prepare_corpus
-from scripts.benchmarks.asr.requests import multipart
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle, RequestTiming
 from scripts.benchmarks.shared.resident_http import ResidentHttp
 from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.speech.asr.corpus import prepare_corpus
+from scripts.benchmarks.speech.asr.requests import multipart
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers.audiocpp.asr import speech_config
-from scripts.launchers.audiocpp.tts_server import audio_environment
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
+from scripts.launchers.speech.audiocpp.asr import speech_config
+from scripts.launchers.speech.audiocpp.tts_server import audio_environment
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.cases.probes.asr.latency import Client
 from scripts.tests.cases.probes.audiocpp.audiocpp_transport import AudioReader
@@ -48,7 +48,7 @@ def assert_resident(value):
 
 
 def tts(timing: RequestTiming | None = None):
-    from scripts.launchers.asr.shared.practice_models import speech_body
+    from scripts.launchers.speech.asr.shared.practice_models import speech_body
 
     body = speech_body(
         {
@@ -160,9 +160,9 @@ def exercise(run, server, upload, report, memory):
             timer.prepare(server.start, combined=True)
             models = {str(item["task"]): Path(item["path"]) for item in report["config"]["models"]}
             report["provenance"] = provenance.block(
-                subject="audiocpp/single_server_speech",
+                subject="speech/audiocpp/single_server_speech",
                 config=report["config"],
-                frameworks=[provenance.framework_state("audiocpp")],
+                frameworks=[provenance.framework_state("speech/audiocpp")],
                 models=[provenance.file_identity(label, path) for label, path in models.items()],
             )
             assert server.process is not None

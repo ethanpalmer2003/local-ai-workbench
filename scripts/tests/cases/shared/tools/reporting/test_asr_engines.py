@@ -2,9 +2,9 @@
 
 import unittest
 
-from scripts.benchmarks.asr.coverage import coverage
+from scripts.benchmarks.speech.asr.coverage import coverage
 from scripts.config import launcher_profiles as profile_cfg
-from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
+from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.tools.reporting import asr_engines
 
 

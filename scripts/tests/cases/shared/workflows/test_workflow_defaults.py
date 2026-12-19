@@ -9,8 +9,8 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as models
-from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.llamacpp import chat_models
+from scripts.launchers.speech.asr.shared import practice_models
 
 
 class WorkflowDefaultsTests(unittest.TestCase):

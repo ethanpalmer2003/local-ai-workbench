@@ -8,16 +8,16 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from scripts.benchmarks.asr.corpus import prepare_corpus
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.resident_http import ResidentHttp
+from scripts.benchmarks.speech.asr.corpus import prepare_corpus
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers.asr.shared.streaming.turns import Turns
-from scripts.launchers.audiocpp.asr import speech_config
-from scripts.launchers.audiocpp.tts_server import audio_environment
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
+from scripts.launchers.speech.asr.shared.streaming.turns import Turns
+from scripts.launchers.speech.audiocpp.asr import speech_config
+from scripts.launchers.speech.audiocpp.tts_server import audio_environment
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.cases.probes.audiocpp import single_server_speech as shared
 from scripts.tests.shared.paths import CasePaths, RunPaths
@@ -114,9 +114,9 @@ def main():
             models = {str(item["task"]): Path(item["path"]) for item in config["models"]}
             models["vad"] = speech_cfg.AUDIOCPP_VAD.model
             report["provenance"] = provenance.block(
-                subject="audiocpp/vad_turns",
+                subject="speech/audiocpp/vad_turns",
                 config=report["settings"],
-                frameworks=[provenance.framework_state("audiocpp")],
+                frameworks=[provenance.framework_state("speech/audiocpp")],
                 models=[provenance.file_identity(label, path) for label, path in models.items()],
             )
             lifecycle.warmup(shared.tts)

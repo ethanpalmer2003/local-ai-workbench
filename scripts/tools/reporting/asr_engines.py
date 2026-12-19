@@ -1,10 +1,10 @@
 """Render the ASR engine inventory, file profiles and coverage ledger as one page."""
 
-from scripts.benchmarks.asr.coverage import coverage
+from scripts.benchmarks.speech.asr.coverage import coverage
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
-from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
-from scripts.launchers.asr.shared import practice_asr
+from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
+from scripts.launchers.speech.asr.shared import practice_asr
 from scripts.shared.generated_page import page_arguments, publish
 
 OUTPUT = project_cfg.GENERATED_ASR_ENGINES_PAGE

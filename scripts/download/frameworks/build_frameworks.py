@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.download.frameworks.asr import whispercpp
+from scripts.download.frameworks.speech.asr import whispercpp
 from scripts.shared import consent
 from scripts.shared.platform import api as platform_api
 from scripts.shared.tables import render_table
@@ -96,8 +96,8 @@ TARGETS = (
         "whisper",
         "Whisper Vulkan",
         (),
-        project_cfg.framework_install_dir("asr/whispercpp/vulkan-build") / project_cfg.exe_name("whisper-cli"),
-        (sys.executable, "-m", "scripts.download.frameworks.asr.whispercpp", "--build"),
+        project_cfg.framework_install_dir("speech/asr/whispercpp/vulkan-build") / project_cfg.exe_name("whisper-cli"),
+        (sys.executable, "-m", "scripts.download.frameworks.speech.asr.whispercpp", "--build"),
         project_cfg.BASE_DIR,
         "compiles the newest source-b* checkout with the Vulkan SDK and Visual Studio tools",
         commit=_whisper_commit,

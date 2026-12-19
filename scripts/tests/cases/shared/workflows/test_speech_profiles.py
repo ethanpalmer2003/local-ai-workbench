@@ -9,9 +9,9 @@ from pathlib import Path
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config.shared import hardware
-from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.koboldcpp import kobold, kobold_lite, speech
 from scripts.launchers.runtime import gpu_selection
+from scripts.launchers.speech.asr.shared import practice_models
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -69,7 +69,7 @@ class SpeechProfiles(unittest.TestCase):
         self.assertEqual(command[-2:], ["--model-id", spec["id"]])
 
     def test_a_vulkan_backend_records_the_resolved_device(self):
-        from scripts.launchers.audiocpp import tts_server
+        from scripts.launchers.speech.audiocpp import tts_server
 
         spec = practice_models.tts_spec()
         device = gpu_selection.Device("Vulkan0", hardware.discrete_gpu(), 0)

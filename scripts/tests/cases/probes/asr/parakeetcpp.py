@@ -9,11 +9,11 @@ import threading
 import time
 from typing import Any
 
-from scripts.benchmarks.asr.corpus import prepare_corpus
-from scripts.benchmarks.asr.metrics import word_errors
 from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.speech.asr.corpus import prepare_corpus
+from scripts.benchmarks.speech.asr.metrics import word_errors
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
@@ -71,7 +71,7 @@ def main() -> None:
     deadline = time.monotonic() + 180
     with report_run(
         run,
-        "asr/parakeetcpp/smoke",
+        "speech/asr/parakeetcpp/smoke",
         "audio",
         settings={
             "execution_context": context,
@@ -81,7 +81,7 @@ def main() -> None:
         },
     ) as report:
         reporting.record_inputs(
-            report, frameworks=("asr/parakeetcpp",), models={"asr": settings.model, "vad": settings.vad_model}
+            report, frameworks=("speech/asr/parakeetcpp",), models={"asr": settings.model, "vad": settings.vad_model}
         )
         for build in ("cpu", "vulkan"):
             device = "cpu" if build == "cpu" else gpu_selection.vulkan_peer_id()

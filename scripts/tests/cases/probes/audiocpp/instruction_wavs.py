@@ -43,7 +43,7 @@ INSTRUCTIONS = [
 
 def main() -> None:
     output = CasePaths(__file__).new_run()
-    with report_run(output, "audiocpp/instruction_wavs", "audio-probe") as run:
+    with report_run(output, "speech/audiocpp/instruction_wavs", "audio-probe") as run:
         port = next((p for p in PORT_CANDIDATES if backend_running(p)), None)
         spawned = None
         if port is None:
@@ -105,5 +105,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    with timed("audiocpp/instruction_wavs"):
+    with timed("speech/audiocpp/instruction_wavs"):
         main()

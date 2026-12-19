@@ -16,7 +16,7 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models.packages import package_for_member
-from scripts.launchers.asr.shared import comfyui_generation
+from scripts.launchers.speech.asr.shared import comfyui_generation
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.wait import http_ready, wait_ready

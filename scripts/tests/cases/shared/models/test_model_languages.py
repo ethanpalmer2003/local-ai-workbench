@@ -18,7 +18,7 @@ class ModelLanguages(unittest.TestCase):
         expected = {
             model.label
             for model in models.MODELS
-            if model.group.startswith(("asr/", "audiocpp", "tts/"))
+            if model.group.startswith(("speech/asr/", "audiocpp", "tts/"))
             and model.path.suffix in (".gguf", ".bin", ".pth", ".onnx")
             and not any(part in model.label for part in ("silero", "fsmn", "mmproj", "/voices"))
         }
@@ -55,7 +55,8 @@ class ModelLanguages(unittest.TestCase):
     def test_exact_model_identity_and_language_filters_preserve_unknowns(self):
         catalog = model_languages.read_catalog()
         self.assertEqual(
-            model_languages._select(catalog, model="audiocpp/supertonic-3-q8_0")[0]["distribution"], "supertonic-3"
+            model_languages._select(catalog, model="speech/audiocpp/supertonic-3-q8_0")[0]["distribution"],
+            "supertonic-3",
         )
         french = model_languages._select(catalog, task="tts", language="French")
         ids = {row["distribution"] for row in french}

@@ -59,8 +59,8 @@ The families fall into three scopes. Each family answers one question, and its o
 | Family | Decides | Owner |
 | --- | --- | --- |
 | Run outcome | Whether saved evidence counts as a decision | [paths.py](../scripts/benchmarks/shared/paths.py) |
-| Test readiness | What evidence a profile under test already has | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
-| Test runner | Which harness would test a profile | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
+| Test readiness | What evidence a profile under test already has | [coverage.py](../scripts/benchmarks/speech/asr/coverage.py) |
+| Test runner | Which harness would test a profile | [coverage.py](../scripts/benchmarks/speech/asr/coverage.py) |
 | Deferred | What kind of thing is parked, why this host parks it (`capacity`, `os`, `vendor`, `performance`, `unplanned`), and what would unpark it | `DeferredKind`, `DeferredCause` and `DeferredWait` in [deferred.py](../scripts/config/shared/deferred.py). The records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |
 | Fix state | Whether a local HRX fix is applied, needed, drifted or missing | `FixState` in [fixes.py](../scripts/download/frameworks/llamacpp/hrx/fixes.py) |
 
@@ -71,7 +71,7 @@ family directly at its owner.
 
 | Specific scope | General families it instances |
 | --- | --- |
-| ASR profiles in [coverage.py](../scripts/benchmarks/asr/coverage.py) | Test readiness and Test runner, as per-engine runner and status strings |
+| ASR profiles in [coverage.py](../scripts/benchmarks/speech/asr/coverage.py) | Test readiness and Test runner, as per-engine runner and status strings |
 | Model catalog entries | Catalog category, Language tier, and Speech class |
 | LLM engines | Engine status |
 | Speech clients | Delivery mode |

@@ -1,0 +1,241 @@
+"""Report mirror folders across config, code, tests, frameworks and state, without moving anything."""
+
+import argparse
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from scripts.config import project_config as project_cfg
+from scripts.shared.tables import render_table
+
+SPEECH_MEMBERS = ("speech/asr", "speech/audiocpp")
+FRAMEWORK_GENERALS = frozenset({"llm", "speech", "coding_agent"})
+PURPOSE_ROOTS = ("config", "launchers", "download", "tests", "benchmarks", "frameworks", "models", "state")
+SKIP_NAMES = frozenset({"__pycache__", "shared", "runtime", "models", "notes", "windows", "linux"})
+
+
+@dataclass(frozen=True)
+class MirrorRow:
+    component: str
+    present: tuple[str, ...]
+    missing: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class MirrorFinding:
+    kind: str
+    detail: str
+    paths: tuple[str, ...] = field(default_factory=tuple)
+
+
+def _top_level_keys(components: Mapping[str, object]) -> list[str]:
+    tops = []
+    for key in components:
+        top = key.split("/")[0]
+        if top not in tops:
+            tops.append(top)
+    return tops
+
+
+def _children(root: Path) -> set[str]:
+    if not root.is_dir():
+        return set()
+    return {path.name for path in root.iterdir() if path.is_dir() and path.name not in SKIP_NAMES}
+
+
+def _present_paths(component: project_cfg.ComponentPaths, base: Path) -> dict[str, Path]:
+    return {
+        "config": component.config_dir,
+        "launchers": component.launcher_dir,
+        "download": base / "scripts" / "download" / "frameworks" / component.key,
+        "tests": base / "scripts" / "tests" / "cases" / component.key,
+        "benchmarks": base / "scripts" / "benchmarks" / component.key,
+        "frameworks": component.framework_dir,
+        "models": component.models_dir,
+        "state": component.state_dir,
+    }
+
+
+def _row_for(key: str, components: Mapping[str, project_cfg.ComponentPaths], base: Path) -> MirrorRow:
+    component = components[key]
+    paths = _present_paths(component, base)
+    present = tuple(name for name, path in paths.items() if path.is_dir())
+    missing = tuple(name for name, path in paths.items() if not path.is_dir())
+    return MirrorRow(component=key, present=present, missing=missing)
+
+
+def _paths_for(key: str, components: Mapping[str, project_cfg.ComponentPaths], base: Path) -> dict[str, Path]:
+    return _present_paths(components[key], base)
+
+
+def _row_text(row: MirrorRow) -> tuple[str, ...]:
+    cells = []
+    for root in PURPOSE_ROOTS:
+        cells.append("yes" if root in row.present else "-")
+    return (row.component, *cells)
+
+
+def _speech_row(components: Mapping[str, project_cfg.ComponentPaths], base: Path) -> MirrorRow:
+    present: list[str] = []
+    missing: list[str] = []
+    for root in PURPOSE_ROOTS:
+        hits = [
+            member
+            for member in SPEECH_MEMBERS
+            if member in components and root in _row_for(member, components, base).present
+        ]
+        if hits:
+            present.append(root)
+        else:
+            missing.append(root)
+    return MirrorRow(component="speech", present=tuple(present), missing=tuple(missing))
+
+
+def _partial_findings(
+    by_key: dict[str, MirrorRow], components: Mapping[str, project_cfg.ComponentPaths], base: Path
+) -> list[MirrorFinding]:
+    findings: list[MirrorFinding] = []
+    for top in _top_level_keys(components):
+        if top == "speech":
+            continue
+        members = [key for key in components if "/" not in key and (key == top or key.startswith(top + "/"))]
+        member_rows = [by_key[key] for key in members if key in by_key]
+        for root in PURPOSE_ROOTS:
+            present_members = [row.component for row in member_rows if root in row.present]
+            missing_members = [row.component for row in member_rows if root in row.missing]
+            if present_members and missing_members:
+                paths = tuple(
+                    _paths_for(key, components, base)[root].relative_to(base).as_posix() for key in present_members
+                )
+                findings.append(
+                    MirrorFinding(
+                        kind="partial group",
+                        detail=f"{top} present in {root} for {', '.join(present_members)} only",
+                        paths=paths,
+                    )
+                )
+    return findings
+
+
+def _framework_findings(components: Mapping[str, project_cfg.ComponentPaths], base: Path) -> list[MirrorFinding]:
+    findings: list[MirrorFinding] = []
+    for key, component in components.items():
+        framework_rel = component.framework_dir.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix()
+        framework_top = framework_rel.split("/")[0]
+        kind = None
+        if "/" in key and framework_top != key.split("/")[0]:
+            kind = "framework moved"
+        elif "/" not in key and "/" in framework_rel and framework_top not in FRAMEWORK_GENERALS:
+            kind = "framework grouped"
+        if kind:
+            findings.append(
+                MirrorFinding(
+                    kind=kind,
+                    detail=f"{key} installs under frameworks/{framework_top}/",
+                    paths=(component.framework_dir.relative_to(base).as_posix(),),
+                )
+            )
+    return findings
+
+
+def _unregistered_findings(components: Mapping[str, project_cfg.ComponentPaths], base: Path) -> list[MirrorFinding]:
+    findings: list[MirrorFinding] = []
+    registered_tops = set(_top_level_keys(components))
+    roots = {
+        "config": project_cfg.CONFIG_DIR,
+        "launchers": project_cfg.SCRIPTS_DIR / "launchers",
+        "tests": project_cfg.TEST_CASES_DIR,
+    }
+    for root_name, folder_root0 in roots.items():
+        folder_root = base / folder_root0.relative_to(project_cfg.BASE_DIR)
+        for name in sorted(_children(folder_root)):
+            if name not in registered_tops and name not in SKIP_NAMES:
+                findings.append(
+                    MirrorFinding(
+                        kind="unregistered folder",
+                        detail=f"{name} under {root_name} has no component",
+                        paths=((folder_root / name).relative_to(base).as_posix(),),
+                    )
+                )
+    return findings
+
+
+def _speech_findings(by_key: dict[str, MirrorRow]) -> list[MirrorFinding]:
+    findings: list[MirrorFinding] = []
+    if "speech" not in by_key:
+        return findings
+    member_rows = [by_key[member] for member in SPEECH_MEMBERS if member in by_key]
+    for root in PURPOSE_ROOTS:
+        member_present = [row.component for row in member_rows if root in row.present]
+        if 0 < len(member_present) < len(member_rows):
+            findings.append(
+                MirrorFinding(
+                    kind="speech split", detail=f"speech members split in {root}: {', '.join(member_present)} only"
+                )
+            )
+    return findings
+
+
+def _findings(
+    rows: list[MirrorRow], components: Mapping[str, project_cfg.ComponentPaths], base: Path
+) -> list[MirrorFinding]:
+    by_key = {row.component: row for row in rows}
+    return [
+        *_partial_findings(by_key, components, base),
+        *_framework_findings(components, base),
+        *_unregistered_findings(components, base),
+        *_speech_findings(by_key),
+    ]
+
+
+def _rows(components: Mapping[str, project_cfg.ComponentPaths], base: Path) -> list[MirrorRow]:
+    rows = [_row_for(key, components, base) for key in components]
+    rows.append(_speech_row(components, base))
+    return rows
+
+
+def _print(rows: list[MirrorRow], findings: list[MirrorFinding]) -> None:
+    headers = ("component", *PURPOSE_ROOTS)
+    print(render_table([list(_row_text(row)) for row in rows], headers))
+    print()
+    if not findings:
+        print("[INFO] Mirror audit: no inconsistencies found.")
+        return
+    print(
+        render_table(
+            [[item.kind, item.detail, ", ".join(item.paths) or "-"] for item in findings], ("kind", "detail", "paths")
+        )
+    )
+    print(f"\n[INFO] Mirror audit: {len(findings)} inconsistency group(s) for decision.")
+
+
+def _gate_findings(findings: list[MirrorFinding]) -> list[MirrorFinding]:
+    """Decided rules only. D3 and D6 stay as report findings until decided, so they never fail."""
+    return [item for item in findings if item.kind not in ("partial group", "unregistered folder")]
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Print the mirror matrix. Decided rules fail. Undecided groups report only."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true", help="print machine-readable rows")
+    parser.add_argument("--report", action="store_true", help="report only and never fail")
+    args = parser.parse_args(argv)
+    base = project_cfg.BASE_DIR
+    rows = _rows(project_cfg.COMPONENTS, base)
+    findings = _findings(rows, project_cfg.COMPONENTS, base)
+    if args.json:
+        payload = {
+            "rows": [
+                {"component": row.component, "present": list(row.present), "missing": list(row.missing)} for row in rows
+            ],
+            "findings": [{"kind": item.kind, "detail": item.detail, "paths": list(item.paths)} for item in findings],
+        }
+        print(json.dumps(payload, indent=2))
+    else:
+        _print(rows, findings)
+    return 1 if _gate_findings(findings) and not args.report else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

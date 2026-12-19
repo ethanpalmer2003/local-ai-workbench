@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterable
 from typing import Any, TypedDict
 
 from scripts.config import launcher_speech as speech_cfg
-from scripts.launchers.audiocpp import audiocpp_catalog
+from scripts.launchers.speech.audiocpp import audiocpp_catalog
 from scripts.shared.tables import render_table
 
 SOUND_TOKENS = ("cough", "laugh", "sigh", "giggle", "scream", "breathe", "chuckle", "gasp", "yawn", "groan", "moan")

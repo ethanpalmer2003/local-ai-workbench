@@ -46,7 +46,7 @@ def main():
     parser.add_argument("--max-size", type=float, default=5)
     args = parser.parse_args()
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
-    folder = project_cfg.component("asr/shared").generated_dir / "leaderboard" / stamp
+    folder = project_cfg.component("speech/asr/shared").generated_dir / "leaderboard" / stamp
     folder.mkdir(parents=True, exist_ok=True)
     config_response = _fetch("/config")
     raw_config = json.loads(config_response)

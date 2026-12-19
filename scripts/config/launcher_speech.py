@@ -84,16 +84,18 @@ SPEECHCPP_ASR = ResidentAsrStartupSettings("speechcpp", 8897)
 COHERE_ASR = ResidentAsrStartupSettings("audiocpp-cohere2", 8901)
 NEMO_SPEECHCPP_ASR = ResidentAsrStartupSettings("nemo-speechcpp", 8899)
 PARAKEETCPP_STREAM_ASR = ResidentAsrStartupSettings("parakeetcpp-nemotron-streaming", 8900)
-PARAKEETCPP_STREAM_LIBRARY = project_cfg.component("asr/parakeetcpp").framework_dir / "cpu-stream/parakeet.dll"
+PARAKEETCPP_STREAM_LIBRARY = project_cfg.component("speech/asr/parakeetcpp").framework_dir / "cpu-stream/parakeet.dll"
 PARAKEETCPP_V3_ASR = ResidentAsrStartupSettings("parakeetcpp-v3", 8898)
 
 
 @dataclass
 class WhispercppAsrStartupRequestSettings:
     exe: Path = (
-        project_cfg.component("asr/whispercpp").framework_dir / "vulkan-build" / project_cfg.exe_name("whisper-server")
+        project_cfg.component("speech/asr/whispercpp").framework_dir
+        / "vulkan-build"
+        / project_cfg.exe_name("whisper-server")
     )
-    model: Path = model_cfg.path(model_cfg.ModelId.ASR_WHISPERCPP_LARGE_V3_TURBO_Q5_0)
+    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_WHISPERCPP_LARGE_V3_TURBO_Q5_0)
     port: int = 8890
     threads: int = 4
     device: int | None = None
@@ -107,13 +109,15 @@ WHISPERCPP_ASR = WhispercppAsrStartupRequestSettings()
 @dataclass
 class ParakeetcppAsrStartupRequestSettings:
     build: str = "vulkan"
-    model: Path = model_cfg.path(model_cfg.ModelId.ASR_PARAKEETCPP_PARAKEET_TDT_0_6B_V3_Q8_0)
-    vad_model: Path = model_cfg.path(model_cfg.ModelId.ASR_PARAKEETCPP_SILERO_VAD_F16)
+    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_PARAKEETCPP_PARAKEET_TDT_0_6B_V3_Q8_0)
+    vad_model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_PARAKEETCPP_SILERO_VAD_F16)
     vad: bool = True
     threads: int = 4
 
     def executable(self, build: str) -> Path:
-        return project_cfg.component("asr/parakeetcpp").framework_dir / build / project_cfg.exe_name("parakeet-cli")
+        return (
+            project_cfg.component("speech/asr/parakeetcpp").framework_dir / build / project_cfg.exe_name("parakeet-cli")
+        )
 
 
 PARAKEETCPP_ASR = ParakeetcppAsrStartupRequestSettings()
@@ -122,8 +126,8 @@ PARAKEETCPP_ASR = ParakeetcppAsrStartupRequestSettings()
 @dataclass
 class Qwen3AsrStartupRequestSettings:
     build: str = "vulkan"
-    model: Path = model_cfg.path(model_cfg.ModelId.ASR_LLAMACPP_QWEN3_ASR_1_7B_Q8_0)
-    mmproj: Path = model_cfg.path(model_cfg.ModelId.ASR_LLAMACPP_QWEN3_ASR_1_7B_MMPROJ_Q8_0)
+    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_Q8_0)
+    mmproj: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_MMPROJ_Q8_0)
     port: int = 8891
     context_size: int = contexts.ASR_LITE
     threads: int = 4
@@ -176,8 +180,8 @@ class AudiocppSpeechStartupRequestSettings:
 
     language: str = "en-us"
     threads: int = 5
-    espeak_dir: Path = project_cfg.component("audiocpp/additions/espeak-ng").framework_dir / "eSpeak NG"
-    mecab_library: Path = project_cfg.component("audiocpp/additions/mecab").framework_dir / "libmecab.dll"
+    espeak_dir: Path = project_cfg.component("speech/audiocpp/additions/espeak-ng").framework_dir / "eSpeak NG"
+    mecab_library: Path = project_cfg.component("speech/audiocpp/additions/mecab").framework_dir / "libmecab.dll"
 
 
 AUDIOCPP_SPEECH = AudiocppSpeechStartupRequestSettings()
@@ -211,7 +215,7 @@ TTS_FAMILY_DEFAULT_VOICE = {"kokoro_tts": KOKORO_TTS.voice, "supertonic": SUPERT
 @dataclass(frozen=True)
 class AudiocppVadSettings:
     server_port: int = 8894
-    model: Path = model_cfg.path(model_cfg.ModelId.AUDIOCPP_SILERO_VAD)
+    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_AUDIOCPP_SILERO_VAD)
     threshold: float = 0.5
     silence_ms: int = 700
     pre_roll_ms: int = 300
@@ -320,10 +324,10 @@ AUDIOCPP_MODEL_REFERENCE_LIMITS: dict[str, float] = {}
 class AudiocppModel(str, Enum):
     """not a catalog entry: the same weights, design task."""
 
-    FISH_DRAMA3_Q2 = model_cfg.ModelId.AUDIOCPP_FISH_DRAMA3_Q2.value
-    BREEZE_TTS = model_cfg.ModelId.AUDIOCPP_BREEZE_TTS_2_Q4_0.value
-    BREEZE_DESIGN = "audiocpp/breeze-tts-2-q4_0-design"
-    MING3_AUDIO = model_cfg.ModelId.AUDIOCPP_MING3_AUDIO_TINY_Q4_K.value
+    FISH_DRAMA3_Q2 = model_cfg.ModelId.SPEECH_AUDIOCPP_FISH_DRAMA3_Q2.value
+    BREEZE_TTS = model_cfg.ModelId.SPEECH_AUDIOCPP_BREEZE_TTS_2_Q4_0.value
+    BREEZE_DESIGN = "speech/audiocpp/breeze-tts-2-q4_0-design"
+    MING3_AUDIO = model_cfg.ModelId.SPEECH_AUDIOCPP_MING3_AUDIO_TINY_Q4_K.value
     SUPERTONIC_3 = SUPERTONIC_MODEL
     KOKORO_MULTILINGUAL = KOKORO_MODEL
 

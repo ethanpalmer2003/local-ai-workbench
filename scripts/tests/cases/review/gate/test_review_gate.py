@@ -74,6 +74,7 @@ class GateScopeTests(unittest.TestCase):
                 "single-owner tokens",
                 "private data",
                 "package markers",
+                "mirror audit",
                 "overlay access",
                 "unslop",
                 "technical writing",

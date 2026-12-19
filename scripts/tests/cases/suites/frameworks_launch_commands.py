@@ -16,11 +16,11 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers import launch_util
-from scripts.launchers.audiocpp import audiocpp, audiocpp_proxy
 from scripts.launchers.koboldcpp import kobold
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
+from scripts.launchers.speech.audiocpp import audiocpp, audiocpp_proxy
 from scripts.shared.platform import api as platform_api
 from scripts.tests.cases.suites import live_frameworks
 from scripts.tests.shared.model_free import fixture_processes
@@ -358,7 +358,7 @@ class LaunchCommands(unittest.TestCase):
 
         with CasePaths(__file__).temporary_directory() as folder:
             launch_util.launch_module(
-                "scripts.launchers.audiocpp.audiocpp_proxy",
+                "scripts.launchers.speech.audiocpp.audiocpp_proxy",
                 "test",
                 mode=base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
                 extra_args=["--threads", "2"],

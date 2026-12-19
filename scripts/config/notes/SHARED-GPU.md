@@ -1,6 +1,6 @@
 # Shared GPU policy
 
-- Conversation ASR/chat/TTS layouts and concurrency checks: [multi-use guide](../../launchers/asr/MULTIUSE.md).
+- Conversation ASR/chat/TTS layouts and concurrency checks: [multi-use guide](../../launchers/speech/asr/MULTIUSE.md).
 
 - Owner: [shared_gpu.py](../../launchers/runtime/shared_gpu.py). Combined launcher: `bat/windows/browser/launch_kobold.bat --with-image`.
 - `--usage-profile shared` applies explicit co-resident settings. Standalone keeps native defaults. No automatic VRAM reservation/model unloading.

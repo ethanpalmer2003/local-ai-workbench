@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import build_frameworks as build_all
-from scripts.download.frameworks.asr import whispercpp as whisper_build
-from scripts.download.frameworks.asr.linux import toolchain as linux_toolchain
+from scripts.download.frameworks.speech.asr import whispercpp as whisper_build
+from scripts.download.frameworks.speech.asr.linux import toolchain as linux_toolchain
 from scripts.shared.platform import api as platform_api
 from scripts.tests.shared.paths import CasePaths
 
@@ -21,7 +21,7 @@ class FrameworkBuilds(unittest.TestCase):
         targets = build_all._targets()
         self.assertEqual([target.name for target in targets], ["avalon", "hrx", "rdna", "whisper"])
         self.assertEqual(targets[0].build_command[:2], ("cmake", "--build"))
-        self.assertIn("scripts.download.frameworks.asr.whispercpp", targets[3].build_command)
+        self.assertIn("scripts.download.frameworks.speech.asr.whispercpp", targets[3].build_command)
 
     def test_a_plain_build_skips_the_deferred_arms(self):
         """a deferred build still runs when it is named."""

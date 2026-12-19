@@ -39,8 +39,17 @@ def _import_only(fragment: str) -> bool:
     try:
         tree = ast.parse("\n".join(lines))
     except SyntaxError:
+        stripped = [line.strip() for line in lines if line.strip()]
+        return bool(stripped) and all(
+            line.startswith(("import ", "from ")) or line.startswith((")", ",")) for line in stripped
+        )
+    if not tree.body:
         return False
-    return bool(tree.body) and all(isinstance(node, (ast.Import, ast.ImportFrom)) for node in tree.body)
+    """Header fragments may trail into one assignment. Imports plus that binding carry no logic."""
+    kinds = [type(node) for node in tree.body]
+    return all(kind in (ast.Import, ast.ImportFrom) for kind in kinds) or (
+        all(kind in (ast.Import, ast.ImportFrom) for kind in kinds[:-1]) and kinds[-1] in (ast.Assign, ast.AnnAssign)
+    )
 
 
 def _clone_entries(data: dict[str, Any]) -> list[dict[str, Any]]:

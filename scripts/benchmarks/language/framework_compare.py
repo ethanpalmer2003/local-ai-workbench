@@ -11,7 +11,6 @@ from typing import Any
 import numpy as np
 import requests
 
-from scripts.benchmarks.asr.metrics import pooled_scores, unicode_errors
 from scripts.benchmarks.language import language_corpus as corpus
 from scripts.benchmarks.language.framework_compare_serving import (
     ALTERNATE_ENGINE,
@@ -23,13 +22,14 @@ from scripts.benchmarks.language.framework_compare_serving import (
 from scripts.benchmarks.shared import provenance, reporting
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from scripts.benchmarks.speech.asr.metrics import pooled_scores, unicode_errors
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as model_cfg
-from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
 from scripts.launchers.shared.media.audio import decode_audio
 from scripts.launchers.shared.transport.multipart import audio_upload
+from scripts.launchers.speech.asr.shared import practice_models
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.progress import progress

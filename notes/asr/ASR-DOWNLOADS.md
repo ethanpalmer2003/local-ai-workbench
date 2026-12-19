@@ -1,6 +1,6 @@
 # Additional ASR framework downloads
 
-2026-10-27: official stable Windows x64 Vulkan archives installed and enabled in the [ASR updater catalog](../../scripts/download/frameworks/asr/updates.py).
+2026-10-27: official stable Windows x64 Vulkan archives installed and enabled in the [ASR updater catalog](../../scripts/download/frameworks/speech/asr/updates.py).
 
 | Component | Release | Executable relative to `frameworks/` |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Remove `--check-only` to update all active ASR entries. NeMo uses stable release
 Source archives/download metadata are preserved under `runs/state/cache/asr/shared/` .
 
 Required models and launch profiles are now installed:
-[file-engine commands](../../scripts/launchers/asr/FILE-ENGINES.md) . Catalog entries pin source revisions.
+[file-engine commands](../../scripts/launchers/speech/asr/FILE-ENGINES.md) . Catalog entries pin source revisions.
 Models/VAD assets total 2,844,284,199 bytes (2.85 GB). Large-file SHA256s and all sizes verified against Hub
 metadata. Download identities/checksums in `runs/state/logs/asr/shared/model-setup/downloaded-models.json` .
 
@@ -40,7 +40,7 @@ metadata. Download identities/checksums in `runs/state/logs/asr/shared/model-set
 Model-free checks and subsequent user-authorized native file inference pass. The initial approval rejection
 preceded the user's explicit test authorization. [Forty-case comparison and limits](ASR-COMPARISON.md) .
 Microphone/resident latency and gateway/browser integration remain [pending](../TODO.md) . The
-[comparison runner](../../scripts/benchmarks/asr/asr_resident_compare.py) previews by default and requires
+[comparison runner](../../scripts/benchmarks/speech/asr/asr_resident_compare.py) previews by default and requires
 `--run` for inference.
 
 References: [NeMo model setup](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.2.0/README.md#quick-start), [speech.cpp models](https://github.com/nyosegawa/speech.cpp/blob/v0.9.0/docs/models.md), [CrispASR](https://github.com/CrispStrobe/CrispASR), [AudioCpp ASR](https://github.com/0xShug0/audio.cpp/blob/main/docs/asr.md).

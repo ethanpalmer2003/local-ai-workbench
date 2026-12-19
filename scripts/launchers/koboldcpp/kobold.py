@@ -18,14 +18,14 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
-from scripts.launchers.asr import selector as transcription
 from scripts.launchers.koboldcpp import external_llm, speech
 from scripts.launchers.launch_util import backend_running, launch_module, launch_process, port_listening
 from scripts.launchers.runtime.browser import open_browser
+from scripts.launchers.speech.asr import selector as transcription
 from scripts.shared.wait import http_ready, wait_ready
 
 PROXY_SERVICES = [
-    ("Audiocpp", "scripts.launchers.audiocpp.audiocpp_proxy", "AudioCpp Proxy", speech_cfg.AUDIOCPP_SERVICE),
+    ("Audiocpp", "scripts.launchers.speech.audiocpp.audiocpp_proxy", "AudioCpp Proxy", speech_cfg.AUDIOCPP_SERVICE),
     ("Sdcpp", "scripts.launchers.sdcpp.proxy", "SdCpp Proxy", base_cfg.SDCPP_SERVICE),
 ]
 

@@ -279,7 +279,7 @@ def _owner_issues(path: Path) -> list[str]:
 
 AREA_ROOTS = (project_cfg.TEST_CASES_DIR, project_cfg.SCRIPTS_DIR / "benchmarks")
 TEST_GROUPS = {"media_inputs", "review", "suites", "probes"}
-VAGUE_AREAS = {"llm", "media", "speech", "tts", "misc", "stuff", "temp", "utils", "data", "models", "tests"}
+VAGUE_AREAS = {"llm", "media", "tts", "misc", "stuff", "temp", "utils", "data", "models", "tests"}
 VAGUE_ANYWHERE = {"misc", "stuff", "temp", "tmp", "utils", "other", "new", "old"}
 NAME_SKIP = {
     ".git",

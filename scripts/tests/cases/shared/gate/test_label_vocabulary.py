@@ -2,15 +2,15 @@
 
 import unittest
 
-from scripts.benchmarks.asr.coverage import coverage
 from scripts.benchmarks.shared.paths import Outcome
+from scripts.benchmarks.speech.asr.coverage import coverage
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as models
 from scripts.config.models import catalog
 from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines, speech_delivery
+from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.tests.cases.suites import live_frameworks, quick_validation
 from scripts.tests.shared.model_checks import requires_model_check
 from scripts.tests.shared.native_suites import SUITES
@@ -68,18 +68,26 @@ class LabelVocabularyTests(unittest.TestCase):
                     self.assertIn(model.speech_class, catalog.SPEECH_CLASSES)
                 else:
                     self.assertIsNone(model.speech_class)
-        self.assertEqual(profile_cfg.tts_class_for("audiocpp/breeze-tts-2-q4_0"), catalog.SpeechClass.VOICE_DESIGN)
-        self.assertEqual(profile_cfg.tts_class_for("audiocpp/supertonic-3-q8_0"), catalog.SpeechClass.FAST_MULTILINGUAL)
+        self.assertEqual(
+            profile_cfg.tts_class_for("speech/audiocpp/breeze-tts-2-q4_0"), catalog.SpeechClass.VOICE_DESIGN
+        )
+        self.assertEqual(
+            profile_cfg.tts_class_for("speech/audiocpp/supertonic-3-q8_0"), catalog.SpeechClass.FAST_MULTILINGUAL
+        )
         self.assertEqual(profile_cfg.tts_class_for("unknown/model"), catalog.SpeechClass.NONE)
 
     @requires_model_check
     def test_voice_modes_stay_with_the_model_metadata(self):
         """the framework's own spec is the authority the UI reads for preset vs clone."""
-        from scripts.launchers.audiocpp import audiocpp_catalog
+        from scripts.launchers.speech.audiocpp import audiocpp_catalog
 
         for model in models.models_for("tts"):
             self.assertFalse(hasattr(model, "speech_modes"), model.label)
-            if not model.label.startswith("audiocpp/") or model.path.suffix != ".gguf" or not model.path.is_file():
+            if (
+                not model.label.startswith("speech/audiocpp/")
+                or model.path.suffix != ".gguf"
+                or not model.path.is_file()
+            ):
                 continue
             self.assertIsInstance(audiocpp_catalog._packaged_spec(model.path), dict)
 

@@ -4,11 +4,11 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from scripts.benchmarks.asr.metrics import unicode_errors
 from scripts.benchmarks.shared.benchmark import measure_cold_process
+from scripts.benchmarks.speech.asr.metrics import unicode_errors
 from scripts.config import project_config as project_cfg
-from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
-from scripts.launchers.asr.shared.file_cli import _build_command, environment
+from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
+from scripts.launchers.speech.asr.shared.file_cli import _build_command, environment
 from scripts.tests.shared.paths import RunPaths
 
 

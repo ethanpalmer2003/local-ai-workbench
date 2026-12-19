@@ -13,9 +13,9 @@ from typing import Any
 
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
-from scripts.config.audiocpp import server
 from scripts.config.coding_agent.pi import packages
 from scripts.config.comfyui import video_overlay, workflow_overrides
+from scripts.config.speech.audiocpp import server
 from scripts.config.trash import archive_path, trash_root
 from scripts.shared.io import atomic
 from scripts.shared.progress import progress

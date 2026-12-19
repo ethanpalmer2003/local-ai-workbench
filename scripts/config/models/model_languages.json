@@ -114,9 +114,9 @@
         "asr"
       ],
       "model_ids": [
-        "audiocpp/nemotron-3.5-q8_0",
-        "asr/nemo-speechcpp/nemotron-3.5-q8_0",
-        "asr/parakeetcpp/nemotron-3.5-streaming-q8_0"
+        "speech/audiocpp/nemotron-3.5-q8_0",
+        "speech/asr/nemo-speechcpp/nemotron-3.5-q8_0",
+        "speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0"
       ],
       "languages": [
         "en",
@@ -261,7 +261,7 @@
         "asr"
       ],
       "model_ids": [
-        "asr/whispercpp/large-v3-turbo-q5_0"
+        "speech/asr/whispercpp/large-v3-turbo-q5_0"
       ],
       "languages": [
         "af",
@@ -383,7 +383,7 @@
         "asr"
       ],
       "model_ids": [
-        "asr/speechcpp/qwen3-asr-0.6b-q8_0"
+        "speech/asr/speechcpp/qwen3-asr-0.6b-q8_0"
       ],
       "languages": [
         "zh",
@@ -457,8 +457,8 @@
         "asr"
       ],
       "model_ids": [
-        "asr/llamacpp/qwen3-asr-1.7b-q8_0",
-        "asr/audiocpp/qwen3-asr-1.7b-q8_0"
+        "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0",
+        "speech/audiocpp/qwen3-asr-1.7b-q8_0"
       ],
       "languages": [
         "zh",
@@ -532,7 +532,7 @@
         "asr"
       ],
       "model_ids": [
-        "asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0"
+        "speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0"
       ],
       "languages": [
         "en",
@@ -599,7 +599,7 @@
         "tts"
       ],
       "model_ids": [
-        "audiocpp/kokoro-audiocpp-multilingual-q8_0"
+        "speech/audiocpp/kokoro-audiocpp-multilingual-q8_0"
       ],
       "languages": [
         "en",
@@ -639,7 +639,7 @@
         "tts"
       ],
       "model_ids": [
-        "audiocpp/breeze-tts-2-q4_0"
+        "speech/audiocpp/breeze-tts-2-q4_0"
       ],
       "languages": [
         "en",
@@ -663,7 +663,7 @@
         "tts"
       ],
       "model_ids": [
-        "audiocpp/ming3-audio-tiny-q4_k"
+        "speech/audiocpp/ming3-audio-tiny-q4_k"
       ],
       "languages": [
         "zh",
@@ -686,7 +686,7 @@
         "tts"
       ],
       "model_ids": [
-        "audiocpp/fish-drama3-q2"
+        "speech/audiocpp/fish-drama3-q2"
       ],
       "languages": [
         "zh",
@@ -791,7 +791,7 @@
         "tts"
       ],
       "model_ids": [
-        "audiocpp/supertonic-3-q8_0"
+        "speech/audiocpp/supertonic-3-q8_0"
       ],
       "languages": [
         "en",
@@ -881,7 +881,7 @@
       "distribution": "cohere-transcribe-2.0",
       "name": "Cohere Transcribe 2.0",
       "model_ids": [
-        "asr/audiocpp/cohere-transcribe-2.0-q8_0"
+        "speech/audiocpp/cohere-transcribe-2.0-q8_0"
       ],
       "languages": [
         "en",

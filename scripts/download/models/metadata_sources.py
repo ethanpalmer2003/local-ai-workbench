@@ -76,7 +76,7 @@ def native_metadata(path: Path, groups: list[str]) -> NativeMetadata:
             "reason": "No verified inspector for this auxiliary or Kobold-specific format",
         }
     command = None
-    if any(group in ("audiocpp", "asr/audiocpp") for group in groups) and path.suffix == ".gguf":
+    if any(group in ("audiocpp", "speech/audiocpp") for group in groups) and path.suffix == ".gguf":
         command = [
             str(project_cfg.AUDIOCPP_SERVER_EXE.with_name(project_cfg.exe_name("audiocpp_cli"))),
             "--model",
@@ -84,9 +84,13 @@ def native_metadata(path: Path, groups: list[str]) -> NativeMetadata:
             "--inspect",
         ]
     for group, relative, args in (
-        ("asr/speechcpp", "vulkan/" + project_cfg.exe_name("speech"), ["info", str(path), "--json"]),
-        ("asr/nemo-speechcpp", "vulkan/bin/" + project_cfg.exe_name("nemo-speech"), ["model", "info", str(path)]),
-        ("asr/parakeetcpp", "cpu/" + project_cfg.exe_name("parakeet-cli"), ["info", str(path)]),
+        ("speech/asr/speechcpp", "vulkan/" + project_cfg.exe_name("speech"), ["info", str(path), "--json"]),
+        (
+            "speech/asr/nemo-speechcpp",
+            "vulkan/bin/" + project_cfg.exe_name("nemo-speech"),
+            ["model", "info", str(path)],
+        ),
+        ("speech/asr/parakeetcpp", "cpu/" + project_cfg.exe_name("parakeet-cli"), ["info", str(path)]),
     ):
         if group in groups and path.suffix == ".gguf":
             command = [str(project_cfg.component(group).framework_dir / relative), *args]

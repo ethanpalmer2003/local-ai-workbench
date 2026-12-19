@@ -8,9 +8,9 @@ from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_frameworks as entry
 from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks import update_types
-from scripts.download.frameworks.asr import whispercpp
 from scripts.download.frameworks.llamacpp import updates as llamacpp_updates
 from scripts.download.frameworks.shared import other_updates
+from scripts.download.frameworks.speech.asr import whispercpp
 from scripts.shared.timing import timed
 from scripts.tests.shared.framework_update_fixtures import FakeJson, FakeResult, FakeRun
 from scripts.tests.shared.paths import CasePaths
@@ -83,7 +83,7 @@ class FrameworkUpdates(unittest.TestCase):
 
     def test_official_audiocpp_rocm_asset_selection(self):
         """the release zip is the ROCm arm this host updates. The self-built HIP package is the parked one."""
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/rocm")
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/audiocpp/rocm")
         self.assertTrue(tool.in_use)
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
         plain = {
@@ -108,7 +108,7 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertEqual(selected, rocblas)
 
     def test_whisper_stable_release_resolves_its_linked_binary_release(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "asr/whispercpp/vulkan-build")
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/asr/whispercpp/vulkan-build")
         payload = {
             "tag_name": "v1.9.5",
             "assets": [],
@@ -159,8 +159,8 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertIs(updater.RELEASE_RESOLVERS.get(tool.name), llamacpp_updates.stable_release)
 
     def test_the_native_whisper_build_is_the_only_whisper_entry(self):
-        tools = [tool for tool in cfg.TOOLS if tool.name.startswith("asr/whispercpp/")]
-        self.assertEqual({tool.name for tool in tools}, {"asr/whispercpp/vulkan-build"})
+        tools = [tool for tool in cfg.TOOLS if tool.name.startswith("speech/asr/whispercpp/")]
+        self.assertEqual({tool.name for tool in tools}, {"speech/asr/whispercpp/vulkan-build"})
         built = tools[0]
         self.assertTrue(built.in_use)
         self.assertEqual(built.release_type, cfg.ReleaseType.NATIVE_BUILD)

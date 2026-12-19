@@ -19,8 +19,8 @@ from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patch_image, workflow
 from scripts.config.models import api as models
 from scripts.launchers import launch_util
-from scripts.launchers.asr.shared import comfyui_generation
 from scripts.launchers.sdcpp import server as sdcpp_server
+from scripts.launchers.speech.asr.shared import comfyui_generation
 from scripts.shared import consent
 
 COMFY_PORT = 18188

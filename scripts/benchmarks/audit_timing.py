@@ -11,7 +11,7 @@ LEGACY_SCOPES = {
     "koboldcpp/kobold_helpers.py": "shared probe helpers; timing values arrive from the runners",
     "llamacpp/hrx/hrx_performance.py": "disabled HRX benchmark, phase import pending",
     "llamacpp/hrx/hrx_tensor_probe.py": "disabled HRX kernel probe",
-    "asr/audiocpp_drama3_offload.py": "deferred resource probe",
+    "speech/asr/audiocpp_drama3_offload.py": "deferred resource probe",
     "coding_agent/harness_requests.py": "interactive coding-task request capture",
     "inference_engines/benchmark_strata_avalon.py": "paired native-timing screen; both arms report their own server "
     "timings",

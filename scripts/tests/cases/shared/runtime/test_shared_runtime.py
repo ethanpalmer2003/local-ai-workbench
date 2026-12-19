@@ -17,13 +17,13 @@ from types import SimpleNamespace
 import psutil
 
 from scripts.benchmarks.shared.resident_http import ResidentHttp
-from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as model_cfg
-from scripts.launchers.asr.shared.resident_profiles import build_server_command, profiles
+from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.launchers.shared.native_abi.cabi import _structures
 from scripts.launchers.shared.native_abi.native_library import LibrarySeams, NativeLibrary
 from scripts.launchers.shared.services import native, process
 from scripts.launchers.shared.transport.multipart import audio_upload
+from scripts.launchers.speech.asr.shared.resident_profiles import build_server_command, profiles
 from scripts.shared import wait
 from scripts.tests.shared import process_fixtures
 from scripts.tests.shared.paths import CasePaths
@@ -414,7 +414,7 @@ class SharedRuntimeTests(unittest.TestCase):
             command = build_server_command(name, 19123)
             self.assertEqual(command[0], str(profile.server_executable or profile.executable))
             if profile.audio_family:
-                from scripts.launchers.asr.shared.resident_profiles import audio_config
+                from scripts.launchers.speech.asr.shared.resident_profiles import audio_config
 
                 self.assertEqual(audio_config(name)["models"][0]["path"], str(model_cfg.path(profile.models[0])))
                 self.assertIn("{config}", command)

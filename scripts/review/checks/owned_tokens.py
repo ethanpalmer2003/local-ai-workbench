@@ -55,7 +55,7 @@ RULES: tuple[Rule, ...] = (
     ),
     Rule(
         "speech-workspace.catalog.v1",
-        frozenset({"scripts/launchers/asr/shared/practice.js", "scripts/review/checks/owned_tokens.py"}),
+        frozenset({"scripts/launchers/speech/asr/shared/practice.js", "scripts/review/checks/owned_tokens.py"}),
         "the practice page owns its cached model catalog key in one shared script",
     ),
 )

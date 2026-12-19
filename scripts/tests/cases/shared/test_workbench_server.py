@@ -225,7 +225,7 @@ class WorkbenchServerTests(unittest.TestCase):
         management routes refuse first, and nothing
         is proxied over a socket.
         """
-        from scripts.launchers.asr.shared import practice_models
+        from scripts.launchers.speech.asr.shared import practice_models
 
         lan_ip = socket.gethostbyname(socket.gethostname())
         fake = SimpleNamespace(

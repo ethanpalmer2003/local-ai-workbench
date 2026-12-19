@@ -1,0 +1,11 @@
+{
+  "name": "ASR leaderboard high-ranking",
+  "selection": "Local weights, at most 5B parameters, strong published quality and established adoption; recent official releases from established families qualify before download counts grow.",
+  "quality_scope": "English leaderboard shortlist; native GGUF quality parity unverified.",
+  "members": [
+    {"model": "Qwen/Qwen3-ASR-1.7B-hf", "engine": "llamacpp-qwen-1.7b", "model_id": "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"},
+    {"model": "CohereLabs/cohere-transcribe-2.0", "engine": "audiocpp-cohere2", "model_id": "speech/audiocpp/cohere-transcribe-2.0-q8_0"},
+    {"model": "Qwen/Qwen3-ASR-0.6B-hf", "engine": "speechcpp", "model_id": "speech/asr/speechcpp/qwen3-asr-0.6b-q8_0"},
+    {"model": "nvidia/parakeet-tdt-0.6b-v3", "engine": "parakeetcpp-v3", "model_id": "speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0"}
+  ]
+}

@@ -16,7 +16,9 @@ class ModelAnalysisTests(unittest.TestCase):
         from scripts.config import project_config
         from scripts.config.models import api as models
 
-        group = json.loads((project_config.CONFIG_DIR / "asr/leaderboard_group.json").read_text(encoding="utf-8"))
+        group = json.loads(
+            (project_config.CONFIG_DIR / "speech/asr/leaderboard_group.json").read_text(encoding="utf-8")
+        )
         self.assertEqual(group["name"], "ASR leaderboard high-ranking")
         self.assertTrue(group["members"])
         self.assertEqual(len(group["members"]), len({row["model"] for row in group["members"]}))
@@ -47,7 +49,7 @@ class ModelAnalysisTests(unittest.TestCase):
             self.assertNotIn("vram", evidence[0]["data"])
 
     def test_quality_is_not_transferred_between_nemotron_checkpoints(self):
-        rows: dict[str, Any] = {"streaming": {"ids": ["audiocpp/nemotron-3.5-q8_0"]}}
+        rows: dict[str, Any] = {"streaming": {"ids": ["speech/audiocpp/nemotron-3.5-q8_0"]}}
         metadata_evidence.published(rows)
         self.assertTrue(rows["streaming"]["published_quality"])
         self.assertTrue(
@@ -59,8 +61,8 @@ class ModelAnalysisTests(unittest.TestCase):
         from scripts.config import project_config
         from scripts.config.models import api as models
 
-        expected = project_config.component("asr/llamacpp").models_dir / "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf"
-        self.assertEqual(models.path("asr/llamacpp/qwen3-asr-1.7b-q8_0"), expected)
+        expected = project_config.component("speech/asr").models_dir / "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf"
+        self.assertEqual(models.path("speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"), expected)
         self.assertEqual(speech_cfg.QWEN3_ASR.model, expected)
 
     def test_gguf_arrays_are_bounded_and_scalar_reader_stays_compatible(self):

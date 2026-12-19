@@ -10,8 +10,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from scripts.benchmarks.asr.corpus import prepare_corpus
 from scripts.benchmarks.shared.paths import RunPaths
+from scripts.benchmarks.speech.asr.corpus import prepare_corpus
 from scripts.download import benchmarks as fleurs
 
 

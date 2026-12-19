@@ -138,7 +138,7 @@ class ModelCatalogTests(unittest.TestCase):
                 "audiocpp",
                 "drama",
                 "https://huggingface.co/Jmica/Drama-3-GGUF/blob/main/model.gguf",
-                "audiocpp/model.gguf",
+                "speech/audiocpp/model.gguf",
             )
             fetch_calls: list[dict[str, Any]] = []
             range_calls: list[tuple[object, ...]] = []
@@ -151,7 +151,7 @@ class ModelCatalogTests(unittest.TestCase):
                 range_calls.append(args)
 
             target = model.path_in(root)
-            target.parent.mkdir()
+            target.parent.mkdir(parents=True)
             target.write_bytes(b"existing-model")
             download.download_model(model, data_dir=root, downloader=fetch, range_loader=loader)
             download.download_model(model, range_download=True, data_dir=root, downloader=fetch, range_loader=loader)

@@ -12,8 +12,8 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 from scripts.config import launcher_speech as speech_cfg
-from scripts.launchers.asr.llamacpp.llama_audio import LlamaAudioBackend
 from scripts.launchers.shared.services import native
+from scripts.launchers.speech.asr.llamacpp.llama_audio import LlamaAudioBackend
 from scripts.shared.wait import wait_ready as real_wait_ready
 
 FIXTURE_READY_TIMEOUT = 0.05

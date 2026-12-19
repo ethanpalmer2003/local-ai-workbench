@@ -5,10 +5,10 @@ from pathlib import Path
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.launchers.asr.shared import practice_models
-from scripts.launchers.audiocpp.tts_server import audio_command as audio_command_impl
-from scripts.launchers.audiocpp.tts_server import audio_environment as audio_environment
 from scripts.launchers.shared.media.text_processing import clean_speech_payload
+from scripts.launchers.speech.asr.shared import practice_models
+from scripts.launchers.speech.audiocpp.tts_server import audio_command as audio_command_impl
+from scripts.launchers.speech.audiocpp.tts_server import audio_environment as audio_environment
 
 
 def selected(service: speech_cfg.KoboldcppStartupServiceSettings | None = None) -> bool:
