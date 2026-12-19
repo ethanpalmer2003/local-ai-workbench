@@ -725,9 +725,7 @@ def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> i
     argv = [argument for argument in argv if argument not in ("--push", "--commit")]
     if local:
         return run_full(argv)
-    if pushing and not _flag(argv, "--all") and not _flag(argv, "--prune"):
-        if not due("full review gate"):
-            return 0
+    if pushing and not _flag(argv, "--all") and not _flag(argv, "--prune") and due("full review gate"):
         _checked = []
         return run_full(argv, pushing=True, changed=None)
     baseline = True
@@ -751,7 +749,7 @@ def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> i
     if prose_only:
         print("[PUSH] no Python change since upstream; prose sections only", flush=True)
     reuse = reuse_sections(changed) if pushing else None
-    if prose_only or (not pushing and not forced and changed):
+    if prose_only or not forced:
         return run_touched(argv, changed, pushing=pushing, reuse=reuse)
     return run_full(argv, reuse=reuse, pushing=pushing, changed=changed if baseline else None)
 

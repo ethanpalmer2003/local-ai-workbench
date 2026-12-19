@@ -38,18 +38,19 @@ class GateEntryTests(unittest.TestCase):
         self.assertEqual(gate.main([], seams=seams), 0)
         self.assertEqual(calls, ["touched"])
 
-    def test_a_normal_pre_push_skips_the_gate(self):
+    def test_a_normal_pre_push_runs_the_scoped_gate(self):
         calls: list[str] = []
         due_labels: list[str] = []
         seams = gate.EntrySeams(
             hook_due=lambda label, *_args, **_kwargs: due_labels.append(label) or False,
-            changed=lambda: calls.append("changed") or [],
+            changed=lambda: ["scripts/shared/io/changes.py"],
+            committed=lambda _changed: set(),
             full=lambda *_args, **_kwargs: calls.append("full") or 0,
             touched=lambda *_args, **_kwargs: calls.append("touched") or 0,
         )
         self.assertEqual(gate.main(["--push"], seams=seams), 0)
         self.assertEqual(due_labels, ["full review gate"])
-        self.assertEqual(calls, [])
+        self.assertEqual(calls, ["touched"])
 
     def test_a_due_pre_push_runs_the_whole_gate_without_reading_changes(self):
         calls: list[str] = []
@@ -115,7 +116,7 @@ class PushScheduleTests(unittest.TestCase):
         due = push_schedule.PushSchedule(True, 20, 0.0, "h")
         with contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertFalse(push_schedule.hook_due("full review gate", now=3600.0, schedule=skipped))
-        self.assertIn("skipped until the periodic full run", output.getvalue())
+        self.assertIn("full run not due", output.getvalue())
         with contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertTrue(push_schedule.hook_due("full review gate", now=3600.0, schedule=due))
         self.assertIn("due at push 20/20", output.getvalue())

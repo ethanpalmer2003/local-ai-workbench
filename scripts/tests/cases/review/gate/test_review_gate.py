@@ -206,22 +206,21 @@ class GateScopeTests(unittest.TestCase):
         self.assertEqual(full_calls, [])
         self.assertEqual(touched_calls, [])
 
-    def test_a_normal_push_skips_without_reading_changes(self):
+    def test_a_normal_push_runs_the_scoped_gate(self):
         from scripts.review import __main__ as gate
 
         due: list[str] = []
-        changed: list[bool] = []
         reached: list[str] = []
         seams = gate.EntrySeams(
             hook_due=lambda label, *_args, **_kwargs: due.append(label) or False,
-            changed=lambda: changed.append(True) or [],
+            changed=lambda: ["scripts/shared/io/changes.py"],
+            committed=lambda _changed: set(),
             full=lambda *_args, **_kwargs: reached.append("full") or 0,
             touched=lambda *_args, **_kwargs: reached.append("touched") or 0,
         )
         self.assertEqual(gate.main(["--push"], seams=seams), 0)
         self.assertEqual(due, ["full review gate"])
-        self.assertEqual(changed, [])
-        self.assertEqual(reached, [])
+        self.assertEqual(reached, ["touched"])
 
     def test_a_branch_without_an_upstream_runs_everything(self):
         from scripts.review import __main__ as gate

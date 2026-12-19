@@ -179,10 +179,8 @@ if __name__ == "__main__":
         due_run = False
         upstream_changed: list[str] = []
         if pushing and explicit is None and "--all" not in arguments:
-            if not push_schedule.hook_due("full model-free suite"):
-                raise SystemExit(0)
-            due_run = True
-        else:
+            due_run = push_schedule.hook_due("full model-free suite")
+        if not due_run:
             try:
                 upstream_changed = changed_since_upstream()
                 python_changed = _python_code_changed(upstream_changed)

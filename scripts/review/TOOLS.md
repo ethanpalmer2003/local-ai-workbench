@@ -40,7 +40,7 @@ server-args reports are on-demand actions.
 | Command | Covers |
 | --- | --- |
 | `python -m scripts.review --commit` | hook stage: layout, docs, model references, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types`, `inventory`, `dead code` and `advisories` are deferred to the periodic full push and named in the output |
-| ... `--push` | hook stage: skip unless the periodic full run is due (every 20 pushes or 24h since the last complete full run), when every section runs on the whole tree |
+| ... `--push` | hook stage: scoped checks over the unpushed range on every push, reusing commit greens. The whole-tree full run also runs when due (every 20 pushes or 24h since the last complete full run) |
 | `... --prune` | installed packages nothing imports or declares, with the uninstall command |
 | `scripts/review/windows/check_repo.bat` | the full push-stage gate from a normal terminal |
 | `scripts/review/windows/format_py.bat` | applies `ruff format` |

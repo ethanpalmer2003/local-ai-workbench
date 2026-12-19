@@ -1,8 +1,9 @@
 # Local hooks through uv: `uv run --no-sync` resolves the project venv in either OS layout, so one
 # config serves Windows and Linux with no activation step and no second copy of the tools.
-# `--commit` judges what is about to be recorded and keeps pushes fast. The pre-push hooks run the full
-# gate and suite only when due: every 20 pushes or 24h since the last complete full run. `local state`
-# joins every commit, the environment sections join the due push, and `--local` runs both by hand.
+# `--commit` judges what is about to be recorded. Every push runs the scoped gate and suite over its
+# range, reusing greens from commit. The pre-push hooks also run the whole-tree full gate and suite
+# when due: every 20 pushes or 24h since the last complete full run. `local state` joins every commit,
+# the environment sections join the due push, and `--local` runs both by hand.
 # fail_fast stops a failing gate before the slower suite hooks in the same stage.
 fail_fast: true
 repos:
@@ -48,7 +49,7 @@ repos:
         always_run: true
         verbose: true
         stages: [pre-commit, pre-push]
-      # the commit level checks what the change reaches. The pre-push hooks run the full checks when due
+      # the commit level checks what the change reaches. Every push rechecks its range, reusing commit greens
       - id: gate-scoped
         name: review gate (scoped)
         entry: uv run --no-sync python -m scripts.review --commit
@@ -67,7 +68,7 @@ repos:
         always_run: true
         verbose: true
         stages: [pre-commit]
-      # pre-push runs every section and every class only when the periodic full-run schedule is due
+      # pre-push also runs every section and every class when the periodic full-run schedule is due
       - id: gate-full
         name: review gate (periodic full)
         entry: uv run --no-sync python -m scripts.review --push

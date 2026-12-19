@@ -1,9 +1,10 @@
 """Schedule the periodic full review gate and model-free suite on the pre-push hooks.
 
-Commit hooks stay scoped to the staged change. Normal pushes bypass the pre-push gate and suite.
-When 20 pushes have passed or 24h have elapsed since the last completed full run, both pre-push
-hooks run their full checks once for that pushed HEAD. State is keyed by HEAD so the two hooks count
-one push once, and a failed full run stays due for the next attempt.
+Commit hooks stay scoped to the staged change. Every push runs the scoped gate and suite
+over its range, reusing sections and classes already green at commit. When 20 pushes have
+passed or 24h have elapsed since the last completed full run, both pre-push hooks also run
+their full whole-tree checks once for that pushed HEAD. State is keyed by HEAD so the two
+hooks count one push once, and a failed full run stays due for the next attempt.
 """
 
 import json
@@ -103,11 +104,15 @@ def _describe(schedule: PushSchedule, now: float | None = None) -> str:
 
 
 def hook_due(label: str, now: float | None = None, *, schedule: PushSchedule | None = None) -> bool:
-    """Print the schedule decision for a pre-push hook and say whether its full check runs."""
+    """Print the schedule decision for a pre-push hook and say whether its full check runs.
+
+    A push that is not due still runs the scoped checks over its range. Only the
+    whole-tree full run waits for the periodic schedule.
+    """
     schedule = _begin_push(now) if schedule is None else schedule
     detail = _describe(schedule, now)
     if schedule.due:
         print(f"[PUSH] {label} due at {detail}: running the full run", flush=True)
         return True
-    print(f"[PUSH] {label} skipped until the periodic full run ({detail})", flush=True)
+    print(f"[PUSH] {label}: full run not due ({detail}); scoped checks run", flush=True)
     return False

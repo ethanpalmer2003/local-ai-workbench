@@ -1,8 +1,9 @@
 ﻿# Repository review
 
-Run the review through the git hooks: pre-commit runs the scoped content gate. Normal pushes skip the pre-push
-gate and suite. Every 20 pushes or 24h since the last complete full run, pre-push runs the full gate and full
-suite. `<repo>/scripts/review/windows/check_repo.bat` runs the full push-stage gate by hand. Every commit also
+Run the review through the git hooks: pre-commit runs the scoped content gate, and every push runs the
+scoped gate and suite over its range, reusing sections green at commit. Every 20 pushes or 24h since the
+last complete full run, pre-push also runs the full gate and full suite over the whole tree.
+`<repo>/scripts/review/windows/check_repo.bat` runs the full push-stage gate by hand. Every commit also
 runs `local state` , and a due push the environment sections (inventory, advisories, lock, deptry).
 `python -m scripts.review --local` runs both machine groups by hand, and `--all` runs both gates.
 `python -m scripts.review` ignores `--yes` until its name leaves `consent.YES_BLOCKED` .
