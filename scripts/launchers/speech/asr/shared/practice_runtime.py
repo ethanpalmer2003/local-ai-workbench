@@ -29,11 +29,11 @@ from scripts.launchers.shared.services.vram_estimate import file_estimate_mb, gg
 from scripts.launchers.speech.asr import selector
 from scripts.launchers.speech.asr.shared import practice_models
 from scripts.launchers.speech.asr.shared.practice_selection import Selection
-from scripts.launchers.speech.audiocpp import asr, model_management
+from scripts.launchers.speech.both.audiocpp import asr, model_management
 from scripts.shared.execution_context import ExecutionContext
 from scripts.shared.io import atomic
 
-PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.speech.audiocpp.audiocpp_proxy"]
+PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.speech.both.audiocpp.audiocpp_proxy"]
 
 
 def _adapter_vram() -> tuple[float, float | None] | None:
@@ -86,7 +86,7 @@ def _start_tts_proxy() -> subprocess.Popen[Any] | None:
         "AudioCpp TTS",
         lambda: launch_util.port_listening(port),
         lambda: native.matches(PROXY_COMMAND),
-        component_key="speech/audiocpp",
+        component_key="speech/both/audiocpp",
         cwd=str(project_cfg.BASE_DIR),
     )
 

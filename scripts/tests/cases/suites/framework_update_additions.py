@@ -10,7 +10,7 @@ from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks.shared import other_updates
-from scripts.download.frameworks.speech.audiocpp import updates as audiocpp_updates
+from scripts.download.frameworks.speech.both.audiocpp import updates as audiocpp_updates
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -34,7 +34,7 @@ class FakeMecab:
 
 class FrameworkUpdateAdditions(unittest.TestCase):
     def test_espeak_tracks_its_release_and_unpacks_only_what_audiocpp_loads(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/audiocpp/additions/espeak-ng")
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/both/audiocpp/additions/espeak-ng")
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
@@ -72,7 +72,7 @@ class FrameworkUpdateAdditions(unittest.TestCase):
             self.assertEqual([path.read_bytes() for path in archived], [b"old"])
 
     def test_a_package_without_the_native_library_fails_instead_of_installing(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/audiocpp/additions/espeak-ng")
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/both/audiocpp/additions/espeak-ng")
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             package = root / "espeak-ng.msi"
@@ -95,7 +95,7 @@ class FrameworkUpdateAdditions(unittest.TestCase):
                 )
 
     def test_mecab_follows_the_wheel_version_and_installs_only_when_applying(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/audiocpp/additions/mecab")
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/both/audiocpp/additions/mecab")
         self.assertEqual(tool.release_type, cfg.ReleaseType.PYPI)
         self.assertEqual(tool.package, "mecab-python3")
         summary = updater.UpdateSummary()
@@ -111,7 +111,7 @@ class FrameworkUpdateAdditions(unittest.TestCase):
         self.assertEqual(installs, [("install", "https://example.test/mecab.whl", Path("destination"), "1.0.13")])
 
     def test_a_current_wheel_reports_no_update(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/audiocpp/additions/mecab")
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/both/audiocpp/additions/mecab")
         summary = updater.UpdateSummary()
         backend = FakeMecab("1.0.13", "1.0.13")
         with contextlib.redirect_stdout(io.StringIO()):

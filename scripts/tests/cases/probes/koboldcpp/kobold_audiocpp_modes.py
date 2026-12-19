@@ -12,7 +12,7 @@ from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.backends import _backend_sessions
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.config.speech.audiocpp import server as audio_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths
 from scripts.tests.shared.probe_fixtures import synthesize_chunks
@@ -91,7 +91,7 @@ def run(timeout: float, max_tokens: int, context: dict[str, Any]) -> Path:
         "provenance": provenance.block(
             subject="Kobold to Breeze delivery modes",
             config={"execution_context": context, "playback_buffer_ms": 2000},
-            frameworks=[provenance.framework_state("koboldcpp"), provenance.framework_state("speech/audiocpp")],
+            frameworks=[provenance.framework_state("koboldcpp"), provenance.framework_state("speech/both/audiocpp")],
             models=[
                 provenance.file_identity("chat", speech_cfg.kobold_chat_model_path()),
                 provenance.file_identity("speech", audio_model),

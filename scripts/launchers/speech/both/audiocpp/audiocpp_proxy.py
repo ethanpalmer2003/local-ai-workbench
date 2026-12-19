@@ -10,12 +10,12 @@ from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.config.speech.audiocpp import server as audio_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers.launch_util import prepare_service_port, print_settings, trigger_preload
 from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartController, reload_proxy_configuration
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, report_vram_usage_async
-from scripts.launchers.speech.audiocpp import audiocpp, audiocpp_catalog, tts_text_processing
-from scripts.launchers.speech.audiocpp.tts_proxy import is_streaming_request, run_tts_json_proxy
+from scripts.launchers.speech.both.audiocpp import audiocpp, audiocpp_catalog, tts_text_processing
+from scripts.launchers.speech.both.audiocpp.tts_proxy import is_streaming_request, run_tts_json_proxy
 from scripts.shared.processes import ready_url
 
 Payload = dict[str, object]

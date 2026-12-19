@@ -18,7 +18,7 @@ from scripts.launchers.speech.asr import selector, server
 from scripts.launchers.speech.asr.shared.requests import parse
 from scripts.launchers.speech.asr.shared.streaming import live
 from scripts.launchers.speech.asr.shared.streaming.segment_stream import SegmentStream
-from scripts.launchers.speech.audiocpp import asr
+from scripts.launchers.speech.both.audiocpp import asr
 from scripts.tests.shared.process_fixtures import running_process
 
 
@@ -439,7 +439,7 @@ class PracticeTests(unittest.TestCase):
     def test_practice_and_tests_have_one_html_without_duplicate_controls(self):
         from html.parser import HTMLParser
 
-        from scripts.launchers.speech.audiocpp import tts_proxy
+        from scripts.launchers.speech.both.audiocpp import tts_proxy
 
         ids = []
 

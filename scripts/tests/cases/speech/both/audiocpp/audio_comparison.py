@@ -8,7 +8,7 @@ from pathlib import Path
 
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as model_cfg
-from scripts.launchers.speech.audiocpp import audiocpp_catalog, audiocpp_proxy
+from scripts.launchers.speech.both.audiocpp import audiocpp_catalog, audiocpp_proxy
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -41,9 +41,9 @@ class AudioComparison(unittest.TestCase):
         """a clone model answers with the configured voice, so the expectation reads the same owner."""
         clone_voice = speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
         for model, mode, voice, clone, instruction, guidance in (
-            ("speech/audiocpp/supertonic-3-q8_0", "builtin", "F1", False, None, None),
-            ("speech/audiocpp/kokoro-audiocpp-multilingual-q8_0", "builtin", "af_heart", False, None, None),
-            ("speech/audiocpp/ming3-audio-tiny-q4_k", "clone", clone_voice, True, None, "guidance_scale"),
+            ("speech/both/audiocpp/supertonic-3-q8_0", "builtin", "F1", False, None, None),
+            ("speech/both/audiocpp/kokoro-audiocpp-multilingual-q8_0", "builtin", "af_heart", False, None, None),
+            ("speech/both/audiocpp/ming3-audio-tiny-q4_k", "clone", clone_voice, True, None, "guidance_scale"),
         ):
             if not model_cfg.path(model).is_file():
                 continue
@@ -55,7 +55,7 @@ class AudioComparison(unittest.TestCase):
             self.assertEqual(data["guidance_scale_option"], guidance, model)
 
     def test_only_a_reference_model_reports_the_clone_voice(self):
-        model = "speech/audiocpp/breeze-tts-2-q4_0"
+        model = "speech/both/audiocpp/breeze-tts-2-q4_0"
         if not model_cfg.path(model).is_file():
             self.skipTest("Breeze weights are not installed")
         data = audiocpp_catalog.runtime_defaults(speech_cfg.AUDIOCPP_SERVICE, model)
@@ -70,7 +70,7 @@ class AudioComparison(unittest.TestCase):
         sources = audiocpp_proxy.RequestOptionSources(
             server_defaults=lambda _model: {}, declares_presets=lambda _model: True, default_voice=lambda _model: "F1"
         )
-        audiocpp_proxy._apply_request_options(payload, None, "speech/audiocpp/supertonic-3-q8_0", sources=sources)
+        audiocpp_proxy._apply_request_options(payload, None, "speech/both/audiocpp/supertonic-3-q8_0", sources=sources)
         self.assertEqual(options["voice_id"], "F1")
 
     def test_a_request_option_the_model_does_not_declare_is_dropped(self):
@@ -149,7 +149,10 @@ class AudioComparison(unittest.TestCase):
                             {"id": speech_cfg.AudiocppModel.BREEZE_TTS.value, "path": "breeze.gguf"},
                             {"id": speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value, "path": "missing.gguf"},
                             {"id": speech_cfg.AudiocppModel.BREEZE_DESIGN.value, "path": "breeze.gguf"},
-                            {"id": model_cfg.ModelId.SPEECH_AUDIOCPP_QWEN3_ASR_1_7B_Q8_0.value, "path": "breeze.gguf"},
+                            {
+                                "id": model_cfg.ModelId.SPEECH_BOTH_AUDIOCPP_QWEN3_ASR_1_7B_Q8_0.value,
+                                "path": "breeze.gguf",
+                            },
                         ]
                     }
                 ),

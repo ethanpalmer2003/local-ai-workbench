@@ -1,6 +1,6 @@
 """Qwen3-ASR 1.7B served by the shared practice AudioCpp server."""
 
-from scripts.launchers.speech.audiocpp import asr
+from scripts.launchers.speech.both.audiocpp import asr
 
 ENGINE = "audiocpp-qwen3"
 

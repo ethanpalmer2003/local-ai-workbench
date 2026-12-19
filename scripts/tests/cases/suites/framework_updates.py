@@ -83,7 +83,7 @@ class FrameworkUpdates(unittest.TestCase):
 
     def test_official_audiocpp_rocm_asset_selection(self):
         """the release zip is the ROCm arm this host updates. The self-built HIP package is the parked one."""
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/audiocpp/rocm")
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/both/audiocpp/rocm")
         self.assertTrue(tool.in_use)
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
         plain = {

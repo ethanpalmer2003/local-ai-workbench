@@ -9,10 +9,10 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.shared.tables import render_table
 
-SPEECH_MEMBERS = ("speech/asr", "speech/audiocpp")
+SPEECH_MEMBERS = ("speech/asr", "speech/both/audiocpp")
 FRAMEWORK_GENERALS = frozenset({"llm", "speech", "coding_agent"})
 SPEECH_BUCKETS = frozenset({"asr", "tts", "both"})
-SPEECH_BUCKET_OF = {"speech/asr": "asr", "speech/audiocpp": "both"}
+SPEECH_BUCKET_OF = {"speech/asr": "asr", "speech/both/audiocpp": "both"}
 PURPOSE_ROOTS = ("config", "launchers", "download", "tests", "benchmarks", "frameworks", "models", "state")
 SKIP_NAMES = frozenset({"__pycache__", "shared", "runtime", "models", "notes", "windows", "linux"})
 TEST_PURPOSE_FOLDERS = frozenset({"media_inputs", "probes", "review", "suites"})
@@ -165,26 +165,41 @@ def _framework_findings(components: Mapping[str, project_cfg.ComponentPaths], ba
                     paths=(component.framework_dir.relative_to(base).as_posix(),),
                 )
             )
-    findings.extend(_speech_bucket_folder_findings(base))
+    findings.extend(_speech_bucket_folder_findings(base, components))
     return findings
 
 
-def _speech_bucket_folder_findings(base: Path) -> list[MirrorFinding]:
-    """Direct children of the speech framework root must be direction buckets."""
+def _speech_bucket_folder_findings(
+    base: Path, components: Mapping[str, project_cfg.ComponentPaths]
+) -> list[MirrorFinding]:
+    """Direct children of every speech root must be direction buckets."""
     findings: list[MirrorFinding] = []
-    speech_root = project_cfg.SPEECH_FRAMEWORK_ROOT
-    if not speech_root.is_relative_to(base):
-        speech_root = base / speech_root.relative_to(project_cfg.BASE_DIR)
-    if speech_root.is_dir():
-        for child in sorted(speech_root.iterdir()):
-            if child.is_dir() and child.name not in SPEECH_BUCKETS and child.name != "__pycache__":
-                findings.append(
-                    MirrorFinding(
-                        kind="speech bucket",
-                        detail=f"{child.relative_to(base).as_posix()}/ is not an asr, tts or both bucket",
-                        paths=(child.relative_to(base).as_posix(),),
+    roots_seen: set[Path] = set()
+    speech_keys = [key for key in components if key.startswith("speech/")]
+    for key in speech_keys:
+        paths = _paths_for(key, components, base)
+        for root_name, root_path in paths.items():
+            speech_root = None
+            for ancestor in root_path.parents:
+                if ancestor.name == "speech":
+                    speech_root = ancestor
+                    break
+            if speech_root is None and root_name == "frameworks":
+                speech_root = project_cfg.SPEECH_FRAMEWORK_ROOT
+                if not speech_root.is_relative_to(base):
+                    speech_root = base / speech_root.relative_to(project_cfg.BASE_DIR)
+            if speech_root is None or speech_root in roots_seen or not speech_root.is_dir():
+                continue
+            roots_seen.add(speech_root)
+            for child in sorted(speech_root.iterdir()):
+                if child.is_dir() and child.name not in SPEECH_BUCKETS and child.name != "__pycache__":
+                    findings.append(
+                        MirrorFinding(
+                            kind="speech bucket",
+                            detail=f"{child.relative_to(base).as_posix()}/ is not an asr, tts or both bucket",
+                            paths=(child.relative_to(base).as_posix(),),
+                        )
                     )
-                )
     return findings
 
 

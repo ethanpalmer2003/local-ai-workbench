@@ -12,7 +12,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.launch_util import launch_module
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
-from scripts.launchers.speech.audiocpp import audiocpp
+from scripts.launchers.speech.both.audiocpp import audiocpp
 
 
 def service_launches(
@@ -43,7 +43,7 @@ def service_launches(
         elif speech_cfg.AUDIOCPP_SERVICE.mode == base_cfg.ServiceMode.PROXY:
             services["audiocpp"] = (
                 "AudioCpp Proxy",
-                lambda: launch_module("scripts.launchers.speech.audiocpp.audiocpp_proxy", "AudioCpp Proxy"),
+                lambda: launch_module("scripts.launchers.speech.both.audiocpp.audiocpp_proxy", "AudioCpp Proxy"),
             )
 
     if base_cfg.SDCPP_SERVICE.enabled or include_disabled:

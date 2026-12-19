@@ -10,10 +10,10 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as models
 from scripts.config.models import model_languages
 from scripts.config.shared import speech_delivery
-from scripts.config.speech.audiocpp import server as audio_config
+from scripts.config.speech.both.audiocpp import server as audio_config
 from scripts.launchers.shared.media.text_processing import clean_speech_payload
-from scripts.launchers.speech.audiocpp import audiocpp_catalog
-from scripts.launchers.speech.audiocpp.audiocpp_proxy import transform
+from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
+from scripts.launchers.speech.both.audiocpp.audiocpp_proxy import transform
 
 active_tts_id: str | None = None
 active_llm_id: str | None = None
@@ -35,7 +35,11 @@ def _native_tts_specs() -> list[dict[str, Any]]:
 
 def _catalog_model(native_spec: dict[str, Any]):
     exact = next(
-        (model for model in models.MODELS if model.group == "speech/audiocpp" and model.label == native_spec["id"]),
+        (
+            model
+            for model in models.MODELS
+            if model.group == "speech/both/audiocpp" and model.label == native_spec["id"]
+        ),
         None,
     )
     if exact:
@@ -45,7 +49,7 @@ def _catalog_model(native_spec: dict[str, Any]):
         (
             model
             for model in models.MODELS
-            if model.group == "speech/audiocpp" and model.path.name == configured_path.name
+            if model.group == "speech/both/audiocpp" and model.path.name == configured_path.name
         ),
         None,
     )

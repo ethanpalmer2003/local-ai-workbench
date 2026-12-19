@@ -9,7 +9,7 @@ import requests
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers.shared.services import native
-from scripts.launchers.speech.audiocpp.tts_server import audio_environment
+from scripts.launchers.speech.both.audiocpp.tts_server import audio_environment
 from scripts.shared.wait import http_ready
 
 
@@ -25,7 +25,7 @@ def start(config: dict[str, Any], port: int):
     }
     text = json.dumps(config, indent=2)
     file = (
-        project_cfg.component("speech/audiocpp").generated_dir
+        project_cfg.component("speech/both/audiocpp").generated_dir
         / f"practice-managed-{hashlib.sha256(text.encode()).hexdigest()[:12]}.json"
     )
     file.parent.mkdir(parents=True, exist_ok=True)

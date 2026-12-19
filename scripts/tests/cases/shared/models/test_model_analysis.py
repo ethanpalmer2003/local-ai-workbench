@@ -49,7 +49,7 @@ class ModelAnalysisTests(unittest.TestCase):
             self.assertNotIn("vram", evidence[0]["data"])
 
     def test_quality_is_not_transferred_between_nemotron_checkpoints(self):
-        rows: dict[str, Any] = {"streaming": {"ids": ["speech/audiocpp/nemotron-3.5-q8_0"]}}
+        rows: dict[str, Any] = {"streaming": {"ids": ["speech/both/audiocpp/nemotron-3.5-q8_0"]}}
         metadata_evidence.published(rows)
         self.assertTrue(rows["streaming"]["published_quality"])
         self.assertTrue(

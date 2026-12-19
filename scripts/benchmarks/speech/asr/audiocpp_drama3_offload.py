@@ -27,13 +27,13 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models.gguf_metadata import read_str, skip_value
-from scripts.config.speech.audiocpp import server as audio_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartController, reload_proxy_configuration
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
-from scripts.launchers.speech.audiocpp import audiocpp_catalog
-from scripts.launchers.speech.audiocpp.audiocpp_proxy import transform
-from scripts.launchers.speech.audiocpp.tts_proxy import run_tts_json_proxy
+from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
+from scripts.launchers.speech.both.audiocpp.audiocpp_proxy import transform
+from scripts.launchers.speech.both.audiocpp.tts_proxy import run_tts_json_proxy
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.progress import progress

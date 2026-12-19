@@ -16,7 +16,7 @@ from typing import Protocol
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import update_shared as shared
-from scripts.download.frameworks.speech.audiocpp import setup_mecab
+from scripts.download.frameworks.speech.both.audiocpp import setup_mecab
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 from scripts.shared.platform import api as platform_api
 from scripts.shared.tables import render_fields
@@ -25,7 +25,7 @@ _SPEC = platform_api.target_module("scripts.download.frameworks", "download_spec
 
 TOOLS = [
     ToolSpec(
-        "speech/audiocpp/vulkan",
+        "speech/both/audiocpp/vulkan",
         project_cfg.exe_name("audiocpp_server"),
         ReleaseType.DATE,
         repo="0xShug0/audio.cpp",
@@ -34,7 +34,7 @@ TOOLS = [
         deferred_reason=_SPEC["deferred_release"],
     ),
     ToolSpec(
-        "speech/audiocpp/rocm",
+        "speech/both/audiocpp/rocm",
         project_cfg.exe_name("audiocpp_server"),
         ReleaseType.DATE,
         repo="0xShug0/audio.cpp",
@@ -43,7 +43,7 @@ TOOLS = [
         deferred_reason=_SPEC["deferred_release"],
     ),
     ToolSpec(
-        "speech/audiocpp/additions/espeak-ng",
+        "speech/both/audiocpp/additions/espeak-ng",
         _SPEC["espeak_exe"],
         ReleaseType.DATE,
         repo="espeak-ng/espeak-ng",
@@ -52,7 +52,7 @@ TOOLS = [
         deferred_reason=_SPEC["deferred_espeak"],
     ),
     ToolSpec(
-        "speech/audiocpp/additions/mecab",
+        "speech/both/audiocpp/additions/mecab",
         _SPEC["mecab_exe"],
         ReleaseType.PYPI,
         package="mecab-python3",

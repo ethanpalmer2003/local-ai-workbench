@@ -12,7 +12,7 @@
 | Coding with llama.cpp | [guide](launchers/llamacpp/README.md) |
 | Strata with Pi | [guide](launchers/strata/README.md) |
 | OpenCode desktop | [launcher guide](launchers/coding_agent/README.md) |
-| Audio / TTS | [guide](launchers/speech/audiocpp/README.md) |
+| Audio / TTS | [guide](launchers/speech/both/audiocpp/README.md) |
 | Koboldcpp + speech/images | [shared GPU](config/notes/SHARED-GPU.md), [swapping](config/notes/IMAGE-ON-DEMAND.md) |
 | Ports / proxies | [proxy principle](launchers/PROXIES.md) |
 | Language practice / ASR | [ASR guide](launchers/speech/asr/README.md), [comparison setup](tests/cases/speech/asr/COMPARISON.md), [checkpoint](../notes/asr/ASR-IMPLEMENTATION.md) |

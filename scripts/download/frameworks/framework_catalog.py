@@ -12,7 +12,7 @@ from scripts.download.frameworks.shared import other_updates
 from scripts.download.frameworks.shared.other_updates import benchmark_tools as benchmark_tools
 from scripts.download.frameworks.shared.other_updates import pi_tools as pi_tools
 from scripts.download.frameworks.speech.asr import updates as asr_updates
-from scripts.download.frameworks.speech.audiocpp import updates as audiocpp_updates
+from scripts.download.frameworks.speech.both.audiocpp import updates as audiocpp_updates
 from scripts.download.frameworks.update_types import ReleaseType as ReleaseType
 from scripts.download.frameworks.update_types import ToolSpec as ToolSpec
 from scripts.download.frameworks.update_types import update_kind as update_kind
@@ -37,7 +37,7 @@ update_shared.MANAGED_HANDLERS.update(
 )
 update_shared.MANAGED_HANDLERS[ReleaseType.NATIVE_BUILD] = asr_updates.process_whisper
 update_shared.MANAGED_HANDLERS[ReleaseType.PYPI] = audiocpp_updates.process_pypi
-update_shared.INSTALLERS["speech/audiocpp/additions/espeak-ng"] = audiocpp_updates.extract_espeak
+update_shared.INSTALLERS["speech/both/audiocpp/additions/espeak-ng"] = audiocpp_updates.extract_espeak
 update_shared.INSTALLERS["koboldcpp"] = other_updates.install_koboldcpp
 update_shared.RELEASE_INSTALLERS[ReleaseType.SDK] = loom_updates.install_sdk
 update_shared.SOURCE_PATCH_WRITER = llamacpp_updates.snapshot_source_patches

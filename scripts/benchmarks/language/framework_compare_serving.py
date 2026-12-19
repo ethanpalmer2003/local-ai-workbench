@@ -29,7 +29,7 @@ from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.launchers.speech.asr import selector
 from scripts.launchers.speech.asr import server as asr_gateway
-from scripts.launchers.speech.audiocpp import asr as audiocpp_asr
+from scripts.launchers.speech.both.audiocpp import asr as audiocpp_asr
 from scripts.shared.wait import http_ready, wait_ready
 
 ALTERNATE_ENGINE = profile_cfg.AsrStartupEngine.WHISPER_VULKAN

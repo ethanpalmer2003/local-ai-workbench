@@ -9,7 +9,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import path as model_path
 from scripts.config.models.ids import ModelId
-from scripts.config.speech.audiocpp import server as audio_server_cfg
+from scripts.config.speech.both.audiocpp import server as audio_server_cfg
 from scripts.shared.platform import api as platform_api
 
 

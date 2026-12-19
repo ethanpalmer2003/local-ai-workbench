@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {browserContext} = require('../../../shared/browser_harness.cjs');
+const {browserContext} = require('../../../../shared/browser_harness.cjs');
 
 const elements = new Map();
 const windowEvents = {};
@@ -27,9 +27,9 @@ const context = browserContext({document, window: {addEventListener(event, handl
   Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
   URL, Blob, TextDecoder, Uint8Array, ArrayBuffer, DataView, atob, AbortController,
   performance: {now() { return audioContext.currentTime * 1000; }}, audioContext});
-context.evaluate(fs.readFileSync(path.join(__dirname, '../../../../launchers/shared/browser/pcm_audio.js'), 'utf8'), context);
-context.evaluate(fs.readFileSync(path.join(__dirname, '../../../../launchers/shared/browser/speech_tools.js'), 'utf8'), context);
-const html = fs.readFileSync(path.join(__dirname, '../../../ui/speech.html'), 'utf8');
+context.evaluate(fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser/pcm_audio.js'), 'utf8'), context);
+context.evaluate(fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser/speech_tools.js'), 'utf8'), context);
+const html = fs.readFileSync(path.join(__dirname, '../../../../ui/speech.html'), 'utf8');
 const controller = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
   .map(match => match[1]).find(block => block.includes('function settings'));
 assert.ok(controller, 'speech.html must keep its inline controller script');

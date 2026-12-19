@@ -22,8 +22,8 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models.gguf_metadata import read_metadata
-from scripts.config.speech.audiocpp import server as audio_cfg
-from scripts.launchers.speech.audiocpp import tts_text_processing
+from scripts.config.speech.both.audiocpp import server as audio_cfg
+from scripts.launchers.speech.both.audiocpp import tts_text_processing
 
 Payload = dict[str, object]
 ModelSpec = dict[str, Any]

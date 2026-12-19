@@ -25,7 +25,7 @@ from scripts.shared.tables import render_table
 
 MIN_FOLDER_ITEMS = 3
 MAX_FOLDER_ITEMS = 20
-SINGLE_FILE_LAYOUTS = (".agents/skills/", "scripts/benchmarks/speech/audiocpp", "scripts/config/koboldcpp")
+SINGLE_FILE_LAYOUTS = (".agents/skills/", "scripts/benchmarks/speech/both/audiocpp", "scripts/config/koboldcpp")
 PLATFORM_LAYOUT_NAMES = frozenset({"windows", "linux"})
 WARN_FILE_LINES = 600
 MAX_FILE_LINES = 800

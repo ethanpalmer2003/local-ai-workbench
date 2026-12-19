@@ -8,7 +8,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.tests.cases.coding_agent.shared.framework_clients import FrameworkClients
 from scripts.tests.cases.koboldcpp.kobold_lite_streaming import StreamingPatch
-from scripts.tests.cases.speech.audiocpp.audio_comparison import AudioComparison
+from scripts.tests.cases.speech.both.audiocpp.audio_comparison import AudioComparison
 from scripts.tests.cases.suites import frameworks_smoke
 from scripts.tests.cases.suites.framework_builds import BuildStatusTests, FrameworkBuilds
 from scripts.tests.cases.suites.framework_update_additions import FrameworkUpdateAdditions

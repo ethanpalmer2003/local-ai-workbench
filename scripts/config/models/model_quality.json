@@ -4,7 +4,7 @@
   "results": [
     {
       "model_ids": [
-        "speech/audiocpp/nemotron-3.5-q8_0",
+        "speech/both/audiocpp/nemotron-3.5-q8_0",
         "speech/asr/nemo-speechcpp/nemotron-3.5-q8_0",
         "speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0"
       ],

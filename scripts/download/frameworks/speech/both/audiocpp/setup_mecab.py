@@ -74,7 +74,7 @@ def install(wheel_url: str, root: Path, version: str) -> None:
 
 
 def main() -> None:
-    root = project_cfg.component("speech/audiocpp/additions/mecab").framework_dir
+    root = project_cfg.component("speech/both/audiocpp/additions/mecab").framework_dir
     version, wheel = latest_wheel(PACKAGE)
     install(wheel, root, version)
 

@@ -101,7 +101,7 @@ class Sessions:
         allowed = self._capabilities(self.engine)["asr"]["ready_languages"]
         if language != "auto" and language not in allowed:
             raise ValueError("Choose a language supported by the selected ASR model")
-        folder = project_cfg.component("speech/audiocpp").logs_dir
+        folder = project_cfg.component("speech/both/audiocpp").logs_dir
         folder.mkdir(parents=True, exist_ok=True)
         streaming = speech_delivery.asr_plan(self.engine.value)["mode"] == "streaming"
         factory = (

@@ -22,8 +22,8 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
-from scripts.launchers.speech.audiocpp.asr import speech_config
-from scripts.launchers.speech.audiocpp.tts_server import audio_environment
+from scripts.launchers.speech.both.audiocpp.asr import speech_config
+from scripts.launchers.speech.both.audiocpp.tts_server import audio_environment
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.cases.probes.asr.latency import Client
 from scripts.tests.cases.probes.audiocpp.audiocpp_transport import AudioReader
@@ -160,9 +160,9 @@ def exercise(run, server, upload, report, memory):
             timer.prepare(server.start, combined=True)
             models = {str(item["task"]): Path(item["path"]) for item in report["config"]["models"]}
             report["provenance"] = provenance.block(
-                subject="speech/audiocpp/single_server_speech",
+                subject="speech/both/audiocpp/single_server_speech",
                 config=report["config"],
-                frameworks=[provenance.framework_state("speech/audiocpp")],
+                frameworks=[provenance.framework_state("speech/both/audiocpp")],
                 models=[provenance.file_identity(label, path) for label, path in models.items()],
             )
             assert server.process is not None

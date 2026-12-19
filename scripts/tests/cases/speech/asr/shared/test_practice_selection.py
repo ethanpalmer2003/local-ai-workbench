@@ -76,9 +76,9 @@ class PracticeSelectionTests(unittest.TestCase):
     def test_a_saved_tts_the_catalog_no_longer_carries_falls_back_to_the_default(self):
         from scripts.launchers.speech.asr.shared.practice_selection import Selection
 
-        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "speech/audiocpp/removed-tts")
+        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "speech/both/audiocpp/removed-tts")
         self.assertEqual(controls.tts, profile_cfg.DEFAULT_TTS)
-        self.assertIn("speech/audiocpp/removed-tts", controls.error or "")
+        self.assertIn("speech/both/audiocpp/removed-tts", controls.error or "")
 
     def test_model_switch_validates_allowlist_and_refuses_active_requests(self):
         from scripts.launchers.speech.asr.shared.practice_selection import CatalogProviders, Selection

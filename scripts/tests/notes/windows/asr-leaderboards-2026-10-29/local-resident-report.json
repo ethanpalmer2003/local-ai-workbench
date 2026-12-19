@@ -414,7 +414,7 @@
         "--port",
         "18941"
       ],
-      "model": "data/huggingface/models/speech/audiocpp/cohere-transcribe-03-2026-q8_0.gguf",
+      "model": "data/huggingface/models/speech/both/audiocpp/cohere-transcribe-03-2026-q8_0.gguf",
       "model_sha256": "b892857b820f0f937500ebd0bc4dc73f57e69a7ca548b63132e688b316193813",
       "status": "completed",
       "samples": [

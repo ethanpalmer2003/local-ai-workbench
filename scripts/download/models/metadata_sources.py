@@ -76,7 +76,7 @@ def native_metadata(path: Path, groups: list[str]) -> NativeMetadata:
             "reason": "No verified inspector for this auxiliary or Kobold-specific format",
         }
     command = None
-    if any(group in ("audiocpp", "speech/audiocpp") for group in groups) and path.suffix == ".gguf":
+    if any(group in ("audiocpp", "speech/both/audiocpp") for group in groups) and path.suffix == ".gguf":
         command = [
             str(project_cfg.AUDIOCPP_SERVER_EXE.with_name(project_cfg.exe_name("audiocpp_cli"))),
             "--model",

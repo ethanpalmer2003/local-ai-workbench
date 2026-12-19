@@ -24,11 +24,11 @@ Weights are owned by the model catalog.
 
 | Engine | Component | Modes | Streaming kind |
 | --- | --- | --- | --- |
-| `audiocpp-cohere2` | `speech/audiocpp` | offline | offline |
+| `audiocpp-cohere2` | `speech/both/audiocpp` | offline | offline |
 | `nemo-speechcpp` | `speech/asr/nemo-speechcpp` | offline, streaming, live | cache-aware Nemotron, recorded chunks or microphone |
 | `speechcpp` | `speech/asr/speechcpp` | offline, live | VAD-delimited Qwen utterances, not a native streaming Qwen model |
-| `audiocpp-vulkan` | `speech/audiocpp` | offline, streaming | cache-aware Nemotron, recorded chunks, separate AudioCpp GGUF |
-| `audiocpp-qwen3` | `speech/audiocpp` | offline, streaming | native streaming Qwen3 checkpoint, separate AudioCpp GGUF from the llama.cpp file |
+| `audiocpp-vulkan` | `speech/both/audiocpp` | offline, streaming | cache-aware Nemotron, recorded chunks, separate AudioCpp GGUF |
+| `audiocpp-qwen3` | `speech/both/audiocpp` | offline, streaming | native streaming Qwen3 checkpoint, separate AudioCpp GGUF from the llama.cpp file |
 | `parakeetcpp-v3` | `speech/asr/parakeetcpp` | offline | offline multilingual Parakeet v3 |
 | `parakeetcpp-nemotron-streaming` | `speech/asr/parakeetcpp` | offline, streaming | cache-aware Nemotron |
 

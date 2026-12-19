@@ -178,8 +178,8 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
         "Breeze parenthesis mode": Taxonomy(
             "Breeze parenthesis mode",
             "selection",
-            "scripts/launchers/speech/audiocpp/tts_text_processing.py",
-            _declared_members("scripts/launchers/speech/audiocpp/tts_text_processing.py", "BreezeParenMode"),
+            "scripts/launchers/speech/both/audiocpp/tts_text_processing.py",
+            _declared_members("scripts/launchers/speech/both/audiocpp/tts_text_processing.py", "BreezeParenMode"),
         ),
         "CJK language": Taxonomy(
             "CJK language",

@@ -13,8 +13,8 @@ from scripts.launchers.speech.asr.llamacpp import qwen3_asr as qwen_asr
 from scripts.launchers.speech.asr.llamacpp.module_api import AsrProbe
 from scripts.launchers.speech.asr.parakeetcpp.streaming_backend import CpuBackend
 from scripts.launchers.speech.asr.shared.resident_backend import ResidentBackend
-from scripts.launchers.speech.audiocpp import asr as audio_asr
-from scripts.launchers.speech.audiocpp import asr_qwen3
+from scripts.launchers.speech.both.audiocpp import asr as audio_asr
+from scripts.launchers.speech.both.audiocpp import asr_qwen3
 
 
 class TranscriptionBackend(AsrProbe, Protocol):

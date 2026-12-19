@@ -12,7 +12,7 @@ from enum import Enum
 
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import local_overlay
-from scripts.config.speech.audiocpp import tts_events
+from scripts.config.speech.both.audiocpp import tts_events
 from scripts.launchers.shared.media import text_processing
 
 DEFAULT_TTS_INSTRUCTION = local_overlay.setting("chat.tts.instruction", "")

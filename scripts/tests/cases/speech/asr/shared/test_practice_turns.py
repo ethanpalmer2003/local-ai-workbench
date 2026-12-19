@@ -17,7 +17,7 @@ from scripts.config.models import api as models
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.speech.asr import selector, server
 from scripts.launchers.speech.asr.shared.streaming import live
-from scripts.launchers.speech.audiocpp import asr, asr_qwen3
+from scripts.launchers.speech.both.audiocpp import asr, asr_qwen3
 from scripts.tests.shared.model_free import fixture_processes
 
 
@@ -67,7 +67,7 @@ class PracticeTurnTests(unittest.TestCase):
     def test_streaming_practice_engine_owns_the_audiocpp_server_beside_tts(self):
         engine = profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP
         self.assertTrue(live.supported(engine))
-        self.assertEqual(selector.model(engine), Path(models.path("speech/audiocpp/qwen3-asr-1.7b-q8_0")))
+        self.assertEqual(selector.model(engine), Path(models.path("speech/both/audiocpp/qwen3-asr-1.7b-q8_0")))
         config = asr_qwen3.speech_config(speech_cfg.AUDIOCPP_VAD.server_port)
         self.assertEqual(config["models"][0]["family"], "qwen3_asr")
         self.assertEqual(config["models"][0]["mode"], "streaming")

@@ -14,7 +14,7 @@ import requests
 
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config.coding_agent import clients as coding_clients
-from scripts.config.speech.audiocpp import server as audio_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers import launch_all, launch_util
 from scripts.launchers.llamacpp import language_practice
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy

@@ -14,7 +14,7 @@ from scripts.launchers.llamacpp import chat_models
 from scripts.launchers.shared.services import native
 from scripts.launchers.speech.asr.llamacpp import gemma_audio
 from scripts.launchers.speech.asr.shared import practice_models
-from scripts.launchers.speech.audiocpp import model_management
+from scripts.launchers.speech.both.audiocpp import model_management
 from scripts.shared.platform import api as platform_api
 from scripts.shared.wait import http_ready
 

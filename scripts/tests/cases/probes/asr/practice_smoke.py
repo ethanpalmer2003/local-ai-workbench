@@ -30,7 +30,7 @@ from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.launchers.speech.asr import selector, server, whispercpp
 from scripts.launchers.speech.asr.shared import practice_models
-from scripts.launchers.speech.audiocpp import asr, asr_qwen3
+from scripts.launchers.speech.both.audiocpp import asr, asr_qwen3
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.wait import http_ready
 from scripts.tests.shared.native_suites import refuse_existing_sessions

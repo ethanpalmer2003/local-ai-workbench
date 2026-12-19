@@ -9,7 +9,7 @@ environment names and the overlay layout live in [inputs](INPUTS.md) . The overl
 | Chat LLM, chat TTS model/instruction | `KOBOLD_CHAT` in [launcher_profiles.py](../launcher_profiles.py) | `chat.llm`, `chat.tts.model`, `chat.tts.instruction` |
 | Default speaker and default voice | [speaker_profiles.py](../speaker_profiles.py) and [local_overlay.py](../local_overlay.py) | `speakers.yaml` `default` |
 | Image prompt, negative, sampler, size, seed, LoRAs | `SDCPP_PROXY_PROMPT` and `SDCPP_REQUEST_DEFAULTS` in [launcher_speech.py](../launcher_speech.py) | `image.prompt`, `image.prefix`, `image.suffix`, `image.loras` |
-| AudioCpp native models and session options | [audiocpp/server.json](../speech/audiocpp/server.json) | none |
+| AudioCpp native models and session options | [audiocpp/server.json](../speech/both/audiocpp/server.json) | none |
 | Strata profile | [strata/](../strata/README.md) | none |
 | Model identity, sources, restore selection | [models/catalog.json](../models/catalog.json) | `models.overlay.yaml` |
 | ComfyUI paths and workflows | [comfyui/](../comfyui/README.md) | `video.prompt`, `video.negative` |

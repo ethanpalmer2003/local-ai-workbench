@@ -3,7 +3,7 @@
 - Keys, overrides and declared mirrors live in `COMPONENTS`. This page states principles and names owners. It never copies paths or lists, so renames cannot stale it.
 - Frameworks group as `frameworks/<general>/<component>`. Other roots use the plain key.
 - Speech is a real category. ASR and AudioCpp live under `speech/` everywhere.
-- Inside `frameworks/speech/` children group engines by direction: `asr`, `tts`, `both`. Other roots stay plain.
+- Inside every `speech/` root children group engines by direction: `asr`, `tts`, `both`. The mirror audit enforces it everywhere.
 - Top level mirrors must match their declaration. Leaves inherit parents. Test purpose folders are exempt.
 
 | Role | Root + component key |

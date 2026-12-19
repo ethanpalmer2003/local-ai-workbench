@@ -10,7 +10,7 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.launchers.speech.asr.shared import stages
-from scripts.launchers.speech.audiocpp import audiocpp_catalog
+from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 from scripts.launchers.workbench import api as workbench_api
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import files_under

@@ -18,14 +18,14 @@ TERM_PATTERN = re.compile(r"\b(" + "|".join(re.escape(term) for term in DOMAIN_T
 LINK_TARGET = re.compile(r"\]\([^)]*\)")
 DOMAIN_MODULES = (
     "scripts.launchers.speech.asr",
-    "scripts.launchers.speech.audiocpp",
+    "scripts.launchers.speech.both.audiocpp",
     "scripts.launchers.sdcpp",
     "scripts.launchers.koboldcpp",
     "scripts.launchers.llamacpp",
     "scripts.launchers.strata",
     "scripts.launchers.coding_agent",
     "scripts.config.speech.asr",
-    "scripts.config.speech.audiocpp",
+    "scripts.config.speech.both.audiocpp",
     "scripts.config.sdcpp",
     "scripts.config.strata",
     "scripts.config.comfyui",
@@ -65,7 +65,7 @@ KNOWN_DOC_EXEMPTIONS: dict[tuple[str, str], str] = {
 KNOWN_CODE_EXEMPTIONS: dict[tuple[str, str], str] = {
     (
         "scripts/benchmarks/shared/backends.py",
-        "scripts.launchers.speech.audiocpp",
+        "scripts.launchers.speech.both.audiocpp",
     ): "this module owns starting the native benchmark backends; the registry is its domain edge",
     (
         "scripts/benchmarks/shared/backends.py",
@@ -77,11 +77,11 @@ KNOWN_CODE_EXEMPTIONS: dict[tuple[str, str], str] = {
     ): "this module owns starting the native benchmark backends; the registry is its domain edge",
     (
         "scripts/review/checks/frontend_wiring.py",
-        "scripts.launchers.speech.audiocpp",
+        "scripts.launchers.speech.both.audiocpp",
     ): "the check reads the audiocpp streaming defaults it verifies the front end against",
     (
         "scripts/review/checks/model_references.py",
-        "scripts.config.speech.audiocpp",
+        "scripts.config.speech.both.audiocpp",
     ): "the check resolves the audiocpp server's selected models against the catalog",
     (
         "scripts/review/checks/frontend_wiring.py",

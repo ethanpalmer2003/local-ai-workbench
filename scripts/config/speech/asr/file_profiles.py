@@ -56,24 +56,24 @@ def _options(flag: str, values: dict[str, object]) -> tuple[str, ...]:
 
 ASR_FILE_PROFILES = {
     "audiocpp-cohere2": FileAsrProfile(
-        "speech/audiocpp",
-        _binary("speech/audiocpp", "vulkan/audiocpp_cli.exe"),
+        "speech/both/audiocpp",
+        _binary("speech/both/audiocpp", "vulkan/audiocpp_cli.exe"),
         (
             "--task",
             "asr",
             "--family",
             "cohere_asr2",
             "--model",
-            _weight("speech/audiocpp/cohere-transcribe-2.0-q8_0"),
+            _weight("speech/both/audiocpp/cohere-transcribe-2.0-q8_0"),
             "--audio",
             "{input}",
             "--language",
             "{language}",
         ),
-        ("speech/audiocpp/cohere-transcribe-2.0-q8_0",),
+        ("speech/both/audiocpp/cohere-transcribe-2.0-q8_0",),
         {"offline": ()},
         server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-        server_executable=_binary("speech/audiocpp", "vulkan/audiocpp_server.exe"),
+        server_executable=_binary("speech/both/audiocpp", "vulkan/audiocpp_server.exe"),
         audio_family="cohere_asr2",
     ),
     "nemo-speechcpp": FileAsrProfile(
@@ -116,15 +116,15 @@ ASR_FILE_PROFILES = {
 }
 
 ASR_FILE_PROFILES["audiocpp-vulkan"] = FileAsrProfile(
-    "speech/audiocpp",
-    _binary("speech/audiocpp", "vulkan/audiocpp_cli.exe"),
+    "speech/both/audiocpp",
+    _binary("speech/both/audiocpp", "vulkan/audiocpp_cli.exe"),
     (
         "--task",
         "asr",
         "--family",
         "nemotron_asr",
         "--model",
-        _weight("speech/audiocpp/nemotron-3.5-q8_0"),
+        _weight("speech/both/audiocpp/nemotron-3.5-q8_0"),
         "--backend",
         "vulkan",
         "--audio",
@@ -132,11 +132,11 @@ ASR_FILE_PROFILES["audiocpp-vulkan"] = FileAsrProfile(
         "--language",
         "{language}",
     ),
-    ("speech/audiocpp/nemotron-3.5-q8_0",),
+    ("speech/both/audiocpp/nemotron-3.5-q8_0",),
     {"offline": (), "streaming": ("--mode", "streaming")},
     streaming_kind="cache-aware Nemotron; recorded chunks; separate AudioCpp GGUF",
     server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-    server_executable=_binary("speech/audiocpp", "vulkan/audiocpp_server.exe"),
+    server_executable=_binary("speech/both/audiocpp", "vulkan/audiocpp_server.exe"),
     audio_family="nemotron_asr",
 )
 
@@ -148,15 +148,15 @@ QWEN3_SESSION: dict[str, object] = {
     "offline_batch_size": 2,
 }
 ASR_FILE_PROFILES["audiocpp-qwen3"] = FileAsrProfile(
-    "speech/audiocpp",
-    _binary("speech/audiocpp", "vulkan/audiocpp_cli.exe"),
+    "speech/both/audiocpp",
+    _binary("speech/both/audiocpp", "vulkan/audiocpp_cli.exe"),
     (
         "--task",
         "asr",
         "--family",
         "qwen3_asr",
         "--model",
-        _weight("speech/audiocpp/qwen3-asr-1.7b-q8_0"),
+        _weight("speech/both/audiocpp/qwen3-asr-1.7b-q8_0"),
         "--backend",
         "vulkan",
         "--audio",
@@ -165,11 +165,11 @@ ASR_FILE_PROFILES["audiocpp-qwen3"] = FileAsrProfile(
         "{language}",
         *_options("--session-option", QWEN3_SESSION),
     ),
-    ("speech/audiocpp/qwen3-asr-1.7b-q8_0",),
+    ("speech/both/audiocpp/qwen3-asr-1.7b-q8_0",),
     {"offline": (), "streaming": ("--mode", "streaming")},
     streaming_kind="native streaming Qwen3 checkpoint; separate AudioCpp GGUF from the llama.cpp file",
     server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-    server_executable=_binary("speech/audiocpp", "vulkan/audiocpp_server.exe"),
+    server_executable=_binary("speech/both/audiocpp", "vulkan/audiocpp_server.exe"),
     audio_family="qwen3_asr",
     session_options=QWEN3_SESSION,
     streaming_request_options={"audio_chunk_duration_sec": 3},

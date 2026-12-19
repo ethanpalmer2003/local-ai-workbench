@@ -187,9 +187,9 @@ COMPONENTS = {
         "speech/asr/shared",
         "speech/asr/nemo-speechcpp",
         "speech/asr/speechcpp",
-        "speech/audiocpp",
-        "speech/audiocpp/additions/espeak-ng",
-        "speech/audiocpp/additions/mecab",
+        "speech/both/audiocpp",
+        "speech/both/audiocpp/additions/espeak-ng",
+        "speech/both/audiocpp/additions/mecab",
         "llamacpp",
         "coding_agent/pi",
         "coding_agent/deepseek",
@@ -233,13 +233,6 @@ COMPONENTS.update(
             mirrors=("config", "launchers", "tests", "frameworks", "models", "state"),
         ),
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
-        "speech/audiocpp": ComponentPaths("speech/audiocpp", framework_override="speech/both/audiocpp"),
-        "speech/audiocpp/additions/espeak-ng": ComponentPaths(
-            "speech/audiocpp/additions/espeak-ng", framework_override="speech/both/audiocpp/additions/espeak-ng"
-        ),
-        "speech/audiocpp/additions/mecab": ComponentPaths(
-            "speech/audiocpp/additions/mecab", framework_override="speech/both/audiocpp/additions/mecab"
-        ),
     }
 )
 MODEL_DISCOVERY_SUBDIRS = {"strata": "models"}
@@ -276,8 +269,8 @@ COMFYUI_OUTPUT_DIR = COMFYUI_ROCM_DIR / "output"
 COMFYUI_MODELS_DIR = component("comfyui").models_dir
 
 
-AUDIOCPP_FRAMEWORK_DIR = component("speech/audiocpp").framework_dir
-AUDIOCPP_MODELS_DIR = component("speech/audiocpp").models_dir
+AUDIOCPP_FRAMEWORK_DIR = component("speech/both/audiocpp").framework_dir
+AUDIOCPP_MODELS_DIR = component("speech/both/audiocpp").models_dir
 AUDIOCPP_ROCM_DIR = AUDIOCPP_FRAMEWORK_DIR / "rocm"
 AUDIOCPP_ROCM_BIN_DIR = AUDIOCPP_ROCM_DIR
 AUDIOCPP_VULKAN_DIR = AUDIOCPP_FRAMEWORK_DIR / "vulkan"

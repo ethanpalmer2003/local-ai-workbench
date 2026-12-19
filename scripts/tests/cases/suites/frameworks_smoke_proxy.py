@@ -17,11 +17,17 @@ import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.config.speech.audiocpp import server as audio_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers import proxy_util
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.launchers.speech.audiocpp import audiocpp, audiocpp_catalog, audiocpp_proxy, tts_proxy, tts_text_processing
+from scripts.launchers.speech.both.audiocpp import (
+    audiocpp,
+    audiocpp_catalog,
+    audiocpp_proxy,
+    tts_proxy,
+    tts_text_processing,
+)
 from scripts.shared.http_server import _server, request
 from scripts.shared.image_formats import webp_bytes
 from scripts.tests.shared.media_fixtures import PLACEHOLDER_PNG, wav_fixture

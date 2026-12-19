@@ -14,7 +14,7 @@ from scripts.benchmarks.shared.backends import _backend_sessions
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.config.speech.audiocpp import server as audio_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import chat_models, language_practice
 from scripts.launchers.shared.services.process import stop_owned
@@ -221,7 +221,10 @@ def run(timeout: float, max_tokens: int) -> Path:
                         "tts_model": report["tts_model"],
                         "voice": report["voice"],
                     },
-                    frameworks=[provenance.framework_state("llamacpp"), provenance.framework_state("speech/audiocpp")],
+                    frameworks=[
+                        provenance.framework_state("llamacpp"),
+                        provenance.framework_state("speech/both/audiocpp"),
+                    ],
                     models=[
                         provenance.file_identity("chat", Path(report["llm_model_path"])),
                         provenance.file_identity("speech", tts_model_path),

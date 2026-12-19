@@ -4,8 +4,8 @@ import json
 import unittest
 from pathlib import Path
 
-from scripts.config.speech.audiocpp import tts_events
-from scripts.launchers.speech.audiocpp import tts_text_processing
+from scripts.config.speech.both.audiocpp import tts_events
+from scripts.launchers.speech.both.audiocpp import tts_text_processing
 
 EXPECTED_EVENTS = 34
 

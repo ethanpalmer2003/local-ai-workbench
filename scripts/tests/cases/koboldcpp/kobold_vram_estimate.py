@@ -10,7 +10,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models.gguf_metadata import read_metadata
-from scripts.config.speech.audiocpp import server as audio_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib
 from scripts.shared.tables import render_table
 from scripts.shared.timing import timed

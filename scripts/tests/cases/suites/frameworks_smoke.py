@@ -25,11 +25,11 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
-from scripts.config.speech.audiocpp import server as audio_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.launchers.speech.audiocpp import audiocpp_catalog
+from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 from scripts.shared import consent
 from scripts.shared.timing import timed
 from scripts.shared.wait import http_ready

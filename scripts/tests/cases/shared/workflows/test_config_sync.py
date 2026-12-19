@@ -8,7 +8,7 @@ from pathlib import Path
 
 from scripts.config import sync_configs as sync
 from scripts.config.models import api as models
-from scripts.config.speech.audiocpp import server
+from scripts.config.speech.both.audiocpp import server
 from scripts.tests.shared.paths import CasePaths
 
 

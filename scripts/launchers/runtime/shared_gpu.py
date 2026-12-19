@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
-from scripts.config.speech.audiocpp import server as audio_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers.runtime import gpu_selection
 from scripts.shared.io import atomic
 
@@ -46,7 +46,7 @@ def audio_config(
         path = Path(model["path"])
         if not path.is_absolute():
             model["path"] = str((source.parent / path).resolve())
-    folder = project_cfg.component("speech/audiocpp").generated_dir if generated_dir is None else generated_dir
+    folder = project_cfg.component("speech/both/audiocpp").generated_dir if generated_dir is None else generated_dir
     target = folder / f"shared-{port}.json"
     atomic.write_text(target, json.dumps(config, indent=2) + "\n")
     return target

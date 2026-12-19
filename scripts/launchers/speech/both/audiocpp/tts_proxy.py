@@ -37,7 +37,7 @@ from scripts.launchers.proxy_util import (
     serve_proxy,
     streamed_speech_response_headers,
 )
-from scripts.launchers.speech.audiocpp import audiocpp_catalog
+from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 from scripts.shared.http_server import QuietLog
 
 Payload = dict[str, object]

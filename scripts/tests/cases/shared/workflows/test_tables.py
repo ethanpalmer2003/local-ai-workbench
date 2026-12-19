@@ -80,14 +80,14 @@ class ModelListingTests(unittest.TestCase):
             (data / "huggingface/models/audiocpp/present.gguf").write_bytes(b"x" * (2 * 2**20))
             text = self.listing(
                 [
-                    self.model("speech/audiocpp/present", "present.gguf", data),
-                    self.model("speech/audiocpp/absent", "absent.gguf", data),
+                    self.model("speech/both/audiocpp/present", "present.gguf", data),
+                    self.model("speech/both/audiocpp/absent", "absent.gguf", data),
                 ]
             )
         self.assertIn("| model", text)
-        self.assertIn("speech/audiocpp/present", text)
+        self.assertIn("speech/both/audiocpp/present", text)
         self.assertIn("yes, 2 MiB", text)
-        self.assertIn("speech/audiocpp/absent", text)
+        self.assertIn("speech/both/audiocpp/absent", text)
         self.assertIn("| no ", text)
         self.assertNotIn("in use", text)
         self.assertNotIn("inactive", text)
@@ -98,7 +98,7 @@ class ModelListingTests(unittest.TestCase):
             data = Path(folder)
             (data / "huggingface/models/audiocpp").mkdir(parents=True)
             (data / "huggingface/models/audiocpp/voice.pt").write_bytes(b"x" * 2048)
-            text = self.listing([self.model("speech/audiocpp/voice", "voice.pt", data)])
+            text = self.listing([self.model("speech/both/audiocpp/voice", "voice.pt", data)])
         self.assertIn("yes, 2 KiB", text)
 
 

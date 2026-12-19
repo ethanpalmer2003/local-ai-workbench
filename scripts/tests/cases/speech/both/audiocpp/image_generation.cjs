@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {browserContext} = require('../../../shared/browser_harness.cjs');
+const {browserContext} = require('../../../../shared/browser_harness.cjs');
 
 function element() {
   return {value: '', textContent: '', hidden: false, disabled: false, src: '', onclick: null,
@@ -38,7 +38,7 @@ const context = browserContext({document, console, URL, SpeechTools: undefined,
       async text() { return ''; }};
   }});
 for (const name of ['speech_tools.js', 'image_generation.js', 'video_generation.js'])
-  context.evaluate(fs.readFileSync(path.join(__dirname, '../../../../launchers/shared/browser', name), 'utf8'), context);
+  context.evaluate(fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser', name), 'utf8'), context);
 
 (async () => {
   document.getElementById('box').value = 'a lighthouse at dawn';

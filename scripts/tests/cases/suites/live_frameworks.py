@@ -40,7 +40,7 @@ from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.launchers.speech.audiocpp import audiocpp, audiocpp_proxy
+from scripts.launchers.speech.both.audiocpp import audiocpp, audiocpp_proxy
 from scripts.shared import consent, processes
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.http_server import request

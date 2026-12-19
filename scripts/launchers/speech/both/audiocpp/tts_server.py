@@ -25,7 +25,7 @@ def audio_command(
     the native server takes an ordinal, resolved from
     the tracked adapter name at launch
     """
-    path = config_path or project_cfg.component("speech/audiocpp").generated_dir / (
+    path = config_path or project_cfg.component("speech/both/audiocpp").generated_dir / (
         f"tts-{port}.json" if backend == "cpu" else f"tts-{backend}-{port}.json"
     )
     config = {

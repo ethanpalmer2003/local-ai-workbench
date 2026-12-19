@@ -69,7 +69,7 @@ class SpeechProfiles(unittest.TestCase):
         self.assertEqual(command[-2:], ["--model-id", spec["id"]])
 
     def test_a_vulkan_backend_records_the_resolved_device(self):
-        from scripts.launchers.speech.audiocpp import tts_server
+        from scripts.launchers.speech.both.audiocpp import tts_server
 
         spec = practice_models.tts_spec()
         device = gpu_selection.Device("Vulkan0", hardware.discrete_gpu(), 0)

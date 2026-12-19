@@ -138,7 +138,7 @@ class ModelCatalogTests(unittest.TestCase):
                 "audiocpp",
                 "drama",
                 "https://huggingface.co/Jmica/Drama-3-GGUF/blob/main/model.gguf",
-                "speech/audiocpp/model.gguf",
+                "speech/both/audiocpp/model.gguf",
             )
             fetch_calls: list[dict[str, Any]] = []
             range_calls: list[tuple[object, ...]] = []

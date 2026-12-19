@@ -25,7 +25,12 @@ from scripts.launchers.speech.asr import selector as transcription
 from scripts.shared.wait import http_ready, wait_ready
 
 PROXY_SERVICES = [
-    ("Audiocpp", "scripts.launchers.speech.audiocpp.audiocpp_proxy", "AudioCpp Proxy", speech_cfg.AUDIOCPP_SERVICE),
+    (
+        "Audiocpp",
+        "scripts.launchers.speech.both.audiocpp.audiocpp_proxy",
+        "AudioCpp Proxy",
+        speech_cfg.AUDIOCPP_SERVICE,
+    ),
     ("Sdcpp", "scripts.launchers.sdcpp.proxy", "SdCpp Proxy", base_cfg.SDCPP_SERVICE),
 ]
 

@@ -19,14 +19,14 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import image_on_demand as demand_cfg
-from scripts.config.speech.audiocpp import server as audio_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.koboldcpp import kobold_lite
 from scripts.launchers.proxy_util import run_json_proxy
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.launchers.speech.audiocpp import audiocpp, audiocpp_proxy
-from scripts.launchers.speech.audiocpp.tts_proxy import run_tts_json_proxy
+from scripts.launchers.speech.both.audiocpp import audiocpp, audiocpp_proxy
+from scripts.launchers.speech.both.audiocpp.tts_proxy import run_tts_json_proxy
 from scripts.shared.platform import api as platform_api
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready, wait_ready

@@ -133,7 +133,7 @@ class WindowsLauncherBehaviors(unittest.TestCase):
         pi_cli = str(project_cfg.component("coding_agent/pi").framework_dir / "dist" / "cli.js")
         llama_exe = str(project_cfg.component("llamacpp").framework_dir / "llama-server.exe")
         strata_exe = str(project_cfg.component("strata").framework_dir / "engine" / "strata.exe")
-        audio_exe = str(project_cfg.component("speech/audiocpp").framework_dir / "vulkan" / "audiocpp_server.exe")
+        audio_exe = str(project_cfg.component("speech/both/audiocpp").framework_dir / "vulkan" / "audiocpp_server.exe")
         roots = shutdown._agent_roots()
         ports = shutdown._agent_ports()
         self.assertIn(shutdown.base_cfg.LLAMACPP_SERVICE.port, ports)

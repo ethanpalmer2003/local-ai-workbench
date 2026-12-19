@@ -18,7 +18,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
-from scripts.config.speech.audiocpp import server as audio_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.config.strata import connections
 from scripts.download.models import download_catalog as download
 from scripts.shared.tables import render_grouped_table

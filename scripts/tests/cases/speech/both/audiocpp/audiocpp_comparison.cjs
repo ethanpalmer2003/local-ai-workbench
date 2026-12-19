@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {browserContext} = require('../../../shared/browser_harness.cjs');
+const {browserContext} = require('../../../../shared/browser_harness.cjs');
 
 function element() {
   return {value: '', textContent: '', children: [], dataset: {}, selected: false, disabled: false,
@@ -46,8 +46,8 @@ const context = browserContext({document, console, Blob, AbortController, DOMExc
   },
 });
 for (const name of ['speech_tools.js', 'speech_client.js'])
-  context.evaluate(fs.readFileSync(path.join(__dirname, '../../../../launchers/shared/browser', name), 'utf8'), context);
-const source = fs.readFileSync(path.join(__dirname, '../../../ui/audiocpp_comparison.js'), 'utf8');
+  context.evaluate(fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser', name), 'utf8'), context);
+const source = fs.readFileSync(path.join(__dirname, '../../../../ui/audiocpp_comparison.js'), 'utf8');
 context.evaluate(source, context);
 
 (async () => {

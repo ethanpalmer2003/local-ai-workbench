@@ -16,7 +16,7 @@ Uploads and manual text remain available.
 turns, with separate resident ASR and TTS servers. Parakeet v3 detects
 language automatically. `llamacpp-qwen-1.7b` and `llamacpp-gemma-audio` retain manual turns.
 `nemo-speechcpp` and `parakeetcpp-nemotron-streaming` retain incremental recognition
-with shared Silero. See [streaming alternatives](../asr/NEMOTRON-STREAMING.md).
+with shared Silero. See [streaming alternatives](../../../speech/asr/NEMOTRON-STREAMING.md).
 The shared controller is `asr/shared/turns.py`. Reuse it for new adapters.
 
 A shared bounded gateway session accepts complete 512-sample PCM16 frames, one

@@ -69,22 +69,22 @@ class LabelVocabularyTests(unittest.TestCase):
                 else:
                     self.assertIsNone(model.speech_class)
         self.assertEqual(
-            profile_cfg.tts_class_for("speech/audiocpp/breeze-tts-2-q4_0"), catalog.SpeechClass.VOICE_DESIGN
+            profile_cfg.tts_class_for("speech/both/audiocpp/breeze-tts-2-q4_0"), catalog.SpeechClass.VOICE_DESIGN
         )
         self.assertEqual(
-            profile_cfg.tts_class_for("speech/audiocpp/supertonic-3-q8_0"), catalog.SpeechClass.FAST_MULTILINGUAL
+            profile_cfg.tts_class_for("speech/both/audiocpp/supertonic-3-q8_0"), catalog.SpeechClass.FAST_MULTILINGUAL
         )
         self.assertEqual(profile_cfg.tts_class_for("unknown/model"), catalog.SpeechClass.NONE)
 
     @requires_model_check
     def test_voice_modes_stay_with_the_model_metadata(self):
         """the framework's own spec is the authority the UI reads for preset vs clone."""
-        from scripts.launchers.speech.audiocpp import audiocpp_catalog
+        from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 
         for model in models.models_for("tts"):
             self.assertFalse(hasattr(model, "speech_modes"), model.label)
             if (
-                not model.label.startswith("speech/audiocpp/")
+                not model.label.startswith("speech/both/audiocpp/")
                 or model.path.suffix != ".gguf"
                 or not model.path.is_file()
             ):

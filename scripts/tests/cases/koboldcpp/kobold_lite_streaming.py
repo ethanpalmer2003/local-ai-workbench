@@ -118,7 +118,7 @@ class StreamingPatch(unittest.TestCase):
             "image_generation.cjs",
         ):
             with self.subTest(name=name):
-                owner = "koboldcpp" if name == "kobold_streaming.cjs" else "speech/audiocpp"
+                owner = "koboldcpp" if name == "kobold_streaming.cjs" else "speech/both/audiocpp"
                 path = Path(__file__).parent.parent / owner / name
                 result = subprocess.run(
                     [coding_clients.PI_CLIENT.runtime_cmd, str(path)], capture_output=True, text=True, timeout=20

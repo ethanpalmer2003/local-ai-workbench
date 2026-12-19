@@ -24,7 +24,7 @@ class FileProfiles(unittest.TestCase):
         from scripts.launchers.speech.asr.shared.resident_profiles import audio_config, clean_transcript, profiles
 
         self.assertEqual(audio_config("audiocpp-vulkan")["models"][0]["family"], "nemotron_asr")
-        from scripts.launchers.speech.audiocpp import asr as audiocpp_asr
+        from scripts.launchers.speech.both.audiocpp import asr as audiocpp_asr
 
         practice = audiocpp_asr.speech_config(9999, "audiocpp-nemotron")
         self.assertEqual(practice["models"][0]["family"], "nemotron_asr", "practice engine ids map to their profile")

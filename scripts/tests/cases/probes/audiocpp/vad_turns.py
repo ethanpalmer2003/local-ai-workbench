@@ -16,8 +16,8 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
 from scripts.launchers.speech.asr.shared.streaming.turns import Turns
-from scripts.launchers.speech.audiocpp.asr import speech_config
-from scripts.launchers.speech.audiocpp.tts_server import audio_environment
+from scripts.launchers.speech.both.audiocpp.asr import speech_config
+from scripts.launchers.speech.both.audiocpp.tts_server import audio_environment
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.cases.probes.audiocpp import single_server_speech as shared
 from scripts.tests.shared.paths import CasePaths, RunPaths
@@ -114,9 +114,9 @@ def main():
             models = {str(item["task"]): Path(item["path"]) for item in config["models"]}
             models["vad"] = speech_cfg.AUDIOCPP_VAD.model
             report["provenance"] = provenance.block(
-                subject="speech/audiocpp/vad_turns",
+                subject="speech/both/audiocpp/vad_turns",
                 config=report["settings"],
-                frameworks=[provenance.framework_state("speech/audiocpp")],
+                frameworks=[provenance.framework_state("speech/both/audiocpp")],
                 models=[provenance.file_identity(label, path) for label, path in models.items()],
             )
             lifecycle.warmup(shared.tts)

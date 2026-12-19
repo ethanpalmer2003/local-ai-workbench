@@ -52,13 +52,14 @@ class WorkbenchApiTests(unittest.TestCase):
             return SimpleNamespace(label=label, group=group, category=category, path=Path("x"), filename="x", notes="")
 
         models = [
-            model("speech/audiocpp/tts-one", "audiocpp", "tts-multilingual"),
-            model("speech/audiocpp/asr-one", "audiocpp", "asr"),
+            model("speech/both/audiocpp/tts-one", "audiocpp", "tts-multilingual"),
+            model("speech/both/audiocpp/asr-one", "audiocpp", "asr"),
             model("zeta/llm-one", "zeta", "llm-coding"),
         ]
         rows = api.model_rows(models=models)
         self.assertEqual(
-            [row["id"] for row in rows], ["speech/audiocpp/asr-one", "zeta/llm-one", "speech/audiocpp/tts-one"]
+            [row["id"] for row in rows],
+            ["speech/both/audiocpp/asr-one", "zeta/llm-one", "speech/both/audiocpp/tts-one"],
         )
 
     def test_recent_runs_filter_image_and_video_views(self):

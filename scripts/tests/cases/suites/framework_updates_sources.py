@@ -595,7 +595,7 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(
             {cfg.update_kind(tool) for tool in cfg.TOOLS if tool.rebuild_required}, {"git fast-forward + build"}
         )
-        audio = next(tool for tool in cfg.TOOLS if tool.name == "speech/audiocpp/vulkan")
+        audio = next(tool for tool in cfg.TOOLS if tool.name == "speech/both/audiocpp/vulkan")
         self.assertEqual(audio.release_type, cfg.ReleaseType.DATE)
         self.assertEqual(audio.install_subdir, "")
         self.assertEqual(project_cfg.AUDIOCPP_VULKAN_BIN_DIR, project_cfg.AUDIOCPP_VULKAN_DIR)

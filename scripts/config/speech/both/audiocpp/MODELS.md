@@ -2,7 +2,7 @@
 
 Model files live under `data/huggingface/models/audiocpp/`. The installed AudioCpp build
 registers every family listed in [server.json](server.json). Ids, download sizes and output
-modes are owned by the [model catalog](../../models/catalog.json), and `server.json` loads the
+modes are owned by the [model catalog](../../../models/catalog.json), and `server.json` loads the
 same entries.
 
 | Family | Use |
@@ -14,7 +14,7 @@ same entries.
 | `kokoro_tts` | One multilingual package kept selectable and untested. The compact, Q4 and `.pth` conversions are dropped. |
 
 Every selectable TTS row carries `coverage`: `tested` names a model a live arm speaks with
-(`LIVE_TESTED_TTS_MODELS` in [launcher_speech.py](../../launcher_speech.py)), and
+(`LIVE_TESTED_TTS_MODELS` in [launcher_speech.py](../../../launcher_speech.py)), and
 `untested` is reachable by hand only.
 
 Supertonic, Ming and Drama play at 44100 Hz. Lemonade cannot load audio.cpp GGUFs: its own catalog
@@ -60,5 +60,5 @@ python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case mi
 
 Editable native model and session options: [server.json](server.json). Model guide:
 [heavier](https://github.com/0xShug0/audio.cpp/blob/v0.9.4/docs/models/ming3_audio.md).
-Pinned download identities stay in the [model catalog](../../models/catalog.json). Bulk restore
+Pinned download identities stay in the [model catalog](../../../models/catalog.json). Bulk restore
 remains opt-in.

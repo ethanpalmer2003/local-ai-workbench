@@ -20,7 +20,7 @@ from scripts.launchers.shared.transport.streaming_http import StreamingPost
 from scripts.launchers.speech.asr.shared import requests
 from scripts.launchers.speech.asr.shared.practice_models import tts_spec
 from scripts.launchers.speech.asr.shared.resident_profiles import audio_config
-from scripts.launchers.speech.audiocpp.tts_server import audio_environment
+from scripts.launchers.speech.both.audiocpp.tts_server import audio_environment
 from scripts.shared.wait import http_ready
 
 DEFAULT_ENGINE = "audiocpp-vulkan"
@@ -52,7 +52,7 @@ def ready() -> bool:
 def command(port: int | None = None, engine: str = DEFAULT_ENGINE) -> list[str]:
     port = speech_cfg.AUDIOCPP_VAD.server_port if port is None else port
     text = json.dumps(speech_config(port, engine), indent=2)
-    folder = project_cfg.component("speech/audiocpp").generated_dir
+    folder = project_cfg.component("speech/both/audiocpp").generated_dir
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"asr-tts-{hashlib.sha256(text.encode()).hexdigest()[:12]}.json"
     path.write_text(text, encoding="utf-8")

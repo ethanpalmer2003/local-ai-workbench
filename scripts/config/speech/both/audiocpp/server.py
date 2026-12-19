@@ -6,7 +6,7 @@ from typing import Any
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
 
-CONFIG_PATH = project_cfg.CONFIG_DIR / "speech/audiocpp/server.json"
+CONFIG_PATH = project_cfg.CONFIG_DIR / "speech/both/audiocpp/server.json"
 
 
 def read(path: Path | None = None) -> dict[str, Any]:

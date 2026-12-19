@@ -28,7 +28,7 @@ from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
-from scripts.launchers.speech.audiocpp.tts_server import audio_environment
+from scripts.launchers.speech.both.audiocpp.tts_server import audio_environment
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths, Outcome, RunPaths
 
@@ -50,7 +50,7 @@ PROFILES = {
     "breeze2": TtsProfile(
         "breeze-q4-test",
         "Breeze TTS 2 Q4_0",
-        model_cfg.path("speech/audiocpp/breeze-tts-2-q4_0"),
+        model_cfg.path("speech/both/audiocpp/breeze-tts-2-q4_0"),
         "breeze_tts",
         123,
         {},
@@ -58,7 +58,7 @@ PROFILES = {
     "supertonic": TtsProfile(
         "supertonic-test",
         "Supertonic 3 Q8_0",
-        model_cfg.path("speech/audiocpp/supertonic-3-q8_0"),
+        model_cfg.path("speech/both/audiocpp/supertonic-3-q8_0"),
         "supertonic",
         1234,
         {"voice_id": "F1"},
@@ -67,7 +67,7 @@ PROFILES = {
     "ming3-audio": TtsProfile(
         "ming3-audio-test",
         "Ming 3.0 Audio Tiny Q4_K",
-        model_cfg.path("speech/audiocpp/ming3-audio-tiny-q4_k"),
+        model_cfg.path("speech/both/audiocpp/ming3-audio-tiny-q4_k"),
         "ming3_audio",
         42,
         {"language": "en", "voice_id": "US_James"},
@@ -113,7 +113,7 @@ def loader_checks(profile: TtsProfile, backends: list[str]) -> int:
             "provenance": shared_provenance.block(
                 subject=profile.label + " loader check",
                 config={"backends": backends, "profile": profile.label},
-                frameworks=[shared_provenance.framework_state("speech/audiocpp")],
+                frameworks=[shared_provenance.framework_state("speech/both/audiocpp")],
                 models=[],
             ),
         }
@@ -548,7 +548,7 @@ def _write_report(run: RunPaths, result: dict[str, Any], complete: bool, report:
                     "warmups_per_backend": result["warmups_per_backend"],
                     "measured_runs_per_backend": result["measured_runs_per_backend"],
                 },
-                frameworks=[shared_provenance.framework_state("speech/audiocpp")],
+                frameworks=[shared_provenance.framework_state("speech/both/audiocpp")],
                 models=[shared_provenance.file_identity("tts", Path(result["model"]))],
             ),
         }

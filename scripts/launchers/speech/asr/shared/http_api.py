@@ -19,7 +19,7 @@ from scripts.launchers.speech.asr import selector
 from scripts.launchers.speech.asr.shared import languages, practice_models
 from scripts.launchers.speech.asr.shared.delivery import tts_plan
 from scripts.launchers.speech.asr.shared.streaming import live
-from scripts.launchers.speech.audiocpp import audiocpp_catalog, tts_proxy
+from scripts.launchers.speech.both.audiocpp import audiocpp_catalog, tts_proxy
 
 
 def transcribe(

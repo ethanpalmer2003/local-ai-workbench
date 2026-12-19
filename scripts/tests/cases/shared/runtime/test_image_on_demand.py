@@ -12,7 +12,7 @@ from scripts.launchers import proxy_util
 from scripts.launchers.runtime import image_on_demand as demand
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.launchers.speech.audiocpp import tts_proxy
+from scripts.launchers.speech.both.audiocpp import tts_proxy
 from scripts.shared.http_server import _server, request
 from scripts.tests.shared.process_fixtures import exited_process, running_process
 

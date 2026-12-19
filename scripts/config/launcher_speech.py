@@ -180,8 +180,8 @@ class AudiocppSpeechStartupRequestSettings:
 
     language: str = "en-us"
     threads: int = 5
-    espeak_dir: Path = project_cfg.component("speech/audiocpp/additions/espeak-ng").framework_dir / "eSpeak NG"
-    mecab_library: Path = project_cfg.component("speech/audiocpp/additions/mecab").framework_dir / "libmecab.dll"
+    espeak_dir: Path = project_cfg.component("speech/both/audiocpp/additions/espeak-ng").framework_dir / "eSpeak NG"
+    mecab_library: Path = project_cfg.component("speech/both/audiocpp/additions/mecab").framework_dir / "libmecab.dll"
 
 
 AUDIOCPP_SPEECH = AudiocppSpeechStartupRequestSettings()
@@ -215,7 +215,7 @@ TTS_FAMILY_DEFAULT_VOICE = {"kokoro_tts": KOKORO_TTS.voice, "supertonic": SUPERT
 @dataclass(frozen=True)
 class AudiocppVadSettings:
     server_port: int = 8894
-    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_AUDIOCPP_SILERO_VAD)
+    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_BOTH_AUDIOCPP_SILERO_VAD)
     threshold: float = 0.5
     silence_ms: int = 700
     pre_roll_ms: int = 300
@@ -324,10 +324,10 @@ AUDIOCPP_MODEL_REFERENCE_LIMITS: dict[str, float] = {}
 class AudiocppModel(str, Enum):
     """not a catalog entry: the same weights, design task."""
 
-    FISH_DRAMA3_Q2 = model_cfg.ModelId.SPEECH_AUDIOCPP_FISH_DRAMA3_Q2.value
-    BREEZE_TTS = model_cfg.ModelId.SPEECH_AUDIOCPP_BREEZE_TTS_2_Q4_0.value
-    BREEZE_DESIGN = "speech/audiocpp/breeze-tts-2-q4_0-design"
-    MING3_AUDIO = model_cfg.ModelId.SPEECH_AUDIOCPP_MING3_AUDIO_TINY_Q4_K.value
+    FISH_DRAMA3_Q2 = model_cfg.ModelId.SPEECH_BOTH_AUDIOCPP_FISH_DRAMA3_Q2.value
+    BREEZE_TTS = model_cfg.ModelId.SPEECH_BOTH_AUDIOCPP_BREEZE_TTS_2_Q4_0.value
+    BREEZE_DESIGN = "speech/both/audiocpp/breeze-tts-2-q4_0-design"
+    MING3_AUDIO = model_cfg.ModelId.SPEECH_BOTH_AUDIOCPP_MING3_AUDIO_TINY_Q4_K.value
     SUPERTONIC_3 = SUPERTONIC_MODEL
     KOKORO_MULTILINGUAL = KOKORO_MODEL
 
