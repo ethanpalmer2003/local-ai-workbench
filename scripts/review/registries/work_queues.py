@@ -58,13 +58,10 @@ def _states(path: str) -> str:
     """The state vocabulary of one queue, read from its owner."""
     if path.endswith("deferred.yaml"):
         kinds = ", ".join(item.value for item in parked.DeferredKind)
-        causes = ", ".join(item.value for item in parked.DeferredCause)
-        waits = ", ".join(item.value for item in parked.DeferredWait)
-        return f"kind: {kinds}; cause: {causes}; wait: {waits}"
+        causes = ", ".join(item.value for item in parked.CauseKind)
+        return f"kind: {kinds}; cause: {causes} plus its detail"
     if path.endswith("inference_engines.yaml"):
-        statuses = ", ".join(item.value for item in inference_engines.EngineStatus)
-        waits = ", ".join(item.value for item in inference_engines.EngineWait)
-        return f"{statuses}; wait: {waits}"
+        return ", ".join(item.value for item in inference_engines.EngineStatus)
     return _headings(project_cfg.BASE_DIR / path)
 
 

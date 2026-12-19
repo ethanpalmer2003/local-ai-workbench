@@ -1,68 +1,77 @@
 # What is parked, why this machine parks it, and what would unpark it. Parking stops the default tests
 # and updates. It never removes a selection, because another host may carry what this one cannot.
-# `cause` is the one question a reader asks first: `capacity` when this machine's raw numbers are
-# short, `os` when another operating system is needed, `vendor` when the GPU vendor is, `performance`
-# when a measured screen put it behind what is selected, and `unplanned` when no work is scheduled.
-# `wait` optionally names what must change first upstream: `broken` for a fault on supported inputs,
-# `support` for a missing model or route on this host. Omitted when the cause already says it.
+# `cause` is one specific object: a `kind` (`capacity` when this machine's raw numbers are short, `os`
+# when another operating system is needed, `vendor` when the GPU vendor is, `performance` when a
+# measured screen put it behind what is selected, `unplanned` when no work is scheduled) and a
+# `detail` saying what that blocker is in this case. What would unpark it is `revisit`.
 # The host every record assumes: Windows with a single AMD GPU, so another host reads applicability from `cause`.
 # A capability row names the same thing by its subject, so the matrix reads its reason here.
 # Inference engines are not here: their membership and status are in `inference_engines.yaml`.
 # Table view: python -m scripts.tools.reporting.yaml_table scripts/config/shared/deferred.yaml
 - thing: Fish Audio Drama 3, and every comparison of it
   kind: model
-  cause: capacity
+  cause:
+    kind: capacity
+    detail: the installed 15.9 GiB TTS model ran at best RTF 1.21 here, slower than real time, so this machine cannot carry it
   subject: shared/drama3_offload
-  reason: the installed 15.9 GiB TTS model ran at best RTF 1.21 here, slower than real time, so this machine cannot carry it
   revisit: a larger-memory target or a smaller conversion exists
   source: scripts/tools/reporting/capability_matrix.py, scripts/benchmarks/audit_timing.py
 - thing: HRX build and its backend benchmark
   kind: row
-  cause: unplanned
+  cause:
+    kind: unplanned
+    detail: HRX work is paused by the user, so its build and the benchmark comparing it with the ROCm Lemonade build stay out of the rerun set
   subject: probes/hrx_updates
-  reason: HRX work is paused by the user, so its build and the benchmark comparing it with the ROCm Lemonade build stay out of the rerun set
   revisit: HRX returns
   source: scripts/tools/reporting/capability_matrix.py
 - thing: ComfyUI autotune, quality and scaling
   kind: work
-  cause: unplanned
-  reason: tuning runs were never started because no measured reason for them has appeared
+  cause:
+    kind: unplanned
+    detail: tuning runs were never started because no measured reason for them has appeared
   revisit: a measured reason appears
   source: scripts/benchmarks/media_inputs/comfyui/README.md
 - thing: RDNA-boosts llama.cpp builds (ROCm and Vulkan)
   kind: build
-  cause: performance
-  reason: both lost to the plain Vulkan default on the 27B pair, and their checkouts and builds are archived to trash
+  cause:
+    kind: performance
+    detail: both lost to the plain Vulkan default on the 27B pair, and their checkouts and builds are archived to trash
   revisit: a patch set rebased on the current llama.cpp wins a paired screen
   source: scripts/config/llamacpp/BUILDS.md
 - thing: Coding harnesses other than Pi (little-coder, ohmypi, nanocoder)
   kind: work
-  cause: unplanned
-  reason: Pi is the local client and Strata's harness runs Pi against its own API, so the other launchers and their benchmark arms are kept and not updated
+  cause:
+    kind: unplanned
+    detail: Pi is the local client and Strata's harness runs Pi against its own API, so the other launchers and their benchmark arms are kept and not updated
   revisit: another harness becomes the client again
   source: scripts/launchers/llamacpp/README.md
 - thing: Agent harness adapters other than OpenCode (Command Code, dsh bundles, Codex)
   kind: work
-  cause: unplanned
-  reason: OpenCode through the OpenCode adapter is this host's harness, so the other policy adapters, the dsh overlay copy and their notes stay in place without updates
+  cause:
+    kind: unplanned
+    detail: OpenCode through the OpenCode adapter is this host's harness, so the other policy adapters, the dsh overlay copy and their notes stay in place without updates
   revisit: another agent harness becomes the daily one
   source: harness/README.md
 - thing: ASR test execution and Kobold coverage
   kind: work
-  cause: unplanned
-  reason: no multilingual corpus is configured, so these checks wait for an instruction
+  cause:
+    kind: unplanned
+    detail: no multilingual corpus is configured, so these checks wait for an instruction
   revisit: an explicit instruction
   source: scripts/tests/cases/asr/README.md
 - thing: gaiacpp agent harness
   kind: work
-  cause: performance
-  wait: broken
-  reason: screened 2026-12-09 on Lemonade-served models. gaiacpp made zero tool calls on the 12B chat model and two calls with Gemma 4 E4B but changed no file both times. Pi passed the same task in 17.6 s. Lemonade also cannot load Qwen4 from its Strata pack directory
+  cause:
+    kind: performance
+    detail: Upstream fault, screened 2026-12-09 on Lemonade-served models. gaiacpp made zero tool calls on the 12B chat model and two calls with Gemma 4 E4B but changed no file both times. Pi passed the
+      same task in 17.6 s. Lemonade also cannot load Qwen4 from its Strata pack directory
   revisit: gaiacpp passes the whitespace screen on a supported model, and Lemonade loads Qwen4 from a single-file GGUF
   source: notes/UPSTREAM-INDEX.md
 - thing: Speech-to-speech models
   kind: model
-  cause: capacity
-  reason: no current open-weight option fits this host as of 2026-12-10. Sophon-Realtime, the only true full-duplex family found, needs an 80 GB GPU under vLLM-Omni, and its 4B Flash build still needs that serving stack with ROCm unverified. Everything current otherwise is TTS or ASR, which the practice stack already covers separately
+  cause:
+    kind: capacity
+    detail: no current open-weight option fits this host as of 2026-12-10. Sophon-Realtime, the only true full-duplex family found, needs an 80 GB GPU under vLLM-Omni, and its 4B Flash build still needs
+      that serving stack with ROCm unverified. Everything current otherwise is TTS or ASR, which the practice stack already covers separately
   revisit: a speech-to-speech build runs on a 16 GiB ROCm card
   source: notes/TODO.md

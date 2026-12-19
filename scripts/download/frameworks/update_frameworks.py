@@ -43,13 +43,16 @@ def _tokens(text: str) -> set[str]:
 
 
 def _broken_tools(tools: list[cfg.ToolSpec]) -> set[str]:
-    """Labels of active tools marked broken in the roster or parked wait-broken, still updated to check for a fix."""
+    """Labels of active tools marked broken in the roster or parked for an upstream fault.
+
+    They are still updated, to check for a fix.
+    """
     tokens: set[str] = set()
     for engine in inference_engines.engines():
         if engine.status.value == "broken":
             tokens.update(_tokens(engine.engine))
     for record in parked_records.records():
-        if record.wait is not None and record.wait.value == "broken":
+        if record.cause.detail.startswith("Upstream fault"):
             tokens.update(_tokens(record.thing))
     return {updater.tool_label(tool) for tool in tools if tokens & _tokens(tool.name)}
 

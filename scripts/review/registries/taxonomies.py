@@ -81,9 +81,7 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
             "Deferred",
             "label",
             "scripts/config/shared/deferred.py",
-            frozenset(item.value for item in parked.DeferredKind)
-            | frozenset(item.value for item in parked.DeferredCause)
-            | frozenset(item.value for item in parked.DeferredWait),
+            frozenset(item.value for item in parked.DeferredKind) | frozenset(item.value for item in parked.CauseKind),
         ),
         "Delivery mode": Taxonomy(
             "Delivery mode", "label", "scripts/config/shared/speech_delivery.py", frozenset(speech_delivery.MODES)
@@ -92,8 +90,7 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
             "Engine status",
             "label",
             "scripts/config/shared/inference_engines.py",
-            frozenset(item.value for item in inference_engines.EngineStatus)
-            | frozenset(item.value for item in inference_engines.EngineWait),
+            frozenset(item.value for item in inference_engines.EngineStatus),
         ),
         "Fix state": Taxonomy(
             "Fix state",
@@ -314,7 +311,6 @@ KNOWN_OVERLAPS: dict[frozenset[str], str] = {
     frozenset({"Catalog category", "Launcher stage"}): "asr, image, tts and video name model categories and stages",
     frozenset({"Comparison backend", "Launcher target"}): "practice is both a comparison backend and a launcher target",
     frozenset({"Deferred", "Release type"}): "build names parked build work and a framework release type",
-    frozenset({"Deferred", "Engine status"}): "broken and support are shared wait labels on parked work and engines",
     frozenset({"Delivery mode", "Shared TTS streaming request text mode"}): (
         "whole is both a delivery mode and a streaming text mode"
     ),

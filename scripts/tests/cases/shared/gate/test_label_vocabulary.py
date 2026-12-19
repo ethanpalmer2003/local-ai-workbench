@@ -151,10 +151,8 @@ class LabelVocabularyTests(unittest.TestCase):
         entries = parked.records()
         self.assertTrue(entries)
         self.assertLessEqual({entry.kind.value for entry in entries}, {item.value for item in parked.DeferredKind})
-        self.assertLessEqual({entry.cause.value for entry in entries}, {item.value for item in parked.DeferredCause})
-        self.assertLessEqual(
-            {entry.wait.value for entry in entries if entry.wait}, {item.value for item in parked.DeferredWait}
-        )
+        self.assertLessEqual({entry.cause.kind.value for entry in entries}, {item.value for item in parked.CauseKind})
+        self.assertTrue(all(entry.cause.detail for entry in entries), "every cause states its detail")
         subjects = {subject for subject, _ in capability_matrix.CAPABILITIES}
         named = {entry.subject for entry in entries if entry.subject}
         self.assertLessEqual(named, subjects)
@@ -164,9 +162,6 @@ class LabelVocabularyTests(unittest.TestCase):
         self.assertTrue(entries)
         self.assertLessEqual(
             {entry.status.value for entry in entries}, {item.value for item in inference_engines.EngineStatus}
-        )
-        self.assertLessEqual(
-            {entry.wait.value for entry in entries if entry.wait}, {item.value for item in inference_engines.EngineWait}
         )
         self.assertEqual(len({entry.engine for entry in entries}), len(entries), "an engine is listed once")
         for entry in entries:

@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 RECORDS_PATH = Path(__file__).with_name("deferred.yaml")
-FIELDS = ("thing", "kind", "cause", "reason", "revisit", "source")
+FIELDS = ("thing", "kind", "cause", "revisit", "source")
 
 
 class DeferredKind(str, Enum):
@@ -21,7 +21,7 @@ class DeferredKind(str, Enum):
     WORK = "work"
 
 
-class DeferredCause(str, Enum):
+class CauseKind(str, Enum):
     """Why this host parks it: its numbers, its OS, its GPU vendor, a measured loss, or nothing planned."""
 
     CAPACITY = "capacity"
@@ -31,11 +31,12 @@ class DeferredCause(str, Enum):
     UNPLANNED = "unplanned"
 
 
-class DeferredWait(str, Enum):
-    """What must change first upstream: a fix, or support for this host's model or route."""
+@dataclass(frozen=True)
+class Cause:
+    """One specific reason a thing is parked: the kind of blocker plus what it is in this case."""
 
-    BROKEN = "broken"
-    SUPPORT = "support"
+    kind: CauseKind
+    detail: str
 
 
 @dataclass(frozen=True)
@@ -44,12 +45,23 @@ class ParkedWork:
 
     thing: str
     kind: DeferredKind
-    cause: DeferredCause
-    reason: str
+    cause: Cause
     revisit: str
     source: str
     subject: str | None = None
-    wait: DeferredWait | None = None
+
+
+def _cause(raw: object, index: int) -> Cause:
+    """The one specific cause of one record: a declared kind and its detail in this case."""
+    if not isinstance(raw, dict):
+        raise ValueError(f"Parked work {index} cause must be a mapping with kind and detail")
+    kind = str(raw.get("kind") or "")
+    if kind not in {item.value for item in CauseKind}:
+        raise ValueError(f"Parked work {index} has an undeclared cause kind: {kind}")
+    detail = raw.get("detail")
+    if not detail:
+        raise ValueError(f"Parked work {index} cause needs a detail saying what it is in this case")
+    return Cause(CauseKind(kind), str(detail))
 
 
 def _entry(raw: object, index: int) -> ParkedWork:
@@ -61,21 +73,13 @@ def _entry(raw: object, index: int) -> ParkedWork:
     kind = str(raw["kind"])
     if kind not in {item.value for item in DeferredKind}:
         raise ValueError(f"Parked work {index} has an undeclared kind: {kind}")
-    cause = str(raw["cause"])
-    if cause not in {item.value for item in DeferredCause}:
-        raise ValueError(f"Parked work {index} has an undeclared cause: {cause}")
-    wait = str(raw["wait"]) if raw.get("wait") else None
-    if wait is not None and wait not in {item.value for item in DeferredWait}:
-        raise ValueError(f"Parked work {index} has an undeclared wait: {wait}")
     return ParkedWork(
         thing=str(raw["thing"]),
         kind=DeferredKind(kind),
-        cause=DeferredCause(cause),
-        reason=str(raw["reason"]),
+        cause=_cause(raw["cause"], index),
         revisit=str(raw["revisit"]),
         source=str(raw["source"]),
         subject=str(raw["subject"]) if raw.get("subject") else None,
-        wait=DeferredWait(wait) if wait else None,
     )
 
 

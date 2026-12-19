@@ -224,7 +224,7 @@ def _deferred(subject: str) -> str | None:
     Work parked on purpose keeps its row so the page says why it is not judged, and a rerun is not expected.
     """
     entry = parked.for_subject(subject)
-    return entry.reason if entry else None
+    return entry.cause.detail if entry else None
 
 
 def _freshness(report: dict[str, Any] | None, *, framework_state: FrameworkLookup | None = None) -> str:

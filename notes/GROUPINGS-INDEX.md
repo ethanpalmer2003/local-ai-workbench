@@ -50,7 +50,7 @@ The families fall into three scopes. Each family answers one question, and its o
 
 | Family | Decides | Owner |
 | --- | --- | --- |
-| Engine status | Where an engine stands here: serving, measured behind, faulted, unsupported, or queued | `EngineStatus` and `EngineWait` in [inference_engines.py](../scripts/config/shared/inference_engines.py). The records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
+| Engine status | Where an engine stands here: serving, measured behind, faulted, unsupported, or queued | `EngineStatus` in [inference_engines.py](../scripts/config/shared/inference_engines.py). The records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
 | Workflow profile | Which speech, inference and media parts a framework must provide | `PROFILE_REQUIREMENTS` in [launcher_profiles.py](../scripts/config/launcher_profiles.py) |
 | Delivery mode | How text arrives at a speech client: incremental, per segment, or once | [speech_delivery.py](../scripts/config/shared/speech_delivery.py) |
 
@@ -61,7 +61,7 @@ The families fall into three scopes. Each family answers one question, and its o
 | Run outcome | Whether saved evidence counts as a decision | [paths.py](../scripts/benchmarks/shared/paths.py) |
 | Test readiness | What evidence a profile under test already has | [coverage.py](../scripts/benchmarks/speech/asr/coverage.py) |
 | Test runner | Which harness would test a profile | [coverage.py](../scripts/benchmarks/speech/asr/coverage.py) |
-| Deferred | What kind of thing is parked, why this host parks it (`capacity`, `os`, `vendor`, `performance`, `unplanned`), and what would unpark it | `DeferredKind`, `DeferredCause` and `DeferredWait` in [deferred.py](../scripts/config/shared/deferred.py). The records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |
+| Deferred | What kind of thing is parked, why this host parks it (one specific cause: a kind such as `capacity` plus its detail), and what would unpark it | `DeferredKind` and `Cause` in [deferred.py](../scripts/config/shared/deferred.py). The records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |
 | Fix state | Whether a local HRX fix is applied, needed, drifted or missing | `FixState` in [fixes.py](../scripts/download/frameworks/llamacpp/hrx/fixes.py) |
 
 ## Specifics today
@@ -94,7 +94,7 @@ external condition.
 - `notes/TODO.md` holds decided work, and its states are its four section headings.
 - `.agents/skills/custom/failure-modes/SKILL.md` holds process failures, and its states are Guarded and Unguarded.
 - `notes/UPSTREAM-INDEX.md` holds upstream symptoms, and its states are its two section headings (`Fixed locally` and `No local fix`).
-- `scripts/config/shared/deferred.yaml` holds parked things, and its states are `DeferredKind` and `DeferredCause`.
+- `scripts/config/shared/deferred.yaml` holds parked things, and its states are `DeferredKind` and `CauseKind`.
 - `scripts/config/shared/inference_engines.yaml` holds engine standings, and its states are `EngineStatus`.
 
 ## The other three kinds

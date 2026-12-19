@@ -18,10 +18,10 @@ class WorkQueueRegistryTests(unittest.TestCase):
     def test_states_come_from_their_owners(self):
         by_path = {queue.path: queue for queue in work_queues._queues()}
         deferred_states = by_path["scripts/config/shared/deferred.yaml"].states
-        for item in (*parked.DeferredKind, *parked.DeferredCause, *parked.DeferredWait):
+        for item in (*parked.DeferredKind, *parked.CauseKind):
             self.assertIn(item.value, deferred_states)
         engine_states = by_path["scripts/config/shared/inference_engines.yaml"].states
-        for item in (*inference_engines.EngineStatus, *inference_engines.EngineWait):
+        for item in inference_engines.EngineStatus:
             self.assertIn(item.value, engine_states)
         self.assertIn("Measure engines and models", by_path["notes/TODO.md"].states)
         self.assertIn("Guarded", by_path[".agents/skills/custom/failure-modes/SKILL.md"].states)

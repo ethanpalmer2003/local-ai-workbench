@@ -87,7 +87,6 @@
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - engine: hipfire
   status: parked
-  wait: support
   backends: HIP (Rust runtime), Windows native or Linux
   as_of: 2026-12-09, v0.4.8
   evidence: >-
