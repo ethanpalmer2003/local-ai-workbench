@@ -146,13 +146,13 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
             "Budget class",
             "check-run",
             "scripts/tools/reporting/capability_matrix.py",
-            frozenset(capability_matrix.CATEGORY.values()),
+            frozenset(capability.category for capability in capability_matrix.CAPABILITIES),
         ),
         "Capability section": Taxonomy(
             "Capability section",
             "check-run",
             "scripts/tools/reporting/capability_matrix.py",
-            frozenset(capability_matrix.SECTION.values()),
+            frozenset(capability.section for capability in capability_matrix.CAPABILITIES),
         ),
         "ASR engine": Taxonomy(
             "ASR engine",

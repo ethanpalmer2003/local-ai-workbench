@@ -26,11 +26,10 @@ TIERS = {"transcription_ready", "broad_coverage", "adaptation_required"}
 
 class LabelVocabularyTests(unittest.TestCase):
     def test_capability_rows_only_use_declared_budget_classes_and_sections(self):
-        subjects = {subject for subject, _ in capability_matrix.CAPABILITIES}
-        self.assertLessEqual(set(capability_matrix.CATEGORY.values()), BUDGET_CLASSES)
-        self.assertLessEqual(set(capability_matrix.SECTION.values()), SECTIONS)
-        self.assertEqual(set(capability_matrix.CATEGORY), subjects)
-        self.assertEqual(set(capability_matrix.SECTION), subjects)
+        subjects = {capability.subject for capability in capability_matrix.CAPABILITIES}
+        self.assertLessEqual({capability.category for capability in capability_matrix.CAPABILITIES}, BUDGET_CLASSES)
+        self.assertLessEqual({capability.section for capability in capability_matrix.CAPABILITIES}, SECTIONS)
+        self.assertEqual(len(subjects), len(capability_matrix.CAPABILITIES), "one record per subject")
         self.assertFalse({entry.subject for entry in parked.records() if entry.subject} - subjects)
         self.assertEqual(set(probe_runner.CATEGORY_SECONDS), BUDGET_CLASSES)
 
@@ -153,7 +152,7 @@ class LabelVocabularyTests(unittest.TestCase):
         self.assertLessEqual({entry.kind.value for entry in entries}, {item.value for item in parked.DeferredKind})
         self.assertLessEqual({entry.cause.kind.value for entry in entries}, {item.value for item in parked.CauseKind})
         self.assertTrue(all(entry.cause.detail for entry in entries), "every cause states its detail")
-        subjects = {subject for subject, _ in capability_matrix.CAPABILITIES}
+        subjects = {capability.subject for capability in capability_matrix.CAPABILITIES}
         named = {entry.subject for entry in entries if entry.subject}
         self.assertLessEqual(named, subjects)
 

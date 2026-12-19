@@ -39,6 +39,7 @@ AI_SECTIONS = frozenset(
         "import floors",
         "hardcoded paths",
         "taxonomy",
+        "cohesion",
         "timing contract",
         "general specific",
         "specific regressions",

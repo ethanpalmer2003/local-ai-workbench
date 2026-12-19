@@ -14,13 +14,13 @@ import time
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
-from scripts.tools.reporting.capability_matrix import CATEGORY as _CATEGORIES
+from scripts.tools.reporting.capability_matrix import CAPABILITIES
 
 CATEGORY_SECONDS = {"smoke": 90, "probe": 300, "benchmark": 900}
 DEFAULT_CATEGORY = "probe"
 TIMEOUT_STATUS = 124
 
-_BY_MODULE = {subject.rsplit("/", 1)[-1]: category for subject, category in _CATEGORIES.items()}
+_BY_MODULE = {capability.subject.rsplit("/", 1)[-1]: capability.category for capability in CAPABILITIES}
 
 
 def _category_for(module: str) -> str:

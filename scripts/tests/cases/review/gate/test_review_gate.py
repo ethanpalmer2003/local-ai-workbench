@@ -75,6 +75,7 @@ class GateScopeTests(unittest.TestCase):
                 "private data",
                 "package markers",
                 "mirror audit",
+                "cohesion",
                 "overlay access",
                 "unslop",
                 "technical writing",

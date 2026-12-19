@@ -54,7 +54,8 @@ def _subject_findings() -> list[str]:
     except ImportError:
         return []
     found = []
-    for subject, _label in capability_matrix.CAPABILITIES:
+    for capability in capability_matrix.CAPABILITIES:
+        subject = capability.subject
         case_file = REVIEW.test_cases_root / f"{subject}.py"
         benchmark_file = REVIEW.benchmark_root / f"{subject}.py"
         evidence = [REVIEW.test_output_root / subject, REVIEW.benchmark_output_root / subject]

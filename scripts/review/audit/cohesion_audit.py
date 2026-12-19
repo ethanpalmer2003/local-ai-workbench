@@ -1,0 +1,122 @@
+"""Related facets must live in one object, not in parallel tables keyed by the same subject.
+
+CodeCharta is exempt: the file format itself carries attribute types and descriptors as
+two maps, so one object cannot hold both.
+"""
+
+import argparse
+import ast
+from collections import defaultdict
+from pathlib import Path
+
+from scripts.config import project_config as project_cfg
+from scripts.shared.file_sets import maintained_files
+from scripts.shared.section_output import emit_findings
+
+MIN_SHARED = 4
+MIN_OVERLAP = 0.6
+EXEMPT = frozenset({"scripts/review/registries/codecharta.py"})
+
+
+def _dict_keys(node: ast.Assign) -> tuple[str, frozenset[str]] | None:
+    """The name and string keys of one module-level dict literal, else None."""
+    if not isinstance(node.value, ast.Dict) or not node.value.keys:
+        return None
+    if not node.targets or not isinstance(node.targets[0], ast.Name):
+        return None
+    keys = frozenset(
+        key.value for key in node.value.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)
+    )
+    return node.targets[0].id, keys
+
+
+def _table_findings(relative: str, tree: ast.AST) -> list[str]:
+    """Parallel subject-keyed tables in one file: same subject, facets split across dicts."""
+    tables = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            found = _dict_keys(node)
+            if found is not None and len(found[1]) >= MIN_SHARED:
+                tables[found[0]] = found[1]
+    findings = []
+    names = sorted(tables)
+    for index, left in enumerate(names):
+        for right in names[index + 1 :]:
+            shared = tables[left] & tables[right]
+            if len(shared) >= MIN_SHARED and len(shared) >= MIN_OVERLAP * min(len(tables[left]), len(tables[right])):
+                findings.append(
+                    f"{relative}: {left} and {right} key the same {len(shared)} subject(s); "
+                    "hold each subject in one record"
+                )
+    return findings
+
+
+def _enum_values(node: ast.ClassDef) -> tuple[str, ...]:
+    """The string values of one Enum class, sorted, else empty."""
+    bases = {getattr(base, "id", None) or getattr(base, "attr", None) for base in node.bases}
+    if "Enum" not in bases:
+        return ()
+    return tuple(
+        sorted(
+            statement.value.value
+            for statement in node.body
+            if isinstance(statement, ast.Assign)
+            and isinstance(statement.value, ast.Constant)
+            and isinstance(statement.value.value, str)
+        )
+    )
+
+
+def _enum_findings(trees: dict[str, ast.AST]) -> list[str]:
+    """The same vocabulary defined twice: one concept must have one owner enum."""
+    by_values: dict[tuple[str, ...], list[str]] = defaultdict(list)
+    for relative, tree in trees.items():
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef):
+                values = _enum_values(node)
+                if len(values) >= 2:
+                    by_values[values].append(f"{relative}::{node.name}")
+    return [
+        f"duplicate vocabulary {list(values)} defined by {', '.join(definitions)}; keep one owner"
+        for values, definitions in sorted(by_values.items())
+        if len(definitions) > 1
+    ]
+
+
+def _findings(paths: list[Path] | None = None) -> list[str]:
+    """Every split-object finding over the maintained Python sources."""
+    files = [path for path in maintained_files() if path.suffix == ".py"] if paths is None else paths
+    trees: dict[str, ast.AST] = {}
+    found: list[str] = []
+    for path in files:
+        try:
+            relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
+        except ValueError:
+            relative = path.as_posix()
+        if relative.startswith("scripts/tests/") or relative in EXEMPT:
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, SyntaxError):
+            continue
+        trees[relative] = tree
+        found.extend(_table_findings(relative, tree))
+    found.extend(_enum_findings(trees))
+    return sorted(found)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Fail when related facets are split across parallel tables or duplicate vocabularies."""
+    _ = argparse.ArgumentParser(description=__doc__).parse_args(argv)
+    problems = _findings()
+    emit_findings(problems)
+    if problems:
+        print(f"[FAIL] {len(problems)} split-object finding(s)")
+        print("[NEXT] hold each subject in one record, and keep one owner per vocabulary")
+        return 1
+    print("[OK] every subject lives in one record; every vocabulary has one owner")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -20,89 +20,46 @@ from scripts.shared.tables import render_table
 OUTPUT = project_cfg.GENERATED_CAPABILITY_PAGE
 REPORT = "artifacts/report.json"
 ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
+
+
+@dataclass(frozen=True)
+class Capability:
+    """One registered capability: its subject, label, budget class and matrix section together."""
+
+    subject: str
+    label: str
+    category: str
+    section: str
+
+
 CAPABILITIES = (
-    ("shared/live_frameworks", "Live launcher and proxy wiring"),
-    ("probes/gemma_runtime_screen", "Gemma runtime screen"),
-    ("probes/audiocpp/vad_turns", "Silero VAD turns"),
-    ("probes/audiocpp/single_server_speech", "Single AudioCpp server speech"),
-    ("probes/audiocpp/audiocpp_streaming", "AudioCpp streaming"),
-    ("probes/audiocpp/audiocpp_backend_compare", "AudioCpp backend comparison"),
-    ("probes/audiocpp/ming_page_smoke", "Ming page smoke"),
-    ("probes/asr/practice_smoke", "Practice gateway smoke"),
-    ("speech/asr/asr_resident_compare", "Resident ASR comparison"),
-    ("probes/asr/latency", "Paced ASR latency"),
-    ("probes/asr/language_practice_whisper", "Practice Whisper recognition"),
-    ("speech/asr/gemma_audio_compare", "Gemma audio comparison"),
-    ("speech/asr/parakeetcpp/smoke", "Parakeet Vulkan smoke"),
-    ("probes/koboldcpp/kobold_embedded_compare", "Kobold embedded image comparison"),
-    ("probes/koboldcpp/kobold_audiocpp_modes", "Kobold speech modes"),
-    ("koboldcpp/kobold_stack_vram", "Kobold stacked VRAM"),
-    ("llamacpp/benchmark_specspeed", "Speculative decoding benchmark"),
-    ("llamacpp/benchmark_context_stream", "Context stream benchmark"),
-    ("llamacpp/benchmark_speedbench", "Speed benchmark"),
-    ("llamacpp/benchmark_ngram", "N-gram benchmark"),
-    ("probes/gemma_breeze", "Gemma with Breeze speech"),
-    ("probes/hrx_updates", "HRX build and benchmark"),
-    ("shared/drama3_offload", "Drama offload screen"),
-    ("language/framework_compare", "Language practice versus Lemonade"),
+    Capability("shared/live_frameworks", "Live launcher and proxy wiring", "probe", "defaults"),
+    Capability("probes/gemma_runtime_screen", "Gemma runtime screen", "smoke", "defaults"),
+    Capability("probes/audiocpp/vad_turns", "Silero VAD turns", "probe", "defaults"),
+    Capability("probes/audiocpp/single_server_speech", "Single AudioCpp server speech", "probe", "defaults"),
+    Capability("probes/audiocpp/audiocpp_streaming", "AudioCpp streaming", "probe", "defaults"),
+    Capability("probes/audiocpp/audiocpp_backend_compare", "AudioCpp backend comparison", "probe", "alternatives"),
+    Capability("probes/audiocpp/ming_page_smoke", "Ming page smoke", "smoke", "alternatives"),
+    Capability("probes/asr/practice_smoke", "Practice gateway smoke", "probe", "defaults"),
+    Capability("speech/asr/asr_resident_compare", "Resident ASR comparison", "probe", "alternatives"),
+    Capability("probes/asr/latency", "Paced ASR latency", "probe", "defaults"),
+    Capability("probes/asr/language_practice_whisper", "Practice Whisper recognition", "probe", "alternatives"),
+    Capability("speech/asr/gemma_audio_compare", "Gemma audio comparison", "probe", "alternatives"),
+    Capability("speech/asr/parakeetcpp/smoke", "Parakeet Vulkan smoke", "smoke", "alternatives"),
+    Capability("probes/koboldcpp/kobold_embedded_compare", "Kobold embedded image comparison", "probe", "alternatives"),
+    Capability("probes/koboldcpp/kobold_audiocpp_modes", "Kobold speech modes", "smoke", "defaults"),
+    Capability("koboldcpp/kobold_stack_vram", "Kobold stacked VRAM", "probe", "defaults"),
+    Capability("llamacpp/benchmark_specspeed", "Speculative decoding benchmark", "smoke", "defaults"),
+    Capability("llamacpp/benchmark_context_stream", "Context stream benchmark", "smoke", "defaults"),
+    Capability("llamacpp/benchmark_speedbench", "Speed benchmark", "benchmark", "alternatives"),
+    Capability("llamacpp/benchmark_ngram", "N-gram benchmark", "benchmark", "defaults"),
+    Capability("probes/gemma_breeze", "Gemma with Breeze speech", "probe", "defaults"),
+    Capability("probes/hrx_updates", "HRX build and benchmark", "probe", "alternatives"),
+    Capability("shared/drama3_offload", "Drama offload screen", "benchmark", "alternatives"),
+    Capability("language/framework_compare", "Language practice versus Lemonade", "benchmark", "alternatives"),
 )
 
-CATEGORY = {
-    "shared/live_frameworks": "probe",
-    "probes/gemma_runtime_screen": "smoke",
-    "probes/audiocpp/vad_turns": "probe",
-    "probes/audiocpp/single_server_speech": "probe",
-    "probes/audiocpp/audiocpp_streaming": "probe",
-    "probes/audiocpp/audiocpp_backend_compare": "probe",
-    "probes/audiocpp/ming_page_smoke": "smoke",
-    "probes/asr/practice_smoke": "probe",
-    "speech/asr/asr_resident_compare": "probe",
-    "probes/asr/latency": "probe",
-    "probes/asr/language_practice_whisper": "probe",
-    "speech/asr/gemma_audio_compare": "probe",
-    "speech/asr/parakeetcpp/smoke": "smoke",
-    "probes/koboldcpp/kobold_embedded_compare": "probe",
-    "probes/koboldcpp/kobold_audiocpp_modes": "smoke",
-    "koboldcpp/kobold_stack_vram": "probe",
-    "llamacpp/benchmark_specspeed": "smoke",
-    "llamacpp/benchmark_context_stream": "smoke",
-    "llamacpp/benchmark_speedbench": "benchmark",
-    "llamacpp/benchmark_ngram": "benchmark",
-    "probes/gemma_breeze": "probe",
-    "probes/hrx_updates": "probe",
-    "shared/drama3_offload": "benchmark",
-    "language/framework_compare": "benchmark",
-}
-DEFAULT_CATEGORY = "probe"
-
-
-SECTION = {
-    "shared/live_frameworks": "defaults",
-    "probes/gemma_runtime_screen": "defaults",
-    "probes/audiocpp/vad_turns": "defaults",
-    "probes/audiocpp/single_server_speech": "defaults",
-    "probes/audiocpp/audiocpp_streaming": "defaults",
-    "probes/asr/practice_smoke": "defaults",
-    "probes/asr/latency": "defaults",
-    "probes/koboldcpp/kobold_audiocpp_modes": "defaults",
-    "koboldcpp/kobold_stack_vram": "defaults",
-    "llamacpp/benchmark_specspeed": "defaults",
-    "llamacpp/benchmark_context_stream": "defaults",
-    "llamacpp/benchmark_ngram": "defaults",
-    "probes/gemma_breeze": "defaults",
-    "probes/audiocpp/audiocpp_backend_compare": "alternatives",
-    "probes/audiocpp/ming_page_smoke": "alternatives",
-    "speech/asr/asr_resident_compare": "alternatives",
-    "probes/asr/language_practice_whisper": "alternatives",
-    "speech/asr/gemma_audio_compare": "alternatives",
-    "speech/asr/parakeetcpp/smoke": "alternatives",
-    "probes/koboldcpp/kobold_embedded_compare": "alternatives",
-    "llamacpp/benchmark_speedbench": "alternatives",
-    "probes/hrx_updates": "alternatives",
-    "shared/drama3_offload": "alternatives",
-    "language/framework_compare": "alternatives",
-}
-DEFAULT_SECTION = "defaults"
+BY_SUBJECT = {capability.subject: capability for capability in CAPABILITIES}
 
 
 @dataclass(frozen=True)
@@ -145,14 +102,14 @@ def _load(path: Path) -> dict[str, Any]:
 def _rows() -> list[Row]:
     """One row per registered capability, with its latest evidence when any exists."""
     result = []
-    for subject, label in CAPABILITIES:
+    for capability in CAPABILITIES:
         found = []
         for root in ROOTS:
-            path = _latest_evidence(root, subject)
+            path = _latest_evidence(root, capability.subject)
             if path is not None:
                 found.append(path)
         evidence = max(found, key=lambda item: item.stat().st_mtime) if found else None
-        result.append(Row(label, subject, evidence, _load(evidence) if evidence else None))
+        result.append(Row(capability.label, capability.subject, evidence, _load(evidence) if evidence else None))
     return result
 
 
@@ -208,14 +165,16 @@ def _framework_moved(report_framework: dict[str, Any], framework_state: Framewor
     return None
 
 
-def _category(subject: str) -> str:
+def _category(row: Row) -> str:
     """How much work one capability is, used for its runner budget."""
-    return CATEGORY.get(subject, DEFAULT_CATEGORY)
+    capability = BY_SUBJECT.get(row.subject)
+    return capability.category if capability else "probe"
 
 
-def _section(subject: str) -> str:
+def _section(row: Row) -> str:
     """Whether the row tests the shipped default or an alternative."""
-    return SECTION.get(subject, DEFAULT_SECTION)
+    capability = BY_SUBJECT.get(row.subject)
+    return capability.section if capability else "defaults"
 
 
 def _deferred(subject: str) -> str | None:
@@ -298,14 +257,14 @@ def _render(rows_: list[Row], *, framework_state: FrameworkLookup | None = None)
         ("defaults", "Does the shipped default still work?"),
         ("alternatives", "Is an alternative better than the default?"),
     ):
-        selected = [row for row in rows_ if _section(row.subject) == name]
+        selected = [row for row in rows_ if _section(row) == name]
         if not selected:
             continue
         lines += ["", f"## {name.title()} testing", "", question, "", HEADER, HEADER_RULE]
         for row in selected:
             mark = "[defer]" if _deferred(row.subject) else _freshness(row.report, framework_state=framework_state)
             lines.append(
-                f"| {row.label} | {_category(row.subject)} | {_when(row, row.report)} | {_status(row.report)} | "
+                f"| {row.label} | {_category(row)} | {_when(row, row.report)} | {_status(row.report)} | "
                 f"{_headline(row.report)} | {mark} | {_evidence_link(row)} |"
             )
     parked = [f"{row.label} ({_deferred(row.subject)})" for row in rows_ if _deferred(row.subject)]

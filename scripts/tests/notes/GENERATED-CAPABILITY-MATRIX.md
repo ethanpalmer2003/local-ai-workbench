@@ -19,10 +19,10 @@ Does the shipped default still work?
 | Practice gateway smoke | probe | - | - | - | never run | - |
 | Paced ASR latency | probe | - | - | - | never run | - |
 | Kobold speech modes | smoke | - | - | - | never run | - |
-| Kobold stacked VRAM | probe | 2026-11-12 | passed | 167 s | [WARN] stale: chat missing | report (../../../data/benchmarks/koboldcpp/kobold_stack_vram/unreviewed/1794446249040548000/artifacts/report.json) |
+| Kobold stacked VRAM | probe | 2026-11-12 | passed | 167 s | [WARN] stale: chat missing, speech missing | report (../../../data/benchmarks/koboldcpp/kobold_stack_vram/unreviewed/1794446249040548000/artifacts/report.json) |
 | Speculative decoding benchmark | smoke | - | - | - | never run | - |
 | Context stream benchmark | smoke | 2026-11-09 | incomplete | 273 s | [WARN] last run incomplete | report (../../../data/benchmarks/llamacpp/benchmark_context_stream/inconclusive/1794265265718855500/artifacts/report.json) |
-| N-gram benchmark | benchmark | 2026-12-11 | completed | 288 s | [WARN] stale: producer changed: scripts/benchmarks/llamacpp/benchmark_ngram.py | report (../../../data/benchmarks/llamacpp/benchmark_ngram/unreviewed/2026-12-10/1796965613593464400/artifacts/report.json) |
+| N-gram benchmark | benchmark | 2026-12-11 | completed | 288 s | [WARN] stale: llamacpp rebuilt: vulkan-1.1.0/llama-bench.exe, producer changed: scripts/benchmarks/llamacpp/benchmark_ngram.py | report (../../../data/benchmarks/llamacpp/benchmark_ngram/unreviewed/2026-12-10/1796965613593464400/artifacts/report.json) |
 | Gemma with Breeze speech | probe | - | - | - | never run | - |
 
 ## Alternatives testing
@@ -33,10 +33,10 @@ Is an alternative better than the default?
 | --- | --- | --- | --- | --- | --- | --- |
 | AudioCpp backend comparison | probe | - | - | - | never run | - |
 | Ming page smoke | smoke | - | - | - | never run | - |
-| Resident ASR comparison | probe | 2026-12-11 | - | - | [WARN] stale: audiocpp-cohere2-nano missing, producer changed: scripts/benchmarks/asr/asr_resident_compare.py | report (../../../data/benchmarks/asr/asr_resident_compare/unreviewed/2026-12-10/1796963857976069600/artifacts/report.json) |
+| Resident ASR comparison | probe | - | - | - | never run | - |
 | Practice Whisper recognition | probe | - | - | - | never run | - |
-| Gemma audio comparison | probe | 2026-11-22 | completed | 24 s | [WARN] stale: chat missing, mmproj missing, llamacpp rebuilt: unsloth/llama-bench.exe, producer changed: scripts/benchmarks/asr/gemma_audio_compare.py | report (../../../data/benchmarks/asr/gemma_audio_compare/unreviewed/2026-11-22/1795375135721959600/artifacts/report.json) |
-| Parakeet Vulkan smoke | smoke | 2026-11-12 | completed | 26 s | [WARN] stale: asr missing | report (../../../runs/tests/asr/parakeetcpp/smoke/unreviewed/1794448527478985500/artifacts/report.json) |
+| Gemma audio comparison | probe | - | - | - | never run | - |
+| Parakeet Vulkan smoke | smoke | - | - | - | never run | - |
 | Kobold embedded image comparison | probe | - | - | - | never run | - |
 | Speed benchmark | benchmark | 2026-10-04 | completed | 518 s | [WARN] unprovenanced | report (../../../runs/tests/llamacpp/benchmark_speedbench/verified/1791093433528713400/artifacts/report.json) |
 | HRX build and benchmark | probe | - | - | - | [defer] | - |

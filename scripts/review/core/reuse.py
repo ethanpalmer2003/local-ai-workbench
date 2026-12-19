@@ -35,6 +35,7 @@ PYTHON_SECTIONS = frozenset(
         "network timeouts",
         "overlay access",
         "taxonomy",
+        "cohesion",
         "timing contract",
         "option sprawl",
         "visibility",
@@ -86,6 +87,7 @@ def touched_sections(paths: list[str]) -> set[str]:
         "private data",
         "package markers",
         "mirror audit",
+        "cohesion",
     }
     suffixes = {Path(path).suffix.lower() for path in paths}
     if ".py" in suffixes:
