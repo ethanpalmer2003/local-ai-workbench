@@ -102,6 +102,8 @@ external condition.
 - **Placement**: a component key picks the folder, a folder role says what may sit there, and a document role picks
   a page's home and word cap. One meaning per path, so no per-file label set exists.
   [folder rules](../.agents/rules/FOLDERS.md), [document roles](../.agents/rules/NOTES-CONVENTIONS.md).
+  Values live in `COMPONENTS` and the mirror audit. This index names the owners. It does not copy paths,
+  component lists, declared mirrors or framework groups, so a rename cannot make it stale.
 - **Check and run**: check levels give stage cost and timing, suites give what tests may start, capability rows give runner time and matrix half. [checks](../.agents/rules/CHECKS.md), [native_suites.py](../scripts/tests/shared/native_suites.py), [capability_matrix.py](../scripts/tools/reporting/capability_matrix.py).
 - **Selection**: a service mode, an engine or model choice, a service policy and the launcher's `--usage-profile` say
   how one session runs. Their values appear only where they are defined and imported, so no second file restates

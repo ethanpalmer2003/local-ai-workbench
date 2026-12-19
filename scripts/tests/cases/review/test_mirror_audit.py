@@ -4,6 +4,7 @@ import unittest
 
 from scripts.config import project_config as project_cfg
 from scripts.review.audit import mirror_audit
+from scripts.review.registries import taxonomies
 
 
 class MirrorAuditTests(unittest.TestCase):
@@ -34,6 +35,9 @@ class MirrorAuditTests(unittest.TestCase):
         flagged = {path for item in findings for path in item.paths}
         for name in mirror_audit.TEST_PURPOSE_FOLDERS:
             self.assertNotIn(f"scripts/tests/cases/{name}", flagged)
+
+    def test_every_taxonomy_owner_exists(self):
+        self.assertEqual(taxonomies._stale_owners(taxonomies._build_taxonomies()), [])
 
     def test_leaves_are_not_declared_mirror_checked(self):
         rows = mirror_audit._rows(project_cfg.COMPONENTS, project_cfg.BASE_DIR)

@@ -1,6 +1,9 @@
 # Folders
 
-- Keys and native-layout overrides: `COMPONENTS` in `scripts/config/project_config.py`. Reuse a key where ownership matches, since a mirror folder has no owner.
+- Keys, overrides and declared mirrors live in `COMPONENTS`. This page states principles and names owners. It never copies paths or lists, so renames cannot stale it.
+- Frameworks group as `frameworks/<general>/<component>`. Other roots use the plain key.
+- Speech is a real category. ASR and AudioCpp live under `speech/` everywhere.
+- Top level mirrors must match their declaration. Leaves inherit parents. Test purpose folders are exempt.
 
 | Role | Root + component key |
 | --- | --- |
@@ -27,28 +30,22 @@ rebuildable except the local overlay and `trash/` .
 | Path | Holds |
 | --- | --- |
 | `data/` | Weights, video-gen media, SDKs, generated audio/image/video, local overlay. `data/huggingface/hub/` is the Hugging Face cache for benchmark datasets and transient tool downloads only. Installed model weights live under `data/huggingface/models/`. |
-| `frameworks/` | Installed engines and build outputs. Four nested git checkouts live inside it (`llamacpp/source`, `audiocpp/additions/source`, `avalon`, `comfyui/rocm`), each on its own branch |
+| `frameworks/` | Installed engines and build outputs. Nested git checkouts live inside it, each on its own branch. The exact checkout list is owned by the framework catalog, not restated here. |
 | `trash/` | Moved-out files. The only removal path for nonempty data |
 | `.venv/` | The interpreter |
 | `runs/state/` | Logs, caches, generated reports, app state |
 | `data/benchmarks/`, `runs/tests/` | Run evidence and temp workspaces. [`cleanup.py`](../../scripts/tools/maintenance/cleanup.py) owns evidence layout and retention |
 | `data/.env` | Local credentials |
 | `.zed/`, `.coverage`, `*.lnk` | Editor and tool state |
-- Tool caches live under `runs/state/cache/pytest` and `runs/state/cache/ruff` `__pycache__/` stays beside sources.
-- Outside the repo: harness installs and some app state remain. `codebase-memory-mcp` keeps its regenerable call-graph cache under `~/.cache/codebase-memory-mcp` because `CBM_CACHE_DIR` relocation fails to load saved runtime settings. `python -m scripts.review.audit.windows.external_assets` inventories them. Cleanup does not own them.
+- Tool and interpreter caches stay beside their owners. External assets are inventoried by `external_assets`, not owned by cleanup.
 - Cited evidence stays here, with one curated public subset: the [default stack page](../../notes/GENERATED-DEFAULT-STACK.md).
 
 ## Generated data
 
-Generated files split by owner. Ours is everything derived from this tree by our runs: tracked generated
-pages, run evidence, state, workspace output, trash, and tool output from our sources (indexes, bytecode,
-caches). App is state a third-party program writes for itself here, such as the relocated Strata desktop
-state. `python -m scripts.review.audit.generated_files` counts both. Keep numbers live in
-[retention.py](../../scripts/shared/retention.py) . Writers replace superseded runs as they land, the push gate
-prunes the rest, [cleanup.py](../../scripts/tools/maintenance/cleanup.py) owns evidence retention and
-[state_cleanup.py](../../scripts/tools/maintenance/state_cleanup.py) regenerable state. Trash is the only removal
-path for nonempty data, emptied after two days. Facts are generated or cited to a run. Prose carries
-decisions.
+Generated files split by owner. `generated_files` counts ours against app state. Retention numbers live in
+[retention.py](../../scripts/shared/retention.py). [cleanup.py](../../scripts/tools/maintenance/cleanup.py)
+owns evidence retention. [state_cleanup.py](../../scripts/tools/maintenance/state_cleanup.py) owns regenerable
+state. Trash is the only removal path for nonempty data.
 
 ## Naming and grouping
 
@@ -63,4 +60,4 @@ decisions.
 ## Moves
 
 - A move updates every consumer in the same change: imports, settings, catalogs, native preferences, batches and docs. Keep sessions and evidence.
-- Guard: the layout check. Full review and commands: [checks](CHECKS.md).
+- Guard: the layout check for registration and naming, the mirror audit for declared mirrors and framework grouping. Full review and commands: [checks](CHECKS.md).

@@ -119,10 +119,16 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
             frozenset(item.value for item in catalog.SpeechClass),
         ),
         "Test readiness": Taxonomy(
-            "Test readiness", "label", "scripts/benchmarks/asr/coverage.py", frozenset(row["status"] for row in rows)
+            "Test readiness",
+            "label",
+            "scripts/benchmarks/speech/asr/coverage.py",
+            frozenset(row["status"] for row in rows),
         ),
         "Test runner": Taxonomy(
-            "Test runner", "label", "scripts/benchmarks/asr/coverage.py", frozenset(row["runner"] for row in rows)
+            "Test runner",
+            "label",
+            "scripts/benchmarks/speech/asr/coverage.py",
+            frozenset(row["runner"] for row in rows),
         ),
         "Workflow profile": Taxonomy(
             "Workflow profile",
@@ -154,7 +160,7 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
         "ASR engine": Taxonomy(
             "ASR engine",
             "selection",
-            "scripts/benchmarks/asr/coverage.py",
+            "scripts/benchmarks/speech/asr/coverage.py",
             frozenset(row["engine"] for row in rows) | frozenset(ASR_FILE_PROFILES),
         ),
         "ASR startup engine": Taxonomy(
@@ -497,11 +503,25 @@ def _index_drift(taxonomies: dict[str, Taxonomy], path: Path = GROUPINGS_INDEX) 
     return labels ^ _index_families(path)
 
 
+def _stale_owners(taxonomies: dict[str, Taxonomy]) -> list[str]:
+    """Owner strings that no longer resolve to a file. A registry that names a moved owner must fail."""
+    return sorted(
+        f"{name}: owner {taxonomy.owner} does not exist"
+        for name, taxonomy in taxonomies.items()
+        if not (project_cfg.BASE_DIR / taxonomy.owner).is_file()
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Diff every taxonomy pair and the index, and reject unregistered vocabularies."""
+    """Diff every taxonomy pair and the index, and reject unregistered vocabularies and stale owners."""
     _ = argv
     known = _build_taxonomies()
     status = 0
+    stale = _stale_owners(known)
+    emit_findings(stale)
+    if stale:
+        print(f"[FAIL] {len(stale)} stale taxonomy owner(s)")
+        status = 1
     for left, right, shared in _overlapping(known):
         owners = f"{known[left].owner} vs {known[right].owner}"
         print(f"[FAIL] {left} <-> {right} share {sorted(shared)} ({owners})")

@@ -46,10 +46,9 @@ GENERAL_CODE_ROOTS = (
 )
 
 KNOWN_DOC_EXEMPTIONS: dict[tuple[str, str], str] = {
+    (".agents/rules/FOLDERS.md", "asr"): "the speech principle names the two members it groups",
     ("notes/GROUPINGS-INDEX.md", "asr"): "the Specifics table names the ASR coverage scope it indexes",
-    (".agents/rules/FOLDERS.md", "llamacpp"): "the folder map inventories the nested checkouts by name",
     (".agents/rules/FOLDERS.md", "llama.cpp"): "the exceptions sentence names the shared installs it excepts",
-    (".agents/rules/FOLDERS.md", "strata"): "the generated-data section names the app state it classifies",
     (".agents/SKILLS.md", "strata"): "the skill index names the skills it lists",
     ("scripts/README.md", "llama.cpp"): "the task index names the domain guides it points to",
     ("scripts/README.md", "strata"): "the task index names the domain guides it points to",
