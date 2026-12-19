@@ -358,7 +358,7 @@ def _record_generation(
             framework,
             stage,
             float(peak),
-            framework_version=_framework_version(framework),
+            framework_version=_framework_version(framework) or "",
             samples=samples,
             source=source,
         )
@@ -593,7 +593,7 @@ def _record_default_generation(
         str(result["framework"]),
         stage,
         float(peak),
-        framework_version=_framework_version(str(result["framework"])),
+        framework_version=_framework_version(str(result["framework"])) or "",
         samples=samples,
         source=str(run.root / "artifacts" / "report.json"),
     )

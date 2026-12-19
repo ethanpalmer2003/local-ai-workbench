@@ -7,7 +7,8 @@ restate a stale copy. Directory scan exclusions that define a check's default sc
 import argparse
 from dataclasses import dataclass
 
-from scripts.review.audit import general_specific_audit, import_floors, inventory_code, yaml_style
+from scripts.review.audit import general_specific_audit, import_floors, inventory_code
+from scripts.review.audit.windows import yaml_style
 from scripts.review.checks import docs, dynamic_imports, layout, overlay_access, spellings
 from scripts.review.checks.style import line_length, semicolons
 from scripts.review.registries import hardcoded_paths, taxonomies
@@ -123,7 +124,10 @@ def _allowlist_families() -> list[ExceptionFamily]:
             len(spellings.SELF_REFERENTIAL),
         ),
         ExceptionFamily(
-            "allowlist", "Tool-owned yml files", "scripts/review/audit/yaml_style.py", len(yaml_style.TOOL_OWNED_YML)
+            "allowlist",
+            "Tool-owned yml files",
+            "scripts/review/audit/windows/yaml_style.py",
+            len(yaml_style.TOOL_OWNED_YML),
         ),
         ExceptionFamily(
             "allowlist",

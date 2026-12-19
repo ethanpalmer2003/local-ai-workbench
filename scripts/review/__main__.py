@@ -12,7 +12,8 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.review import ai_workspace, output_lines
-from scripts.review.audit import docstrings, option_sprawl, package_audit, package_markers, yaml_style
+from scripts.review.audit import docstrings, option_sprawl, package_audit, package_markers
+from scripts.review.audit.windows import yaml_style
 from scripts.review.checks import (
     dead_code,
     dynamic_imports,

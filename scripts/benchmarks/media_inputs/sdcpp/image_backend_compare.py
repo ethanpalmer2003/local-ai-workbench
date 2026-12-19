@@ -102,7 +102,7 @@ def comfy_server_arm(
         measured,
         request=request,
         warmup_budget_seconds=warmup_budget_seconds,
-        record=record,
+        record_target=record,
     )
 
 

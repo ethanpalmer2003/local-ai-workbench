@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review.audit import rocm_inventory
+from scripts.review.audit.windows import rocm_inventory
 from scripts.shared.io.sizes import human_size
 
 

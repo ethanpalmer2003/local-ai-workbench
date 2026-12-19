@@ -10,12 +10,6 @@ def tree_usage(root: Path) -> tuple[int, int]:
     return files, size
 
 
-def owned_usage(root: Path, owned: set[Path]) -> tuple[int, int, int]:
-    """Backward-compatible wrapper returning files, bytes and owned files only."""
-    files, size, owned_files, _mine, _others = classified_usage(root, owned, set())
-    return files, size, owned_files
-
-
 def classified_usage(
     root: Path, owned: set[Path], mine_generated_roots: set[Path], *, base_dir: Path | None = None
 ) -> tuple[int, int, int, int, int]:

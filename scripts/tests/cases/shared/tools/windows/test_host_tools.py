@@ -10,7 +10,7 @@ from scripts.benchmarks.llamacpp.hrx.windows import hrx_tensor_probe as probe
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks.llamacpp.windows import rdna_build
 from scripts.download.frameworks.windows import native_build
-from scripts.review.audit import rocm_inventory
+from scripts.review.audit.windows import rocm_inventory
 from scripts.shared.platform import api as platform_api
 from scripts.shared.platform.windows import paths as windows_paths
 
