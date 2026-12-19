@@ -30,7 +30,7 @@ def _dict_keys(node: ast.Assign) -> tuple[str, frozenset[str]] | None:
     return node.targets[0].id, keys
 
 
-def _table_findings(relative: str, tree: ast.AST) -> list[str]:
+def _table_findings(relative: str, tree: ast.Module) -> list[str]:
     """Parallel subject-keyed tables in one file: same subject, facets split across dicts."""
     tables = {}
     for node in tree.body:
@@ -67,7 +67,7 @@ def _enum_values(node: ast.ClassDef) -> tuple[str, ...]:
     )
 
 
-def _enum_findings(trees: dict[str, ast.AST]) -> list[str]:
+def _enum_findings(trees: dict[str, ast.Module]) -> list[str]:
     """The same vocabulary defined twice: one concept must have one owner enum."""
     by_values: dict[tuple[str, ...], list[str]] = defaultdict(list)
     for relative, tree in trees.items():
@@ -86,7 +86,7 @@ def _enum_findings(trees: dict[str, ast.AST]) -> list[str]:
 def _findings(paths: list[Path] | None = None) -> list[str]:
     """Every split-object finding over the maintained Python sources."""
     files = [path for path in maintained_files() if path.suffix == ".py"] if paths is None else paths
-    trees: dict[str, ast.AST] = {}
+    trees: dict[str, ast.Module] = {}
     found: list[str] = []
     for path in files:
         try:

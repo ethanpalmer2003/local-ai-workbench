@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from scripts.config import trash
-from scripts.review.audit import trash_inventory
+from scripts.review.audit.windows import trash_inventory
 from scripts.tests.shared.paths import CasePaths
 
 
