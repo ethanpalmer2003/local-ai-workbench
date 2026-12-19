@@ -17,8 +17,31 @@ class MirrorAuditTests(unittest.TestCase):
         findings = mirror_audit._findings(rows, project_cfg.COMPONENTS, project_cfg.BASE_DIR)
         kinds = {item.kind for item in findings}
         self.assertTrue(
-            kinds <= {"partial group", "framework moved", "framework grouped", "unregistered folder", "speech split"}
+            kinds
+            <= {
+                "missing mirror",
+                "undeclared mirror",
+                "framework moved",
+                "framework grouped",
+                "unregistered folder",
+                "speech split",
+            }
         )
+
+    def test_test_purpose_folders_are_exempt(self):
+        rows = mirror_audit._rows(project_cfg.COMPONENTS, project_cfg.BASE_DIR)
+        findings = mirror_audit._findings(rows, project_cfg.COMPONENTS, project_cfg.BASE_DIR)
+        flagged = {path for item in findings for path in item.paths}
+        for name in mirror_audit.TEST_PURPOSE_FOLDERS:
+            self.assertNotIn(f"scripts/tests/cases/{name}", flagged)
+
+    def test_leaves_are_not_declared_mirror_checked(self):
+        rows = mirror_audit._rows(project_cfg.COMPONENTS, project_cfg.BASE_DIR)
+        findings = mirror_audit._declared_findings(
+            {row.component: row for row in rows}, project_cfg.COMPONENTS, project_cfg.BASE_DIR
+        )
+        flagged = {item.detail.split()[0] for item in findings}
+        self.assertTrue(all("/" not in name for name in flagged))
 
 
 if __name__ == "__main__":

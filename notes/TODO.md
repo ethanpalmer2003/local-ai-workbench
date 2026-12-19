@@ -31,8 +31,5 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Review the pstack poteto-mode skill as a candidate [AGENTS.md](../.agents/AGENTS.md) rule. Source: https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md. ~30 min
 
-- [ ] Decide D3 test-purpose folders with no component. Register, exempt, or move under `cases/shared/`. Audit reports only. ~1 h
-- [ ] Decide D6 missing mirrors. Optional, declared-required, or all-eight-required. Audit reports only. ~1 h
-- [ ] Decide D8 nested speech leaves. Leaves never mirror, or full mirrors per leaf. ~1 h
 
 

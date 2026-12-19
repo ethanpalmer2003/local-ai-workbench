@@ -108,6 +108,24 @@ os.environ["HF_HUB_DIR"] = str(HF_HOME_DIR)
 os.environ["HF_HUB_CACHE"] = str(HF_HOME_DIR / "hub")
 
 
+PURPOSE_ROOTS = ("config", "launchers", "download", "tests", "benchmarks", "frameworks", "models", "state")
+
+
+def _default_mirrors(key: str) -> tuple[str, ...]:
+    """Declared mirrors for a component that does not override them."""
+    if "/" in key:
+        return ("frameworks",)
+    if key == "embeddings":
+        return ("models",)
+    if key == "workbench":
+        return ("launchers",)
+    if key == "benchmarks":
+        return ("config", "frameworks", "models")
+    if key == "shared":
+        return ("config", "launchers", "download", "tests", "benchmarks", "state")
+    return PURPOSE_ROOTS
+
+
 @dataclass(frozen=True)
 class ComponentPaths:
     key: str
@@ -115,6 +133,12 @@ class ComponentPaths:
     models_override: str | None = None
     state_in_framework: str | None = None
     models_in_state: str | None = None
+    mirrors: tuple[str, ...] | None = None
+
+    @property
+    def declared_mirrors(self) -> tuple[str, ...]:
+        """The purpose roots this component declares. Absence is inferable only until declared."""
+        return _default_mirrors(self.key) if self.mirrors is None else self.mirrors
 
     @property
     def framework_dir(self) -> Path:
@@ -165,11 +189,7 @@ COMPONENTS = {
         "speech/audiocpp",
         "speech/audiocpp/additions/espeak-ng",
         "speech/audiocpp/additions/mecab",
-        "avalon",
         "llamacpp",
-        "loom",
-        "koboldcpp",
-        "sdcpp",
         "coding_agent/pi",
         "coding_agent/deepseek",
         "coding_agent/ohmypi",
@@ -178,9 +198,7 @@ COMPONENTS = {
         "coding_agent/shared",
         "coding_agent/commandcode",
         "shared",
-        "workbench",
         "coding_agent/gaiacpp",
-        "benchmarks",
     )
 }
 COMPONENTS.update(
@@ -188,16 +206,31 @@ COMPONENTS.update(
         "llamacpp": ComponentPaths(
             "llamacpp", framework_override="llm/llamacpp", models_override="huggingface/models/llm"
         ),
-        "avalon": ComponentPaths("avalon", framework_override="llm/avalon"),
-        "loom": ComponentPaths("loom", framework_override="llm/loom"),
+        "avalon": ComponentPaths("avalon", framework_override="llm/avalon", mirrors=("frameworks", "models")),
+        "loom": ComponentPaths("loom", framework_override="llm/loom", mirrors=("download", "frameworks", "models")),
         "koboldcpp": ComponentPaths(
-            "koboldcpp", framework_override="llm/koboldcpp", models_override="huggingface/models/llm/chat_models"
+            "koboldcpp",
+            framework_override="llm/koboldcpp",
+            models_override="huggingface/models/llm/chat_models",
+            mirrors=("config", "launchers", "tests", "benchmarks", "frameworks", "models"),
         ),
-        "lemonade_server": ComponentPaths("lemonade_server", framework_override="llm/lemonade_server"),
-        "comfyui": ComponentPaths("comfyui", models_override="videogen"),
-        "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embedding"),
-        "benchmarks": ComponentPaths("benchmarks", models_override="benchmarks"),
-        "strata": ComponentPaths("strata", framework_override="llm/strata"),
+        "sdcpp": ComponentPaths("sdcpp", mirrors=("config", "launchers", "frameworks", "models")),
+        "workbench": ComponentPaths("workbench", mirrors=("launchers",)),
+        "lemonade_server": ComponentPaths(
+            "lemonade_server", framework_override="llm/lemonade_server", mirrors=("frameworks",)
+        ),
+        "comfyui": ComponentPaths(
+            "comfyui", models_override="videogen", mirrors=("config", "frameworks", "models", "state")
+        ),
+        "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embedding", mirrors=("models",)),
+        "benchmarks": ComponentPaths(
+            "benchmarks", models_override="benchmarks", mirrors=("config", "frameworks", "models")
+        ),
+        "strata": ComponentPaths(
+            "strata",
+            framework_override="llm/strata",
+            mirrors=("config", "launchers", "tests", "frameworks", "models", "state"),
+        ),
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
     }
 )

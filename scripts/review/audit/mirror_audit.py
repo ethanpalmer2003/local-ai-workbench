@@ -13,6 +13,7 @@ SPEECH_MEMBERS = ("speech/asr", "speech/audiocpp")
 FRAMEWORK_GENERALS = frozenset({"llm", "speech", "coding_agent"})
 PURPOSE_ROOTS = ("config", "launchers", "download", "tests", "benchmarks", "frameworks", "models", "state")
 SKIP_NAMES = frozenset({"__pycache__", "shared", "runtime", "models", "notes", "windows", "linux"})
+TEST_PURPOSE_FOLDERS = frozenset({"media_inputs", "probes", "review", "suites"})
 
 
 @dataclass(frozen=True)
@@ -92,29 +93,32 @@ def _speech_row(components: Mapping[str, project_cfg.ComponentPaths], base: Path
     return MirrorRow(component="speech", present=tuple(present), missing=tuple(missing))
 
 
-def _partial_findings(
+def _declared_findings(
     by_key: dict[str, MirrorRow], components: Mapping[str, project_cfg.ComponentPaths], base: Path
 ) -> list[MirrorFinding]:
+    """Top level components must match their declared mirrors exactly. Leaves inherit parents."""
     findings: list[MirrorFinding] = []
-    for top in _top_level_keys(components):
-        if top == "speech":
+    for key, component in components.items():
+        if "/" in key:
             continue
-        members = [key for key in components if "/" not in key and (key == top or key.startswith(top + "/"))]
-        member_rows = [by_key[key] for key in members if key in by_key]
-        for root in PURPOSE_ROOTS:
-            present_members = [row.component for row in member_rows if root in row.present]
-            missing_members = [row.component for row in member_rows if root in row.missing]
-            if present_members and missing_members:
-                paths = tuple(
-                    _paths_for(key, components, base)[root].relative_to(base).as_posix() for key in present_members
+        row = by_key[key]
+        declared = set(component.declared_mirrors)
+        for root in sorted(declared - set(row.present)):
+            findings.append(
+                MirrorFinding(
+                    kind="missing mirror",
+                    detail=f"{key} declares {root} but it is absent",
+                    paths=(_paths_for(key, components, base)[root].relative_to(base).as_posix(),),
                 )
-                findings.append(
-                    MirrorFinding(
-                        kind="partial group",
-                        detail=f"{top} present in {root} for {', '.join(present_members)} only",
-                        paths=paths,
-                    )
+            )
+        for root in sorted(set(row.present) - declared):
+            findings.append(
+                MirrorFinding(
+                    kind="undeclared mirror",
+                    detail=f"{key} has {root} but does not declare it",
+                    paths=(_paths_for(key, components, base)[root].relative_to(base).as_posix(),),
                 )
+            )
     return findings
 
 
@@ -150,6 +154,8 @@ def _unregistered_findings(components: Mapping[str, project_cfg.ComponentPaths],
     for root_name, folder_root0 in roots.items():
         folder_root = base / folder_root0.relative_to(project_cfg.BASE_DIR)
         for name in sorted(_children(folder_root)):
+            if root_name == "tests" and name in TEST_PURPOSE_FOLDERS:
+                continue
             if name not in registered_tops and name not in SKIP_NAMES:
                 findings.append(
                     MirrorFinding(
@@ -182,7 +188,7 @@ def _findings(
 ) -> list[MirrorFinding]:
     by_key = {row.component: row for row in rows}
     return [
-        *_partial_findings(by_key, components, base),
+        *_declared_findings(by_key, components, base),
         *_framework_findings(components, base),
         *_unregistered_findings(components, base),
         *_speech_findings(by_key),
@@ -211,12 +217,12 @@ def _print(rows: list[MirrorRow], findings: list[MirrorFinding]) -> None:
 
 
 def _gate_findings(findings: list[MirrorFinding]) -> list[MirrorFinding]:
-    """Decided rules only. D3 and D6 stay as report findings until decided, so they never fail."""
-    return [item for item in findings if item.kind not in ("partial group", "unregistered folder")]
+    """Every finding is a decided rule now. D3, D6 and D8 have been applied."""
+    return list(findings)
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print the mirror matrix. Decided rules fail. Undecided groups report only."""
+    """Print the mirror matrix. Every finding fails unless --report is given."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="print machine-readable rows")
     parser.add_argument("--report", action="store_true", help="report only and never fail")
