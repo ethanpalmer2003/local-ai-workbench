@@ -11,6 +11,8 @@ from scripts.shared.tables import render_table
 
 SPEECH_MEMBERS = ("speech/asr", "speech/audiocpp")
 FRAMEWORK_GENERALS = frozenset({"llm", "speech", "coding_agent"})
+SPEECH_BUCKETS = frozenset({"asr", "tts", "both"})
+SPEECH_BUCKET_OF = {"speech/asr": "asr", "speech/audiocpp": "both"}
 PURPOSE_ROOTS = ("config", "launchers", "download", "tests", "benchmarks", "frameworks", "models", "state")
 SKIP_NAMES = frozenset({"__pycache__", "shared", "runtime", "models", "notes", "windows", "linux"})
 TEST_PURPOSE_FOLDERS = frozenset({"media_inputs", "probes", "review", "suites"})
@@ -126,7 +128,30 @@ def _framework_findings(components: Mapping[str, project_cfg.ComponentPaths], ba
     findings: list[MirrorFinding] = []
     for key, component in components.items():
         framework_rel = component.framework_dir.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix()
-        framework_top = framework_rel.split("/")[0]
+        parts = framework_rel.split("/")
+        if parts[0] == "speech":
+            expected = SPEECH_BUCKET_OF.get(key)
+            if expected is None:
+                parts_key = key.split("/")
+                expected = next(
+                    (
+                        SPEECH_BUCKET_OF["/".join(parts_key[:index])]
+                        for index in range(len(parts_key), 0, -1)
+                        if "/".join(parts_key[:index]) in SPEECH_BUCKET_OF
+                    ),
+                    "asr",
+                )
+            actual = parts[1] if len(parts) > 1 else ""
+            if actual != expected:
+                findings.append(
+                    MirrorFinding(
+                        kind="speech bucket",
+                        detail=f"{key} installs under {component.framework_dir.relative_to(base).as_posix()}/, expected {expected}",
+                        paths=(component.framework_dir.relative_to(base).as_posix(),),
+                    )
+                )
+            continue
+        framework_top = parts[0]
         kind = None
         if "/" in key and framework_top != key.split("/")[0]:
             kind = "framework moved"
@@ -140,6 +165,26 @@ def _framework_findings(components: Mapping[str, project_cfg.ComponentPaths], ba
                     paths=(component.framework_dir.relative_to(base).as_posix(),),
                 )
             )
+    findings.extend(_speech_bucket_folder_findings(base))
+    return findings
+
+
+def _speech_bucket_folder_findings(base: Path) -> list[MirrorFinding]:
+    """Direct children of the speech framework root must be direction buckets."""
+    findings: list[MirrorFinding] = []
+    speech_root = project_cfg.SPEECH_FRAMEWORK_ROOT
+    if not speech_root.is_relative_to(base):
+        speech_root = base / speech_root.relative_to(project_cfg.BASE_DIR)
+    if speech_root.is_dir():
+        for child in sorted(speech_root.iterdir()):
+            if child.is_dir() and child.name not in SPEECH_BUCKETS and child.name != "__pycache__":
+                findings.append(
+                    MirrorFinding(
+                        kind="speech bucket",
+                        detail=f"{child.relative_to(base).as_posix()}/ is not an asr, tts or both bucket",
+                        paths=(child.relative_to(base).as_posix(),),
+                    )
+                )
     return findings
 
 

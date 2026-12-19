@@ -109,6 +109,7 @@ os.environ["HF_HUB_CACHE"] = str(HF_HOME_DIR / "hub")
 
 
 PURPOSE_ROOTS = ("config", "launchers", "download", "tests", "benchmarks", "frameworks", "models", "state")
+SPEECH_FRAMEWORK_ROOT = FRAMEWORKS_DIR / "speech"
 
 
 def _default_mirrors(key: str) -> tuple[str, ...]:
@@ -232,6 +233,13 @@ COMPONENTS.update(
             mirrors=("config", "launchers", "tests", "frameworks", "models", "state"),
         ),
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
+        "speech/audiocpp": ComponentPaths("speech/audiocpp", framework_override="speech/both/audiocpp"),
+        "speech/audiocpp/additions/espeak-ng": ComponentPaths(
+            "speech/audiocpp/additions/espeak-ng", framework_override="speech/both/audiocpp/additions/espeak-ng"
+        ),
+        "speech/audiocpp/additions/mecab": ComponentPaths(
+            "speech/audiocpp/additions/mecab", framework_override="speech/both/audiocpp/additions/mecab"
+        ),
     }
 )
 MODEL_DISCOVERY_SUBDIRS = {"strata": "models"}
