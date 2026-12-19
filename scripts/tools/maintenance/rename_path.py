@@ -43,6 +43,8 @@ class CollapsedRename(NamedTuple):
 
 FROM_IMPORT = re.compile(r"^(?P<head>\s*from\s+(?P<package>[\w.]+)\s+import\s+)(?P<names>[^\n]+)$", re.MULTILINE)
 ROOT = Path(__file__).resolve().parents[3]
+UNSCANNED_SUFFIXES = frozenset({".html", ".css", ".txt", ".ini", ".cfg", ".toml", ".diff", ".patch"})
+UNSCANNED_PRUNE = {"data", "frameworks", "trash", "graphify-out", "runs", ".qmd", "__pycache__", ".venv"}
 
 
 def _parse_moves(values: list[str]) -> dict[str, str]:
@@ -432,6 +434,111 @@ def _dotted_forms_all(moves: dict[str, str]) -> list[DottedPair]:
     return [pair for old, new in moves.items() for pair in _dotted_forms(old, new)]
 
 
+def _path_form_hits(moves: dict[str, str], root: Path) -> dict[str, int]:
+    """References already written in the new spelling, counted by move.
+
+    A preview can then say how much of the tree already resolves through an owner
+    instead of a literal path.
+    """
+    hits: dict[str, int] = {}
+    for path in _text_files(root):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for _old, new in moves.items():
+            hits[new] = hits.get(new, 0) + text.count(new)
+    return hits
+
+
+def _form_breakdown(
+    moves: dict[str, str], pairs: list[PathPair], dotted: list[DottedPair], collapsed: list[CollapsedRename], root: Path
+) -> dict[str, int]:
+    """Every reference form a move touches, including the ones the rewrite cannot repoint.
+
+    A component key is the standing example: the folder moves but the key repoints by
+    hand in the owner, so preview names it instead of silently omitting it from the count.
+    """
+    forms: dict[str, int] = {}
+    paths = list(_text_files(root))
+    texts = {path: path.read_text(encoding="utf-8", errors="replace") for path in paths}
+    for _path, text in texts.items():
+        for old, _new in pairs:
+            forms[f"path {old}"] = forms.get(f"path {old}", 0) + text.count(old)
+        for pair in dotted:
+            forms[f"dotted {pair.old}"] = forms.get(f"dotted {pair.old}", 0) + text.count(pair.old)
+        for form in collapsed:
+            marker = f"from {form.old_package} import {form.old_name}"
+            forms[f"collapsed {marker}"] = forms.get(f"collapsed {marker}", 0) + text.count(marker)
+    for old, _new in moves.items():
+        if "/" not in old:
+            continue
+        for text in texts.values():
+            quoted = text.count(f'"{old}"') + text.count(f"'{old}'")
+            forms[f"key {old}"] = forms.get(f"key {old}", 0) + quoted
+            forms[f"join {old}"] = forms.get(f"join {old}", 0) + _join_hits(text, old)
+    return {label: count for label, count in sorted(forms.items()) if count}
+
+
+def _join_hits(text: str, old: str) -> int:
+    """Segmented joins that spell the moved path segment by segment, which a plain text rewrite misses.
+
+    Two shapes count: quote-joined literals (`"scripts" / "launchers" / ...`) and a config
+    root followed by the moved path's segments (`SCRIPTS_DIR / "launchers" / ...`).
+    """
+    if "/" not in old:
+        return 0
+    parts = old.split("/")
+    segments = r"\s*/\s*".join(rf"""["']{re.escape(part)}["']""" for part in parts)
+    hits = len(re.findall(rf"(?<![\w/.-]){segments}", text))
+    if len(parts) > 1:
+        tail = r"\s*/\s*".join(rf"""["']{re.escape(part)}["']""" for part in parts[1:])
+        hits += len(re.findall(rf"(?<![\w.])[\w.]+\s*(?:/\s*{tail})", text))
+    return hits
+
+
+def _preview_report(moves: dict[str, str], planned: Planned, collapsed: list[CollapsedRename], root: Path) -> None:
+    """Print the full reference picture preview owes the reader, form by form."""
+    pairs, local = _pairs(moves, root)
+    dotted = _moved_forms(moves)
+    breakdown = _form_breakdown(moves, pairs, dotted, collapsed, root)
+    print(f"[PREVIEW] {sum(count for _path, count in planned)} rewritable reference(s) in {len(planned)} file(s)")
+    if planned:
+        print(
+            render_table(
+                [[path.relative_to(root).as_posix(), str(count)] for path, count in planned], ("file", "rewritable")
+            )
+        )
+    if breakdown:
+        print(render_table([[label, str(count)] for label, count in breakdown.items()], ("form", "hits")))
+    shared = sorted({name for pairs_for_dir in local.values() for name, _new in pairs_for_dir})
+    if shared:
+        print("[SHARED-BASENAME] bare name(s) repointed only beside the moved file: " + ", ".join(shared))
+    unscanned = _unscanned_hits(moves, root)
+    if unscanned:
+        print(render_table([[line] for line in unscanned], ("reference in an unscanned file",)))
+    already = {new: count for new, count in _path_form_hits(moves, root).items() if count}
+    if already:
+        print(
+            render_table(
+                [[label, str(count)] for label, count in sorted(already.items())], ("already new spelling", "hits")
+            )
+        )
+
+
+def _unscanned_hits(moves: dict[str, str], root: Path) -> list[str]:
+    """Files the text scan never reads that still spell a moved path, with their suffix."""
+    found = []
+    for folder, subfolders, files in os.walk(root):
+        subfolders[:] = [name for name in subfolders if name not in UNSCANNED_PRUNE]
+        for name in files:
+            path = Path(folder) / name
+            if path.suffix.lower() not in UNSCANNED_SUFFIXES:
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for old in moves:
+                if old in text:
+                    found.append(f"{path.relative_to(root).as_posix()} ({path.suffix.lower()}): {old}")
+    return found
+
+
 def _parse_collapses(values: list[str]) -> list[tuple[str, str]]:
     """PACKAGE=MODULE.py pairs. The target names the module the collapsed package becomes."""
     collapses: list[tuple[str, str]] = []
@@ -467,21 +574,16 @@ def main(argv: list[str] | None = None, *, root: Path | None = None) -> int:
 
     base = ROOT if root is None else root
     planned = _preview(moves, root=base)
+    collapsed_renames: list[CollapsedRename] = []
     for package, target in collapses:
         try:
             plan = _collapse_plan(package, target, root=base)
         except ValueError as error:
             parser.error(str(error))
         planned += _plan_forms(plan.pairs, plan.dotted, root=base, collapsed=plan.imports)
-    references = sum(count for _path, count in planned)
+        collapsed_renames += plan.imports
     print(f"[SCAN] {len(list(_text_files(base)))} text file(s) under {base}")
-    print(f"[PREVIEW] {references} reference(s) in {len(planned)} file(s)")
-    if planned:
-        print(
-            render_table(
-                [[path.relative_to(base).as_posix(), str(count)] for path, count in planned], ("file", "references")
-            )
-        )
+    _preview_report(moves, planned, collapsed_renames, base)
     if not args.apply or args.dry_run:
         print(f"[NEXT] re-run with --apply and {consent.FLAG} to move and rewrite")
         return 0

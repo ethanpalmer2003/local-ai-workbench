@@ -222,7 +222,7 @@ def config_from_args(args: argparse.Namespace, port: int | None = None) -> Llama
     if named is not None and not Path(named.bin_dir).is_dir():
         raise SystemExit(
             f"{args.llama_cpp_build} is not installed: {named.bin_dir} does not exist; "
-            "see scripts/config/llamacpp/BUILDS.md"
+            f"see {project_cfg.repo_relative(project_cfg.LLAMACPP_BUILDS_DOC)}"
         )
     return LlamaConfig(
         profile_name=args.ini_profile,

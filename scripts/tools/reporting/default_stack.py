@@ -5,6 +5,7 @@ each filled with the numbers it cites. Editing a stat or a pick in the YAML and 
 the only way the justification changes, so the committed page cannot silently go stale.
 """
 
+import os
 import textwrap
 
 from scripts.config import project_config as project_cfg
@@ -31,11 +32,12 @@ def _render(stack: default_stack.DefaultStack) -> str:
         "Picks, stats, and justification come from `default_stack.yaml`, which owns them.",
         "",
     ]
+    memory_link = os.path.relpath(project_cfg.MODEL_MEMORY_PAGE, OUTPUT.parent).replace(os.sep, "/")
     intro = (
         f"The default for local agent repo work is {stack.harness} driving {stack.backend} on "
         f"{stack.model}, at the {stack.context_label} context ({stack.context}). Both engines "
         "read the one pack, including its Q8_0 PLE shard, as "
-        "[model memory](../scripts/config/notes/MODEL-MEMORY.md) records. This page is the "
+        f"[model memory]({memory_link}) records. This page is the "
         "curated public evidence for that default, decided in "
         "[resolved questions](OPEN-QUESTIONS-RESOLVED.md). Numbers elsewhere keep their "
         "local-only artifacts, because builds and results keep changing and only this decision "

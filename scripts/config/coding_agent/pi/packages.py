@@ -83,7 +83,7 @@ def local_extensions(*, config: dict[str, Any] | None = None, manifest_path: Pat
     root = (MANIFEST if manifest_path is None else manifest_path).parent.resolve()
     paths = tuple((root / value).resolve() for value in manifest(config)["local_extensions"])
     if any(not path.is_relative_to(root) for path in paths):
-        raise ValueError("Pi local extension paths must stay under scripts/config/pi")
+        raise ValueError(f"Pi local extension paths must stay under {project_cfg.repo_relative(root)}")
     return paths
 
 

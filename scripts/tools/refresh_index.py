@@ -23,24 +23,24 @@ ROLE_NAMES: dict[str, str] = {
     "bat": "Batch entry",
     "harness": "Harness overlay",
     "notes": "Notes",
-    "scripts/tests": "Tests",
-    "scripts/launchers": "Launchers",
-    "scripts/benchmarks": "Benchmarks",
-    "scripts/config": "Configuration",
-    "scripts/download": "Downloads",
-    "scripts/review": "Repository review",
-    "scripts/shared": "Shared helpers",
-    "scripts/tools": "Repository tools",
-    "scripts/benchmarks/shared": "Benchmark contract",
-    "scripts/tests/shared": "Test helpers",
+    project_cfg.repo_relative(project_cfg.TESTS_DIR): "Tests",
+    project_cfg.repo_relative(project_cfg.LAUNCHERS_DIR): "Launchers",
+    project_cfg.repo_relative(project_cfg.BENCHMARKS_DIR): "Benchmarks",
+    project_cfg.repo_relative(project_cfg.CONFIG_DIR): "Configuration",
+    project_cfg.repo_relative(project_cfg.DOWNLOAD_DIR): "Downloads",
+    project_cfg.repo_relative(project_cfg.REVIEW_DIR): "Repository review",
+    project_cfg.repo_relative(project_cfg.SHARED_DIR): "Shared helpers",
+    project_cfg.repo_relative(project_cfg.TOOLS_DIR): "Repository tools",
+    project_cfg.repo_relative(project_cfg.BENCHMARKS_DIR / "shared"): "Benchmark contract",
+    project_cfg.repo_relative(project_cfg.TESTS_DIR / "shared"): "Test helpers",
     "": "Repository root",
 }
 
 ROOT_NAMES: dict[str, str] = {
-    "scripts/launchers": "Launcher plumbing",
-    "scripts/benchmarks": "Benchmark tooling",
-    "scripts/tests": "Test runner",
-    "scripts/review": "Review gate",
+    project_cfg.repo_relative(project_cfg.LAUNCHERS_DIR): "Launcher plumbing",
+    project_cfg.repo_relative(project_cfg.BENCHMARKS_DIR): "Benchmark tooling",
+    project_cfg.repo_relative(project_cfg.TESTS_DIR): "Test runner",
+    project_cfg.repo_relative(project_cfg.REVIEW_DIR): "Review gate",
 }
 
 DISPLAY_NAMES: dict[str, str] = {
@@ -479,9 +479,9 @@ def display(part: str) -> str:
 def name_for_path(source: str) -> str:
     """The taxonomy name of one source file's folder.
 
-    the longest role prefix wins, so scripts/tests beats scripts and scripts/review/checks uses review
-    two folder levels after the role keep sibling engines apart. Structural buckets are skipped
-    a tracked file at the root has no role folder above it
+    the longest role prefix wins, so a deeper role beats its parent and a nested review
+    folder uses the review role. Two folder levels after the role keep sibling engines
+    apart. Structural buckets are skipped. A tracked file at the root has no role folder.
     """
     if not source:
         return "External"

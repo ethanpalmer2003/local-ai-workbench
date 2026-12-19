@@ -14,7 +14,15 @@ from scripts.config.models import api as model_cfg
 from scripts.shared import staleness
 from scripts.shared.io import atomic
 
-INPUT_ROOTS = ("scripts/launchers", "scripts/config", "scripts/tests/cases", "scripts/benchmarks", "bat")
+INPUT_ROOTS = tuple(
+    project_cfg.repo_relative(path)
+    for path in (
+        project_cfg.LAUNCHERS_DIR,
+        project_cfg.CONFIG_DIR,
+        project_cfg.TEST_CASES_DIR,
+        project_cfg.BENCHMARKS_DIR,
+    )
+) + ("bat",)
 SUFFIXES = frozenset({".py", ".cjs", ".mjs", ".js", ".html", ".json", ".yaml", ".bat"})
 SKIP_PARTS = frozenset({"__pycache__", "state", "output", "old", "retired"})
 StampMap = dict[str, dict[str, str]]

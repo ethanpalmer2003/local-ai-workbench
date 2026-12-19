@@ -81,7 +81,9 @@ def apply_bug(root: Path, bug: Bug) -> None:
 
 def leak_candidates(root: Path, bug: Bug) -> list[str]:
     """Names that must not reach the copy: the fixed source, the harness and the real root."""
-    return _leaks(root, [bug.old, str(project_cfg.BASE_DIR), "scripts/benchmarks/bug_hunt/bugs.py"])
+    return _leaks(
+        root, [bug.old, str(project_cfg.BASE_DIR), project_cfg.repo_relative(project_cfg.BUG_HUNT_CASES_MODULE)]
+    )
 
 
 def _prompt_text(root: Path, error: str) -> str:
@@ -98,7 +100,7 @@ def prepare_sandbox(bug: Bug, require_clean: bool = True) -> Sandbox:
         name=bug.name,
         edits=lambda root: apply_bug(root, bug),
         probe=bug.repro,
-        needles=[bug.old, str(project_cfg.BASE_DIR), "scripts/benchmarks/bug_hunt/bugs.py"],
+        needles=[bug.old, str(project_cfg.BASE_DIR), project_cfg.repo_relative(project_cfg.BUG_HUNT_CASES_MODULE)],
         prompt_text="",
         hidden_prefixes=HIDDEN_PREFIXES,
         hidden_files=HIDDEN_FILES,

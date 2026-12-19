@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from scripts.config import project_config as project_cfg
+
 
 @dataclass(frozen=True)
 class Bug:
@@ -268,7 +270,7 @@ BUGS = {
     "staleness-size": Bug(
         name="staleness-size",
         summary="The tree fingerprint hashes file size instead of file bytes, so a same-length edit is invisible.",
-        path="scripts/shared/staleness.py",
+        path=project_cfg.repo_relative(project_cfg.STALENESS_MODULE),
         old=STALENESS_OLD,
         new=STALENESS_NEW,
         repro=STALENESS_REPRO,
@@ -277,7 +279,7 @@ BUGS = {
     "staleness-large": Bug(
         name="staleness-large",
         summary="Files over 4 KiB hash only their size, so a same-length edit in a large file is invisible.",
-        path="scripts/shared/staleness.py",
+        path=project_cfg.repo_relative(project_cfg.STALENESS_MODULE),
         old=STALENESS_OLD,
         new=STALENESS_LARGE_NEW,
         repro=STALENESS_LARGE_REPRO,
@@ -289,7 +291,7 @@ BUGS = {
             "A failed first load leaves the stage marked resident, so every later request skips the retry "
             "and runs against a model that never loaded."
         ),
-        path="scripts/launchers/shared/services/service_lifecycle.py",
+        path=project_cfg.repo_relative(project_cfg.SERVICE_LIFECYCLE_MODULE),
         old=LIFECYCLE_OLD,
         new=LIFECYCLE_NEW,
         repro=LIFECYCLE_REPRO,

@@ -117,15 +117,14 @@ def git_module_files(root: Path | None = None, *, git: Callable[..., str] | None
 
 
 def _module_name(path: str) -> str | None:
-    """Convert `scripts/x/y.py` to `scripts.x.y`, package `__init__.py` to its package, or anything else to None.
+    """Convert a Python module path to its dotted name, a package init to its package, else None.
 
-    A document, template or config path is not a module even under `scripts/`, so it contributes no node.
-    A package takes its directory name: `scripts/tests/__init__.py` becomes `scripts.tests`, the node
-    `from scripts.tests import run` already names.
+    A document, template or config path is not a module even under the scripts root, so it
+    contributes no node. A package takes its directory name, the node its importers already name.
 
     `..` reaches this guard only from a caller building a path, since no tracked file climbs out.
 
-    `scripts` is the root of the map rather than a module, so a name needs a segment under it.
+    The scripts root itself is not a module, so a name needs a segment under it.
     """
     if not path.endswith(".py"):
         return None

@@ -44,7 +44,7 @@ def prepare_feature(case: FeatureCase, mode: str, require_clean: bool = True) ->
     """Copy, remove the feature, prove the probe fails, and refuse a leaking copy."""
     if mode not in MODES:
         raise ValueError(f"unknown mode {mode!r}; choices: {', '.join(MODES)}")
-    needles = [case.code_old, str(project_cfg.BASE_DIR), "scripts/benchmarks/feature_impl/cases.py"]
+    needles = [case.code_old, str(project_cfg.BASE_DIR), project_cfg.repo_relative(project_cfg.FEATURE_CASES_MODULE)]
     if mode == "tests-removed":
         needles.append(case.check)
     workspace = prepare_workspace(

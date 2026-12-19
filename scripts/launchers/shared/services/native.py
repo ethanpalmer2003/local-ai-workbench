@@ -83,7 +83,9 @@ def start_server(
         raise RuntimeError(f"Port {port} is occupied; existing {title} session is preserved")
     for file in files:
         if not file.is_file():
-            raise FileNotFoundError(f"Service dependency missing: {file}; see scripts/launchers/asr/README.md")
+            raise FileNotFoundError(
+                f"Service dependency missing: {file}; see {project_cfg.repo_relative(project_cfg.SPEECH_ASR_README)}"
+            )
     logs = project_cfg.component(component_key).logs_dir if active.logs_dir is None else active.logs_dir
     logs.mkdir(parents=True, exist_ok=True)
     process = launch(

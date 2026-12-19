@@ -212,8 +212,25 @@ class PreviewTests(unittest.TestCase):
             with contextlib.redirect_stdout(printed):
                 self.assertEqual(rename_path.main(["--move", "notes/OLD.md=notes/NEW.md"], root=root), 0)
             self.assertIn("OLD", (root / "a.md").read_text(encoding="utf-8"))
-        self.assertIn("[PREVIEW] 1 reference(s) in 1 file(s)", printed.getvalue())
+        self.assertIn("[PREVIEW] 1 rewritable reference(s) in 1 file(s)", printed.getvalue())
         self.assertIn("[NEXT] re-run with --apply", printed.getvalue())
+
+    def test_a_preview_names_the_forms_the_rewrite_cannot_touch(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            (root / "use.py").write_text('KEY = "speech/asr"\nJOINED = ROOT / "speech" / "asr"\n', encoding="utf-8")
+            (root / "page.html").write_text("speech/asr\n", encoding="utf-8")
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                self.assertEqual(rename_path.main(["--move", "speech/asr=speech/voice"], root=root), 0)
+            output = printed.getvalue()
+        self.assertIn("key speech/asr", output)
+        self.assertIn("join speech/asr", output)
+        self.assertIn("page.html", output)
+
+    def test_a_segmented_join_counts_only_the_moved_path(self):
+        text = 'A = ROOT / "speech" / "asr"\nB = ROOT / "speech" / "tts"\nC = "speech" / "asr"\n'
+        self.assertEqual(rename_path._join_hits(text, "speech/asr"), 2)
 
 
 class CollapseTests(unittest.TestCase):

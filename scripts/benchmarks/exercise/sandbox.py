@@ -21,21 +21,21 @@ from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import TEXT_SUFFIXES
 
 HIDDEN_PARTS = frozenset({"__pycache__", ".pytest_cache", ".ruff_cache", "agent-state"})
+
+
+def _prefix(path: Path) -> str:
+    return project_cfg.repo_relative(path) + "/"
+
+
 EXERCISE_HIDDEN_PREFIXES = (
-    "notes/REVIEWS.md",
-    "notes/GENERATED-DEFAULT-STACK.md",
-    "scripts/benchmarks/exercise/",
-    "scripts/benchmarks/bug_hunt/",
-    "scripts/benchmarks/feature_impl/",
+    project_cfg.repo_relative(project_cfg.REVIEWS_PAGE),
+    project_cfg.repo_relative(project_cfg.GENERATED_DEFAULT_STACK_PAGE),
+    _prefix(project_cfg.BENCHMARKS_DIR / "exercise"),
+    _prefix(project_cfg.BENCHMARKS_DIR / "bug_hunt"),
+    _prefix(project_cfg.BENCHMARKS_DIR / "feature_impl"),
     ".qmd/",
 )
-EXERCISE_HIDDEN_FILES = frozenset(
-    {
-        "scripts/tests/cases/shared/benchmarks/test_bug_hunt.py",
-        "scripts/tests/cases/shared/benchmarks/test_feature_impl.py",
-        "scripts/tests/cases/shared/benchmarks/test_exercise.py",
-    }
-)
+EXERCISE_HIDDEN_FILES = frozenset(project_cfg.repo_relative(path) for path in project_cfg.EXERCISE_BENCHMARK_TESTS)
 VENV_PYTHON = project_cfg.VENV_PYTHON
 
 

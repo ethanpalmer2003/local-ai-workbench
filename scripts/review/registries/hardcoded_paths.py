@@ -11,6 +11,14 @@ from scripts.shared.file_sets import maintained_files, tracked_files
 from scripts.shared.tables import render_table
 
 OWNED_ROOTS = ("state", "runs", "data", "frameworks", "trash", "graphify-out")
+PRODUCTION_PATH_ROOTS = (
+    "scripts/config",
+    "scripts/launchers",
+    "scripts/download",
+    "scripts/benchmarks",
+    "scripts/shared",
+    "scripts/tools",
+)
 OWNED_NAMES = "|".join(OWNED_ROOTS)
 OWNED_PATH = re.compile(rf"^(?:\./)?[\\/]?(?:{OWNED_NAMES})[\\/][^\s\"'`)]")
 TEXT_OWNED = re.compile(rf"(?<![\w/.-])[\\/]?(?:{OWNED_NAMES})[\\/][^\s\"'`)]")
@@ -179,6 +187,24 @@ def _joined_lines(relative: str, tree: ast.AST, reported: set[int]) -> list[Find
     return found
 
 
+PRODUCTION_LITERAL = re.compile(
+    r"(?<![\w/.-])scripts/(?:config|launchers|download|benchmarks|shared|tools)/[^\s\"'`)\]]"
+)
+
+
+def _production_lines(relative: str, tree: ast.AST) -> list[Finding]:
+    """Production string literals spelling a scripts-tree path instead of a config constant."""
+    if not relative.startswith(PRODUCTION_PATH_ROOTS):
+        return []
+    found = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
+            continue
+        if PRODUCTION_LITERAL.search(node.value):
+            found.append(Finding(relative, node.lineno, f"spells {node.value!r}; read it from project_config"))
+    return found
+
+
 def _findings(paths: list[Path] | None = None) -> list[Finding]:
     """Every hand-spelled config-owned or machine path outside its owner.
 
@@ -207,7 +233,7 @@ def _findings(paths: list[Path] | None = None) -> list[Finding]:
                 tree = ast.parse(text)
             except SyntaxError:
                 continue
-            owned = _literal_lines(relative, tree)
+            owned = _literal_lines(relative, tree) + _production_lines(relative, tree)
             reported = {item.line for item in owned}
             checked.extend(_joined_lines(relative, tree, reported))
             checked.extend(_segmented_lines(relative, tree, reported))

@@ -40,7 +40,9 @@ def route(handler, method, runtime, *, directory=None, sender=None) -> bool:
         return False
     index = folder / "index.html"
     if not index.is_file():
-        raise RuntimeError("Build the native speech UI first; see scripts/launchers/llamacpp/SPEECH-UI.md")
+        raise RuntimeError(
+            f"Build the native speech UI first; see {project_cfg.repo_relative(project_cfg.SPEECH_UI_DOC)}"
+        )
     threading.Thread(target=runtime.load, args=("llm",), daemon=True).start()
     page = index.read_text(encoding="utf-8")
     scripts = "".join(

@@ -29,6 +29,10 @@ OUTPUT_DIR = Path(os.environ.get("AI_OUTPUT_DIR") or DATA_DIR / "output")
 JUDGMENT_DIR = OUTPUT_DIR / "video" / "judgment"
 TESTS_DIR = SCRIPTS_DIR / "tests"
 CONFIG_DIR = SCRIPTS_DIR / "config"
+LAUNCHERS_DIR = SCRIPTS_DIR / "launchers"
+DOWNLOAD_DIR = SCRIPTS_DIR / "download"
+SHARED_DIR = SCRIPTS_DIR / "shared"
+BENCHMARKS_DIR = SCRIPTS_DIR / "benchmarks"
 RUNS_DIR = BASE_DIR / "runs"
 GRAPHIFY_OUT_DIR = BASE_DIR / "graphify-out"
 GRAPHIFY_GRAPH = GRAPHIFY_OUT_DIR / "graph.json"
@@ -87,6 +91,30 @@ IMPORT_FLOORS_BASELINE = REGISTRIES_DIR / "import-floors-baseline.json"
 GENERATED_ENGINES_PAGE = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "GENERATED-LLM-ENGINES.md"
 GENERATED_CAPABILITY_PAGE = TESTS_DIR / "notes" / "GENERATED-CAPABILITY-MATRIX.md"
 GENERATED_DEFAULT_STACK_PAGE = BASE_DIR / "notes" / "GENERATED-DEFAULT-STACK.md"
+LANGUAGE_CORPUS_MANIFEST = CONFIG_DIR / "benchmarks" / "language_corpus.json"
+LANGUAGE_CORPUS_MODULE = BENCHMARKS_DIR / "language" / "language_corpus.py"
+MODEL_MEMORY_PAGE = CONFIG_DIR / "notes" / "MODEL-MEMORY.md"
+LLAMACPP_BUILDS_DOC = CONFIG_DIR / "llamacpp" / "BUILDS.md"
+SPEECH_UI_DOC = LAUNCHERS_DIR / "llamacpp" / "SPEECH-UI.md"
+SPEECH_ASR_README = LAUNCHERS_DIR / "speech" / "asr" / "README.md"
+SERVICE_LIFECYCLE_MODULE = LAUNCHERS_DIR / "shared" / "services" / "service_lifecycle.py"
+STALENESS_MODULE = SHARED_DIR / "staleness.py"
+BUG_HUNT_CASES_MODULE = BENCHMARKS_DIR / "bug_hunt" / "bugs.py"
+FEATURE_CASES_MODULE = BENCHMARKS_DIR / "feature_impl" / "cases.py"
+EXERCISE_BENCHMARK_TESTS = (
+    TEST_CASES_DIR / "shared" / "benchmarks" / "test_bug_hunt.py",
+    TEST_CASES_DIR / "shared" / "benchmarks" / "test_feature_impl.py",
+    TEST_CASES_DIR / "shared" / "benchmarks" / "test_exercise.py",
+)
+SPEECH_RATE_TEST_MODULE = TEST_CASES_DIR / "shared" / "benchmarks" / "test_language_corpus.py"
+REVIEWS_PAGE = NOTES_DIR / "REVIEWS.md"
+
+
+def repo_relative(path: Path) -> str:
+    """The checkout-relative spelling of an owned path, for messages and manifests."""
+    return path.relative_to(BASE_DIR).as_posix()
+
+
 TEST_OUTPUT_DIR = RUNS_DIR / "tests"
 BENCHMARK_OUTPUT_DIR = DATA_DIR / "benchmarks"
 EVIDENCE_DIRS = (STATE_DIR, TEST_OUTPUT_DIR, BENCHMARK_OUTPUT_DIR)

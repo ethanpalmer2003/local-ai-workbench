@@ -6,8 +6,7 @@ provider routes until a `providers` section names them.
 
 `DSH_*` below is the local llama.cpp route that makes a running llama-server selectable from the
 harness model picker, alongside the DeepSeek routes. `default_context_window` is the shared quick
-size in `scripts/config/shared/contexts.py`, the `ctx-size` active `LLAMACPP_PROFILES` entries
-launch with.
+size the config contexts module owns, the `ctx-size` active `LLAMACPP_PROFILES` entries launch with.
 """
 
 import shutil
