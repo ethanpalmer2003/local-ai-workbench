@@ -37,19 +37,12 @@ def model_path() -> Path:
     return MODEL_DIR / MODEL_FILE
 
 
-def mtp_path() -> Path:
-    override = os.environ.get("AVALON_MTP")
-    return Path(override) if override else project_cfg.AVALON_MTP_GGUF
-
-
 def command(log_file: Path, context: str | int = contexts.REPO_LIGHT, draft_n_max: int = 2) -> list[str]:
     """Avalon flags for the Strata weights, mirroring the Strata run settings."""
     return [
         str(server_exe()),
         "-m",
         str(model_path()),
-        "-md",
-        str(mtp_path()),
         "--alias",
         ALIAS,
         "-c",
@@ -123,9 +116,6 @@ class AvalonEngine:
         model = model_path()
         if not model.is_file():
             return False, f"Strata weights not found: {model}"
-        mtp = mtp_path()
-        if not mtp.is_file():
-            return False, f"Avalon MTP draft head not found: {mtp}"
         return True, ""
 
     def run(self, spec: RunSpec, options: EngineOptions, output: RunPaths) -> EngineResult:

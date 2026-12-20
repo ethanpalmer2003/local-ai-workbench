@@ -150,6 +150,8 @@ class LlamaConfig:
         so the command never carries both.
         """
         args = ["-m", str(self.model), "--alias", self.alias]
+        if self.profile.ple:
+            args += ["--ple", str(_model_path(self.profile.ple))]
         args += build_cli_args(
             {
                 **{

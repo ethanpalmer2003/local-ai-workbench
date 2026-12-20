@@ -237,7 +237,7 @@ def _avalon_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[B
 
     port = base_cfg.LLAMACPP_SERVICE.port
     _free_ports(port, "llama.cpp/Avalon server")
-    for check in (avalon.server_exe(), avalon.model_path(), avalon.mtp_path()):
+    for check in (avalon.server_exe(), avalon.model_path()):
         if not check.is_file():
             raise RuntimeError(f"Avalon component missing: {check}")
     ctx = str(conf.ini_overrides["ctx-size"])
@@ -274,7 +274,6 @@ def _avalon_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[B
             int(ctx),
             metadata={
                 "model_file": str(avalon.model_path()),
-                "mtp_file": str(avalon.mtp_path()),
                 "command": argv,
                 "startup_seconds": time.perf_counter() - started,
                 "reused": False,

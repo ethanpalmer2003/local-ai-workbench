@@ -37,7 +37,7 @@ Queued, neither installed: [trial engines](TRIAL-ENGINES.md).
 
 | Feature | Strata arm | Avalon arm | Blocking evidence |
 | --- | --- | --- | --- |
-| MTP speculation | on (`--spec 4`) | on (`--spec-type draft-mtp`, `--spec-draft-n-max 2`, `-md avalon/mtp/mtp-...gguf`) | Avalon's head is a separate 1.4 GiB NextN GGUF, not the 89 GiB pack. Strata's `mtp-q2_0.gguf` is `qwen4exp-mtp`, which Avalon rejects. |
+| MTP speculation | on (`--spec 4`) | on (`--spec-type draft-mtp`, `--spec-draft-n-max 2`) | Strata's `mtp-q2_0.gguf` is `qwen4exp-mtp`, which Avalon rejects. |
 | Expert cache | on (`--expert-cache auto`) | on (`--moe-cache auto`, `GGML_CUDA_MOE_CACHE_MIN_EXPERT_KB=1`) | the 1 MiB floor skips these ~512 KiB experts and the fork aborts (`MUL_MAT_ID with host weights outside a hosted MoE block`) instead of falling back to the CPU. |
 | Expert residency | `--mmap-experts`, the A/B arm | VRAM pool + RAM experts | The arena's rate "depends on the OS page cache holding 34 GB". 31 GiB RAM never fits it, so each prompt re-reads ~47 GB from SSD. `--resident-cpu-experts` keeps those experts in RAM instead. |
 | Heat ranking | app-managed | none | `moe-cache-ranking.bin` ships only with Avalon's pack. |

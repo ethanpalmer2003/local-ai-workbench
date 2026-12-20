@@ -17,6 +17,7 @@ class LLMProfile:
     ini: str
     extra_args: dict[str, str] = field(default_factory=dict)
     flags: tuple[str, ...] = ()
+    ple: str | None = None
 
 
 def _with_extra(base: LLMProfile, **extra: str) -> LLMProfile:
@@ -39,28 +40,41 @@ SPECULATION: dict[str, str] = {
     "spec-ngram-mod-n-match": "24",
 }
 
-_QWEN4_BASE = _model_base("strata/Qwen4-35B-A3B-UD-IQ4_XS", "qwen4.ini")
-QWEN4_DEFAULTS = _with_flags(
-    _with_extra(
-        _QWEN4_BASE,
-        **{
-            "load-mode": "mmap",
-            "lazy-mode": "on",
-            "-ot": "per_layer_token_embd=CPU",
-            "n-cpu-moe": "20",
-            "ctx-size": str(contexts.QUICK),
-            "reasoning-effort": "high",
-            **SPECULATION,
-        },
-    ),
-    "--reasoning",
-    "on",
-)
+
+def _qwen4_profile(label: str) -> LLMProfile:
+    """The shared Qwen4 recipe: mmap, CPU PLE offload, 20 CPU MoE layers, speculation, reasoning on."""
+    base = _model_base(label, "qwen4.ini")
+    base.ple = "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE"
+    return _with_flags(
+        _with_extra(
+            base,
+            **{
+                "load-mode": "mmap",
+                "lazy-mode": "on",
+                "-ot": "per_layer_token_embd=CPU",
+                "n-cpu-moe": "20",
+                "ctx-size": str(contexts.QUICK),
+                "reasoning-effort": "high",
+                **SPECULATION,
+            },
+        ),
+        "--reasoning",
+        "on",
+    )
+
+
+QWEN4_DEFAULTS = _qwen4_profile("llamacpp/Qwen4-35B-A3B-UD-IQ4_XS")
+SWIFT_QWEN4_DEFAULTS = _qwen4_profile("llamacpp/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S")
 QWEN4_REPO = _with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
 
 GLIMMER_BASE = _model_base("llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS", "glimmer.ini")
 GLIMMER_32K = _with_extra(GLIMMER_BASE, **{"ctx-size": str(contexts.QUICK)})
 
-LLAMACPP_PROFILES: dict[str, LLMProfile] = {"qwen4": QWEN4_DEFAULTS, "qwen4-repo": QWEN4_REPO, "glimmer": GLIMMER_32K}
+LLAMACPP_PROFILES: dict[str, LLMProfile] = {
+    "qwen4": QWEN4_DEFAULTS,
+    "qwen4-repo": QWEN4_REPO,
+    "swift-qwen4": SWIFT_QWEN4_DEFAULTS,
+    "glimmer": GLIMMER_32K,
+}
 
 ALL_LLAMACPP_PROFILES: dict[str, LLMProfile] = dict(LLAMACPP_PROFILES)

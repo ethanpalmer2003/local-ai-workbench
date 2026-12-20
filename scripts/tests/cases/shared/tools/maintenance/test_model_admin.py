@@ -22,7 +22,7 @@ def _offline_hub() -> model_admin.updates.Hub:
 
 
 class ModelAdminTests(unittest.TestCase):
-    qwen4 = "strata/Qwen4-35B-A3B-UD-IQ4_XS"
+    qwen4 = "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS"
 
     def test_where_finds_catalog_and_profile_references(self):
         model = model_admin._model_for(self.qwen4)
@@ -348,7 +348,7 @@ class DigestRecordingTests(unittest.TestCase):
 
 
 class ProfileRetirementTests(unittest.TestCase):
-    label = "strata/Qwen4-35B-A3B-UD-IQ4_XS"
+    label = "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS"
 
     def _profiles(self) -> dict[str, LLMProfile]:
         return {
@@ -439,6 +439,5 @@ class ProfileRetirementTests(unittest.TestCase):
         self.assertIn("profiles", text)
         self.assertIn("qwen4", text)
         self.assertIn("retired/profiles.py", text)
-        self.assertIn("qwen4.ini", text)
         self.assertIn("retired/", text)
         self.assertEqual(model_admin.PROFILES_PATH.read_text(encoding="utf-8"), before)

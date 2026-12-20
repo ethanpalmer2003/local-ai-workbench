@@ -110,9 +110,9 @@ class LabelVocabularyTests(unittest.TestCase):
             {row.label for row in models.MODELS if row.category == "llm-coding"},
             {
                 "llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS",
-                "strata/Qwen4-35B-A3B-UD-IQ4_XS",
-                "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE",
-                "strata/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S",
+                "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS",
+                "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE",
+                "llamacpp/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S",
             },
         )
         self.assertEqual(

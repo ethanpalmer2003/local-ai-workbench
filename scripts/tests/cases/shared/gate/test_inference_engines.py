@@ -18,7 +18,7 @@ class InferenceEngines(unittest.TestCase):
         self.assertEqual(model.name, "Swift-Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf")
         self.assertEqual(argv[argv.index("--spec-type") + 1], "draft-mtp")
         self.assertEqual(argv[argv.index("-c") + 1], str(contexts.REPO_LIGHT))
-        self.assertEqual(Path(argv[argv.index("-md") + 1]).name, "mtp-Qwen3.8-Flash-Next-shared-IQ3K-IQ4NL-FR65k.gguf")
+        self.assertNotIn("-md", argv)
         self.assertEqual(argv[argv.index("--moe-cache") + 1], "auto")
         self.assertEqual(argv[argv.index("--cache-ram") + 1], avalon.CACHE_RAM_MIB)
         self.assertEqual(avalon.ENV["GGML_CUDA_MOE_CACHE_MIN_EXPERT_KB"], "1")

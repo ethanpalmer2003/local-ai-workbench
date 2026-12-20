@@ -9,7 +9,7 @@ from scripts.config.shared import contexts
 
 class Qwen4ProfileTests(unittest.TestCase):
     def test_qwen4_names_the_strata_q4_catalog_entry(self):
-        label = "strata/Qwen4-35B-A3B-UD-IQ4_XS"
+        label = "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS"
         self.assertEqual(profiles.QWEN4_DEFAULTS.model, label)
         self.assertTrue(model_cfg.path(label).is_file())
 

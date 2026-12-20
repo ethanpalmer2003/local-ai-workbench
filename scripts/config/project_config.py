@@ -310,7 +310,6 @@ AVALON_FRAMEWORK_DIR = component("avalon").framework_dir
 AVALON_BIN_DIR = AVALON_FRAMEWORK_DIR / "build" / "bin"
 AVALON_SERVER_EXE = AVALON_BIN_DIR / exe_name("llama-server")
 AVALON_MODELS_DIR = component("avalon").models_dir
-AVALON_MTP_GGUF = AVALON_MODELS_DIR / "mtp" / "mtp-Qwen3.8-Flash-Next-shared-IQ3K-IQ4NL-FR65k.gguf"
 
 STRATA_MODELS_DIR = component("strata").models_dir
 
