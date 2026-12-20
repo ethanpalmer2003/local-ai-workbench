@@ -35,11 +35,7 @@ def _native_tts_specs() -> list[dict[str, Any]]:
 
 def _catalog_model(native_spec: dict[str, Any]):
     exact = next(
-        (
-            model
-            for model in models.MODELS
-            if model.group == "speech/both/audiocpp" and model.label == native_spec["id"]
-        ),
+        (model for model in models.MODELS if model.group == "speech/tts/audiocpp" and model.label == native_spec["id"]),
         None,
     )
     if exact:
@@ -49,7 +45,7 @@ def _catalog_model(native_spec: dict[str, Any]):
         (
             model
             for model in models.MODELS
-            if model.group == "speech/both/audiocpp" and model.path.name == configured_path.name
+            if model.group == "speech/tts/audiocpp" and model.path.name == configured_path.name
         ),
         None,
     )

@@ -50,7 +50,7 @@ PROFILES = {
     "breeze2": TtsProfile(
         "breeze-q4-test",
         "Breeze TTS 2 Q4_0",
-        model_cfg.path("speech/both/audiocpp/breeze-tts-2-q4_0"),
+        model_cfg.path("speech/tts/audiocpp/breeze-tts-2-q4_0"),
         "breeze_tts",
         123,
         {},
@@ -58,7 +58,7 @@ PROFILES = {
     "supertonic": TtsProfile(
         "supertonic-test",
         "Supertonic 3 Q8_0",
-        model_cfg.path("speech/both/audiocpp/supertonic-3-q8_0"),
+        model_cfg.path("speech/tts/audiocpp/supertonic-3-q8_0"),
         "supertonic",
         1234,
         {"voice_id": "F1"},
@@ -67,7 +67,7 @@ PROFILES = {
     "ming3-audio": TtsProfile(
         "ming3-audio-test",
         "Ming 3.0 Audio Tiny Q4_K",
-        model_cfg.path("speech/both/audiocpp/ming3-audio-tiny-q4_k"),
+        model_cfg.path("speech/tts/audiocpp/ming3-audio-tiny-q4_k"),
         "ming3_audio",
         42,
         {"language": "en", "voice_id": "US_James"},

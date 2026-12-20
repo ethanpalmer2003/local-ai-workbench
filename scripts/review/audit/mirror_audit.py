@@ -12,7 +12,12 @@ from scripts.shared.tables import render_table
 SPEECH_MEMBERS = ("speech/asr", "speech/both/audiocpp")
 FRAMEWORK_GENERALS = frozenset({"llm", "speech", "coding_agent"})
 SPEECH_BUCKETS = frozenset({"asr", "tts", "both"})
-SPEECH_BUCKET_OF = {"speech/asr": "asr", "speech/both/audiocpp": "both"}
+SPEECH_BUCKET_OF = {
+    "speech/asr": "asr",
+    "speech/asr/audiocpp": "asr",
+    "speech/tts/audiocpp": "tts",
+    "speech/both/audiocpp": "both",
+}
 PURPOSE_ROOTS = ("config", "launchers", "download", "tests", "benchmarks", "frameworks", "models", "state")
 SKIP_NAMES = frozenset({"__pycache__", "shared", "runtime", "models", "notes", "windows", "linux"})
 TEST_PURPOSE_FOLDERS = frozenset({"media_inputs", "probes", "review", "suites"})

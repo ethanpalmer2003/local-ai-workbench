@@ -215,6 +215,8 @@ COMPONENTS = {
         "speech/asr/shared",
         "speech/asr/nemo-speechcpp",
         "speech/asr/speechcpp",
+        "speech/asr/audiocpp",
+        "speech/tts/audiocpp",
         "speech/both/audiocpp",
         "speech/both/audiocpp/additions/espeak-ng",
         "speech/both/audiocpp/additions/mecab",

@@ -55,7 +55,7 @@ class ModelLanguages(unittest.TestCase):
     def test_exact_model_identity_and_language_filters_preserve_unknowns(self):
         catalog = model_languages.read_catalog()
         self.assertEqual(
-            model_languages._select(catalog, model="speech/both/audiocpp/supertonic-3-q8_0")[0]["distribution"],
+            model_languages._select(catalog, model="speech/tts/audiocpp/supertonic-3-q8_0")[0]["distribution"],
             "supertonic-3",
         )
         french = model_languages._select(catalog, task="tts", language="French")

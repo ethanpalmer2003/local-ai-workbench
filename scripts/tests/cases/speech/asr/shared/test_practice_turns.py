@@ -67,7 +67,7 @@ class PracticeTurnTests(unittest.TestCase):
     def test_streaming_practice_engine_owns_the_audiocpp_server_beside_tts(self):
         engine = profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP
         self.assertTrue(live.supported(engine))
-        self.assertEqual(selector.model(engine), Path(models.path("speech/both/audiocpp/qwen3-asr-1.7b-q8_0")))
+        self.assertEqual(selector.model(engine), Path(models.path("speech/asr/audiocpp/qwen3-asr-1.7b-q8_0")))
         config = asr_qwen3.speech_config(speech_cfg.AUDIOCPP_VAD.server_port)
         self.assertEqual(config["models"][0]["family"], "qwen3_asr")
         self.assertEqual(config["models"][0]["mode"], "streaming")

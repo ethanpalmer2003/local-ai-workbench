@@ -38,7 +38,7 @@ from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.progress import progress
 
-MODEL = project_cfg.AUDIOCPP_MODELS_DIR / "drama-3-backbone-8bit-experts-Q2_K.gguf"
+MODEL = project_cfg.component("speech/tts/audiocpp").models_dir / "drama-3-backbone-8bit-experts-Q2_K.gguf"
 MODEL_ID = speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value
 PORT = 18884
 

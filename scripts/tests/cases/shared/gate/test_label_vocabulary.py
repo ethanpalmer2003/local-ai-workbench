@@ -68,10 +68,10 @@ class LabelVocabularyTests(unittest.TestCase):
                 else:
                     self.assertIsNone(model.speech_class)
         self.assertEqual(
-            profile_cfg.tts_class_for("speech/both/audiocpp/breeze-tts-2-q4_0"), catalog.SpeechClass.VOICE_DESIGN
+            profile_cfg.tts_class_for("speech/tts/audiocpp/breeze-tts-2-q4_0"), catalog.SpeechClass.VOICE_DESIGN
         )
         self.assertEqual(
-            profile_cfg.tts_class_for("speech/both/audiocpp/supertonic-3-q8_0"), catalog.SpeechClass.FAST_MULTILINGUAL
+            profile_cfg.tts_class_for("speech/tts/audiocpp/supertonic-3-q8_0"), catalog.SpeechClass.FAST_MULTILINGUAL
         )
         self.assertEqual(profile_cfg.tts_class_for("unknown/model"), catalog.SpeechClass.NONE)
 
