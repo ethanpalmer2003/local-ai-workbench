@@ -3,6 +3,7 @@
 import unittest
 
 from scripts.review.tools import platform_audit
+from scripts.shared.platform import audit_markers
 
 
 class MarkerTests(unittest.TestCase):
@@ -28,6 +29,26 @@ class MarkerTests(unittest.TestCase):
         self.assertEqual(platform_audit._category("scripts/config/project_config.py"), "config-bindings")
         self.assertEqual(platform_audit._category("notes/linux/SETUP-AND-VALIDATION.md"), "documentation")
         self.assertEqual(platform_audit._category("bat/checks/example.bat"), "os-entrypoints")
+
+
+class VocabularyTests(unittest.TestCase):
+    def test_each_os_vocabulary_is_its_own_variable(self):
+        self.assertTrue(audit_markers.WINDOWS_MARKERS.search("taskkill"))
+        self.assertFalse(audit_markers.WINDOWS_MARKERS.search("/opt/rocm"))
+        self.assertTrue(audit_markers.LINUX_MARKERS.search("/opt/rocm"))
+        self.assertFalse(audit_markers.LINUX_MARKERS.search("taskkill"))
+        self.assertTrue(audit_markers.BRANCH_MARKERS.search("sys.platform"))
+        self.assertFalse(audit_markers.BRANCH_MARKERS.search("/opt/rocm"))
+
+    def test_generic_combination_includes_all_three_vocabularies(self):
+        self.assertEqual(
+            [name for name, _pattern in audit_markers.MARKERS],
+            ["platform-branch", "windows-specific", "linux-specific"],
+        )
+        self.assertEqual(
+            [pattern for _name, pattern in audit_markers.MARKERS],
+            [audit_markers.BRANCH_MARKERS, audit_markers.WINDOWS_MARKERS, audit_markers.LINUX_MARKERS],
+        )
 
 
 class FindingTests(unittest.TestCase):
