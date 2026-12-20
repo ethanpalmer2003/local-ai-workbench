@@ -14,7 +14,7 @@ from scripts.config.models import api as model_cfg
 from scripts.config.models import catalog
 from scripts.config.models.types import ModelDownload
 from scripts.tests.shared.paths import CasePaths
-from scripts.tools.maintenance import model_admin, model_evidence
+from scripts.tools.maintenance import model_admin, model_admin_support, model_evidence
 
 
 def _offline_hub() -> model_admin.updates.Hub:
@@ -428,6 +428,19 @@ class ProfileRetirementTests(unittest.TestCase):
             self.assertEqual(model_evidence.move_evidence_runs([run], roots=roots), [])
             self.assertTrue(run.exists())
             self.assertTrue(existing.exists())
+
+    def test_a_model_resolves_by_bare_filename_and_stem(self):
+        self.assertEqual(model_admin._model_for("glimmer-1.5-30b").label, "llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
+        self.assertEqual(
+            model_admin._model_for("Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf").label,
+            "llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS",
+        )
+
+    def test_mention_needles_include_the_enum_member_and_stem(self):
+        model = model_admin._model_for("llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
+        needles = model_admin_support._mention_needles(model)
+        self.assertIn("LLAMACPP_MUSE_GLIMMER_1_5_30B_UD_IQ3_XXS", needles)
+        self.assertIn("Muse-Glimmer-1.5-30B-UD-IQ3_XXS", needles)
 
     def test_remove_retire_profiles_dry_run_prints_the_move_and_writes_nothing(self):
         model = model_admin._model_for(self.label)

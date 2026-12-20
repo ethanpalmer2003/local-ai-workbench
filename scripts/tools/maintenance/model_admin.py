@@ -648,6 +648,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     remove.add_argument("--include-docs", action="store_true", help="Also rewrite maintained Markdown docs")
     remove.add_argument("--include-tests", action="store_true", help="Also rewrite maintained test fixtures")
+    remove.add_argument(
+        "--purge",
+        action="store_true",
+        help="Full removal in one flag: strip references, include docs and tests, retire matching profiles",
+    )
     remove.add_argument("--download", action="store_true", help="Fetch the replacement first when it is missing")
     remove.add_argument("--force", action="store_true", help="Proceed despite references that were not rewritten")
     remove.add_argument("--apply", action="store_true", help="Edit catalog.json and move files to trash")
@@ -685,18 +690,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "remove":
         if args.to is None and not args.delete_only:
             parser.error("choose --to NEW for replacement, or --delete-only for removal")
-        if args.retire_profiles and args.to is not None:
-            parser.error("--retire-profiles needs --delete-only; a replacement rewrites the profiles")
+        if (args.retire_profiles or args.purge) and args.to is not None:
+            parser.error("--retire-profiles/--purge needs --delete-only; a replacement rewrites the profiles")
         return _command_remove(
             _model_for(args.label),
             args.apply,
             to=args.to,
-            strip=args.strip_references,
-            include_docs=args.include_docs,
-            include_tests=args.include_tests,
+            strip=args.strip_references or args.purge,
+            include_docs=args.include_docs or args.purge,
+            include_tests=args.include_tests or args.purge,
             download=args.download,
             force=args.force,
-            retire_profiles=args.retire_profiles,
+            retire_profiles=args.retire_profiles or args.purge,
         )
     if args.command == "replace":
         old, new = _model_for(args.old), _model_for(args.new)

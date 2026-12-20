@@ -29,6 +29,7 @@ __all__ = [
     "_ids_writer",
     "_installed_files",
     "_mention_files",
+    "_mention_needles",
     "_mentions",
     "_model_for",
     "_path_matches",
@@ -93,10 +94,19 @@ class AdminSeams:
 
 
 def _model_for(value: str) -> model_cfg.ModelDownload:
+    """One catalog entry by label, installed path, bare filename or unique stem fragment."""
     path = Path(value)
-    for model in catalog.load_catalog():
-        if model.label == value or model.path == path:
+    models = list(catalog.load_catalog())
+    for model in models:
+        if model.label == value or model.path == path or model.path.name == value:
             return model
+    fragment = value.lower()
+    matches = [model for model in models if fragment in model.label.lower() or fragment in model.path.name.lower()]
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        names = ", ".join(model.label for model in matches)
+        raise SystemExit(f"[FAIL] Ambiguous model fragment {value!r}; matches: {names}")
     raise SystemExit(f"[FAIL] Unknown catalog label or path: {value}")
 
 
@@ -138,8 +148,15 @@ def _mention_files() -> list[Path]:
     return sorted(file for file in files if file.is_file() and not _excluded(file))
 
 
+def _mention_needles(model: model_cfg.ModelDownload) -> set[str]:
+    """Every spelling a reference can take: label, enum member, filename, destination and stem."""
+    needles = {model.label, model.path.name, model.destination, model.path.stem}
+    needles.add(catalog.constant_name(model.label))
+    return {needle for needle in needles if needle}
+
+
 def _mentions(model: model_cfg.ModelDownload) -> list[Mention]:
-    needles = {model.label, model.path.name, model.destination}
+    needles = _mention_needles(model)
     found: list[Mention] = []
     for file in _mention_files():
         try:

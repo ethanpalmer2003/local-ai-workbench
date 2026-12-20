@@ -303,7 +303,7 @@ def save_catalog(entries: list[dict[str, Any]], path: Path | None = None) -> Non
     clear_cache()
 
 
-def _constant_name(label: str) -> str:
+def constant_name(label: str) -> str:
     name = re.sub(r"[^0-9A-Za-z]+", "_", label).strip("_").upper()
     if not name or not name[0].isalpha():
         name = "MODEL_" + name
@@ -328,7 +328,7 @@ def render_ids(models: tuple[ModelDownload, ...] | None = None) -> str:
     used: set[str] = set()
     lines = []
     for model in sorted(models, key=lambda item: item.label):
-        base = _constant_name(model.label)
+        base = constant_name(model.label)
         name = base
         suffix = 2
         while name in used:

@@ -97,6 +97,15 @@ def _dotted_forms(old: str, new: str) -> list[DottedPair]:
     return [DottedPair(".".join(old_path.with_suffix("").parts), ".".join(new_path.with_suffix("").parts))]
 
 
+def _ensure_package_init(target: Path) -> None:
+    """A moved .py file into a new folder needs an __init__ there, or its dotted name breaks."""
+    if target.suffix != ".py":
+        return
+    parent = target.parent
+    if any(parent.glob("*.py")) and not (parent / "__init__.py").is_file():
+        (parent / "__init__.py").write_text("", encoding="utf-8")
+
+
 def _move_paths(moves: dict[str, str], dry_run: bool, root: Path = ROOT) -> None:
     for old, new in moves.items():
         if not (root / old).exists():
@@ -114,6 +123,7 @@ def _move_paths(moves: dict[str, str], dry_run: bool, root: Path = ROOT) -> None
             subprocess.run(["git", "mv", old, new], cwd=root, check=True)
         else:
             (root / old).rename(root / new)
+        _ensure_package_init(root / new)
 
 
 def _kept_subfolders(folder: Path, root: Path, subfolders: list[str]) -> list[str]:
