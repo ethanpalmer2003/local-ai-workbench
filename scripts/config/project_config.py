@@ -75,7 +75,7 @@ CODEBASE_MEMORY_PYTHON = TOOL_UV_TOOLS_DIR / "codebase-memory-mcp" / "Scripts" /
 GRAPHIFY_PYTHON = TOOL_UV_TOOLS_DIR / "graphifyy" / "Scripts" / "python.exe"
 QMD_ENTRY = TOOL_QMD_DIR / "dist" / "cli" / "qmd.js"
 QMD_CACHE_HOME = DATA_DIR
-QMD_MODELS_DIR = DATA_DIR / "qmd" / "models"
+QMD_MODELS_DIR = DATA_DIR / "huggingface" / "models" / "qmd"
 GENERATED_LANGUAGE_MATRIX_PAGE = CONFIG_DIR / "notes" / "GENERATED-LANGUAGE-MATRIX.md"
 GENERATED_ASR_ENGINES_PAGE = SCRIPTS_DIR / "launchers" / "speech" / "asr" / "GENERATED-ASR-ENGINES.md"
 SDCPP_OUTPUT_DIR = OUTPUT_DIR / "images" / "sdcpp"
@@ -217,6 +217,7 @@ COMPONENTS = {
         "speech/asr/speechcpp",
         "speech/asr/audiocpp",
         "speech/tts/audiocpp",
+        "qmd",
         "speech/both/audiocpp",
         "speech/both/audiocpp/additions/espeak-ng",
         "speech/both/audiocpp/additions/mecab",
@@ -263,6 +264,7 @@ COMPONENTS.update(
             mirrors=("config", "launchers", "tests", "frameworks", "models", "state"),
         ),
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
+        "qmd": ComponentPaths("qmd", mirrors=("models",)),
     }
 )
 MODEL_DISCOVERY_SUBDIRS = {"strata": "models"}

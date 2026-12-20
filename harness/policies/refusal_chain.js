@@ -7,6 +7,7 @@ import { fullRunRefusal } from './full_runs.js';
 import { inlinePythonRefusal, selfWrittenComputeRefusal } from './inline_python.js';
 import { jobWaitRefusal } from './job_wait.js';
 import { launcherRefusal } from './launcher_scripts.js';
+import { modelOpsRefusal } from './model_ops.js';
 import { outputPipeRefusal } from './output_pipes.js';
 import { probeRefusal } from './probe_scripts.js';
 import { thirdPartyWriteRefusal } from './third_party_write.js';
@@ -17,6 +18,7 @@ export function firstRefusal(call, workspace, heavy) {
     scanRefusal(call, workspace, heavy) ||
     thirdPartyWriteRefusal(call, workspace, heavy) ||
     launcherRefusal(call, workspace) ||
+    modelOpsRefusal(call) ||
     outputPipeRefusal(call) ||
     probeRefusal(call, workspace) ||
     fullRunRefusal(call, workspace) ||

@@ -17,7 +17,7 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
   service that is down.
 - [The OpenCode launcher](../../scripts/launchers/coding_agent/opencode.py) roots OpenCode state, caches, and local
   app data under `runs/state/opencode`. Shared uv, Bun and QMD tooling lives under `runs/state/tools`, and QMD
-  models live under `data/qmd/models`.
+  models live under `data/huggingface/models/qmd`.
 
 ## Shell
 

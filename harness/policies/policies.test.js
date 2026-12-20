@@ -12,6 +12,7 @@ import { fullRunRefusal } from './full_runs.js';
 import { inlinePythonRefusal, selfWrittenComputeRefusal } from './inline_python.js';
 import { jobWaitRefusal } from './job_wait.js';
 import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
+import { modelOpsRefusal } from './model_ops.js';
 import { outputPipeRefusal } from './output_pipes.js';
 import { firstRefusal } from './refusal_chain.js';
 import { LONG_MS, outsideScript, probeRefusal } from './probe_scripts.js';
@@ -35,6 +36,15 @@ const HEAVY = {
   ],
   ignored: IGNORED,
 };
+
+test('manual model catalog edits and weight moves are refused', () => {
+  assert.match(modelOpsRefusal({ tool: 'write', input: { file_path: 'scripts/config/models/catalog.json' } }), /model_admin/);
+  assert.match(modelOpsRefusal({ tool: 'edit', input: { file_path: 'scripts/config/models/ids.py' } }), /model_admin/);
+  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Move-Item data/x.gguf data/y.gguf' } }).startsWith('Manual model edit'), true);
+  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Remove-Item data/huggingface/models/x.gguf' } }).startsWith('Manual model edit'), true);
+  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'python -m scripts.tools.maintenance.model_admin remove x --delete-only --purge --apply' } }), '');
+  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'python -m scripts.tools.maintenance.rename_path --move a=b --apply --yes' } }), '');
+});
 
 test('a recursive shell scan of a heavy tree is refused', () => {
   assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\frameworks\\llm\\llamacpp -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local heavy tree');
