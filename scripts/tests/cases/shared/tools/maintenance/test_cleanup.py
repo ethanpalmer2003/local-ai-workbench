@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from scripts.config import project_config as project_cfg
-from scripts.tools.maintenance import cleanup
+from scripts.tools.maintenance import cleanup, state_cleanup
 
 
 def _run(root: Path, area: str, stamp: str, age_days: int) -> Path:
@@ -111,6 +111,21 @@ class CleanupTests(unittest.TestCase):
             runs = [_run(root, "runs/tests/suites", f"17947692132288599{index:02d}", 30) for index in range(4)]
             kept = cleanup.superseded(runs, set(), keep=3, older_days=7)
         self.assertEqual(len(kept), 1)
+
+    def test_empty_model_folders_are_pruned_but_hidden_caches_survive(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "speech" / "both").mkdir(parents=True)
+            (root / "avalon").mkdir()
+            (root / ".cache" / "x").mkdir(parents=True)
+            (root / "llm").mkdir()
+            (root / "llm" / "model.gguf").write_text("weights", encoding="utf-8")
+            count, _freed = state_cleanup._prune_empty_model_folders(False, root=root)
+            self.assertEqual(count, 3)
+            self.assertFalse((root / "speech").exists())
+            self.assertFalse((root / "avalon").exists())
+            self.assertTrue((root / ".cache" / "x").is_dir())
+            self.assertTrue((root / "llm" / "model.gguf").is_file())
 
     def test_state_cleanup_reports_each_action_in_dry_run_and_apply_modes(self):
         for flag, prefix in (("--dry-run", "[WOULD REMOVE]"), ("--apply", "[REMOVED]")):

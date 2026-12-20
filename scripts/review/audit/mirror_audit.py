@@ -103,14 +103,18 @@ def _speech_row(components: Mapping[str, project_cfg.ComponentPaths], base: Path
 def _declared_findings(
     by_key: dict[str, MirrorRow], components: Mapping[str, project_cfg.ComponentPaths], base: Path
 ) -> list[MirrorFinding]:
-    """Top level components must match their declared mirrors exactly. Leaves inherit parents."""
+    """Top level components must match their declared mirrors exactly. Leaves inherit parents.
+
+    The models root is exempt from the missing direction: an empty models folder is
+    pruned by default and recreated on download, so absence is a valid state there.
+    """
     findings: list[MirrorFinding] = []
     for key, component in components.items():
         if "/" in key:
             continue
         row = by_key[key]
         declared = set(component.declared_mirrors)
-        for root in sorted(declared - set(row.present)):
+        for root in sorted((declared - set(row.present)) - {"models"}):
             findings.append(
                 MirrorFinding(
                     kind="missing mirror",
@@ -238,6 +242,8 @@ def _speech_findings(by_key: dict[str, MirrorRow]) -> list[MirrorFinding]:
         return findings
     member_rows = [by_key[member] for member in SPEECH_MEMBERS if member in by_key]
     for root in PURPOSE_ROOTS:
+        if root == "models":
+            continue
         member_present = [row.component for row in member_rows if root in row.present]
         if 0 < len(member_present) < len(member_rows):
             findings.append(

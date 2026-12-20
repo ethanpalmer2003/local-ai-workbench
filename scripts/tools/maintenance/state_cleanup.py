@@ -209,6 +209,35 @@ def _stale_cache_files(root: Path, cutoff: float) -> list[Path]:
     return stale
 
 
+def _prune_empty_model_folders(dry_run: bool, *, root: Path | None = None) -> tuple[int, float]:
+    """Drop truly empty folders under the models tree. Downloads recreate them on demand.
+
+    Hidden cache folders (`.cache`, `.hub-*`, `.locks`) are left alone: the hub owns their
+    lifecycle. Only folders with no files at all, bottom-up, are removed.
+    """
+    selected = project_cfg.HF_MODELS_DIR if root is None else root
+    if not selected.is_dir():
+        return 0, 0.0
+    removed = 0
+    for folder in sorted((item for item in selected.rglob("*") if item.is_dir()), reverse=True):
+        if any(part.startswith(".") for part in folder.parts):
+            continue
+        try:
+            if any(folder.iterdir()):
+                continue
+        except OSError:
+            continue
+        if dry_run:
+            removed += 1
+            continue
+        try:
+            folder.rmdir()
+            removed += 1
+        except OSError:
+            continue
+    return removed, 0.0
+
+
 def _drop_empty_folders(root: Path) -> None:
     """A folder the sweep emptied would otherwise stay behind as a level nothing uses."""
     for folder in sorted((item for item in root.rglob("*") if item.is_dir()), reverse=True):
@@ -496,6 +525,7 @@ def prune_generated(
         ("stale tool caches", _prune_tool_caches(cache_cutoff, dry_run)),
         ("stale run staging", _prune_run_temps(cutoff, dry_run)),
         ("old framework updates", _prune_update_logs(dry_run)),
+        ("empty model folders", _prune_empty_model_folders(dry_run)),
     )
     return [f"{label}: {count} item(s), {freed / 1e6:.1f} MB" for label, (count, freed) in steps if count]
 

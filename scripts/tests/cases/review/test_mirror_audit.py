@@ -39,6 +39,14 @@ class MirrorAuditTests(unittest.TestCase):
     def test_every_taxonomy_owner_exists(self):
         self.assertEqual(taxonomies._stale_owners(taxonomies._build_taxonomies()), [])
 
+    def test_a_missing_models_mirror_is_not_a_finding(self):
+        from pathlib import Path
+
+        rows = {"avalon": mirror_audit.MirrorRow("avalon", ("frameworks",), ("models",))}
+        components = {"avalon": project_cfg.ComponentPaths("avalon", mirrors=("frameworks", "models"))}
+        findings = mirror_audit._declared_findings(rows, components, Path("."))
+        self.assertEqual(findings, [])
+
     def test_leaves_are_not_declared_mirror_checked(self):
         rows = mirror_audit._rows(project_cfg.COMPONENTS, project_cfg.BASE_DIR)
         findings = mirror_audit._declared_findings(
