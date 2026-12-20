@@ -10,6 +10,8 @@ Engines, models and tools already in the set that still need live measurement or
 
 - [ ] One live microphone session: finish live voice-practice on both chat consumers and measure microphone latency. [Scenarios](../scripts/launchers/speech/asr/MULTIUSE-SCENARIOS.md). ~2 h live
 
+- [ ] Optimize Glimmer 1.5 if its initial screen performs well: Q4 KV cache is reportedly nearly free. Source: https://www.reddit.com/r/LocalLLaMA/comments/1ypfqdi/muse_glimmer_15_q4_kv_cache_is_basically_free/ [Profiles](../scripts/config/llamacpp/profiles.py). ~1-2 h
+
 ## Add or screen engines and models
 New engines and models entering the set, screened before they earn a place.
 

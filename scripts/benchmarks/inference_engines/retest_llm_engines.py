@@ -42,7 +42,7 @@ RETESTS = (
             "--engine",
             "llamacpp",
             "--profile",
-            "inkling",
+            "qwen4",
             "--repeats",
             "1",
             "--tokens",

@@ -1,8 +1,4 @@
-"""llama.cpp release, source and support-tool catalog.
-
-Unsloth's fork is retired: it existed for the root
-Inkling layout, which mainline now runs
-"""
+"""llama.cpp release, source and support-tool catalog."""
 
 import json
 import re

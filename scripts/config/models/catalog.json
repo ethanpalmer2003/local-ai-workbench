@@ -162,7 +162,7 @@
       "filename": "nova3d/clip_g.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/clip/clip_g.safetensors",
       "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
-      "sha256": null,
+      "sha256": "f9c9e5dbf8656c721843036ea9ce66924d2a46d7c1863f7840f6423d2e6740c4",
       "source_page": null
     },
     {
@@ -172,7 +172,7 @@
       "filename": "nova3d/clip_l.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/clip/clip_l.safetensors",
       "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
-      "sha256": null,
+      "sha256": "5f3ae97c492814d39e7122e8300c6fceeb7bb0e99647f5cd62252471e35160b5",
       "source_page": null
     },
     {
@@ -192,7 +192,7 @@
       "filename": "nova3d/xlVAEC_c91.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/vae/xlVAEC_c91.safetensors",
       "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
-      "sha256": null,
+      "sha256": "6862842484a76ae2d53501ecd6f7188299654d1d3454dc5c9b5d131287593b61",
       "source_page": null
     },
     {
@@ -213,16 +213,6 @@
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/73ce4162f6cce370dd533c6782b772135c1b2a8e/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
       "notes": "One self-contained GGUF with embedded config, unlike the llama.cpp weights plus mmproj pair.",
       "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
-      "source_page": null
-    },
-    {
-      "category": "llm-coding",
-      "group": "llamacpp",
-      "label": "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS",
-      "filename": "coding_models/Inkling-2-Mini-UD-IQ3_XXS.gguf",
-      "url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/main/Mainline_Support/Inkling-2-Mini-UD-IQ3_XXS.gguf_file",
-      "notes": "Unsloth dynamic IQ3_XXS of Inkling-2-Mini (Thinking Machines, 26B MoE, 24 blocks with a three-pass looped core); this is the Mainline_Support copy, because the repository root file stores 24 blocks. Mainline build 12602 loaded it without usable chat content; b12651 runs it, at a 30.3 s median over the three local coding tasks against Unsloth b12649's 40.8. The GGUF declares temperature 1.0, top-p 1.0, top-k 0 and min-p 0.0.",
-      "sha256": "fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657",
       "source_page": null
     },
     {
@@ -355,6 +345,16 @@
       "sha256": "bcb01252e011736a7167637a9e0fb379bf81145004aa0be0b9a3c3fd402d75bf",
       "source_page": null,
       "speech_class": "fast-multilingual"
+    },
+    {
+      "category": "llm-coding",
+      "group": "llamacpp",
+      "label": "llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS",
+      "filename": "coding_models/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf",
+      "url": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf",
+      "notes": "Unsloth dynamic UD-IQ3_XXS of Muse Glimmer 1.5 30B. Initial screen 2026-12-20: llama.cpp vulkan at 32K answered a Fibonacci code prompt correctly (461 tokens incl. reasoning, ~16.5 s); reasoning_content present, content correct. Full coding screen pending.",
+      "sha256": "918bf98a2073289dae48e07bfcd3de764140a68ae1fda41e472cc99328ad4de1",
+      "source_page": null
     }
   ]
 }

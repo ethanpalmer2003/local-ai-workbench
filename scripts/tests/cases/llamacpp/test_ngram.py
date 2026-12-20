@@ -10,7 +10,7 @@ from typing import Any
 from scripts.benchmarks.llamacpp import benchmark_ngram as benchmark
 from scripts.benchmarks.llamacpp import benchmark_speedbench, trial
 from scripts.benchmarks.shared.reporting import context_category
-from scripts.config.llamacpp.profiles import INKLING_BASE
+from scripts.config.llamacpp.profiles import QWEN4_DEFAULTS
 from scripts.tests.shared.paths import CasePaths, RunPaths
 from scripts.tests.shared.process_fixtures import running_process
 
@@ -55,7 +55,7 @@ class NgramWorkloads(unittest.TestCase):
                 model=Path(folder) / "unused.gguf",
                 ini_overrides={},
                 build_env={},
-                profile=INKLING_BASE,
+                profile=QWEN4_DEFAULTS,
                 build_cmd=lambda _log: ["unused"],
             )
             answers: list[Result | BaseException] = [Result(), Result(), KeyboardInterrupt()]

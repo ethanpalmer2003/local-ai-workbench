@@ -525,8 +525,8 @@ def main(argv: list[str] | None = None, *, seams: ProfileSeams | None = None) ->
         "--profiles",
         nargs="+",
         choices=sorted(ALL_LLAMACPP_PROFILES),
-        default=["inkling"],
-        help="Profiles to benchmark (default: Inkling IQ3_XXS).",
+        default=["qwen4"],
+        help="Profiles to benchmark (default: Qwen4).",
     )
     parser.add_argument(
         "--builds",

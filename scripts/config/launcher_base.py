@@ -99,7 +99,7 @@ LLAMACPP_BUILDS: dict[str, LlamacppStartupBuild] = {
             "IREE_HAL_AMDGPU_LIBHSA_PATH": str(_HRX_RUNTIME_DIR / project_cfg.LIBHSA_NAME),
             **platform_api.hrx_runtime_environment(_HRX_RUNTIME_DIR),
         },
-        default_profile="inkling",
+        default_profile="qwen4",
         unsupported_server_args=("reasoning-effort",),
     ),
     "vulkan-stable": LlamacppStartupBuild(bin_dir=project_cfg.LLAMACPP_FRAMEWORK_DIR / "vulkan-stable", extra_args={}),
@@ -159,7 +159,7 @@ class EmbeddingsServerSettings:
 EMBEDDINGS_SERVER = EmbeddingsServerSettings()
 
 
-LLAMACPP_ACTIVE_CODING_AGENT_PROFILE = "inkling"
+LLAMACPP_ACTIVE_CODING_AGENT_PROFILE = "qwen4"
 
 
 @dataclass(kw_only=True)

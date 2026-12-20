@@ -24,7 +24,7 @@ class ReportOutputs(unittest.TestCase):
                 stop=lambda _process: None,
             )
             benchmark._overthink_profile(
-                "inkling",
+                "qwen4",
                 {"code": "prompt"},
                 1,
                 1,
@@ -64,7 +64,7 @@ class ReportOutputs(unittest.TestCase):
 
             seams = benchmark.ProfileSeams(output=output, llama_running=lambda: False, run_profile=fail)
             with self.assertRaisesRegex(RuntimeError, "Profile benchmark failed"):
-                benchmark.main(["--profiles", "inkling"], seams=seams)
+                benchmark.main(["--profiles", "qwen4"], seams=seams)
             report = next(output.artifacts.glob("llama-benchmark-summary-*.txt"))
             self.assertIn("server rejected options", report.read_text(encoding="utf-8"))
 
@@ -92,7 +92,7 @@ class ReportOutputs(unittest.TestCase):
             benchmark.main([], seams=seams)
             profiles = benchmark.ALL_LLAMACPP_PROFILES
             self.assertTrue(all(name in profiles for name in calls))
-            self.assertEqual(calls, ["inkling"])
+            self.assertEqual(calls, ["qwen4"])
             self.assertEqual(len(list(output.artifacts.glob("*.csv"))), 1)
             self.assertEqual(len(list(output.artifacts.glob("llama-benchmark-summary-*.txt"))), 1)
 
@@ -102,10 +102,10 @@ class ReportOutputs(unittest.TestCase):
             source = root / "input" / "legacy" / "artifacts" / "summaries"
             source.mkdir(parents=True)
             (source / "llama-benchmark-summary-old.txt").write_text(
-                "profile\tprompt\ttokens\tavg_seconds\ttokens_per_second\ninkling\tcode\t12\t3\t4\n", encoding="utf-8"
+                "profile\tprompt\ttokens\tavg_seconds\ttokens_per_second\nqwen4\tcode\t12\t3\t4\n", encoding="utf-8"
             )
             (source / "llama-benchmark-summary-new.txt").write_text(
-                "build/profile\tprompt\ttokens\tctx_depth\tavg_s\ttok/s\nlemonade/inkling\tprose\t20\t1024\t2\t10\n",
+                "build/profile\tprompt\ttokens\tctx_depth\tavg_s\ttok/s\nlemonade/qwen4\tprose\t20\t1024\t2\t10\n",
                 encoding="utf-8",
             )
             output = RunPaths(root / "output")
@@ -124,17 +124,7 @@ class ReportOutputs(unittest.TestCase):
             summary = root / "llama-benchmark-summary-run.txt"
             summary.write_text("unused when the recorded CSV exists", encoding="utf-8")
             row = summaries.Row(
-                "then",
-                "lemonade",
-                "inkling",
-                "original.gguf",
-                "original.ini",
-                "draft=4",
-                "code",
-                "20",
-                "1024",
-                "2",
-                "10",
+                "then", "lemonade", "qwen4", "original.gguf", "original.ini", "draft=4", "code", "20", "1024", "2", "10"
             )
             with (root / "llama-benchmark-csv-run.csv").open("w", encoding="utf-8", newline="") as handle:
                 writer = csv.DictWriter(handle, fieldnames=list(row.__dict__))

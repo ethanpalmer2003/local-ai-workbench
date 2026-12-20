@@ -141,12 +141,12 @@ class LauncherBehaviors(unittest.TestCase):
         from scripts.config import launcher_base as base_cfg
 
         hrx = LlamaConfig(build_name="hrx")
-        self.assertEqual(hrx.name, "inkling")
-        self.assertEqual(LlamaConfig(build_dir=hrx.build_dir).name, "inkling")
+        self.assertEqual(hrx.name, "qwen4")
+        self.assertEqual(LlamaConfig(build_dir=hrx.build_dir).name, "qwen4")
         self.assertEqual(LlamaConfig().name, base_cfg.LLAMACPP_ACTIVE_CODING_AGENT_PROFILE)
         command = hrx.build_cmd(Path("test.log"))
-        self.assertNotIn("--reasoning-effort", command)
-        self.assertNotIn("--spec-type", command)
+        self.assertIn("--reasoning-effort", command)
+        self.assertIn("--spec-type", command)
         for flag, expected in (("--ctx-size", "32768"), ("--cache-type-k", "q8_0")):
             index = max(i for i, value in enumerate(command) if value == flag)
             self.assertEqual(command[index + 1], expected)

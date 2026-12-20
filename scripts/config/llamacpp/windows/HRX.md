@@ -1,7 +1,7 @@
 # HRX experimental backend
 
 - Select `--llama-cpp-build hrx` when starting the API proxy module (`python -m scripts.launchers.llamacpp.llamacpp_proxy --llama-cpp-build hrx`). Runtime: `frameworks/llm/llamacpp/additions/hrx/runtime`.
-- Lemonade stays the default. HRX uses the Inkling profile. Preserve installed paths and rollback packages.
+- Lemonade stays the default. HRX uses the `qwen4` profile. Preserve installed paths and rollback packages.
 
 - Layout: `build/` is generated output (`build/llamacpp` is llama.cpp) and deletable `runtime/` is the loadable install.
 

@@ -263,7 +263,7 @@ def _print_fit(path: Path, report: FitReport, vram_gb: float, headroom_gb: float
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    parser.add_argument("name", nargs="?", help="model name or fragment, for example qwen4 or inkling")
+    parser.add_argument("name", nargs="?", help="model name or fragment, for example qwen4 or gemma")
     parser.add_argument("--gguf", type=Path, help="read a GGUF header and check it against the installed build")
     parser.add_argument("--commit", help="llama.cpp commit to read instead of the installed build's")
     parser.add_argument("--list", action="store_true", help="print every architecture the build lists")

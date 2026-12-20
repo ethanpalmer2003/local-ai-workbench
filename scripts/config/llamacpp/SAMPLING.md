@@ -8,17 +8,10 @@ marked as one.
 
 | Profile | INI | Temperature | Top-p | Top-k | Min-p | Thinking | Source |
 | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
-| `inkling` | `inkling-q3.ini` | 1.0 | 1.0 | 0 | 0.0 | model default | [Unsloth GGUF metadata](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF) |
 | `qwen4` | `qwen4.ini` | 1.0 | 0.95 | 20 | 0.0 | model default | [Unsloth Qwen4 recipe](https://unsloth.ai/docs/models/qwen4#run-qwen4-in-llama-cpp) |
 
-The Unsloth Inkling GGUF declares its own temperature 1.0, top-p 1.0, top-k 0 and min-p 0.0, and
-[Thinking Machines' card](https://huggingface.co/thinkingmachines/Inkling-2-Mini) gives no sampling of its own, so
-the GGUF metadata is the source.
-
 Retired on 2026-12-03 with the Qwen3.8 arm: the `swift15` settings live in
-`retired/swift-q3.ini` and `../../launchers/llamacpp/retired/profiles.py`.
-Its weights were removed on 2026-12-08. Retired on 2026-12-08: the Swift Inkling 2 Mini profiles are in the same
-retired file with `retired/swift-inkling.ini`, and its weights were removed on 2026-12-08.
+`retired/swift-q3.ini`.
 
 ## Engine defaults
 

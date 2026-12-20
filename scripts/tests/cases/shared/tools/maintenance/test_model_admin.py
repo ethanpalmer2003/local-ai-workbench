@@ -22,10 +22,10 @@ def _offline_hub() -> model_admin.updates.Hub:
 
 
 class ModelAdminTests(unittest.TestCase):
-    inkling = "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS"
+    qwen4 = "strata/Qwen4-35B-A3B-UD-IQ4_XS"
 
     def test_where_finds_catalog_and_profile_references(self):
-        model = model_admin._model_for(self.inkling)
+        model = model_admin._model_for(self.qwen4)
         refs, warnings = model_admin.references(model)
         sources = {ref.source for ref in refs}
         self.assertTrue(any(source.startswith("download catalog:") for source in sources))
@@ -35,10 +35,10 @@ class ModelAdminTests(unittest.TestCase):
 
     def test_catalog_entry_lives_in_json_and_generated_ids(self):
         """ids.py covers the tracked catalog. MODELS also merges the local overlay."""
-        model = model_admin._model_for(self.inkling)
+        model = model_admin._model_for(self.qwen4)
         self.assertEqual(model.category, "llm-coding")
         self.assertEqual(model_admin.catalog.CATALOG_PATH.name, "catalog.json")
-        self.assertIn(self.inkling, model_admin._entry_json(model))
+        self.assertIn(self.qwen4, model_admin._entry_json(model))
         self.assertNotIn("in_use", model_admin._entry_json(model))
         self.assertTrue(model_admin.catalog.ids_match())
         public = model_admin.catalog.load_catalog(overlay=False)
@@ -50,15 +50,15 @@ class ModelAdminTests(unittest.TestCase):
             root = Path(folder)
             catalog_path = root / "catalog.json"
             ids_path = root / "ids.py"
-            entries = [model_admin.catalog.entry_dict(model_admin._model_for(self.inkling))]
+            entries = [model_admin.catalog.entry_dict(model_admin._model_for(self.qwen4))]
             model_admin.catalog.save_catalog(entries, catalog_path)
             models = model_admin.catalog.load_catalog(catalog_path)
-            self.assertEqual([model.label for model in models], [self.inkling])
+            self.assertEqual([model.label for model in models], [self.qwen4])
             model_admin.catalog.write_ids(models, ids_path)
             self.assertTrue(model_admin.catalog.ids_match(models, ids_path))
 
     def test_strip_references_removes_only_standalone_lines(self):
-        model = model_admin._model_for(self.inkling)
+        model = model_admin._model_for(self.qwen4)
         with CasePaths(__file__).temporary_directory() as folder:
             source = Path(folder) / "labels.py"
             source.write_text(
@@ -72,7 +72,7 @@ class ModelAdminTests(unittest.TestCase):
             self.assertIn("keep-", leftovers[0])
 
     def test_strip_references_prunes_metadata_rows_that_become_empty(self):
-        model = model_admin._model_for(self.inkling)
+        model = model_admin._model_for(self.qwen4)
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             languages = root / "model_languages.json"
@@ -118,7 +118,7 @@ class ModelAdminTests(unittest.TestCase):
         )
 
     def test_strip_references_refuses_a_count_that_moved_since_the_scan(self):
-        model = model_admin._model_for(self.inkling)
+        model = model_admin._model_for(self.qwen4)
         with CasePaths(__file__).temporary_directory() as folder:
             source = Path(folder) / "labels.py"
             source.write_text(f'LABELS = (\n    "{model.label}",\n)\n', encoding="utf-8")
@@ -129,7 +129,7 @@ class ModelAdminTests(unittest.TestCase):
             self.assertIn("expected to remove 2", leftovers[0])
 
     def test_remove_with_a_target_uses_replacement(self):
-        model = model_admin._model_for(self.inkling)
+        model = model_admin._model_for(self.qwen4)
         calls: list[tuple[object, ...]] = []
 
         def replace(*args: object) -> int:
@@ -144,7 +144,7 @@ class ModelAdminTests(unittest.TestCase):
         self.assertIs(calls[0][0], model)
 
     def test_remove_refuses_a_referenced_model_without_moving_it(self):
-        model = model_admin._model_for(self.inkling)
+        model = model_admin._model_for(self.qwen4)
         if not model.path.is_file():
             self.skipTest("this model's weights are not installed in this checkout")
         output = io.StringIO()
@@ -179,7 +179,7 @@ class ModelAdminTests(unittest.TestCase):
         self.assertFalse(model_admin._path_matches(project_cfg.DATA_DIR / "models/bar.gguf", base))
 
     def test_remove_apply_edits_catalog_and_moves_weights(self):
-        model = model_admin._model_for(self.inkling)
+        model = model_admin._model_for(self.qwen4)
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             source = root / "weights.gguf"
@@ -214,7 +214,7 @@ class ModelAdminTests(unittest.TestCase):
             self.assertEqual(syncs, [True])
 
     def test_replace_apply_rewrites_active_references_and_retires_old(self):
-        old = model_admin._model_for(self.inkling)
+        old = model_admin._model_for(self.qwen4)
         new = model_admin._model_for("llamacpp/gemma-4-E4B-it-IQ4_XS")
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
@@ -244,7 +244,7 @@ class ModelAdminTests(unittest.TestCase):
             self.assertEqual(syncs, [True])
 
     def test_replace_dry_run_prints_the_label_and_file_substitution(self):
-        old = model_admin._model_for(self.inkling)
+        old = model_admin._model_for(self.qwen4)
         new = model_admin._model_for("llamacpp/gemma-4-E4B-it-IQ4_XS")
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
@@ -348,21 +348,21 @@ class DigestRecordingTests(unittest.TestCase):
 
 
 class ProfileRetirementTests(unittest.TestCase):
-    label = ModelAdminTests.inkling
+    label = "strata/Qwen4-35B-A3B-UD-IQ4_XS"
 
     def _profiles(self) -> dict[str, LLMProfile]:
         return {
-            "inkling": LLMProfile(model=self.label, ini="inkling-q3.ini", extra_args={"ctx-size": "32768"}),
+            "qwen4": LLMProfile(model=self.label, ini="qwen4.ini", extra_args={"ctx-size": "32768"}),
             "other": LLMProfile(model="llamacpp/gemma-4-E4B-it-IQ4_XS", ini="gemma.ini"),
         }
 
     def _text(self) -> str:
         return (
             "# - a comment over the base\n"
-            f'BASE = model_base("{self.label}", "inkling-q3.ini")\n'
+            f'BASE = model_base("{self.label}", "qwen4.ini")\n'
             'P32 = with_extra(BASE, **{"ctx-size": "32768"})\n'
             'OTHER = model_base("llamacpp/gemma-4-E4B-it-IQ4_XS", "gemma.ini")\n'
-            'LLAMACPP_PROFILES = {"inkling": P32, "other": OTHER}\n'
+            'LLAMACPP_PROFILES = {"qwen4": P32, "other": OTHER}\n'
             "def helper():\n"
             "    return BASE\n"
         )
@@ -370,13 +370,13 @@ class ProfileRetirementTests(unittest.TestCase):
     def test_plan_removes_matching_assignments_and_reports_helpers(self):
         model = model_admin._model_for(self.label)
         plan = model_admin.retirement_plan(model, self._text(), self._profiles())
-        self.assertEqual(plan.names, ("inkling",))
+        self.assertEqual(plan.names, ("qwen4",))
         self.assertEqual(plan.removed, ("BASE", "P32"))
         self.assertNotIn("P32 = ", plan.updated_text)
         self.assertIn("OTHER", plan.updated_text)
         self.assertIn('"other": OTHER', plan.updated_text)
-        self.assertEqual(plan.entries["inkling"]["ini"], "inkling-q3.ini")
-        self.assertEqual(plan.inis, ("inkling-q3.ini",))
+        self.assertEqual(plan.entries["qwen4"]["ini"], "qwen4.ini")
+        self.assertEqual(plan.inis, ("qwen4.ini",))
         self.assertEqual(plan.leftovers, ("helper function helper still references BASE",))
 
     def test_no_matching_profile_is_a_noop(self):
@@ -437,8 +437,8 @@ class ProfileRetirementTests(unittest.TestCase):
             model_admin._command_remove(model, apply=False, retire_profiles=True)
         text = output.getvalue()
         self.assertIn("profiles", text)
-        self.assertIn("inkling", text)
+        self.assertIn("qwen4", text)
         self.assertIn("retired/profiles.py", text)
-        self.assertIn("inkling-q3.ini", text)
+        self.assertIn("qwen4.ini", text)
         self.assertIn("retired/", text)
         self.assertEqual(model_admin.PROFILES_PATH.read_text(encoding="utf-8"), before)

@@ -24,7 +24,7 @@ from scripts.shared.platform.windows import paths as windows_paths
 HRX_ROOT = project_cfg.FRAMEWORKS_DIR / "llamacpp/additions/hrx"
 LLAMA_SOURCE = HRX_ROOT / "llama.cpp"
 RUNTIME_BIN = project_cfg.TEST_OUTPUT_DIR / "probes/hrx_backend/verified/20261010-codebook-dispatch/temp/bin"
-MODEL = model_cfg.path("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS")
+MODEL = model_cfg.path("strata/Qwen4-35B-A3B-UD-IQ4_XS")
 
 
 def native_build_environment() -> tuple[Path, dict[str, str]]:

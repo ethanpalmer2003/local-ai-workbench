@@ -11,7 +11,7 @@ MoE offload and the memory envelope are now named here as first-class axes.
 | Engine build | llama.cpp `vulkan` b12602, `rocm-lemonade`, HRX. Strata control 0.1.60 | [builds](../config/llamacpp/BUILDS.md) |
 | Compute backend | Vulkan, ROCm/HIP, HRX, CPU | `LLAMACPP_BUILDS` plus `--device` pin |
 | Coding harness | Pi by default. Littlecoder, ohmypi and nanocoder only on request | [coding agents](coding_agent/README.md) |
-| Model | Swift Qwen4-35B-A3B, Qwen4-35B-A3B UD, Inkling-2-Mini, Flash Next | [catalog](../config/models/catalog.json) |
+| Model | Swift Qwen4-35B-A3B, Qwen4-35B-A3B UD, Flash Next | [catalog](../config/models/catalog.json) |
 | Tokenizer and template | GGUF-embedded chat template, `--jinja`, reasoning tags, vision projector absent or present | model metadata |
 | Model quantization | IQ3_XXS, IQ2_XS, Q4_K_XL, Q8_K_XL, plus the file size it costs | catalog entry |
 | Vendor quantization | Unsloth dynamic v3, ISTA GSQ-RCO, bartowski, ggml-org imatrix | catalog notes |
@@ -29,5 +29,4 @@ MoE offload and the memory envelope are now named here as first-class axes.
 - Quantization ladder per model at a matched memory budget: IQ3_XXS against Q2_K_XL and IQ4_XS.
 - Vendor quantization head to head: Unsloth dynamic v3 against the ISTA GSQ-RCO build of the same model.
 - MoE offload ladder under the 16 GB card: resident experts against CPU-resident layers, decode and TTFT.
-- Inkling 2 Mini quality on harder tasks. Only wall time is measured so far.
 - Loom inference once its Vulkan model preparation compiles.

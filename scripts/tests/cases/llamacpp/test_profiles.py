@@ -57,13 +57,12 @@ class Qwen4ProfileTests(unittest.TestCase):
         from scripts.config import project_config as project_cfg
         from scripts.launchers.llamacpp.llamacpp import _model_path
 
-        label = "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS"
+        label = "llamacpp/gemma-4-E4B-it-IQ4_XS"
         absolute = model_cfg.path(label)
         self.assertEqual(_model_path(label), absolute)
         self.assertEqual(_model_path(str(absolute)), absolute)
         self.assertEqual(
-            _model_path("Inkling-2-Mini-UD-IQ3_XXS.gguf"),
-            project_cfg.LLMS_CODING_MODELS_DIR / "Inkling-2-Mini-UD-IQ3_XXS.gguf",
+            _model_path("gemma-4-E4B-it-IQ4_XS.gguf"), project_cfg.LLMS_CODING_MODELS_DIR / "gemma-4-E4B-it-IQ4_XS.gguf"
         )
 
 

@@ -7,7 +7,7 @@ from typing import Any
 @dataclass
 class EngineOptions:
     builds: list[str] = field(default_factory=lambda: ["all"])
-    profiles: list[str] = field(default_factory=lambda: ["inkling"])
+    profiles: list[str] = field(default_factory=lambda: ["qwen4"])
     prompts: dict[str, str] = field(default_factory=dict)
     max_tokens: int = 128
     warmup_tokens: int = 32

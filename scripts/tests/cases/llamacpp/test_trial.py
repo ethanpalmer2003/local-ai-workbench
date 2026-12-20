@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 from scripts.benchmarks.llamacpp import trial
-from scripts.config.llamacpp.profiles import INKLING_BASE
+from scripts.config.llamacpp.profiles import QWEN4_DEFAULTS
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.tests.shared.process_fixtures import running_process
 
@@ -29,7 +29,7 @@ def _config() -> LlamaConfig:
 class TrialConfigTests(unittest.TestCase):
     def test_speculation_keeps_the_configured_build_port_and_ini(self):
         conf = SimpleNamespace(
-            profile=INKLING_BASE,
+            profile=QWEN4_DEFAULTS,
             ini_overrides={"existing": "value"},
             build_env={"HIP_VISIBLE_DEVICES": "0"},
             build_dir=Path("build"),

@@ -8,7 +8,7 @@
 <repo>/bat/windows/benchmarks/benchmark_strata_avalon.bat
 <repo>/bat/windows/benchmarks/benchmark_strata_avalon.bat --engines strata --repeats 5
 <repo>/bat/windows/benchmarks/benchmark_strata_avalon.bat --conversation --strata-resident-experts
-python -m scripts.benchmarks.inference_engines.benchmark_coding_engines --engine llamacpp --profile inkling
+python -m scripts.benchmarks.inference_engines.benchmark_coding_engines --engine llamacpp --profile qwen4
 ```
 
 Both arms serve the same Strata Swift IQ2_XS weights with the `strata_profiles` contract (long Python prefix,

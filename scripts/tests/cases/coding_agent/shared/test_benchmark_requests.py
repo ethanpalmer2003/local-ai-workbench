@@ -87,7 +87,7 @@ class BenchmarkRequestsTests(unittest.TestCase):
 
     def test_a_model_recommended_sampling_is_sent_only_when_it_is_named(self):
         """no temperature named means the server's profile preset applies, not greedy decoding."""
-        endpoint = BenchmarkEndpoint("llamacpp", "Inkling-2-Mini-UD-IQ3_XXS", "http://127.0.0.1/v1", "secret")
+        endpoint = BenchmarkEndpoint("llamacpp", "Qwen4-35B-A3B-UD-IQ4_XS", "http://127.0.0.1/v1", "secret")
         sampling = {"temperature": 1.0, "top_p": 1.0, "top_k": 0, "min_p": 0.0}
         result = _request_settings({}, endpoint, {**SETTINGS, **sampling})
         self.assertEqual(result["temperature"], 1.0)

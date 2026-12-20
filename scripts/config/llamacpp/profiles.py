@@ -39,11 +39,6 @@ SPECULATION: dict[str, str] = {
     "spec-ngram-mod-n-match": "24",
 }
 
-
-INKLING_BASE = _model_base("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS", "inkling-q3.ini")
-INKLING_32K = _with_extra(INKLING_BASE, **{"ctx-size": str(contexts.QUICK)})
-
-
 _QWEN4_BASE = _model_base("strata/Qwen4-35B-A3B-UD-IQ4_XS", "qwen4.ini")
 QWEN4_DEFAULTS = _with_flags(
     _with_extra(
@@ -63,7 +58,9 @@ QWEN4_DEFAULTS = _with_flags(
 )
 QWEN4_REPO = _with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
 
+GLIMMER_BASE = _model_base("llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS", "glimmer.ini")
+GLIMMER_32K = _with_extra(GLIMMER_BASE, **{"ctx-size": str(contexts.QUICK)})
 
-LLAMACPP_PROFILES: dict[str, LLMProfile] = {"inkling": INKLING_32K, "qwen4": QWEN4_DEFAULTS, "qwen4-repo": QWEN4_REPO}
+LLAMACPP_PROFILES: dict[str, LLMProfile] = {"qwen4": QWEN4_DEFAULTS, "qwen4-repo": QWEN4_REPO, "glimmer": GLIMMER_32K}
 
 ALL_LLAMACPP_PROFILES: dict[str, LLMProfile] = dict(LLAMACPP_PROFILES)

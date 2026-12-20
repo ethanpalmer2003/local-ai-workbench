@@ -130,7 +130,7 @@ def main() -> None:
         raise RuntimeError(f"Port {port} occupied")
     paths = BenchmarkPaths(__file__).new_run()
     conf = LlamaConfig(
-        profile_name="inkling", build_name="hrx", port=port, ini_overrides={"reasoning": "off", "fit": "off"}
+        profile_name="qwen4", build_name="hrx", port=port, ini_overrides={"reasoning": "off", "fit": "off"}
     )
     _configure(conf, args, paths)
     log = paths.logs / "server.log"

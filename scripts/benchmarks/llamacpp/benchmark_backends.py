@@ -30,7 +30,7 @@ def _run_trial(
     port: int,
 ) -> Path:
     conf = LlamaConfig(
-        profile_name="inkling", build_name=build, port=port, ini_overrides={"reasoning": "off", "fit": "off"}
+        profile_name="qwen4", build_name=build, port=port, ini_overrides={"reasoning": "off", "fit": "off"}
     )
     conf.profile = replace(
         conf.profile,

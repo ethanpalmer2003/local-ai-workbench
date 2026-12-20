@@ -325,7 +325,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "so a 130k-token prompt needs roughly 900 s before decode starts",
     )
     parser.add_argument("--candidates", nargs="+", choices=[candidate.name for candidate in CANDIDATES])
-    parser.add_argument("--profile", default="inkling", help="llama.cpp profile to run under")
+    parser.add_argument("--profile", default="qwen4", help="llama.cpp profile to run under")
     parser.add_argument("--build", help="llama.cpp build name, for example rocm-lemonade. Default is the rolling one.")
     parser.add_argument("--mtp-depths", nargs="+", type=int, help="sweep spec-draft-n-max over these depths")
     parser.add_argument("--mtp-p-mins", nargs="+", type=float, help="sweep spec-draft-p-min over these gates")

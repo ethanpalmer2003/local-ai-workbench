@@ -19,11 +19,11 @@ class ModelSupportTests(unittest.TestCase):
 
     def test_a_profile_resolves_its_model_label_through_the_catalog(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            weights = Path(folder) / "Inkling.gguf"
+            weights = Path(folder) / "Qwen4.gguf"
             weights.write_bytes(b"x")
-            rows = list(model_support._profile_rows("inkling", resolve=lambda _model: weights))
+            rows = list(model_support._profile_rows("qwen4", resolve=lambda _model: weights))
             by_name = {row[1]: row for row in rows}
-            self.assertEqual(by_name["inkling"][3], "yes")
+            self.assertEqual(by_name["qwen4"][3], "yes")
 
     def test_a_strata_config_names_its_model_and_reports_a_missing_path(self):
         with CasePaths(__file__).temporary_directory() as folder:

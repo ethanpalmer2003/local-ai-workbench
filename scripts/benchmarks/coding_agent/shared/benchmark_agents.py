@@ -423,7 +423,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--strata-config", type=Path, help="Prepared Strata model configuration. Default: the tracked Strata profile."
     )
-    parser.add_argument("--profile", choices=sorted(PROFILES), default="inkling")
+    parser.add_argument("--profile", choices=sorted(PROFILES), default="qwen4")
     parser.add_argument("--build", choices=sorted(base_cfg.LLAMACPP_BUILDS))
     parser.add_argument(
         "--context-size",
