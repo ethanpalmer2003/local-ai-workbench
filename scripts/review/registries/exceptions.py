@@ -7,7 +7,7 @@ restate a stale copy. Directory scan exclusions that define a check's default sc
 import argparse
 from dataclasses import dataclass
 
-from scripts.review.audit import general_specific_audit, import_floors, inventory_code
+from scripts.review.audit import cohesion_audit, general_specific_audit, import_floors, inventory_code
 from scripts.review.audit.windows import yaml_style
 from scripts.review.checks import docs, dynamic_imports, layout, overlay_access, spellings
 from scripts.review.checks.style import line_length, semicolons
@@ -156,6 +156,10 @@ def _allowlist_families() -> list[ExceptionFamily]:
             "scripts/review/audit/inventory_code.py",
             len(inventory_code.SINGLE_FILE_LAYOUTS),
         ),
+        ExceptionFamily(
+            "allowlist", "Cohesion exempt files", "scripts/review/audit/cohesion_audit.py", len(cohesion_audit.EXEMPT)
+        ),
+        ExceptionFamily("allowlist", "Layout skipped names", "scripts/review/checks/layout.py", len(layout.NAME_SKIP)),
     ]
 
 
