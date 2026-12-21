@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review.audit import one_way_audit
+from scripts.review.checks import one_way
 
 
 class OneWayAuditTests(unittest.TestCase):
@@ -12,7 +12,7 @@ class OneWayAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "module.py"
             path.write_text(body, encoding="utf-8")
-            return one_way_audit._scan([path])
+            return one_way._scan([path])
 
     def test_a_renamed_structural_copy_fails(self):
         body = (

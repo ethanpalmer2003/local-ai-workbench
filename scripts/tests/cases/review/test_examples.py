@@ -22,7 +22,7 @@ CHECKS: dict[str, str | None] = {
     "typescript": "typescript",
     "layout": "layout",
     "owned_tokens": "owned_tokens",
-    "one_way": "one_way_audit",
+    "one_way": "one_way",
     "option_sprawl": "option_sprawl",
     "visibility_audit": "visibility_audit",
     "duplicates": None,

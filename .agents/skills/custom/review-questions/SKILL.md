@@ -39,7 +39,7 @@ change that adopts it for every existing instance.
 
 | Question | Move |
 | --- | --- |
-| Standardized: one way per job, no second helper or writer doing the same thing? | [one_way_audit.py](../../../../scripts/review/audit/one_way_audit.py) gates renamed structural copies and same-verb writers. Search for a differently shaped implementation before writing one. [code](../../../rules/CODE.md) names the generic homes |
+| Standardized: one way per job, no second helper or writer doing the same thing? | [one_way.py](../../../../scripts/review/checks/one_way.py) gates renamed structural copies and same-verb writers. Search for a differently shaped implementation before writing one. [code](../../../rules/CODE.md) names the generic homes |
 | Redundant: the same job, constant, list or paragraph twice? | Compare the literal or the body, not the name. Keep one and link the other |
 | Reinventing a library? | Check the pinned dependency, then the stdlib. Add the dependency and say what it was |
 | Owned: one owner per procedure, choice and fact? | A second copy of a rule is a bug even when both copies agree |

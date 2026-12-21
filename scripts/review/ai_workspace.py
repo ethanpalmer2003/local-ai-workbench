@@ -106,7 +106,7 @@ def cohesion_main() -> int:
 
 
 def one_way_main() -> int:
-    return _load("scripts.review.audit.one_way_audit").main([])
+    return _load("scripts.review.checks.one_way").main([])
 
 
 def general_specific_audit_main() -> int:
