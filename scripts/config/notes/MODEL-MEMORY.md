@@ -11,13 +11,16 @@ One place for the names that differ between engines. Use these words the same wa
 
 ## VRAM placement
 
-Everything the active forward pass reads belongs in VRAM for good speed: all KV cache and attention weights, plus every feed-forward weight a token uses. Dense: all weights and KV cache. MoE: all KV cache plus attention and active expert weights. CPU or disk reads cost time per token. KV offload is a memory-only fallback. Glimmer tests show it roughly halves decode ([tuning](../llamacpp/TUNING.md)).
+Everything the active forward pass reads belongs in VRAM for good speed: all KV cache and attention
+weights, plus every feed-forward weight a token uses. Dense: all weights and KV cache. MoE: all KV
+cache plus attention and active expert weights. CPU or disk reads cost time per token. KV offload is
+a memory-only fallback. Glimmer tests show it roughly halves decode ([tuning](../llamacpp/TUNING.md)).
 
 ## Qwen4
 
 - Quant: in the 2026-12-08 RDNA3 (gfx1101) screen, K-quants decoded about half as fast as IQ
-  quants in both engines (llama.cpp 22.6 vs 45.7, Strata 39.7 vs 70.4 tok/s at 32K), and
-  Q4_K_XL stepped down above 32768. Treat that as dated build behavior, likely an upstream
+  quants in both engines (llama.cpp 22.6 vs 45.7, Strata 39.7 vs 70.4 tok/s at 32K). Q4_K_XL
+  stepped down above 32768. Treat that as dated build behavior, likely an upstream
   K-quant issue, and recheck newer builds before ruling out K-quants or Q5. Q4_K_XL was passed
   over for the default after that screen.
 

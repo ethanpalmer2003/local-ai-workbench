@@ -14,7 +14,7 @@
 | Q8 K/V | Faster decode than f16 on ROCm: 59.6 against 35.1 tok/s at 32K, 510 against 584 prefill. Quality and Q4 KV unevaluated |
 | Prefill measured | One cold request per prompt `prompt_per_second` sits next to decode with `cache_n` showing reuse. At 32K: 505 tok/s cold prefill, 63.3 s TTFT |
 | GPU layers 99 | Full-offload cap. Not a layer sweep |
-| KV offload | Keep KV in VRAM. `--no-kv-offload` (`-nkvo`) is not viable for speed. 2026-12-21 Glimmer 1.5 30B UD-IQ3_XXS, RX 7800 XT 16 GB, Vulkan 13559 (`6a72ead81`), q8_0 KV, FA on, single run, GPU KV vs `-nkvo`: pp512 595 vs 604 tok/s shallow and 543 vs 553 at 4096 depth. Decode 32.1 vs 17.0 tok/s (tg32) and 30.5 vs 13.9 (tg16 at 4096 depth). KV buffers moved from Vulkan0 to CPU. Compute buffers stayed in VRAM. Size context to fit VRAM |
+| KV offload | Keep KV in VRAM. `--no-kv-offload` (`-nkvo`) is not viable for speed. 2026-12-21, Glimmer 1.5 30B UD-IQ3_XXS on RX 7800 XT 16 GB, Vulkan 13559 (`6a72ead81`), q8_0 KV, FA on, single run. GPU KV vs `-nkvo`: pp512 595 vs 604 tok/s shallow and 543 vs 553 at 4096 depth. Decode 32.1 vs 17.0 tok/s (tg32) and 30.5 vs 13.9 (tg16 at 4096 depth). KV buffers moved from Vulkan0 to CPU. Compute buffers stayed in VRAM. Size context to fit VRAM |
 | Flash Attention | Compatibility only. Speed and quality unmeasured |
 | One slot | Interactive choice. No ngram restriction implied |
 
