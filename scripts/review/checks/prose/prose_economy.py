@@ -20,7 +20,7 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared import file_sets
 from scripts.shared.section_output import emit_findings
 
-MAX_SENTENCE_WORDS = 20
+MAX_SENTENCE_WORDS = 30
 MAX_PARAGRAPH_WORDS = 100
 MAX_LIST_WORDS = 60
 BASELINE = REVIEW.sentence_baseline

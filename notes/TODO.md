@@ -12,6 +12,10 @@ Engines, models and tools already in the set that still need live measurement or
 
 - [ ] Optimize Glimmer 1.5 if its initial screen performs well: Q4 KV cache is reportedly nearly free. Source: https://www.reddit.com/r/LocalLLaMA/comments/1ypfqdi/muse_glimmer_15_q4_kv_cache_is_basically_free/ [Profiles](../scripts/config/llamacpp/profiles.py). ~1-2 h
 
+- [ ] Test Qwen4 at Q5_K_S before any default change. IQ4_XS is the current default. The Q5 main
+  shard scales IQ4 by 1.262x and reuses the shared Q8 PLE. Measure decode, prefill and VRAM at 32K
+  and 128K. [Model memory](../scripts/config/notes/MODEL-MEMORY.md). ~1 h
+
 ## Add or screen engines and models
 New engines and models entering the set, screened before they earn a place.
 
@@ -37,9 +41,9 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Decide a FLUX 3 Klein prompt upsampler: official pup model (6.7 GB w4a8) or hand-written full captions. Qwen Turbo takes plain briefs. [sd.cpp README](../scripts/config/sdcpp/README.md). ~30 min
 
-- [ ] Tighten the Markdown paragraph cap from 120 words toward the 60-word list cap, converting
-  remaining long rule paragraphs to bullets or field lists. Owner:
-  [prose economy](../scripts/review/checks/prose/prose_economy.py). ~2-3 h
+- [ ] Burn down the sentence baseline: refactor over-30-word sentences until
+  `sentence-baseline.json` is empty, then drop the baseline mechanism. Owner:
+  [prose economy](../scripts/review/checks/prose/prose_economy.py). ~2 h
 
 
 

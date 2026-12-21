@@ -277,6 +277,7 @@ COMPONENTS.update(
         ),
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
         "qmd": ComponentPaths("qmd", mirrors=("models",)),
+        "images": ComponentPaths("images", mirrors=("config",)),
         "speech/asr/llamacpp": ComponentPaths(
             "speech/asr/llamacpp",
             framework_override="llm/llamacpp",

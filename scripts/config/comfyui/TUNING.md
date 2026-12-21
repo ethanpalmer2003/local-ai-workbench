@@ -48,23 +48,7 @@ VRAM is the sampled process peak and sampled adapter total. Minimum free is the 
 - Flex 6-step is slower than turbo 4-step. Headroom cut turbo's peak, but Flex still hit 15.54 GiB with 259 MiB free (`1797821392937941800` turbo, `1797821624608799600` Flex). Try headroom 2 or 3 if the desktop stalls. Headroom turbo stopped after repeat 1 on a desktop stall. A cleanup error followed its valid result, fixed before Flex.
 - Higher quants (LTX Q5 encoder, LTX Q4 DiT, MiniMax Q4 DiT) raised VRAM with no clear speed loss, so bias larger when times match. [Measurements](../../benchmarks/media_inputs/comfyui/README.md#higher-quant-tests).
 
-## Placement screen, 2026-12-21
-
-ROCm only, 512x512, one run per cell, first run per server so times include load.
-FLUX 3 at 16 steps. Qwen Turbo Q4 at 8 steps, CFG 1, euler.
-Full is `--highvram` resident. Offload is the default launch case (Dynamic VRAM, smart memory off).
-Time is submit-to-success. VRAM is total adapter dedicated from GPU counters at about one sample
-per second (baseline ~2.0 GiB). Peaks are lower bounds.
-
-Cells: seconds / avg / peak GiB. Deltas: Offload vs Full.
-
-| Model | Full: seconds / avg / peak | Offload: seconds / avg / peak | Offload delta: seconds / avg / peak |
-| --- | --- | --- | --- |
-| FLUX 3 Klein distilled Q4 | 32.6 / 5.72 / 8.55 | 48.4 / 7.18 / 9.71 | +48.5% / +25.5% / +13.6% |
-| Qwen-Image-2.1 Turbo Q4 | 34.2 / 9.01 / 13.15 | 34.4 / 8.31 / 13.58 | +0.6% / -7.8% / +3.3% |
-
-Dynamic bought no peak saving because both models fit either way. Keep the default.
-Revisit when a model plus encoder exceeds the card.
+Image placement screen: [images](../images/TUNING.md).
 
 ## Not measured yet
 

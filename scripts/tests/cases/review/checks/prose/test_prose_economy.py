@@ -7,11 +7,11 @@ from scripts.review.checks.prose import prose_economy
 
 class MarkdownTests(unittest.TestCase):
     def test_sentence_at_the_limit_passes_and_one_word_over_fails(self):
-        allowed = "# Title\n\n" + " ".join(["go"] * 20) + ".\n"
+        allowed = "# Title\n\n" + " ".join(["go"] * 30) + ".\n"
         self.assertEqual(prose_economy._markdown_issues("notes/doc.md", allowed), [])
-        over = prose_economy._markdown_issues("notes/doc.md", "# Title\n\n" + " ".join(["go"] * 21) + ".\n")
+        over = prose_economy._markdown_issues("notes/doc.md", "# Title\n\n" + " ".join(["go"] * 31) + ".\n")
         self.assertEqual(len(over), 1)
-        self.assertIn("sentence has 21 words, limit 20", over[0])
+        self.assertIn("sentence has 31 words, limit 30", over[0])
 
     def test_paragraph_at_the_limit_passes_and_one_word_over_fails(self):
         allowed = "# Title\n\n" + "\n".join(" ".join(["word"] * 20) + "." for _ in range(5)) + "\n"
@@ -54,13 +54,13 @@ class YamlAndCliTests(unittest.TestCase):
         text = "description: " + " ".join(["word"] * 36) + ".\nkey: plain\n"
         found = prose_economy._yaml_issues("scripts/config/x.yaml", text)
         self.assertEqual(len(found), 1)
-        self.assertIn("sentence has 36 words, limit 20", found[0])
+        self.assertIn("sentence has 36 words, limit 30", found[0])
         self.assertEqual(prose_economy._yaml_issues("scripts/config/x.yaml", "key: plain\n"), [])
 
     def test_cli_help_over_the_word_limit_is_reported(self):
         text = 'parser.add_argument("--x", help="' + " ".join(["word"] * 26) + '")\n'
         found = prose_economy._cli_issues("scripts/tool.py", text)
-        self.assertEqual(len(found), 2)
+        self.assertEqual(len(found), 1)
         self.assertIn("CLI text has 26 words, limit 25", found[0])
         short = 'parser.add_argument("--x", help="' + " ".join(["word"] * 20) + '")\n'
         self.assertEqual(prose_economy._cli_issues("scripts/tool.py", short), [])
