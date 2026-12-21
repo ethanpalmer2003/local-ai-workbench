@@ -89,6 +89,8 @@ def touched_sections(paths: list[str]) -> set[str]:
         "package markers",
         "mirror audit",
         "cohesion",
+        "model references",
+        "model sync",
     }
     suffixes = {Path(path).suffix.lower() for path in paths}
     if ".py" in suffixes:
@@ -99,8 +101,6 @@ def touched_sections(paths: list[str]) -> set[str]:
         sections.update({"front-end wiring", "typescript"})
     if "tsconfig.json" in paths:
         sections.add("typescript")
-    if any("config/models" in path or path.endswith("ids.py") for path in paths):
-        sections.add("model references")
     if any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in paths):
         sections.add("dead code")
     if suffixes & {".yaml", ".yml"}:

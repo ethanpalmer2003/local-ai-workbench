@@ -31,6 +31,7 @@ AI_SECTIONS = frozenset(
         "option sprawl",
         "visibility",
         "model references",
+        "model sync",
         "front-end wiring",
         "overlay",
         "overlay access",

@@ -37,6 +37,7 @@ class ReviewConfigTests(unittest.TestCase):
         self.assertFalse(config.section_enabled("layout"))
         self.assertFalse(config.section_enabled("docs"))
         self.assertFalse(config.section_enabled("general specific"))
+        self.assertFalse(config.section_enabled("model sync"))
         self.assertFalse(config.section_enabled("test coupling"))
         self.assertFalse(config.section_enabled("uncited numbers"))
         self.assertTrue(config.section_enabled("unslop"))

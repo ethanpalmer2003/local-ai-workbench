@@ -13,6 +13,9 @@ The commit run is scoped to staged changes. The due pre-push run checks every se
 suite class unless a later commit touched what it checks. Long runs ask first, through
 [consent](../shared/consent.py) . `--summary` prints one line per section.
 
+Fast deterministic checks join the gate as blockers. Slow or model-judged audits stay optional review, listed
+in the [periodic audits](TOOLS.md#periodic-audits).
+
 The gate runs the repository's own checks and four external tools: `ruff` (lint and formatting),
 `basedpyright` (Python types), `deptry` (package audit) and `typescript` (`checkJs` over the workbench
 UI and Pi extensions). What each repository check catches is in the

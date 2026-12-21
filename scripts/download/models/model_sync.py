@@ -234,7 +234,7 @@ def _check_model_sync(groups: Sequence[str] | None = None) -> ModelSyncReport:
     return _audit_models(roots, references, source_files())
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     groups = set(MODEL_ROOTS) | {name.split("/")[0] for name in MODEL_ROOTS}
     parser.add_argument("--group", nargs="+", choices=sorted(groups), help="Limit model folders")
@@ -271,8 +271,8 @@ def main(argv: list[str] | None = None) -> None:
         present = [(title, rows) for title, rows in groups if rows]
         if present:
             print(render_grouped_table(present, ("path", "referenced by")))
-    raise SystemExit(0 if report.in_sync else 1)
+    return 0 if report.in_sync else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -76,6 +76,8 @@ class GateScopeTests(unittest.TestCase):
                 "package markers",
                 "mirror audit",
                 "cohesion",
+                "model references",
+                "model sync",
                 "overlay access",
                 "unslop",
                 "technical writing",

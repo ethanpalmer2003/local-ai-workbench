@@ -39,7 +39,7 @@ server-args reports are on-demand actions.
 
 | Command | Covers |
 | --- | --- |
-| `python -m scripts.review --commit` | hook stage: layout, docs, model references, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types`, `inventory`, `dead code` and `advisories` are deferred to the periodic full push and named in the output |
+| `python -m scripts.review --commit` | hook stage: layout, docs, model references, model sync, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types`, `inventory`, `dead code` and `advisories` are deferred to the periodic full push and named in the output |
 | ... `--push` | hook stage: scoped checks over the unpushed range on every push, reusing commit greens. The whole-tree full run also runs when due (every 20 pushes or 24h since the last complete full run) |
 | `... --prune` | installed packages nothing imports or declares, with the uninstall command |
 | `scripts/review/windows/check_repo.bat` | the full push-stage gate from a normal terminal |
@@ -68,6 +68,7 @@ server-args reports are on-demand actions.
 | `layout.py` | component keys, ownership, install roots, folder naming, batch references |
 | `docs.py` | doc roles, budgets, links, anchors, model names |
 | `model_references.py` | catalog ids, workflow defaults/filenames, quality references, AudioCpp runtime ids/paths |
+| `model_sync.py` | installed models and duplicates |
 | [frontend wiring](FRONTEND-WIRING.md) | asset targets resolve, DOM ids exist, settings keys both emitted and provided |
 | `inventory_code.py` | inventory, file/function size, inline suppressions `--complexity-debt` regenerates `registries/GENERATED-COMPLEXITY-DEBT.md` |
 | the overlay's private audit | personal names, private addresses, secrets and large files. Absent on a clone with no overlay, so the gate reports a skip rather than a pass |
@@ -81,7 +82,7 @@ Both ruff modes cover the repository root, `*.py` /`*.pyi` only, excluding `.ven
 
 Lint gates at the [McCabe limit](../../.agents/rules/CODE.md) . Anything above it is listed in
 `registries/GENERATED-COMPLEXITY-DEBT.md` and has to be split. The ledger is the only place debt is recorded.
-The table is currently empty. `S101` is ignored under `scripts/tests` `S603/S606/S607/S310` repo-wide because
+`S101` is ignored under `scripts/tests` `S603/S606/S607/S310` repo-wide because
 known local executables and curated URLs are intended.
 
 ## Deliberately absent

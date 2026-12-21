@@ -409,6 +409,7 @@ def _early_sections(context: _GateContext, seams: GateSeams | None = None) -> li
         Section("docs", "\n=== DOCUMENTATION ===", ai_workspace.docs_main),
         Section("platform boundaries", "\n=== PLATFORM BOUNDARIES ===", ai_workspace.platform_boundaries_main),
         Section("model references", "\n=== MODEL REFERENCE DRIFT ===", ai_workspace.model_references_main),
+        Section("model sync", "\n=== MODEL SYNC ===", ai_workspace.model_sync_main),
         Section("front-end wiring", "\n=== FRONT-END WIRING ===", ai_workspace.frontend_wiring_main),
         Section("network timeouts", "\n=== NETWORK TIMEOUTS ===", lambda: _network_timeouts_run(context)),
         Section("overlay access", "\n=== OVERLAY ACCESS ===", lambda: _overlay_run(context)),

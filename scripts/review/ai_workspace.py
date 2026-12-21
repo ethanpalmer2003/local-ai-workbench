@@ -37,6 +37,10 @@ def model_references_main() -> int:
     return _load("scripts.review.checks.model_references").main()
 
 
+def model_sync_main() -> int:
+    return _load("scripts.download.models.model_sync").main([])
+
+
 def frontend_wiring_main() -> int:
     return _load("scripts.review.checks.frontend_wiring").main()
 
