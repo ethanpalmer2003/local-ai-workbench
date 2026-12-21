@@ -7,19 +7,13 @@ each catalog entry owns its asset pattern and deferral.
 
 ## Setup
 
-### Target: Linux Mint 22.3 "Zena"
+### Target: Linux Mint 27 "Adrien"
 
-- Released 2026-01-13 on an Ubuntu 24.04 LTS base, supported to April 2029, and the newest stable
-  Mint as of November 2026.
-- Upstream Linux assets checked 2026-12-10 name Ubuntu 24.04 where they name a version (sd.cpp) and
-  stay generic elsewhere.
-- ROCm supports the RX 7800 XT on Ubuntu 24.04.4 in both the 7.2.x line and 7.14.x.
-
-Mint 27 "Adrien" (Ubuntu 26.04 base) reached beta on 2026-11-27, with stable expected in late Dec
-2026 - early Jan 2027. Recheck it once stable. ROCm 7.14.1 already lists Ubuntu
-26.04 for the RX 7000 series, so the open questions are upstream assets naming 26.04 and a clean
-install. Until then 22.3 is the target. Validation should prove this repo's Linux paths, not the
-newest base.
+- Stable 2026-12-18 on an Ubuntu 26.04 LTS base (Linux 7.0, Cinnamon 6.8 with Wayland), supported
+  to 2031. Mint 22.3 "Zena" (Ubuntu 24.04, support to April 2029) stays the fallback.
+- ROCm 7.14.1 lists Ubuntu 26.04 for the RX 7000 series. Upstream Linux assets checked 2026-12-10
+  name Ubuntu 24.04 where they name a version (sd.cpp) and stay generic elsewhere. Recheck 26.04
+  naming and a clean install during validation.
 
 ### Where to run it
 
@@ -29,7 +23,7 @@ there is no `/dev/kfd` . DXG reserves VRAM before workloads, and Vulkan is Dozen
 below the Vulkan 1.3 plus buffer device address the repo's Vulkan builds require. WSL2 numbers are evidence
 about WSL2, not Linux.
 
-Native Mint 22.3 (dual boot, or a spare SSD from the UEFI menu) runs checklist items 4, 5 and 6.
+Native Mint 27 (dual boot, or a spare SSD from the UEFI menu) runs checklist items 4, 5 and 6.
 It is also the only place system ROCm, RADV Vulkan and the apt
 eSpeak NG package exist as a Linux user has them.
 

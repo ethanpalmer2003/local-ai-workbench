@@ -28,7 +28,7 @@ New engines and models entering the set, screened before they earn a place.
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
-- [ ] Deferred: Linux validation on Mint 22.3 or 27 (Mint 27 pending release): run [Linux setup and validation](linux/SETUP-AND-VALIDATION.md) and record results in owners it names. ~half day live
+- [ ] Deferred: Linux validation on Mint 27 (released 2026-12-18, 22.3 fallback): run [Linux setup and validation](linux/SETUP-AND-VALIDATION.md) and record results in owners it names. ~half day live
 
 - [ ] Deferred: give the deep-scan rule an OS backstop, since other harnesses can still walk `data/` and `frameworks/`. Prove an ACL option in a shell. [Deep scan](../harness/policies/deep_scan.js). ~2 h
 
