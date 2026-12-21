@@ -2,7 +2,7 @@
 
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -313,7 +313,7 @@ def record_vram_measurement(
     model_id: str,
     framework: str,
     stage: str,
-    summary: dict[str, Any] | None = None,
+    summary: Mapping[str, Any] | None = None,
     *,
     load_peak_mb: float | None = None,
     request_peak_mb: float | None = None,
@@ -361,7 +361,7 @@ def record_vram_measurement(
     _write_records(path, records)
 
 
-def _summary_peak_mb(summary: dict[str, Any] | None, *stages: str) -> float | None:
+def _summary_peak_mb(summary: Mapping[str, Any] | None, *stages: str) -> float | None:
     """Highest sampled process peak among the named monitor stages."""
     if not isinstance(summary, dict):
         return None
