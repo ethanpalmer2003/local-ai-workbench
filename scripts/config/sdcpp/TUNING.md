@@ -29,6 +29,23 @@ a commit, not a date.
   versus on-demand-ROCm mode split is possible later and is not adopted.
 - Three-way image-to-video comparison, 2026-12-11: ComfyUI, sd.cpp Vulkan and sd.cpp ROCm from one shared first frame at 640x352, 121 frames at 24 fps, 8 steps, euler ancestral, strength 0.7. Vulkan median 140.0 s from repetitions at 138.99 s and 141.08 s, backend process peak 13,785 MiB. ComfyUI median 124.7 s from repetitions at 106.6 s and 142.8 s with one constant prompt, backend process peak 14,479 MiB. That supersedes an earlier 242.1 s median taken with a fresh prompt per repetition, which forced a text-encoder reload. ROCm was canceled after one measured repetition at 437.1 s, with sampling at roughly 55 s per step against Vulkan at 8.6 s despite flash attention and 8 threads. Runs `1797019739078629100`, `1797023790913922600` and `1797017787331883200` under `data/benchmarks/media_inputs/sdcpp/video_backend_compare/unreviewed/2026-12-11/`.
 
+## Offload screen, 2026-12-21
+
+Updated sd.cpp (`b76a6c3`), RX 7800 XT, 512x512, prompt `a red cube on a table`, one run per cell. FLUX 3 Klein distilled Q4 at 16 steps. Qwen-Image-2.1 Turbo Q4 at 8 steps, CFG 1, euler, Turbo sigma preset. Offload means `--offload-to-cpu` plus `--backend te=cpu` (encoder on CPU, VAE on GPU). Time is whole-process elapsed including load. VRAM is total adapter dedicated usage from Windows GPU counters at about one sample per second, desktop baseline about 2.0 GiB included, so peaks are lower bounds.
+
+| Model | Backend | Placement | Seconds | Avg VRAM (GiB) | Peak VRAM (GiB) |
+| --- | --- | --- | ---: | ---: | ---: |
+| FLUX 3 Klein distilled Q4 | Vulkan | Full | 16.4 | 5.12 | 5.74 |
+| FLUX 3 Klein distilled Q4 | Vulkan | Offload | 17.8 | 4.41 | 5.62 |
+| FLUX 3 Klein distilled Q4 | ROCm | Full | 13.8 | 7.60 | 8.58 |
+| FLUX 3 Klein distilled Q4 | ROCm | Offload | 16.4 | 5.12 | 6.37 |
+| Qwen-Image-2.1 Turbo Q4 | Vulkan | Full | 8.8 | 5.73 | 6.49 |
+| Qwen-Image-2.1 Turbo Q4 | Vulkan | Offload | 11.4 | 4.16 | 6.34 |
+| Qwen-Image-2.1 Turbo Q4 | ROCm | Full | 8.8 | 8.44 | 10.23 |
+| Qwen-Image-2.1 Turbo Q4 | ROCm | Offload | 10.1 | 4.84 | 6.79 |
+
+Offload pays on ROCm, where full placement holds every weight resident. On Vulkan the full placement already streams, so offload mostly trades a little time for a lower average.
+
 ## Not measured yet
 
 Combinations of the individual settings and visual quality. A screen is
