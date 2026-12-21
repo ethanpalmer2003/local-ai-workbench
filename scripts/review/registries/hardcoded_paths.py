@@ -1,12 +1,12 @@
 """Paths that a config module owns must not be spelled by hand somewhere else."""
 
-import argparse
 import ast
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.review.core.sources import check_parser
 from scripts.shared.file_sets import maintained_files, tracked_files
 from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
@@ -270,9 +270,10 @@ def _owned_lines(relative: str, text: str) -> tuple[list[Finding], set[int]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.parse_args(argv)
-    problems = _findings()
+    parser = check_parser(__doc__, "files to check (default: maintained tree)")
+    args = parser.parse_args(argv)
+    selected = [project_cfg.BASE_DIR / value for value in args.paths] if args.paths else None
+    problems = _findings(selected)
     if problems:
         print(
             render_table(

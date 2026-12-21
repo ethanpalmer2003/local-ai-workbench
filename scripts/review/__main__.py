@@ -374,6 +374,10 @@ def _format_run(context: _GateContext) -> int:
     return _format_check(context.python_files) if context.scoped else _format_check()
 
 
+def _hardcoded_paths_run(context: _GateContext) -> int:
+    return ai_workspace.hardcoded_paths_main(context.existing if context.scoped else None)
+
+
 def _inventory_run(context: _GateContext, seams: GateSeams | None = None) -> int:
     active = GateSeams() if seams is None else seams
     counter = _inventory_check if active.inventory_check is None else active.inventory_check
@@ -500,7 +504,7 @@ def _late_sections(context: _GateContext, seams: GateSeams | None = None) -> lis
         Section("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main(python_paths)),
         Section("nested calls", "\n=== NESTED CALLS ===", lambda: nested_calls.main(python_paths)),
         Section("output", "\n=== CONSOLE OUTPUT ===", lambda: output_lines.main([])),
-        Section("hardcoded paths", "\n=== HARDCODED PATHS ===", ai_workspace.hardcoded_paths_main),
+        Section("hardcoded paths", "\n=== HARDCODED PATHS ===", lambda: _hardcoded_paths_run(context)),
         Section("taxonomy", "\n=== TAXONOMY OVERLAP ===", ai_workspace.taxonomies_main),
         Section("spelling variants", "\n=== AMERICAN SPELLING ===", lambda: spellings.main(text_paths)),
         Section(

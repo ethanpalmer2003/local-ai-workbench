@@ -71,8 +71,8 @@ def inventory(counts: dict[str, int], paths: list[str] | None = None) -> int:
     )
 
 
-def hardcoded_paths_main() -> int:
-    return _load("scripts.review.registries.hardcoded_paths").main([])
+def hardcoded_paths_main(paths: list[str] | None = None) -> int:
+    return _load("scripts.review.registries.hardcoded_paths").main([] if paths is None else paths)
 
 
 def taxonomies_main() -> int:

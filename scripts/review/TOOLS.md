@@ -31,15 +31,15 @@ Informational audits that never join the commit or push gate. Their findings are
 - `python -m scripts.review.audit.windows.external_assets`: external paths.
 - `scripts.review.tools`: atomic_writes, payload_boundaries, wrapper_audit.
 
-Not periodic: jscpd duplicates, test duplicates, test coupling, uncited numbers, the general-specific and
-specific-regression audits and dead code stay gated because each is a fast scan. Handoff bundles and
+Not periodic: jscpd duplicates, test duplicates, test coupling, uncited numbers and the general-specific and
+specific-regression audits stay gated because each is a fast scan. Handoff bundles and
 server-args reports are on-demand actions.
 
 ## Entry points
 
 | Command | Covers |
 | --- | --- |
-| `python -m scripts.review --commit` | hook stage: layout, docs, model references, model sync, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types`, `inventory`, `dead code` and `advisories` are deferred to the periodic full push and named in the output |
+| `python -m scripts.review --commit` | hook stage: layout, docs, model references, model sync, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types` defers to push. `dead code`, `inventory` and `advisories` run on the periodic full push |
 | ... `--push` | hook stage: scoped checks over the unpushed range on every push, reusing commit greens. The whole-tree full run also runs when due (every 20 pushes or 24h since the last complete full run) |
 | `... --prune` | installed packages nothing imports or declares, with the uninstall command |
 | `scripts/review/windows/check_repo.bat` | the full push-stage gate from a normal terminal |

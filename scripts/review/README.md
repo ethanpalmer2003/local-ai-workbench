@@ -13,9 +13,9 @@ The commit run is scoped to staged changes. The due pre-push run checks every se
 suite class unless a later commit touched what it checks. Long runs ask first, through
 [consent](../shared/consent.py) . `--summary` prints one line per section.
 
-Whole-tree cold sections (output, visibility, prose economy) and inventory run only in the periodic full push.
-Hardcoded paths, one way, option sprawl, taxonomy, cohesion and advisories run on every push, deferred from
-commit. Scoped pushes keep the rest.
+Whole-tree cold sections (dead code, output, visibility, prose economy) and inventory run only in the periodic
+full push. Hardcoded paths, one way, option sprawl, taxonomy, cohesion and advisories run on every push, deferred
+from commit. Scoped pushes keep the rest.
 
 Fast deterministic checks join the gate as blockers. Slow or model-judged audits stay optional review, listed
 in the [periodic audits](TOOLS.md#periodic-audits).

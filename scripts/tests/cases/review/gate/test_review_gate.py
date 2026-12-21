@@ -116,7 +116,7 @@ class GateScopeTests(unittest.TestCase):
         self.assertEqual(gate._dead_code_targets(["scripts/gone.py", "notes/TODO.md"]), ["scripts/gone.py"])
 
     def test_the_dead_code_section_is_handed_deleted_paths(self):
-        """dead code is a push-stage section, so only a push hands it the change set."""
+        """dead code is a periodic full section, so the full push hands it the change set."""
         from scripts.review import __main__ as gate
 
         captured: list[list[gate.Section]] = []
@@ -133,7 +133,16 @@ class GateScopeTests(unittest.TestCase):
             dead_code_scoped=scan,
         )
         with contextlib.redirect_stdout(StringIO()):
-            gate._touched_gate([], ["scripts/gone.py", "scripts/live.py"], pushing=True, seams=seams)
+            gate._full_gate(
+                [],
+                pushing=True,
+                changed=["scripts/gone.py", "scripts/live.py"],
+                report=lambda sections, _summary: captured.append(sections) or {},
+                package_summary=lambda: {},
+                prune=lambda: None,
+                timings=lambda: Path("log"),
+                seams=seams,
+            )
         dead = next(section for section in captured[0] if section.name == "dead code")
         dead.run()
         self.assertEqual(scans, [(["scripts/gone.py", "scripts/live.py"], False)])
@@ -142,10 +151,8 @@ class GateScopeTests(unittest.TestCase):
         from scripts.review import __main__ as gate
 
         output, _captured = _touched_with_sections(gate, ["scripts/a.py"])
-        self.assertIn(
-            "[DEFER] to push: cohesion, dead code, hardcoded paths, one way, option sprawl, taxonomy, types", output
-        )
-        self.assertIn("[PERIODIC] full push only:", output)
+        self.assertIn("[DEFER] to push: cohesion, hardcoded paths, one way, option sprawl, taxonomy, types", output)
+        self.assertIn("[PERIODIC] full push only: dead code, output, prose economy, visibility", output)
 
     def test_a_scoped_run_omits_periodic_whole_tree_sections(self):
         from scripts.review import __main__ as gate

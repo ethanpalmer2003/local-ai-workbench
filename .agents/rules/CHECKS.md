@@ -14,7 +14,7 @@
 
 ## When
 
-- A commit checks what it is recording: `--commit` reads the index against `HEAD`, so unstaged edits cannot widen it and earlier commits do not rerun. The scoped gate and scoped suite follow ruff, codespell and the punctuation pass. `types`, `dead code` and the environment sections defer to the periodic full push. Five seconds for a code change, seconds for prose.
+- A commit checks what it is recording: `--commit` reads the index against `HEAD`, so unstaged edits cannot widen it and earlier commits do not rerun. The scoped gate and scoped suite follow ruff, codespell and the punctuation pass. `types` defers to push. `dead code`, `inventory` and `advisories` run on the periodic full push. Five seconds for a code change, seconds for prose.
 - Both stages run fast to slow: lint, format, codespell and punctuation, then the gate, then the suite, and pre-commit stops at the first failing hook. Inside the gate the measured-slowest sections start first in parallel, so a green run costs one batch. A cheap failure does not cancel work already running. Medians: `python -m scripts.review.registries.gate_times`.
 - To collect every finding, push when full checks are due or run validate. The validate runner `--yes` runs native and live stages through failure into one summary. Hooks stay fail-fast.
 - Commit then push is the fast default: normal pushes skip the pre-push gate and suite. The pre-push hooks run the full gate and suite every 20 pushes or 24h since the last full run. A full run outside commit and due pre-push hooks asks for consent. `AI_CONSENT=1` confirms it unattended. `bat/windows/land.bat -m "message"` stages, commits through scoped hooks, and pushes.
