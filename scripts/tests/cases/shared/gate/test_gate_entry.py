@@ -117,7 +117,7 @@ class PushScheduleTests(unittest.TestCase):
         self.assertEqual(late.pushes, 2)
 
     def test_the_window_label_derives_from_the_schedule_constants(self):
-        label = push_schedule.window_label()
+        label = push_schedule._window_label()
         self.assertTrue(label.startswith(f"push {push_schedule.FULL_RUN_PUSHES} or "))
 
     def test_hook_due_reports_the_schedule_decision(self):

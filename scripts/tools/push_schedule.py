@@ -115,7 +115,7 @@ def _complete_full_run(now: float | None = None, *, state_file: Path | None = No
     _write(path, state)
 
 
-def window_label() -> str:
+def _window_label() -> str:
     """The configured full-run window, for messages that restate it."""
     span = f"{FULL_RUN_SECONDS / 3600:g}h" if FULL_RUN_SECONDS >= 3600 else f"{FULL_RUN_SECONDS / 60:g}m"
     return f"push {FULL_RUN_PUSHES} or {span}"

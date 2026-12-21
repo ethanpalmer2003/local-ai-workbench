@@ -77,6 +77,7 @@ class ReviewConfigTests(unittest.TestCase):
             "scripts.review.audit.private_scan",
             "scripts.review.audit.general_specific_audit",
             "scripts.review.audit.uncited_numbers",
+            "scripts.review.checks.message_durability",
             "scripts.review.tools.test_coupling",
             "scripts.review.registries.taxonomies",
         )

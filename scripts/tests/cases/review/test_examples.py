@@ -42,6 +42,7 @@ CHECKS: dict[str, str | None] = {
     "prose_economy": "prose/prose_economy",
     "commit_message": "prose/commit_message",
     "skip_policy": "skip_policy",
+    "message_durability": "message_durability",
     "spellings": "spellings",
     "dead_code": None,
     "package_audit": None,

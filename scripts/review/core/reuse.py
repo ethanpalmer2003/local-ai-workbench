@@ -95,6 +95,7 @@ def touched_sections(paths: list[str]) -> set[str]:
         "cohesion",
         "model references",
         "model sync",
+        "message durability",
     }
     suffixes = {Path(path).suffix.lower() for path in paths}
     if ".py" in suffixes:

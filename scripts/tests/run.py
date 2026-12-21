@@ -309,7 +309,7 @@ def _run_selection(
     status = _run_classes(invocation, kept, selection.reason)
     if status == 0 and due_run:
         push_schedule._complete_full_run()
-        print(f"[PUSH] full suite complete; next at {push_schedule.window_label()}", flush=True)
+        print(f"[PUSH] full suite complete; next at {push_schedule._window_label()}", flush=True)
     if status == 0 and invocation.committing and invocation.mode == "staged":
         write_suite_stamp(kept, stamp_changed)
     return status

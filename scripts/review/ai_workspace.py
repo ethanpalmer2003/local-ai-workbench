@@ -129,5 +129,9 @@ def uncited_numbers_main() -> int:
     return _load("scripts.review.audit.uncited_numbers").main()
 
 
+def message_durability_main() -> int:
+    return _load("scripts.review.checks.message_durability").main([])
+
+
 def test_coupling_main() -> int:
     return _load("scripts.review.tools.test_coupling").main([])

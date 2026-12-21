@@ -1,8 +1,8 @@
 # What each check catches
 
-One mistake per check, the message template it prints, and the fix. Templates come from the checker's own
-format string. The runner prefixes each line with `[FAIL]`. A row that names a tool instead of quoting a
-template has its message in that tool.
+One mistake per check, its message template and the fix. Templates come from the checker's format string.
+The runner prefixes each line with `[FAIL]`. A row naming a tool instead of quoting a template leaves its
+message in that tool.
 
 | Check | Mistake | Prints | Fix |
 | --- | --- | --- | --- |
@@ -34,6 +34,7 @@ template has its message in that tool.
 | prose_economy | a long sentence, paragraph, line or duplicate prose | `sentence has ... words, limit` ... `has` ... `wrap the prose` | split or merge the prose into one owner |
 | commit_message | a long or sloppy commit message | `subject has ... characters, limit` ... `body has` ... `unslop rule` | shorten the message or rewrite the flagged line |
 | skip_policy | a skip without an explicit non-empty reason | `needs a non-empty skip reason` | give each skip a reason |
+| message_durability | a stale blocker reference or restated push window | `Message durability: ... finding(s)` | point to the owner or derive it |
 | spellings | a British spelling | `... -> ...` | use the American form |
 | dead_code | a function nothing references | vulture names the definition, its line and the confidence | delete it |
 | package_audit | an import with no declaration, or a stale lock | deptry names the package and the rule | declare it and run `uv lock` |
@@ -41,6 +42,5 @@ template has its message in that tool.
 | overlay_access | a module resolves the overlay path itself | `... Call local_overlay instead` | call `local_overlay` |
 | similarity | a renamed copy of a function | names the pair, the score and the function names | fold both into one owner |
 
-Each check runs alone, for example `python -m scripts.review.checks.layout`. The gate runs every one. A new check
-adds a row here, and the case module checks that the row exists and that its template still exists in the
-checker.
+Each check runs alone, for example `python -m scripts.review.checks.layout`. A new check adds a row here. The
+case module checks the row and its template.

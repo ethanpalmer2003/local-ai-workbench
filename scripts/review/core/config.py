@@ -48,6 +48,7 @@ AI_SECTIONS = frozenset(
         "test coupling",
         "test duplicates",
         "uncited numbers",
+        "message durability",
     }
 )
 
