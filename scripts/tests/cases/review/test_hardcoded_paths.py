@@ -95,6 +95,10 @@ class HardcodedPathTests(unittest.TestCase):
         for relative in ("pyproject.toml", ".pre-commit-config.yaml"):
             self.assertEqual(hardcoded_paths._findings([project_cfg.BASE_DIR / relative]), [])
 
+    def test_the_comfyui_extra_paths_may_name_its_model_trees(self):
+        path = project_cfg.BASE_DIR / "scripts/config/comfyui/extra_model_paths.yaml"
+        self.assertEqual(hardcoded_paths._findings([path]), [])
+
     def test_the_strata_profile_may_name_its_model_paths(self):
         path = project_cfg.BASE_DIR / "scripts/config/strata/strata.json"
         self.assertEqual(hardcoded_paths._findings([path]), [])
