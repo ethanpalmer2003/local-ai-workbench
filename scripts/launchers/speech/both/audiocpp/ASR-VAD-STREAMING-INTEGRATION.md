@@ -3,12 +3,14 @@
 Companion to [ASR-VAD.md](ASR-VAD.md) , which covers the Silero model, settings and launcher command. This page
 covers the browser page loop, engine alternatives, gateway session and generated configs.
 
-Both language-practice batches open `/practice` with the shared Silero language-practice controller
-and AudioCpp Cohere 2.0 by default. Press **Start listening** and grant microphone access. Continuous 16 kHz PCM feeds
-Silero. A 700 ms pause submits the transcript to Gemma, then Supertonic speaks the
-reply. Recognition receives silence during generation/playback to avoid tutor
-self-transcription. This is sequential conversation, without voice interruption.
-Uploads and manual text remain available.
+- Both language-practice batches open `/practice` with the shared Silero language-practice
+  controller and AudioCpp Cohere 2.0 by default.
+- Press **Start listening** and grant microphone access.
+- Continuous 16 kHz PCM feeds Silero.
+- A 700 ms pause submits the transcript to Gemma, then Supertonic speaks the reply.
+- Recognition receives silence during generation/playback to avoid tutor self-transcription.
+- This is sequential conversation, without voice interruption.
+- Uploads and manual text remain available.
 
 `ASR_SERVICE.engine` selects the Cohere default. The Kobold practice batch passes
 `--transcription-engine audiocpp-nemotron`. Alternatives `speechcpp`,

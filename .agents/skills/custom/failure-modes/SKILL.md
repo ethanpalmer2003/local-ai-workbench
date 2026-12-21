@@ -56,11 +56,13 @@ description: Use when a step fails and could repeat, or when recording a missing
 
 ## Unguarded
 
-A deterministic check cannot answer these, so the `Why no check` column keeps what blocks one.
-`agent process` spans calls or a conclusion about a result. `judgment` needs user intent or
-reasoning. `conversation` lives in reply text no hook reads. `overlay history` belongs to untracked
-publish tooling and private history, and `external artifact` depends on a remote pack. A row moves to `Guarded` when a deterministic guard lands,
-linked to the file that holds it.
+- A deterministic check cannot answer these, so the `Why no check` column keeps what blocks one.
+- `agent process` spans calls or a conclusion about a result.
+- `judgment` needs user intent or reasoning.
+- `conversation` lives in reply text no hook reads.
+- `overlay history` belongs to untracked publish tooling and private history, and `external
+  artifact` depends on a remote pack.
+- A row moves to `Guarded` when a deterministic guard lands, linked to the file that holds it.
 
 | Symptom | Root cause | Replacement | Why no check |
 | --- | --- | --- | --- |

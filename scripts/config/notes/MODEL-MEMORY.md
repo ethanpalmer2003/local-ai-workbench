@@ -11,10 +11,13 @@ One place for the names that differ between engines. Use these words the same wa
 
 ## VRAM placement
 
-Everything the active forward pass reads belongs in VRAM for good speed: all KV cache and attention
-weights, plus every feed-forward weight a token uses. Dense: all weights and KV cache. MoE: all KV
-cache plus attention and active expert weights. CPU or disk reads cost time per token. KV offload is
-a memory-only fallback. Glimmer tests show it roughly halves decode ([tuning](../llamacpp/TUNING.md)).
+- Everything the active forward pass reads belongs in VRAM for good speed: all KV cache and
+  attention weights, plus every feed-forward weight a token uses.
+- Dense: all weights and KV cache.
+- MoE: all KV cache plus attention and active expert weights.
+- CPU or disk reads cost time per token.
+- KV offload is a memory-only fallback.
+- Glimmer tests show it roughly halves decode ([tuning](../llamacpp/TUNING.md)).
 
 ## Qwen4
 

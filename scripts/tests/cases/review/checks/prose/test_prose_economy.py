@@ -14,11 +14,11 @@ class MarkdownTests(unittest.TestCase):
         self.assertIn("sentence has 31 words, limit 30", over[0])
 
     def test_paragraph_at_the_limit_passes_and_one_word_over_fails(self):
-        allowed = "# Title\n\n" + "\n".join(" ".join(["word"] * 20) + "." for _ in range(5)) + "\n"
+        allowed = "# Title\n\n" + "\n".join(" ".join(["word"] * 20) + "." for _ in range(3)) + "\n"
         self.assertEqual(prose_economy._markdown_issues("notes/doc.md", allowed), [])
         paragraph = "\n".join(" ".join(["word"] * 20) + "." for _ in range(7))
         issues = prose_economy._markdown_issues("notes/doc.md", "# Title\n\n" + paragraph + "\n")
-        self.assertTrue(any("paragraph has 140 words, limit 100" in issue for issue in issues), issues)
+        self.assertTrue(any("paragraph has 140 words, limit 60" in issue for issue in issues), issues)
 
     def test_a_long_paragraph_line_is_reported_and_inline_code_is_ignored(self):
         text = "# Title\n\n" + " ".join(["word"] * 30) + ".\n"

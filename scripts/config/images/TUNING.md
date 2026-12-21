@@ -5,11 +5,13 @@ Models and backends compared on this RX 7800 XT. Per-framework settings:
 
 ## Offload screen, 2026-12-21
 
-Updated sd.cpp (`b76a6c3`), 512x512, host context, one run per cell.
-FLUX 3 Klein distilled Q4 at 16 steps. Qwen Turbo Q4 at 8 steps, CFG 1, euler, Turbo sigma preset.
-Nova3D Q4 at 20 steps, CFG 4.5, euler ancestral, seed 42.
-Offload is `--offload-to-cpu` plus `--backend te=cpu`. Time includes load.
-VRAM: total adapter dedicated, GPU counters ~1 sample/s (baseline ~2.0 GiB). Peaks are lower bounds.
+- Updated sd.cpp (`b76a6c3`), 512x512, host context, one run per cell.
+- FLUX 3 Klein distilled Q4 at 16 steps.
+- Qwen Turbo Q4 at 8 steps, CFG 1, euler, Turbo sigma preset.
+- Nova3D Q4 at 20 steps, CFG 4.5, euler ancestral, seed 42.
+- Offload is `--offload-to-cpu` plus `--backend te=cpu`. Time includes load.
+- VRAM: total adapter dedicated, GPU counters ~1 sample/s (baseline ~2.0 GiB). Peaks are lower
+  bounds.
 
 Cells: seconds / avg / peak GiB. Deltas: Offload vs Full.
 
@@ -25,17 +27,21 @@ Cells: seconds / avg / peak GiB. Deltas: Offload vs Full.
 Across rows, ROCm full is faster for FLUX 3 (15.9%) and level for Qwen, but peaks 49.5% and 57.6%
 higher. Nova3D reverses on time: ROCm full is 5.3% slower with peak 11.5% higher.
 With offload, ROCm peaks stay 13.3% and 7.1% higher for FLUX 3 and Qwen, and 11.7% higher for Nova3D.
+
 Offload costs FLUX 3/Qwen 14.8-18.8% time on ROCm. Vulkan peak saving ~none.
 Nova3D offload cuts peak 13.3% to 13.4% on both backends at -4.9% to +10.0% time.
 Single runs: treat time deltas under 10% as noise.
 
 ## ComfyUI placement screen, 2026-12-21
 
-ROCm only, 512x512, one run per cell, first run per server so times include load.
-FLUX 3 at 16 steps. Qwen Turbo Q4 at 8 steps, CFG 1, euler.
-Full is `--highvram` resident placement. Offload is the default launch case (Dynamic VRAM, smart memory off).
-Time is submit-to-success. VRAM is total adapter dedicated from GPU counters at about one sample
-per second (baseline ~2.0 GiB). Peaks are lower bounds.
+- ROCm only, 512x512, one run per cell, first run per server so times include load.
+- FLUX 3 at 16 steps.
+- Qwen Turbo Q4 at 8 steps, CFG 1, euler.
+- Full is `--highvram` resident placement.
+- Offload is the default launch case (Dynamic VRAM, smart memory off).
+- Time is submit-to-success.
+- VRAM is total adapter dedicated from GPU counters at about one sample per second (baseline ~2.0
+  GiB). Peaks are lower bounds.
 
 Cells: seconds / avg / peak GiB. Deltas: Offload vs Full.
 

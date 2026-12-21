@@ -6,11 +6,11 @@ Symptom entries record what this machine saw, not confirmed upstream defects. Ea
 response that followed. Grouped by fix status. Tested on names the version first observed, or undated
 when none was recorded.
 
-Split by whether a tracked local change resolves the symptom without disabling the feature.
-Fixed locally splits in two: real fixes patch or proxy the upstream code itself, while installer
-and updater guards prevent the symptom in local tooling. No local fix means the feature stays
-disabled, the response is a procedural rerun, a build fix covers only part of the symptom, or
-the entry waits on upstream.
+- Split by whether a tracked local change resolves the symptom without disabling the feature.
+- Fixed locally splits in two: real fixes patch or proxy the upstream code itself, while installer
+  and updater guards prevent the symptom in local tooling.
+- No local fix means the feature stays disabled, the response is a procedural rerun, a build fix
+  covers only part of the symptom, or the entry waits on upstream.
 
 ## Fixed locally
 

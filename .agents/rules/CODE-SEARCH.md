@@ -23,11 +23,12 @@ All three are snapshots taken when a command runs. Nothing watches this reposito
 constructs the `RepositoryWatcher` it ships, and a probe file added mid-session was still absent from
 `cbm_search` afterwards. `index_status` reported `watched: false` with the timestamp unchanged.
 
-A stale index answers confidently about code that has moved, so a commit refreshes them.
-`scripts/tools/refresh_index.py` is a `post-commit` hook, and all rebuilds start detached so the commit
-returns first. The call graph takes 2 to 5 s, Graphify 15-25 s whatever changed including the wiki export, and
-QMD update plus embed seconds to about a minute. Each writes its `[OK]` line to
-`runs/shared-state/logs/shared/index-refresh.log` .
+- A stale index answers confidently about code that has moved, so a commit refreshes them.
+- `scripts/tools/refresh_index.py` is a `post-commit` hook. All rebuilds start detached so the
+  commit returns first.
+- The call graph takes 2 to 5 s. Graphify 15-25 s whatever changed including the wiki export. QMD
+  update plus embed seconds to about a minute.
+- Each writes its `[OK]` line to `runs/shared-state/logs/shared/index-refresh.log` .
 
 A docs-only commit skips Graphify, and a second refresh prints `[SKIP]` while the relevant lock is held
 (`index-refresh.lock`, `codebase-memory-refresh.lock` , or `qmd-refresh.lock` ). Run it by hand with
@@ -57,7 +58,9 @@ full|moderate` runs and `fast` skips. It saves per-token vectors weighted by IDF
 minimum cosine, no model file and no server. The `cbm_*` tools never send `semantic_query`, and on `http_ready`
 that ranking returned 0.03 against its 0.75 threshold.
 
-Text search: prefer `git grep` or a tracked-file list (`git ls-files`, 729 files in 0.06 s) over a filesystem
-walk. A walk from this root also descends into `data/`, `frameworks/` and `state/` and had not finished
-after 60 s, which is why an unscoped search feels slow. Pointing one at a directory with an include filter is
-the fast path. Blocking the root is unnecessary when the search reads tracked files.
+- Text search: prefer `git grep` or a tracked-file list (`git ls-files`, 729 files in 0.06 s) over
+  a filesystem walk.
+- A walk from this root also descends into `data/`, `frameworks/` and `state/` and had not finished
+  after 60 s, which is why an unscoped search feels slow.
+- Pointing one at a directory with an include filter is the fast path.
+- Blocking the root is unnecessary when the search reads tracked files.

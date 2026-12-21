@@ -29,12 +29,13 @@ Extend these helpers before adding another copy. Production helpers belong in
 - `framework_update_fixtures.py`: fake process results and JSON responses shared by updater suites.
 - `probe_fixtures.py`: shared live-probe chunk synthesis and resource report writers.
 
-Fixture behavior is covered by `test_regression_fixtures.py`. Shared startup
-contracts and fixture checks are registered in the default model-free suite.
-`model_free.py` guards that suite against actual subprocess starts and framework
-DLL loads, including fixture threads. Mocks and temporary loopback remain allowed.
-Intentional Python/Node/Git integration tests declare `@fixture_processes()`
-review their commands and descendants, since child interpreters do not inherit the guard.
+- Fixture behavior is covered by `test_regression_fixtures.py`.
+- Shared startup contracts and fixture checks are registered in the default model-free suite.
+- `model_free.py` guards that suite against actual subprocess starts and framework DLL loads,
+  including fixture threads.
+- Mocks and temporary loopback remain allowed.
+- Intentional Python/Node/Git integration tests declare `@fixture_processes()`. They review their
+  commands and descendants, since child interpreters do not inherit the guard.
 Explicit live entry points run outside that boundary. This is not a security sandbox.
 Test counts may fall when duplicated tests become a matrix. Retain every distinct
 contract and use labeled subtests to identify the adapter/scenario that failed.

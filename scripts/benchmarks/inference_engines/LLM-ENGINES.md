@@ -3,26 +3,34 @@
 [Roster](GENERATED-LLM-ENGINES.md) is the list: every engine, its status here, and the evidence for it.
 `inference_engines.yaml` covers those facts. This page covers only what a table cannot say.
 
-Statuses are `working` (serves here), `parked` (measured behind what is selected), `broken` (a fault in a
-moving engine or its device layer) and `blocked` (the GPU vendor or the OS excludes it). Other statuses are
-`untested` (a route exists but this host has not run it on a GPU) and `trial` (queued, not installed). A
-broken status names the date and version of its last failing run. A passing retest then moves the row instead
-of leaving a claim that reads as current.
+- Statuses are `working` (serves here), `parked` (measured behind what is selected), `broken` (a
+  fault in a moving engine or its device layer) and `blocked` (the GPU vendor or the OS excludes it).
+- Other statuses are `untested` (a route exists but this host has not run it on a GPU) and `trial`
+  (queued, not installed).
+- A broken status names the date and version of its last failing run.
+- A passing retest then moves the row instead of leaving a claim that reads as current.
 
 ## Retesting
 
-The [broken retest](../../../bat/windows/benchmarks/retest_broken_llm_engines.bat) is the default: Loom and HRX
-only. The [working retest](../../../bat/windows/benchmarks/retest_working_llm_engines.bat) re-runs a short arm for
-each working engine. Both record a report under `data/benchmarks/inference_engines/retest/` and leave the
-engine's own evidence to its arm. A retest uses the same prompt contract and weights as the row it checks.
-Loom passes when the AMD device opens, the server stays up and the cached model registers. Serving a
-request is the next check. HRX passes when discovery sees a device.
+- The [broken retest](../../../bat/windows/benchmarks/retest_broken_llm_engines.bat) is the default:
+  Loom and HRX only.
+- The [working retest](../../../bat/windows/benchmarks/retest_working_llm_engines.bat) re-runs a short
+  arm for each working engine.
+- Both record a report under `data/benchmarks/inference_engines/retest/` and leave the engine's own
+  evidence to its arm.
+- A retest uses the same prompt contract and weights as the row it checks.
+- Loom passes when the AMD device opens, the server stays up and the cached model registers.
+- Serving a request is the next check.
+- HRX passes when discovery sees a device.
 
-The blocked set is not retested, because nothing installs. Each blocked row carries `as_of`, the date
-its OS or vendor claim was read, and the roster prints that date. A recheck is a read of the upstream
-install page: an artifact or a GPU-tested CI result newer than `as_of` moves the row. An untested row
-moves when its first GPU run is recorded, and that run is the one its `revisit` names. A parked engine
-is not retested until its `revisit` holds.
+- The blocked set is not retested, because nothing installs.
+- Each blocked row carries `as_of`, the date its OS or vendor claim was read, and the roster prints
+  that date.
+- A recheck is a read of the upstream install page: an artifact or a GPU-tested CI result newer than
+  `as_of` moves the row.
+- An untested row moves when its first GPU run is recorded, and that run is the one its `revisit`
+  names.
+- A parked engine is not retested until its `revisit` holds.
 
 Updating each engine is in [UPDATES.md](../../download/frameworks/UPDATES.md) for catalog rows and in the
 [row itself](../../config/shared/inference_engines.yaml) for the rest. Strata updates inside its app.

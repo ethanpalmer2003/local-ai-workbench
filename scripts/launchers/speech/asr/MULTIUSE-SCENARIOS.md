@@ -24,11 +24,13 @@ also require echo handling. Paced files cannot establish acoustic echo cancellat
 
 ## VRAM budget per stack
 
-Adapter total is 16176 MiB by DXGI (measured 2026-12-10). The Windows and desktop baseline is already spent at
-entry (925 MiB dedicated used idle, 2026-12-10, and 2279 MiB baseline in the stack run below). Resident parts
-plus baseline must leave the 1024 MiB entry floor in `scripts/launchers/runtime/resources.py` still free.
-Weights below are disk sizes measured 2026-12-10. Resident figures are measured only for the older llm_tts
-combo.
+- Adapter total is 16176 MiB by DXGI (measured 2026-12-10).
+- The Windows and desktop baseline is already spent at entry (925 MiB dedicated used idle,
+  2026-12-10, and 2279 MiB baseline in the stack run below).
+- Resident parts plus baseline must leave the 1024 MiB entry floor in
+  `scripts/launchers/runtime/resources.py` still free.
+- Weights below are disk sizes measured 2026-12-10.
+- Resident figures are measured only for the older llm_tts combo.
 
 | part | size |
 |---|---|

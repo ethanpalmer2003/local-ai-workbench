@@ -19,7 +19,7 @@ from scripts.shared import file_sets
 from scripts.shared.section_output import emit_findings
 
 MAX_SENTENCE_WORDS = 30
-MAX_PARAGRAPH_WORDS = 100
+MAX_PARAGRAPH_WORDS = 60
 MAX_LIST_WORDS = 60
 MAX_MARKDOWN_LINE = 120
 MAX_CLI_WORDS = 25

@@ -1,9 +1,11 @@
 # Comparison vectors
 
-The dimensions a model result may vary on. One comparison holds every other vector fixed, names the one it
-tests, and records the values it actually used, so a later run can tell which of them moved. Engine,
-build, harness and model were already tracked per run. Quantization, vendor quantization, weight layout,
-MoE offload and the memory envelope are now named here as first-class axes.
+- The dimensions a model result may vary on.
+- One comparison holds every other vector fixed, names the one it tests, and records the values it
+  actually used, so a later run can tell which of them moved.
+- Engine, build, harness and model were already tracked per run.
+- Quantization, vendor quantization, weight layout, MoE offload and the memory envelope are now
+  named here as first-class axes.
 
 | Vector | Values measured here | Owner |
 | --- | --- | --- |

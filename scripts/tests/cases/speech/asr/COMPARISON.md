@@ -50,26 +50,29 @@ Initial resident validation: all eleven adapters passed one clip and one measure
 bounded subsets. This verifies persistent operation, not quality or reliable comparative speed. Evidence
 (../../output/asr/shared/resident_compare/unreviewed/1793214073218879900/artifacts/report.json).
 
-Default measurement, 2026-12-20. Qwen3-ASR 1.7B resident head-to-head on two English FLEURS clips
-(en-0 12.64 s, en-1 5.88 s), two repeats each: llama.cpp p50 0.150 s against AudioCpp p50 0.264 s.
-Transcripts and WER were identical on every sample (en-0 WER 0.176, en-1 WER 0.063, both arms).
-llama.cpp keeps the one-shot transcription default on speed, matching the earlier 0.184 s against 0.333 s
-screen. Protected evidence, run 1797812824435866700 under
-`data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797812824435866700/artifacts/report.json`.
+- Default measurement, 2026-12-20.
+- Qwen3-ASR 1.7B resident head-to-head on two English FLEURS clips (en-0 12.64 s, en-1 5.88 s), two
+  repeats each: llama.cpp p50 0.150 s against AudioCpp p50 0.264 s.
+- Transcripts and WER were identical on every sample (en-0 WER 0.176, en-1 WER 0.063, both arms).
+- llama.cpp keeps the one-shot transcription default on speed, matching the earlier 0.184 s against
+  0.333 s screen.
+- Protected evidence, run 1797812824435866700 under
+  `data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797812824435866700/artifacts/report.json`.
 
 Default check, same day and clips. Cohere Transcribe 2.0 on AudioCpp (the ASR default) against
 llama.cpp Qwen3-ASR 1.7B: Cohere p50 0.122 s against Qwen p50 0.140 s. Cohere matched Qwen on en-0
 (WER 0.176 both) and beat it on en-1 (WER 0.0 against 0.063). The default holds on speed and accuracy.
 Protected evidence, run 1797813081770746700 in the same folder.
 
-Cohere Transcribe 2.0, same day and FLEURS clips: llama.cpp b13559 (Q8_0 model plus Q8_0 audio
-projector) against AudioCpp Q8_0. Two repeats each, with resources: AudioCpp p50 0.108 s against
-llama.cpp p50 0.171 s.
-Transcripts matched (en-0 WER 0.176 both, en-1 WER 0.0 both). Process VRAM peak was 2,358.6 MiB load
-against 2,438.6 MiB request for AudioCpp, and 2,623.9 MiB load against 2,630.1 MiB request for llama.cpp.
-The 0.1 s persistent process counter sampled startup, warmup and resident requests. Protected evidence,
-run 1797814585382641900 under
-`data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797814585382641900/artifacts/report.json`.
+- Cohere Transcribe 2.0, same day and FLEURS clips: llama.cpp b13559 (Q8_0 model plus Q8_0 audio
+  projector) against AudioCpp Q8_0.
+- Two repeats each, with resources: AudioCpp p50 0.108 s against llama.cpp p50 0.171 s.
+- Transcripts matched (en-0 WER 0.176 both, en-1 WER 0.0 both).
+- Process VRAM peak was 2,358.6 MiB load against 2,438.6 MiB request for AudioCpp, and 2,623.9 MiB
+  load against 2,630.1 MiB request for llama.cpp.
+- The 0.1 s persistent process counter sampled startup, warmup and resident requests.
+- Protected evidence, run 1797814585382641900 under
+  `data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797814585382641900/artifacts/report.json`.
 
 Additional three-profile checks pass. All resident comparisons use complete clips. Nemotron's CPU
 streaming-file check is separate from its Vulkan offline HTTP timing.

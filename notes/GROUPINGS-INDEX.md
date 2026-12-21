@@ -13,10 +13,12 @@ registry. What makes either a family is that another file would otherwise restat
 
 ## Choosing where a label lives
 
-Four mechanisms carry labels here, and the choice follows what the label does rather than where it is
-convenient to write it. This matches the established split between folders and faceted metadata. A folder
-holds one exclusive value and can drive settings inheritance. Independent facets belong in fields with
-controlled vocabularies, so items can be described along several dimensions at once.
+- Four mechanisms carry labels here, and the choice follows what the label does rather than where it
+  is convenient to write it.
+- This matches the established split between folders and faceted metadata.
+- A folder holds one exclusive value and can drive settings inheritance.
+- Independent facets belong in fields with controlled vocabularies, so items can be described along
+  several dimensions at once.
 
 | Mechanism | Use it when |
 | --- | --- |

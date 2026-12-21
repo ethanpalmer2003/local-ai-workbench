@@ -5,11 +5,13 @@ description: Use when an Electron app renders blank or a Windows write/delete de
 
 # Low integrity labels breaking apps in the workspace
 
-DSH `workspace-write` stamps an inheritable Low mandatory label on the workspace root and its whole tree. It
-stays on disk after the session, a permission change or a restart. Windows uses an image's label to set a
-process's integrity, so programs started from a Low file run Low and cannot write Medium locations. Those
-include blank shortcut icons, "publisher could not be verified", Electron crashes (`0x80000003`), WebView2
-`0x800700AA` , and `Access is denied` on a permissive DACL.
+- DSH `workspace-write` stamps an inheritable Low mandatory label on the workspace root and its
+  whole tree.
+- It stays on disk after the session, a permission change or a restart.
+- Windows uses an image's label to set a process's integrity, so programs started from a Low file
+  run Low and cannot write Medium locations.
+- Those include blank shortcut icons, "publisher could not be verified", Electron crashes
+  (`0x80000003`), WebView2 `0x800700AA` , and `Access is denied` on a permissive DACL.
 
 - Confirm: `icacls <path>` shows `Mandatory Label\Low Mandatory Level:(OI)(CI)(NW)`.
 - Repair, after closing every DSH session on that tree: `icacls <dir> /setintegritylevel "(OI)(CI)Medium" /T /C`. `/reset` cannot clear a label.

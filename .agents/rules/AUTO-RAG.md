@@ -29,12 +29,15 @@ memory-only answer received the steer notice. The fail-open branch was not exerc
 It is the catch in each adapter's
 retrieval-visibility check.
 
-Why the gate stays: two replacements were weighed and neither beats it on correctness. Running the lookup in
-the bundle and injecting the evidence removes the denied turn, but it needs a classifier that turns a question
-into a graphify query. A wrong or partial result shapes the answer before the model has read anything. The
-extra MCP call per armed turn costs the same either way.
+- Why the gate stays: two replacements were weighed and neither beats it on correctness.
+- Running the lookup in the bundle and injecting the evidence removes the denied turn. It needs a
+  classifier that turns a question into a graphify query.
+- A wrong or partial result shapes the answer before the model has read anything.
+- The extra MCP call per armed turn costs the same either way.
 
-Denying only a per-question subset (read for a caller question, grep for a definition question) drops the
-forced index step for most questions. That is exactly what this gate exists to keep. The measured weakness is
-the trigger rather than the mechanism: `VERB` is broad enough that "test" or "fix" in ordinary prose arms the
-gate. A sharper trigger is the next change, once a real session shows the false arming.
+- Denying only a per-question subset (read for a caller question, grep for a definition question)
+  drops the forced index step for most questions.
+- That is exactly what this gate exists to keep.
+- The measured weakness is the trigger rather than the mechanism: `VERB` is broad enough that
+  "test" or "fix" in ordinary prose arms the gate.
+- A sharper trigger is the next change, once a real session shows the false arming.

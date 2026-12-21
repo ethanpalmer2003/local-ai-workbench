@@ -35,13 +35,15 @@ not import command definitions from test modules.
 
 ## Device selection
 
-No tracked file stores a GPU ordinal. The one owner is
-[runtime/gpu_selection.py](../runtime/gpu_selection.py). It asks the engine's own binary for its
-device list (`--list-devices`). It matches the adapter named in
-[config/shared/hardware.py](../../config/shared/hardware.py). It returns the id or index that engine
-takes. A launch fails when the adapter is missing. An index of 0 is never the fallback, because that position
-may be the integrated adapter. Check an engine before wiring it:
-`python -m scripts.launchers.runtime.gpu_selection frameworks/sdcpp/vulkan/sd-server.exe`.
+- No tracked file stores a GPU ordinal.
+- The one owner is [runtime/gpu_selection.py](../runtime/gpu_selection.py).
+- It asks the engine's own binary for its device list (`--list-devices`).
+- It matches the adapter named in [config/shared/hardware.py](../../config/shared/hardware.py).
+- It returns the id or index that engine takes.
+- A launch fails when the adapter is missing.
+- An index of 0 is never the fallback, because that position may be the integrated adapter.
+- Check an engine before wiring it:
+  `python -m scripts.launchers.runtime.gpu_selection frameworks/sdcpp/vulkan/sd-server.exe`.
 
 Two vendor-owned surfaces stay outside the rule and are accepted. Strata's desktop app reads the
 tracked configs directly. Its `gpu: 0` means the discrete adapter only when this repository starts

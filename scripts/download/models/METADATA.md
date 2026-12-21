@@ -39,13 +39,16 @@ Partial scans preserve other entries. Unchanged headers are cached `--refresh`
 bypasses that cache. Previous inventories go to `<repo>/trash/shared/model_metadata/`.
 Source/inspector failures remain recorded.
 
-Three evidence kinds stay separate: header/sidecar capabilities (`local`/`summary`),
-`published_quality` from [model_quality.json](../../config/models/model_quality.json), and
-`measured_metadata` from saved benchmark reports. Use `--measurements` to index
-existing test reports, or pass report files/directories. This never runs tests.
-Evidence retains framework commands, checkpoint hashes when recorded, context,
-timing phases and measured counters. Missing RAM/VRAM stays unknown. Weight-file
-size is not runtime memory. Path matches do not revalidate current weight hashes.
+- Three evidence kinds stay separate: header/sidecar capabilities (`local`/`summary`),
+  `published_quality` from [model_quality.json](../../config/models/model_quality.json), and
+  `measured_metadata` from saved benchmark reports.
+- Use `--measurements` to index existing test reports, or pass report files/directories.
+- This never runs tests.
+- Evidence retains framework commands, checkpoint hashes when recorded, context, timing phases and
+  measured counters.
+- Missing RAM/VRAM stays unknown.
+- Weight-file size is not runtime memory.
+- Path matches do not revalidate current weight hashes.
 
 Select ASR using per-language WER/CER, resident/streaming latency and measured
 CPU/RAM/VRAM with the intended LLM/TTS active. Preserve dataset/version, decoding

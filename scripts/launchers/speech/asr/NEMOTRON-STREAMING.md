@@ -1,10 +1,12 @@
 # Nemotron streaming practice
 
-AudioCpp Vulkan remains the default Nemotron option. Two alternatives use the same shared Silero
-controller: threshold 0.5, 700 ms silence, 300 ms pre-roll and 16 kHz mono PCM16.
-All pair with Gemma E4B in llama.cpp or Kobold and AudioCpp Supertonic TTS. Each runtime
-uses its compatible Nemotron 3.5 Q8 conversion. GGUF files are not interchangeable
-by assumption. No streaming option silently falls back to offline decoding.
+- AudioCpp Vulkan remains the default Nemotron option.
+- Two alternatives use the same shared Silero controller: threshold 0.5, 700 ms silence, 300 ms
+  pre-roll and 16 kHz mono PCM16.
+- All pair with Gemma E4B in llama.cpp or Kobold and AudioCpp Supertonic TTS.
+- Each runtime uses its compatible Nemotron 3.5 Q8 conversion.
+- GGUF files are not interchangeable by assumption.
+- No streaming option silently falls back to offline decoding.
 
 | Engine option | Settings | Transport |
 | --- | --- | --- |

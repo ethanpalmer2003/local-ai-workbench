@@ -5,12 +5,15 @@
 | PR | [lite-oai-audio-streaming.diff](lite-oai-audio-streaming.diff) | One Media **Stream audio** checkbox, off by default. Native text grouping |
 | Local | [kobold-lite-audio-streaming.diff](kobold-lite-audio-streaming.diff) | Detailed top-menu panel, text grouping, tone tags and backend tuning |
 
-Both use identical `pcm_audio.js` and `kobold_audio.js` sources from `launchers/` . The standalone audio test
-page loads that same PCM player directly. Generated diffs contain copies for distribution. Edit the canonical
-JavaScript, then regenerate both patches. The Python serving proxy is local tooling, not in the PR. The proxy
-patches Lite HTML at request time. Exported diffs are separate patch artifacts, so no compiled UI directory is
-needed. See the [audio delivery guide](../../speech/both/audiocpp/TTS-DELIVERY.md) for transport support, defaults and
-limitations.
+- Both use identical `pcm_audio.js` and `kobold_audio.js` sources from `launchers/` .
+- The standalone audio test page loads that same PCM player directly.
+- Generated diffs contain copies for distribution.
+- Edit the canonical JavaScript, then regenerate both patches.
+- The Python serving proxy is local tooling, not in the PR.
+- The proxy patches Lite HTML at request time.
+- Exported diffs are separate patch artifacts, so no compiled UI directory is needed.
+- See the [audio delivery guide](../../speech/both/audiocpp/TTS-DELIVERY.md) for transport support,
+  defaults and limitations.
 
 From `<repo>`, regenerate the minimal patch:
 
@@ -23,15 +26,16 @@ Use `--variant local` with
 patch. If Kobold is stopped, append `--source-file` with an unmodified Lite page. Serving without
 `--export-diff` defaults to the local variant `--variant pr` serves the minimal UI.
 
-The export base is KoboldCpp 1.123.1 Lite v349, including
-embedded-server differences. Live-validated against the installed 1.125.1 on 2026-11-25:
-the proxy on 5001 serves the patched page, and the backend page on 5002 patches cleanly.
-Re-validated on 2026-11-27 against the then-installed page: both variants patch, and the `pr` anchor
-had to follow the blank-line-separated markup the page now ships. `--suite launchers --live kobold`
-checks the backend page and the proxy port, so a page that moved fails there instead of in a session.
-Verify/rebase against the intended upstream revision
-before submitting. These are reviewable patches, not a submitted pull request.
-Use `git apply --check` in a matching checkout.
+- The export base is KoboldCpp 1.123.1 Lite v349, including embedded-server differences.
+- Live-validated against the installed 1.125.1 on 2026-11-25: the proxy on 5001 serves the patched
+  page, and the backend page on 5002 patches cleanly.
+- Re-validated on 2026-11-27 against the then-installed page: both variants patch, and the `pr`
+  anchor had to follow the blank-line-separated markup the page now ships.
+- `--suite launchers --live kobold` checks the backend page and the proxy port, so a page that moved
+  fails there instead of in a session.
+- Verify/rebase against the intended upstream revision before submitting.
+- These are reviewable patches, not a submitted pull request.
+- Use `git apply --check` in a matching checkout.
 
 ## PR behavior
 

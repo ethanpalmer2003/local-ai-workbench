@@ -7,12 +7,13 @@ be read to judge them: the mechanical findings are already the gate's job, and t
 
 ## What this is
 
-A workspace for testing local AI frameworks across operating systems, GPUs and runtimes. It covers
-build variants, quantization, context and offload settings, and batch size through launchers, catalog
-updaters, benchmarks, a test suite and the review gate. Rules live in `.agents/rules/CODE.md`. Gate
-sections and levels live in `.agents/rules/CHECKS.md`. A change lands through
-`python -m scripts.review` and `python -m scripts.tests.run`, both scoped to the change and both taking
-`--all`.
+- A workspace for testing local AI frameworks across operating systems, GPUs and runtimes.
+- It covers build variants, quantization, context and offload settings, and batch size through
+  launchers, catalog updaters, benchmarks, a test suite and the review gate.
+- Rules live in `.agents/rules/CODE.md`. Gate sections and levels live in
+  `.agents/rules/CHECKS.md`.
+- A change lands through `python -m scripts.review` and `python -m scripts.tests.run`, both scoped
+  to the change and both taking `--all`.
 
 ## The shape
 

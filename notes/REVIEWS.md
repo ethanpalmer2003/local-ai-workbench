@@ -1,11 +1,14 @@
 # Code review status
 
-Index only: current contracts, one line each, with the owner that carries the detail. Dated trial
-records are not kept here. Undecided tries live in [TODO](TODO.md), settled decisions in
-[resolved questions](OPEN-QUESTIONS-RESOLVED.md), run evidence in
-[test status](../scripts/tests/notes/STATUS-INDEX.md). Reviews already acted on are marked by
-their outcome: a guarded row in [FAILURES](../.agents/skills/custom/failure-modes/SKILL.md), a settled question, or the
-commit that landed them, never kept here as open findings.
+- Index only: current contracts, one line each, with the owner that carries the detail.
+- Dated trial records are not kept here.
+- Undecided tries live in [TODO](TODO.md), settled decisions in
+  [resolved questions](OPEN-QUESTIONS-RESOLVED.md), run evidence in
+  [test status](../scripts/tests/notes/STATUS-INDEX.md).
+- Reviews already acted on are marked by their outcome: a guarded row in
+  [FAILURES](../.agents/skills/custom/failure-modes/SKILL.md), a settled question, or the commit
+  that landed them.
+- They are never kept here as open findings.
 
 | Area | Current state |
 | --- | --- |

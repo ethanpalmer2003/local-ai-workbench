@@ -17,11 +17,13 @@ each catalog entry covers its asset pattern and deferral.
 
 ### Where to run it
 
-WSL2 first, native Mint for the GPU items. WSL2 (Ubuntu 24.04) proves shells, downloads and process modes, and
-ROCm 7.2.1 supports this card there through librocdxg over DXCore. It does not prove the Linux GPU stack:
-there is no `/dev/kfd` . DXG reserves VRAM before workloads, and Vulkan is Dozen over D3D12 at Vulkan 1.2,
-below the Vulkan 1.3 plus buffer device address the repo's Vulkan builds require. WSL2 numbers are evidence
-about WSL2, not Linux.
+- WSL2 first, native Mint for the GPU items.
+- WSL2 (Ubuntu 24.04) proves shells, downloads and process modes, and ROCm 7.2.1 supports this card
+  there through librocdxg over DXCore.
+- It does not prove the Linux GPU stack: there is no `/dev/kfd` .
+- DXG reserves VRAM before workloads, and Vulkan is Dozen over D3D12 at Vulkan 1.2, below the
+  Vulkan 1.3 plus buffer device address the repo's Vulkan builds require.
+- WSL2 numbers are evidence about WSL2, not Linux.
 
 Native Mint 27 (dual boot, or a spare SSD from the UEFI menu) runs checklist items 4, 5 and 6.
 It is also the only place system ROCm, RADV Vulkan and the apt

@@ -1,13 +1,14 @@
 # Conversation deployment and concurrency
 
-Target: Gemma E4B chat in llama.cpp or Kobold, selected ASR, AudioCpp TTS.
-Preferred architecture: one AudioCpp server for Nemotron ASR + the practice TTS.
-Alternating, concurrent and paced checks pass.
-Practice gateways integrate Gemma. Acoustic interruption remains pending.
-Speech uses AudioCpp, the selected TTS framework. Framework comparisons are
-closed. A loaded model
-consumes memory even when idle. Loaded together, serving together and computing
-in parallel are different capabilities.
+- Target: Gemma E4B chat in llama.cpp or Kobold, selected ASR, AudioCpp TTS.
+- Preferred architecture: one AudioCpp server for Nemotron ASR + the practice TTS.
+- Alternating, concurrent and paced checks pass.
+- Practice gateways integrate Gemma.
+- Acoustic interruption remains pending.
+- Speech uses AudioCpp, the selected TTS framework.
+- Framework comparisons are closed.
+- A loaded model consumes memory even when idle.
+- Loaded together, serving together and computing in parallel are different capabilities.
 
 ## Five arrangements, two chat runtimes
 

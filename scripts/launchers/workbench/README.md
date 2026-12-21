@@ -1,10 +1,11 @@
 # Workbench dashboard
 
-Local dashboard for the configured workspace: services, catalog models, GPU state, recent run evidence,
-bounded log tails and explicit service/model actions. Every table sorts from its column headers and has a
-`Reset sorting` control for the default order. Model estimates are framework-agnostic weights estimates.
-The Models page also lists real measured process, load, request and adapter peak VRAM by model, framework
-and stage.
+- Local dashboard for the configured workspace: services, catalog models, GPU state, recent run
+  evidence, bounded log tails and explicit service/model actions.
+- Every table sorts from its column headers and has a `Reset sorting` control for the default order.
+- Model estimates are framework-agnostic weights estimates.
+- The Models page also lists real measured process, load, request and adapter peak VRAM by model,
+  framework and stage.
 
 ```text
 python -m scripts.launchers.workbench
@@ -12,12 +13,16 @@ python -m scripts.launchers.workbench --no-browser
 bat/windows/browser/launch_workbench.bat
 ```
 
-The page is served on `WORKBENCH` in [launcher_base.py](../../config/launcher_base.py) . Startup loads no
-model and starts no service. The default bind is loopback. `--host 0.0.0.0` serves the LAN too. Every
-workbench page, asset and data route requires the token on loopback and LAN. Only public language-practice
-speech routes are exempt. Without the token the root shows a blank page and prompts for the token once, then
-remembers it in a cookie and localStorage. `WORKBENCH_TOKEN` env wins, otherwise a token is generated into
-`data/.env` . `Remove token` clears the saved browser token and its cookie, then reloads to the gate.
+- The page is served on `WORKBENCH` in [launcher_base.py](../../config/launcher_base.py) .
+- Startup loads no model and starts no service.
+- The default bind is loopback.
+- `--host 0.0.0.0` serves the LAN too.
+- Every workbench page, asset and data route requires the token on loopback and LAN.
+- Only public language-practice speech routes are exempt.
+- Without the token the root shows a blank page and prompts once. It then remembers the token in a
+  cookie and localStorage.
+- `WORKBENCH_TOKEN` env wins, otherwise a token is generated into `data/.env` .
+- `Remove token` clears the saved browser token and its cookie, then reloads to the gate.
 
 For an always-on dashboard, register logon autostart once with
 `bat/windows/manage/manage_workbench_autostart.bat` (`.sh` on Linux, both LAN-bound). Remove it with the
@@ -62,29 +67,37 @@ Load and unload go to the service that covers the model:
 | `sdcpp` | proxy warmup request for the configured checkpoint | `POST /sdcpp/v1/models/unload` |
 | `llamacpp` | not exposed. The raw server covers its model | stop the service |
 
-Strata and ComfyUI are not managed here. KoboldCpp, sdcpp and disabled services can be started from Services.
-ASR, TTS and LLM model picks live in the header beside each stage mode: Preload, Load on first, Per request,
-Evictable, or Unloaded. Unloaded unloads and refuses requests, while Preload loads now and stays resident.
-Load on first leaves the stage unloaded until a request needs it, then keeps it resident. Per request loads
-for one request and unloads after it. Evictable loads on first request and stays resident until another stage
-needs room. Video defaults to Unloaded.
+- Strata and ComfyUI are not managed here.
+- KoboldCpp, sdcpp and disabled services can be started from Services.
+- ASR, TTS and LLM model picks live in the header beside each stage mode: Preload, Load on first,
+  Per request, Evictable, or Unloaded.
+- Unloaded unloads and refuses requests, while Preload loads now and stays resident.
+- Load on first stays unloaded until a request needs it, then stays resident.
+- Per request loads for one request and unloads after it.
+- Evictable loads on first request and stays resident until another stage needs room.
+- Video defaults to Unloaded.
 
-A header Eviction order popover lists stages from evicted first to kept longest with Up and Down buttons.
-Earlier stages unload first. Known stage VRAM requirements start from model files and GGUF metadata and are
-replaced by the measured adapter delta after a successful load. A load first frees evictable idle stages when
-free VRAM is short. It then evicts the lowest-priority idle evictable resident and retries if it still fails.
+- A header Eviction order popover lists stages from evicted first to kept longest with Up and Down
+  buttons.
+- Earlier stages unload first.
+- Known VRAM starts from model files and GGUF metadata. Measured adapter deltas replace it after a
+  successful load.
+- A load first frees evictable idle stages when free VRAM is short.
+- It then evicts the lowest-priority idle evictable resident and retries if it still fails.
 
-The header also holds the combination select, Load combination and Reset to default. Selecting a combination
-changes model picks only and starts nothing. Combination names mark Load on first stages unmarked and
-Evictable stages with the `evictable` label. The `preload` tag marks stages that Load combination preloads. No
-stage uses it yet. Navigating workbench tabs leaves the combination on Default. The Not in use tab keeps the
-Video view and the Coding LLM Start/Stop controls, parked out of the active workspace flow.
+- The header also holds the combination select, Load combination and Reset to default.
+- Selecting a combination changes model picks only and starts nothing.
+- Combination names mark Load on first stages unmarked and Evictable stages with the `evictable`
+  label.
+- The `preload` tag marks stages that Load combination preloads.
+- No stage uses it yet.
+- Navigating workbench tabs leaves the combination on Default.
+- The Not in use tab keeps Video and Coding LLM Start/Stop, parked outside the active flow.
 
-Model settings embeds the speech settings controls alone (stage runtime and model, voice, delivery,
-image generation, video generation, advanced TTS) without the test page diagnostics.
+Model settings embeds speech settings alone (stage runtime and model, voice, delivery, image,
+video, advanced TTS), without test-page diagnostics.
 
-Image and video generation stay separate sections there. They are separate in the Images route, the
-Not in use tab and the backend too.
+Image and video stay separate sections there, in the Images route, Not in use tab, and backend.
 
 A configured service disabled for the all-stack launch still appears here. It can be started on demand.
 
