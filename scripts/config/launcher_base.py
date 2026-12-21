@@ -219,6 +219,9 @@ SDCPP_MODEL_ARGS = {
         "llm": str(model_path("sdcpp/qwen3vl-8b-UD-Q4_K_XL")),
         "llm_vision": str(model_path("sdcpp/qwen3vl-8b-mmproj-q8_0")),
         "vae": str(model_path("sdcpp/qwen-image-2.1-vae")),
+        "sigmas": "qwen-image-2.1-turbo",
+        "steps": 8,
+        "cfg-scale": 1.0,
     },
 }
 SDCPP_LORA_DIR = project_cfg.SDCPP_MODELS_DIR / "lora"

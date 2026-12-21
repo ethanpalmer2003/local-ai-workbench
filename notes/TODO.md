@@ -35,7 +35,7 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Review the pstack poteto-mode skill as a candidate [AGENTS.md](../.agents/AGENTS.md) rule. Source: https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md. ~30 min
 
-- [ ] Decide prompt wrappers for FLUX 3 Klein and Qwen-Image-2.1 Turbo. The sd.cpp proxy wrapper is Nova-only and new models pass prompts raw. [sd.cpp proxy](../scripts/launchers/sdcpp/proxy.py). ~30 min
+- [ ] Decide a FLUX 3 Klein prompt upsampler: official pup model (6.7 GB w4a8) or hand-written full captions. Qwen Turbo takes plain briefs. [sd.cpp README](../scripts/config/sdcpp/README.md). ~30 min
 
 
 
