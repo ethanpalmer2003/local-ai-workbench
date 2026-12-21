@@ -121,8 +121,8 @@ def _stamp_classes(records: list[dict[str, Any]], tree: str) -> set[str]:
     return set()
 
 
-def _head_stamp_covers(changed: list[str], *, seams: StampSeams | None = None) -> bool:
-    """Whether the single unpushed commit has a green stamp for exactly this changed path set."""
+def _push_stamps_cover(changed: list[str], *, seams: StampSeams | None = None) -> bool:
+    """Whether every unpushed commit has a green stamp covering its own changed path set."""
     from scripts.shared import file_sets
 
     active = StampSeams() if seams is None else seams
@@ -131,17 +131,23 @@ def _head_stamp_covers(changed: list[str], *, seams: StampSeams | None = None) -
     try:
         if status():
             return False
-        tree = (reader("rev-parse", "HEAD^{tree}") or "").strip()
         commits = file_sets.unpushed_commits(read_text=reader)
     except file_sets.GitError:
         return False
-    if not tree or len(commits) != 1:
+    if not commits:
         return False
     records = _read_stamps(_stamp_file(active))
-    for record in reversed(records):
-        if record.get("tree") == tree:
-            return sorted(record.get("changed") or []) == sorted(changed)
-    return False
+    covered: set[str] = set()
+    for sha in commits:
+        tree = file_sets.commit_tree(sha, read_text=reader)
+        paths = file_sets.commit_paths(sha, read_text=reader)
+        if not tree or not paths:
+            return False
+        record = next((item for item in reversed(records) if item.get("tree") == tree), None)
+        if record is None or sorted(record.get("changed") or []) != sorted(paths):
+            return False
+        covered.update(paths)
+    return sorted(covered) == sorted(changed)
 
 
 def committed_classes(
@@ -212,8 +218,8 @@ if __name__ == "__main__":
         if not due_run:
             try:
                 upstream_changed = changed_since_upstream()
-                if automatic_push and _head_stamp_covers(upstream_changed):
-                    print("[SUITE] commit stamp covers this push; nothing to rerun", flush=True)
+                if automatic_push and _push_stamps_cover(upstream_changed):
+                    print("[SUITE] commit stamps cover this push; nothing to rerun", flush=True)
                     raise SystemExit(0)
                 python_changed = _python_code_changed(upstream_changed)
             except (GitError, NoUpstreamError):

@@ -634,7 +634,7 @@ class SuiteStampTests(unittest.TestCase):
             )
         self.assertEqual(reused, {self._name(self.One)})
 
-    def test_the_push_fast_path_requires_one_commit_and_the_same_path_set(self):
+    def test_the_push_fast_path_requires_green_stamps_for_every_commit(self):
         from scripts.tests import run
 
         with CasePaths(__file__).temporary_directory() as folder:
@@ -644,20 +644,31 @@ class SuiteStampTests(unittest.TestCase):
             seams = run.StampSeams(
                 stamp_path=lambda: stamp, git_text_or_none=git_answer(commits, "abc"), changed_since_head=lambda: []
             )
-            self.assertTrue(run._head_stamp_covers(["scripts/a.py"], seams=seams))
-            self.assertFalse(run._head_stamp_covers(["scripts/b.py"], seams=seams))
+            self.assertTrue(run._push_stamps_cover(["scripts/a.py"], seams=seams))
+            self.assertFalse(run._push_stamps_cover(["scripts/b.py"], seams=seams))
             dirty = run.StampSeams(
                 stamp_path=lambda: stamp,
                 git_text_or_none=git_answer(commits, "abc"),
                 changed_since_head=lambda: ["notes/OTHER.md"],
             )
-            self.assertFalse(run._head_stamp_covers(["scripts/a.py"], seams=dirty))
+            self.assertFalse(run._push_stamps_cover(["scripts/a.py"], seams=dirty))
+            self._stamp(stamp, "t2", [self.Two], ["scripts/b.py"])
             multiple = run.StampSeams(
                 stamp_path=lambda: stamp,
-                git_text_or_none=git_answer([("c1", "t1", ["scripts/a.py"]), ("c2", "abc", ["scripts/a.py"])], "abc"),
+                git_text_or_none=git_answer([("c1", "abc", ["scripts/a.py"]), ("c2", "t2", ["scripts/b.py"])], "t2"),
                 changed_since_head=lambda: [],
             )
-            self.assertFalse(run._head_stamp_covers(["scripts/a.py"], seams=multiple))
+            self.assertTrue(run._push_stamps_cover(["scripts/a.py", "scripts/b.py"], seams=multiple))
+            self.assertFalse(run._push_stamps_cover(["scripts/a.py"], seams=multiple))
+            missing = run.StampSeams(
+                stamp_path=lambda: stamp,
+                git_text_or_none=git_answer(
+                    [("c1", "abc", ["scripts/a.py"]), ("c2", "t2", ["scripts/b.py"]), ("c3", "t3", ["scripts/c.py"])],
+                    "t3",
+                ),
+                changed_since_head=lambda: [],
+            )
+            self.assertFalse(run._push_stamps_cover(["scripts/a.py", "scripts/b.py", "scripts/c.py"], seams=missing))
 
     def test_a_different_tree_or_uncommitted_edit_is_not_reused(self):
         with CasePaths(__file__).temporary_directory() as folder:
