@@ -1,10 +1,10 @@
-"""Schedule the periodic full review gate and model-free suite on the pre-push hooks.
+"""Schedule the periodic full review gate and model-free suite on the pre-push hook.
 
 Commit hooks stay scoped to the staged change. Every push runs the scoped gate and suite
 over its range, reusing sections and classes already green at commit. When 20 pushes have
-passed or 24h have elapsed since the last completed full run, both pre-push hooks also run
-their full whole-tree checks once for that pushed HEAD. State is keyed by HEAD so the two
-hooks count one push once, and a failed full run stays due for the next attempt.
+passed or 24h have elapsed since the last completed full run, the pre-push hook also runs
+the whole-tree full gate and suite once for that pushed HEAD. State is keyed by HEAD so the
+two parts count one push once, and a failed full run stays due for the next attempt.
 """
 
 import json

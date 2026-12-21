@@ -722,9 +722,10 @@ class EntrySeams:
     hook_due: Callable[..., bool] | None = None
     last_full_commit: Callable[[], str | None] | None = None
     committed: Callable[[list[str]], set[str]] | None = None
+    suite: Callable[[], int] | None = None
 
 
-def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> int:
+def _gate_main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> int:
     """Scope the gate to the change by default. `--all`, `--prune` or a clean tree run every section."""
     active = EntrySeams() if seams is None else seams
     read_changed = changed_since_upstream if active.changed is None else active.changed
@@ -777,8 +778,25 @@ def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> i
     return run_full(argv, reuse=reuse, pushing=pushing, changed=changed if baseline else None)
 
 
+def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> int:
+    """Run the push gate and, with `--with-suite`, the suite in the same process."""
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    with_suite = "--with-suite" in arguments
+    arguments = [argument for argument in arguments if argument != "--with-suite"]
+    status = _gate_main(arguments, seams=seams)
+    if not with_suite or status != 0 or "--push" not in arguments:
+        return status
+    active = EntrySeams() if seams is None else seams
+    if active.suite is not None:
+        return active.suite()
+    from scripts.tests import run as suite_run
+
+    return suite_run.main(["--push"])
+
+
 if __name__ == "__main__":
-    code = terminal.reexec_in_visible_console("scripts.review", sys.argv[1:], "Review gate")
+    title = "Push checks" if "--with-suite" in sys.argv[1:] else "Review gate"
+    code = terminal.reexec_in_visible_console("scripts.review", sys.argv[1:], title)
     if code is not None:
         raise SystemExit(code)
     sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument != terminal.FLAG]]

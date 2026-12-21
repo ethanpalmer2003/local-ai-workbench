@@ -186,12 +186,158 @@ def committed_classes(
     return reused
 
 
+@dataclass(frozen=True)
+class _Invocation:
+    """One suite command line split into its stage, scope and forwarded arguments."""
+
+    pushing: bool
+    committing: bool
+    mode: str | None
+    arguments: list[str]
+    automatic_push: bool
+
+
+def _invocation(raw: list[str]) -> _Invocation:
+    pushing = "--push" in raw
+    committing = "--commit" in raw
+    explicit = next((flag for flag in ("--staged", "--uncommitted", "--unpushed", "--full") if flag in raw), None)
+    mode = explicit[2:] if explicit else ("staged" if committing else "unpushed" if pushing else None)
+    strip = {"--push", "--commit", "--staged", "--uncommitted", "--unpushed", "--full"}
+    arguments = [argument for argument in raw if argument not in strip]
+    automatic_push = pushing and explicit is None and "--all" not in arguments
+    return _Invocation(pushing, committing, mode, arguments, automatic_push)
+
+
+def _push_guard(invocation: _Invocation, due_run: bool) -> tuple[int | None, list[str]]:
+    """Return an early exit status and the upstream change list before selection."""
+    if due_run:
+        return None, []
+    try:
+        upstream_changed = changed_since_upstream()
+        if invocation.automatic_push and _push_stamps_cover(upstream_changed):
+            print("[SUITE] commit stamps cover this push; nothing to rerun", flush=True)
+            return 0, []
+        from scripts.shared.code_changes import _python_code_changed
+
+        python_changed = _python_code_changed(upstream_changed)
+    except (GitError, NoUpstreamError):
+        upstream_changed = []
+        python_changed = True
+    if invocation.pushing and not python_changed:
+        print("[PUSH] no Python code change since upstream; the suite is unchanged", flush=True)
+        return 0, []
+    return None, upstream_changed
+
+
+def _select_classes(invocation: _Invocation, due_run: bool) -> tuple[Any | None, list[str]]:
+    """Return the selected test classes and staged paths, or None when git failed."""
+    from scripts.tests.scoped_selection import select_test_classes
+
+    stamp_changed: list[str] = []
+    try:
+        if invocation.committing and invocation.mode == "staged":
+            stamp_changed = staged_since_head()
+        selection = select_test_classes(
+            _Roster(), full=due_run or "--all" in invocation.arguments, mode="full" if due_run else invocation.mode
+        )
+    except GitError as error:
+        print(f"[FAIL] git could not report the change: {error}", flush=True)
+        return None, []
+    return selection, stamp_changed
+
+
+def _filter_reused(
+    kept: tuple[type[unittest.TestCase], ...], upstream_changed: list[str]
+) -> tuple[type[unittest.TestCase], ...]:
+    reused = committed_classes(upstream_changed, kept)
+    if not reused:
+        return kept
+    before = len(kept)
+    remaining = tuple(item for item in kept if _class_name(item) not in reused)
+    print(f"[SUITE] reusing {before - len(remaining)} class(es) green at commit", flush=True)
+    return remaining
+
+
+def _full_suite_allowed(invocation: _Invocation, kept_count: int, total: int, due_run: bool) -> bool:
+    if not (total and kept_count == total and not due_run and not invocation.committing):
+        return True
+    from scripts.config.shared import stage_times
+
+    if consent.ask(
+        "Full model-free suite (all test classes)", stage_times.high("suite"), consent._environment_given(), always=True
+    ):
+        return True
+    print(f"[NEXT] full suite needs consent: answer yes at the prompt or set {consent.CONSENT_ENV}=1", flush=True)
+    return False
+
+
+def _run_classes(invocation: _Invocation, kept: tuple[type[unittest.TestCase], ...], reason: str) -> int:
+    from scripts.tests.cases.suites import frameworks_smoke
+
+    buffer = io.StringIO()
+    errors = io.StringIO()
+    saved = sys.argv
+    try:
+        sys.argv = [saved[0], *invocation.arguments]
+        with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(errors):
+            status = frameworks_smoke.main(extra_classes=kept, reason=reason)
+    finally:
+        sys.argv = saved
+    if status == 0:
+        for line in buffer.getvalue().splitlines():
+            if line.startswith("[SUITE]"):
+                print(line, flush=True)
+    else:
+        print(buffer.getvalue(), end="", flush=True)
+        print(errors.getvalue(), end="", flush=True)
+    return status
+
+
+def _run_selection(
+    invocation: _Invocation, selection: Any, stamp_changed: list[str], upstream_changed: list[str], due_run: bool
+) -> int:
+    kept = tuple(selection.kept)
+    total = len(kept) + len(selection.dropped)
+    if invocation.pushing and not due_run:
+        kept = _filter_reused(kept, upstream_changed)
+        if not kept:
+            print("[SUITE] every class was green at commit; nothing to rerun", flush=True)
+            return 0
+    if not _full_suite_allowed(invocation, len(kept), total, due_run):
+        return 1
+    print(f"[SCOPE] {len(kept)} of {total} test classes ({selection.reason})", flush=True)
+    status = _run_classes(invocation, kept, selection.reason)
+    if status == 0 and due_run:
+        push_schedule._complete_full_run()
+        print("[PUSH] full suite complete; next at push 20 or 24h", flush=True)
+    if status == 0 and invocation.committing and invocation.mode == "staged":
+        write_suite_stamp(kept, stamp_changed)
+    return status
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the scoped or full model-free suite and return its status."""
+    invocation = _invocation(list(sys.argv[1:] if argv is None else argv))
+    with timed("default regressions"):
+        due_run = push_schedule.hook_due("full model-free suite") if invocation.automatic_push else False
+        early, upstream_changed = _push_guard(invocation, due_run)
+        if early is not None:
+            return early
+        selection, stamp_changed = _select_classes(invocation, due_run)
+        if selection is None:
+            return 1
+        if not selection.kept:
+            print(f"[SCOPE] nothing to run: {selection.reason}; pass --all for every class", flush=True)
+            return 0
+        return _run_selection(invocation, selection, stamp_changed, upstream_changed, due_run)
+
+
 if __name__ == "__main__":
     code = terminal.reexec_in_visible_console("scripts.tests.run", sys.argv[1:], "Model-free test suite")
     if code is not None:
         raise SystemExit(code)
-    sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument != terminal.FLAG]]
-    if consent.full_run_refused("scripts.tests.run", sys.argv[1:]):
+    raw = [argument for argument in sys.argv[1:] if argument != terminal.FLAG]
+    if consent.full_run_refused("scripts.tests.run", raw):
         print(
             "[REFUSE] the suite runs at commit (--commit, pre-commit hook) and at push "
             f"(--push, pre-push hook); {consent.FLAG} is not a bypass for this entry point. Run one "
@@ -199,93 +345,4 @@ if __name__ == "__main__":
             flush=True,
         )
         raise SystemExit(2)
-    pushing = "--push" in sys.argv[1:]
-    committing = "--commit" in sys.argv[1:]
-    explicit = next(
-        (flag for flag in ("--staged", "--uncommitted", "--unpushed", "--full") if flag in sys.argv[1:]), None
-    )
-    mode = explicit[2:] if explicit else ("staged" if committing else "unpushed" if pushing else None)
-    strip = {"--push", "--commit", "--staged", "--uncommitted", "--unpushed", "--full"}
-    sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument not in strip]]
-    arguments = sys.argv[1:]
-    with timed("default regressions"):
-        due_run = False
-        upstream_changed: list[str] = []
-        automatic_push = pushing and explicit is None and "--all" not in arguments
-        if automatic_push:
-            due_run = push_schedule.hook_due("full model-free suite")
-        if not due_run:
-            try:
-                upstream_changed = changed_since_upstream()
-                if automatic_push and _push_stamps_cover(upstream_changed):
-                    print("[SUITE] commit stamps cover this push; nothing to rerun", flush=True)
-                    raise SystemExit(0)
-                from scripts.shared.code_changes import _python_code_changed
-
-                python_changed = _python_code_changed(upstream_changed)
-            except (GitError, NoUpstreamError):
-                upstream_changed = []
-                python_changed = True
-            if pushing and not python_changed:
-                print("[PUSH] no Python code change since upstream; the suite is unchanged", flush=True)
-                raise SystemExit(0)
-        from scripts.tests.scoped_selection import select_test_classes
-
-        stamp_changed: list[str] = []
-        try:
-            if committing and mode == "staged":
-                stamp_changed = staged_since_head()
-            selection = select_test_classes(
-                _Roster(), full=due_run or "--all" in arguments, mode="full" if due_run else mode
-            )
-        except GitError as error:
-            print(f"[FAIL] git could not report the change: {error}", flush=True)
-            raise SystemExit(1) from None
-        if not selection.kept:
-            print(f"[SCOPE] nothing to run: {selection.reason}; pass --all for every class", flush=True)
-            raise SystemExit(0)
-        kept = tuple(selection.kept)
-        total = len(kept) + len(selection.dropped)
-        if pushing and not due_run:
-            reused = committed_classes(upstream_changed, kept)
-            if reused:
-                before = len(kept)
-                kept = tuple(item for item in kept if _class_name(item) not in reused)
-                print(f"[SUITE] reusing {before - len(kept)} class(es) green at commit", flush=True)
-                if not kept:
-                    print("[SUITE] every class was green at commit; nothing to rerun", flush=True)
-                    raise SystemExit(0)
-        if total and len(kept) == total and not due_run and not committing:
-            from scripts.config.shared import stage_times
-
-            if not consent.ask(
-                "Full model-free suite (all test classes)",
-                stage_times.high("suite"),
-                consent._environment_given(),
-                always=True,
-            ):
-                print(
-                    f"[NEXT] full suite needs consent: answer yes at the prompt or set {consent.CONSENT_ENV}=1",
-                    flush=True,
-                )
-                raise SystemExit(1)
-        print(f"[SCOPE] {len(kept)} of {total} test classes ({selection.reason})", flush=True)
-        from scripts.tests.cases.suites import frameworks_smoke
-
-        buffer = io.StringIO()
-        errors = io.StringIO()
-        with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(errors):
-            status = frameworks_smoke.main(extra_classes=kept, reason=selection.reason)
-        if status == 0:
-            for line in buffer.getvalue().splitlines():
-                if line.startswith("[SUITE]"):
-                    print(line, flush=True)
-        else:
-            print(buffer.getvalue(), end="", flush=True)
-            print(errors.getvalue(), end="", flush=True)
-        if status == 0 and due_run:
-            push_schedule._complete_full_run()
-            print("[PUSH] full suite complete; next at push 20 or 24h", flush=True)
-        if status == 0 and committing and mode == "staged":
-            write_suite_stamp(kept, stamp_changed)
-        raise SystemExit(status)
+    raise SystemExit(main(raw))

@@ -91,6 +91,8 @@ ignore = ["UP042", "S603", "S606", "S607", "S310"]
 # N802/N803: unittest hooks (`stopTest`) and test doubles keep the upstream names
 # S106/S307: fixed test credentials and a deliberate `eval` of the project's own graph
 "scripts/tests/**" = ["S101", "PT009", "PT027", "PT018", "N802", "N803", "S106", "S307", "PLC0415"]
+# the merged pre-push hook imports the suite only after the gate passes, keeping gate-only runs light
+"scripts/review/__main__.py" = ["PLC0415"]
 # ComfyUI nodes and optional paths import their runtime only when that path runs
 "scripts/config/comfyui/ltx_prompt_cache.py" = ["N802", "PLC0415"]
 # the ComfyUI node handler is looked up by name on an arbitrary class object

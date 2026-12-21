@@ -542,6 +542,36 @@ class GateScopeTests(unittest.TestCase):
         self.assertEqual(touched_calls, [((["--all"], ["notes/TODO.md"]), {"pushing": True, "reuse": set()})])
         self.assertEqual(full_calls, [])
 
+    def test_with_suite_runs_the_suite_only_after_a_green_gate(self):
+        from scripts.review import __main__ as gate
+
+        calls: list[str] = []
+        seams = gate.EntrySeams(
+            hook_due=lambda _label: False, changed=lambda: [], suite=lambda: calls.append("suite") or 0
+        )
+        self.assertEqual(gate.main(["--push", "--with-suite"], seams=seams), 0)
+        self.assertEqual(calls, ["suite"])
+        failed = gate.EntrySeams(
+            hook_due=lambda _label: False,
+            changed=lambda: ["scripts/a.py"],
+            committed=lambda _changed: set(),
+            touched=lambda *_args, **_kwargs: 1,
+            suite=lambda: calls.append("bad") or 0,
+        )
+        self.assertEqual(gate.main(["--push", "--with-suite"], seams=failed), 1)
+        self.assertEqual(calls, ["suite"])
+        no_push = gate.EntrySeams(
+            hook_due=lambda _label: False, changed=lambda: [], suite=lambda: calls.append("bad") or 0
+        )
+        self.assertEqual(gate.main(["--with-suite"], seams=no_push), 0)
+        self.assertEqual(calls, ["suite"])
+
+    def test_with_suite_propagates_the_suite_status(self):
+        from scripts.review import __main__ as gate
+
+        seams = gate.EntrySeams(hook_due=lambda _label: False, changed=lambda: [], suite=lambda: 3)
+        self.assertEqual(gate.main(["--push", "--with-suite"], seams=seams), 3)
+
     def test_a_due_push_runs_the_full_gate(self):
         from scripts.review import __main__ as gate
 

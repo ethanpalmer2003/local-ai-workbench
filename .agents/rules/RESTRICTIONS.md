@@ -9,7 +9,7 @@ have to find it in three trees. The whole list prints: `python -m scripts.review
 | No recursive scan of a measured heavy local tree or a folder above one | the `deep_scan` policy, enforced by the [guard-deep-scan](../../harness/guard-deep-scan/index.js) profile plugin, which refuses the command before it runs | [harness](../../harness/README.md), [deep scan](DEEP-SCAN-GUARD.md) and [code search](CODE-SEARCH.md) |
 | Search reads tracked files: `git grep`, `git ls-files`, or a graph tool, never a filesystem walk from the root | the same plugin plus the measured guidance | [code search](CODE-SEARCH.md) |
 | The code and embedding indexes are snapshots, so a commit refreshes them | `refresh-indexes` post-commit hook | [code search](CODE-SEARCH.md) |
-| Formatting, lint, spelling, punctuation, the gate and the suite before a commit and on the periodic full pre-push run | `.pre-commit-config.yaml` hooks (`gate-scoped`, `suite-scoped`, `gate-full`, `suite-full`) | [checks](CHECKS.md) |
+| Formatting, lint, spelling, punctuation, the gate and the suite before a commit and on the periodic full pre-push run | `.pre-commit-config.yaml` hooks (`gate-scoped`, `suite-scoped`, `push-checks`) | [checks](CHECKS.md) |
 | The full section list and their levels: what fails, what warns | `python -m scripts.review` | [checks](CHECKS.md), [review](../../scripts/review/README.md) |
 | Framework installs, model downloads, deletion, persistent services and runs over five minutes need approval | the agent contract, read by the harness in `.agents/` | [AGENTS](../AGENTS.md) |
 | A harness sandbox denial is a policy, not a bug: report it, never retry around it | the harness profile, and the workarounds recorded for it | [harness](HARNESS.md) |

@@ -1,9 +1,11 @@
 """Test selection: the suite runs the classes a change can reach, and every class when it cannot tell."""
 
 import ast
+import sys
 import unittest
 from collections.abc import Callable
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.shared import code_changes
 from scripts.shared import import_graph as graph_api
@@ -733,6 +735,22 @@ class SuiteStampTests(unittest.TestCase):
             )
             reused, _affected = self._run(stamp, [("c1", "abc", ["notes/TODO.md"])], ["notes/TODO.md"])
         self.assertEqual(reused, {self._name(self.One)})
+
+    def test_suite_runner_gets_only_forwarded_arguments(self):
+        from scripts.tests import run
+
+        seen: list[list[str]] = []
+        original = list(sys.argv)
+
+        def fake_main(*, extra_classes, reason):
+            seen.append(list(sys.argv))
+            return 0
+
+        with patch("scripts.tests.cases.suites.frameworks_smoke.main", fake_main):
+            invocation = run._invocation(["--commit", "--all"])
+            self.assertEqual(run._run_classes(invocation, (), "reason"), 0)
+        self.assertEqual(seen, [[original[0], "--all"]])
+        self.assertEqual(sys.argv, original)
 
 
 if __name__ == "__main__":
