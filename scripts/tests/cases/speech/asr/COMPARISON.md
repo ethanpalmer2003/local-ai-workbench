@@ -57,5 +57,10 @@ llama.cpp keeps the one-shot transcription default on speed, matching the earlie
 screen. Protected evidence, run 1797812824435866700 under
 `data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797812824435866700/artifacts/report.json`.
 
+Default check, same day and clips. Cohere Transcribe 2.0 on AudioCpp (the ASR default) against
+llama.cpp Qwen3-ASR 1.7B: Cohere p50 0.122 s against Qwen p50 0.140 s. Cohere matched Qwen on en-0
+(WER 0.176 both) and beat it on en-1 (WER 0.0 against 0.063). The default holds on speed and accuracy.
+Protected evidence, run 1797813081770746700 in the same folder.
+
 Additional three-profile checks pass. All resident comparisons use complete clips. Nemotron's CPU
 streaming-file check is separate from its Vulkan offline HTTP timing.
