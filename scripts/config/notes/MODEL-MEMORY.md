@@ -9,6 +9,10 @@ One place for the names that differ between engines. Use these words the same wa
 | Engram | Strata's name for the n-gram table in DeepSeek V4.1 and Hy4. It is 110-203 GB and stays on the SSD. | No | Yes |
 | n-gram speculative decoding | Draft tokens guessed from repeated n-grams in the request's own context. llama.cpp's `--spec-type ngram-*` family holds a fixed in-memory table, not model storage. | On in the llama.cpp `qwen4` profile. Strata Qwen4 has MTP only | No |
 
+## VRAM placement
+
+Everything the active forward pass reads belongs in VRAM for good speed: all KV cache and attention weights, plus every feed-forward weight a token uses. Dense: all weights and KV cache. MoE: all KV cache plus attention and active expert weights. CPU or disk reads cost time per token. KV offload is a memory-only fallback. Glimmer tests show it roughly halves decode ([tuning](../llamacpp/TUNING.md)).
+
 ## Qwen4
 
 - Quant: in the 2026-12-08 RDNA3 (gfx1101) screen, K-quants decoded about half as fast as IQ
