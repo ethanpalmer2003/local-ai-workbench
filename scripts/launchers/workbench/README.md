@@ -3,7 +3,8 @@
 Local dashboard for the configured workspace: services, catalog models, GPU state, recent run evidence,
 bounded log tails and explicit service/model actions. Every table sorts from its column headers and has a
 `Reset sorting` control for the default order. Model estimates are framework-agnostic weights estimates.
-The Models page also lists real measured load and generation peak VRAM by model, framework and stage.
+The Models page also lists real measured process, load, request and adapter peak VRAM by model, framework
+and stage.
 
 ```text
 python -m scripts.launchers.workbench
@@ -28,7 +29,7 @@ checkboxes for multistart, and per-service controls.
 | Route | Answer |
 | --- | --- |
 | `/api/status` | GPU snapshot, service rows, model counts and five recent runs |
-| `/api/models` | merged package rows, unmerged catalog entries and modifiers with install state, size, framework-agnostic estimate, measured load and generation stats per framework and stage, category, files and notes |
+| `/api/models` | merged package rows, unmerged catalog entries and modifiers with install state, size, framework-agnostic estimate, measured VRAM peaks per framework and stage, category, files and notes |
 | `/api/services` | configured endpoints with model-catalog categories, readiness, listener and PID |
 | `/api/actions` | owned processes, PIDs and the actions each service supports |
 | `POST /api/action` | one action: `{"service": "...", "action": "start"}` |

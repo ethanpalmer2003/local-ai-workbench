@@ -130,17 +130,48 @@ def _measurement_framework(stage: str) -> str:
 
 def _empty_record() -> Record:
     return {
-        "load_mb": None,
-        "load_metric": None,
-        "load_samples": None,
-        "load_source": None,
-        "generate_peak_mb": None,
-        "generate_metric": None,
-        "generate_samples": None,
-        "generate_source": None,
+        "metric": "process_peak",
+        "process_peak_mb": None,
+        "load_peak_mb": None,
+        "request_peak_mb": None,
+        "adapter_peak_mb": None,
+        "samples": None,
+        "poll_pause_s": None,
+        "gpu_source": None,
+        "source": None,
+        "source_kind": None,
         "framework_version": None,
+        "execution_context": None,
+        "summary": None,
         "updated": None,
     }
+
+
+def _round_mb(value: object) -> float | None:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return round(float(value), 1)
+    return None
+
+
+def _canonical_entry(entry: dict[str, Any]) -> Record:
+    record = _empty_record()
+    record.update({key: entry.get(key) for key in record if key in entry})
+    if record["process_peak_mb"] is None:
+        record["process_peak_mb"] = _round_mb(entry.get("generate_peak_mb"))
+    if record["request_peak_mb"] is None:
+        record["request_peak_mb"] = _round_mb(entry.get("generate_peak_mb"))
+    if record["load_peak_mb"] is None:
+        record["load_peak_mb"] = _round_mb(entry.get("load_mb"))
+    if record["samples"] is None:
+        samples = entry.get("generate_samples")
+        record["samples"] = samples if samples is not None else entry.get("load_samples")
+    if record["source"] is None:
+        record["source"] = entry.get("generate_source") or entry.get("load_source")
+    if not record["source_kind"] and record["source"] == "legacy":
+        record["source_kind"] = "legacy"
+    if "metric" not in entry:
+        record["metric"] = entry.get("generate_metric") or entry.get("load_metric") or "process_peak"
+    return record
 
 
 def _normalize_framework(framework: str, stage: str = "") -> tuple[str, str]:
@@ -164,10 +195,10 @@ def _legacy_records(payload: dict[str, Any]) -> ModelRecords:
         framework, build = _normalize_framework(_measurement_framework(stage))
         entry = _empty_record()
         entry.update(
-            load_mb=round(float(amount), 1),
-            load_metric="adapter_delta",
-            load_samples=1,
-            load_source="legacy",
+            load_peak_mb=round(float(amount), 1),
+            metric="adapter_delta",
+            source="legacy",
+            source_kind="legacy",
             framework_version=framework_identity.framework_version(framework, build),
         )
         records.setdefault(str(model_id), {}).setdefault(framework, {}).setdefault(build, {})[stage] = entry
@@ -180,8 +211,7 @@ def _merge_record(
     name, selected_build = _normalize_framework(framework, stage)
     if build not in ("", "unknown"):
         selected_build = build
-    record = _empty_record()
-    record.update({key: entry.get(key) for key in record if key in entry})
+    record = _canonical_entry(entry)
     if not record.get("framework_version"):
         record["framework_version"] = framework_identity.framework_version(name, selected_build)
     stages = normalized.setdefault(model_id, {}).setdefault(name, {}).setdefault(selected_build, {})
@@ -228,7 +258,7 @@ def _read_records(path: Path | None = None) -> ModelRecords:
         return {}
     if not isinstance(payload, dict):
         return {}
-    if payload.get("schema") in (2, 3) and isinstance(payload.get("records"), dict):
+    if payload.get("schema") in (2, 3, 4) and isinstance(payload.get("records"), dict):
         return _normalize_records(payload["records"])
     return _legacy_records(payload)
 
@@ -237,32 +267,32 @@ def _write_records(path: Path | None, records: ModelRecords) -> None:
     target = _measured_vram_path() if path is None else path
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_suffix(".tmp")
-    temporary.write_text(json.dumps({"schema": 3, "records": records}, indent=2, sort_keys=True), encoding="utf-8")
+    temporary.write_text(json.dumps({"schema": 4, "records": records}, indent=2, sort_keys=True), encoding="utf-8")
     temporary.replace(target)
 
 
 def read_vram_measurements(path: Path | None = None) -> list[dict[str, Any]]:
-    """Every measured model, framework, build and stage row with load and generation fields."""
+    """Every measured model, framework, build and stage row with canonical VRAM fields."""
     rows: list[dict[str, Any]] = []
     for model_id, framework, build, stage, entry in _iter_entries(_read_records(path)):
         row = {"model_id": model_id, "framework": framework, "build": build, "stage": stage, **_empty_record()}
         row.update({key: entry.get(key) for key in row if key in entry})
-        if row["load_mb"] is not None or row["generate_peak_mb"] is not None:
+        if any(row[key] is not None for key in ("process_peak_mb", "load_peak_mb", "request_peak_mb")):
             rows.append(row)
     return sorted(rows, key=lambda row: (row["model_id"], row["framework"], row["build"], row["stage"]))
 
 
 def read_measured_vram(path: Path | None = None) -> dict[str, float]:
-    """Catalog id to latest measured load VRAM in MiB."""
+    """Catalog id to latest measured process peak VRAM in MiB, falling back to load peak."""
     latest: dict[str, tuple[float, str]] = {}
     for row in read_vram_measurements(path):
-        load_mb = row["load_mb"]
-        if load_mb is None:
+        value = row["process_peak_mb"] if row["process_peak_mb"] is not None else row["load_peak_mb"]
+        if value is None:
             continue
         updated = str(row.get("updated") or "")
         current = latest.get(row["model_id"])
         if current is None or updated >= current[1]:
-            latest[row["model_id"]] = (float(load_mb), updated)
+            latest[row["model_id"]] = (float(value), updated)
     return {model_id: value for model_id, (value, _updated) in latest.items()}
 
 
@@ -279,64 +309,74 @@ def _entry_for(records: ModelRecords, model_id: str, framework: str, build: str,
     return entry
 
 
-def record_measured_vram(
-    model_id: str,
-    vram_mb: float,
-    stage: str = "",
-    *,
-    path: Path | None = None,
-    framework: str = "",
-    build: str = "",
-    framework_version: str = "",
-    metric: str = "adapter_delta",
-    samples: int = 1,
-    source: str = "",
-) -> None:
-    """Keep the latest measured load VRAM for one model, framework and build."""
-    selected_framework = framework or _measurement_framework(stage)
-    selected_build = build or framework_identity.framework_build(selected_framework)
-    selected_version = framework_version or framework_identity.framework_version(selected_framework, selected_build)
-    records = _read_records(path)
-    entry = _entry_for(records, model_id, selected_framework, selected_build, stage)
-    entry.update(
-        load_mb=round(float(vram_mb), 1),
-        load_metric=metric,
-        load_samples=samples,
-        load_source=source,
-        framework_version=selected_version,
-        updated=_timestamp(),
-    )
-    _write_records(path, records)
-
-
-def record_generation_vram(
+def record_vram_measurement(
     model_id: str,
     framework: str,
     stage: str,
-    vram_mb: float,
+    summary: dict[str, Any] | None = None,
     *,
+    load_peak_mb: float | None = None,
+    request_peak_mb: float | None = None,
+    process_peak_mb: float | None = None,
+    adapter_peak_mb: float | None = None,
+    samples: int | None = None,
+    poll_pause_s: float | None = None,
+    gpu_source: str | None = None,
+    source: str = "",
+    source_kind: str = "",
+    execution_context: dict[str, Any] | None = None,
     path: Path | None = None,
     build: str = "",
     framework_version: str = "",
     metric: str = "process_peak",
-    samples: int = 1,
-    source: str = "",
 ) -> None:
-    """Keep the latest measured generation peak VRAM for one model, framework and build."""
-    selected_build = build or framework_identity.framework_build(framework)
-    selected_version = framework_version or framework_identity.framework_version(framework, selected_build)
+    """Keep one canonical measured VRAM record with the full monitor summary and derived peaks."""
+    selected_framework = framework or _measurement_framework(stage)
+    selected_build = build or framework_identity.framework_build(selected_framework)
+    selected_version = framework_version or framework_identity.framework_version(selected_framework, selected_build)
+    if summary is not None:
+        process_peak_mb = summary.get("peak_process_used_mb") if process_peak_mb is None else process_peak_mb
+        adapter_peak_mb = summary.get("peak_total_used_mb") if adapter_peak_mb is None else adapter_peak_mb
+        samples = summary.get("samples") if samples is None else samples
+        poll_pause_s = summary.get("poll_pause_s") if poll_pause_s is None else poll_pause_s
+        gpu_source = summary.get("source") if gpu_source is None else gpu_source
     records = _read_records(path)
-    entry = _entry_for(records, model_id, framework, selected_build, stage)
+    entry = _entry_for(records, model_id, selected_framework, selected_build, stage)
     entry.update(
-        generate_peak_mb=round(float(vram_mb), 1),
-        generate_metric=metric,
-        generate_samples=samples,
-        generate_source=source,
+        metric=metric,
+        process_peak_mb=_round_mb(process_peak_mb),
+        load_peak_mb=_round_mb(load_peak_mb),
+        request_peak_mb=_round_mb(request_peak_mb),
+        adapter_peak_mb=_round_mb(adapter_peak_mb),
+        samples=samples,
+        poll_pause_s=poll_pause_s,
+        gpu_source=gpu_source,
+        source=source or None,
+        source_kind=source_kind or None,
         framework_version=selected_version,
+        execution_context=execution_context,
+        summary=summary,
         updated=_timestamp(),
     )
     _write_records(path, records)
 
 
+def _summary_peak_mb(summary: dict[str, Any] | None, *stages: str) -> float | None:
+    """Highest sampled process peak among the named monitor stages."""
+    if not isinstance(summary, dict):
+        return None
+    stage_peaks = summary.get("stage_peaks")
+    if not isinstance(stage_peaks, dict):
+        return None
+    values: list[float] = []
+    for stage in stages:
+        row = stage_peaks.get(stage)
+        if isinstance(row, dict):
+            value = row.get("process_used_mb")
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                values.append(float(value))
+    return max(values) if values else None
+
+
 def _timestamp() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="microseconds")

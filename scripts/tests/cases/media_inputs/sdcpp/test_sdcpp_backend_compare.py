@@ -38,9 +38,11 @@ class SdcppBackendCompareTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["framework"], "comfyui")
         self.assertEqual(rows[0]["build"], "rocm")
-        self.assertEqual(rows[0]["generate_peak_mb"], 123.0)
-        self.assertEqual(rows[0]["generate_samples"], 4)
-        self.assertEqual(rows[0]["generate_source"], str(output.root.parent / "artifacts" / "report.json"))
+        self.assertEqual(rows[0]["process_peak_mb"], 123.0)
+        self.assertEqual(rows[0]["request_peak_mb"], 123.0)
+        self.assertEqual(rows[0]["samples"], 4)
+        self.assertEqual(rows[0]["source"], str(output.root.parent / "artifacts" / "report.json"))
+        self.assertEqual(rows[0]["source_kind"], "image_backend_compare")
 
 
 class _FakeVram:

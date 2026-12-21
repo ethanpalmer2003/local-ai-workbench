@@ -27,7 +27,7 @@ from scripts.config.models.packages import package_for_member
 from scripts.launchers import launch_util
 from scripts.launchers.runtime import gpu_memory
 from scripts.launchers.shared.services import framework_identity
-from scripts.launchers.shared.services.vram_estimate import record_generation_vram
+from scripts.launchers.shared.services.vram_estimate import _summary_peak_mb, record_vram_measurement
 from scripts.launchers.shared.transport.multipart import audio_upload
 from scripts.launchers.speech.asr import selector as asr_selector
 from scripts.launchers.speech.asr.shared import stages as speech_stages
@@ -171,7 +171,7 @@ def _wait_image_loaded(pid: int, deadline_seconds: float = 120.0) -> dict[str, A
 
 
 def _start_monitor(pid: int, run: RunPaths, name: str, stage: str) -> gpu_memory.GpuMemoryMonitor:
-    monitor = gpu_memory.GpuMemoryMonitor(pid, run.logs / f"{name}-process-vram.jsonl")
+    monitor = gpu_memory.GpuMemoryMonitor(pid, run.logs / f"{name}-process-vram.jsonl", fast_process=True)
     monitor.stage = stage
     monitor.__enter__()
     return monitor
@@ -346,21 +346,20 @@ def _record_generation(
         monitor = next((item for item in monitors if item.pid == pids.get(stage)), None)
         if model_id is None or monitor is None:
             continue
-        stage_peak = monitor.summary()["stage_peaks"].get(phase, {})
-        peak = stage_peak.get("process_used_mb")
-        if peak is None:
+        summary = monitor.summary()
+        request_peak = _summary_peak_mb(summary, phase)
+        if request_peak is None:
             continue
-        samples = sum(
-            1 for sample in monitor.samples if sample.get("stage") == phase and sample.get("memory") is not None
-        )
-        record_generation_vram(
+        record_vram_measurement(
             model_id,
             framework,
             stage,
-            float(peak),
-            framework_version=_framework_version(framework) or "",
-            samples=samples,
+            summary,
+            load_peak_mb=_summary_peak_mb(summary, f"{stage}_load"),
+            request_peak_mb=request_peak,
             source=source,
+            source_kind="workbench_vram_combination",
+            framework_version=_framework_version(framework) or "",
         )
 
 
@@ -583,21 +582,28 @@ def _record_default_generation(
     if monitor is None or not result["model_id"]:
         return
     stage = result["stage"]
-    phase = f"{stage}_request"
-    peak = monitor.summary()["stage_peaks"].get(phase, {}).get("process_used_mb")
-    if peak is None:
+    summary = monitor.summary()
+    request_peak = _summary_peak_mb(summary, f"{stage}_request")
+    if request_peak is None:
         return
-    samples = sum(1 for sample in monitor.samples if sample.get("stage") == phase and sample.get("memory") is not None)
-    record_generation_vram(
+    load_peak = _summary_peak_mb(summary, f"{stage}_load")
+    record_vram_measurement(
         str(result["model_id"]),
         str(result["framework"]),
         stage,
-        float(peak),
-        framework_version=_framework_version(str(result["framework"])) or "",
-        samples=samples,
+        summary,
+        load_peak_mb=load_peak,
+        request_peak_mb=request_peak,
         source=str(run.root / "artifacts" / "report.json"),
+        source_kind="workbench_vram_default",
+        framework_version=_framework_version(str(result["framework"])) or "",
     )
-    result["generation"] = {"peak_process_mb": peak, "samples": samples}
+    result["generation"] = {
+        "process_peak_mb": summary.get("peak_process_used_mb"),
+        "load_peak_mb": load_peak,
+        "request_peak_mb": request_peak,
+        "samples": summary.get("samples"),
+    }
 
 
 def _measure_default_stage(

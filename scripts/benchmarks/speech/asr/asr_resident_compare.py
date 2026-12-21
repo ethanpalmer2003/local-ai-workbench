@@ -20,9 +20,12 @@ from scripts.benchmarks.speech.asr.coverage import coverage
 from scripts.benchmarks.speech.asr.metrics import unicode_errors
 from scripts.benchmarks.speech.asr.requests import multipart
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
 from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.launchers.runtime import gpu_memory
 from scripts.launchers.runtime.resources import monitor_process
+from scripts.launchers.shared.services import framework_identity
+from scripts.launchers.shared.services.vram_estimate import record_vram_measurement
 from scripts.launchers.speech.asr.llamacpp import gemma_audio
 from scripts.launchers.speech.asr.llamacpp.qwen3_asr import clean_transcript as clean_qwen_transcript
 from scripts.launchers.speech.asr.shared.file_cli import environment
@@ -213,6 +216,46 @@ def _run_engine(name, command, clips, samples, run, port, deadline, resources, r
     result["summary"] = summarize_requests(result["samples"])
 
 
+def _framework_name(name: str) -> str:
+    for prefix, framework in (
+        ("audiocpp-", "audiocpp"),
+        ("llamacpp-", "llamacpp"),
+        ("parakeetcpp-", "parakeetcpp"),
+        ("whispercpp-", "whispercpp"),
+        ("nemo-", "nemo-speechcpp"),
+        ("speechcpp", "speechcpp"),
+    ):
+        if name.startswith(prefix):
+            return framework
+    return ""
+
+
+def _record_vram(name: str, model: Path, result: dict[str, Any], run: RunPaths, context: dict[str, Any]) -> None:
+    vram = result.get("vram")
+    resources = result.get("resources")
+    if result.get("status") != "completed" or not isinstance(vram, dict) or not isinstance(resources, dict):
+        return
+    model_id = model_cfg.label_for_path(model)
+    framework = _framework_name(name)
+    if model_id is None or not framework:
+        return
+    gpu = resources.get("gpu")
+    record_vram_measurement(
+        model_id,
+        framework,
+        "asr",
+        gpu if isinstance(gpu, dict) else None,
+        load_peak_mb=vram.get("load_peak_mb"),
+        request_peak_mb=vram.get("request_peak_mb"),
+        process_peak_mb=vram.get("process_peak_mb"),
+        adapter_peak_mb=vram.get("adapter_peak_mb"),
+        source=str(run.root / "artifacts" / "report.json"),
+        source_kind="asr_resident_compare",
+        execution_context=context,
+        framework_version=framework_identity.framework_version(framework) or "",
+    )
+
+
 def _run_engine_result(
     name: str,
     command: list[str],
@@ -223,6 +266,7 @@ def _run_engine_result(
     port: int,
     deadline: float,
     resources: bool = False,
+    execution_context: dict[str, Any] | None = None,
 ):
     digest = _file_sha256(model)
     result: dict[str, Any] = {
@@ -237,6 +281,7 @@ def _run_engine_result(
         projector = Path(command[command.index("--mmproj") + 1])
         result["projector"] = {"file": str(projector), "sha256": _file_sha256(projector)}
     _run_engine(name, command, clips, samples, run, port, deadline, resources, result)
+    _record_vram(name, model, result, run, {} if execution_context is None else execution_context)
     return result
 
 
@@ -270,11 +315,22 @@ def _selected_engines(parser, args, available) -> list[str]:
     return engines
 
 
-def _engine_result(name, command, model, clips, args, run, deadline) -> dict[str, Any]:
+def _engine_result(name, command, model, clips, args, run, deadline, context) -> dict[str, Any]:
     try:
         if time.monotonic() >= deadline:
             raise TimeoutError("Whole-run budget exhausted; engine not omitted")
-        return _run_engine_result(name, command, model, clips, args.repeats, run, args.port, deadline, args.resources)
+        return _run_engine_result(
+            name,
+            command,
+            model,
+            clips,
+            args.repeats,
+            run,
+            args.port,
+            deadline,
+            args.resources,
+            execution_context=context,
+        )
     except Exception as error:
         return {"engine": name, "status": "failed", "error": str(error), "summary": summarize_requests([])}
 
@@ -319,7 +375,7 @@ def main():
     deadline = time.monotonic() + args.budget
     for name in engines:
         command, model = available[name]
-        result = _engine_result(name, command, model, clips, args, run, deadline)
+        result = _engine_result(name, command, model, clips, args, run, deadline, context)
         report["results"].append(result)
         (run.artifacts / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(

@@ -30,40 +30,53 @@ class WorkbenchModelTests(unittest.TestCase):
             self.assertEqual(rows[0]["real_vram_mb"], 1234.5)
             self.assertEqual(rows[0]["measurements"][0]["framework"], "llamacpp")
             measurements = Path(folder) / "measurements.json"
-            vram_estimate.record_measured_vram("z/one", 123.46, stage="llm", path=measurements)
-            vram_estimate.record_measured_vram("z/two", 67.89, path=measurements)
+            vram_estimate.record_vram_measurement("z/one", "llamacpp", "llm", process_peak_mb=123.46, path=measurements)
+            vram_estimate.record_vram_measurement("z/two", "llamacpp", "llm", process_peak_mb=67.89, path=measurements)
             self.assertEqual(vram_estimate.read_measured_vram(path=measurements), {"z/one": 123.5, "z/two": 67.9})
 
-    def test_measurements_record_load_and_generation_per_model_and_framework(self):
+    def test_measurements_record_canonical_vram_fields_per_model_and_framework(self):
         from scripts.launchers.shared.services import vram_estimate
 
         with TemporaryDirectory() as folder:
             path = Path(folder) / "measurements.json"
-            vram_estimate.record_measured_vram(
-                "z/model", 100.0, stage="image", framework="sdcpp", source="load-run", path=path
-            )
-            vram_estimate.record_generation_vram(
+            summary = {
+                "peak_process_used_mb": 200.0,
+                "peak_total_used_mb": 500.0,
+                "samples": 4,
+                "poll_pause_s": 0.1,
+                "source": "test gpu counter",
+                "stage_peaks": {"request": {"process_used_mb": 200.0}},
+            }
+            vram_estimate.record_vram_measurement(
                 "z/model",
                 "sdcpp",
                 "image",
-                200.0,
+                summary,
+                load_peak_mb=100.0,
+                request_peak_mb=200.0,
                 build="vulkan",
                 framework_version="sd-test",
-                samples=4,
                 source="generate-run",
+                source_kind="probe",
+                execution_context={"platform": "test-platform"},
                 path=path,
             )
-            vram_estimate.record_generation_vram("z/model", "comfyui", "image", 300.0, path=path)
+            vram_estimate.record_vram_measurement("z/model", "comfyui", "image", process_peak_mb=300.0, path=path)
             rows = {row["framework"]: row for row in vram_estimate.read_vram_measurements(path=path)}
             self.assertEqual(rows["sdcpp"]["build"], "vulkan")
             self.assertEqual(rows["sdcpp"]["framework_version"], "sd-test")
-            self.assertEqual(rows["sdcpp"]["load_mb"], 100.0)
-            self.assertEqual(rows["sdcpp"]["generate_peak_mb"], 200.0)
-            self.assertEqual(rows["sdcpp"]["generate_samples"], 4)
+            self.assertEqual(rows["sdcpp"]["process_peak_mb"], 200.0)
+            self.assertEqual(rows["sdcpp"]["load_peak_mb"], 100.0)
+            self.assertEqual(rows["sdcpp"]["request_peak_mb"], 200.0)
+            self.assertEqual(rows["sdcpp"]["adapter_peak_mb"], 500.0)
+            self.assertEqual(rows["sdcpp"]["samples"], 4)
+            self.assertEqual(rows["sdcpp"]["source_kind"], "probe")
+            self.assertEqual(rows["sdcpp"]["execution_context"], {"platform": "test-platform"})
+            self.assertEqual(rows["sdcpp"]["summary"], summary)
             self.assertEqual(rows["comfyui"]["build"], "rocm")
-            self.assertEqual(rows["comfyui"]["load_mb"], None)
-            self.assertEqual(rows["comfyui"]["generate_peak_mb"], 300.0)
-            self.assertEqual(vram_estimate.read_measured_vram(path=path), {"z/model": 100.0})
+            self.assertEqual(rows["comfyui"]["load_peak_mb"], None)
+            self.assertEqual(rows["comfyui"]["process_peak_mb"], 300.0)
+            self.assertEqual(vram_estimate.read_measured_vram(path=path), {"z/model": 300.0})
 
     def test_legacy_measurement_file_reads_as_load_records(self):
         from scripts.launchers.shared.services import vram_estimate
@@ -75,8 +88,8 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["framework"], "sdcpp")
         self.assertEqual(rows[0]["build"], "vulkan")
-        self.assertEqual(rows[0]["load_mb"], 123.4)
-        self.assertEqual(rows[0]["load_source"], "legacy")
+        self.assertEqual(rows[0]["load_peak_mb"], 123.4)
+        self.assertEqual(rows[0]["source"], "legacy")
 
     def test_unknown_framework_merges_into_measured_stage(self):
         from scripts.launchers.shared.services import vram_estimate
@@ -93,9 +106,10 @@ class WorkbenchModelTests(unittest.TestCase):
             rows = vram_estimate.read_vram_measurements(path=path)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["framework"], "audiocpp")
-        self.assertEqual(rows[0]["load_mb"], 0.0)
-        self.assertEqual(rows[0]["load_source"], "run")
-        self.assertEqual(rows[0]["generate_peak_mb"], 12.0)
+        self.assertEqual(rows[0]["load_peak_mb"], 0.0)
+        self.assertEqual(rows[0]["source"], "run")
+        self.assertEqual(rows[0]["process_peak_mb"], 12.0)
+        self.assertEqual(rows[0]["request_peak_mb"], 12.0)
 
     def test_models_merge_package_members_and_keep_singles_unmerged(self):
         from scripts.config.models.packages import ModelPackage

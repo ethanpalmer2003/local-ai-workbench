@@ -29,7 +29,7 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.launchers.shared.services.vram_estimate import record_generation_vram
+from scripts.launchers.shared.services.vram_estimate import record_vram_measurement
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.json_values import object_value
@@ -256,14 +256,21 @@ def _record_generation(output: RunPaths, record: tuple[str, str, str], *, store_
     if not peaks:
         return
     samples = max((int(process.get("samples", 0)) for process in processes), default=0)
-    record_generation_vram(
+    adapter = payload.get("adapter")
+    adapter_peak = adapter.get("peak_total_used_mb") if isinstance(adapter, dict) else None
+    gpu_source = adapter.get("source") if isinstance(adapter, dict) else None
+    record_vram_measurement(
         record[0],
         record[1],
         "image",
-        max(peaks),
-        build=record[2],
+        request_peak_mb=max(peaks),
+        process_peak_mb=max(peaks),
+        adapter_peak_mb=adapter_peak if isinstance(adapter_peak, (int, float)) else None,
         samples=samples,
+        gpu_source=str(gpu_source) if gpu_source else None,
         source=str(output.root.parent / "artifacts" / "report.json"),
+        source_kind="image_backend_compare",
+        build=record[2],
         path=store_path,
     )
 

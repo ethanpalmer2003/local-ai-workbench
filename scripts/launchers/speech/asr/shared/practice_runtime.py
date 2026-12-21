@@ -18,14 +18,13 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.launcher_profiles import default_video_model
 from scripts.config.models import api as model_cfg
-from scripts.config.models.packages import package_for_member
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import chat_models
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
 from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
-from scripts.launchers.shared.services.vram_estimate import file_estimate_mb, gguf_estimate_mb, record_measured_vram
+from scripts.launchers.shared.services.vram_estimate import file_estimate_mb, gguf_estimate_mb
 from scripts.launchers.speech.asr import selector
 from scripts.launchers.speech.asr.shared import practice_models
 from scripts.launchers.speech.asr.shared.practice_selection import Selection
@@ -41,23 +40,6 @@ def _adapter_vram() -> tuple[float, float | None] | None:
     if snapshot is None:
         return None
     return snapshot.used_mb, snapshot.total_mb
-
-
-def _stage_framework(stage: str, engine: profile_cfg.AsrStartupEngine) -> str:
-    if stage == "asr":
-        return {
-            profile_cfg.AsrStartupEngine.COHERE: "audiocpp",
-            profile_cfg.AsrStartupEngine.AUDIOCPP: "audiocpp",
-            profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: "audiocpp",
-            profile_cfg.AsrStartupEngine.NEMO: "nemo-speechcpp",
-            profile_cfg.AsrStartupEngine.PARAKEET_STREAM: "parakeetcpp",
-            profile_cfg.AsrStartupEngine.PARAKEET_V3: "parakeetcpp",
-            profile_cfg.AsrStartupEngine.SPEECHCPP: "speechcpp",
-            profile_cfg.AsrStartupEngine.WHISPER_VULKAN: "whispercpp",
-            profile_cfg.AsrStartupEngine.QWEN3_ASR: "llamacpp",
-            profile_cfg.AsrStartupEngine.GEMMA_AUDIO: "llamacpp",
-        }.get(engine, engine.value)
-    return {"llm": "llamacpp", "image": "sdcpp", "tts": "audiocpp", "video": "comfyui"}.get(stage, "unknown")
 
 
 def _comfyui_video_model() -> model_cfg.ModelDownload | None:
@@ -174,27 +156,6 @@ class PracticeRuntime:
             add("video", lambda path=video.path: file_estimate_mb(path))
         return estimates
 
-    def _catalog_ids(self, has_image: bool) -> dict[str, str]:
-        """Catalog ids for stages whose model maps to one catalog entry."""
-        ids: dict[str, str] = {}
-        labels = {row.label for row in model_cfg.MODELS}
-        if self.controls.tts in labels:
-            ids["tts"] = package_for_member(self.controls.tts) or self.controls.tts
-
-        def add(stage: str, path: Path) -> None:
-            label = model_cfg.label_for_path(path)
-            if label is not None:
-                ids[stage] = package_for_member(label) or label
-
-        add("llm", self.llm_path())
-        add("asr", selector.model(self.controls.engine))
-        if has_image:
-            add("image", Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)]))
-        video = _comfyui_video_model()
-        if video is not None:
-            ids["video"] = package_for_member(video.label) or video.label
-        return ids
-
     def build(self, *, audio_service: Callable[[bool], Service] | None = None):
         engine = self.controls.engine
         shared = engine in profile_cfg.AUDIOCPP_ASR_ENGINES
@@ -220,19 +181,6 @@ class PracticeRuntime:
             services["video"] = Service(start_comfyui)
             groups["video"] = "video"
             models["video"] = default_video_model()
-        catalog_ids = self._catalog_ids(start_image is not None)
-
-        def record(stage: str, vram_mb: float) -> None:
-            model_id = catalog_ids.get(stage)
-            if model_id is not None:
-                record_measured_vram(
-                    model_id,
-                    vram_mb,
-                    stage=stage,
-                    framework=_stage_framework(stage, self.controls.engine),
-                    source=str(self.log),
-                )
-
         return ServiceLifecycle(
             services,
             groups,
@@ -240,7 +188,6 @@ class PracticeRuntime:
             models,
             vram=_adapter_vram,
             estimates=self.static_estimates(start_image is not None),
-            on_measured=record,
         )
 
     def stage_for(self, method, path):
