@@ -128,13 +128,17 @@ class ConfigSyncTests(unittest.TestCase):
             target = installation / sync.GEMMA4_TOKENIZER
             target.parent.mkdir(parents=True)
             target.write_text("class _Gemma4Tokenizer:\n" + sync.GEMMA4_TOKENIZER_OLD, encoding="utf-8")
-            patched_path, patched = sync._gemma4_tokenizer_patch(installation)
+            patched = sync._gemma4_tokenizer_patch(installation)
+            assert patched is not None
+            patched_path, patched_content = patched
             self.assertEqual(patched_path, target)
-            self.assertIn(sync.GEMMA4_TOKENIZER_NEW, patched.decode("utf-8"))
-            target.write_bytes(patched)
-            again_path, again = sync._gemma4_tokenizer_patch(installation)
+            self.assertIn(sync.GEMMA4_TOKENIZER_NEW, patched_content.decode("utf-8"))
+            target.write_bytes(patched_content)
+            again = sync._gemma4_tokenizer_patch(installation)
+            assert again is not None
+            again_path, again_content = again
             self.assertEqual(again_path, target)
-            self.assertEqual(again, patched)
+            self.assertEqual(again_content, patched_content)
             target.write_text("class _Gemma4Tokenizer:\n    pass\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "patch target changed"):
                 sync._gemma4_tokenizer_patch(installation)

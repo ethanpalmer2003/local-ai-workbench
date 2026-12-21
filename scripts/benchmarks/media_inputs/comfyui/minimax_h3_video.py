@@ -10,7 +10,7 @@ from typing import Any
 
 import aiohttp
 
-from scripts.benchmarks.media_inputs.comfyui import comfyui_video as video_bench
+from scripts.benchmarks.media_inputs.comfyui import video_runner
 from scripts.benchmarks.shared import terminal
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
@@ -177,17 +177,17 @@ async def _run_case(
     label = f"minimax-{case}"
     graph = _build_graph(case, image=image, prompt=prompt, prefix=f"video/{label}")
     (paths.artifacts / f"{label}-prompt.json").write_text(json.dumps(graph, indent=2), encoding="utf-8")
-    flags, overrides = video_bench.launch_options()
+    flags, overrides = video_runner.launch_options()
     command = _server_command(python, paths, flags, args.port)
-    env = video_bench.server_env(python, comfy, overrides)
+    env = video_runner.server_env(python, comfy, overrides)
     base = f"http://127.0.0.1:{args.port}"
-    video_bench.check_ports(args.port)
+    video_runner.check_ports(args.port)
     startup = time.monotonic()
     with (paths.logs / f"{label}-server.log").open("wb") as server_log:
-        video_bench.rocm_sdk_env(comfy, python, env, server_log)
-        process = video_bench.launch_process(comfy, command, env, server_log)
+        video_runner.rocm_sdk_env(comfy, python, env, server_log)
+        process = video_runner.launch_process(comfy, command, env, server_log)
         try:
-            info = video_bench.wait_object_info(base, process)
+            info = video_runner.wait_object_info(base, process)
             startup_seconds = time.monotonic() - startup
             missing = {node["class_type"] for node in graph.values()} - info.keys()
             if missing:
@@ -209,7 +209,7 @@ async def _run_case(
 
             async def run_clip(clip_label: str, monitor: gpu_memory.GpuMemoryMonitor) -> dict[str, Any]:
                 async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
-                    return await video_bench.generate_workflow(
+                    return await video_runner.generate_workflow(
                         session,
                         base,
                         graph,
@@ -230,12 +230,12 @@ async def _run_case(
                     flush=True,
                 )
 
-            await video_bench.run_repeats(
+            await video_runner.run_repeats(
                 args, paths, results, metadata, process, startup_seconds, label, run_clip, report_clip
             )
         finally:
-            video_bench.stop_process(process)
-            video_bench.check_ports(args.port)
+            video_runner.stop_process(process)
+            video_runner.check_ports(args.port)
 
 
 def _build_parser() -> argparse.ArgumentParser:

@@ -15,6 +15,8 @@ from scripts.benchmarks.media_inputs.comfyui.comfyui_video import (
     _isolated_launch_options,
     _resolve_arguments,
     _tile_cases,
+)
+from scripts.benchmarks.media_inputs.comfyui.video_runner import (
     check_ports,
     generate_workflow,
     launch_options,
@@ -477,7 +479,10 @@ class ExecutionTests(unittest.IsolatedAsyncioTestCase):
             return response_context({})
 
         session.get = get
-        with patch("tqdm.tqdm"), self.assertRaisesRegex(RuntimeError, "out of memory"):
+        with (
+            patch("scripts.benchmarks.media_inputs.comfyui.video_runner.tqdm"),
+            self.assertRaisesRegex(RuntimeError, "out of memory"),
+        ):
             await generate_workflow(session, "http://test", {}, paths, "mock-error", 5)
         self.assertEqual(history_requests, [])
 
