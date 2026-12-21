@@ -88,10 +88,10 @@ repos:
         always_run: true
         verbose: true
         stages: [post-commit]
-      # scratch probes are regenerable state, so a commit is when the old loose files leave
-      - id: prune-scratch
-        name: prune scratch files
-        entry: uv run --no-sync python -m scripts.tools.maintenance.state_cleanup --scratch --days 1
+      # temp entries are regenerable state and share one age rule, so a commit clears the old ones
+      - id: prune-temp
+        name: prune temp files
+        entry: uv run --no-sync python -m scripts.tools.maintenance.state_cleanup --temp
         language: system
         pass_filenames: false
         always_run: true
