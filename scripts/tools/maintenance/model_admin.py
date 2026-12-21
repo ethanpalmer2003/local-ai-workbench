@@ -2,9 +2,8 @@
 
 import argparse
 import json
-import subprocess
-import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import huggingface_hub
@@ -38,8 +37,11 @@ from scripts.tools.maintenance.model_admin_support import (
     _print_retirement,
     _seams,
     _trash_target,
+    apply_move,
     move_to_trash,
+    moved_entry,
     references,
+    run_model_sync,
 )
 from scripts.tools.maintenance.model_evidence import (
     REMOVED_SEGMENT,
@@ -60,27 +62,6 @@ from scripts.tools.maintenance.profile_retirement import (
 )
 
 __all__ = ["_path_matches"]
-
-
-def _run_model_sync(*, seams: AdminSeams | None = None) -> int:
-    """unreferenced personal files are warnings, not a failed removal."""
-    active = _seams(seams)
-    runner = subprocess.run if active.subprocess_run is None else active.subprocess_run
-    result = runner(
-        [sys.executable, "-m", "scripts.download.models.model_sync"],
-        cwd=project_cfg.BASE_DIR,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    print(result.stdout.strip())
-    if result.stderr.strip():
-        print(result.stderr.strip(), file=sys.stderr)
-    if result.returncode and "[FAIL]" not in (result.stdout + result.stderr):
-        print("[WARN] model sync reported warnings only; the change is complete", file=sys.stderr)
-        return 0
-    return result.returncode
 
 
 def _print_model(model: model_cfg.ModelDownload) -> None:
@@ -354,7 +335,7 @@ def _command_remove(
         return 0
     _apply_removal(model, changed, files, str(time.time_ns()), retirement, seams=active)
     _apply_evidence(evidence_runs)
-    sync = _run_model_sync if active.run_model_sync is None else active.run_model_sync
+    sync = run_model_sync if active.run_model_sync is None else active.run_model_sync
     return sync()
 
 
@@ -513,8 +494,57 @@ def command_replace(
     stamp = str(time.time_ns())
     _apply_replacement(old, new, changed, stamp, seams=active)
     print(f"[OK] Removed {old.label}; kept {new.label}")
-    sync = _run_model_sync if active.run_model_sync is None else active.run_model_sync
+    sync = run_model_sync if active.run_model_sync is None else active.run_model_sync
     return sync()
+
+
+def _command_move(
+    model: model_cfg.ModelDownload,
+    group: str | None,
+    filename: str | None,
+    apply: bool,
+    *,
+    seams: AdminSeams | None = None,
+) -> int:
+    """Move one catalog entry and its installed weights to another component or filename."""
+    active = _seams(seams)
+    new_group = group or model.group
+    new_filename = filename or model.filename
+    if new_filename is None:
+        print(f"[FAIL] {model.label} has no filename to move")
+        return 1
+    if new_group not in project_cfg.COMPONENTS:
+        print(f"[FAIL] Unknown model owner: {new_group}")
+        return 1
+    if not model.label.startswith(new_group + "/"):
+        print(f"[FAIL] {model.label} does not start with owner {new_group}/")
+        return 1
+    new_destination = project_cfg.model_destination(new_group, new_filename)
+    new_model = replace(model, group=new_group, filename=new_filename, destination=new_destination)
+    if new_model.group == model.group and new_model.filename == model.filename:
+        print(f"[OK] {model.label} is already under {new_group}/{new_filename}")
+        return 0
+    home = _home_lookup(active)(model.label)
+    updated = moved_entry(home, model, new_group, new_filename)
+    if updated is None:
+        return 1
+    old_files = (active.installed_files or _installed_files)(model)
+    moves = [
+        (source, new_model.path if source == model.path else new_model.path.parent / source.name)
+        for source in old_files
+    ]
+    print(f"[INFO] Move {model.label}")
+    print(f"  {model.group}/{model.filename} -> {new_group}/{new_filename}")
+    if moves:
+        print(render_table([["move", str(source), str(target)] for source, target in moves], ("action", "from", "to")))
+    for _source, target in moves:
+        if target.exists():
+            print(f"[FAIL] Target already exists: {target}")
+            return 1
+    if not apply:
+        print("\n[NEXT] --apply moves installed files, edits the catalog and regenerates ids")
+        return 0
+    return apply_move(active, model, home, updated, moves, new_group, new_filename)
 
 
 def _command_add(args: argparse.Namespace) -> int:
@@ -550,7 +580,7 @@ def _command_add(args: argparse.Namespace) -> int:
     print(f"[OK] Added {args.label} to {display_path(target)}")
     if args.download:
         download.download_model(catalog.get(args.label))
-    return _run_model_sync()
+    return run_model_sync()
 
 
 def _digest_state(
@@ -676,6 +706,11 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("--apply", action="store_true")
     add.add_argument("--overlay", action="store_true", help="Append to the local overlay instead of the catalog")
     add.add_argument("--download", action="store_true", help="Download after adding")
+    move = sub.add_parser("move", help="Move one entry to another component group or filename")
+    move.add_argument("label")
+    move.add_argument("--group", help="New component owner. The label must start with it")
+    move.add_argument("--filename", help="New filename relative to the component models directory")
+    move.add_argument("--apply", action="store_true", help="Move installed files and edit the catalog")
     digests = sub.add_parser("digests", help="Record a missing sha256 from the Hub when the file matches it")
     digests.add_argument("--apply", action="store_true", help="Write the digests into the owning catalog")
     evidence = sub.add_parser(
@@ -709,6 +744,8 @@ def main(argv: list[str] | None = None) -> int:
         if old.label == new.label:
             parser.error("old and new are the same catalog entry")
         return command_replace(old, new, args.apply, args.include_docs, args.include_tests, args.download)
+    if args.command == "move":
+        return _command_move(_model_for(args.label), args.group, args.filename, args.apply)
     if args.command == "digests":
         return _command_digests(args.apply)
     if args.command == "evidence":

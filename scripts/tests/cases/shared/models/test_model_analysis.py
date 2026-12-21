@@ -61,7 +61,7 @@ class ModelAnalysisTests(unittest.TestCase):
         from scripts.config import project_config
         from scripts.config.models import api as models
 
-        expected = project_config.component("speech/asr").models_dir / "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf"
+        expected = project_config.component("speech/asr/llamacpp").models_dir / "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf"
         self.assertEqual(models.path("speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"), expected)
         self.assertEqual(speech_cfg.QWEN3_ASR.model, expected)
 

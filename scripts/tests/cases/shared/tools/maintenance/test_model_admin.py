@@ -2,6 +2,7 @@ import contextlib
 import hashlib
 import io
 import json
+import subprocess
 import tempfile
 import unittest
 import uuid
@@ -19,6 +20,23 @@ from scripts.tools.maintenance import model_admin, model_admin_support, model_ev
 
 def _offline_hub() -> model_admin.updates.Hub:
     return cast(model_admin.updates.Hub, object())
+
+
+def _seam_catalog(
+    root: Path, entries: list[dict[str, Any]], **overrides: Any
+) -> tuple[Path, Path, list[bool], model_admin.AdminSeams]:
+    catalog_file = root / "catalog.json"
+    catalog.save_catalog(entries, catalog_file)
+    ids_file = root / "ids.py"
+    syncs: list[bool] = []
+    settings: dict[str, Any] = {
+        "run_model_sync": lambda: syncs.append(True) or 0,
+        "backup_file": lambda _item, _stamp: None,
+        "catalog_path": catalog_file,
+        "ids_path": ids_file,
+    }
+    settings.update(overrides)
+    return catalog_file, ids_file, syncs, model_admin.AdminSeams(**settings)
 
 
 class ModelAdminTests(unittest.TestCase):
@@ -220,19 +238,13 @@ class ModelAdminTests(unittest.TestCase):
             root = Path(folder)
             source = root / "config.py"
             source.write_text(f'MODEL = "{old.label}"\n', encoding="utf-8")
-            catalog_file = root / "catalog.json"
-            catalog.save_catalog([catalog.entry_dict(old), catalog.entry_dict(new)], catalog_file)
-            ids_file = root / "ids.py"
-            syncs: list[bool] = []
-            seams = model_admin.AdminSeams(
+            catalog_file, ids_file, syncs, seams = _seam_catalog(
+                root,
+                [catalog.entry_dict(old), catalog.entry_dict(new)],
                 references=lambda _model: ([], []),
                 mentions=lambda _model: [],
                 rewrite_files=lambda *_args: [source],
                 installed_files=lambda _model: [],
-                run_model_sync=lambda: syncs.append(True) or 0,
-                backup_file=lambda _item, _stamp: None,
-                catalog_path=catalog_file,
-                ids_path=ids_file,
             )
             self.assertEqual(
                 model_admin.command_replace(old, new, apply=True, include_docs=False, include_tests=False, seams=seams),
@@ -240,6 +252,29 @@ class ModelAdminTests(unittest.TestCase):
             )
             self.assertIn(new.label, source.read_text(encoding="utf-8"))
             self.assertEqual([entry["label"] for entry in catalog.load_entries(catalog_file)], [new.label])
+            self.assertTrue(ids_file.is_file())
+            self.assertEqual(syncs, [True])
+
+    def test_move_apply_rewrites_catalog_and_moves_weights(self):
+        model = model_admin._model_for(self.qwen4)
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            source = root / "weights.gguf"
+            source.write_bytes(b"weights")
+            moves: list[tuple[Path, Path]] = []
+            catalog_file, ids_file, syncs, seams = _seam_catalog(
+                root,
+                [catalog.entry_dict(model)],
+                installed_files=lambda _model: [source],
+                move_file=lambda old, new: moves.append((old, new)),
+            )
+            self.assertEqual(
+                model_admin._command_move(model, "llamacpp", "chat_models/renamed.gguf", True, seams=seams), 0
+            )
+            entries = catalog.load_entries(catalog_file)
+            self.assertEqual(entries[0]["filename"], "chat_models/renamed.gguf")
+            self.assertEqual(moves[0][0], source)
+            self.assertEqual(moves[0][1].name, "weights.gguf")
             self.assertTrue(ids_file.is_file())
             self.assertEqual(syncs, [True])
 
@@ -257,14 +292,14 @@ class ModelAdminTests(unittest.TestCase):
         self.assertIn("[NEXT] --apply", text)
 
     def test_model_sync_warnings_do_not_fail_a_completed_change(self):
-        result = model_admin.subprocess.CompletedProcess([], 1, "[WARN] Unreferenced: private.bin\n", "")
+        result = subprocess.CompletedProcess([], 1, "[WARN] Unreferenced: private.bin\n", "")
         seams = model_admin.AdminSeams(subprocess_run=lambda *_args, **_kwargs: result)
-        self.assertEqual(model_admin._run_model_sync(seams=seams), 0)
+        self.assertEqual(model_admin.run_model_sync(seams=seams), 0)
 
     def test_model_sync_failure_still_fails(self):
-        result = model_admin.subprocess.CompletedProcess([], 1, "[FAIL] catalog mismatch\n", "")
+        result = subprocess.CompletedProcess([], 1, "[FAIL] catalog mismatch\n", "")
         seams = model_admin.AdminSeams(subprocess_run=lambda *_args, **_kwargs: result)
-        self.assertEqual(model_admin._run_model_sync(seams=seams), 1)
+        self.assertEqual(model_admin.run_model_sync(seams=seams), 1)
 
 
 class DigestRecordingTests(unittest.TestCase):

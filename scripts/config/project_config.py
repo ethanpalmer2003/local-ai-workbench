@@ -216,6 +216,7 @@ COMPONENTS = {
         "speech/asr/nemo-speechcpp",
         "speech/asr/speechcpp",
         "speech/asr/audiocpp",
+        "speech/asr/llamacpp",
         "speech/tts/audiocpp",
         "qmd",
         "speech/both/audiocpp",
@@ -265,6 +266,11 @@ COMPONENTS.update(
         ),
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
         "qmd": ComponentPaths("qmd", mirrors=("models",)),
+        "speech/asr/llamacpp": ComponentPaths(
+            "speech/asr/llamacpp",
+            framework_override="llm/llamacpp",
+            mirrors=("launchers", "tests", "frameworks", "models"),
+        ),
     }
 )
 MODEL_DISCOVERY_SUBDIRS = {"strata": "models"}

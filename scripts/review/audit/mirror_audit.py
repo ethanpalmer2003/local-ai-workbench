@@ -133,9 +133,22 @@ def _declared_findings(
     return findings
 
 
+def _shares_framework(
+    key: str, component: project_cfg.ComponentPaths, components: Mapping[str, project_cfg.ComponentPaths]
+) -> bool:
+    """Whether a nested component deliberately reuses another component's framework install."""
+    if component.framework_override is None:
+        return False
+    return any(
+        other_key != key and other.framework_dir == component.framework_dir for other_key, other in components.items()
+    )
+
+
 def _framework_findings(components: Mapping[str, project_cfg.ComponentPaths], base: Path) -> list[MirrorFinding]:
     findings: list[MirrorFinding] = []
     for key, component in components.items():
+        if _shares_framework(key, component, components):
+            continue
         framework_rel = component.framework_dir.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix()
         parts = framework_rel.split("/")
         if parts[0] == "speech":

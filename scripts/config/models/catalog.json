@@ -73,26 +73,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr",
-      "label": "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0",
-      "filename": "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
-      "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/Qwen3-ASR-1.7B-Q8_0.gguf",
-      "notes": "Requires the matching Q8_0 audio projector.",
-      "sha256": "cd5f5ce9d7c9c03ff47d54d7f2726e63a39e61e3001640c5d08b6e4d3aed1e6d",
-      "source_page": null
-    },
-    {
-      "category": "asr",
-      "group": "speech/asr",
-      "label": "speech/asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0",
-      "filename": "qwen3_asr/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
-      "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
-      "notes": "",
-      "sha256": "24eaf9a96fa94fe36ed0c1de68d44cccdb3f2229ee614e5b1b5bab951bc37883",
-      "source_page": null
-    },
-    {
-      "category": "asr",
       "group": "speech/asr/audiocpp",
       "label": "speech/asr/audiocpp/silero-vad",
       "filename": "silero-vad/silero_vad_16k.safetensors",
@@ -337,26 +317,6 @@
       "source_page": null
     },
     {
-      "category": "asr",
-      "group": "speech/asr",
-      "label": "speech/asr/llamacpp/cohere-transcribe-2.0-q8_0",
-      "filename": "cohere_asr/cohere-transcribe-2.0-Q8_0.gguf",
-      "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2.0-Q8_0.gguf",
-      "notes": "Requires the matching Q8_0 audio projector.",
-      "sha256": "5f116bff673ecc27741874ee67d1a21e81afac19ea6bdf0444a49d91dbf1077b",
-      "source_page": null
-    },
-    {
-      "category": "asr",
-      "group": "speech/asr",
-      "label": "speech/asr/llamacpp/cohere-transcribe-2.0-mmproj-q8_0",
-      "filename": "cohere_asr/mmproj-cohere-transcribe-2.0-Q8_0.gguf",
-      "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/mmproj-cohere-transcribe-2.0-Q8_0.gguf",
-      "notes": "",
-      "sha256": "0e454afa0be67a1bd0b9bd9ee04ddd3edaec613a0ba709d0ef9b067000b94a7a",
-      "source_page": null
-    },
-    {
       "category": "video",
       "group": "comfyui",
       "label": "comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL",
@@ -374,6 +334,46 @@
       "url": "https://huggingface.co/elix3r/gemma4-12b-with-proj-ltx-2.5-GGUF/blob/main/gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf",
       "notes": "",
       "sha256": null,
+      "source_page": null
+    },
+    {
+      "category": "asr",
+      "group": "speech/asr/llamacpp",
+      "label": "speech/asr/llamacpp/cohere-transcribe-2.0-q8_0",
+      "filename": "cohere_asr/cohere-transcribe-2.0-Q8_0.gguf",
+      "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2.0-Q8_0.gguf",
+      "notes": "Requires the matching Q8_0 audio projector.",
+      "sha256": "5f116bff673ecc27741874ee67d1a21e81afac19ea6bdf0444a49d91dbf1077b",
+      "source_page": null
+    },
+    {
+      "category": "asr",
+      "group": "speech/asr/llamacpp",
+      "label": "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0",
+      "filename": "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
+      "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/Qwen3-ASR-1.7B-Q8_0.gguf",
+      "notes": "Requires the matching Q8_0 audio projector.",
+      "sha256": "cd5f5ce9d7c9c03ff47d54d7f2726e63a39e61e3001640c5d08b6e4d3aed1e6d",
+      "source_page": null
+    },
+    {
+      "category": "asr",
+      "group": "speech/asr/llamacpp",
+      "label": "speech/asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0",
+      "filename": "qwen3_asr/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
+      "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
+      "notes": "",
+      "sha256": "24eaf9a96fa94fe36ed0c1de68d44cccdb3f2229ee614e5b1b5bab951bc37883",
+      "source_page": null
+    },
+    {
+      "category": "asr",
+      "group": "speech/asr/llamacpp",
+      "label": "speech/asr/llamacpp/cohere-transcribe-2.0-mmproj-q8_0",
+      "filename": "cohere_asr/mmproj-cohere-transcribe-2.0-Q8_0.gguf",
+      "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/mmproj-cohere-transcribe-2.0-Q8_0.gguf",
+      "notes": "",
+      "sha256": "0e454afa0be67a1bd0b9bd9ee04ddd3edaec613a0ba709d0ef9b067000b94a7a",
       "source_page": null
     }
   ]

@@ -3,6 +3,8 @@
 import json
 import shutil
 import subprocess
+import sys
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,6 +50,79 @@ class Mention:
     text: str
 
 
+def run_model_sync(*, seams: "AdminSeams | None" = None) -> int:
+    """unreferenced personal files are warnings, not a failed removal."""
+    active = _seams(seams)
+    runner = subprocess.run if active.subprocess_run is None else active.subprocess_run
+    result = runner(
+        [sys.executable, "-m", "scripts.download.models.model_sync"],
+        cwd=project_cfg.BASE_DIR,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    print(result.stdout.strip())
+    if result.stderr.strip():
+        print(result.stderr.strip(), file=sys.stderr)
+    if result.returncode and "[FAIL]" not in (result.stdout + result.stderr):
+        print("[WARN] model sync reported warnings only; the change is complete", file=sys.stderr)
+        return 0
+    return result.returncode
+
+
+def _move_installed(source: Path, target: Path) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    source.rename(target)
+
+
+def moved_entry(home: Path, model: model_cfg.ModelDownload, group: str, filename: str) -> dict[str, Any] | None:
+    entries = catalog.load_entries(home)
+    updated: dict[str, Any] | None = None
+    candidates: list[dict[str, Any]] = []
+    for entry in entries:
+        if str(entry.get("label")) == model.label:
+            updated = {**entry, "group": group, "filename": filename}
+            candidates.append(updated)
+        else:
+            candidates.append(entry)
+    if updated is None:
+        print(f"[FAIL] {model.label} is not listed in {display_path(home)}")
+        return None
+    try:
+        catalog.validate_entries(candidates)
+    except ValueError as error:
+        print(f"[FAIL] {error}")
+        return None
+    return updated
+
+
+def apply_move(
+    active: "AdminSeams",
+    model: model_cfg.ModelDownload,
+    home: Path,
+    updated: dict[str, Any],
+    moves: list[tuple[Path, Path]],
+    new_group: str,
+    new_filename: str,
+) -> int:
+    stamp = str(time.time_ns())
+    backup = _backup_lookup(active)
+    backup(home, stamp)
+    move_file = _move_installed if active.move_file is None else active.move_file
+    for source, target in moves:
+        if source.exists():
+            move_file(source, target)
+        else:
+            print(f"[WARN] Installed file is missing: {source}")
+    upsert = active.upsert_entry or (lambda entry: catalog.upsert_entry(entry, home))
+    upsert(updated)
+    _ids_writer(active)()
+    print(f"[OK] Moved {model.label} to {new_group}/{new_filename}")
+    sync = run_model_sync if active.run_model_sync is None else active.run_model_sync
+    return sync()
+
+
 def _seams(seams: "AdminSeams | None") -> "AdminSeams":
     return AdminSeams() if seams is None else seams
 
@@ -78,6 +153,7 @@ class AdminSeams:
     move_to_trash: Callable[[Path, str], None] | None = None
     find_evidence_runs: Callable[[set[str], set[str]], list[Path]] | None = None
     run_model_sync: Callable[[], int] | None = None
+    move_file: Callable[[Path, Path], None] | None = None
     command_replace: Callable[..., int] | None = None
     subprocess_run: Callable[..., subprocess.CompletedProcess[str]] | None = None
     catalog_path: Path | None = None

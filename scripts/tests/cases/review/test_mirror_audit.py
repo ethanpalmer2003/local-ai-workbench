@@ -47,6 +47,10 @@ class MirrorAuditTests(unittest.TestCase):
         findings = mirror_audit._declared_findings(rows, components, Path("."))
         self.assertEqual(findings, [])
 
+    def test_shared_framework_override_is_allowed(self):
+        findings = mirror_audit._framework_findings(project_cfg.COMPONENTS, project_cfg.BASE_DIR)
+        self.assertFalse([item for item in findings if "speech/asr/llamacpp" in item.detail])
+
     def test_leaves_are_not_declared_mirror_checked(self):
         rows = mirror_audit._rows(project_cfg.COMPONENTS, project_cfg.BASE_DIR)
         findings = mirror_audit._declared_findings(
