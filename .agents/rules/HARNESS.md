@@ -9,7 +9,7 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
 
 - A denial is a policy, not a bug: escalate that exact operation once, then report it. A retry, a wrapper or a
   second shell is not a fix, and the denial stays in force.
-- OpenCode asks before any path outside `C:\AI` through `.opencode/opencode.jsonc` (`external_directory`).
+- OpenCode asks before any path outside this repository through `.opencode/opencode.jsonc` (`external_directory`).
   Shell commands still run with host authority, so this is a prompt, not an OS sandbox.
 - The sandbox is per invocation. `python -m scripts.shared.execution_context` names the host context. A confined
   sandbox can make a piped child process, a loopback socket or a `0700` temp directory fail while the same work
