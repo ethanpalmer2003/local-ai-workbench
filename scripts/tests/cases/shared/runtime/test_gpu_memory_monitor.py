@@ -1,6 +1,7 @@
 """Shared sampled-memory reporting: missing data, stage boundaries and cleanup."""
 
 import json
+import os
 import time
 import unittest
 from pathlib import Path
@@ -56,6 +57,50 @@ class MemoryMonitorTests(unittest.TestCase):
             self.assertEqual(monitor.summary()["peak_total_used_mb"], 1024)
             with self.assertRaises(ValueError):
                 gpu_memory.GpuMemoryMonitor(123, Path(folder) / "bad", fast_adapter=True)
+
+    def test_fast_process_counter_is_reused_for_the_target_pid(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            counter = _Counter()
+            snapshot = gpu_memory.GpuMemorySnapshot(1024, 2048, 512, adapter_id="luid_1")
+            calls: list[tuple[object, int]] = []
+
+            def parser(counter_object: object, pid: int) -> gpu_memory.GpuMemorySnapshot:
+                calls.append((counter_object, pid))
+                return snapshot
+
+            monitor = gpu_memory.GpuMemoryMonitor(
+                42,
+                Path(folder) / "process.jsonl",
+                fast_process=True,
+                counter_factory=lambda: counter,
+                process_parser=parser,
+            )
+            with monitor:
+                deadline = time.monotonic() + 2
+                while not monitor.samples and time.monotonic() < deadline:
+                    monitor._stop.wait(0.001)
+            self.assertEqual(calls[0], (counter, 42))
+            self.assertEqual(counter.exited, 1)
+            self.assertEqual(monitor.summary()["peak_process_used_mb"], 512)
+            self.assertEqual(monitor.summary()["poll_pause_s"], 0.1)
+            with self.assertRaises(ValueError):
+                gpu_memory.GpuMemoryMonitor(None, Path(folder) / "bad", fast_process=True)
+
+    def test_persistent_process_counter_reads_the_target_process(self):
+        from scripts.launchers.runtime.windows import gpu_memory as windows_gpu_memory
+
+        pid = os.getpid()
+        counter = _Counter(
+            [
+                {"Path": r"\GPU Adapter Memory(luid_1)\Dedicated Usage", "Value": 1024**3},
+                {"Path": rf"\GPU Process Memory(pid_{pid}_luid_1)\Dedicated Usage", "Value": 512 * 1024**2},
+            ]
+        )
+        snapshot = windows_gpu_memory.parse_process_counter(counter, pid)
+        self.assertIsNotNone(snapshot)
+        assert snapshot is not None
+        self.assertEqual(snapshot.used_mb, 1024)
+        self.assertEqual(snapshot.process_used_mb, 512)
 
     def test_persistent_adapter_snapshot_reuses_one_counter(self):
         from scripts.launchers.runtime.windows import gpu_memory as windows_gpu_memory

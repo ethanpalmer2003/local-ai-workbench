@@ -188,9 +188,19 @@ def parse_adapter_counter(counter: "GpuAdapterCounter") -> "GpuMemorySnapshot | 
     return target_module("scripts.launchers.runtime", "gpu_memory").parse_adapter_counter(counter)
 
 
+def parse_process_counter(counter: "GpuAdapterCounter", pid: int) -> "GpuMemorySnapshot | None":
+    """Read a persistent-counter process sample into the shared snapshot shape."""
+    return target_module("scripts.launchers.runtime", "gpu_memory").parse_process_counter(counter, pid)
+
+
 def adapter_counter_source() -> str:
     """The evidence source label for persistent-counter adapter samples."""
     return str(target_module("scripts.launchers.runtime", "gpu_memory").ADAPTER_COUNTER_SOURCE)
+
+
+def process_counter_source() -> str:
+    """The evidence source label for persistent-counter process samples."""
+    return str(target_module("scripts.launchers.runtime", "gpu_memory").PROCESS_COUNTER_SOURCE)
 
 
 __all__ = [
@@ -226,6 +236,8 @@ __all__ = [
     "make_executable",
     "open_url",
     "parse_adapter_counter",
+    "parse_process_counter",
+    "process_counter_source",
     "process_kill_command",
     "pid_alive",
     "python_platform",

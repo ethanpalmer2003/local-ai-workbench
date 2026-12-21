@@ -95,16 +95,22 @@ class GpuMemoryMonitor:
         enabled: bool = True,
         fast_adapter: bool = False,
         *,
+        fast_process: bool = False,
         snapshotter: Callable[[int | None], GpuMemorySnapshot | None] | None = None,
         counter_factory: Callable[[], GpuAdapterCounter] | None = None,
         counter_parser: Callable[[GpuAdapterCounter], GpuMemorySnapshot | None] | None = None,
+        process_parser: Callable[[GpuAdapterCounter, int], GpuMemorySnapshot | None] | None = None,
     ) -> None:
         if fast_adapter and pid is not None:
             raise ValueError("Persistent fast adapter sampling is adapter-only; process sampling remains separate")
+        if fast_process and pid is None:
+            raise ValueError("Persistent fast process sampling needs a pid")
         self.pid = pid
         self.log_path = log_path
         self.enabled = enabled
         self.fast_adapter = fast_adapter
+        self.fast_process = fast_process
+        self._fast_process_active = False
         self.stage = "submission"
         self.samples: list[dict[str, Any]] = []
         self.started = time.monotonic()
@@ -113,6 +119,7 @@ class GpuMemoryMonitor:
         self._snapshot = get_gpu_memory_snapshot if snapshotter is None else snapshotter
         self._counter_factory = platform_api.adapter_counter if counter_factory is None else counter_factory
         self._counter_parser = platform_api.parse_adapter_counter if counter_parser is None else counter_parser
+        self._process_parser = platform_api.parse_process_counter if process_parser is None else process_parser
 
     def __enter__(self) -> "GpuMemoryMonitor":
         if self.enabled:
@@ -157,6 +164,17 @@ class GpuMemoryMonitor:
                     self.samples.append(sample)
                     stream.write(json.dumps(sample) + "\n")
                     return
+            elif self.fast_process:
+                try:
+                    counter = stack.enter_context(self._counter_factory())
+                    self._fast_process_active = True
+
+                    def read_process() -> GpuMemorySnapshot | None:
+                        return self._process_parser(counter, int(self.pid or 0))
+
+                    reader = read_process
+                except Exception:
+                    reader = None
             while not self._stop.is_set():
                 try:
                     sample = self._sample(reader)
@@ -165,7 +183,7 @@ class GpuMemoryMonitor:
                 self.samples.append(sample)
                 stream.write(json.dumps(sample) + "\n")
                 stream.flush()
-                self._stop.wait(0.1 if self.fast_adapter else GPU_SETTINGS.poll_interval_s)
+                self._stop.wait(0.1 if self.fast_adapter or self._fast_process_active else GPU_SETTINGS.poll_interval_s)
 
     def summary(self) -> MonitorSummary:
         valid = [sample for sample in self.samples if sample["memory"] is not None]
@@ -180,8 +198,14 @@ class GpuMemoryMonitor:
         return {
             "status": "disabled" if not self.enabled else "sampled" if valid else "unavailable",
             "units": "MiB (existing *_mb field names)",
-            "poll_pause_s": 0.1 if self.fast_adapter else GPU_SETTINGS.poll_interval_s,
-            "source": platform_api.adapter_counter_source() if self.fast_adapter else "platform snapshot",
+            "poll_pause_s": 0.1 if self.fast_adapter or self._fast_process_active else GPU_SETTINGS.poll_interval_s,
+            "source": (
+                platform_api.adapter_counter_source()
+                if self.fast_adapter
+                else platform_api.process_counter_source()
+                if self._fast_process_active
+                else "platform snapshot"
+            ),
             "max_query_s": max((sample.get("query_seconds", 0.0) for sample in self.samples), default=0.0),
             "peak_kind": "sampled lower bound; query time is additional to the poll pause",
             "samples": len(self.samples),

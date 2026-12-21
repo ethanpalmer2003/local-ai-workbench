@@ -21,6 +21,7 @@ from scripts.benchmarks.speech.asr.metrics import unicode_errors
 from scripts.benchmarks.speech.asr.requests import multipart
 from scripts.config import project_config as project_cfg
 from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
+from scripts.launchers.runtime import gpu_memory
 from scripts.launchers.runtime.resources import monitor_process
 from scripts.launchers.speech.asr.llamacpp import gemma_audio
 from scripts.launchers.speech.asr.llamacpp.qwen3_asr import clean_transcript as clean_qwen_transcript
@@ -124,9 +125,63 @@ def _engine_command(name, command, run):
     return [part.replace("{config}", str(config)) for part in command]
 
 
+def _vram_peaks(resources: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Summarize process VRAM peaks by load, warmup and resident-request stages."""
+    if not resources:
+        return None
+    gpu = resources.get("gpu")
+    if not isinstance(gpu, dict):
+        return None
+    stages = gpu.get("stage_peaks")
+    if not isinstance(stages, dict):
+        return None
+
+    def peak(names: tuple[str, ...]) -> float | None:
+        values: list[float] = []
+        for name in names:
+            stage = stages.get(name)
+            if isinstance(stage, dict):
+                value = stage.get("process_used_mb")
+                if isinstance(value, (int, float)):
+                    values.append(float(value))
+        return max(values) if values else None
+
+    return {
+        "load_peak_mb": peak(("startup", "warmup")),
+        "request_peak_mb": peak(("resident_request",)),
+        "process_peak_mb": gpu.get("peak_process_used_mb"),
+        "adapter_peak_mb": gpu.get("peak_total_used_mb"),
+        "samples": gpu.get("samples"),
+    }
+
+
 def _run_engine(name, command, clips, samples, run, port, deadline, resources, result) -> None:
     command = _engine_command(name, command, run)
     result["command"] = command
+    monitors = ExitStack()
+    phase = ["startup"]
+    gpu_monitors: list[gpu_memory.GpuMemoryMonitor] = []
+
+    def start_resources(process) -> None:
+        if not resources:
+            return
+
+        def factory(pid: int, log: Path) -> gpu_memory.GpuMemoryMonitor:
+            monitor = gpu_memory.GpuMemoryMonitor(pid, log, fast_process=True)
+            monitor.stage = "startup"
+            gpu_monitors.append(monitor)
+            return monitor
+
+        result["resources"] = monitors.enter_context(
+            monitor_process(
+                process,
+                run.logs / f"{name}-vram.jsonl",
+                seconds=max(1, deadline - time.monotonic()),
+                phase=lambda: phase[0],
+                monitor_factory=factory,
+            )
+        )
+
     server = ResidentHttp(
         command,
         port,
@@ -134,29 +189,26 @@ def _run_engine(name, command, clips, samples, run, port, deadline, resources, r
         model_identity=result["model_sha256"],
         env=environment(ASR_FILE_PROFILES[name]) if name in ASR_FILE_PROFILES else None,
         readiness="/health",
+        on_spawn=start_resources,
     )
     try:
-        with server.lifecycle as timer, ExitStack() as monitors:
+        with server.lifecycle as timer, monitors:
             server.timeout = min(60, max(0.1, deadline - time.monotonic()))
             timer.prepare(server.start, combined=not name.startswith("audiocpp-"))
-            phase = ["warmup"]
-            if resources and server.process:
-                result["resources"] = monitors.enter_context(
-                    monitor_process(
-                        server.process,
-                        run.logs / f"{name}-vram.jsonl",
-                        seconds=max(1, deadline - time.monotonic()),
-                        phase=lambda: phase[0],
-                    )
-                )
+            phase[0] = "warmup"
+            if gpu_monitors:
+                gpu_monitors[0].stage = "warmup"
             endpoint, payloads = _request_payloads(name, clips)
             infer = functools.partial(_infer, server, endpoint, payloads, deadline=deadline, name=name)
             timer.warmup(lambda: infer(0), includes_model_load=True)
             phase[0] = "resident_request"
+            if gpu_monitors:
+                gpu_monitors[0].stage = "resident_request"
             _collect_samples(timer, infer, clips, samples, result)
             result["status"] = "completed"
     except Exception as error:
         result.update(status="failed", error=str(error))
+    result["vram"] = _vram_peaks(result.get("resources"))
     result["benchmark"] = server.lifecycle.record()
     result["summary"] = summarize_requests(result["samples"])
 

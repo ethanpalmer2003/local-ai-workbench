@@ -20,11 +20,13 @@ from scripts.launchers.runtime.windows.gpu_counter import WindowsAdapterCounter
 from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot
 
 __all__ = [
+    "PROCESS_COUNTER_SOURCE",
     "WindowsProcess",
     "adapter_counter",
     "adapter_gpu_memory_snapshot",
     "gpu_memory_snapshot",
     "parse_adapter_counter",
+    "parse_process_counter",
     "parse_windows_memory",
 ]
 
@@ -266,6 +268,15 @@ def parse_adapter_counter(counter: GpuAdapterCounter) -> GpuMemorySnapshot | Non
     return parse_windows_memory(counter.samples(), set(), {})
 
 
+def parse_process_counter(counter: GpuAdapterCounter, pid: int) -> GpuMemorySnapshot | None:
+    """Read one persistent-counter sample for the adapter and the target process tree."""
+    target_pids, process_names = _get_windows_processes(pid)
+    snapshot = parse_windows_memory(counter.samples(), target_pids, process_names)
+    if snapshot is not None and snapshot.total_mb is None and (total := _dxgi_total_mb()) is not None:
+        snapshot = replace(snapshot, total_mb=total)
+    return snapshot
+
+
 def adapter_gpu_memory_snapshot(
     *,
     holder: _CounterHolder | None = None,
@@ -292,3 +303,4 @@ def adapter_gpu_memory_snapshot(
 
 
 ADAPTER_COUNTER_SOURCE = "persistent Windows PDH adapter counter"
+PROCESS_COUNTER_SOURCE = "persistent Windows PDH process counter"

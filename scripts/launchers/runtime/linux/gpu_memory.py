@@ -8,10 +8,13 @@ from scripts.launchers.runtime import gpu_memory as common
 from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot
 
 __all__ = [
+    "ADAPTER_COUNTER_SOURCE",
+    "PROCESS_COUNTER_SOURCE",
     "adapter_counter",
     "adapter_gpu_memory_snapshot",
     "gpu_memory_snapshot",
     "parse_adapter_counter",
+    "parse_process_counter",
     "rocm_snapshot",
 ]
 
@@ -116,9 +119,16 @@ def parse_adapter_counter(counter: GpuAdapterCounter) -> GpuMemorySnapshot | Non
     return None
 
 
+def parse_process_counter(counter: GpuAdapterCounter, pid: int) -> GpuMemorySnapshot | None:
+    """Linux has no persistent process counter to parse."""
+    del counter, pid
+    return None
+
+
 def adapter_gpu_memory_snapshot() -> GpuMemorySnapshot | None:
     """Linux has no adapter-only persistent counter snapshot."""
     return None
 
 
 ADAPTER_COUNTER_SOURCE = "persistent adapter counter"
+PROCESS_COUNTER_SOURCE = "persistent process counter"

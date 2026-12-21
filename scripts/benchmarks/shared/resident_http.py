@@ -33,6 +33,7 @@ class ResidentHttp:
         wait: Callable[..., Any] | None = None,
         assign_job: Callable[[int], Any] | None = None,
         stop_process: Callable[..., Any] | None = None,
+        on_spawn: Callable[[subprocess.Popen[bytes]], None] | None = None,
     ):
         self.command, self.port, self.log = command, port, log
         self.model_identity, self.env = model_identity, env
@@ -46,6 +47,7 @@ class ResidentHttp:
         self._wait = wait
         self._assign_job = assign_job
         self._stop_process = stop_process
+        self._on_spawn = on_spawn
         self.lifecycle = BenchmarkLifecycle(self.identity, self.stop)
 
     def identity(self) -> str:
@@ -79,6 +81,8 @@ class ResidentHttp:
         )
         self.process = process
         assign_job(process.pid)
+        if self._on_spawn is not None:
+            self._on_spawn(process)
         wait(self.ready, self.timeout, label=f"Server; log: {self.log}", process=self.process, interval=0.1)
 
     def ready(self) -> bool:
