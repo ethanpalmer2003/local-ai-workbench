@@ -21,6 +21,7 @@ from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.config.strata import connections
 from scripts.download.models import download_catalog as download
+from scripts.shared.staleness import content_digest
 from scripts.shared.tables import render_grouped_table
 
 MODEL_SUFFIXES = {".gguf", ".safetensors", ".ckpt", ".pt", ".pth", ".onnx", ".bin"}
@@ -47,10 +48,11 @@ class ModelSyncReport:
     unreferenced: list[str]
     catalog_only: list[str]
     unavailable_roots: list[str]
+    duplicates: list[list[str]]
 
     @property
     def in_sync(self) -> bool:
-        return not (self.missing or self.unreferenced or self.unavailable_roots)
+        return not (self.missing or self.unreferenced or self.unavailable_roots or self.duplicates)
 
 
 def source_files() -> list[Path]:
@@ -161,6 +163,28 @@ def installed_model_files(roots: Mapping[str, Path]) -> set[Path]:
     }
 
 
+def _duplicate_model_files(paths: Iterable[Path]) -> list[list[str]]:
+    """Installed model files with identical bytes, grouped and sorted by path."""
+    by_size: dict[int, list[Path]] = defaultdict(list)
+    for path in paths:
+        try:
+            by_size[path.stat().st_size].append(path)
+        except OSError:
+            continue
+    groups: list[list[str]] = []
+    for candidates in by_size.values():
+        if len(candidates) < 2:
+            continue
+        by_digest: dict[str, list[Path]] = defaultdict(list)
+        for path in candidates:
+            try:
+                by_digest[content_digest(path)].append(path)
+            except OSError:
+                continue
+        groups.extend(sorted(str(path) for path in matches) for matches in by_digest.values() if len(matches) > 1)
+    return sorted(groups)
+
+
 def _audit_models(
     roots: Mapping[str, Path], references: Iterable[ModelReference], sources: Iterable[Path]
 ) -> ModelSyncReport:
@@ -194,6 +218,7 @@ def _audit_models(
         unreferenced=unreferenced,
         catalog_only=sorted(str(path) for path in (installed & cataloged) - runtime),
         unavailable_roots=[str(path) for path in roots.values() if not path.is_dir()],
+        duplicates=_duplicate_model_files(installed),
     )
 
 
@@ -225,12 +250,21 @@ def main(argv: list[str] | None = None) -> None:
         print(
             f"[{'OK' if report.in_sync else 'WARN'}] {report.installed_count} model files checked; "
             f"{len(report.missing)} missing, {len(report.unreferenced)} unreferenced, "
-            f"{len(report.catalog_only)} cataloged without a runtime registration."
+            f"{len(report.catalog_only)} cataloged without a runtime registration, "
+            f"{len(report.duplicates)} duplicate group(s)."
         )
         groups = [
             ("unavailable model folders", [[path, ""] for path in report.unavailable_roots]),
             ("missing", [[path, ", ".join(owners)] for path, owners in report.missing.items()]),
             ("unreferenced", [[path, ""] for path in report.unreferenced]),
+            (
+                "duplicates",
+                [
+                    [path, "same bytes as " + ", ".join(other for other in group if other != path)]
+                    for group in report.duplicates
+                    for path in group
+                ],
+            ),
         ]
         if args.catalog_only:
             groups.append(("cataloged, no runtime registration", [[path, ""] for path in report.catalog_only]))

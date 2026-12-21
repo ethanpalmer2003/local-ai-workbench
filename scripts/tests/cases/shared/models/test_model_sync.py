@@ -53,6 +53,21 @@ class ModelSyncTests(unittest.TestCase):
             self.assertTrue(report.in_sync)
             self.assertEqual(report.installed_count, 0)
 
+    def test_duplicate_model_content_is_reported(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            installed = root / "models"
+            installed.mkdir()
+            first = installed / "first.gguf"
+            second = installed / "second.gguf"
+            for path in (first, second):
+                path.write_bytes(b"identical weights")
+            report = _audit_models(
+                {"models": installed}, [ModelReference(first, "runtime"), ModelReference(second, "runtime")], []
+            )
+            self.assertEqual(report.duplicates, [[str(first.resolve()), str(second.resolve())]])
+            self.assertFalse(report.in_sync)
+
     def test_unavailable_root_is_not_reported_as_clean(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder) / "disconnected"
