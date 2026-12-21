@@ -52,6 +52,10 @@ class FindingTests(unittest.TestCase):
         line = "scripts/tests/cases/review/test_dead_code.py:4: unused class 'Cases' (60% confidence)"
         self.assertEqual(dead_code._findings(line), [])
 
+    def test_a_class_in_a_suite_listed_module_is_read_by_the_registry_and_dropped(self):
+        line = "scripts/tests/cases/suites/framework_builds.py:19: unused class 'FrameworkBuilds' (60% confidence)"
+        self.assertEqual(dead_code._findings(line), [])
+
     def test_a_class_the_suite_imports_is_still_a_finding(self):
         line = "scripts/tests/shared/helper.py:4: unused class 'Helper' (60% confidence)"
         self.assertEqual(dead_code._findings(line), [line])

@@ -35,9 +35,31 @@ def _relative_name(line: str) -> str:
         return Path(name.replace("\\", "/")).as_posix()
 
 
+def _suite_modules() -> frozenset[str]:
+    """The modules `registry.py` lists its suite classes from, read as data, not imported."""
+    tree = ast_parse_text_or_file(project_cfg.SCRIPTS_DIR / "tests" / "registry.py")
+    if tree is None:
+        return frozenset()
+    modules = set()
+    for node in tree.body:
+        target = node.target if isinstance(node, ast.AnnAssign) else None
+        targets = node.targets if isinstance(node, ast.Assign) else []
+        named = (target is not None and isinstance(target, ast.Name) and target.id == "SUITE_REFERENCES") or any(
+            isinstance(item, ast.Name) and item.id == "SUITE_REFERENCES" for item in targets
+        )
+        if not named or not isinstance(node.value, ast.Tuple):
+            continue
+        for entry in node.value.elts:
+            if isinstance(entry, ast.Tuple) and entry.elts and isinstance(entry.elts[0], ast.Constant):
+                modules.add(str(entry.elts[0].value))
+    return frozenset(modules)
+
+
 def _is_discovered_test(path: str) -> bool:
-    """Whether `registry.py` finds this file's classes by scanning it rather than by an import."""
-    return path.startswith("scripts/tests/cases/") and Path(path).name.startswith("test_")
+    """Whether `registry.py` reads this file's classes by discovery or by its suite list."""
+    if path.startswith("scripts/tests/cases/") and Path(path).name.startswith("test_"):
+        return True
+    return ".".join(Path(path).with_suffix("").parts) in _suite_modules()
 
 
 def _findings(output: str) -> list[str]:

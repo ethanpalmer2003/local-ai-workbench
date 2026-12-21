@@ -166,7 +166,12 @@ def _scoped_type_check(paths: list[str], *, seams: TypeSeams | None = None) -> i
     targets = []
     for path in paths:
         relative = Path(path).as_posix()
-        if relative.endswith(".py") and relative.startswith("scripts/") and not relative.startswith("scripts/tests/"):
+        if (
+            relative.endswith(".py")
+            and relative.startswith("scripts/")
+            and not relative.startswith("scripts/tests/")
+            and Path(relative).is_file()
+        ):
             targets.append(relative)
     if not targets:
         return 0

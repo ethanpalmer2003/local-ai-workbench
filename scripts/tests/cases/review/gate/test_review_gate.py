@@ -450,9 +450,14 @@ class GateScopeTests(unittest.TestCase):
             return subprocess.CompletedProcess(args=[], returncode=0)
 
         seams = gate.TypeSeams(runner=runner)
-        paths = ["scripts/a.py", "scripts/tests/test_a.py", "notes/TODO.md"]
+        paths = [
+            "scripts/review/core/reuse.py",
+            "scripts/review/checks/spellings.py",
+            "scripts/tests/test_a.py",
+            "notes/TODO.md",
+        ]
         self.assertEqual(gate._scoped_type_check(paths, seams=seams), 0)
-        self.assertEqual(commands[0][-1:], ["scripts/a.py"])
+        self.assertEqual(commands[0][-1:], ["scripts/review/core/reuse.py"])
 
     def test_scoped_types_skip_when_only_tests_or_non_python_changed(self):
         from scripts.review import __main__ as gate
