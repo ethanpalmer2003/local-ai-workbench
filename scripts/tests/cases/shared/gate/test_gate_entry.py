@@ -64,6 +64,7 @@ class GateEntryTests(unittest.TestCase):
 
         seams = gate.EntrySeams(
             hook_due=lambda label, *_args, **_kwargs: due_labels.append(label) or True,
+            last_full_commit=lambda: None,
             changed=lambda: calls.append("changed") or [],
             full=full,
             touched=lambda *_args, **_kwargs: calls.append("touched") or 0,
@@ -95,10 +96,12 @@ class PushScheduleTests(unittest.TestCase):
             self.assertTrue(results[19].due)
             self.assertEqual(results[19].pushes, 20)
             push_schedule._complete_full_run(now=2000.0, state_file=stamp)
+            self.assertEqual(push_schedule.last_full_commit(state_file=stamp), "h19")
             reset = push_schedule._begin_push(now=2001.0, state_file=stamp, head="next")
             self.assertFalse(reset.due)
             self.assertEqual(reset.pushes, 1)
             self.assertEqual(reset.last_full_at, 2000.0)
+            self.assertEqual(reset.last_full_commit, "h19")
 
     def test_the_next_push_after_24h_is_due_even_with_few_pushes(self):
         with TemporaryDirectory() as folder:

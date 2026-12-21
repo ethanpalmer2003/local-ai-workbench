@@ -294,6 +294,17 @@ def _write_timings() -> Path:
     return path
 
 
+def _periodic_changes(read_last_full: Callable[[], str | None]) -> list[str] | None:
+    """Paths changed since the last full run, or None when no baseline is recorded."""
+    baseline = read_last_full()
+    if not baseline:
+        return None
+    try:
+        return file_sets.changed_since_commit(baseline)
+    except GitError:
+        return None
+
+
 def _dead_code_targets(changed: list[str]) -> list[str]:
     """The dead-code verdict reads the change set with deletions kept.
 
@@ -355,6 +366,14 @@ def _format_run(context: _GateContext) -> int:
     return _format_check(context.python_files) if context.scoped else _format_check()
 
 
+def _cohesion_run(context: _GateContext) -> int:
+    return ai_workspace.cohesion_main(context.existing if context.scoped else None)
+
+
+def _taxonomies_run(context: _GateContext) -> int:
+    return ai_workspace.taxonomies_main(context.existing if context.scoped else None)
+
+
 def _hardcoded_paths_run(context: _GateContext) -> int:
     return ai_workspace.hardcoded_paths_main(context.existing if context.scoped else None)
 
@@ -387,7 +406,7 @@ def _early_sections(context: _GateContext, seams: GateSeams | None = None) -> li
         Section("layout", "=== LAYOUT ===", lambda: _layout_run(context)),
         Section("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
         Section("mirror audit", "\n=== MIRROR AUDIT ===", ai_workspace.mirror_main),
-        Section("cohesion", "\n=== COHESION ===", ai_workspace.cohesion_main),
+        Section("cohesion", "\n=== COHESION ===", lambda: _cohesion_run(context)),
         Section("one way", "\n=== ONE WAY PER JOB ===", ai_workspace.one_way_main),
         Section("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: _owned_tokens_run(context)),
         Section("option sprawl", "\n=== OPTION SPRAWL ===", option_sprawl.main),
@@ -486,7 +505,7 @@ def _late_sections(context: _GateContext, seams: GateSeams | None = None) -> lis
         Section("nested calls", "\n=== NESTED CALLS ===", lambda: nested_calls.main(python_paths)),
         Section("output", "\n=== CONSOLE OUTPUT ===", lambda: output_lines.main([])),
         Section("hardcoded paths", "\n=== HARDCODED PATHS ===", lambda: _hardcoded_paths_run(context)),
-        Section("taxonomy", "\n=== TAXONOMY OVERLAP ===", ai_workspace.taxonomies_main),
+        Section("taxonomy", "\n=== TAXONOMY OVERLAP ===", lambda: _taxonomies_run(context)),
         Section("spelling variants", "\n=== AMERICAN SPELLING ===", lambda: spellings.main(text_paths)),
         Section(
             "spelling",
@@ -622,6 +641,7 @@ def _full_gate(
     pushing: bool = False,
     changed: list[str] | None = None,
     *,
+    periodic: bool = False,
     report: ReportFn | None = None,
     package_summary: Callable[[], dict[str, int] | None] | None = None,
     prune: Callable[[], None] | None = None,
@@ -677,6 +697,10 @@ def _full_gate(
     )
     settings = REVIEW if config is None else config
     sections = [section for section in _all_sections(context, active) if settings.section_enabled(section.name)]
+    if periodic and changed is not None:
+        selected = touched_sections(changed)
+        sections = [section for section in sections if section.name in selected]
+        print(f"[PERIODIC] changed since last full: {len(changed)} path(s); {len(sections)} section(s)", flush=True)
     sections = _by_gate(sections, args.local, args.all, pushing)
     reporter = run_and_report if report is None else report
     printed = reporter(_without_reused(sections, reuse), args.summary)
@@ -696,6 +720,7 @@ class EntrySeams:
     full: Callable[..., int] | None = None
     touched: Callable[..., int] | None = None
     hook_due: Callable[..., bool] | None = None
+    last_full_commit: Callable[[], str | None] | None = None
     committed: Callable[[list[str]], set[str]] | None = None
 
 
@@ -707,6 +732,7 @@ def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> i
     run_full = _full_gate if active.full is None else active.full
     run_touched = _touched_gate if active.touched is None else active.touched
     due = push_schedule.hook_due if active.hook_due is None else active.hook_due
+    read_last_full = push_schedule.last_full_commit if active.last_full_commit is None else active.last_full_commit
     reuse_sections = committed_sections if active.committed is None else active.committed
     argv = list(sys.argv[1:] if argv is None else argv)
     global _started_at, _stage, _checked
@@ -721,7 +747,10 @@ def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> i
         return run_full(argv)
     if pushing and not _flag(argv, "--all") and not _flag(argv, "--prune") and due("full review gate"):
         _checked = []
-        return run_full(argv, pushing=True, changed=None)
+        periodic_changed = _periodic_changes(read_last_full)
+        if periodic_changed is None:
+            return run_full(argv, pushing=True, changed=None)
+        return run_full(argv, pushing=True, changed=periodic_changed, periodic=True)
     baseline = True
     try:
         changed = read_staged() if committing else read_changed()

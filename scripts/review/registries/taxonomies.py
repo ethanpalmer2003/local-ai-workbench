@@ -22,6 +22,7 @@ from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines, speech_delivery
 from scripts.config.shared.test_plans import BACKEND_PROBES, LAUNCHER_TARGETS, TEST_SUITES
 from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
+from scripts.review.core.sources import check_parser
 from scripts.review.registries import entry_points
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.section_output import emit_findings
@@ -427,10 +428,11 @@ def _source_vocabularies(owner: str, text: str) -> list[Vocabulary]:
     return found
 
 
-def _discover_vocabularies() -> list[Vocabulary]:
+def _discover_vocabularies(paths: list[Path] | None = None) -> list[Vocabulary]:
     """Every label vocabulary discovered under `scripts/` outside the tests tree."""
     found: list[Vocabulary] = []
-    for path in maintained_files():
+    files = [path for path in maintained_files() if path.suffix == ".py"] if paths is None else paths
+    for path in files:
         if path.suffix != ".py" or not path.is_relative_to(project_cfg.SCRIPTS_DIR):
             continue
         if path.is_relative_to(project_cfg.TESTS_DIR):
@@ -510,7 +512,8 @@ def _stale_owners(taxonomies: dict[str, Taxonomy]) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """Diff every taxonomy pair and the index, and reject unregistered vocabularies and stale owners."""
-    _ = argv
+    args = check_parser(__doc__, "Python files to check (default: every production module)").parse_args(argv)
+    selected = [project_cfg.BASE_DIR / value for value in args.paths] if args.paths else None
     known = _build_taxonomies()
     status = 0
     stale = _stale_owners(known)
@@ -526,7 +529,7 @@ def main(argv: list[str] | None = None) -> int:
     emit_findings([f"family drift: {family} is in the code registry or the index, not both" for family in families])
     if families:
         status = 1
-    vocabularies = _discover_vocabularies()
+    vocabularies = _discover_vocabularies(selected)
     missing = _unregistered(known, vocabularies)
     emit_findings(
         [

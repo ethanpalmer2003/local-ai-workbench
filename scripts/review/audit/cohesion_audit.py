@@ -4,12 +4,12 @@ CodeCharta is exempt: the file format itself carries attribute types and descrip
 two maps, so one object cannot hold both.
 """
 
-import argparse
 import ast
 from collections import defaultdict
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.review.core.sources import check_parser
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.section_output import emit_findings
 
@@ -107,8 +107,11 @@ def _findings(paths: list[Path] | None = None) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """Fail when related facets are split across parallel tables or duplicate vocabularies."""
-    _ = argparse.ArgumentParser(description=__doc__).parse_args(argv)
-    problems = _findings()
+    args = check_parser(__doc__, "Python files to check (default: every maintained module)").parse_args(argv)
+    selected = (
+        [project_cfg.BASE_DIR / value for value in args.paths if Path(value).suffix == ".py"] if args.paths else None
+    )
+    problems = _findings(selected)
     emit_findings(problems)
     if problems:
         print(f"[FAIL] {len(problems)} split-object finding(s)")

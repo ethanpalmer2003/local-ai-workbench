@@ -143,7 +143,16 @@ class GateScopeTests(unittest.TestCase):
 
         output, _captured = _touched_with_sections(gate, ["scripts/a.py"])
         self.assertIn("[DEFER] to push: cohesion, hardcoded paths, option sprawl, taxonomy, types", output)
-        self.assertIn("[PERIODIC] full push only: dead code, one way, output, prose economy, visibility", output)
+        self.assertIn(
+            "[PERIODIC] full push only: dead code, inventory, one way, output, prose economy, visibility", output
+        )
+
+    def test_advisories_are_only_touched_by_dependency_files(self):
+        from scripts.review.__main__ import touched_sections
+
+        self.assertNotIn("advisories", touched_sections(["scripts/a.py"]))
+        self.assertIn("advisories", touched_sections(["pyproject.toml"]))
+        self.assertIn("advisories", touched_sections(["uv.lock"]))
 
     def test_a_scoped_run_omits_periodic_whole_tree_sections(self):
         from scripts.review import __main__ as gate
@@ -540,6 +549,7 @@ class GateScopeTests(unittest.TestCase):
         reuse_calls, touched_calls, full_calls, full = _entry_recorders()
         seams = gate.EntrySeams(
             hook_due=lambda _label: True,
+            last_full_commit=lambda: None,
             changed=lambda: changed_calls.append(True) or [],
             committed=lambda changed: reuse_calls.append(changed) or set(),
             touched=lambda *_args, **_kwargs: touched_calls.append(True) or 0,

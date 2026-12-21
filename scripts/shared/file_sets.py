@@ -249,6 +249,15 @@ def staged_since_head(root: Path | None = None, *, git: Callable[..., str] | Non
     return sorted({line.strip() for line in listed.splitlines() if line.strip()})
 
 
+def changed_since_commit(ref: str, root: Path | None = None, *, git: Callable[..., str] | None = None) -> list[str]:
+    """Every path changed between one commit and the current tree, renames split."""
+    reader = git_text if git is None else git
+    paths = changed_since_head(root, git=git)
+    listed = reader("diff", "--name-only", "--no-renames", ref, "HEAD", root=root)
+    paths.extend(line.strip() for line in listed.splitlines() if line.strip())
+    return sorted(set(paths))
+
+
 def changed_since_upstream(root: Path | None = None, *, git: Callable[..., str] | None = None) -> list[str]:
     """Every unreviewed path: the working tree against `HEAD`, plus commits the upstream lacks.
 

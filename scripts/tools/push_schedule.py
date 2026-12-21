@@ -27,6 +27,7 @@ class PushSchedule:
     pushes: int
     last_full_at: float | None
     head: str
+    last_full_commit: str | None = None
 
 
 def _state_path() -> Path:
@@ -72,15 +73,32 @@ def _begin_push(now: float | None = None, *, state_file: Path | None = None, hea
     pushes = _saved_count(state.get("pushes"))
     last = _saved_time(state.get("last_full_at"))
     started = _saved_time(state.get("started_at"))
+    last_commit = str(state.get("last_full_commit") or "") or None
     if head and state.get("head") == head and isinstance(state.get("due"), bool):
-        return PushSchedule(bool(state["due"]), pushes, last, head)
+        return PushSchedule(bool(state["due"]), pushes, last, head, last_commit)
     pushes += 1
     if started is None:
         started = current
     anchor = last if last is not None else started
     due = pushes >= FULL_RUN_PUSHES or current - anchor >= FULL_RUN_SECONDS
-    _write(path, {"head": head, "pushes": pushes, "last_full_at": last, "started_at": started, "due": due})
-    return PushSchedule(due, pushes, last, head)
+    _write(
+        path,
+        {
+            "head": head,
+            "pushes": pushes,
+            "last_full_at": last,
+            "last_full_commit": last_commit,
+            "started_at": started,
+            "due": due,
+        },
+    )
+    return PushSchedule(due, pushes, last, head, last_commit)
+
+
+def last_full_commit(*, state_file: Path | None = None) -> str | None:
+    """The commit recorded by the last completed full run, or None when no baseline exists."""
+    state = _read(_state_path() if state_file is None else state_file)
+    return str(state.get("last_full_commit") or "") or None
 
 
 def _complete_full_run(now: float | None = None, *, state_file: Path | None = None) -> None:
@@ -90,7 +108,10 @@ def _complete_full_run(now: float | None = None, *, state_file: Path | None = No
     if not state:
         return
     current = time.time() if now is None else now
-    state.update({"pushes": 0, "last_full_at": current, "started_at": current, "due": False})
+    commit = str(state.get("head") or "") or None
+    state.update(
+        {"pushes": 0, "last_full_at": current, "last_full_commit": commit, "started_at": current, "due": False}
+    )
     _write(path, state)
 
 

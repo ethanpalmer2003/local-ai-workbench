@@ -75,8 +75,8 @@ def hardcoded_paths_main(paths: list[str] | None = None) -> int:
     return _load("scripts.review.registries.hardcoded_paths").main([] if paths is None else paths)
 
 
-def taxonomies_main() -> int:
-    return _load("scripts.review.registries.taxonomies").main([])
+def taxonomies_main(paths: list[str] | None = None) -> int:
+    return _load("scripts.review.registries.taxonomies").main([] if paths is None else paths)
 
 
 def timing_contract() -> int:
@@ -105,8 +105,8 @@ def mirror_main() -> int:
     return _load("scripts.review.audit.mirror_audit").main([])
 
 
-def cohesion_main() -> int:
-    return _load("scripts.review.audit.cohesion_audit").main([])
+def cohesion_main(paths: list[str] | None = None) -> int:
+    return _load("scripts.review.audit.cohesion_audit").main([] if paths is None else paths)
 
 
 def one_way_main() -> int:

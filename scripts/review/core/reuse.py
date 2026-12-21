@@ -63,7 +63,9 @@ MARKDOWN_SECTIONS = frozenset(
 )
 FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
 PUSH_ONLY_SECTIONS = frozenset({"cohesion", "hardcoded paths", "option sprawl", "taxonomy", "types"})
-PERIODIC_SECTIONS = frozenset({"dead code", "inventory", "one way", "output", "prose economy", "visibility"})
+PERIODIC_SECTIONS = frozenset(
+    {"advisories", "dead code", "inventory", "one way", "output", "prose economy", "visibility"}
+)
 ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check"})
 LOCAL_SECTIONS = frozenset({"local state"}) | ENV_SECTIONS
 MAX_REPORTED = 40
@@ -96,8 +98,11 @@ def touched_sections(paths: list[str]) -> set[str]:
     suffixes = {Path(path).suffix.lower() for path in paths}
     if ".py" in suffixes:
         sections |= PYTHON_SECTIONS
+        sections.add("inventory")
     if ".md" in suffixes:
         sections |= MARKDOWN_SECTIONS
+    if any(path in {"pyproject.toml", "uv.lock"} for path in paths):
+        sections.add("advisories")
     if suffixes & FRONTEND_SUFFIXES:
         sections.update({"front-end wiring", "typescript"})
     if "tsconfig.json" in paths:
