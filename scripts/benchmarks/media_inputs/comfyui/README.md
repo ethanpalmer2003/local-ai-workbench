@@ -37,10 +37,12 @@ Single cold runs on 2026-12-20 tested one file at a time with fresh prompt cache
 | LTX Q5 encoder | UD-Q3_K_XL | Q5_K_M | 123.5 | 80.8 | 16.4 | 13.56 | 15.51 | 292.8 |
 | MiniMax baseline | UD-Q3_K_XL | Q4_K_M | 192.1 | 152.8 | 22.2 | 13.27 | 15.22 | 591.6 |
 | MiniMax Q4 DiT | Q4_K | Q4_K_M | 191.3 | 153.0 | 22.0 | 13.35 | 15.42 | 390.9 |
+| MiniMax Q4 Flex | Q4_K | Q4_K_M | 261.2 | 223.6 | 21.6 | 13.40 | 15.61 | 189.0 |
 
-- Runs: LTX `1797825666974826500` (Q4 DiT) and `1797825817277179000` (Q5 encoder) under `data/benchmarks/media_inputs/comfyui/comfyui_video/windows-16gb/unreviewed/2026-12-20/`. MiniMax `1797823430210917400` (baseline) and `1797825958277506900` (Q4 DiT) under `data/benchmarks/media_inputs/comfyui/minimax_h3_video/windows-16gb/unreviewed/2026-12-20/`.
+- Runs: LTX `1797825666974826500` (Q4 DiT) and `1797825817277179000` (Q5 encoder) under `data/benchmarks/media_inputs/comfyui/comfyui_video/windows-16gb/unreviewed/2026-12-20/`. MiniMax `1797823430210917400` (baseline), `1797825958277506900` (Q4 turbo) and `1797827357105687900` (Q4 Flex) under `data/benchmarks/media_inputs/comfyui/minimax_h3_video/windows-16gb/unreviewed/2026-12-20/`.
 - LTX baseline is run `1797820588180380300`. Both LTX variants were compared against its cold repeat.
-- No clear speed loss. The LTX Q5 encoder was tried and raised sampled VRAM. Sampler work is unchanged by the encoder, so its single-run sampler difference is noise. When times match, bias toward the larger quant for quality: Q4_K_XL DiT and Q5_K_M encoder for LTX, Q4_K DiT for MiniMax. Watch free memory: the LTX runs used no headroom and fell to 205-293 MiB free.
+- No clear speed loss for the larger turbo or LTX quants. The LTX Q5 encoder was tried and raised sampled VRAM. Sampler work is unchanged by the encoder, so its single-run sampler difference is noise. When times match, bias toward the larger quant for quality: Q4_K_XL DiT and Q5_K_M encoder for LTX, Q4_K DiT for MiniMax. Watch free memory: the LTX runs used no headroom and fell to 205-293 MiB free.
+- MiniMax Flex 6-step is slower than turbo 4-step on the same Q4 DiT and encoder: 261.2 s total and 223.6 s sampler against 191.3 s and 153.0 s, with 189.0 MiB free.
 
 ## Sampled VRAM
 
