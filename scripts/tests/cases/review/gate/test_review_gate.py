@@ -142,7 +142,9 @@ class GateScopeTests(unittest.TestCase):
         from scripts.review import __main__ as gate
 
         output, _captured = _touched_with_sections(gate, ["scripts/a.py"])
-        self.assertIn("[DEFER] to push: dead code, types", output)
+        self.assertIn(
+            "[DEFER] to push: cohesion, dead code, hardcoded paths, one way, option sprawl, taxonomy, types", output
+        )
         self.assertIn("[PERIODIC] full push only:", output)
 
     def test_a_scoped_run_omits_periodic_whole_tree_sections(self):
@@ -166,7 +168,7 @@ class GateScopeTests(unittest.TestCase):
         output, captured = _touched_with_sections(gate, ["scripts/a.py"], pushing=True)
         self.assertNotIn("[DEFER]", output)
         names = {section.name for section in captured[0]}
-        self.assertEqual(names & gate.PUSH_ONLY_SECTIONS, {"dead code", "types"})
+        self.assertEqual(names & gate.PUSH_ONLY_SECTIONS, gate.PUSH_ONLY_SECTIONS)
         self.assertTrue(names >= gate.ENV_SECTIONS - gate.PERIODIC_SECTIONS)
 
     def test_a_data_edit_runs_the_orphan_half_but_a_code_edit_does_not(self):
