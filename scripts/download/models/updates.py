@@ -102,7 +102,7 @@ def _installed(model: ModelDownload) -> int | None:
 
 def _pinned(api: Hub, model: ModelDownload) -> tuple[Any, Any] | None:
     """- an unreachable repository is reported, not raised."""
-    if not model.url:
+    if not model.url or not model.url.startswith("https://huggingface.co/"):
         return None
     source = parse_url(model.url)
     try:
