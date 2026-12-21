@@ -13,5 +13,13 @@
 ```
 
 - Check/preview before applying. Package synchronization can install/remove dependencies and needs approval. Preserve personal settings/sessions and credentials.
-- Write containment and permission hooks are owned here. Pi runs with the Windows user's permissions, and extensions plus OS permissions enforce access: [protected-paths.ts](extensions/protected-paths.ts) restricts write and edit tools to `<repo>`, and [permission-gate.ts](extensions/permission-gate.ts) prompts for destructive or broad-privilege commands and blocks them non-interactively. The launcher deploys extensions to the client's canonical `agent_dir/extensions`, discovered through `PI_CODING_AGENT_DIR`. A root `.pi` is unused. Bash can still write outside the workspace through other commands, so a dedicated Windows user with NTFS restrictions provides the OS boundary. They do not replace OS permissions or make Bash a full sandbox.
+- Write containment and permission hooks are owned here. Pi runs with the Windows user's permissions,
+  and extensions plus OS permissions enforce access: [protected-paths.ts](extensions/protected-paths.ts)
+  restricts write and edit tools to `<repo>`, and [permission-gate.ts](extensions/permission-gate.ts)
+  prompts for destructive or broad-privilege commands and blocks them non-interactively.
+- The launcher deploys extensions to the client's canonical `agent_dir/extensions`, discovered through
+  `PI_CODING_AGENT_DIR`. A root `.pi` is unused.
+- Bash can still write outside the workspace through other commands, so a dedicated Windows user with
+  NTFS restrictions provides the OS boundary. They do not replace OS permissions or make Bash a full
+  sandbox.
 - Benchmarks use the same extension/tool mode across clients. Explicit differences must be recorded. [Shared comparison guide](../../../benchmarks/coding_agent/README.md).

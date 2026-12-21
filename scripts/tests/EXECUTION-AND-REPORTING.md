@@ -5,7 +5,16 @@ report/status categories for the tests here.
 
 ## Execution and evidence
 
-- `test_model_free.bat` combines mocked unit tests, loopback/subprocess integration and local-asset checks. Unmarked process starts and framework DLL loads are blocked. This is not a security sandbox. The VRAM entry points are separate: `test_live_launchers.bat` runs the user-facing launchers/proxies (including the saved-PCM practice gateway), `test_live_backends.bat` runs the direct per-engine probes, and `test_live_all.bat` runs both. The target sets are disjoint. Both report the same `results.json`/`report.json` shape and refuse to stop an existing user session. Native runs show a per-target progress bar, join the kill-on-close job, and assign every spawned worker/probe to it. Closing the test terminal ends everything the run started. Component folders stay shared. Entry points select the mode. Failures persist to each run's `artifacts/unittest.txt` and `report.json` `results`.
+- `test_model_free.bat` combines mocked unit tests, loopback/subprocess integration and local-asset
+  checks. Unmarked process starts and framework DLL loads are blocked. This is not a security
+  sandbox. The VRAM entry points are separate: `test_live_launchers.bat` runs the user-facing
+  launchers/proxies (including the saved-PCM practice gateway), `test_live_backends.bat` runs the
+  direct per-engine probes, and `test_live_all.bat` runs both. The target sets are disjoint.
+- Both report the same `results.json`/`report.json` shape and refuse to stop an existing user
+  session. Native runs show a per-target progress bar, join the kill-on-close job, and assign every
+  spawned worker/probe to it. Closing the test terminal ends everything the run started. Component
+  folders stay shared. Entry points select the mode. Failures persist to each run's
+  `artifacts/unittest.txt` and `report.json` `results`.
 - Extend shared fixtures/contracts before duplicating setup. Keep imports inert and scenario assertions local. A regression failure never enables live inference automatically. Owner: [fixture guide](shared/FIXTURES.md).
 - Benchmark ranking rules live with the [benchmark lifecycle](../benchmarks/README.md). Only completed resident requests qualify for standardized rankings. Cold probes are diagnostics.
 

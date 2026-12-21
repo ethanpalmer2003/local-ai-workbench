@@ -20,18 +20,20 @@ a memory-only fallback. Glimmer tests show it roughly halves decode ([tuning](..
 
 - Quant: in the 2026-12-08 RDNA3 (gfx1101) screen, K-quants decoded about half as fast as IQ
   quants in both engines (llama.cpp 22.6 vs 45.7, Strata 39.7 vs 70.4 tok/s at 32K). Q4_K_XL
-  stepped down above 32768. Treat that as dated build behavior, likely an upstream
-  K-quant issue, and recheck newer builds before ruling out K-quants or Q5. Q4_K_XL was passed
-  over for the default after that screen.
+  stepped down above 32768. Treat that as dated build behavior, likely an upstream K-quant issue,
+  and recheck newer builds before ruling out K-quants or Q5.
+- Q4_K_XL was passed over for the default after that screen.
 
-- llama.cpp: `qwen4` loads Unsloth UD-IQ4_XS: a 20.5 GB main shard plus the 21.76 GB Q8_0 PLE
-  shard from UD-Q8_K_XL, reused by every Qwen4 quant and both engines. It sets `--load-mode mmap --lazy-mode on -ot
-  per_layer_token_embd=CPU --n-cpu-moe 20`: `-ot` keeps PLE on CPU and lazy mode reads rows from
-  disk on demand (without it, 20.3 GiB becomes a CPU buffer), while 20 expert layers stay on CPU.
-  The [memory planner](../../tools/reporting/model_memory.py) estimates 13.9 GB (13.0 GiB) of VRAM
-  and 9.0 GB (8.4 GiB) of host RAM at 128K. Adding the 2.23 GiB MoE cache from the 32K
-  `--moe-cache-fit` probe to that estimate gives 15.21 GiB against the measured 15.29 GiB. The flag
-  stays off because decode fell to 7.6 tok/s.
+- llama.cpp: `qwen4` loads Unsloth UD-IQ4_XS:
+  - Shards: 20.5 GB main plus the 21.76 GB Q8_0 PLE shard from UD-Q8_K_XL, reused by every Qwen4
+    quant and both engines.
+  - Flags: `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --n-cpu-moe 20`.
+  - `-ot` keeps PLE on CPU. Lazy mode reads rows from disk on demand (without it, 20.3 GiB becomes
+    a CPU buffer). 20 expert layers stay on CPU.
+  - The [memory planner](../../tools/reporting/model_memory.py) estimates 13.9 GB (13.0 GiB) of
+    VRAM and 9.0 GB (8.4 GiB) of host RAM at 128K.
+  - Estimate plus the 2.23 GiB MoE cache from the 32K `--moe-cache-fit` probe gives 15.21 GiB
+    against the measured 15.29 GiB. The flag stays off because decode fell to 7.6 tok/s.
 - Strata: passes shard 2 as `--ple-gguf`. `--ple-io direct` reads rows from SSD, `mmap` maps the
   table, and `ram` locks it in RAM. `--ple-row-cache` and `--ple-inflight` tune the reads.
 - Speculation: llama.cpp `qwen4` enables `draft-mtp,ngram-mod` with MTP depth 2 and n-gram

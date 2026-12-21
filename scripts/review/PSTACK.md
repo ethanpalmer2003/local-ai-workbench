@@ -31,8 +31,9 @@ new rule.
 - [x] `unslop`: deterministic conversion complete. Rules 5, 7, 8, 9, 20, 22, 23, 26 and 31 live in
   [unslop.py](checks/prose/unslop.py). Rules 13 and 19 are already owned by
   [typography.py](checks/prose/typography.py). The semicolon rule is owned by
-  [semicolons.py](checks/style/semicolons.py). The remaining ids need tone or meaning and stay prose:
-  3, 10, 11, 12, 14, 15, 16, 17, 18, 24, 25, 27, 28, 29, 30, 32 and 33.
+  [semicolons.py](checks/style/semicolons.py).
+- The remaining ids need tone or meaning and stay prose: 3, 10, 11, 12, 14, 15, 16, 17, 18, 24, 25,
+  27, 28, 29, 30, 32 and 33.
 - [x] `technical-writing`: deterministic subset converted on 2026-12-14. One level-one heading per
   Markdown page, no `etc.`, no `(s)`, and no `simply`, `easy` or `quickly` in prose live in
   [technical_writing.py](checks/prose/technical_writing.py). Rhythm, mode, voice, sentence meaning,

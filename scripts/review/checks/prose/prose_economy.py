@@ -20,6 +20,7 @@ from scripts.shared.section_output import emit_findings
 
 MAX_SENTENCE_WORDS = 35
 MAX_PARAGRAPH_WORDS = 120
+MAX_LIST_WORDS = 60
 MAX_MARKDOWN_LINE = 120
 MAX_CLI_WORDS = 25
 MAX_YAML_WORDS = 120
@@ -149,9 +150,10 @@ def _markdown_issues(relative: str, text: str) -> list[str]:
     for unit in _markdown_units(text):
         if unit.kind in {"paragraph", "list"}:
             count = len(_visible(unit.text).split())
-            if count > MAX_PARAGRAPH_WORDS:
+            limit = MAX_PARAGRAPH_WORDS if unit.kind == "paragraph" else MAX_LIST_WORDS
+            if count > limit:
                 label = "paragraph" if unit.kind == "paragraph" else "list item"
-                found.append(f"{relative}:{unit.line}: {label} has {count} words, limit {MAX_PARAGRAPH_WORDS}")
+                found.append(f"{relative}:{unit.line}: {label} has {count} words, limit {limit}")
         found.extend(_sentences_issues(relative, unit.line, unit.text))
         if unit.kind != "paragraph":
             continue

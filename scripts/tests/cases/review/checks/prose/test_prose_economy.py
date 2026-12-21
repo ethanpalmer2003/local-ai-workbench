@@ -31,6 +31,11 @@ class MarkdownTests(unittest.TestCase):
         text = "# Title\n\n- " + " ".join(["word"] * 20) + ".\n- " + " ".join(["word"] * 20) + ".\n"
         self.assertEqual(prose_economy._markdown_issues("notes/doc.md", text), [])
 
+    def test_a_list_item_over_the_list_limit_fails(self):
+        item = "\n".join(" ".join(["word"] * 20) + "." for _ in range(4))
+        issues = prose_economy._markdown_issues("notes/doc.md", "# Title\n\n- " + item + "\n")
+        self.assertTrue(any("list item has 80 words, limit 60" in issue for issue in issues), issues)
+
 
 class YamlAndCliTests(unittest.TestCase):
     def test_yaml_scalar_sentences_use_the_sentence_limit(self):

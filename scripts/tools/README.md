@@ -7,11 +7,31 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 
 - `cleanup.py` moves superseded run evidence to trash, weighting a benchmark above a fast suite run and never touching a cited run id `--keep`/`--older-than` override the class, `--state` prunes regenerable state, and `--empty-trash DAYS` is the explicit door. The gate runs it after each run.
 - `framework_admin.py` lists a component's updater tools, models, source, installs and mentions, then previews or applies removal.
-- `model_admin.py` resolves a catalog model to every reference and source mention. A dry run is the default. `remove --to NEW` is the default replacement mode `remove --delete-only --strip-references` deletes standalone label/path lines and reports what it cannot safely remove. `--apply` edits the owning catalog, regenerates `scripts/config/models/ids.py`, rewrites active runtime/config references (add `--include-docs`/`--include-tests` for maintained docs/tests), and moves weights to `<repo>/trash`, pruned after two days. A component's native configs are a manual boundary. `strata_pack_admin.py` retires a Strata pack with its model folders, and rebuilds an MTP drafter (`mtp-check`, `refresh`). `digests --apply` records a missing `sha256` from the Hub's LFS digest, only where the installed file hashes to it. A mismatch is reported and not blessed.
-- `rename_path.py` moves one tracked file or folder and repoints its references. `--move OLD=NEW` previews the count and files. `--apply` with the consent flag runs `git mv` and rewrites every path, dotted module name and import spelling in Markdown, Python, batch, YAML and JSON. It ends with `[WARN]` for what it could not reach. A bare basename rewrites beside the moved file when unique. Import syntax belongs to `rewrite_imports.py`.
+- `model_admin.py` resolves a catalog model to every reference and source mention. A dry run is the
+  default:
+  - `remove --to NEW` is the default replacement mode. `remove --delete-only --strip-references`
+    deletes standalone label/path lines. Reports the rest.
+  - `--apply` edits the owning catalog, regenerates `scripts/config/models/ids.py`, rewrites active
+    runtime/config references (add `--include-docs`/`--include-tests` for maintained docs/tests),
+    and moves weights to `<repo>/trash`, pruned after two days.
+  - A component's native configs are a manual boundary.
+  - `strata_pack_admin.py` retires a Strata pack and rebuilds an MTP drafter (`mtp-check`,
+    `refresh`).
+  - `digests --apply` records a missing `sha256` from the Hub's LFS digest, only where the installed
+    file hashes to it. Mismatches are reported, not blessed.
+- `rename_path.py` moves one tracked file or folder and repoints its references. `--move OLD=NEW`
+  previews the count and files. `--apply` with the consent flag runs `git mv` and rewrites every
+  path, dotted module name and import spelling in Markdown, Python, batch, YAML and JSON.
+- It ends with `[WARN]` for what it could not reach. A bare basename rewrites beside the moved file
+  when unique. Import syntax belongs to `rewrite_imports.py`.
 - `rewrite_imports.py` is the one owner of module-path rewriting. `rewrite_source` repoints imports and dotted names of one Python source. `rewrite_dotted` does the same for any text. The CLI applies explicit dotted mappings across a tree without moving a file.
 - `python_upgrade.py` asks uv whether the dependencies resolve for another interpreter `--install` proves the wheels in a scratch copy of the project.
-- `state_cleanup.py` prunes regenerable state with broad folder rules: everything under `runs/temp` older than `--days` (default 7), `runs/shared-state/cache` entries and framework compiler caches past `--cache-days` (default 30), and run logs past `--log-days` (default 30). `--temp` prunes only temp entries and runs from the post-commit hook. `--dry-run` previews. Temp entries include scratch, downloads, launch files, test runs and `_MEI*` directories under one age rule. Prunable classes: `cache`, `logs`, `temp`. The rest is application data.
+- `state_cleanup.py` prunes regenerable state with broad folder rules: everything under `runs/temp`
+  older than `--days` (default 7), `runs/shared-state/cache` entries and framework compiler caches
+  past `--cache-days` (default 30), and run logs past `--log-days` (default 30). `--temp` prunes only
+  temp entries and runs from the post-commit hook. `--dry-run` previews.
+- Temp entries include scratch, downloads, launch files, test runs and `_MEI*` directories under one
+  age rule. Prunable classes: `cache`, `logs`, `temp`. The rest is application data.
 
 ## diagnostics/
 
@@ -26,9 +46,23 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 - `language_matrix.py` renders `GENERATED-LANGUAGE-MATRIX.md` from `model_languages.json`: declared support, every ASR and TTS checkpoint against practice languages, unknown left unknown. A tracked input lets the test fail on staleness, unlike the capability matrix, whose untracked evidence makes re-rendering a decision.
 - `asr_engines.py` renders the generated ASR engine inventory from the startup list, file profiles and coverage ledger.
 - `yaml_table.py` prints a YAML list of mappings as a table without a generated page: parked work, the local overlay, voice sources. `--columns` picks and orders keys, `--markdown` emits a GitHub table, and column order is the order the records introduce their keys.
-- `scripts.review.registries.codecharta` writes `runs/shared-state/generated/shared/codecharta/cc.json` for the CodeCharta app in `frameworks/benchmarks/codecharta`. The map is display only: `max_complexity_per_function` comes from `ruff check --select C901`, while `complexity` and `logic_complexity` count the same nodes locally for file heat. Each Python file also carries `loc`, `rloc`, `comment_lines`, `number_of_functions`, `long_method`, `long_parameter_list`, `excessive_comments` and `comment_ratio`. Nothing reads the smell metrics as a judgment. `--local-complexity` uses the map's own walk instead of ruff. It also writes `incoming` and one edge per tracked import for the tree and dependency views. `bat/windows/checks/review_codecharta.bat` runs it.
+- `scripts.review.registries.codecharta` writes `runs/shared-state/generated/shared/codecharta/cc.json`
+  for the CodeCharta app in `frameworks/benchmarks/codecharta`. The map is display only:
+  `max_complexity_per_function` comes from `ruff check --select C901`, while `complexity` and
+  `logic_complexity` count the same nodes locally for file heat.
+- Each Python file also carries `loc`, `rloc`, `comment_lines`, `number_of_functions`, `long_method`,
+  `long_parameter_list`, `excessive_comments` and `comment_ratio`. Nothing reads the smell metrics as
+  a judgment. `--local-complexity` uses its own walk instead of ruff. It also writes `incoming`
+  and one edge per tracked import for the tree and dependency views.
+  `bat/windows/checks/review_codecharta.bat` runs it.
 - `model_memory.py` estimates SSD, VRAM and RAM for dense, MoE (`--n-cpu-moe`) and PLE/Engram (`--table`, `--table-placement`) GGUFs. `--main-gb`, `--table-gb`, `--context` and `--kv-bytes` size uninstalled shards, KV.
-- `model_support.py` answers "which engines here are configured for this model": catalog entries, llama.cpp profiles, Strata configs and Loom cards that name it, with whether each referenced file exists. `python -m scripts.tools.reporting.model_support qwen4`. An empty answer means nothing is configured, not that an engine cannot run it. `--gguf PATH` checks a GGUF's architecture against the installed llama.cpp build's `LLM_ARCH_NAMES`, and `--list` prints that list. `--fit PATH` prints the `n-cpu-moe` rows that leave `--vram-gb` minus `--headroom-gb` on the GPU.
+- `model_support.py` answers "which engines here are configured for this model": catalog entries,
+  llama.cpp profiles, Strata configs and Loom cards that name it, with whether each referenced file
+  exists. `python -m scripts.tools.reporting.model_support qwen4`. An empty answer means nothing is
+  configured, not that an engine cannot run it.
+- `--gguf PATH` checks a GGUF's architecture against the installed llama.cpp build's
+  `LLM_ARCH_NAMES`, and `--list` prints that list. `--fit PATH` prints the `n-cpu-moe` rows that leave
+  `--vram-gb` minus `--headroom-gb` on the GPU.
 - `sample_code.py` writes one review sample: a module in full, the definitions it calls from other owners copied in under one header per owner, and a footer naming what was copied and what is still needed. `--include FILE:NAME`, `--title`.
 
 ## input/

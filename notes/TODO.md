@@ -37,5 +37,9 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Decide a FLUX 3 Klein prompt upsampler: official pup model (6.7 GB w4a8) or hand-written full captions. Qwen Turbo takes plain briefs. [sd.cpp README](../scripts/config/sdcpp/README.md). ~30 min
 
+- [ ] Tighten the Markdown paragraph cap from 120 words toward the 60-word list cap, converting
+  remaining long rule paragraphs to bullets or field lists. Owner:
+  [prose economy](../scripts/review/checks/prose/prose_economy.py). ~2-3 h
+
 
 

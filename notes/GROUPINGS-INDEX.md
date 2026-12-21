@@ -99,11 +99,11 @@ external condition.
 
 ## The other three kinds
 
-- **Placement**: a component key picks the folder, a folder role says what may sit there, and a document role picks
-  a page's home and word cap. One meaning per path, so no per-file label set exists.
-  [folder rules](../.agents/rules/FOLDERS.md), [document roles](../.agents/rules/NOTES-CONVENTIONS.md).
-  Values live in `COMPONENTS` and the mirror audit. This index names the owners. It does not copy paths,
-  component lists, declared mirrors or framework groups, so a rename cannot make it stale.
+- **Placement**: a component key picks the folder, a folder role says what may sit there, and a
+  document role picks a page's home and word cap. One meaning per path, so no per-file label set
+  exists. [folder rules](../.agents/rules/FOLDERS.md), [document roles](../.agents/rules/NOTES-CONVENTIONS.md).
+- Values live in `COMPONENTS` and the mirror audit. This index names the owners. It does not copy
+  paths, component lists, declared mirrors or framework groups, so a rename cannot make it stale.
 - **Check and run**: check levels give stage cost and timing, suites give what tests may start, capability rows give runner time and matrix half. [checks](../.agents/rules/CHECKS.md), [native_suites.py](../scripts/tests/shared/native_suites.py), [capability_matrix.py](../scripts/tools/reporting/capability_matrix.py).
 - **Selection**: a service mode, an engine or model choice, a service policy and the launcher's `--usage-profile` say
   how one session runs. Their values appear only where they are defined and imported, so no second file restates
@@ -128,9 +128,10 @@ external condition.
   machine-readable copy would drift from the constant that enforces it, and the owners are already importable.
 - A page that does restate a data file's values names that file as the owner and is regenerated, never hand-edited. A
   page that merely explains the values is prose over the data, not a copy of it.
-- General before specific. Every helper, restriction, benchmark tool, and document should first be asked
-  whether its mechanism applies across domains or only inside one. Mechanisms that name no domain live at
-  the general owner (a role-shared folder, `scripts/shared/`, or a general guide), and domain guides and
-  folders carry only their specifics below that. A concept instanced in one domain today stays with
-  that domain and is promoted to a general owner when a second domain needs the same mechanism, not
-  before. General documents state rules without domain examples.
+- General before specific. Every helper, restriction, benchmark tool, and document should first be
+  asked whether its mechanism applies across domains or only inside one. Mechanisms that name no
+  domain live at the general owner (a role-shared folder, `scripts/shared/`, or a general guide),
+  and domain guides and folders carry only their specifics below that.
+- A concept instanced in one domain today stays with that domain and is promoted to a general owner
+  when a second domain needs the same mechanism, not before. General documents state rules without
+  domain examples.
