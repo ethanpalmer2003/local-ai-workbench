@@ -2,11 +2,13 @@
 
 Markdown paragraphs, list items and table cells, Python docstrings, CLI help text and YAML prose
 share the limits. A duplicate sentence or paragraph repeats another file's text and belongs in one
-owner instead.
+owner instead. Over-limit sentences at or under the reviewed baseline count are accepted, not
+findings. `--update` re-records that baseline.
 """
 
 import argparse
 import ast
+import json
 import re
 from collections import defaultdict
 from collections.abc import Iterable
@@ -18,9 +20,10 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared import file_sets
 from scripts.shared.section_output import emit_findings
 
-MAX_SENTENCE_WORDS = 35
-MAX_PARAGRAPH_WORDS = 120
+MAX_SENTENCE_WORDS = 20
+MAX_PARAGRAPH_WORDS = 100
 MAX_LIST_WORDS = 60
+BASELINE = REVIEW.sentence_baseline
 MAX_MARKDOWN_LINE = 120
 MAX_CLI_WORDS = 25
 MAX_YAML_WORDS = 120
@@ -144,18 +147,22 @@ def _markdown_units(text: str) -> list[Unit]:
     return units
 
 
-def _markdown_issues(relative: str, text: str) -> list[str]:
-    """Sentence, paragraph and wrap findings in one Markdown file."""
+def _markdown_issues(relative: str, text: str, *, sentences: bool | None = None) -> list[str]:
+    """Sentence, paragraph and wrap findings in one Markdown file.
+
+    `sentences` selects one family: True for sentence findings only, False for the rest, None for both.
+    """
     found: list[str] = []
     for unit in _markdown_units(text):
-        if unit.kind in {"paragraph", "list"}:
+        if sentences is not True and unit.kind in {"paragraph", "list"}:
             count = len(_visible(unit.text).split())
             limit = MAX_PARAGRAPH_WORDS if unit.kind == "paragraph" else MAX_LIST_WORDS
             if count > limit:
                 label = "paragraph" if unit.kind == "paragraph" else "list item"
                 found.append(f"{relative}:{unit.line}: {label} has {count} words, limit {limit}")
-        found.extend(_sentences_issues(relative, unit.line, unit.text))
-        if unit.kind != "paragraph":
+        if sentences is not False:
+            found.extend(_sentences_issues(relative, unit.line, unit.text))
+        if sentences is True or unit.kind != "paragraph":
             continue
         for offset, line in enumerate(unit.lines):
             if len(line) > MAX_MARKDOWN_LINE and len(prose.plain(line.strip()).strip()) > MAX_MARKDOWN_LINE:
@@ -311,18 +318,64 @@ def _yaml_documents() -> list[tuple[str, str]]:
     return documents
 
 
+def _load_baseline() -> dict[str, int]:
+    """The accepted over-limit sentence count per file, so a file the baseline does not hold may carry none."""
+    if not BASELINE.is_file():
+        return {}
+    try:
+        payload = json.loads(BASELINE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    files = payload.get("files")
+    return {str(key): int(value) for key, value in files.items()} if isinstance(files, dict) else {}
+
+
+def _save_baseline(counts: dict[str, int]) -> None:
+    """Write the accepted over-limit sentence counts, keeping only files that carry one."""
+    accepted = {path: count for path, count in sorted(counts.items()) if count}
+    BASELINE.write_text(json.dumps({"files": accepted}, indent=1) + "\n", encoding="utf-8")
+
+
+def _sentence_by_file(
+    documents: Iterable[tuple[str, str]], yaml_documents: Iterable[tuple[str, str]]
+) -> dict[str, list[str]]:
+    """Over-limit sentence findings per file, from Markdown, CLI text and YAML alike."""
+    by_file: dict[str, list[str]] = {}
+    for relative, text in documents:
+        if relative.endswith(".md"):
+            by_file[relative] = _markdown_issues(relative, text, sentences=True)
+        elif relative.endswith(".py"):
+            by_file[relative] = [issue for issue in _cli_issues(relative, text) if ": sentence has " in issue]
+    for relative, text in yaml_documents:
+        by_file[relative] = [issue for issue in _yaml_issues(relative, text) if ": sentence has " in issue]
+    return {path: issues for path, issues in by_file.items() if issues}
+
+
+def _sentence_census(documents: Iterable[tuple[str, str]], yaml_documents: Iterable[tuple[str, str]]) -> dict[str, int]:
+    """Over-limit sentence counts per file, keeping only files that carry one."""
+    return {path: len(issues) for path, issues in _sentence_by_file(documents, yaml_documents).items()}
+
+
+def _over_baseline(by_file: dict[str, list[str]], baseline: dict[str, int]) -> list[str]:
+    """Sentence findings in files carrying more than their accepted baseline count."""
+    return [issue for path, issues in by_file.items() if len(issues) > baseline.get(path, 0) for issue in issues]
+
+
 def _scan() -> tuple[list[str], int]:
     """Every prose economy finding across maintained prose, CLI text and scripts YAML."""
     documents = _maintained_documents()
     yaml_documents = _yaml_documents()
-    found: list[str] = []
+    baseline = _load_baseline()
+    found: list[str] = _over_baseline(_sentence_by_file(documents, yaml_documents), baseline)
     for relative, text in documents:
         if relative.endswith(".md"):
-            found.extend(_markdown_issues(relative, text))
+            found.extend(_markdown_issues(relative, text, sentences=False))
         elif relative.endswith(".py"):
-            found.extend(_cli_issues(relative, text))
+            found.extend(issue for issue in _cli_issues(relative, text) if ": sentence has " not in issue)
     for relative, text in yaml_documents:
-        found.extend(_yaml_issues(relative, text))
+        found.extend(issue for issue in _yaml_issues(relative, text) if ": sentence has " not in issue)
     found.extend(_duplicate_issues(documents))
     files = len(documents) + len(yaml_documents)
     return sorted(set(found)), files
@@ -330,7 +383,13 @@ def _scan() -> tuple[list[str], int]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args(argv)
+    parser.add_argument("--update", action="store_true", help="re-record the accepted sentence counts")
+    args = parser.parse_args(argv)
+    if args.update:
+        counts = _sentence_census(_maintained_documents(), _yaml_documents())
+        _save_baseline(counts)
+        print(f"[OK] accepted {sum(counts.values())} over-limit sentence(s) in {len(counts)} file(s)")
+        return 0
     issues, files = _scan()
     emit_findings(issues[:MAX_REPORTED])
     if len(issues) > MAX_REPORTED:

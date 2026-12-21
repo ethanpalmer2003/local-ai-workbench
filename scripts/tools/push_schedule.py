@@ -2,9 +2,10 @@
 
 Commit hooks stay scoped to the staged change. Every push runs the scoped gate and suite
 over its range, reusing sections and classes already green at commit. When the push or
-elapsed-time window defined below is due, the pre-push hook also runs the whole-tree full
-gate and suite once for that pushed HEAD. State is keyed by HEAD so the two parts count one
-push once, and a failed full run stays due for the next attempt.
+elapsed-time window defined below is due, the pre-push hook runs the whole-tree full
+gate and suite once for that pushed HEAD. A completed full run imposes a minimum interval
+between repeats. State is keyed by HEAD so the two parts count one push once, and a failed
+full run stays due for the next attempt.
 """
 
 import json
@@ -18,6 +19,7 @@ from scripts.shared.io import atomic
 
 FULL_RUN_PUSHES = 20
 FULL_RUN_SECONDS = 24 * 60 * 60
+FULL_RUN_MIN_SECONDS = 60 * 60
 STATE_NAME = "full-run.json"
 
 
@@ -80,7 +82,9 @@ def _begin_push(now: float | None = None, *, state_file: Path | None = None, hea
     if started is None:
         started = current
     anchor = last if last is not None else started
-    due = pushes >= FULL_RUN_PUSHES or current - anchor >= FULL_RUN_SECONDS
+    window_due = pushes >= FULL_RUN_PUSHES or current - anchor >= FULL_RUN_SECONDS
+    too_soon = last is not None and current - last < FULL_RUN_MIN_SECONDS
+    due = window_due and not too_soon
     _write(
         path,
         {

@@ -1,4 +1,7 @@
-"""Reject a semicolon in prose: it stacks two clauses on one line instead of writing two sentences."""
+"""Reject a semicolon in prose: it stacks two clauses on one line instead of writing two sentences.
+
+`--fix` rewrites each flagged prose semicolon as a period. Markdown inline code stays data.
+"""
 
 import argparse
 import json
@@ -100,6 +103,43 @@ def _save_baseline(counts: dict[str, int]) -> None:
     BASELINE.write_text(json.dumps({"files": dict(sorted(counts.items()))}, indent=1) + "\n", encoding="utf-8")
 
 
+def _fix_markdown_line(line: str) -> str:
+    """One Markdown line with prose semicolons split. Inline code spans stay as data."""
+    parts = line.split("`")
+    return "`".join(part if index % 2 else part.replace(";", ".") for index, part in enumerate(parts))
+
+
+def fix_text(path: str, text: str) -> str:
+    """The text with every flagged prose semicolon rewritten as a period."""
+    flagged = set(_findings(path, text))
+    if not flagged:
+        return text
+    lines = text.split("\n")
+    for number in flagged:
+        line = lines[number - 1]
+        lines[number - 1] = _fix_markdown_line(line) if path.endswith(".md") else line.replace(";", ".")
+    return "\n".join(lines)
+
+
+def _fix(root: Path, paths: list[str]) -> int:
+    """Rewrite flagged Markdown and Python prose semicolons as periods, in place."""
+    changed = 0
+    for path in paths:
+        if not path.endswith((".md", ".py")):
+            continue
+        target = root / path
+        try:
+            text = file_sets.read_text(target, errors="ignore")
+        except OSError:
+            continue
+        fixed = fix_text(path, text)
+        if fixed != text:
+            target.write_text(fixed, encoding="utf-8")
+            changed += 1
+    print(f"[INFO] semicolon fix: {changed} file(s) rewritten")
+    return 0
+
+
 def _check(root: Path, paths: list[str]) -> int:
     """Report every file carrying more semicolons than the reviewed baseline accepts."""
     counts = _census(root, paths)
@@ -118,8 +158,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="files to check (default: every tracked text file)")
     parser.add_argument("--update", action="store_true", help="accept today's counts into the baseline")
+    parser.add_argument("--fix", action="store_true", help="rewrite prose semicolons as periods")
     args = parser.parse_args(argv)
     root, paths = text_files.text_check_targets(args.paths, __doc__)
+    if args.fix:
+        return _fix(root, paths)
     if args.update:
         counts = _census(root, paths)
         _save_baseline(counts)

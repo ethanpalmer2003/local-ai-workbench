@@ -2,7 +2,8 @@
 
 Pre-commit aborts when a fixer rewrites a file, forcing a re-stage of content the same hook run
 already validated. This runner applies every deterministic fix available: lint fixes, formatting,
-dictionary spelling and regenerated navigation pages. It works on exactly the staged set, re-stages
+dictionary spelling, semicolon splits and regenerated navigation pages. It works on exactly the
+staged set, re-stages
 the same paths, and exits clean so the commit records what was tested. Anything left needs judgment
 and still fails: unfixable lint, unknown spellings and findings no fixer owns.
 """
@@ -68,6 +69,9 @@ def main(*, seams: FormatStagedSeams | None = None) -> int:
     )
     if spelled.returncode:
         return spelled.returncode
+    fixed = execute([sys.executable, "-m", "scripts.review.checks.style.semicolons", "--fix", *text_files], check=False)
+    if fixed.returncode:
+        return fixed.returncode
     write()
     pages = [str(page) for page in (BAT_PAGE, TEST_PAGE, CHECK_PAGE)]
     restaged = sorted({*python_files, *text_files, *pages})

@@ -116,6 +116,20 @@ class PushScheduleTests(unittest.TestCase):
         self.assertTrue(late.due)
         self.assertEqual(late.pushes, 2)
 
+    def test_a_full_run_cannot_repeat_within_the_minimum_interval(self):
+        limit = push_schedule.FULL_RUN_PUSHES
+        minimum = push_schedule.FULL_RUN_MIN_SECONDS
+        with TemporaryDirectory() as folder:
+            stamp = Path(folder) / "full-run.json"
+            push_schedule._begin_push(now=0.0, state_file=stamp, head="h0")
+            push_schedule._complete_full_run(now=0.0, state_file=stamp)
+            results = []
+            for index in range(limit):
+                results.append(push_schedule._begin_push(now=100.0 + index, state_file=stamp, head=f"b{index}"))
+            self.assertTrue(all(not item.due for item in results))
+            later = push_schedule._begin_push(now=float(minimum), state_file=stamp, head="after")
+        self.assertTrue(later.due)
+
     def test_the_window_label_derives_from_the_schedule_constants(self):
         label = push_schedule._window_label()
         self.assertTrue(label.startswith(f"push {push_schedule.FULL_RUN_PUSHES} or "))

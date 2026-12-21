@@ -80,12 +80,17 @@ Evictable stages with the `evictable` label. The `preload` tag marks stages that
 stage uses it yet. Navigating workbench tabs leaves the combination on Default. The Not in use tab keeps the
 Video view and the Coding LLM Start/Stop controls, parked out of the active workspace flow.
 
-Model settings embeds the speech settings controls alone (stage runtime and model, voice, delivery, image
-generation, video generation, advanced TTS) without the test page diagnostics. Image and video generation stay
-separate sections there, as they are in the Images route, Not in use tab and the backend. A configured service
-disabled for the all-stack launch still appears here so it can be started on demand. Single actions and
-start-many batches run one request at a time, and a second request while one runs is refused. A batch starts
-its services sequentially in request order, and one failure is reported per service without stopping the rest.
+Model settings embeds the speech settings controls alone (stage runtime and model, voice, delivery,
+image generation, video generation, advanced TTS) without the test page diagnostics.
+
+Image and video generation stay separate sections there. They are separate in the Images route, the
+Not in use tab and the backend too.
+
+A configured service disabled for the all-stack launch still appears here. It can be started on demand.
+
+Single actions and start-many batches run one request at a time. A second request while one runs is
+refused. A batch starts its services sequentially in request order. One failure is reported per
+service, without stopping the rest.
 
 ## Boundaries
 

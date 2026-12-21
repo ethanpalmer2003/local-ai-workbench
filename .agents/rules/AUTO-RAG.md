@@ -10,14 +10,18 @@ The `auto-rag` profile bundle forces code questions through the index first. Beh
 4. The gate fails open: if no retrieval tool is visible (index plugin down), everything is allowed.
 5. Each new user message re-arms. State is per agent, so subagents are gated independently.
 
-Limits: a lookup can succeed with useless results and still disarm the gate. The gate compels retrieval, not
-good use of it, so a question outside the indexed repository costs one lookup and grounds nothing. Writes,
-edits, shells and web search pass while the gate is armed. Web search tools (`web_search_exa`, `web_search`,
-their provider variants and result fetchers) are never denied and do not satisfy the code-index requirement. The
-turn-steer cap means a stubborn answer eventually goes through. The
-OpenCode adapter needs a retrieval tool of its own: `graphify-mcp` serves the same `graphify-out/graph.json` ,
-namespaced as `tools.graphify.*` , and the gate allows the Code Mode `execute` call that carries it. Config:
-`maxSteers` (default 2), `extraAllow` tool names, `extraRetrieval` regex sources.
+Limits:
+
+- A lookup can succeed with useless results and still disarm the gate.
+- The gate compels retrieval, not good use of it.
+- A question outside the indexed repository costs one lookup and grounds nothing.
+- Writes, edits, shells and web search pass while the gate is armed.
+- Web search tools are never denied. They do not satisfy the code-index requirement.
+- The turn-steer cap means a stubborn answer eventually goes through.
+- The OpenCode adapter needs a retrieval tool of its own.
+- `graphify-mcp` serves the same `graphify-out/graph.json`, namespaced as `tools.graphify.*`.
+- The gate allows the Code Mode `execute` call that carries it.
+- Config: `maxSteers` (default 2), `extraAllow` tool names, `extraRetrieval` regex sources.
 
 Live-confirmed in dsh on 2026-11-27: a code-verb prompt was denied with the exact `DENY_REASON` , a `cbm_*`
 call and a `query_graph` call each released it, a sibling agent stayed gated, and a memory-only answer
