@@ -28,10 +28,12 @@ not as a claim about later builds.
    self-hosted models' tool calling. [Zechner,
    2025-11-30](https://mariozechner.at/posts/2025-11-30-pi-coding-agent/).
 
-2. **IQ quants are faster on this card.** On RDNA3 the K-quant step at 32768 costs 1.35x
-   to 2.2x, and the same probe read IQ4_XS at 45.7 tok/s against Q4_K_XL at 22.6 tok/s
-   at 32K in llama.cpp. The ladders are recorded in the tuning guides, and the same-card
-   published report measures K-quants at about 3x the IQ cost.
+2. **IQ quants were faster in the 2026-12-08 probe.** In the 2026-12-08 RDNA3 probe at
+   32768, the K-quant step cost 1.35x to 2.2x, and the same probe read IQ4_XS at 45.7
+   tok/s against Q4_K_XL at 22.6 tok/s at 32K in llama.cpp. That is a dated observation
+   on those builds, not a hardware rule. Treat a K-quant or Q5 slowdown as a likely
+   upstream issue and recheck newer builds. The ladders are recorded in the tuning
+   guides.
 
 3. **Strata is the faster engine on this pack.** At 128K the recorded ladder measured
    Strata decode at 69.1 tok/s against llama.cpp at 45.6 tok/s on the identical IQ4_XS
@@ -50,8 +52,8 @@ not as a claim about later builds.
 | Measurement | Value |
 | --- | --- |
 | llama.cpp IQ4_XS decode at 32K | 45.7 tok/s |
-| llama.cpp Q4_K_XL decode at 32K | 22.6 tok/s |
-| K-quant step cost at 32768 on RDNA3 | 1.35x to 2.2x |
+| llama.cpp UD-Q4_K_XL decode at 32K, 2026-12-08 probe | 22.6 tok/s |
+| K-quant step cost at 32768 on RDNA3, 2026-12-08 probe | 1.35x to 2.2x |
 | Strata decode at 128K on the IQ4_XS pack | 69.1 tok/s |
 | llama.cpp decode at 128K on the IQ4_XS pack | 45.6 tok/s |
 | Coding comparison tasks solved by the default model, 2026-12-12 | 4 |
@@ -69,7 +71,7 @@ not as a claim about later builds.
 - [Qwen4 long context, 2026-12-08](../scripts/config/llamacpp/TUNING.md): the quant
   ladder, the 32768 step, and the Strata context ladder to 768K.
 
-Revisit this default when a newer local model fits the card, a K-quant pack closes the
-RDNA3 gap, a re-measure on current builds puts llama.cpp ahead on the same pack. Until
-then the variable numbers stay in local run artifacts, and this page stays the public
-record of why the stack is what it is.
+Revisit this default when a newer local model fits the card, a newer build closes the
+K-quant RDNA3 gap, a re-measure on current builds puts llama.cpp ahead on the same pack.
+Until then the variable numbers stay in local run artifacts, and this page stays the
+public record of why the stack is what it is.
