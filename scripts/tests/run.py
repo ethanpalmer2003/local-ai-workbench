@@ -14,6 +14,7 @@ from scripts.config import project_config as project_cfg
 from scripts.shared import consent
 from scripts.shared.code_changes import _python_code_changed
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
+from scripts.shared.platform import terminal
 from scripts.shared.timing import timed
 from scripts.tools import push_schedule
 
@@ -158,6 +159,10 @@ def committed_classes(
 
 
 if __name__ == "__main__":
+    code = terminal.reexec_in_visible_console("scripts.tests.run", sys.argv[1:], "Model-free test suite")
+    if code is not None:
+        raise SystemExit(code)
+    sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument != terminal.FLAG]]
     if consent.full_run_refused("scripts.tests.run", sys.argv[1:]):
         print(
             "[REFUSE] the suite runs at commit (--commit, pre-commit hook) and at push "

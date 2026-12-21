@@ -32,7 +32,6 @@ from scripts.benchmarks.media_inputs.comfyui.video_runner import (
     stop_process,
     wait_object_info,
 )
-from scripts.benchmarks.shared import terminal
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
@@ -42,6 +41,7 @@ from scripts.config.comfyui.workflow_overrides import CONTROL_NAMES, LTXWorkflow
 from scripts.config.models import api as model_cfg
 from scripts.launchers.runtime import gpu_memory
 from scripts.shared import consent
+from scripts.shared.platform import terminal
 
 
 class ModelGroup(NamedTuple):
@@ -200,8 +200,10 @@ def _select_sources(args: argparse.Namespace, comfy: Path, model_root: Path, pat
     selected_vae = LTXWorkflowOverrides(video_vae=_vae_settings(args.vae)[0]).video_vae_filename
     saved = json.loads(args.workflow.read_text(encoding="utf-8"))
     vaes = _workflow_vaes(saved, selected_vae)
+    model_name = args.model_file or MODEL
+    encoder_name = args.encoder_file or ENCODER
     _require_model_files(
-        model_root, (ModelGroup("unet", (MODEL,)), ModelGroup("clip", (ENCODER,)), ModelGroup("vae", vaes))
+        model_root, (ModelGroup("unet", (model_name,)), ModelGroup("clip", (encoder_name,)), ModelGroup("vae", vaes))
     )
     _stage_source(saved, comfy, paths)
     return saved
@@ -219,6 +221,7 @@ def _workload_cases(args: argparse.Namespace, paths: RunPaths) -> tuple[tuple[st
             (
                 "saved",
                 LTXWorkflowOverrides(
+                    prompt=args.prompt,
                     seconds=args.seconds,
                     fps=args.fps,
                     resolution=args.resolution,
@@ -287,10 +290,12 @@ def _launch_plan(
     else:
         flags, overrides = launch_options()
     command = _server_command(args, python, paths, flags)
+    model_name = args.model_file or MODEL
+    encoder_name = args.encoder_file or ENCODER
     settings = replace(
         case_settings,
-        model=MODEL,
-        encoder=ENCODER,
+        model=model_name,
+        encoder=encoder_name,
         prefix=label,
         dynamic_vram=False if "--disable-dynamic-vram" in flags else True if "--enable-dynamic-vram" in flags else None,
     )
@@ -299,8 +304,8 @@ def _launch_plan(
     metadata = {
         "study": args.study,
         "launch_arm": arm,
-        "model": MODEL,
-        "encoder": ENCODER,
+        "model": model_name,
+        "encoder": encoder_name,
         "command": command,
         "environment": overrides,
         "vae_decode": settings.vae_decode,
@@ -431,6 +436,9 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar=("SIZE", "OVERLAP"),
         help="Override temporal tile size and overlap",
     )
+    parser.add_argument("--model-file", help="Override the LTX UNet filename")
+    parser.add_argument("--encoder-file", help="Override the LTX text encoder filename")
+    parser.add_argument("--prompt", help="Override the saved workflow prompt for this run")
     parser.add_argument("--port", type=int, default=BENCHMARK_PORT)
     parser.add_argument("--dry-run", action="store_true", help="Write graphs/commands without launching or generating")
     parser.add_argument("--no-vram-monitor", action="store_true", help="Disable sampled OS VRAM monitoring")

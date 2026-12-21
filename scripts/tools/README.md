@@ -40,7 +40,7 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 - `land.py` stages, commits through the scoped hooks, and pushes. `bat/windows/land.bat -m "message"` wraps it.
 - `push_schedule.py` schedules the whole-tree pre-push gate and suite after 20 pushes or 24h.
 - `refresh_index.py` rebuilds the code indexes: call graph inline, graphify detached behind a lock and skipped for a docs-only commit, each exit code reported. `--labels` names the graph communities from the folder taxonomy with no model, then regenerates the report and wiki. Costs: [code search](../../.agents/rules/CODE-SEARCH.md#keeping-the-indexes-current).
-- `stage_runner.py` runs long stages behind one progress bar: each stage is a module command with an expected duration, `[PROGRESS] n/m` drives the count, and a stage above its high mark is reported as slow. Wrap one command as `python -m scripts.tools.stage_runner MODULE [ARGS...] --stage-known KEY`.
+- `stage_runner.py` runs long stages behind one progress bar: each stage is a module command with an expected duration, `[PROGRESS] n/m` drives the count, and a stage above its high mark is reported as slow. Wrap one command as `python -m scripts.tools.stage_runner MODULE [ARGS...] --stage-known KEY`. `--terminal` or `AI_VISIBLE_TERMINAL=1` opens a visible console.
 
 Preview changes with `--dry-run` before applying them. Run from `<repo>`:
 

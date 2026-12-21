@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from scripts.shared import consent
+from scripts.shared.platform import terminal
 
 
 class ConsentTests(unittest.TestCase):
@@ -69,6 +70,15 @@ class ConsentTests(unittest.TestCase):
         consent.flag(parser)
         self.assertTrue(parser.parse_args(["--yes"]).yes)
         self.assertFalse(parser.parse_args([]).yes)
+        self.assertTrue(parser.parse_args(["--terminal"]).terminal)
+        self.assertFalse(parser.parse_args([]).terminal)
+
+    def test_terminal_request_reads_flag_or_environment(self):
+        self.assertTrue(terminal._requested([terminal.FLAG]))
+        with patch.dict(terminal.os.environ, {terminal.ENV_VAR: "1"}):
+            self.assertTrue(terminal._requested([]))
+        with patch.dict(terminal.os.environ, {}, clear=True):
+            self.assertFalse(terminal._requested([]))
 
     def test_take_splits_the_flag_and_forward_puts_it_back(self):
         self.assertEqual(consent.take(["--yes", "--download"]), (True, ["--download"]))

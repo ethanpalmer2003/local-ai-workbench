@@ -6,6 +6,7 @@ import it instead of branching on `sys.platform`, `os.name` or executable suffix
 
 - `windows/`: path, desktop, execution-token, process, launch and GPU bindings for Windows 11.
 - `linux/`: path, desktop, execution-token, process and launch bindings for Linux Ubuntu/Mint.
+- `terminal.py` relaunches a long-running module in a visible console window when asked.
 - Domain-specific OS files live under a path segment named `windows/` or `linux/`, with a neutral
   module selecting its target implementation.
 - Audit the tree with `python -m scripts.review.tools.platform_audit`. The `platform boundaries`

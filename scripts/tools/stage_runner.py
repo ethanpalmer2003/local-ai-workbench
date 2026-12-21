@@ -22,6 +22,7 @@ from scripts.launchers import launch_util
 from scripts.shared import staleness
 from scripts.shared.cli import safe_console
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.platform import terminal
 from scripts.shared.tables import render_table
 
 
@@ -509,4 +510,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    code = terminal.reexec_in_visible_console("scripts.tools.stage_runner", sys.argv[1:], "Stage runner")
+    if code is not None:
+        raise SystemExit(code)
+    raise SystemExit(main([argument for argument in sys.argv[1:] if argument != terminal.FLAG]))

@@ -5,6 +5,8 @@ import os
 import sys
 from pathlib import Path
 
+from scripts.shared.platform import terminal
+
 LONG_RUN_SECONDS = 300
 FLAG = "--yes"
 CONSENT_ENV = "AI_CONSENT"
@@ -53,6 +55,9 @@ def ask(what: str, expected_seconds: float, given: bool = False, always: bool = 
 
     `always=True` asks even for a run under the duration bound, used for a non-default escalation.
     """
+    code = terminal.reexec_in_visible_console(None, sys.argv[1:], what)
+    if code is not None:
+        raise SystemExit(code)
     if given:
         return True
     if not always and not _is_long(expected_seconds):
@@ -95,8 +100,13 @@ def require(expected_seconds: float, what: str = "") -> None:
     """
     if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]:
         return
-    given, sys.argv[1:] = take()
-    if not ask(what or Path(sys.argv[0]).stem, expected_seconds, given):
+    title = what or Path(sys.argv[0]).stem
+    code = terminal.reexec_in_visible_console(None, sys.argv[1:], title)
+    if code is not None:
+        raise SystemExit(code)
+    raw = [argument for argument in sys.argv[1:] if argument != terminal.FLAG]
+    given, sys.argv[1:] = take(raw)
+    if not ask(title, expected_seconds, given):
         raise SystemExit(1)
 
 
@@ -104,6 +114,11 @@ def flag(parser: argparse.ArgumentParser) -> None:
     """Add the `--yes` that lets an unattended long run or an irreversible action start."""
     parser.add_argument(
         FLAG, action="store_true", help="Confirm a run that takes minutes or stops something. Otherwise ask."
+    )
+    parser.add_argument(
+        terminal.FLAG,
+        action="store_true",
+        help="Open a visible console window with the progress bar while the parent waits.",
     )
 
 

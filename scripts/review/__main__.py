@@ -59,6 +59,7 @@ from scripts.shared.import_graph import (
     module_names,
     module_paths,
 )
+from scripts.shared.platform import terminal
 from scripts.shared.section_output import emit_findings
 from scripts.tools import push_schedule
 from scripts.tools.maintenance import cleanup
@@ -757,6 +758,10 @@ def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> i
 
 
 if __name__ == "__main__":
+    code = terminal.reexec_in_visible_console("scripts.review", sys.argv[1:], "Review gate")
+    if code is not None:
+        raise SystemExit(code)
+    sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument != terminal.FLAG]]
     if consent.full_run_refused("scripts.review", sys.argv[1:]):
         print(
             "[REFUSE] the content gate runs at commit (--commit, pre-commit hook) and at push "

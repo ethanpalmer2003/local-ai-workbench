@@ -31,6 +31,7 @@ from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.sdcpp import server as sdcpp
 from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 from scripts.shared import consent
+from scripts.shared.platform import terminal
 from scripts.shared.timing import timed
 from scripts.shared.wait import http_ready
 from scripts.tests.cases.suites import live_frameworks, quick_validation
@@ -457,5 +458,11 @@ def _run_regressions(
 
 
 if __name__ == "__main__":
+    code = terminal.reexec_in_visible_console(
+        "scripts.tests.cases.suites.frameworks_smoke", sys.argv[1:], "Framework smoke suite"
+    )
+    if code is not None:
+        raise SystemExit(code)
+    sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument != terminal.FLAG]]
     with timed("shared/frameworks_smoke"):
         raise SystemExit(main())

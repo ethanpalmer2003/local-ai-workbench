@@ -9,6 +9,7 @@ from collections.abc import Callable
 from scripts.download.models import cli_download, download_catalog
 from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
+from scripts.shared.platform import terminal
 
 ARBITRARY = {"--repo", "--url", "--file", "--local-dir", "--revision"}
 
@@ -22,7 +23,8 @@ def main(
     """printing usage starts no download, so it answers before the consent question."""
     run_catalog = download_catalog.main if catalog_main is None else catalog_main
     run_cli = cli_download.main if cli_main is None else cli_main
-    given, args = consent.take(sys.argv[1:] if argv is None else argv)
+    raw_args = sys.argv[1:] if argv is None else argv
+    given, args = consent.take([arg for arg in raw_args if arg != terminal.FLAG])
     if args and ("--help" in args or "-h" in args):
         if ARBITRARY & set(args):
             return run_cli(args) or 0
@@ -37,4 +39,7 @@ def main(
 
 
 if __name__ == "__main__":
+    code = terminal.reexec_in_visible_console("scripts.download.models.download_models", sys.argv[1:], "Model download")
+    if code is not None:
+        raise SystemExit(code)
     raise SystemExit(main())

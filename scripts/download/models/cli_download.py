@@ -87,6 +87,7 @@ def main(argv: list[str] | None = None, *, file_download: Callable[..., None] | 
     parser.add_argument("--url", help="Full HuggingFace URL (auto-extracts repo and filename)")
     parser.add_argument("--revision", help="Revision/branch (default: URL revision or main)")
     parser.add_argument("--local-dir", type=Path, help="Destination folder (default: huggingface/models)")
+    consent.flag(parser)
 
     args = parser.parse_args(arguments)
 

@@ -1,6 +1,7 @@
 """Bring catalog models up to date: newer releases are swapped in, drifted files are refreshed."""
 
 import argparse
+import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -18,6 +19,7 @@ from scripts.download.models import transfer, updates
 from scripts.download.models.hub_sources import parse_url
 from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
+from scripts.shared.platform import terminal
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance import model_admin
 
@@ -178,7 +180,8 @@ def _update_arguments(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     """asked before the first network call: a question that arrives after a plan reads as a hung run."""
-    args = _update_arguments(argv)
+    raw_args = sys.argv[1:] if argv is None else argv
+    args = _update_arguments([arg for arg in raw_args if arg != terminal.FLAG])
     if not args.dry_run and not consent.ask("Model update", DOWNLOAD_SECONDS, args.yes):
         return 1
 
@@ -204,4 +207,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    code = terminal.reexec_in_visible_console("scripts.download.models.update_models", sys.argv[1:], "Model update")
+    if code is not None:
+        raise SystemExit(code)
     raise SystemExit(main())

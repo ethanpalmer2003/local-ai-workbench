@@ -46,8 +46,9 @@ VRAM is the sampled process peak and sampled adapter total. Minimum free is the 
 
 - LTX run `1797820588180380300` under `data/benchmarks/media_inputs/comfyui/comfyui_video/windows-16gb/unreviewed/2026-12-20/`. MiniMax runs `1797820976736760300`, `1797821392937941800` and `1797821624608799600` under `data/benchmarks/media_inputs/comfyui/minimax_h3_video/windows-16gb/unreviewed/2026-12-20/`.
 - The existing `LTX-2.5_gguf_simple_00033_.mp4` baseline is untouched. The new LTX runs used the current workflow and model. `00033` used the older `LTX25-distilled-DiT-Q3_K_M.gguf` graph.
-- Flex 6-step is slower than turbo 4-step on the same base and input. `--vram-headroom 1` reduced turbo's total peak and kept more free memory, but Flex still reached 15.54 GiB total with 259 MiB free (`1797821392937941800` turbo, `1797821624608799600` Flex). The flag did not guarantee 1 GiB free on this 16 GB card. Try `COMFYUI_VRAM_HEADROOM=2` or `3` if the desktop still stalls.
+- Flex 6-step is slower than turbo 4-step. `--vram-headroom 1` reduced turbo's total peak, but Flex still reached 15.54 GiB total with 259 MiB free (`1797821392937941800` turbo, `1797821624608799600` Flex). Try `COMFYUI_VRAM_HEADROOM=2` or `3` if the desktop still stalls.
 - The turbo no-headroom run stopped after repeat 1 because the desktop stalled. The turbo headroom run report shows a cleanup error after its valid repeat 1 result, fixed before the Flex run.
+- Higher-quant single-file tests tried the LTX Q5 encoder, LTX Q4 DiT and MiniMax Q4 DiT. Each raised sampled VRAM without a clear speed loss, so bias toward the larger quant when times match. Measurements: [benchmark note](../../benchmarks/media_inputs/comfyui/README.md#higher-quant-tests).
 
 ## Not measured yet
 
