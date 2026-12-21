@@ -121,6 +121,29 @@ def _stamp_classes(records: list[dict[str, Any]], tree: str) -> set[str]:
     return set()
 
 
+def _head_stamp_covers(changed: list[str], *, seams: StampSeams | None = None) -> bool:
+    """Whether the single unpushed commit has a green stamp for exactly this changed path set."""
+    from scripts.shared import file_sets
+
+    active = StampSeams() if seams is None else seams
+    reader = file_sets.git_text_or_none if active.git_text_or_none is None else active.git_text_or_none
+    status = file_sets.changed_since_head if active.changed_since_head is None else active.changed_since_head
+    try:
+        if status():
+            return False
+        tree = (reader("rev-parse", "HEAD^{tree}") or "").strip()
+        commits = file_sets.unpushed_commits(read_text=reader)
+    except file_sets.GitError:
+        return False
+    if not tree or len(commits) != 1:
+        return False
+    records = _read_stamps(_stamp_file(active))
+    for record in reversed(records):
+        if record.get("tree") == tree:
+            return sorted(record.get("changed") or []) == sorted(changed)
+    return False
+
+
 def committed_classes(
     changed: list[str], test_classes: Sequence[type[unittest.TestCase]] = (), *, seams: StampSeams | None = None
 ) -> set[str]:
@@ -183,11 +206,15 @@ if __name__ == "__main__":
     with timed("default regressions"):
         due_run = False
         upstream_changed: list[str] = []
-        if pushing and explicit is None and "--all" not in arguments:
+        automatic_push = pushing and explicit is None and "--all" not in arguments
+        if automatic_push:
             due_run = push_schedule.hook_due("full model-free suite")
         if not due_run:
             try:
                 upstream_changed = changed_since_upstream()
+                if automatic_push and _head_stamp_covers(upstream_changed):
+                    print("[SUITE] commit stamp covers this push; nothing to rerun", flush=True)
+                    raise SystemExit(0)
                 python_changed = _python_code_changed(upstream_changed)
             except (GitError, NoUpstreamError):
                 upstream_changed = []
