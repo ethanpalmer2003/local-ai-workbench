@@ -47,7 +47,10 @@ def _remove(path: Path) -> bool:
         if path.is_dir():
             shutil.rmtree(path, onexc=clear_read_only)
         else:
-            path.unlink(missing_ok=True)
+            try:
+                path.unlink(missing_ok=True)
+            except PermissionError:
+                clear_read_only(path.unlink, path, None)
     except FileNotFoundError:
         return True
     except OSError as error:

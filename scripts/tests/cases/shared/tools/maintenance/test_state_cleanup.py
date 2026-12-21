@@ -196,6 +196,13 @@ class StateCleanupTests(unittest.TestCase):
         self.assertTrue(state_cleanup._remove(folder))
         self.assertFalse(folder.exists())
 
+    def test_a_read_only_file_is_removed_directly(self):
+        target = self.root() / "locked.txt"
+        target.write_bytes(b"x")
+        target.chmod(stat.S_IREAD)
+        self.assertTrue(state_cleanup._remove(target))
+        self.assertFalse(target.exists())
+
     def test_the_cache_cap_empties_old_entries_and_leaves_the_launch_scratch(self):
         root = self.root()
         cache = root / "cache"
