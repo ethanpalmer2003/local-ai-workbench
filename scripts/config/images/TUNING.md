@@ -1,17 +1,22 @@
 # Image tuning
 
-Models and backends compared, RX 7800 XT. Settings:
+Models and backends compared, RX 7800 XT:
 [sd.cpp](../sdcpp/TUNING.md), [ComfyUI](../comfyui/TUNING.md).
 
 ## Offload screen, 2026-12-21
 
-- Updated sd.cpp (`b76a6c3`), 512x512, host context, one run per cell.
-- FLUX 3 Klein distilled Q4 at 16 steps.
-- Qwen Turbo Q4 at 8 steps, CFG 1, euler, Turbo sigma preset.
-- Nova3D Q4 at 20 steps, CFG 4.5, euler ancestral, seed 42.
-- Offload: `--offload-to-cpu --backend te=cpu`. Time includes load.
-- Capped cells add `--max-vram 4`. Uncapped twins ran beside them.
-- VRAM: total adapter dedicated, ~1 sample/s (baseline ~2.0 GiB). Peaks lower bounds.
+```text
+backend: sd.cpp (`b76a6c3`), Vulkan and ROCm
+size: 512x512
+context: host
+runs: one per cell, first run includes load
+flux3-klein-q4: 20 steps (server default)
+qwen-image-2-1-turbo-q4: 8 steps, CFG 1, euler, Turbo sigma preset (server profile)
+nova3d-q4: 20 steps (server default)
+offload: --offload-to-cpu --backend te=cpu
+capped: add --max-vram 4; uncapped twins ran beside them
+vram: total adapter dedicated, ~1 sample/s (baseline ~2.0 GiB)
+```
 
 | Model | Backend | Full: seconds / avg / peak | Offload: seconds / avg / peak | Offload delta: seconds / avg / peak | Capped offload: seconds / avg / peak | Cap delta vs offload |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -26,30 +31,36 @@ Across rows, ROCm full is faster for FLUX 3 (15.9%) and level for Qwen. Peaks ru
 57.6% higher. Nova3D reverses: ROCm full is 5.3% slower, peak 11.5% higher.
 Offloaded, ROCm peaks stay +13.3/+7.1/+11.7%.
 
-FLUX 3/Qwen offload costs 14.8-18.8% on ROCm. Vulkan peak saving ~none.
-Nova3D offload cuts peak ~13% on both backends at -4.9% to +10.0% time.
+FLUX 3/Qwen offload costs 14.8-18.8%. Vulkan peak saving ~none.
+Nova3D offload cuts peak ~13% on both backends (-4.9% to +10.0% time).
 Single runs: deltas under 10% are noise.
 
 The 4 GiB cap bought no peak saving. FLUX 3 peaks rose slightly, Qwen peaks held level.
 At `--max-vram 2`, FLUX 3 Vulkan held 3.90 GiB total (process ~2.1). Qwen ROCm peaked 4.83
 total at caps 2 and 1 (process ~2.7-2.9): unmanaged buffers sit outside the budget.
-The Qwen Vulkan time drop is order-confounded (cold caches).
+
+Diffusion on CPU held total peak 2.35 GiB (process ~0.2) at 461.6 s for 20 steps: a real
+hard cap, bought with ~23x time. The Qwen Vulkan time drop is order-confounded (cold caches).
 
 ## ComfyUI placement screen, 2026-12-21
 
-- ROCm only, 512x512, first run per server (times include load).
-- FLUX 3 at 16 steps.
-- Qwen Turbo Q4 at 8 steps, CFG 1, euler.
-- Full: `--highvram` resident.
-- Offload: default launch case (Dynamic VRAM, smart memory off).
-- VRAM: total adapter dedicated, counters ~1/s (baseline ~2.0 GiB). Peaks lower bounds.
+```text
+backend: ComfyUI, ROCm only
+size: 512x512
+runs: one per cell, first run per server (times include load)
+flux3-klein-q4: 16 steps
+qwen-image-2-1-turbo-q4: 8 steps, CFG 1, euler
+full: --highvram resident
+offload: default launch case (Dynamic VRAM, smart memory off)
+vram: total adapter dedicated, counters ~1/s (baseline ~2.0 GiB); peaks lower bounds
+```
 
 | Model | Full: seconds / avg / peak | Offload: seconds / avg / peak | Offload delta: seconds / avg / peak |
 | --- | --- | --- | --- |
 | FLUX 3 Klein distilled Q4 | 32.6 / 5.72 / 8.55 | 48.4 / 7.18 / 9.71 | +48.5% / +25.5% / +13.6% |
 | Qwen-Image-2.1 Turbo Q4 | 34.2 / 9.01 / 13.15 | 34.4 / 8.31 / 13.58 | +0.6% / -7.8% / +3.3% |
 
-Dynamic bought no peak saving: both fit either way. Keep the default.
+Dynamic bought no peak saving. Keep the default.
 Revisit when model plus encoder exceeds the card.
 
 ## Backend comparisons
@@ -61,7 +72,7 @@ Revisit when model plus encoder exceeds the card.
   - Backend process peak: ROCm 8,393 MiB both runs. Vulkan 5,725 vs 5,717 MiB.
   - Adapter samples differ by poll timing (9,793/7,109 vs 5,643/6,595). Lower bounds only.
   - Arms are bit-identical across repetitions.
-  - Backends differ by numerics, not a quality finding. One ROCm-then-Vulkan order. Caches kept.
+  - Backends differ by numerics, not quality. One ROCm-then-Vulkan order. Caches kept.
   - Run `1797189198897436200` under
     `data/benchmarks/media_inputs/sdcpp/sdcpp_backend_compare/windows-16gb/unreviewed/2026-12-13/`.
 - Three-way image comparison, 2026-12-11:
