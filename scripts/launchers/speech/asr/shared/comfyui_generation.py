@@ -135,7 +135,7 @@ def image_graph(request: dict[str, Any], *, lora_folder: Path | None = None) -> 
     return _finish(graph, "10", "nova3d")
 
 
-def flux3_image_graph(request: dict[str, Any]) -> dict[str, Any]:
+def _flux3_image_graph(request: dict[str, Any]) -> dict[str, Any]:
     """The FLUX 3 Klein distilled graph: GGUF unet, Qwen3-VL GGUF clip, Flux2Scheduler sigmas, no CFG."""
     width, height = _size(request)
     graph: dict[str, Any] = _loaders(
@@ -163,7 +163,7 @@ def flux3_image_graph(request: dict[str, Any]) -> dict[str, Any]:
     return _finish(graph, "10", "flux3klein")
 
 
-def qwen21_image_graph(request: dict[str, Any]) -> dict[str, Any]:
+def _qwen21_image_graph(request: dict[str, Any]) -> dict[str, Any]:
     """The Qwen-Image-2.1 Turbo graph: GGUF unet, Qwen3-VL GGUF clip, 8 steps at guidance 1."""
     graph: dict[str, Any] = _loaders(
         QWEN21_UNET,
@@ -265,8 +265,8 @@ def generate(
     if backend in {"comfyui-image", "comfyui-flux3", "comfyui-qwen21"}:
         graphs = {
             "comfyui-image": (image_graph, "nova3d"),
-            "comfyui-flux3": (flux3_image_graph, "flux3klein/distilled"),
-            "comfyui-qwen21": (qwen21_image_graph, "qwen21/turbo"),
+            "comfyui-flux3": (_flux3_image_graph, "flux3klein/distilled"),
+            "comfyui-qwen21": (_qwen21_image_graph, "qwen21/turbo"),
         }
         builder, model_key = graphs[str(backend)]
         graph, kind, key = builder(request), "images", "image"

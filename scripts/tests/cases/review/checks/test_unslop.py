@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.review.checks import unslop
+from scripts.review.checks.prose import unslop
 
 
 class UnslopTests(unittest.TestCase):

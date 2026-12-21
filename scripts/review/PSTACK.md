@@ -29,8 +29,8 @@ new rule.
 ## Status
 
 - [x] `unslop`: deterministic conversion complete. Rules 5, 7, 8, 9, 20, 22, 23, 26 and 31 live in
-  [unslop.py](checks/unslop.py). Rules 13 and 19 are already owned by
-  [typography.py](checks/typography.py). The semicolon rule is owned by
+  [unslop.py](checks/prose/unslop.py). Rules 13 and 19 are already owned by
+  [typography.py](checks/prose/typography.py). The semicolon rule is owned by
   [semicolons.py](checks/style/semicolons.py). The remaining ids need tone or meaning and stay prose:
   3, 10, 11, 12, 14, 15, 16, 17, 18, 24, 25, 27, 28, 29, 30, 32 and 33.
 - [x] `technical-writing`: deterministic subset converted on 2026-12-14. One level-one heading per
@@ -52,8 +52,8 @@ new rule.
 ## Triage of the 59 remaining skills
 
 - Converted above: `technical-writing` punctuation and wording map to
-  [typography.py](checks/typography.py), [semicolons.py](checks/style/semicolons.py) and
-  [unslop.py](checks/unslop.py), with heading jumps in [docs.py](checks/docs.py).
+  [typography.py](checks/prose/typography.py), [semicolons.py](checks/style/semicolons.py) and
+  [unslop.py](checks/prose/unslop.py), with heading jumps in [docs.py](checks/docs.py).
 - Live or model-judged: `no-prose` runs a blinded model evaluation.
 - Converted in part: `typescript-best-practices` gates `tsconfig.json` checkJs and TypeScript casts,
   logging and `any` in [typescript.py](checks/typescript.py), with Python analogues in type_casts and

@@ -6,7 +6,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.checks import typography
+from scripts.review.checks.prose import typography
 from scripts.review.core.config import REVIEW
 from scripts.review.registries import text_files
 from scripts.shared import file_sets
@@ -82,7 +82,7 @@ class CheckTests(unittest.TestCase):
         return status, stream.getvalue()
 
     def test_a_clean_file_passes(self):
-        status, printed = self.run_check(["scripts/review/checks/typography.py"])
+        status, printed = self.run_check(["scripts/review/checks/prose/typography.py"])
         self.assertEqual(status, 0)
         self.assertIn("0 unpublishable character(s)", printed)
 

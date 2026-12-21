@@ -34,7 +34,7 @@ repos:
         verbose: true
       - id: ascii-punctuation
         name: ASCII punctuation only
-        entry: uv run --no-sync python -m scripts.review.checks.typography
+        entry: uv run --no-sync python -m scripts.review.checks.prose.typography
         language: system
         pass_filenames: true
         types: [text]

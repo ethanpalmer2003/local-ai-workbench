@@ -33,6 +33,6 @@
 - Test notes group by component when they belong together.
 - Maintained Markdown covers current behavior, decisions and pending work only.
 - Download definitions stay in Python catalogs. Docs link them.
-- American English throughout: `scripts/review/checks/spellings.py` reports every British variant with the American form.
+- American English throughout: `scripts/review/checks/prose/spellings.py` reports every British variant with the American form.
 - Evidence is cited, not linked: untracked run output stays a plain path, so a clone has no dead links.
 - Links are relative with forward slashes, angle-bracketed for a path with a space, and an anchor must name a real heading.

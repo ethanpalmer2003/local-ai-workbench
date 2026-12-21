@@ -19,13 +19,10 @@ from scripts.review.checks import (
     json_boundaries,
     network_timeouts,
     skip_policy,
-    spellings,
     type_casts,
     typescript,
-    typography,
-    unslop,
 )
-from scripts.review.checks.prose import prose_economy, technical_writing
+from scripts.review.checks.prose import prose_economy, spellings, technical_writing, typography, unslop
 from scripts.review.checks.style import (
     annotations,
     bare_any,

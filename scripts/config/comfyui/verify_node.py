@@ -141,8 +141,12 @@ def main(
             issues.append(f"{type(error).__name__}: {error}")
     else:
         issues = [f"missing installed copy: {args.node}"]
+    grouped: dict[str, list[str]] = {}
     for issue in issues:
-        print(issue)
+        grouped.setdefault(issue.split(":", 1)[0], []).append(issue)
+    for rows in grouped.values():
+        for row in rows:
+            print(row)
     print(f"[{'FAIL' if issues else 'OK'}] ComfyUI node: {args.node}")
     return int(bool(issues))
 

@@ -28,7 +28,11 @@ How the image stack is configured on this RX 7800 XT. Selection and launch live 
 
 ## Offload screen, 2026-12-21
 
-Updated sd.cpp (`b76a6c3`), RX 7800 XT, 512x512, one run per cell. FLUX 3 Klein distilled Q4 at 16 steps. Qwen Turbo Q4 at 8 steps, CFG 1, euler, Turbo sigma preset. Offload is `--offload-to-cpu` plus `--backend te=cpu`. Time includes load. VRAM is total adapter dedicated usage from GPU counters at about one sample per second (baseline ~2.0 GiB). Peaks are lower bounds.
+Updated sd.cpp (`b76a6c3`), RX 7800 XT, 512x512, one run per cell.
+FLUX 3 Klein distilled Q4 at 16 steps. Qwen Turbo Q4 at 8 steps, CFG 1, euler, Turbo sigma preset.
+Offload is `--offload-to-cpu` plus `--backend te=cpu`. Time includes load.
+VRAM is total adapter dedicated usage from GPU counters at about one sample per second
+(baseline ~2.0 GiB). Peaks are lower bounds.
 
 Cells give seconds / avg / peak GiB. Delta columns are Offload against Full.
 
@@ -39,7 +43,9 @@ Cells give seconds / avg / peak GiB. Delta columns are Offload against Full.
 | Qwen-Image-2.1 Turbo Q4 | Vulkan | 8.8 / 5.73 / 6.49 | 11.4 / 4.16 / 6.34 | +29.5% / -27.4% / -2.3% |
 | Qwen-Image-2.1 Turbo Q4 | ROCm | 8.8 / 8.44 / 10.23 | 10.1 / 4.84 / 6.79 | +14.8% / -42.7% / -33.6% |
 
-Across rows, ROCm full is faster (FLUX 3 by 15.9%, Qwen level) but peaks 49.5% and 57.6% higher. With offload, ROCm stays 7.9% and 11.4% faster with peaks only 13.3% and 7.1% higher. Offload costs 14.8% to 18.8% time on ROCm and buys almost no peak saving on Vulkan.
+Across rows, ROCm full is faster (FLUX 3 by 15.9%, Qwen level) but peaks 49.5% and 57.6% higher.
+With offload, ROCm stays 7.9% and 11.4% faster with peaks only 13.3% and 7.1% higher.
+Offload costs 14.8% to 18.8% time on ROCm and buys almost no peak saving on Vulkan.
 
 ## Not measured yet
 

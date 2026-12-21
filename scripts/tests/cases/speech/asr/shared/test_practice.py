@@ -183,13 +183,13 @@ class PracticeTests(unittest.TestCase):
     def test_the_comfyui_flux3_and_qwen_graphs_load_gguf_components(self):
         from scripts.launchers.speech.asr.shared import comfyui_generation
 
-        flux3 = comfyui_generation.flux3_image_graph({"prompt": "a cube", "width": 512})
+        flux3 = comfyui_generation._flux3_image_graph({"prompt": "a cube", "width": 512})
         flux_types = {node["class_type"] for node in flux3.values()}
         self.assertTrue({"UnetLoaderGGUF", "CLIPLoaderGGUF", "VAELoader", "Flux2Scheduler"} <= flux_types)
         self.assertEqual(flux3["1"]["inputs"]["unet_name"], comfyui_generation.FLUX3_UNET)
         self.assertEqual(flux3["2"]["inputs"]["type"], "flux3")
         self.assertEqual(flux3["6"]["inputs"]["steps"], 16)
-        qwen = comfyui_generation.qwen21_image_graph({"prompt": "a cube", "width": 512})
+        qwen = comfyui_generation._qwen21_image_graph({"prompt": "a cube", "width": 512})
         self.assertEqual(qwen["1"]["inputs"]["unet_name"], comfyui_generation.QWEN21_UNET)
         self.assertEqual(qwen["2"]["inputs"]["type"], "qwen_image")
         self.assertEqual(qwen["10"]["inputs"]["steps"], 8)

@@ -62,7 +62,7 @@ documents per role, and `--links` reports pointers, repeats and unlinked documen
 absolute, uses a backslash, points into an untracked path, or misses its target.
 
 A semicolon in prose is the same one-line-two-thoughts habit as a chat interface: `checks/style/semicolons.py`
-holds a reviewed baseline and fails a file that grows. `checks/unslop.py` rejects deterministic leftover AI
+holds a reviewed baseline and fails a file that grows. `checks/prose/unslop.py` rejects deterministic leftover AI
 prose tells: vague attribution, AI vocabulary, filler, praise openers, chatbot phrases, metaphor nouns, and
 words such as `leverage` where `use` is meant. `checks/prose/technical_writing.py` rejects deterministic
 technical-writing mistakes: missing or extra level-one Markdown headings, clipped forms, and vague effort and

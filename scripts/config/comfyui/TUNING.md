@@ -44,7 +44,11 @@ VRAM is the sampled process peak and sampled adapter total. Minimum free is the 
 
 ## Placement screen, 2026-12-21
 
-ROCm only, 512x512, one run per cell, first run per server so times include load. FLUX 3 Klein distilled Q4 at 16 steps. Qwen Turbo Q4 at 8 steps, CFG 1, euler. Full is `--highvram` resident. Offload is the default launch case (Dynamic VRAM, smart memory off). Time is submit-to-success. VRAM is total adapter dedicated from GPU counters at about one sample per second (baseline ~2.0 GiB). Peaks are lower bounds.
+ROCm only, 512x512, one run per cell, first run per server so times include load.
+FLUX 3 at 16 steps. Qwen Turbo Q4 at 8 steps, CFG 1, euler.
+Full is `--highvram` resident. Offload is the default launch case (Dynamic VRAM, smart memory off).
+Time is submit-to-success. VRAM is total adapter dedicated from GPU counters at about one sample
+per second (baseline ~2.0 GiB). Peaks are lower bounds.
 
 Cells: seconds / avg / peak GiB. Deltas: Offload vs Full.
 
@@ -53,8 +57,10 @@ Cells: seconds / avg / peak GiB. Deltas: Offload vs Full.
 | FLUX 3 Klein distilled Q4 | 32.6 / 5.72 / 8.55 | 48.4 / 7.18 / 9.71 | +48.5% / +25.5% / +13.6% |
 | Qwen-Image-2.1 Turbo Q4 | 34.2 / 9.01 / 13.15 | 34.4 / 8.31 / 13.58 | +0.6% / -7.8% / +3.3% |
 
-Dynamic bought no peak saving because both models fit either way. Keep the default. Revisit when a model plus encoder exceeds the card.
+Dynamic bought no peak saving because both models fit either way. Keep the default.
+Revisit when a model plus encoder exceeds the card.
 
 ## Not measured yet
 
-Appearance review, autotune and cache effects, monitor overhead, 640 confirmation, longer clips, headroom above 1 GiB. [TODO](../../../notes/TODO.md) owns it.
+Appearance review, autotune and cache effects, monitor overhead, 640 confirmation, longer clips,
+headroom above 1 GiB. [TODO](../../../notes/TODO.md) owns it.
