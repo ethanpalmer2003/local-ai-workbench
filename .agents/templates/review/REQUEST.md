@@ -22,9 +22,9 @@ Paste this and attach the bundle folder. `HANDOFF.md` beside it describes the tr
 
 ## What not to spend the review on
 
-These exclude what a deterministic rule already settles and keep the effort focused. They do not bound
-what you may propose: a different design, a new abstraction, a library this repository does not have,
-a missing test or a rule it should adopt are all fair findings.
+These exclude what a deterministic rule already settles and keep the effort focused. They do not
+bound what you may propose. A different design, a new abstraction, a library this repository does not
+have, a missing test or a rule it should adopt are all fair findings.
 
 1. Do not report what a deterministic check already fails on: formatting, lint, spelling, ASCII
    punctuation, duplicate blocks, line and file length, folder caps, dead code, type errors. If one of

@@ -10,7 +10,7 @@ The bundle is only written after the full validation has recorded a clean run, a
 run. `python -m scripts.tests.validate` (or [test_full.bat](../../bat/windows/checks/test_full.bat)) updates the
 frameworks, runs the gate and the model-free suite, then both live suites. About eleven minutes with live work
 and two when they skip, with the per-stage ranges in [stage times](../config/shared/stage_times.py). The stage runner
-writes `summary.json` beside the run's logs, and the handoff refuses to build when no run left one, when a
+writes `summary.json` beside the run's logs. The handoff refuses to build when no run left one, when a
 stage failed, or when the tree moved after the run.
 
 The reviewer role and answer shape start from the [code-review skill](../../.agents/skills/third-party/code-review/SKILL.md), which
@@ -20,9 +20,9 @@ Two files:
 - `HANDOFF.md` is rendered from [the brief template](../../.agents/templates/review/HANDOFF.md): the full test
   behind the bundle, the repository shape, where weight sits per folder, and the files ranked by judgment. It
   also carries the evidence the opt-in checks already produced - the last `--code` similarity run with its date.
-- `REVIEW-REQUEST.md` is rendered from [the request template](../../.agents/templates/review/REQUEST.md): read the
-  brief and the listed files, review them for quality from its own knowledge, and avoid the listed things - a
-  blacklist, not a checklist of answers.
+- `REVIEW-REQUEST.md` is rendered from [the request template](../../.agents/templates/review/REQUEST.md).
+  Read the brief and the listed files. Review them for quality from its own knowledge, and avoid the
+  listed things: a blacklist, not a checklist of answers.
 - `ast_map.json` holds every maintained Python file's public functions with their signature, span and whether
   they carry a docstring, so a reader can judge the shape without opening a file first.
 

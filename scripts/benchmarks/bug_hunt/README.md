@@ -1,8 +1,8 @@
 # Bug-hunt benchmark
 
-One local model, one injected defect, one hidden repair check. The runner copies the tracked tree to a disposable
-directory, applies an exact source edit, captures the failure, gives the model only that failure, and grades the
-result with a check the model never sees. Deleting the copy is the revert.
+One local model, one injected defect, one hidden repair check. The runner copies the tracked tree to
+a disposable directory. It applies an exact source edit and captures the failure. It gives the model
+only that failure. It grades the result with a check the model never sees. Deleting the copy is the revert.
 
 The sandbox, agent run and grading machinery is shared with
 [feature implementation](../feature_impl/README.md) in [exercise](../exercise/sandbox.py) . This folder covers
@@ -28,8 +28,9 @@ endpoint serves, stops when a reported context is below that, and warns when the
 
 ## What the model sees
 
-The copy holds every tracked file except the two notes review pages and this harness, so the model gets the code and the
-documentation but not the review records or the defect implementer. Git metadata is deliberately absent. Pi's
+The copy holds every tracked file except the two notes review pages and this harness. The model gets
+the code and the documentation, but not the review records or the defect implementer.
+Git metadata is deliberately absent. Pi's
 tool policy refuses `git`, network commands and paths outside the copy. The prompt contains the exception line,
 not the repro source, and no hidden check.
 
@@ -60,8 +61,8 @@ repro fails with `AssertionError` , and all are pure Python. They are fast and u
 stack, so the heavy model keeps the machine. A 58-second solve on the medium rung is the current calibration
 point. Timing the hard rung against it gauges headroom.
 
-To add a bug, choose a model-free behavior with a natural failure, write the repro and the check, and prove both
-directions before adding it: the repro fails with `old` and passes with `new`. The check passes with `new` and
+To add a bug, choose a model-free behavior with a natural failure. Write the repro and the check.
+Prove both directions before adding it: the repro fails with `old` and passes with `new`. The check passes with `new` and
 fails with `old`. Keep the check broader than the repro so a narrow patch cannot game it.
 
 ## Evidence

@@ -1,7 +1,10 @@
 # Saved video benchmarks
 
 - LTX 2.5 I2V runner: `scripts.benchmarks.media_inputs.comfyui.comfyui_video`. Settings screen: `comfyui_settings`. Saved workflows/assets stay beside this component. `--model-file`, `--encoder-file` and `--prompt` override the saved workflow for isolated comparisons.
-- MiniMax H3 runner: `scripts.benchmarks.media_inputs.comfyui.minimax_h3_video` runs the Pika turbo 4-step (`euler`/`simple`, shifts 6/3) and Flex 6-step (`lcm`/`ManualSigmas`, shifts 12/3) adapters on the Q4_K base and records startup, node, sampler, decode and VRAM evidence. `--case turbo|flex|all` (default turbo), `--repeat`.
+- MiniMax H3 runner: `scripts.benchmarks.media_inputs.comfyui.minimax_h3_video` runs the Pika turbo
+  4-step (`euler`/`simple`, shifts 6/3) and Flex 6-step (`lcm`/`ManualSigmas`, shifts 12/3) adapters
+  on the Q4_K base. It records startup, node, sampler, decode and VRAM evidence. `--case
+  turbo|flex|all` (default turbo), `--repeat`.
 - Both runners accept `--terminal` or `AI_VISIBLE_TERMINAL=1` to relaunch in a visible console window with the progress bar while the parent waits. The model downloaders use the same option.
 - Current/native workflow ownership: [ComfyUI configuration](../../../config/comfyui/README.md). Native server work is opt-in. Reuse/refuse sessions according to the [test rules](../../../tests/README.md).
 - Inputs, seeds, frame counts, typed model paths and prompt-cache behavior must match. Record loading/startup separately from generation/decoding.
@@ -47,7 +50,8 @@ Single cold runs on 2026-12-20 tested one file at a time with fresh prompt cache
 - When times match, bias toward the larger quant for quality: Q4_K_XL DiT and Q5_K_M encoder for
   LTX, Q4_K DiT for MiniMax. Watch free memory: the LTX runs used no headroom and fell to
   205-293 MiB free.
-- MiniMax Flex 6-step is slower than turbo 4-step on the same Q4 DiT and encoder: 261.2 s total and 223.6 s sampler against 191.3 s and 153.0 s, with 189.0 MiB free.
+- MiniMax Flex 6-step is slower than turbo 4-step on the same Q4 DiT and encoder.
+  Flex: 261.2 s total and 223.6 s sampler against turbo at 191.3 s and 153.0 s, with 189.0 MiB free.
 
 ## Sampled VRAM
 

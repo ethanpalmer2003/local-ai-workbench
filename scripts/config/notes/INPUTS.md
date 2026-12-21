@@ -38,7 +38,7 @@ lists every consumer.
 - `selected` lists clip ids that must be used and `exclude` bans clip ids, both applied when clips
   are prepared into `generated/selected/`. A missing id or one in both lists fails the run.
 - `pinned` takes exactly the `selected` list and ignores `count`. `superseded_by` names the id that
-  replaced this one: the clips stay usable and the pipeline prints the replacement instead of hiding
+  replaced this one. The clips stay usable. The pipeline prints the replacement instead of hiding
   it, so an older take can still be prepared for comparison. Demotion only: a superseded id sorts
   last and is never rejected.
 - `AUDIOCPP_PROXY_CLONE_VOICES` and `DEFAULT_AUDIOCPP_PROXY_VOICE` read the overlay once at import, so restart a launcher after changing it.

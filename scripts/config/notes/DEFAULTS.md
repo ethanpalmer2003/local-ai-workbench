@@ -35,8 +35,8 @@ Three homes, picked by who covers the meaning rather than by file type:
   `comfyui/workflows/*.json`. Never convert these to another format.
 
 YAML over JSON only when a human edits it by hand and a comment earns its place. A large array of
-records stays JSON. One file per concept, not one per row: a new group of records joins the file that
-already covers that concept, and a concept with a different lifecycle or writer gets its own file.
+records stays JSON. One file per concept, not one per row. A new group of records joins the file that
+already covers that concept. A concept with a different lifecycle or writer gets its own file.
 
 The `orphan data` check warns about a config file no tracked reader names. It never deletes one, because
 a folder a loader walks is legitimately unnamed.

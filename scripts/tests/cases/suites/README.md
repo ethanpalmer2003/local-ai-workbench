@@ -1,8 +1,8 @@
 # Suite entry points
 
-The modules behind the test commands that run work rather than assert a unit: the regression
-runner, the native launcher and backend suites, the framework update check, and the shared
-contracts both suites assert. They are not tests. The default suite imports the classes it
+The modules behind the test commands that run work rather than assert a unit. They are the
+regression runner, the native launcher and backend suites, the framework update check, and the
+shared contracts both suites assert. They are not tests. The default suite imports the classes it
 needs from here.
 
 - [frameworks_smoke.py](frameworks_smoke.py) parses the suite flags and runs the default

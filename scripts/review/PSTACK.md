@@ -44,9 +44,9 @@ new rule.
 - [x] `benchmark-checklist`: mostly covered with documented deviations. The timing contract,
   [kind_audit](audit/kind_audit.py), [minimality_audit](audit/minimality_audit.py),
   [uncited_numbers](audit/uncited_numbers.py) and `RequestSummary` median, minimum, maximum and
-  range cover the tree-decidable and reporting parts. Repeat defaults stay capped at five with
-  quick screens below five, alternating runners share one rotating order helper, fixed-order
-  runners stay fixed, and limiter, tuning and verdict rules stay live judgment.
+  range cover the tree-decidable and reporting parts. Repeat defaults stay capped at five, with
+  quick screens below five. Alternating runners share one rotating order helper. Fixed-order
+  runners stay fixed. Limiter, tuning and verdict rules stay live judgment.
 - [x] Triage of the other 59 skills at `dc4938d`, 2026-12-14. Only `unslop` publishes stable
   numbered ids. Beyond `technical-writing`, no remaining skill adds a deterministic source or tree
   rule beyond rules already owned by a check. Everything else stays prose or a handoff procedure.

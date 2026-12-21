@@ -26,7 +26,7 @@ message in that tool.
 | inventory_code | an inline `# noqa`, or a folder over 20 direct files | `Inline suppression: ...` | move it into `pyproject.toml`, or split the folder |
 | typography | an em dash or curly quote in shipped text | `em-dash` | use a comma or a plain hyphen |
 | yaml_style | a quoted YAML scalar plain YAML reads the same, or a `.yml` name no tool covers | `unnecessary double quotes` | write it plain, double quotes only when required, `.yaml` unless tool-owned |
-| semicolons | a semicolon in prose or a docstring | `prose semicolon line(s), baseline` | split it into two sentences |
+| semicolons | a semicolon in prose or a docstring | `prose semicolon line(s)` | split it into two sentences |
 | unslop | a deterministic AI prose tell | `deterministic prose tell` | rewrite the line with the concrete word or fact |
 | technical_writing | two h1 headings, a missing h1, or `etc.`, `(s)`, `simply`, `easy` or `quickly` in prose | `technical-writing ...` | use one h1 and rewrite the line |
 | comments | any Python comment except a first-line shebang | `... comment (...)` | put the rationale in a docstring or a name |

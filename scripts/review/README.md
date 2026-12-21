@@ -13,8 +13,9 @@ The commit run is scoped to staged changes. The due pre-push run checks every se
 suite class unless a later commit touched what it checks. Long runs ask first, through
 [consent](../shared/consent.py) . `--summary` prints one line per section.
 
-Whole-tree cold sections (advisories, dead code, one way, output, visibility, prose economy) and inventory run
-only in the periodic full push, and only for sections whose inputs changed since the last full run. Hardcoded
+Whole-tree cold sections (advisories, dead code, one way, output, visibility, prose economy) and
+inventory run only in the periodic full push. They run only for sections whose inputs changed since
+the last full run. Hardcoded
 paths, option sprawl, taxonomy, cohesion and types run on every push, deferred from commit. Scoped pushes keep
 the rest.
 

@@ -5,7 +5,9 @@
 - A file opens with its constants and helpers in order of use, and ends with its entry function and the `__main__` guard.
 - One wait, one probe, one timer: [wait.py](../../scripts/shared/wait.py) covers `wait_ready` and `http_ready`, [timing.py](../../scripts/shared/timing.py) covers `timed`. A different question gets its own name.
 - A name is explained once, in its owner's docstring. An import says why this module needs it, never what it does.
-- A name we expect to search for later stays specific: a folder, constant or keyword that a future sweep must find should not be a word the codebase also uses in prose (`media` -> `media_inputs`). `layout.VAGUE_AREAS` refuses the generic versions of these names.
+- A name we expect to search for later stays specific. A folder, constant or keyword that a future
+  sweep must find should not be a word the codebase also uses in prose (`media` -> `media_inputs`).
+  `layout.VAGUE_AREAS` refuses the generic versions of these names.
 - Functions stay at McCabe complexity 10 or below. Extract by responsibility, and keep unexpected tracebacks.
 - Abnormal state is raised and caught, not flattened into a value: a missing upstream is `NoUpstreamError`, so an empty list means a clean tree. A sentinel stays only where the caller reads it as no evidence.
 - A Python file stays under `MAX_FILE_LINES` (800, `inventory_code`), warns from `WARN_FILE_LINES` (600), and fails above the cap. Signatures stay under the annotation cap.
@@ -18,9 +20,9 @@
   (lifecycle, transport, generation plumbing, a benchmark runner) lives at the general owner and
   names no domain.
 - Domain specifics (model files, vocabularies, sampler or profile names) live in the domain module
-  that calls it, isolated in named builders or constants at the edge, never interleaved through the
-  general logic.
-- The same split applies to helpers, restrictions, and benchmark tools: promote a specific helper to
+  that calls it. They stay isolated in named builders or constants at the edge, never interleaved
+  through the general logic.
+- The same split applies to helpers, restrictions, and benchmark tools. Promote a specific helper to
   the general owner on its second domain, and keep a general helper free of domain nouns.
 - Signatures and calls stay single-line up to 120 characters, pass-through arguments last.
 - No line exceeds 120 characters: `checks/line_length.py` accepts template and token-like strings and flags prose and code. `python -m scripts.review.registries.limits` prints every numeric rule with its limit and exceptions.

@@ -12,8 +12,8 @@ reviewer here, because a pasted bundle has no repository to open.
 
 ## What the reviewer is given
 
-A reviewer gets the work and its plan, not the whole tree: the handoff bundle carries the brief, the ranked
-files and the evidence, and the generated `REVIEW-REQUEST.md` states what to answer. Nothing mechanical is
+A reviewer gets the work and its plan, not the whole tree. The handoff bundle carries the brief, the
+ranked files and the evidence. The generated `REVIEW-REQUEST.md` states what to answer. Nothing mechanical is
 sent, because the gate already fails formatting, lint, spelling, duplication, length and type errors.
 
 ## The role

@@ -7,7 +7,7 @@ the same thing as a result from another. Area runners stay in their own folder.
   as a completed sample `resident_http.py` is the HTTP client for a resident server.
 - `reporting.py` writes the report shape `provenance.py` stamps the model, framework (commit and
   installed engine binaries) and producing-script state a run used.
-- `timing.py`, `vram.py`, `paths.py`, `preflight.py` and `backends.py` are the leaves:
-  clocks, memory sampling, output paths, refusal before a bad run, and native benchmark backend
-  sessions (reuse healthy services, start missing ones, stop only owned workers).
+- `timing.py`, `vram.py`, `paths.py`, `preflight.py` and `backends.py` are the leaves. They cover
+  clocks, memory sampling, output paths, and refusal before a bad run. They also cover native
+  benchmark backend sessions (reuse healthy services, start missing ones, stop only owned workers).
 - Contracts: [benchmark guide](../README.md). Results: [MODEL-COMPARISONS](../MODEL-COMPARISONS.md).

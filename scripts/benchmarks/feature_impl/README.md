@@ -21,9 +21,10 @@ uv run --no-sync python -m scripts.benchmarks.feature_impl.runner --case speech-
 - `tests-removed`: the tests leave too. The prompt carries a written specification instead, and the
   tests are restored into the copy only after the agent stops, purely for grading.
 
-Each run's evidence (`artifacts/summary.json`) records the mode, elapsed seconds, the hidden check result, the
-test counts (`run`, `passed` , `failed` , `errors` , `skipped` from the pytest junit report), and the paths
-the agent changed. The changed files are preserved under `artifacts/changed/` . The pass counts are the score.
+Each run's evidence (`artifacts/summary.json`) records the mode, elapsed seconds, and the hidden
+check result. It also records the test counts (`run`, `passed` , `failed` ,
+`errors` , `skipped` from the pytest junit report), and the paths the agent changed.
+The changed files are preserved under `artifacts/changed/` . The pass counts are the score.
 Implementation quality beyond them is judged from that preserved diff, not by a second model.
 
 ## Cases

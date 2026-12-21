@@ -41,9 +41,5 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Decide a FLUX 3 Klein prompt upsampler: official pup model (6.7 GB w4a8) or hand-written full captions. Qwen Turbo takes plain briefs. [sd.cpp README](../scripts/config/sdcpp/README.md). ~30 min
 
-- [ ] Burn down the sentence baseline: refactor over-30-word sentences until
-  `sentence-baseline.json` is empty, then drop the baseline mechanism. Owner:
-  [prose economy](../scripts/review/checks/prose/prose_economy.py). ~2 h
-
 
 

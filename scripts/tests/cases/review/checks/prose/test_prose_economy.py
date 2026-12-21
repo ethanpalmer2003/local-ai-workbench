@@ -37,18 +37,6 @@ class MarkdownTests(unittest.TestCase):
         self.assertTrue(any("list item has 80 words, limit 60" in issue for issue in issues), issues)
 
 
-class BaselineTests(unittest.TestCase):
-    def test_sentence_findings_at_or_under_the_baseline_are_accepted(self):
-        by_file = {"a.md": ["a.md:1: first", "a.md:2: second"], "b.md": ["b.md:1: only"]}
-        accepted = prose_economy._over_baseline(by_file, {"a.md": 2})
-        self.assertEqual(accepted, ["b.md:1: only"])
-
-    def test_a_file_over_its_baseline_reports_every_issue(self):
-        by_file = {"a.md": ["a.md:1: first", "a.md:2: second"]}
-        accepted = prose_economy._over_baseline(by_file, {"a.md": 1})
-        self.assertEqual(accepted, ["a.md:1: first", "a.md:2: second"])
-
-
 class YamlAndCliTests(unittest.TestCase):
     def test_yaml_scalar_sentences_use_the_sentence_limit(self):
         text = "description: " + " ".join(["word"] * 36) + ".\nkey: plain\n"

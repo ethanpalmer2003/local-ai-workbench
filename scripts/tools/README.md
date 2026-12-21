@@ -5,7 +5,10 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 
 ## maintenance/
 
-- `cleanup.py` moves superseded run evidence to trash, weighting a benchmark above a fast suite run and never touching a cited run id `--keep`/`--older-than` override the class, `--state` prunes regenerable state, and `--empty-trash DAYS` is the explicit door. The gate runs it after each run.
+- `cleanup.py` moves superseded run evidence to trash. Benchmarks outweigh fast suite runs. Cited
+  run ids are never touched. `--keep`/`--older-than` override the class. `--state`
+  prunes regenerable state, and `--empty-trash DAYS` is the explicit door. The gate runs it after
+  each run.
 - `framework_admin.py` lists a component's updater tools, models, source, installs and mentions, then previews or applies removal.
 - `model_admin.py` resolves a catalog model to every reference and source mention. A dry run is the
   default:
@@ -41,7 +44,11 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 
 ## reporting/
 
-- `capability_matrix.py` regenerates `GENERATED-CAPABILITY-MATRIX.md` from recorded run evidence: the last run of each long opt-in check, its numbers, a report link, and `[WARN]` when a recorded build, weight or corpus no longer matches what is installed. A row is judged only when its report carries provenance from `reporting.record_inputs` `[defer]` marks parked work, `--check` lists reruns needed, and `--verify` fails on a stale page.
+- `capability_matrix.py` regenerates `GENERATED-CAPABILITY-MATRIX.md` from recorded run evidence.
+  It carries each long opt-in check's last run, numbers, and report link. It warns (`[WARN]`) when a
+  recorded build, weight or corpus no longer matches what is installed.
+- A row is judged only when its report carries provenance from `reporting.record_inputs`. `[defer]`
+  marks parked work, `--check` lists reruns needed, and `--verify` fails on a stale page.
 - `default_stack.py` renders `GENERATED-DEFAULT-STACK.md` from `default_stack.yaml`.
 - `language_matrix.py` renders `GENERATED-LANGUAGE-MATRIX.md` from `model_languages.json`: declared support, every ASR and TTS checkpoint against practice languages, unknown left unknown. A tracked input lets the test fail on staleness, unlike the capability matrix, whose untracked evidence makes re-rendering a decision.
 - `asr_engines.py` renders the generated ASR engine inventory from the startup list, file profiles and coverage ledger.
@@ -63,7 +70,9 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 - `--gguf PATH` checks a GGUF's architecture against the installed llama.cpp build's
   `LLM_ARCH_NAMES`, and `--list` prints that list. `--fit PATH` prints the `n-cpu-moe` rows that leave
   `--vram-gb` minus `--headroom-gb` on the GPU.
-- `sample_code.py` writes one review sample: a module in full, the definitions it calls from other owners copied in under one header per owner, and a footer naming what was copied and what is still needed. `--include FILE:NAME`, `--title`.
+- `sample_code.py` writes one review sample. It holds a module in full. Definitions it calls from
+  other owners copy in under one header per owner. A footer names what was copied and what is
+  still needed. `--include FILE:NAME`, `--title`.
 
 ## input/
 
@@ -75,7 +84,9 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 - `land.py` stages, commits through the scoped hooks, and pushes. `bat/windows/land.bat -m "message"` wraps it.
 - `push_schedule.py` covers the periodic whole-tree pre-push gate and suite window.
 - `refresh_index.py` rebuilds the code indexes: call graph inline, graphify detached behind a lock and skipped for a docs-only commit, each exit code reported. `--labels` names the graph communities from the folder taxonomy with no model, then regenerates the report and wiki. Costs: [code search](../../.agents/rules/CODE-SEARCH.md#keeping-the-indexes-current).
-- `stage_runner.py` runs long stages behind one progress bar: each stage is a module command with an expected duration, `[PROGRESS] n/m` drives the count, and a stage above its high mark is reported as slow. Wrap one command as `python -m scripts.tools.stage_runner MODULE [ARGS...] --stage-known KEY`. `--terminal` or `AI_VISIBLE_TERMINAL=1` opens a visible console.
+- `stage_runner.py` runs long stages behind one progress bar. Each stage is a module command with
+  an expected duration. `[PROGRESS] n/m` drives the count. A stage above its high mark is reported
+  as slow. Wrap one command as `python -m scripts.tools.stage_runner MODULE [ARGS...] --stage-known KEY`. `--terminal` or `AI_VISIBLE_TERMINAL=1` opens a visible console.
 
 Preview changes with `--dry-run` before applying them. Run from `<repo>`:
 

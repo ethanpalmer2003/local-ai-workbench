@@ -24,7 +24,9 @@
 - `--terminal` or `AI_VISIBLE_TERMINAL=1` on `download_models` and `update_models` opens a visible
   console window with the progress bar while the parent waits.
 - `python -m scripts.download.models.download_catalog --verify` hashes every installed entry that records a digest and reports one that no longer matches it. Nothing is downloaded or moved. A bulk transfer is already checked when it lands, so this is the question a file installed earlier cannot answer. `--group`/`--model` narrow the sweep.
-- `python -m scripts.download.models.updates` checks each catalog source against the Hub: a missing or unreachable pinned file fails, a size drift is reported, and a higher version token in the same family is a hint. Swapping to a newer release by hand is `model_admin remove OLD --to NEW --apply --download` after the new label exists in the catalog.
+- `python -m scripts.download.models.updates` checks each catalog source against the Hub. A missing
+  or unreachable pinned file fails. A size drift is reported. A higher version token in the same
+  family is a hint. Swapping to a newer release by hand is `model_admin remove OLD --to NEW --apply --download` after the new label exists in the catalog.
 - Benchmark corpora: the tracked manifest in `config/benchmarks/language_corpus.json` pins the corpus revision and each clip's reference text `python -m scripts.download.benchmarks --download` fetches those clips into `data/benchmarks/corpora`. A changed manifest hash means new numbers are a new baseline.
 
 Speech checkpoint language counts/lists: [offline catalog](../config/notes/MODEL-LANGUAGES.md).

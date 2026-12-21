@@ -92,9 +92,7 @@ class ReviewConfig:
     generated_checks_page: Path
     generated_reporters_page: Path
     generated_complexity_page: Path
-    semicolon_baseline: Path
     import_floors_baseline: Path
-    sentence_baseline: Path
     jscpd_tool: Path
     jscpd_output_root: Path
     typescript_tool: Path
@@ -148,9 +146,7 @@ class ReviewConfig:
             generated_checks_page=_layout(root, project_cfg.GENERATED_CHECKS_PAGE),
             generated_reporters_page=_layout(root, project_cfg.GENERATED_REPORTERS_PAGE),
             generated_complexity_page=_layout(root, project_cfg.GENERATED_COMPLEXITY_DEBT_PAGE),
-            semicolon_baseline=_layout(root, project_cfg.SEMICOLON_BASELINE),
             import_floors_baseline=_layout(root, project_cfg.IMPORT_FLOORS_BASELINE),
-            sentence_baseline=_layout(root, project_cfg.SENTENCE_BASELINE),
             jscpd_tool=_layout(root, project_cfg.BENCHMARK_TOOLS_DIR) / "jscpd" / f"jscpd{suffix}",
             jscpd_output_root=generated / "shared" / "jscpd",
             typescript_tool=_layout(root, project_cfg.BENCHMARK_TOOLS_DIR)

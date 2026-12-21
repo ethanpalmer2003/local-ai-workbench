@@ -11,7 +11,7 @@ from scripts.review.audit import cohesion_audit, general_specific_audit, import_
 from scripts.review.audit.windows import yaml_style
 from scripts.review.checks import docs, dynamic_imports, layout, overlay_access
 from scripts.review.checks.prose import spellings
-from scripts.review.checks.style import line_length, semicolons
+from scripts.review.checks.style import line_length
 from scripts.review.registries import hardcoded_paths, taxonomies
 from scripts.review.tools import platform_audit, test_coupling
 from scripts.shared.tables import render_table
@@ -29,17 +29,9 @@ class ExceptionFamily:
 
 
 def _baseline_families() -> list[ExceptionFamily]:
-    semicolon = semicolons.load_baseline()
     edges = import_floors.load_baseline()
     coupling = test_coupling.load_baseline()
     return [
-        ExceptionFamily(
-            "baseline",
-            "Semicolon baseline",
-            "scripts/review/checks/style/semicolons.py",
-            len(semicolon),
-            f"{sum(semicolon.values())} accepted line(s)",
-        ),
         ExceptionFamily(
             "baseline",
             "Import-floors baseline",

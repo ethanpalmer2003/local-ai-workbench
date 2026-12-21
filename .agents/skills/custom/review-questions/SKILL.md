@@ -8,8 +8,9 @@ description: Use when reviewing a finished change against the repository review 
 Two lists. The first is answered by a command: if the section fails, the change is not done, and no one has to
 remember to look. The second needs a reader, and the move beside each question is what that reader does.
 
-Fixing before failing: a check that can repair its own finding deterministically (formatting, lint fixes,
-dictionary spelling, regenerated pages) fixes and re-stages it in the hook instead of aborting the commit. A
+Fixing before failing: a check that can repair its own finding deterministically fixes and re-stages
+it in the hook instead of aborting the commit. That covers formatting, lint fixes, dictionary
+spelling, and regenerated pages. A
 commit stops only on findings that need judgment: choosing code structure, splitting prose, deleting the dead,
 resolving references. When a check gains a deterministic fix, it moves from failing to fixing in the same
 change that adopts it for every existing instance.

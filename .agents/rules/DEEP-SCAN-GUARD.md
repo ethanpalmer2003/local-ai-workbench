@@ -1,7 +1,7 @@
 # Deep scan guard
 
-A scan that would walk a measured heavy local tree is refused before it runs, because those trees hold the
-bulk of the repository files and the scan runs for minutes. The policy is
+A scan that would walk a measured heavy local tree is refused before it runs. Those trees hold the
+bulk of the repository files, and the scan runs for minutes. The policy is
 [harness/policies/deep_scan.js](../../harness/policies/deep_scan.js). [guard-deep-scan](../../harness/guard-deep-scan/index.js)
 is the dsh adapter and [opencode/guards](../../harness/opencode/guards/index.js) the OpenCode one, so an edit reaches
 the next harness start, not the running one.
@@ -22,8 +22,9 @@ small ignored folders that remain searchable. Privacy belongs to publishing, not
 - A `glob` or `grep` whose `path` is inside a blocked tree or is a folder above one, because both tools match
   at any depth.
 
-Everything else passes: a recursive scan of a small sibling or source folder, a listing of a specific folder,
-a command with no recursive flag, and a flag written inside quotes. A specific file inside a blocked tree stays
+Everything else passes. That covers a recursive scan of a small sibling or source folder, a listing
+of a specific folder, a command with no recursive flag, and a flag written inside quotes.
+A specific file inside a blocked tree stays
 readable with the read tool or `Select-String -Path`.
 
 ## What the denial says
@@ -37,5 +38,5 @@ reporting the file count and limit. [Code search](CODE-SEARCH.md) lists the tool
 ## Limits
 
 A guard can deny but cannot rewrite a command, so it must name the allowed form. It matches names in the
-tool arguments, so an assembled path that never spells a tree name slips past, and the OS-level ACL is the
+tool arguments, so an assembled path that never spells a tree name slips past. The OS-level ACL is the
 only rule no tool call can bypass.

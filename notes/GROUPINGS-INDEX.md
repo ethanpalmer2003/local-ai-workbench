@@ -27,8 +27,8 @@ controlled vocabularies, so items can be described along several dimensions at o
 
 - One facet per mechanism. A folder level that also has to encode a second independent facet is the
   signal to move that facet into a field.
-- Derive, do not duplicate. When the same label would sit in both a folder and a field, one side derives
-  from the other and the derivation is stated once, as run outcome derives from its folder.
+- Derive, do not duplicate. When the same label would sit in both a folder and a field, one side
+  derives from the other. The derivation is stated once, as run outcome derives from its folder.
 - Folder names are the expensive rename, because paths live in history, links, and external state. Only
   stable facets earn a level, and a new level must justify itself against the fields already recorded.
 - A facet field costs every author of every record. Keep facets few, fill the mandatory ones from the
@@ -123,8 +123,8 @@ external condition.
 - A page carries a role, not a label list. Role follows folder and basename, and the gate rejects forbidden homes, so placement shares the role table.
 - A profile requirement is not a default: requirements say what a framework must offer, the shipped stacks say which
   models this workspace runs.
-- Values stay in their owner: a constant when the set is fixed, a data file when the rows carry the value themselves
-  (deferred records, language tiers), and this page only indexes which is which. A second
+- Values stay in their owner. A constant holds a fixed set. A data file holds rows that carry the
+  value themselves (deferred records, language tiers). This page only indexes which is which. A second
   machine-readable copy would drift from the constant that enforces it, and the owners are already importable.
 - A page that does restate a data file's values names that file as the owner and is regenerated, never hand-edited. A
   page that merely explains the values is prose over the data, not a copy of it.

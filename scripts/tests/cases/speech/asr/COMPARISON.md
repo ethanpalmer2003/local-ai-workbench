@@ -62,8 +62,9 @@ llama.cpp Qwen3-ASR 1.7B: Cohere p50 0.122 s against Qwen p50 0.140 s. Cohere ma
 (WER 0.176 both) and beat it on en-1 (WER 0.0 against 0.063). The default holds on speed and accuracy.
 Protected evidence, run 1797813081770746700 in the same folder.
 
-Cohere Transcribe 2.0, same day and FLEURS clips, llama.cpp b13559 (Q8_0 model plus Q8_0 audio projector)
-against AudioCpp Q8_0, two repeats each with resources: AudioCpp p50 0.108 s against llama.cpp p50 0.171 s.
+Cohere Transcribe 2.0, same day and FLEURS clips: llama.cpp b13559 (Q8_0 model plus Q8_0 audio
+projector) against AudioCpp Q8_0. Two repeats each, with resources: AudioCpp p50 0.108 s against
+llama.cpp p50 0.171 s.
 Transcripts matched (en-0 WER 0.176 both, en-1 WER 0.0 both). Process VRAM peak was 2,358.6 MiB load
 against 2,438.6 MiB request for AudioCpp, and 2,623.9 MiB load against 2,630.1 MiB request for llama.cpp.
 The 0.1 s persistent process counter sampled startup, warmup and resident requests. Protected evidence,
