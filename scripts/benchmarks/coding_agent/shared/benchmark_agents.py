@@ -419,7 +419,7 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Enable configured Pi extensions. Default: disable optional extensions on both backends.",
     )
-    parser.add_argument("--backends", nargs="+", choices=("llamacpp", "strata", "avalon"), default=["llamacpp"])
+    parser.add_argument("--backends", nargs="+", choices=("llamacpp", "strata"), default=["llamacpp"])
     parser.add_argument(
         "--strata-config", type=Path, help="Prepared Strata model configuration. Default: the tracked Strata profile."
     )

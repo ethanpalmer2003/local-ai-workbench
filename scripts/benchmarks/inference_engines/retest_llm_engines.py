@@ -50,10 +50,20 @@ RETESTS = (
         ),
     ),
     Retest(
-        "strata-avalon",
-        "Strata and Avalon",
+        "strata",
+        "Strata",
         "working",
-        _python("scripts.benchmarks.inference_engines.benchmark_strata_avalon", "--repeats", "1", "--tokens", "64"),
+        _python(
+            "scripts.benchmarks.inference_engines.benchmark_strata_reference",
+            "--repeats",
+            "1",
+            "--cold-tokens",
+            "1024",
+            "--decode-tokens",
+            "32",
+            "--cold-output-tokens",
+            "8",
+        ),
     ),
     Retest(
         "lemonade-kobold",

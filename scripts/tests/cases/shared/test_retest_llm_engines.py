@@ -14,9 +14,7 @@ class RetestSelectionTests(unittest.TestCase):
         self.assertEqual([row.key for row in retest._selected("broken")], ["hrx", "loom"])
 
     def test_working_set_covers_every_working_engine(self):
-        self.assertEqual(
-            [row.key for row in retest._selected("working")], ["llamacpp", "strata-avalon", "lemonade-kobold"]
-        )
+        self.assertEqual([row.key for row in retest._selected("working")], ["llamacpp", "strata", "lemonade-kobold"])
 
     def test_all_keeps_the_roster_order(self):
         self.assertEqual([row.key for row in retest._selected("all")], [row.key for row in retest.RETESTS])

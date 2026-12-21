@@ -57,7 +57,7 @@ class StrataProfileTests(unittest.TestCase):
             },
         ]
         lines = [b"data: " + json.dumps(row).encode() for row in chunks] + [b"data: [DONE]"]
-        connection = StrataConnection(Path("unused"), {"model_name": "swift"}, 1, "test-key")
+        connection = StrataConnection(Path("unused"), {"model_name": "qwen4"}, 1, "test-key")
         record = screen._request(
             connection, "prompt", 128, time.monotonic() + 60, post=lambda *_args, **_kwargs: _Response()
         )

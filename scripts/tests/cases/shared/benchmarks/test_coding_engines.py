@@ -84,7 +84,7 @@ class CodingEngineSummaryTests(unittest.TestCase):
         self.assertEqual(benchmark._conversation("task", "")[-1]["content"], "task")
 
     def test_an_endpoint_gains_the_v1_suffix_once(self) -> None:
-        plain = benchmark._endpoint_session(namespace(endpoint="http://127.0.0.1:8080", api_key="key", model="swift"))
+        plain = benchmark._endpoint_session(namespace(endpoint="http://127.0.0.1:8080", api_key="key", model="qwen4"))
         self.assertEqual(plain.connection.base_url, "http://127.0.0.1:8080/v1")
         with_v1 = benchmark._endpoint_session(namespace(endpoint="http://127.0.0.1:8080/v1", api_key="", model=""))
         self.assertEqual(with_v1.connection.base_url, "http://127.0.0.1:8080/v1")

@@ -1,6 +1,6 @@
 """Repeatable operator, tensor, generation and source checks for an HRX candidate.
 
-Retained CPU/native golden captures for the fixed Swift model/prompt used by these probes.
+Retained CPU/native golden captures for the fixed validation model/prompt used by these probes.
 """
 
 import hashlib

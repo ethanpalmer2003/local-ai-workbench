@@ -55,7 +55,6 @@ KNOWN_DOC_EXEMPTIONS: dict[tuple[str, str], str] = {
     ("scripts/README.md", "asr"): "the task index names the domain guides it points to",
     ("scripts/README.md", "comfyui"): "the task index names the domain guides it points to",
     ("scripts/README.md", "llamacpp"): "the update categories are the downloader's own keys",
-    ("scripts/benchmarks/README.md", "strata"): "the area index names the runners it lists",
     ("scripts/benchmarks/README.md", "asr"): "the area index names the runners it lists",
     ("scripts/benchmarks/README.md", "whisper"): "the comparison note names the recogniser arm it describes",
     ("scripts/benchmarks/README.md", "llama.cpp"): "the retired sweep note is history, kept dated",

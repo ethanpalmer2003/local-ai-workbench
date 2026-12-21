@@ -4,6 +4,7 @@
 - Install: `frameworks/coding_agent/pi`. Editable sources: `config/coding_agent/pi`. State: `runs/state/coding_agent/pi/agent`.
 - `PI_CODING_AGENT_DIR` selects the active home. Native package names, provider IDs and environment names keep their required spelling.
 - Enabled extensions/default tools/CLI flags/environment come from one inventory. Do not maintain another package list in a launcher.
+- Web search: `pi-web-access` provides `web_search`, `fetch_content` and related tools. Its zero-config path uses Exa MCP. Optional provider keys go in Pi's `web-search.json`.
 - Lens native settings: [lens.json](lens.json). Extension code: [extensions/](extensions/). Generated native copies belong in the selected agent home.
 
 ```text

@@ -120,11 +120,11 @@ class BenchmarkMatrixTests(unittest.TestCase):
             package.write_text('{"version":"test-version"}', encoding="utf-8")
             client = replace(coding_clients.PI_CLIENT, entry=package.parent / "dist" / "cli.js")
             result = benchmark.Result(
-                "pi", "proverb", 1, False, 3, 1, False, "workspace", True, 12, backend="strata", model="big-swift"
+                "pi", "proverb", 1, False, 3, 1, False, "workspace", True, 12, backend="strata", model="qwen4"
             )
             benchmark.save_results(root, [result], benchmark_llama_config({}), sources={"pi": client})
             data = json.loads((root / "results.json").read_text(encoding="utf-8"))
-            self.assertEqual(data["model"], "big-swift")
+            self.assertEqual(data["model"], "qwen4")
             self.assertIsNone(data["configured_build"])
             self.assertTrue(data["results"][0]["tests_passed"])
             self.assertFalse(data["results"][0]["passed"])

@@ -10,9 +10,6 @@ marked as one.
 | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
 | `qwen4` | `qwen4.ini` | 1.0 | 0.95 | 20 | 0.0 | model default | [Unsloth Qwen4 recipe](https://unsloth.ai/docs/models/qwen4#run-qwen4-in-llama-cpp) |
 
-Retired on 2026-12-03 with the Qwen3.8 arm: the `swift15` settings live in
-`retired/swift-q3.ini`.
-
 ## Engine defaults
 
 | Setting | Value | Why |

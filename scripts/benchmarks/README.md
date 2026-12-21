@@ -2,7 +2,7 @@
 
 Benchmark runners and their timing support live here, separate from correctness and smoke tests in `scripts/tests`.
 
-- Strata vs Avalon on the same weights: [llm/](inference_engines/README.md) (`bat/windows/benchmarks/benchmark_strata_avalon.bat`). Reports native prefill, decode and TTFT medians per arm.
+- Cross-engine LLM benchmark: [inference_engines/](inference_engines/README.md). Runs one coding corpus across engines and reports native prefill, decode and TTFT.
 - [Comparison vectors](COMPARISON-VECTORS.md) own the dimensions a result may vary on: engine, build, backend, harness, model, quantization, vendor quantization, MoE offload and memory envelope.
 - [Coding engine ranking](CODING-ENGINE-RANKING.md) ranks the engines per coding model from measured task times, with each build's date and commit.
 - Coding agents: [coding_agent/](coding_agent/README.md) (`bat/windows/benchmarks/benchmark_coding_agent.bat`).

@@ -159,7 +159,7 @@ def run(spec: RunSpec) -> int:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "module", nargs="?", help="module to run, for example scripts.benchmarks.llamacpp.benchmark_specspeed"
+        "module", nargs="?", help="module to run, for example scripts.benchmarks.llamacpp.benchmark_speedbench"
     )
     parser.add_argument("--label", default="model run")
     parser.add_argument(

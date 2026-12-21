@@ -21,7 +21,7 @@ class ProbeRunnerTests(unittest.TestCase):
         self.assertEqual(probe_runner._run([sys.executable, "-c", "print('ok')"], 10), 0)
 
     def test_each_category_has_its_own_budget(self):
-        self.assertEqual(probe_runner._category_for("scripts.benchmarks.llamacpp.benchmark_specspeed"), "smoke")
+        self.assertEqual(probe_runner._category_for("scripts.benchmarks.llamacpp.benchmark_context_stream"), "smoke")
         self.assertEqual(probe_runner._category_for("scripts.benchmarks.llamacpp.benchmark_ngram"), "benchmark")
         self.assertEqual(probe_runner._category_for("scripts.anything.else"), "probe")
         self.assertLess(probe_runner.CATEGORY_SECONDS["smoke"], probe_runner.CATEGORY_SECONDS["benchmark"])

@@ -9,9 +9,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-import requests
-
-from scripts.benchmarks.inference_engines.engines import avalon
 from scripts.benchmarks.shared import strata as strata_benchmark
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.config import launcher_base as base_cfg
@@ -24,7 +21,6 @@ from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import llamacpp
 from scripts.launchers.strata import strata_pi
 from scripts.shared.http_server import request
-from scripts.shared.wait import http_ready, wait_ready
 
 
 @dataclass
@@ -94,7 +90,7 @@ def preflight(
     control: _PortControl | None = None,
     saved_connections: Callable[[Path | None], list[strata_connections.StrataConnection]] | None = None,
 ) -> None:
-    if "llamacpp" in backends or "avalon" in backends:
+    if "llamacpp" in backends:
         _free_ports(conf.port, "llama.cpp model", control)
     load_connections = strata_connections.saved_connections if saved_connections is None else saved_connections
     try:
@@ -225,61 +221,7 @@ def _strata_endpoint(
         launch_util.sweep_escaped_children(connection.port, process_started)
 
 
-@contextlib.contextmanager
-def _avalon_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[BenchmarkEndpoint]:
-
-    port = base_cfg.LLAMACPP_SERVICE.port
-    _free_ports(port, "llama.cpp/Avalon server")
-    for check in (avalon.server_exe(), avalon.model_path()):
-        if not check.is_file():
-            raise RuntimeError(f"Avalon component missing: {check}")
-    ctx = str(conf.ini_overrides["ctx-size"])
-    argv = avalon.command(output.logs / "avalon-server.log", ctx)
-    started = time.perf_counter()
-    process = launch_util.launch_process(
-        argv,
-        "Avalon benchmark",
-        cwd=str(avalon.server_exe().parent),
-        mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
-        log_file=str(output.logs / "avalon-server.log"),
-        env=avalon.ENV,
-    )
-    process_started = launch_util.process_start_time(process.pid)
-    try:
-        wait_ready(
-            lambda: http_ready(f"http://127.0.0.1:{port}/health", timeout=2),
-            300,
-            label="Avalon",
-            process=process,
-            interval=1,
-        )
-        listing = requests.get(f"http://127.0.0.1:{port}/v1/models", timeout=10).json()
-        if not isinstance(listing, dict):
-            raise RuntimeError("Avalon model list is malformed")
-        models = listing.get("data", [])
-        if avalon.ALIAS not in [entry.get("id") for entry in models]:
-            raise RuntimeError("Avalon serves an unexpected model alias")
-        yield BenchmarkEndpoint(
-            "avalon",
-            avalon.ALIAS,
-            f"http://127.0.0.1:{port}/v1",
-            "",
-            int(ctx),
-            metadata={
-                "model_file": str(avalon.model_path()),
-                "command": argv,
-                "startup_seconds": time.perf_counter() - started,
-                "reused": False,
-            },
-        )
-    finally:
-        launch_util.stop_process(process, "Avalon server")
-        launch_util.sweep_escaped_children(port, process_started)
-
-
 def backend_endpoint(name: str, conf: llamacpp.LlamaConfig, output: RunPaths, config_path: Path | None = None):
     if name == "strata":
         return _strata_endpoint(conf, output, config_path)
-    if name == "avalon":
-        return _avalon_endpoint(conf, output)
     return _llama_endpoint(conf, output)

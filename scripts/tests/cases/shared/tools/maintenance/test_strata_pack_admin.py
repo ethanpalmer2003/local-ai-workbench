@@ -9,7 +9,7 @@ from scripts.tools.maintenance import strata_pack_admin
 
 
 class StrataPackAdminTests(unittest.TestCase):
-    def _layout(self, root: Path, name: str = "swift-iq2_xs") -> Path:
+    def _layout(self, root: Path, name: str = "qwen4-pack") -> Path:
         pack = root / "packs" / name
         pack.mkdir(parents=True)
         (pack / "conversions.json").write_text(
@@ -30,11 +30,9 @@ class StrataPackAdminTests(unittest.TestCase):
             self._layout(root)
             sources = strata_pack_admin.AdminSources(packs=root / "packs", models=root / "models")
             self.assertEqual(
-                strata_pack_admin._source_shards("swift-iq2_xs", sources=sources)[0], "model-00001-of-00002.gguf"
+                strata_pack_admin._source_shards("qwen4-pack", sources=sources)[0], "model-00001-of-00002.gguf"
             )
-            self.assertEqual(
-                strata_pack_admin._model_dirs("swift-iq2_xs", sources=sources), (root / "models" / "model",)
-            )
+            self.assertEqual(strata_pack_admin._model_dirs("qwen4-pack", sources=sources), (root / "models" / "model",))
 
     def test_remove_moves_the_pack_and_model_folder_to_trash(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -56,7 +54,7 @@ class StrataPackAdminTests(unittest.TestCase):
                 base_dir=root,
             )
             with redirect_stdout(io.StringIO()):
-                self.assertEqual(strata_pack_admin._command_remove("swift-iq2_xs", True, False, [], sources=sources), 0)
+                self.assertEqual(strata_pack_admin._command_remove("qwen4-pack", True, False, [], sources=sources), 0)
             self.assertFalse(pack.exists())
             self.assertFalse((root / "models" / "model").exists())
             self.assertTrue(any((root / "trash").iterdir()))
@@ -69,7 +67,7 @@ class StrataPackAdminTests(unittest.TestCase):
                 packs=root / "packs", models=root / "models", reference_finder=lambda _name: (root / "config.json",)
             )
             with redirect_stdout(io.StringIO()):
-                self.assertEqual(strata_pack_admin._command_remove("swift-iq2_xs", True, False, [], sources=sources), 1)
+                self.assertEqual(strata_pack_admin._command_remove("qwen4-pack", True, False, [], sources=sources), 1)
             self.assertTrue(pack.exists())
 
     def test_a_short_name_cannot_escape_the_pack_root(self):

@@ -1,4 +1,4 @@
-"""Paired native-server benchmark of HRX and Lemonade with matched Swift settings."""
+"""Paired native-server benchmark of HRX and Lemonade with matched Qwen4 settings."""
 
 import argparse
 import json

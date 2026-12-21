@@ -29,6 +29,7 @@ CONFIG: dict[str, Any] = {
         },
         {"package": "pi-loop-police", "group": "nonvisual", "enabled": True},
         {"package": "pi-background", "group": "nonvisual", "enabled": True},
+        {"package": "pi-web-access", "group": "nonvisual", "enabled": True},
     ],
     "local_extensions": ["extensions/protected-paths.ts", "extensions/permission-gate.ts"],
     "default_tools": ["codemode", "tool_search"],

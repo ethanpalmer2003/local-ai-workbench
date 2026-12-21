@@ -1,6 +1,6 @@
 """Shared llama.cpp benchmark trial: free-session guard, speculative config and server lifetime.
 
-- The speculation runners (benchmark_ngram, benchmark_speedbench, benchmark_specspeed) and the profile
+- The speculation runners (benchmark_ngram, benchmark_speedbench) and the profile
   benchmark repeat this block verbatim. Keeping it here is the single owner.
 """
 

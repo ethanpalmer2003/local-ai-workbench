@@ -16,10 +16,10 @@ from scripts.tests.shared.process_fixtures import running_process
 
 
 def connection(port: int = 18501) -> connections.StrataConnection:
-    return connections.StrataConnection(Path("saved.json"), {"model_name": "swift", "args": []}, port, "test-key")
+    return connections.StrataConnection(Path("saved.json"), {"model_name": "qwen4", "args": []}, port, "test-key")
 
 
-MODEL: dict[str, Any] = {"id": "swift", "meta": {"n_ctx": 32768}, "architecture": {"input_modalities": ["text"]}}
+MODEL: dict[str, Any] = {"id": "qwen4", "meta": {"n_ctx": 32768}, "architecture": {"input_modalities": ["text"]}}
 type Calls = dict[str, list[tuple[tuple[Any, ...], dict[str, Any]]]]
 
 
@@ -58,7 +58,7 @@ class StrataPiTests(unittest.TestCase):
     def test_project_config_is_used_before_desktop_discovery(self):
         with CasePaths(__file__).temporary_directory() as folder:
             path = Path(folder) / "server.json"
-            path.write_text(json.dumps({"model_name": "swift", "port": 18501}), encoding="utf-8")
+            path.write_text(json.dumps({"model_name": "qwen4", "port": 18501}), encoding="utf-8")
             saved = connections.saved_connections(discovery=connections.Discovery(service_config=path))
             self.assertEqual([entry.config_path for entry in saved], [path])
 
@@ -72,7 +72,7 @@ class StrataPiTests(unittest.TestCase):
                     "args": ["--native", "model.gguf", "--max-context", "32768"],
                     "args_written": ["--native", "model.gguf", "--max-context", "32768"],
                     "args_derived": ["--native", "model.gguf", "--max-context", "32768"],
-                    "model_name": "swift",
+                    "model_name": "qwen4",
                     "log": "engine.log",
                 }
             )
@@ -82,7 +82,7 @@ class StrataPiTests(unittest.TestCase):
             self.assertEqual(variant.config["args"], expected)
             self.assertEqual(variant.config["args_written"], expected)
             self.assertEqual(variant.config["args_derived"], expected)
-            self.assertEqual(variant.config["model_name"], "swift")
+            self.assertEqual(variant.config["model_name"], "qwen4")
             self.assertEqual(variant.config["log"], "engine-65536.log")
             self.assertEqual(variant.port, saved.port)
             self.assertEqual(variant.api_key, saved.api_key)
@@ -129,7 +129,7 @@ class StrataPiTests(unittest.TestCase):
             self.assertEqual(data["providers"]["strata"]["apiKey"], "${STRATA_API_KEY}")
             self.assertNotIn("test-key", path.read_text(encoding="utf-8"))
             self.assertEqual(data["providers"]["strata"]["models"][0]["contextWindow"], 32768)
-            self.assertEqual(command[-4:], ["--provider", "strata", "--model", "swift"])
+            self.assertEqual(command[-4:], ["--provider", "strata", "--model", "qwen4"])
 
     def test_owned_backend_reads_native_config_and_keeps_credentials_in_memory(self):
         saved = connection()

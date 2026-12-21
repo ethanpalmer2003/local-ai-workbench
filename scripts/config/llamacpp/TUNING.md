@@ -1,6 +1,6 @@
 # llama.cpp tuning
 
-- Owners: [profiles](profiles.py), [defaults](defaults.ini), retired model overrides (`retired/swift-q3.ini`), [sampling sources](SAMPLING.md), [build selection](../launcher_base.py).
+- Owners: [profiles](profiles.py), [defaults](defaults.ini), [sampling sources](SAMPLING.md), [build selection](../launcher_base.py).
 - `defaults.ini` holds the repeated flags. A model INI keeps its sampling and reasoning, and engine defaults cover the rest. Every sampling value and its source: [sampling](SAMPLING.md).
 - Profile values override INI. The launcher supplies the model. Sampling or reasoning may override startup defaults.
 - Coding default: `qwen4` (Qwen4-35B-A3B UD-IQ4_XS, 32K, Q8 KV, FA on, one slot, benchmark reasoning low, normal launcher medium) on the rolling **vulkan** build, the llama.cpp default for every use ([builds](BUILDS.md)). The Lemonade *server* is a different framework.

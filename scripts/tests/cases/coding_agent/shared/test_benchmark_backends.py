@@ -29,7 +29,7 @@ class BenchmarkBackendsTests(unittest.TestCase):
             (source / "settings.json").write_text(original)
             sources = {"pi": replace(coding_clients.PI_CLIENT, agent_dir=source)}
             for backend in ("llamacpp", "strata"):
-                endpoint = backends.BenchmarkEndpoint(backend, "swift", "http://127.0.0.1:19999/v1", "noop")
+                endpoint = backends.BenchmarkEndpoint(backend, "qwen4", "http://127.0.0.1:19999/v1", "noop")
                 state = root / backend
                 command, env = client_command("pi", benchmark_config(), endpoint, state, sources=sources)
                 self.assertIn("--no-extensions", command)
@@ -48,7 +48,7 @@ class BenchmarkBackendsTests(unittest.TestCase):
             output = RunPaths(Path(folder))
             output.create()
             data: dict[str, Any] = {
-                "model_name": "swift",
+                "model_name": "qwen4",
                 "args": ["--max-context", "65536", "--vram-reserve-mib", "512"],
                 "mcp_servers": {"example": {}},
                 "vram_reserve_mib": 512,
@@ -87,7 +87,7 @@ class BenchmarkBackendsTests(unittest.TestCase):
     def test_every_harness_can_use_the_same_strata_endpoint(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            endpoint = backends.BenchmarkEndpoint("strata", "swift", "http://127.0.0.1:19999/v1", "noop")
+            endpoint = backends.BenchmarkEndpoint("strata", "qwen4", "http://127.0.0.1:19999/v1", "noop")
             clients = {
                 name: replace(getattr(coding_clients, name.upper() + "_CLIENT"), agent_dir=root / name / "agent")
                 for name in ("pi", "littlecoder", "ohmypi", "nanocoder")
@@ -99,7 +99,7 @@ class BenchmarkBackendsTests(unittest.TestCase):
                 state = root / "isolated" / name
                 command, env = client_command(name, benchmark_config(), endpoint, state, sources=clients)
                 self.assertEqual(command[command.index("--provider") + 1], "strata")
-                self.assertEqual(command[command.index("--model") + 1], "swift")
+                self.assertEqual(command[command.index("--model") + 1], "qwen4")
                 if name in ("pi", "littlecoder"):
                     model = json.loads((state / "models.json").read_text())["providers"]["strata"]
                     self.assertEqual(model["baseUrl"], endpoint.base_url)

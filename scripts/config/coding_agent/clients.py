@@ -50,8 +50,6 @@ class SharedStartupRequestCodingClientSettings:
     cli_args: tuple[str, ...] = ()
     extensions: tuple[Path, ...] = pi_packages.local_extensions()
 
-    model: str = "qwen3.8-27b"
-
 
 PI_CLIENT = SharedStartupRequestCodingClientSettings(
     entry=pi_packages.package_path(pi_packages.manifest()["core_package"]) / "dist" / "cli.js",

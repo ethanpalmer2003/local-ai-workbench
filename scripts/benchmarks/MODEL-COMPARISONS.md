@@ -2,7 +2,6 @@
 
 - llama.cpp profile runner: `scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles`. Strata runner: `scripts.benchmarks.coding_agent.strata_profiles`.
 - One coding corpus across engines: `scripts.benchmarks.inference_engines.benchmark_coding_engines` runs cold and warm requests per task and reports cold prefill, warm prefill, decode, TTFT and draft acceptance from each server's own timings. `--engine llamacpp` starts a profile `--engine endpoint` dials any OpenAI-compatible server ([scope](inference_engines/README.md)).
-- Strata vs Avalon on identical Strata IQ2_XS weights: `scripts.benchmarks.inference_engines.benchmark_strata_avalon` (Strata keeps MTP/cache, Avalon cannot use either on this quant).
 - The cross-engine build sweep was retired and deleted. Hipfire is untested on Windows and TabbyAPI has no route.
 - Current default profile: `qwen4`.
 
@@ -12,10 +11,6 @@
 - Build comparisons run on the configured default model, so only the build changes: Breeze 2 for AudioCpp and `qwen4` for llama.cpp coding builds. The llama.cpp coding builds are the ROCm builds taken from Lemonade's release assets. Lemonade's own server is a separate language-practice framework measured with Gemma. A non-default model such as Ming gets one check on the default build, never across every build.
 - Short-context evidence cannot establish filled-context performance. Reused prompts/cache conditions must be explicit.
 - Current Strata default is `qwen4` at 128K ([tuning](../config/strata/TUNING.md)).
-- Strata vs Avalon, that pair (2-5 samples, n-max 2): Strata decode 22.9 tok/s, prefill 110.5, TTFT 27.4 s. Avalon 27.6-34.1, prefill 61-65, TTFT 46-49 s. Variance is real (Avalon measured 22.4→34.1 across runs). No winner from one pair.
-- Strata CPU-expert residency is unavailable here: `--resident-cpu-experts` needs the whole 24.90 GiB complement in RAM, but 24.35 GiB available minus the 8 GiB headroom leaves ~16-20 GiB, so the engine exits rather than degrading. `--kv-grow` also fails: the 4.09 GiB mapping runs out of VRAM down to 0.97 GiB. The 22.9 baseline is Strata's best configuration here.
-- Avalon prompt caching needs `--cache-ram` explicitly: its default is 0 when the model exceeds RAM. At 1024 MiB it reuses only 15 of 3025 tokens, so TTFT stays ~46 s. Prefill, not decode, dominates wall time.
-- The 48 GiB manual page file (96 GiB max, 2.7 GiB peak) already exceeds what "System managed" would allocate. Strata's page-file advice does not apply and changing it would likely reduce the commit budget.
 - Qwen4-35B-A3B UD-IQ3_XXS, 2026-12-03: llama.cpp `qwen4` with `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU` and `--no-jinja` (the GGUF's chat template fails jinja parsing). 42/42 layers go to Vulkan (15.7 GB buffer) and the 10.99 GB PLE is mapped and lazily read ([terms](../config/notes/MODEL-MEMORY.md)). The ladder: 32K decoded 44.3 tok/s with 976 cold prefill, 0.086 s TTFT. 64K 32.6 and 316 with 0.132 s. 96K 33.0 and 328 with 0.124 s. KV grows 0.42, 0.85 and 1.27 GB, so the 64K and 96K arms exceed the 16 GB card and page through WDDM. 32K is the ceiling. 16K was cold-cache. Strata 0.1.74 rejected this import. UD-Q4_K_XL ran at 32K with MTP. The profile now loads UD-IQ4_XS with `--n-cpu-moe 20`. This row stays the IQ3 fit.
 - Gemma IQ4_XS against Q4_0: decode 89.9 against 96.9 tok/s, prefill 3948 against 4430 tok/s (32K). Slower on both, unlike Qwen4 K-quants. IQ kept for chat quality.
 - [Configuration rationale](../config/llamacpp/TUNING.md), [Strata tuning](../config/strata/TUNING.md).

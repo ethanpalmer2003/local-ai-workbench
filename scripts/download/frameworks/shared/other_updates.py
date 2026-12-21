@@ -1,6 +1,5 @@
 """Other framework catalog and delegated/package update handlers."""
 
-import ast
 import base64
 import hashlib
 import json
@@ -36,14 +35,12 @@ __all__ = [
     "install_koboldcpp",
     "installed_desktop_version",
     "managed_nodes",
-    "modify_specspeed",
     "pi_tools",
     "process_bat",
     "process_desktop",
     "process_js_package",
     "process_tool",
     "pull_checkout",
-    "restrict_specspeed",
     "stop_app",
 ]
 
@@ -78,14 +75,6 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
             group="benchmarks",
         ),
         ToolSpec("benchmarks/club-rdna16", "", ReleaseType.SNAPSHOT, repo="5p00kyy/club-rdna16", group="benchmarks"),
-        ToolSpec(
-            "benchmarks/specspeed",
-            "specspeed.py",
-            ReleaseType.SNAPSHOT,
-            repo="aipruner/qwen3.8-3bit-test-in-16GB-GPU",
-            source_path="harness/specspeed.py",
-            group="benchmarks",
-        ),
         ToolSpec(
             "benchmarks/speed-bench",
             "speed_bench.py",
@@ -640,44 +629,3 @@ def process_tool(
         process_bat(tool, destination, destination / tool.exe, check_only, summary, hooks=hooks)
     elif tool.release_type == ReleaseType.DESKTOP:
         process_desktop(tool, destination, check_only, summary, hooks=hooks)
-
-
-def _prompt_label(entry: ast.expr) -> str:
-    """The scope label a specspeed prompt carries: a bare string, or the first item of a tuple."""
-    try:
-        value = ast.literal_eval(entry)
-    except (ValueError, SyntaxError) as error:
-        raise shared.UpdateError(f"specspeed prompt is not a literal: {ast.unparse(entry)}") from error
-    if isinstance(value, str):
-        return value
-    if isinstance(value, (tuple, list)) and value and isinstance(value[0], str):
-        return value[0]
-    raise shared.UpdateError(f"specspeed prompt names no scope: {ast.unparse(entry)}")
-
-
-def restrict_specspeed(path: Path) -> None:
-    source = path.read_text(encoding="utf-8")
-    node = next(
-        (
-            node
-            for node in ast.walk(ast.parse(source))
-            if isinstance(node, ast.Assign)
-            and any(isinstance(target, ast.Name) and target.id == "PROMPTS" for target in node.targets)
-        ),
-        None,
-    )
-    if node is None:
-        raise shared.UpdateError(f"specspeed has no PROMPTS assignment: {path}")
-    if not isinstance(node.value, ast.List):
-        raise shared.UpdateError(f"specspeed PROMPTS is not a list literal: {path}")
-    prompts = [entry for entry in node.value.elts if _prompt_label(entry) in ("code", "code2", "prose_en")]
-    lines = source.splitlines(keepends=True)
-    lines[node.lineno - 1 : node.end_lineno] = [
-        "PROMPTS = " + ast.unparse(ast.List(elts=prompts, ctx=ast.Load())) + "\n"
-    ]
-    path.write_text("".join(lines), encoding="utf-8")
-
-
-def modify_specspeed(directory: Path) -> list[str]:
-    restrict_specspeed(directory / "specspeed.py")
-    return ["Retained only code, code2, prose_en prompts; English/code only."]

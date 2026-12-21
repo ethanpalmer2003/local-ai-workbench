@@ -45,7 +45,7 @@ class BenchmarkRequestsTests(unittest.TestCase):
                     disconnected.set()
 
         with _server(Upstream) as url:
-            endpoint = BenchmarkEndpoint("strata", "swift", url + "/v1", "test-key")
+            endpoint = BenchmarkEndpoint("strata", "qwen4", url + "/v1", "test-key")
             with BenchmarkRelay(endpoint, SETTINGS) as relay:
                 relay.task = "canceled"
                 client = threading.Thread(
@@ -63,7 +63,7 @@ class BenchmarkRequestsTests(unittest.TestCase):
 
     def test_every_backend_gets_common_limits_and_strata_mcp_is_disabled(self):
         for backend in ("strata", "llamacpp"):
-            endpoint = BenchmarkEndpoint(backend, "swift", "http://127.0.0.1/v1", "secret", max_tokens=4096)
+            endpoint = BenchmarkEndpoint(backend, "qwen4", "http://127.0.0.1/v1", "secret", max_tokens=4096)
             body = {
                 "model": "wrong",
                 "temperature": 1,
@@ -74,7 +74,7 @@ class BenchmarkRequestsTests(unittest.TestCase):
                 "chat_template_kwargs": {"reasoning_effort": "high"},
             }
             result = _request_settings(body, endpoint, SETTINGS)
-            self.assertEqual((result["model"], result["temperature"], result["max_tokens"]), ("swift", 0, 4096))
+            self.assertEqual((result["model"], result["temperature"], result["max_tokens"]), ("qwen4", 0, 4096))
             self.assertEqual(result["reasoning_effort"], "low")
             self.assertNotIn("max_completion_tokens", result)
             self.assertNotIn("strata_mcp", result)
@@ -188,7 +188,7 @@ class BenchmarkRequestsTests(unittest.TestCase):
                 self.wfile.write(wire)
 
         with _server(Upstream) as url:
-            endpoint = BenchmarkEndpoint("strata", "swift", url + "/v1", "test-key")
+            endpoint = BenchmarkEndpoint("strata", "qwen4", url + "/v1", "test-key")
             lifecycle = BenchmarkLifecycle(lambda: url + ":fixture-model")
             lifecycle.prepare(lambda: None, reused=True)
             lifecycle.warmup(lambda: None)

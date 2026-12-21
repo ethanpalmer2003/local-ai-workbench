@@ -49,7 +49,6 @@ CAPABILITIES = (
     Capability("probes/koboldcpp/kobold_embedded_compare", "Kobold embedded image comparison", "probe", "alternatives"),
     Capability("probes/koboldcpp/kobold_audiocpp_modes", "Kobold speech modes", "smoke", "defaults"),
     Capability("koboldcpp/kobold_stack_vram", "Kobold stacked VRAM", "probe", "defaults"),
-    Capability("llamacpp/benchmark_specspeed", "Speculative decoding benchmark", "smoke", "defaults"),
     Capability("llamacpp/benchmark_context_stream", "Context stream benchmark", "smoke", "defaults"),
     Capability("llamacpp/benchmark_speedbench", "Speed benchmark", "benchmark", "alternatives"),
     Capability("llamacpp/benchmark_ngram", "N-gram benchmark", "benchmark", "defaults"),

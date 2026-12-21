@@ -13,8 +13,6 @@ LEGACY_SCOPES = {
     "llamacpp/hrx/hrx_tensor_probe.py": "disabled HRX kernel probe",
     "speech/asr/audiocpp_drama3_offload.py": "deferred resource probe",
     "coding_agent/harness_requests.py": "interactive coding-task request capture",
-    "inference_engines/benchmark_strata_avalon.py": "paired native-timing screen; both arms report their own server "
-    "timings",
     "inference_engines/benchmark_coding_engines.py": "server-native prefill/decode/TTFT per request; no host-side split "
     "to share",
     "inference_engines/retest_llm_engines.py": "functional engine retest; elapsed seconds per check, no ranked throughput",
