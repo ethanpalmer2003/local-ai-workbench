@@ -48,8 +48,8 @@ wiring](FRONTEND-WIRING.md). Both are in the gate.
 Porting rules from pstack: [PSTACK.md](PSTACK.md). Running the review in another repository:
 [PORTABILITY.md](PORTABILITY.md).
 
-Each check runs inside the scoped gate at commit, never by hand alone: the pre-commit hook runs the touched
-sections. `checks/docs.py --words` prints every document by word count with its budget, `--roles` counts
+Each check also runs inside the scoped gate at commit. A single check module may run by hand while iterating.
+The pre-commit hook runs the touched sections. `checks/docs.py --words` prints every document by word count with its budget, `--roles` counts
 documents per role, and `--links` reports pointers, repeats and unlinked documents. A link fails when it is
 absolute, uses a backslash, points into an untracked path, or misses its target.
 
@@ -86,7 +86,7 @@ A framework without a startup validator makes its launcher fail on missing paths
 Three areas, by what is being reviewed. Code and documentation are pushed, so the gate owns them.
 Data is local only, so its audits report and prune instead of blocking.
 
-- **Code**: gate sections cover lint, types, layout, taxonomy, hardcoded paths, option sprawl, one way, visibility, platform boundaries, specific regressions, test coupling, duplicates and test duplicates. The general-specific, kind and minimality audits check domain ownership, test alignment, runner repetition and probe imports. `checks/one_way.py` rejects structural copies and same-verb writers. `audit/visibility_audit.py` checks function visibility against cross-module callers. `audit/specific_regressions.py` rejects tests pinning a concrete path or identity literal. `audit/duplicate_tests.py` rejects repeated test blocks. `tools/engineering_balance.py` reports over- and under-engineering candidates. `tools/atomic_writes.py`, `tools/payload_boundaries.py` and `tools/wrapper_audit.py` report persistence, boundary and wrapper prompts. The reader makes the call.
+- **Code**: gate sections cover lint, types, layout, taxonomy, hardcoded paths, option sprawl, one way, visibility, platform boundaries, specific regressions, test coupling, duplicates and test duplicates. The general-specific, kind and minimality audits check domain ownership, test alignment, runner repetition and probe imports. `tools/one_way.py` rejects structural copies and same-verb writers. `audit/visibility_audit.py` checks function visibility against cross-module callers. `audit/specific_regressions.py` rejects tests pinning a concrete path or identity literal. `audit/duplicate_tests.py` rejects repeated test blocks. `tools/engineering_balance.py` reports over- and under-engineering candidates. `tools/atomic_writes.py`, `tools/payload_boundaries.py` and `tools/wrapper_audit.py` report persistence, boundary and wrapper prompts. The reader makes the call.
 - **Documentation**: the docs sections (roles, budgets, links, spelling, typography, unslop, technical writing) plus
   the docs-gated `uncited_numbers.py`, which requires measured component guide bullets to cite their run.
 - **Data**: `generated_files.py` counts by owner, `audit/windows/external_assets.py` lists harness and tool

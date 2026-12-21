@@ -88,6 +88,7 @@ class ExamplesPageTests(unittest.TestCase):
                 CHECKS_DIR / f"{module}.py",
                 REVIEW / "audit" / f"{module}.py",
                 REVIEW / "audit" / "windows" / f"{module}.py",
+                REVIEW / "tools" / f"{module}.py",
             ]
             source = next(path for path in candidates if path.is_file()).read_text(encoding="utf-8")
             for chunk in chunks:

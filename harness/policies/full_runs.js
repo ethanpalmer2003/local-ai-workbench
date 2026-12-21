@@ -1,4 +1,4 @@
-/** Harness-agnostic policy: gate sections and full runs stay on the git hooks. */
+/** Harness-agnostic policy: full gate and suite runs stay on the git hooks; one check module may run by itself. */
 
 import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
@@ -6,17 +6,13 @@ import { isAbsolute, resolve } from 'node:path';
 import { WRITE_TOOLS } from './launcher_scripts.js';
 import { commandText } from './shell_command.js';
 
-// - checks/ holds only gate sections, so any module under that prefix is refused: a new section
-//   there needs no edit here. audit/ mixes the gate's own audits with standalone report tools, and
-//   registries/ mixes checks with reports, so those check modules name explicitly, as does the one
-//   check module at the top level. policies.test.js ties this pattern to the entry_points census,
-//   so a check module anywhere else fails there until named
-const FULL_RUN = /(?<![\w.-])scripts\.(?:review(?:\.checks\.[\w.]+|\.audit\.(?:docstrings|duplicate_tests|general_specific_audit|import_floors|inventory_code|cohesion_audit|mirror_audit|option_sprawl|package_audit|package_markers|private_scan|specific_regressions|uncited_numbers|visibility_audit)|\.audit\.windows\.yaml_style|\.(?:output_lines|commit_privacy)|\.registries\.(?:hardcoded_paths|jscpd_report|taxonomies)|\.tools\.(?:commit_privacy|test_coupling))?|tests\.run|tests\.validate)(?![\w.])/;
+// - one check module may run by itself; the whole gate and suite stay on the hooks
+const FULL_RUN = /(?<![\w.-])scripts\.(?:review|tests\.run|tests\.validate)(?![\w.])/;
 const FULL_BATCH = /\b(?:check_repo|test_full)\.bat\b/i;
-// - the same hook-only modules named as imports: a temp script importing one duplicates the hook
-//   the command-text pattern above cannot see, so scratch writes and runs are content-checked too
+// - the same modules named as imports: a temp script importing one bypasses its own entry point,
+//   so scratch writes and runs are content-checked too
 const CHECK_IMPORT =
-  /scripts\.review\.(?:checks\.|tools\.(?:commit_privacy|test_coupling)|commit_privacy|output_lines|audit\.(?:docstrings|duplicate_tests|general_specific_audit|import_floors|inventory_code|cohesion_audit|mirror_audit|option_sprawl|package_audit|package_markers|private_scan|specific_regressions|uncited_numbers|visibility_audit)|\.audit\.windows\.yaml_style|registries\.(?:hardcoded_paths|jscpd_report|taxonomies))|scripts\.review(?:\.tools)?\s+import\s+(?:checks|commit_privacy|output_lines|test_coupling)|scripts\.review\.audit\s+import\s+(?:docstrings|duplicate_tests|general_specific_audit|import_floors|inventory_code|cohesion_audit|mirror_audit|option_sprawl|package_audit|package_markers|private_scan|specific_regressions|uncited_numbers|visibility_audit)|scripts\.review\.audit\.windows\s+import\s+(?:yaml_style)|scripts\.review\.registries\s+import\s+(?:hardcoded_paths|jscpd_report|taxonomies)/;
+  /scripts\.review\.(?:checks\.|tools\.(?:commit_privacy|one_way|test_coupling)|commit_privacy|output_lines|audit\.(?:docstrings|duplicate_tests|general_specific_audit|import_floors|inventory_code|cohesion_audit|mirror_audit|option_sprawl|package_audit|package_markers|private_scan|specific_regressions|uncited_numbers|visibility_audit)|\.audit\.windows\.yaml_style|registries\.(?:hardcoded_paths|jscpd_report|taxonomies))|scripts\.review(?:\.tools)?\s+import\s+(?:checks|commit_privacy|output_lines|one_way|test_coupling)|scripts\.review\.audit\s+import\s+(?:docstrings|duplicate_tests|general_specific_audit|import_floors|inventory_code|cohesion_audit|mirror_audit|option_sprawl|package_audit|package_markers|private_scan|specific_regressions|uncited_numbers|visibility_audit)|scripts\.review\.audit\.windows\s+import\s+(?:yaml_style)|scripts\.review\.registries\s+import\s+(?:hardcoded_paths|jscpd_report|taxonomies)/;
 const TEMP_RUN =
   /(?:^|[\s;&|])(?:uv run )?python[0-9.]*\s+(?:"([^"]*runs[\\/]state[\\/]temp[^"]*)"|'([^']*runs[\\/]state[\\/]temp[^']*)'|(\S*runs[\\/]state[\\/]temp\S*))/gi;
 // - the docs check counting modes exist so a doc edit never needs a gate run to learn its budget
@@ -25,8 +21,8 @@ const DOCUMENT_DIAGNOSTIC = /--(?:words|roles|links)\b/;
 const VALUE_OPTIONS = new Set(['-k', '-p', '-o', '-c', '--timeout', '--junitxml', '--rootdir', '--confcutdir', '--deselect', '--ignore', '--basetemp']);
 
 export const REASON =
-  'Review sections and full gate and suite runs are hook-only: commit for the scoped run (the pre-commit ' +
-  'hook runs the touched sections) and push for the full run. Run one pytest file while iterating. ' +
+  'Full gate and suite runs are hook-only: commit for the scoped run (the pre-commit ' +
+  'hook runs the touched sections) and push for the full run. Run one check module or one pytest file while iterating. ' +
   'Broad pytest (a directory, several files, or no target) is refused the same way.';
 
 /** Targets of one pytest invocation in a command segment, or null when the segment runs no pytest. */

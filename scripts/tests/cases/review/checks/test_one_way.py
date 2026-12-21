@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review.checks import one_way
+from scripts.review.tools import one_way
 
 
 class OneWayAuditTests(unittest.TestCase):

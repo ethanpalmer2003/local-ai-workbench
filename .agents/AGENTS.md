@@ -50,7 +50,7 @@
 
 ## Guides and checks
 - One owner per procedure, implementation or document. Every other mention links to it. Budgets and the review list: [notes conventions](rules/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](../notes/GROUPINGS-INDEX.md).
-- One way per job: one canonical implementation and entry point. A second helper, writer or schema is a defect. [code](rules/CODE.md), [audit](../scripts/review/checks/one_way.py).
+- One way per job: one canonical implementation and entry point. A second helper, writer or schema is a defect. [code](rules/CODE.md), [audit](../scripts/review/tools/one_way.py).
 - Less is more in documentation: duplicated or stale-unread information costs more than it saves.
 - Run the structure and docs checks plus allowed import/type checks after structural edits. Commands and levels are in [checks](rules/CHECKS.md). Live, slow or paid checks are opt-in. Model-free checks are the default.
 - Rules: `.agents/rules/` (always-on via `instructions`), `.agents/skills/` (task). [Code](rules/CODE.md), [checks](rules/CHECKS.md), [review](skills/custom/review-questions/SKILL.md), [skills](SKILLS.md), [limits](rules/RESTRICTIONS.md).

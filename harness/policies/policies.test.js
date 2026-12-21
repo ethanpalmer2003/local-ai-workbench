@@ -130,21 +130,22 @@ test('running such a file outside scripts/ is refused', () => {
   assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/plain.py', () => 'print(1)'), '');
 });
 
-test('full gate and suite commands are refused, section runs too', () => {
+test('full gate and suite commands are refused, single checks allowed', () => {
   const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review --all')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.run --all')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.validate')), '');
   assert.notEqual(fullRunRefusal(shell('scripts/review/windows/check_repo.bat')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.checks.docs notes/TODO.md')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.audit.package_markers')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.audit.package_audit')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.output_lines')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.registries.hardcoded_paths')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.checks.a_future_check')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs notes/TODO.md')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.audit.package_markers')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.audit.package_audit')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.output_lines')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.registries.hardcoded_paths')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.a_future_check')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.tools.one_way')), '');
   assert.equal(fullRunRefusal(shell('python -m scripts.review.registries.gate_times')), '');
-  assert.match(fullRunRefusal(shell('python -m scripts.review.checks.layout')), /pre-commit/);
+  assert.match(fullRunRefusal(shell('python -m scripts.review --all')), /pre-commit/);
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs --words')), '');
   assert.notEqual(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
   assert.notEqual(fullRunRefusal(shell('pytest -q')), '');
@@ -178,14 +179,14 @@ test('a temp script importing a hook-only check is refused at write and at run',
 
 // - entry_points.ALL is the one census of runnable modules and its test keeps it complete
 //   against source, so this ties the refusal pattern to it instead of restating its names
-test('every census check module is refused and every other kind is allowed', () => {
+test('every census module can run by itself except the full gate', () => {
   const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   const census = readFileSync(new URL('../../scripts/review/registries/entry_points.py', import.meta.url), 'utf8');
   const entries = [...census.matchAll(/"(scripts\.review[^"]*)": "(\w+)"/g)];
   assert.notEqual(entries.length, 0);
-  for (const [, module, kind] of entries) {
+  for (const [, module] of entries) {
     const refusal = fullRunRefusal(shell(`python -m ${module}`));
-    if (kind === 'check') assert.notEqual(refusal, '', module);
+    if (module === 'scripts.review') assert.notEqual(refusal, '', module);
     else assert.equal(refusal, '', module);
   }
 });

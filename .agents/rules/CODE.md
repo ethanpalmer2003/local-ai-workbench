@@ -1,7 +1,7 @@
 # Code
 
 - Direct flow. A helper carries reused behavior, a class carries state or policy.
-- One way per job: keep one implementation and entry point. Replace the owner and migrate callers in the same change, with no parallel helper, writer or schema. [one-way audit](../../scripts/review/checks/one_way.py) gates both.
+- One way per job: keep one implementation and entry point. Replace the owner and migrate callers in the same change, with no parallel helper, writer or schema. [one-way audit](../../scripts/review/tools/one_way.py) gates both.
 - A file opens with its constants and helpers in order of use, and ends with its entry function and the `__main__` guard.
 - One wait, one probe, one timer: [wait.py](../../scripts/shared/wait.py) owns `wait_ready` and `http_ready`, [timing.py](../../scripts/shared/timing.py) owns `timed`. A different question gets its own name.
 - A name is explained once, in its owner's docstring. An import says why this module needs it, never what it does.
