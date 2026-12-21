@@ -14,15 +14,6 @@ from io import StringIO
 from pathlib import Path
 from typing import Any
 
-import networkx
-
-
-def _digraph(edges: dict[str, tuple[str, ...]]) -> networkx.DiGraph[str]:
-    graph = networkx.DiGraph()
-    graph.add_nodes_from(edges)
-    graph.add_edges_from((name, target) for name, targets in edges.items() for target in targets)
-    return graph
-
 
 def _touched_with_sections(gate, changed, *, pushing: bool = False):
     printed = StringIO()
@@ -434,37 +425,29 @@ class GateScopeTests(unittest.TestCase):
         self.assertEqual(verdict_line("first\nlast line\n"), "last line")
         self.assertEqual(verdict_line(""), "")
 
-    def test_scoped_types_check_only_the_change_and_its_importers(self):
+    def test_scoped_types_check_only_changed_non_test_modules(self):
         from scripts.review import __main__ as gate
 
-        edges = _digraph({"scripts.a": (), "scripts.b": ("scripts.a",), "scripts.c": ("scripts.b",), "scripts.z": ()})
         commands: list[list[str]] = []
 
         def runner(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
             commands.append(command)
             return subprocess.CompletedProcess(args=[], returncode=0)
 
-        seams = gate.TypeSeams(
-            graph=lambda: edges,
-            files=lambda: {name: Path(name) for name in edges},
-            paths=lambda modules: sorted(f"{name}.py" for name in modules),
-            runner=runner,
-        )
-        self.assertEqual(gate._scoped_type_check(["scripts/a.py"], seams=seams), 0)
-        self.assertEqual(sorted(commands[0][-2:]), ["scripts.a.py", "scripts.b.py"])
+        seams = gate.TypeSeams(runner=runner)
+        paths = ["scripts/a.py", "scripts/tests/test_a.py", "notes/TODO.md"]
+        self.assertEqual(gate._scoped_type_check(paths, seams=seams), 0)
+        self.assertEqual(commands[0][-1:], ["scripts/a.py"])
 
-    def test_scoped_types_run_the_whole_project_when_the_reach_is_wide(self):
+    def test_scoped_types_skip_when_only_tests_or_non_python_changed(self):
         from scripts.review import __main__ as gate
 
-        edges = _digraph({"scripts.a": (), **{f"scripts.m{index}": ("scripts.a",) for index in range(5)}})
-        full_calls: list[tuple[object, ...]] = []
+        commands: list[list[str]] = []
         seams = gate.TypeSeams(
-            graph=lambda: edges,
-            files=lambda: {name: Path(name) for name in edges},
-            full=lambda: full_calls.append(()) or 0,
+            runner=lambda command, **_: commands.append(command) or subprocess.CompletedProcess([], 0)
         )
-        self.assertEqual(gate._scoped_type_check(["scripts/a.py"], seams=seams), 0)
-        self.assertEqual(full_calls, [()])
+        self.assertEqual(gate._scoped_type_check(["scripts/tests/test_a.py", "notes/TODO.md"], seams=seams), 0)
+        self.assertEqual(commands, [])
 
     def test_a_section_reads_its_arguments_or_the_whole_tree(self):
         from scripts.config import project_config as project_cfg

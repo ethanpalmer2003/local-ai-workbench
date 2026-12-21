@@ -51,15 +51,6 @@ from scripts.review.registries import jscpd_report
 from scripts.shared import consent, file_sets
 from scripts.shared.captured import print_on_failure
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
-from scripts.shared.import_graph import (
-    REACH_DEPTH,
-    ImportGraph,
-    find_affected_modules,
-    git_module_files,
-    import_graph,
-    module_names,
-    module_paths,
-)
 from scripts.shared.platform import terminal
 from scripts.shared.section_output import emit_findings
 from scripts.tools import push_schedule
@@ -210,13 +201,9 @@ def _type_check() -> int:
 
 @dataclass(frozen=True)
 class TypeSeams:
-    """Optional graph, module and checker providers for scoped type checking."""
+    """Optional checker provider for scoped type checking."""
 
-    graph: Callable[[], ImportGraph] | None = None
-    files: Callable[[], dict[str, Path]] | None = None
-    paths: Callable[[set[str]], list[str]] | None = None
     runner: Callable[..., subprocess.CompletedProcess[str]] | None = None
-    full: Callable[[], int] | None = None
 
 
 @dataclass(frozen=True)
@@ -238,26 +225,20 @@ class GateSeams:
 
 
 def _scoped_type_check(paths: list[str], *, seams: TypeSeams | None = None) -> int:
-    """basedpyright on what the change reaches: its modules and their direct importers.
+    """basedpyright on the changed non-test modules only.
 
-    Anything further away cannot have been broken by this change, and the full project runs at push.
-    A reach covering most of the tree costs less as one whole-project run, so it falls back to that.
+    Importers and tests wait for the periodic full push, which checks the whole tree.
     """
     active = TypeSeams() if seams is None else seams
-    graph_fn = import_graph if active.graph is None else active.graph
-    files_fn = git_module_files if active.files is None else active.files
-    paths_fn = module_paths if active.paths is None else active.paths
-    full_fn = _type_check if active.full is None else active.full
     print("\n=== TYPE CHECK ===", flush=True)
-    modules = module_names(paths)
-    known = files_fn()
-    if not modules:
+    targets = []
+    for path in paths:
+        relative = Path(path).as_posix()
+        if relative.endswith(".py") and relative.startswith("scripts/") and not relative.startswith("scripts/tests/"):
+            targets.append(relative)
+    if not targets:
         return 0
-    reachable = find_affected_modules(graph_fn(), modules, depth=REACH_DEPTH)
-    if len(reachable) * 2 > len(known):
-        return full_fn()
-    targets = paths_fn(reachable)
-    print(f"[SCOPE] types: {len(targets)}/{len(known)} modules (change + importers)")
+    print(f"[SCOPE] types: {len(targets)} changed module(s)")
     return _basedpyright(targets, runner=active.runner)
 
 
