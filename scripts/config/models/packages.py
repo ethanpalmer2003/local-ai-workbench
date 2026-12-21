@@ -63,14 +63,6 @@ PACKAGES: tuple[ModelPackage, ...] = (
         notes="Default repo settings: 128K context, int8/q8_0 KV, n-cpu-moe 20. PLE stays on CPU/SSD.",
     ),
     ModelPackage(
-        "llamacpp/Swift-Qwen4-35B-A3B",
-        "llm-coding",
-        ("llamacpp/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S", "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE"),
-        vram_ignore=("llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE",),
-        vram_cpu_moe=(("llamacpp/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S", 20),),
-        notes="Default repo settings: 128K context, int8/q8_0 KV, n-cpu-moe 20. PLE stays on CPU/SSD.",
-    ),
-    ModelPackage(
         "speech/asr/llamacpp/qwen3-asr-1.7b",
         "asr",
         ("speech/asr/llamacpp/qwen3-asr-1.7b-q8_0", "speech/asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0"),

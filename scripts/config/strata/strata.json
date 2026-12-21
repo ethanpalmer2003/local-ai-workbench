@@ -50,48 +50,6 @@
       "qwen4_mtp": "{AI_ROOT}/data/huggingface/models/strata/models/qwen4-35b-a3b/mtp-rt",
       "qwen4_mtp_mode": "on",
       "qwen4_mtp_spec": 3
-    },
-    "swift": {
-      "exe": "component:strata-q4-lite",
-      "env": {
-        "STRATA_SPEC_COST": "1"
-      },
-      "args": [
-        "--pack",
-        "{AI_ROOT}/data/huggingface/models/strata/packs/qwen4-35b-a3b-swift-iq3s",
-        "--native",
-        "{AI_ROOT}/data/huggingface/models/strata/models/qwen4-35b-a3b/trunk40-swift-iq3s.gguf",
-        "--native-dense-gguf",
-        "{AI_ROOT}/data/huggingface/models/strata/models/qwen4-35b-a3b/trunk40-swift-iq3s.gguf",
-        "--ple-gguf",
-        "{AI_ROOT}/data/huggingface/models/llm/coding_models/Qwen4-35B-A3B-Q8_K_XL-PLE.gguf",
-        "--expert-profile",
-        "{AI_ROOT}/data/huggingface/models/strata/models/qwen4-35b-a3b/expert-profile-40x256.bin",
-        "--expert-cache",
-        "auto",
-        "--prefill",
-        "4096",
-        "--vram-reserve-mib",
-        "1024",
-        "--kv",
-        "int8",
-        "--spec",
-        "2",
-        "--max-context",
-        "131072"
-      ],
-      "tokenizer": "{AI_ROOT}/data/huggingface/models/strata/packs/qwen4-35b-a3b-iq4xs/tokenizer",
-      "model_name": "swift-qwen4-35b-a3b-gsq-iq3_s",
-      "aliases": [
-        "swift-qwen4-35b-a3b-gsq-iq3_s"
-      ],
-      "arch": "qwen4exp_q4_lite",
-      "drafting": "off",
-      "effort": "xhigh",
-      "thinking": "on",
-      "qwen4_mtp": "{AI_ROOT}/data/huggingface/models/strata/models/qwen4-35b-a3b/mtp-rt-blk40-swift",
-      "qwen4_mtp_mode": "on",
-      "qwen4_mtp_spec": 3
     }
   }
 }

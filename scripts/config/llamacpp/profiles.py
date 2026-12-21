@@ -64,17 +64,11 @@ def _qwen4_profile(label: str) -> LLMProfile:
 
 
 QWEN4_DEFAULTS = _qwen4_profile("llamacpp/Qwen4-35B-A3B-UD-IQ4_XS")
-SWIFT_QWEN4_DEFAULTS = _qwen4_profile("llamacpp/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S")
 QWEN4_REPO = _with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
 
 GLIMMER_BASE = _model_base("llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS", "glimmer.ini")
 GLIMMER_32K = _with_extra(GLIMMER_BASE, **{"ctx-size": str(contexts.QUICK)})
 
-LLAMACPP_PROFILES: dict[str, LLMProfile] = {
-    "qwen4": QWEN4_DEFAULTS,
-    "qwen4-repo": QWEN4_REPO,
-    "swift-qwen4": SWIFT_QWEN4_DEFAULTS,
-    "glimmer": GLIMMER_32K,
-}
+LLAMACPP_PROFILES: dict[str, LLMProfile] = {"qwen4": QWEN4_DEFAULTS, "qwen4-repo": QWEN4_REPO, "glimmer": GLIMMER_32K}
 
 ALL_LLAMACPP_PROFILES: dict[str, LLMProfile] = dict(LLAMACPP_PROFILES)

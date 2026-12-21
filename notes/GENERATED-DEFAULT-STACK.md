@@ -42,10 +42,8 @@ not as a claim about later builds.
    plus the shared 21.8 GB Q8 PLE table) runs on the 16 GB RX 7800 XT through the expert
    cache, with the shared Q8 PLE table read from disk as [model
    memory](../scripts/config/notes/MODEL-MEMORY.md) records. On the 2026-12-12 polyglot
-   screen (5 tasks, 1 repeat, 32K) it solved 4/5 at a median decode of 96.4 tok/s,
-   against Swift at 5/5 and 114.4 tok/s. One repeat is a screen, not a ranking, so the
-   default stays on the UD-IQ4_XS pack with Swift selectable one `--config` away. Swift
-   remains a trial exception to the Unsloth-only rule.
+   screen (5 tasks, 1 repeat, 32K) it solved 4/5 at a median decode of 96.4 tok/s. One
+   repeat is a screen, not a ranking.
 
 ## Stats
 
@@ -59,22 +57,19 @@ not as a claim about later builds.
 | Coding comparison tasks solved by the default model, 2026-12-12 | 4 |
 | Coding comparison tasks in the screen | 5 |
 | Coding comparison run date | 2026-12-12 |
-| Coding comparison tasks solved by the Swift profile, 2026-12-12 | 5 |
-| Strata Swift decode on the polyglot screen at 32K | 114.4 tok/s |
-| Strata UD-IQ4_XS decode on the same screen at 32K | 96.4 tok/s |
+| Strata UD-IQ4_XS decode on the polyglot screen at 32K | 96.4 tok/s |
 | Pi system prompt plus tool definitions, per its author | under 1000 tokens |
 | Native harness prompts elsewhere, per the same report | roughly 10,000 tokens |
 
 ## Evidence
 
 - [2026-12-12 coding comparison](../scripts/benchmarks/CODING-ENGINE-RANKING.md): Pi on
-  the default Strata model solved 4/5 polyglot tasks. Swift solved 5/5. The coding
-  engine ranking's method and per-build caveats apply to every number in it.
+  the default Strata model solved 4/5 polyglot tasks. The coding engine ranking's method
+  and per-build caveats apply to every number in it.
 - [Qwen4 long context, 2026-12-08](../scripts/config/llamacpp/TUNING.md): the quant
   ladder, the 32768 step, and the Strata context ladder to 768K.
 
-Revisit this default when a multi-repeat screen puts the Swift trial ahead of the
-Unsloth pack, a newer local model fits the card, a K-quant pack closes the RDNA3 gap, a
-re-measure on current builds puts llama.cpp ahead on the same pack. Until then the
-variable numbers stay in local run artifacts, and this page stays the public record of
-why the stack is what it is.
+Revisit this default when a newer local model fits the card, a K-quant pack closes the
+RDNA3 gap, a re-measure on current builds puts llama.cpp ahead on the same pack. Until
+then the variable numbers stay in local run artifacts, and this page stays the public
+record of why the stack is what it is.

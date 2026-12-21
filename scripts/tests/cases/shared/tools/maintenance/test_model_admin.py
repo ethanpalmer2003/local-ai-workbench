@@ -491,3 +491,29 @@ class ProfileRetirementTests(unittest.TestCase):
         self.assertIn("retired/profiles.py", text)
         self.assertIn("retired/", text)
         self.assertEqual(model_admin.PROFILES_PATH.read_text(encoding="utf-8"), before)
+
+    def test_apply_removal_creates_a_missing_retired_profiles_record(self):
+        model = model_admin._model_for(self.label)
+        retirement = model_admin.ProfileRetirement(
+            ("qwen4",), ("BASE",), {"qwen4": {"model": model.label, "ini": "qwen4.ini"}}, (), (), "updated"
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            retired = root / "retired" / "profiles.py"
+            catalog_file = root / "catalog.json"
+            catalog.save_catalog([catalog.entry_dict(model)], catalog_file)
+            seams = model_admin.AdminSeams(
+                catalog_path=catalog_file,
+                ids_path=root / "ids.py",
+                entry_home=lambda _label: catalog_file,
+                backup_file=lambda *_args: None,
+                move_to_trash=lambda *_args: None,
+                write_ids=lambda: None,
+                retired_profiles_path=retired,
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                model_admin._apply_removal(model, [], [], "stamp", retirement, seams=seams)
+            text = retired.read_text(encoding="utf-8")
+            self.assertIn("PROFILES: dict[str, dict[str, object]] = {}", text)
+            self.assertIn("PROFILES.update(", text)
+            self.assertIn("'qwen4'", text)

@@ -149,6 +149,7 @@ class AdminSeams:
     write_ids: Callable[[], None] | None = None
     upsert_entry: Callable[[dict[str, Any]], Path] | None = None
     models: tuple[model_cfg.ModelDownload, ...] | None = None
+    retired_profiles_path: Path | None = None
     data_dir: Path | None = None
     hub_factory: Callable[[], updates.Hub] | None = None
     hub_digest: Callable[[model_cfg.ModelDownload, updates.Hub], str | None] | None = None

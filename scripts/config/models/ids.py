@@ -14,7 +14,6 @@ class ModelId(StrEnum):
     LLAMACPP_MUSE_GLIMMER_1_5_30B_UD_IQ3_XXS = "llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS"
     LLAMACPP_QWEN4_35B_A3B_Q8_K_XL_PLE = "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE"
     LLAMACPP_QWEN4_35B_A3B_UD_IQ4_XS = "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS"
-    LLAMACPP_SWIFT_QWEN4_35B_A3B_GSQ_RCO_IQ3_S = "llamacpp/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S"
     LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS = "llamacpp/gemma-4-E4B-it-IQ4_XS"
     LLAMACPP_UNSLOTH_GEMMA_4_E4B_IT_MMPROJ_BF16 = "llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16"
     SDCPP_CLIP_G = "sdcpp/clip_g"

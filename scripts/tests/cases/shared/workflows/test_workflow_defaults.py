@@ -48,7 +48,7 @@ class WorkflowDefaultsTests(unittest.TestCase):
         self.assertEqual(models.path(profile_cfg.LANGUAGE_PRACTICE.tts_model).name, "supertonic-3-q8_0.gguf")
 
     def test_coding_default_uses_the_qwen4_strata_profile(self):
-        """The tracked default is UD-IQ4_XS. Swift stays a selectable trial."""
+        """The tracked default is the Unsloth UD-IQ4_XS pack."""
         self.assertEqual(coding_clients.DEFAULT_CODING_AGENT_MODEL, "qwen4-35b-a3b-ud-iq4_xs")
         self.assertEqual(coding_clients.STRATA_SERVICE.model, "qwen4-35b-a3b-ud-iq4_xs")
 

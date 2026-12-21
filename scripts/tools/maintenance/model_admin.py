@@ -52,6 +52,7 @@ from scripts.tools.maintenance.model_evidence import (
 )
 from scripts.tools.maintenance.profile_retirement import (
     PROFILES_PATH,
+    RETIRED_PROFILES_HEADER,
     RETIRED_PROFILES_PATH,
     ProfileRetirement,
     move_retired_inis,
@@ -245,10 +246,13 @@ def _apply_removal(
         atomic.write_text(file, updated)
         print(f"[OK] {display_path(file)}")
     if retirement is not None and retirement.names:
-        backup(RETIRED_PROFILES_PATH, stamp)
-        existing = RETIRED_PROFILES_PATH.read_text(encoding="utf-8")
-        atomic.write_text(RETIRED_PROFILES_PATH, existing + retired_append(model, retirement))
-        print(f"[OK] {display_path(RETIRED_PROFILES_PATH)}")
+        retired_path = RETIRED_PROFILES_PATH if active.retired_profiles_path is None else active.retired_profiles_path
+        backup(retired_path, stamp)
+        existing = retired_path.read_text(encoding="utf-8") if retired_path.is_file() else ""
+        if not existing:
+            existing = RETIRED_PROFILES_HEADER
+        atomic.write_text(retired_path, existing + retired_append(retirement))
+        print(f"[OK] {display_path(retired_path)}")
         move_retired_inis(retirement)
     home = find_home(model.label)
     backup(home, stamp)

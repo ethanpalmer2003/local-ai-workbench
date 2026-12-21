@@ -12,7 +12,6 @@ import pprint
 import re
 import shutil
 from dataclasses import dataclass
-from datetime import date
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
@@ -25,6 +24,10 @@ PROFILES_PATH = LLAMACPP.config_dir / "profiles.py"
 RETIRED_PROFILES_PATH = LLAMACPP.launcher_dir / "retired" / "profiles.py"
 INI_DIR = base_cfg.LLAMACPP_INI_DIR
 RETIRED_INI_DIR = INI_DIR / "retired"
+RETIRED_PROFILES_HEADER = '''"""Retired llama.cpp profiles, kept as a record after their models were retired."""
+
+PROFILES: dict[str, dict[str, object]] = {}
+'''
 
 
 @dataclass(frozen=True)
@@ -176,12 +179,9 @@ def retirement_plan(model: model_cfg.ModelDownload, text: str, profiles: dict[st
     )
 
 
-def retired_append(model: model_cfg.ModelDownload, retirement: ProfileRetirement) -> str:
+def retired_append(retirement: ProfileRetirement) -> str:
     """The text retirement appends to retired/profiles.py, in that file's plain style."""
-    block = [
-        f"\n# - {model.label} retired {date.today().isoformat()} by model_admin remove --retire-profiles.\n",
-        "PROFILES.update(\n    {\n",
-    ]
+    block = ["\nPROFILES.update(\n    {\n"]
     for name, entry in retirement.entries.items():
         rendered = pprint.pformat(entry, width=100, sort_dicts=True)
         block.append(f"        {name!r}: {rendered.replace(chr(10), chr(10) + '        ')},\n")
