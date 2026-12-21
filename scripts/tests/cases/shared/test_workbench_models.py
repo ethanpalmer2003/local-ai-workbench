@@ -180,6 +180,8 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual(package.vram_ignore, ())
         self.assertEqual(len(package.members), 4)
         self.assertEqual(package_for_member("sdcpp/nova3DCGXL_ilV90_q4_K"), "sdcpp/nova3d-xl")
+        self.assertEqual(package_for_member("sdcpp/flux-3-image-klein-UD-Q4_K_XL"), "sdcpp/flux3-klein")
+        self.assertEqual(package_for_member("sdcpp/qwen-image-2.1-turbo-Q4_K_M"), "sdcpp/qwen-image-2-1")
 
     def test_qwen4_kv_cache_counts_full_attention_layers_only(self):
         from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib

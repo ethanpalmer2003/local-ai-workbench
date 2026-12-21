@@ -30,6 +30,12 @@ NOVA_UNET = model_cfg.path(model_cfg.ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K.value).
 SDXL_CLIP_L = model_cfg.path(model_cfg.ModelId.SDCPP_CLIP_L.value).name
 SDXL_CLIP_G = model_cfg.path(model_cfg.ModelId.SDCPP_CLIP_G.value).name
 SDXL_VAE = model_cfg.path(model_cfg.ModelId.SDCPP_XLVAEC_C91.value).name
+FLUX3_UNET = model_cfg.path("sdcpp/flux-3-image-klein-UD-Q4_K_XL").name
+FLUX3_CLIP = model_cfg.path("sdcpp/qwen3vl-4b-UD-Q4_K_XL").name
+FLUX2_VAE = model_cfg.path("sdcpp/flux2-vae").name
+QWEN21_UNET = model_cfg.path("sdcpp/qwen-image-2.1-turbo-Q4_K_M").name
+QWEN21_CLIP = model_cfg.path("sdcpp/qwen3vl-8b-UD-Q4_K_XL").name
+QWEN21_VAE = model_cfg.path("sdcpp/qwen-image-2.1-vae").name
 
 
 def _video_graph(request: dict[str, Any]) -> dict[str, Any]:
@@ -43,26 +49,68 @@ def _video_graph(request: dict[str, Any]) -> dict[str, Any]:
     return workflow(saved, overrides)
 
 
+def _size(request: dict[str, Any]) -> tuple[int, int]:
+    return int(request.get("width") or 1024), int(request.get("height") or 1024)
+
+
+def _loaders(unet_name: str, clip_node: dict[str, Any], vae_name: str) -> dict[str, Any]:
+    return {
+        "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": unet_name}},
+        "2": clip_node,
+        "3": {"class_type": "VAELoader", "inputs": {"vae_name": vae_name}},
+    }
+
+
+def _latent(class_type: str, request: dict[str, Any]) -> dict[str, Any]:
+    width, height = _size(request)
+    return {"class_type": class_type, "inputs": {"width": width, "height": height, "batch_size": 1}}
+
+
+def _encode(text: str, clip_ref: list[str | int]) -> dict[str, Any]:
+    return {"class_type": "CLIPTextEncode", "inputs": {"text": text, "clip": clip_ref}}
+
+
+def _ksampler_inputs(
+    request: dict[str, Any],
+    model_ref: list[str | int],
+    positive: list[str | int],
+    negative: list[str | int],
+    latent_id: str,
+    *,
+    steps: int,
+    cfg: float,
+) -> dict[str, Any]:
+    return {
+        "model": model_ref,
+        "positive": positive,
+        "negative": negative,
+        "latent_image": [latent_id, 0],
+        "seed": int(request.get("seed") or 42),
+        "steps": int(request.get("steps") or steps),
+        "cfg": float(request.get("cfg_scale") or request.get("cfg") or cfg),
+        "sampler_name": request.get("sampler_name") or "euler",
+        "scheduler": "normal",
+        "denoise": 1.0,
+    }
+
+
+def _finish(graph: dict[str, Any], samples_id: str, prefix: str) -> dict[str, Any]:
+    graph["11"] = {"class_type": "VAEDecode", "inputs": {"samples": [samples_id, 0], "vae": ["3", 0]}}
+    graph["12"] = {"class_type": "SaveImage", "inputs": {"images": ["11", 0], "filename_prefix": prefix}}
+    return graph
+
+
 def image_graph(request: dict[str, Any], *, lora_folder: Path | None = None) -> dict[str, Any]:
     """The Nova3D SDXL graph: GGUF unet with separately loaded clip and VAE safetensors."""
-    graph: dict[str, Any] = {
-        "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": NOVA_UNET}},
-        "2": {
+    graph: dict[str, Any] = _loaders(
+        NOVA_UNET,
+        {
             "class_type": "DualCLIPLoaderGGUF",
             "inputs": {"clip_name1": SDXL_CLIP_L, "clip_name2": SDXL_CLIP_G, "type": "sdxl"},
         },
-        "3": {"class_type": "VAELoader", "inputs": {"vae_name": SDXL_VAE}},
-        "9": {
-            "class_type": "EmptyLatentImage",
-            "inputs": {
-                "width": int(request.get("width") or 1024),
-                "height": int(request.get("height") or 1024),
-                "batch_size": 1,
-            },
-        },
-        "11": {"class_type": "VAEDecode", "inputs": {"samples": ["10", 0], "vae": ["3", 0]}},
-        "12": {"class_type": "SaveImage", "inputs": {"images": ["11", 0], "filename_prefix": "nova3d"}},
-    }
+        SDXL_VAE,
+    )
+    graph["9"] = _latent("EmptyLatentImage", request)
     model_ref = ["1", 0]
     clip_ref = ["2", 0]
     for index, row in enumerate(speaker_profiles.lora_rows(request.get("loras"), folder=lora_folder), start=100):
@@ -78,24 +126,58 @@ def image_graph(request: dict[str, Any], *, lora_folder: Path | None = None) -> 
             },
         }
         model_ref, clip_ref = [node_id, 0], [node_id, 0]
-    graph["6"] = {"class_type": "CLIPTextEncode", "inputs": {"text": request.get("prompt") or "", "clip": clip_ref}}
-    graph["7"] = {"class_type": "CLIPTextEncode", "inputs": {"text": request.get("negative") or "", "clip": clip_ref}}
+    graph["6"] = _encode(request.get("prompt") or "", clip_ref)
+    graph["7"] = _encode(request.get("negative") or "", clip_ref)
     graph["10"] = {
         "class_type": "KSampler",
+        "inputs": _ksampler_inputs(request, model_ref, ["6", 0], ["7", 0], "9", steps=20, cfg=7.0),
+    }
+    return _finish(graph, "10", "nova3d")
+
+
+def flux3_image_graph(request: dict[str, Any]) -> dict[str, Any]:
+    """The FLUX 3 Klein distilled graph: GGUF unet, Qwen3-VL GGUF clip, Flux2Scheduler sigmas, no CFG."""
+    width, height = _size(request)
+    graph: dict[str, Any] = _loaders(
+        FLUX3_UNET, {"class_type": "CLIPLoaderGGUF", "inputs": {"clip_name": FLUX3_CLIP, "type": "flux3"}}, FLUX2_VAE
+    )
+    graph["4"] = _encode(request.get("prompt") or "", ["2", 0])
+    graph["5"] = _latent("EmptyFlux2LatentImage", request)
+    graph["6"] = {
+        "class_type": "Flux2Scheduler",
+        "inputs": {"steps": int(request.get("steps") or 16), "width": width, "height": height},
+    }
+    graph["7"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(request.get("seed") or 42)}}
+    graph["8"] = {"class_type": "BasicGuider", "inputs": {"model": ["1", 0], "conditioning": ["4", 0]}}
+    graph["9"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
+    graph["10"] = {
+        "class_type": "SamplerCustomAdvanced",
         "inputs": {
-            "model": model_ref,
-            "positive": ["6", 0],
-            "negative": ["7", 0],
-            "latent_image": ["9", 0],
-            "seed": int(request.get("seed") or 42),
-            "steps": int(request.get("steps") or 20),
-            "cfg": float(request.get("cfg_scale") or request.get("cfg") or 7.0),
-            "sampler_name": request.get("sampler_name") or "euler",
-            "scheduler": "normal",
-            "denoise": 1.0,
+            "noise": ["7", 0],
+            "guider": ["8", 0],
+            "sampler": ["9", 0],
+            "sigmas": ["6", 0],
+            "latent_image": ["5", 0],
         },
     }
-    return graph
+    return _finish(graph, "10", "flux3klein")
+
+
+def qwen21_image_graph(request: dict[str, Any]) -> dict[str, Any]:
+    """The Qwen-Image-2.1 Turbo graph: GGUF unet, Qwen3-VL GGUF clip, 8 steps at guidance 1."""
+    graph: dict[str, Any] = _loaders(
+        QWEN21_UNET,
+        {"class_type": "CLIPLoaderGGUF", "inputs": {"clip_name": QWEN21_CLIP, "type": "qwen_image"}},
+        QWEN21_VAE,
+    )
+    graph["4"] = _encode(request.get("prompt") or "", ["2", 0])
+    graph["5"] = _encode(request.get("negative") or "", ["2", 0])
+    graph["9"] = _latent("EmptyLatentImage", request)
+    graph["10"] = {
+        "class_type": "KSampler",
+        "inputs": _ksampler_inputs(request, ["1", 0], ["4", 0], ["5", 0], "9", steps=8, cfg=1.0),
+    }
+    return _finish(graph, "10", "qwen21")
 
 
 def submit(base: str, graph: dict[str, Any]) -> str:
@@ -180,8 +262,13 @@ def generate(
 ) -> dict[str, Any]:
     """Generate one video or image through ComfyUI, save the output, and describe it."""
     backend = request.get("backend")
-    if backend == "comfyui-image":
-        graph, kind, key = image_graph(request), "images", "image"
+    if backend in {"comfyui-image", "comfyui-flux3", "comfyui-qwen21"}:
+        graphs = {
+            "comfyui-image": image_graph,
+            "comfyui-flux3": flux3_image_graph,
+            "comfyui-qwen21": qwen21_image_graph,
+        }
+        graph, kind, key = graphs[str(backend)](request), "images", "image"
         folder = output_dir / "image" / "comfyui"
     elif backend == "comfyui-video":
         graph, kind, key = _video_graph(request), "videos", "video"

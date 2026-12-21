@@ -63,7 +63,12 @@ def launch(
 
     server_opts = {**base_cfg.SDCPP_SERVER_ARGS, "listen-ip": selected.listen_ip, "listen-port": port}
     if load_model_on_start:
-        server_opts["m"] = base_cfg.SDCPP_MODELS[selection.model_profile]
+        model_args = base_cfg.SDCPP_MODEL_ARGS.get(selection.model_profile)
+        if model_args:
+            server_opts.pop("m", None)
+            server_opts.update(model_args)
+        else:
+            server_opts["m"] = base_cfg.SDCPP_MODELS[selection.model_profile]
     else:
         server_opts.pop("m", None)
     args = build_cli_args(server_opts)

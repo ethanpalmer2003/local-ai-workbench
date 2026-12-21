@@ -127,18 +127,19 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
         from scripts.shared.image_formats import webp_bytes
         from scripts.tests.shared.media_fixtures import PLACEHOLDER_PNG
 
-        with TemporaryDirectory() as folder:
-            result = comfyui_generation.generate(
-                "http://127.0.0.1:8188",
-                {"backend": "comfyui-image", "prompt": "cube"},
-                Path(folder),
-                submit_fn=lambda *_args, **_kwargs: "prompt-1",
-                wait_fn=lambda *_args, **_kwargs: {},
-                output_fn=lambda *_args, **_kwargs: {"filename": "image.png"},
-                fetch_fn=lambda *_args, **_kwargs: PLACEHOLDER_PNG,
-            )
-            saved = list((Path(folder) / "image" / "comfyui").glob("*.webp"))
-            self.assertEqual(len(saved), 1)
-            self.assertEqual(saved[0].read_bytes(), webp_bytes(PLACEHOLDER_PNG))
-            self.assertEqual(result["image"]["filename"], saved[0].name)
-            self.assertEqual(result["image"]["mime"], "image/webp")
+        for backend in ("comfyui-image", "comfyui-flux3", "comfyui-qwen21"):
+            with self.subTest(backend=backend), TemporaryDirectory() as folder:
+                result = comfyui_generation.generate(
+                    "http://127.0.0.1:8188",
+                    {"backend": backend, "prompt": "cube"},
+                    Path(folder),
+                    submit_fn=lambda *_args, **_kwargs: "prompt-1",
+                    wait_fn=lambda *_args, **_kwargs: {},
+                    output_fn=lambda *_args, **_kwargs: {"filename": "image.png"},
+                    fetch_fn=lambda *_args, **_kwargs: PLACEHOLDER_PNG,
+                )
+                saved = list((Path(folder) / "image" / "comfyui").glob("*.webp"))
+                self.assertEqual(len(saved), 1)
+                self.assertEqual(saved[0].read_bytes(), webp_bytes(PLACEHOLDER_PNG))
+                self.assertEqual(result["image"]["filename"], saved[0].name)
+                self.assertEqual(result["image"]["mime"], "image/webp")

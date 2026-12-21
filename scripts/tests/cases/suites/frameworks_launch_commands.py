@@ -144,6 +144,18 @@ class LaunchCommands(unittest.TestCase):
         self.assertEqual(service.model, "nova3d-q4")
         self.assertEqual(base_cfg.SDCPP_SERVICE.model, original)
 
+    def test_sdcpp_flux3_and_qwen_profiles_load_separate_components(self):
+        for profile in ("flux3-klein-q4", "qwen-image-2-1-turbo-q4"):
+            with self.subTest(profile=profile):
+                command, _ = self._sdcpp_command(
+                    extra_args=["--model-profile", profile], service=replace(base_cfg.SDCPP_SERVICE)
+                )
+                args = base_cfg.SDCPP_MODEL_ARGS[profile]
+                self.assertNotIn("-m", command)
+                self.assertEqual(command[command.index("--diffusion-model") + 1], args["diffusion-model"])
+                self.assertEqual(command[command.index("--llm") + 1], args["llm"])
+                self.assertEqual(command[command.index("--vae") + 1], args["vae"])
+
     def test_audio_backend_port_and_default_model(self):
         calls: list[tuple[list[str], dict[str, object]]] = []
 

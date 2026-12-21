@@ -202,7 +202,24 @@ SDCPP_SERVICE = SdcppStartupRequestServiceSettings(
 SDCPP_BUILDS = {"rocm": project_cfg.SDCPP_ROCM_DIR, "vulkan": project_cfg.SDCPP_VULKAN_DIR}
 COMFYUI_PORT = 8188
 
-SDCPP_MODELS = {"nova3d-q4": str(model_path(ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K))}
+SDCPP_MODELS = {
+    "nova3d-q4": str(model_path(ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K)),
+    "flux3-klein-q4": str(model_path("sdcpp/flux-3-image-klein-UD-Q4_K_XL")),
+    "qwen-image-2-1-turbo-q4": str(model_path("sdcpp/qwen-image-2.1-turbo-Q4_K_M")),
+}
+SDCPP_MODEL_ARGS = {
+    "flux3-klein-q4": {
+        "diffusion-model": str(model_path("sdcpp/flux-3-image-klein-UD-Q4_K_XL")),
+        "llm": str(model_path("sdcpp/qwen3vl-4b-UD-Q4_K_XL")),
+        "vae": str(model_path("sdcpp/flux2-vae")),
+    },
+    "qwen-image-2-1-turbo-q4": {
+        "diffusion-model": str(model_path("sdcpp/qwen-image-2.1-turbo-Q4_K_M")),
+        "llm": str(model_path("sdcpp/qwen3vl-8b-UD-Q4_K_XL")),
+        "llm_vision": str(model_path("sdcpp/qwen3vl-8b-mmproj-q8_0")),
+        "vae": str(model_path("sdcpp/qwen-image-2.1-vae")),
+    },
+}
 SDCPP_LORA_DIR = project_cfg.SDCPP_MODELS_DIR / "lora"
 
 SDCPP_SERVER_ARGS: dict[str, object] = {

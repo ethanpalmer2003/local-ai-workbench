@@ -50,6 +50,23 @@ PACKAGES: tuple[ModelPackage, ...] = (
         notes="All model files; frameworks load different subsets.",
     ),
     ModelPackage(
+        "sdcpp/flux3-klein",
+        "image",
+        ("sdcpp/flux-3-image-klein-UD-Q4_K_XL", "sdcpp/qwen3vl-4b-UD-Q4_K_XL", "sdcpp/flux2-vae"),
+        notes="All model files; frameworks load different subsets.",
+    ),
+    ModelPackage(
+        "sdcpp/qwen-image-2-1",
+        "image",
+        (
+            "sdcpp/qwen-image-2.1-turbo-Q4_K_M",
+            "sdcpp/qwen3vl-8b-UD-Q4_K_XL",
+            "sdcpp/qwen3vl-8b-mmproj-q8_0",
+            "sdcpp/qwen-image-2.1-vae",
+        ),
+        notes="All model files; frameworks load different subsets.",
+    ),
+    ModelPackage(
         "llamacpp/gemma-4-E4B",
         "llm-multilingual",
         ("llamacpp/gemma-4-E4B-it-IQ4_XS", "llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16"),

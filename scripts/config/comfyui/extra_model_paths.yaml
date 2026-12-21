@@ -13,3 +13,17 @@ sdxl:
     clip: nova3d
     vae: nova3d
     loras: lora
+flux3:
+    base_path: "{AI_ROOT}/data/huggingface/models/sdcpp"
+    diffusion_models: .
+    unet: .
+    clip: .
+    text_encoders: .
+    vae: .
+qwen21:
+    base_path: "{AI_ROOT}/data/huggingface/models/sdcpp"
+    diffusion_models: .
+    unet: .
+    clip: .
+    text_encoders: .
+    vae: .

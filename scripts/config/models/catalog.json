@@ -282,7 +282,7 @@
       "filename": "unet/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/distilled/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
       "notes": "Text encoder stays the elix3r GGUF pair; Unsloth ships only the bf16 encoder.",
-      "sha256": null,
+      "sha256": "55442750eb0013d94fffaa4dadb577c5f4dc07107ec04389d41444f6e517d980",
       "source_page": null
     },
     {
@@ -291,7 +291,7 @@
       "filename": "clip/gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf",
       "url": "https://huggingface.co/elix3r/gemma4-12b-with-proj-ltx-2.5-GGUF/blob/main/gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf",
       "notes": "",
-      "sha256": null,
+      "sha256": "1d35d4fbfa34cca1513d8e9fdd77c0573778b21ffdcbe4ca9c906f37a8c502f9",
       "source_page": null
     },
     {
@@ -328,6 +328,69 @@
       "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/mmproj-cohere-transcribe-2.0-Q8_0.gguf",
       "notes": "",
       "sha256": "0e454afa0be67a1bd0b9bd9ee04ddd3edaec613a0ba709d0ef9b067000b94a7a",
+      "source_page": null
+    },
+    {
+      "category": "image",
+      "label": "sdcpp/flux-3-image-klein-UD-Q4_K_XL",
+      "filename": "flux-3-image-klein-UD-Q4_K_XL.gguf",
+      "url": "https://huggingface.co/unsloth/flux-3-image-klein-GGUF/blob/main/flux-3-image-klein-UD-Q4_K_XL.gguf",
+      "notes": "Unsloth Dynamic UD-Q4_K_XL of the FLUX 3 Image Klein distilled denoiser. Encoder and VAE are separate catalog entries.",
+      "sha256": "0a057e07550a5b2169e344d686171a7dd3c7d82c7d8d1d1605d8d881c16e9fa7",
+      "source_page": null
+    },
+    {
+      "category": "image",
+      "label": "sdcpp/qwen3vl-4b-UD-Q4_K_XL",
+      "filename": "Qwen3-VL-4B-Instruct-UD-Q4_K_XL.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen3-VL-4B-Instruct-GGUF/blob/main/Qwen3-VL-4B-Instruct-UD-Q4_K_XL.gguf",
+      "notes": "Text/vision encoder for FLUX 3 Image Klein in sd.cpp and ComfyUI-GGUF.",
+      "sha256": "a5563711a524defc06d67438a497ce4ba9a0fb126f28456a9f207e2ad104eb75",
+      "source_page": null
+    },
+    {
+      "category": "image",
+      "label": "sdcpp/flux2-vae",
+      "filename": "flux2-vae.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/flux2-dev/blob/main/split_files/vae/flux2-vae.safetensors",
+      "notes": "FLUX.2 family VAE, shared by FLUX 3 Image Klein.",
+      "sha256": "d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d4053f0ec1fa1ca02f9c4b5",
+      "source_page": null
+    },
+    {
+      "category": "image",
+      "label": "sdcpp/qwen3vl-8b-UD-Q4_K_XL",
+      "filename": "Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen3-VL-8B-Instruct-GGUF/blob/main/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf",
+      "notes": "Text encoder for Qwen-Image-2.1 in sd.cpp and ComfyUI-GGUF.",
+      "sha256": "e3d1a6e87c5cb31e054f2c3bc0dd82ffde052f613de5eef3665b7bd33c9b703e",
+      "source_page": null
+    },
+    {
+      "category": "image",
+      "label": "sdcpp/qwen3vl-8b-mmproj-q8_0",
+      "filename": "mmproj-qwen3vl-8b-it-q8_0.gguf",
+      "url": "https://huggingface.co/gguf-org/qwen-image-2.1-gguf/blob/main/mmproj-qwen3vl-8b-it-q8_0.gguf",
+      "notes": "Vision projector for Qwen-Image-2.1 image editing in sd.cpp.",
+      "sha256": "c6ba85508d82f42590e6eb77d5340369ab6fecf107a7561d809523d8aa5f3bfd",
+      "source_page": null
+    },
+    {
+      "category": "image",
+      "label": "sdcpp/qwen-image-2.1-vae",
+      "filename": "qwen_image_2.1_vae_bf16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/vae/qwen_image_2.1_vae_bf16.safetensors",
+      "notes": "Qwen-Image-2.1 VAE. Earlier Qwen-Image VAEs are not interchangeable.",
+      "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
+      "source_page": null
+    },
+    {
+      "category": "image",
+      "label": "sdcpp/qwen-image-2.1-turbo-Q4_K_M",
+      "filename": "qwen-image-2.1-turbo-Q4_K_M.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen-Image-2.1-Turbo-GGUF/blob/main/qwen-image-2.1-turbo-Q4_K_M.gguf",
+      "notes": "Unsloth Q4_K_M of the Qwen-Image-2.1 Turbo distilled denoiser (8 steps). Encoder, projector and VAE are separate catalog entries.",
+      "sha256": "8940e8b522af886e0c0f5afddf720e82dd223cb9a43580b5f61c4d740452ac20",
       "source_page": null
     }
   ]

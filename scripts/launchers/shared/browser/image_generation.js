@@ -33,7 +33,7 @@
             if (!result?.b64_json) throw new Error('The image service returned no image.');
             src = `data:image/png;base64,${result.b64_json}`;
         } else {
-            const payload = {backend: 'comfyui-image', prompt, width: numbers.width, height: numbers.height,
+            const payload = {backend, prompt, width: numbers.width, height: numbers.height,
                 steps: numbers.steps, cfg_scale: numbers.cfg_scale, seed: numbers.seed};
             if (selectedLoras.length) payload.loras = selectedLoras;
             Object.keys(payload).forEach(key => { if (payload[key] === undefined) delete payload[key]; });
