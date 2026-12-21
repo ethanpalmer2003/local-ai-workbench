@@ -5,7 +5,7 @@ already validated. This runner applies every deterministic fix available: lint f
 dictionary spelling, semicolon splits and regenerated navigation pages. It works on exactly the
 staged set, re-stages
 the same paths, and exits clean so the commit records what was tested. Anything left needs judgment
-and still fails: unfixable lint, unknown spellings and findings no fixer owns.
+and still fails: unfixable lint, unknown spellings and findings no fixer covers.
 """
 
 import shutil

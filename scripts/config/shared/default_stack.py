@@ -3,7 +3,7 @@
 The harness pick, backend pick, model, context, and every measured number behind the
 justification live in `default_stack.yaml`. Reason and evidence prose there may interpolate any
 stack field or stat key. Loading refuses a placeholder that resolves to nothing, so a renamed
-stat fails here instead of rendering a justification that cites a number nobody owns.
+stat fails here instead of rendering a justification that cites a number nobody covers.
 """
 
 import string

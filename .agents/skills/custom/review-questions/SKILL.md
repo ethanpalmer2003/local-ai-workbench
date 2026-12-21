@@ -45,7 +45,7 @@ change that adopts it for every existing instance.
 | Owned: one owner per procedure, choice and fact? | A second copy of a rule is a bug even when both copies agree |
 | Grouped: does every value sit in one family with its owner? | [groupings](../../../../notes/GROUPINGS-INDEX.md) indexes the families. A second place for a value is a defect |
 | Bounded and visible: does every long operation have a budget and a heartbeat? | A wait takes a timeout and prints progress. A silent minute is a defect |
-| Selected rather than hardcoded: ports, models, budgets, paths? | A literal in a branch is a defect. Configuration owns the value |
+| Selected rather than hardcoded: ports, models, budgets, paths? | A literal in a branch is a defect. Configuration covers the value |
 | Right-sized: over- or under-engineered for this repository's purpose? | Run `python -m scripts.review.tools.engineering_balance`. Name each candidate with its possible pro and con. The user makes the call, no automatic fix |
 | Applied to every instance: does an existing case still contradict the rule this change introduces? | Bring every existing instance into line in the same change, or do not adopt the rule. A future-only rule leaves two conventions, and the size of the fix is not an argument |
 | Is the evidence still true? | Rerun the command you cite. A number without its context is not evidence |

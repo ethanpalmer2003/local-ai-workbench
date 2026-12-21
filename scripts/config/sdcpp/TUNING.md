@@ -75,4 +75,4 @@ Single runs: treat time deltas under 10% as noise.
 
 ## Not measured yet
 
-Setting combinations and visual quality. Screens opt-in. [TODO](../../../notes/TODO.md) owns remaining work.
+Setting combinations and visual quality. Screens opt-in. [TODO](../../../notes/TODO.md) covers remaining work.

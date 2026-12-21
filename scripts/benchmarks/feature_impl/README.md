@@ -28,7 +28,7 @@ Implementation quality beyond them is judged from that preserved diff, not by a 
 
 ## Cases
 
-`cases.py` owns one `FeatureCase` per task. It names the exact implementation block to remove and the exact
+`cases.py` covers one `FeatureCase` per task. It names the exact implementation block to remove and the exact
 test block to remove in `tests-removed` mode. It also names the written specification, a probe/check script
 that passes on the original and fails on the removal, and the test paths grading runs.
 

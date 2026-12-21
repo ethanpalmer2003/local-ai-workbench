@@ -159,7 +159,7 @@ def main(
     run_cmd: Callable[..., Any] | None = None,
     service: base_cfg.LlamacppStartupServiceSettings | None = None,
 ):
-    """the proxy owns the model, so this only has to make sure it is up.
+    """the proxy covers the model, so this only has to make sure it is up.
 
     the client's first request pulls
     the model in.

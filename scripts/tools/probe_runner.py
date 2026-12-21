@@ -3,7 +3,7 @@
 Capability rows are not all probes. A smoke check answers one request, a probe starts an engine and
 sends a few, and a benchmark measures many runs across profiles or builds. Each category gets its own
 budget, so a hung engine is killed at its deadline instead of waiting out its inner timeouts.
-category -> whole-run budget in seconds. The matrix owns which category a row is
+category -> whole-run budget in seconds. The matrix covers which category a row is
 module names carry the same last segment as their capability subject
 """
 

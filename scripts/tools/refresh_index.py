@@ -276,7 +276,7 @@ def log_path(root: Path) -> Path:
 
 
 def acquire(lock: Path) -> bool:
-    """Whether this process owns the lock. A lock older than the bound was abandoned by a killed run.
+    """Whether this process covers the lock. A lock older than the bound was abandoned by a killed run.
 
     the run that held it removed it between the
     failed touch and the read

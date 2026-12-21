@@ -1,7 +1,7 @@
 # Images on demand
 
 - Launch: `bat/windows/browser/launch_kobold.bat --image-on-demand`.
-- Owns its new servers. Refuses occupied ports. Existing standalone launch policies stay unchanged.
+- Covers its new servers. Refuses occupied ports. Existing standalone launch policies stay unchanged.
 
 | Phase | Kobold | TTS | Image model |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@
 - First text/speech POST finishes image work, unloads Nova and loads TTS. Health/config/model-list requests do not trigger swaps.
 - Native model APIs handle ordinary swaps. Servers/proxies remain running. Only an unresponsive owned sd.cpp control API can require restart. Busy work is not canceled.
 - Public/native ports: Kobold 5001/5002, AudioCpp 8888/8889, sd.cpp 1234/1235. Use the public endpoints for coordination. Direct native calls bypass it.
-- Model-management bodies pass through without remapping or schema changes. One in-process coordinator owns switching.
+- Model-management bodies pass through without remapping or schema changes. One in-process coordinator covers switching.
 - Launcher exit stops owned servers. Preserve unrelated existing sessions.
 
 ## Configuration ownership

@@ -7,14 +7,14 @@ not yet a two-tweak job.
 
 ## Progress
 
-[config.py](core/config.py) now owns the conventional roots, generated pages, baselines, duplicate tool and
+[config.py](core/config.py) now covers the conventional roots, generated pages, baselines, duplicate tool and
 profile groups. Path-based text and AST checks read it. `ReviewConfig.for_root` proves the layout
 without this repository, and `REVIEW_GROUPS=generic` removes the AI-only gate sections.
 
 [ai_workspace.py](ai_workspace.py) loads the component checks only when one of their sections runs.
 A generic gate imports the review core without loading the model, launcher, folder or overlay policy.
 
-## What the config owns
+## What the config covers
 
 [project_config.py](../config/project_config.py) is the single source for the repository root, source
 roots, test roots, state and log roots, review registries and generated pages. [file_sets.py](../shared/file_sets.py)

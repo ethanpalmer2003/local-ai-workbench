@@ -1,4 +1,4 @@
-"""The platform package selects Windows 11 or Linux Ubuntu/Mint and owns their bindings."""
+"""The platform package selects Windows 11 or Linux Ubuntu/Mint and covers their bindings."""
 
 import ast
 import unittest

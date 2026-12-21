@@ -118,7 +118,7 @@ class MetricTests(unittest.TestCase):
         )
 
     def test_max_complexity_per_function_carries_the_owners_count(self):
-        """ruff owns the number for the map, and `one` scores 3 there (entry, if, for)."""
+        """ruff covers the number for the map, and `one` scores 3 there (entry, if, for)."""
         self.assertEqual(self.metrics()["max_complexity_per_function"], 3)
 
     def test_local_max_counts_only_the_gates_nodes(self):

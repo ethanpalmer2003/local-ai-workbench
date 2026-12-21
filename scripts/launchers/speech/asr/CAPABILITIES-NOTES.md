@@ -4,7 +4,7 @@ Counts, terminology and status that support the [ASR capabilities](CAPABILITIES.
 
 Each installed engine or model variant is one profile. CPU/GPU variants are profiles, not different
 recognition models. This groups the selected models, not every model each framework can run. The
-[coverage ledger](../../../benchmarks/speech/asr/coverage.py) enumerates them and owns test readiness,
+[coverage ledger](../../../benchmarks/speech/asr/coverage.py) enumerates them and covers test readiness,
 while run artifacts own the measurements.
 
 Streaming means stateful incremental recognition. Windowed/live utterance decoding

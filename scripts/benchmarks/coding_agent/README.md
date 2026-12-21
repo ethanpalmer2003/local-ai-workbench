@@ -1,7 +1,7 @@
 # Coding-agent benchmarks
 
 - Runner: `scripts.benchmarks.coding_agent.shared.benchmark_agents`. Regression tests remain in `scripts/tests/cases/coding_agent/`.
-- Results: `scripts.benchmarks.coding_agent.shared.agent_results` owns the `Result` record and writes `results.json`, `summary.json`, `results.csv` and `comparison.md` while a run is still going.
+- Results: `scripts.benchmarks.coding_agent.shared.agent_results` covers the `Result` record and writes `results.json`, `summary.json`, `results.csv` and `comparison.md` while a run is still going.
 - Shared runners compare models on identical English/code tasks, with Pi as the only client: LittleCoder, Oh My Pi and NanoCoder stay wired but are disabled, so `--clients` offers `pi` alone and a benchmark run cannot select them.
 
 ```text

@@ -1,7 +1,7 @@
 """The examples page covers every check the review README names, and its templates still exist.
 
 `row name -> module` maps a row to the module whose template it quotes. A `None` module means a tool
-owns the message. The jscpd text lives in the lists wrapper, not under checks. A row with no module
+covers the message. The jscpd text lives in the lists wrapper, not under checks. A row with no module
 must name where its message comes from, so nobody reads a paraphrase as a quote.
 """
 

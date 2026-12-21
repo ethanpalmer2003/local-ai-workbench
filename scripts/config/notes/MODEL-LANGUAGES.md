@@ -17,7 +17,7 @@ The rendered cross-model table: [language matrix](GENERATED-LANGUAGE-MATRIX.md),
 
 ## Coverage
 
-Per-checkpoint coverage is data, not prose: `model_languages.json` owns it, and the
+Per-checkpoint coverage is data, not prose: `model_languages.json` covers it, and the
 inventory command prints the current table from that file. Keep these review rules
 instead of copying counts into Markdown:
 

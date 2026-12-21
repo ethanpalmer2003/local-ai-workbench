@@ -52,7 +52,7 @@ def _report(voices: Iterable[str] | None = None, resolve: Callable[..., Any] | N
 
 
 def main() -> int:
-    """Print every reference that needs regenerating. The local overlay owns the audio itself."""
+    """Print every reference that needs regenerating. The local overlay covers the audio itself."""
     rows = _report()
     flagged = [row for row in rows if row["problems"]]
     if flagged:

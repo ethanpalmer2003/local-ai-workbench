@@ -3,11 +3,11 @@
 This package contains cross-backend helpers grouped by job:
 
 - `services/`:
-  - `process.py` owns readiness polling, HTTP probes and safe cleanup.
+  - `process.py` covers readiness polling, HTTP probes and safe cleanup.
   - `LAUNCH.existing_service_policy` selects what startup does with an occupied service port
     (`KILL` by default. `REUSE` or `ERROR` are alternatives). `native.py` applies that policy before
     health-checked startup.
-  - `service_lifecycle.py` owns on-demand service/model residency and separates preparation from
+  - `service_lifecycle.py` covers on-demand service/model residency and separates preparation from
     request timing. Browser workspace lifecycle UI does not start models on page load.
   - A readiness wait takes the process the run started: its exit ends the wait at once, and a
     timeout is reported only while that process is still alive.
@@ -15,7 +15,7 @@ This package contains cross-backend helpers grouped by job:
   worker. Keep correctness fixtures independent so shared implementation bugs
   remain detectable.
 - `media/`: audio decoding, mono conversion, resampling, PCM WAV encoding and
-  shared speech-text cleanup. `SHARED_TTS_TEXT_CLEANUP` owns generic settings
+  shared speech-text cleanup. `SHARED_TTS_TEXT_CLEANUP` covers generic settings
   voice-language filtering affects speech only, preserving displayed replies and
   romanization. Latin voices skip CJK. Japanese voices retain Japanese. Never
   remove whole Unicode planes to filter emoji. Model adapters own clipping,

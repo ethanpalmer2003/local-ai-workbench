@@ -2,8 +2,8 @@
 
 Setup and live validation for the Linux branches, in one place. As of 2026-12-10 nothing here has
 run on Linux. The conversion is code-complete and tested on Windows with the platform patched. The
-[platform matrix](../../scripts/download/frameworks/PLATFORMS.md) owns per-family platform claims, and
-each catalog entry owns its asset pattern and deferral.
+[platform matrix](../../scripts/download/frameworks/PLATFORMS.md) covers per-family platform claims, and
+each catalog entry covers its asset pattern and deferral.
 
 ## Setup
 
@@ -62,7 +62,7 @@ folder, not under `/mnt/`.
 
 ## Deferred on Linux
 
-No Linux path yet. The catalog entry's `deferred_reason` owns the detail:
+No Linux path yet. The catalog entry's `deferred_reason` covers the detail:
 
 - AudioCpp Vulkan and ROCm releases: upstream Windows assets only, so Linux needs a source build path.
 - eSpeak NG MSI unpack: Linux uses the system eSpeak NG package.

@@ -23,7 +23,7 @@ environment names and the overlay layout live in [inputs](INPUTS.md) . The overl
 
 ## Where a value lives
 
-Three homes, picked by who owns the meaning rather than by file type:
+Three homes, picked by who covers the meaning rather than by file type:
 
 - **Code constant** when the set is fixed and small, or when a second machine-readable copy would drift
   from the constant that enforces it. Adapter names are `hardware.DISCRETE_GPU`. Context sizes are
@@ -36,7 +36,7 @@ Three homes, picked by who owns the meaning rather than by file type:
 
 YAML over JSON only when a human edits it by hand and a comment earns its place. A large array of
 records stays JSON. One file per concept, not one per row: a new group of records joins the file that
-already owns that concept, and a concept with a different lifecycle or writer gets its own file.
+already covers that concept, and a concept with a different lifecycle or writer gets its own file.
 
 The `orphan data` check warns about a config file no tracked reader names. It never deletes one, because
 a folder a loader walks is legitimately unnamed.

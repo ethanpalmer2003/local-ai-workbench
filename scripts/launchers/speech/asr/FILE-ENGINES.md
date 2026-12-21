@@ -1,7 +1,7 @@
 # Additional ASR engines
 
 [Generated ASR engine inventory](GENERATED-ASR-ENGINES.md#file-profiles) lists every configured file
-profile, its model weights, modes and streaming kind. The catalog owns weight identity. Shared settings
+profile, its model weights, modes and streaming kind. The catalog covers weight identity. Shared settings
 live in [file_profiles.py](../../../config/speech/asr/file_profiles.py). No servers start automatically. The
 configured engine is read from `ASR_SERVICE`.
 

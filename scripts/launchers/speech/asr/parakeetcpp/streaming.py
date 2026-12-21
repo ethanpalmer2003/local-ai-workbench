@@ -1,4 +1,4 @@
-"""Explicitly loaded CPU C API. Every stream owns and frees its native session."""
+"""Explicitly loaded CPU C API. Every stream covers and frees its native session."""
 
 import ctypes as c
 import re

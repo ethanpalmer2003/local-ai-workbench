@@ -47,7 +47,7 @@ class Connection:
 
 @dataclass
 class EngineSession:
-    """What a run owns: an endpoint, and a process only when it started one."""
+    """What a run covers: an endpoint, and a process only when it started one."""
 
     name: str
     connection: Connection

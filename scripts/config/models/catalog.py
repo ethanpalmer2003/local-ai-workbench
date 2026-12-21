@@ -261,7 +261,7 @@ def _save_entries(entries: list[dict[str, Any]], target: Path) -> None:
 def upsert_entry(
     entry: dict[str, Any], path: Path | None = None, *, catalog_path: Path | None = None, overlay: Path | None = None
 ) -> Path:
-    """Add or replace one entry in an explicit file, or in the file that already owns it."""
+    """Add or replace one entry in an explicit file, or in the file that already covers it."""
     target = path or entry_home(str(entry.get("label")), catalog_path=catalog_path, overlay=overlay)
     entries = [item for item in load_entries(target) if str(item.get("label")) != str(entry.get("label"))]
     _save_entries([*entries, entry], target)

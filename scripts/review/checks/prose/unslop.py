@@ -79,6 +79,7 @@ RULES = (
             r"\b(?:utilize|utilizes|utilized|utilizing|leverage|leverages|leveraged|leveraging)\b", re.IGNORECASE
         ),
     ),
+    Rule(34, "owns as a verb", re.compile(r"\bowns\b", re.IGNORECASE)),
 )
 
 

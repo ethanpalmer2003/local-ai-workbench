@@ -1,6 +1,6 @@
 """CPU-only tests for lazy prompt caching and invalidation.
 
-The node imports torch because ComfyUI's interpreter owns it. The cache contract does
+The node imports torch because ComfyUI's interpreter covers it. The cache contract does
 not need real tensors, so this file installs a pickle-backed stand-in and tests what
 this repository decides: when the encoder is skipped, what a hit returns, and when
 the key changes.

@@ -20,7 +20,7 @@ def audio_command(
     *,
     device_fn: Callable[[Path], gpu_selection.Device] | None = None,
 ) -> list[str]:
-    """Start AudioCpp for one TTS model. The caller owns which model that is.
+    """Start AudioCpp for one TTS model. The caller covers which model that is.
 
     the native server takes an ordinal, resolved from
     the tracked adapter name at launch

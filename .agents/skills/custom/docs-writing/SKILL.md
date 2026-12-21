@@ -6,7 +6,7 @@ description: Use when creating, editing or reviewing Markdown, or when doc check
 # Write or change a document
 
 Rules live in [NOTES-CONVENTIONS.md](../../../rules/NOTES-CONVENTIONS.md). This is the order to apply them. Nothing
-here restates a value that page owns.
+here restates a value that page covers.
 
 1. **Find the owner.** Search existing documents and code first. One owner per procedure. Every other mention becomes a link.
 2. **Decide it is prose.** Names, ids, paths, defaults and counts stay in code or config. Prose carries only decisions a reader cannot infer.

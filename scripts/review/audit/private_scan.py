@@ -1,4 +1,4 @@
-"""The overlay's private scan of the tracked tree: it owns the rules, this runs them.
+"""The overlay's private scan of the tracked tree: it covers the rules, this runs them.
 
 The gate calls the private audit on every change. Nothing here names a category or a term, so the public
 tree does not say what it screens. A machine with no overlay reports a skip rather than a pass. Publishing
@@ -24,7 +24,7 @@ def _run_private_audit(
 ) -> int:
     """Run the scan with these arguments. A missing overlay is a skip, never a pass.
 
-    The scan owns its flags and its `--branches --tags` ref scope, so this passes the caller's arguments
+    The scan covers its flags and its `--branches --tags` ref scope, so this passes the caller's arguments
     through unchanged and adds none.
     """
     provision = local_overlay.private_audit_script if script_provider is None else script_provider

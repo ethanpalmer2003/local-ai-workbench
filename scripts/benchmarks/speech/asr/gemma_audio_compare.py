@@ -130,7 +130,7 @@ def _run_arm(
 
 
 def main() -> None:
-    """the catalog owns the recorded identity. A hardcoded digest goes stale when upstream rebuilds."""
+    """the catalog covers the recorded identity. A hardcoded digest goes stale when upstream rebuilds."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engines", nargs="+", choices=ENGINES, default=list(ENGINES), help="engines to measure")
     parser.add_argument("--repeats", type=int, choices=(1, 2, 3), default=2, help="measured rounds per arm")

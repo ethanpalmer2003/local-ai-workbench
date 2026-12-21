@@ -1,14 +1,14 @@
 @echo off
 rem Shared batch runner. Callers set RUN_TITLE and RUN_MODULE before calling it. The call path is
 rem the current folder from the bat root and the parent folder from a subfolder.
-rem It owns the venv path, working directory, title, pause and exit code.
+rem It covers the venv path, working directory, title, pause and exit code.
 setlocal
 if not defined RUN_MODULE (
   echo [FAIL] _run.bat needs RUN_MODULE
   exit /b 2
 )
 if not defined RUN_TITLE set "RUN_TITLE=%~dp0../.."
-rem the shared check owns the root derivation and the message for a copy run outside the checkout
+rem the shared check covers the root derivation and the message for a copy run outside the checkout
 call "%~dp0_root.bat" "%~dp0../.." %~nx0
 if errorlevel 1 exit /b 2
 title %RUN_TITLE%

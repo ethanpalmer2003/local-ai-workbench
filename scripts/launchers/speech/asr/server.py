@@ -43,7 +43,7 @@ class ProxySeams:
 class _AsrProxyHandler(ProxyHandlerMixin):
     """set by run_proxy on the per-run subclass.
 
-    ProxyHandlerMixin owns _dispatch. Overriding it bypasses request/lifecycle guards.
+    ProxyHandlerMixin covers _dispatch. Overriding it bypasses request/lifecycle guards.
     """
 
     protocol_version = "HTTP/1.1"

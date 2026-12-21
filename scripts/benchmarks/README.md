@@ -27,7 +27,7 @@ newest five runs per case plus every cited run, so a cited default measurement s
 citation is removed. Uncited runs are ordinary history and prune normally. Scratch and probe output that
 backs no default is temp and lands under `runs/temp/scratch`, pruned after 7 days.
 
-`shared/benchmark.py` owns timing across ASR, TTS, language models and images. Adapters own loading, request
+`shared/benchmark.py` covers timing across ASR, TTS, language models and images. Adapters own loading, request
 protocols and task-owned cleanup. Runners that alternate arm order call
 `scripts.shared.alternation.measured_order` , which rotates the starting arm each round. Fixed-order runners
 stay fixed.

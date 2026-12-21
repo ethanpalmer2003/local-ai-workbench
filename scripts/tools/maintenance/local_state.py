@@ -43,7 +43,7 @@ def _install_root_issues() -> list[str]:
 
 
 def _model_root_warnings(root: Path | None = None, *, components: Mapping[str, Any] | None = None) -> list[str]:
-    """A model folder no component owns is allowed: a download stages there before it is cataloged."""
+    """A model folder no component covers is allowed: a download stages there before it is cataloged."""
     selected = project_cfg.HF_MODELS_DIR if root is None else root
     if not selected.is_dir():
         return []

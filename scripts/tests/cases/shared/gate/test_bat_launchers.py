@@ -1,6 +1,6 @@
 """Every .bat resolves to a real module and its argparse entry point accepts --help.
 
-The layout check owns which batches run alone instead of through the shared runner.
+The layout check covers which batches run alone instead of through the shared runner.
 
 Modules reached by a bat but not help-smoked, with the reason.
 """

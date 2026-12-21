@@ -14,7 +14,7 @@ weights, configuration, launching and evidence beside its own guide.
 [Guide](scripts/launchers/workbench/README.md).
 
 - Shows services, catalog models, GPU state, recent runs and logs.
-- Actions: start, stop, load and unload for the services it owns.
+- Actions: start, stop, load and unload for the services it covers.
 - Tests row includes the Full stack test page.
 
 ## Map

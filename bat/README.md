@@ -4,12 +4,12 @@ A batch exists for a run a person starts: it prepares the venv, prints a title, 
 returns the exit code, through [_run.bat](windows/_run.bat). An agent, a pre-commit hook or another
 script calls the module directly instead, because a pause would hang it and the title is noise in a log.
 
-Every batch that only runs a module delegates to [_run.bat](windows/_run.bat), which owns the venv
+Every batch that only runs a module delegates to [_run.bat](windows/_run.bat), which covers the venv
 path, working directory, title, pause and exit code. The layout check fails a batch that repeats that
 work. Placement and naming: [folder rules](../.agents/rules/FOLDERS.md). Entry points are split by target:
 `bat/windows/` holds `.bat` files and `bat/linux/` holds the matching `.sh` mirrors.
 
-[_root.bat](windows/_root.bat) owns the one other shared step: it resolves the checkout from its own
+[_root.bat](windows/_root.bat) covers the one other shared step: it resolves the checkout from its own
 folder, stops with the path named when that folder holds no `pyproject.toml`, and leaves the caller at
 the root with `REPO_ROOT` set. The batches the runner cannot host call it directly instead of repeating
 the check: `call "<repo>/bat/windows/_root.bat" "%~dp0../.." %~nx0`.

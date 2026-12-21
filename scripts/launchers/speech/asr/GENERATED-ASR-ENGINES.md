@@ -36,7 +36,7 @@ Weights are owned by the model catalog.
 
 | Engine | Recognition group | VAD support or local state | Runner | Status | Detail |
 | --- | --- | --- | --- | --- | --- |
-| `nemo-speechcpp` | Stateful streaming. Multilingual | Shared Silero practice controller connected. Runtime endpointing set to 10 s so Silero owns the 700 ms turn end | resident_compare | resident-validated | Nemotron, offline HTTP validated, live latency pending |
+| `nemo-speechcpp` | Stateful streaming. Multilingual | Shared Silero practice controller connected. Runtime endpointing set to 10 s so Silero covers the 700 ms turn end | resident_compare | resident-validated | Nemotron, offline HTTP validated, live latency pending |
 | `speechcpp` | VAD-delimited live utterances. Multilingual | Silero in native live mode. Shared automatic practice turns use completed-segment decoding | resident_compare | resident-validated | Qwen 0.6B, offline HTTP validated, VAD/Realtime pending |
 | `audiocpp-vulkan` | Stateful streaming. Multilingual | Silero turn controller connected and tested with Vulkan | resident_compare | resident-validated | Nemotron, persistent ASR HTTP |
 | `whispercpp-vulkan-fa` | Offline. Upstream windowed live example | Shared Silero automatic practice turns. Native server VAD remains off | resident_compare | resident-validated | Large-v3-turbo Q5, flash attention |

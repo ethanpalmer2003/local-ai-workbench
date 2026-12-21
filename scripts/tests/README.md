@@ -4,7 +4,7 @@
 - Sources/UI: `cases/<component>/`, `ui/<component>/`. Cross-component cases are grouped by purpose under [cases/shared](cases/shared/README.md), the gate's own cases under [cases/review](cases/review/README.md), the modules behind the run commands under [cases/suites](cases/suites/README.md), and new smoke tests in their own `cases/smoke/` folder.
 - [Generated test index](GENERATED-TESTS.md) lists every case area with its test count and guide. The [generated batch index](../../bat/GENERATED-BATCHES.md) lists the batches that start a run.
 - `registry.py` finds every `test_*.py` class by parsing the file and imports its module by path, and names the suite classes that live beside their workers (including `frameworks_smoke.DEFAULT_CLASSES`) `run.py` hands pytest node ids for those classes. A test file needs no registry edit. A class added to a non-test module must be named. Ad-hoc run: `pytest scripts/tests/cases/<area> -q`.
-- The default run is a feedback loop ([selection](scoped_selection.py) owns the rule): it keeps
+- The default run is a feedback loop ([selection](scoped_selection.py) covers the rule): it keeps
   classes one import hop from a Python change. Every push runs the scoped suite over its range,
   reusing classes green at commit, and on the periodic full push the pre-push hook also runs every
   class.
@@ -19,7 +19,7 @@
 - Model and install checks (what a GGUF, catalog entry or installed framework declares) sit behind
   `requires_model_check`: skipped by default, run with `AI_MODEL_CHECKS=1`. The criterion is what a
   check asserts, never how long it takes: only a download, framework update or machine change can
-  break them, while behavior this repository owns stays in the default suite.
+  break them, while behavior this repository covers stays in the default suite.
 - `pytest-timeout` gives every test a [60-second deadline](../../pyproject.toml), so a hung probe or
   socket fails that test. Skipped tests and reasons are written to `artifacts/unittest.txt`. The
   closing summary echoes each as a `[SUITE] skipped` line with the test's existing case category.

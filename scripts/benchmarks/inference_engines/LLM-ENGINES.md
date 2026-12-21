@@ -1,7 +1,7 @@
 # LLM inference engines
 
 [Roster](GENERATED-LLM-ENGINES.md) is the list: every engine, its status here, and the evidence for it.
-`inference_engines.yaml` owns those facts. This page owns only what a table cannot say.
+`inference_engines.yaml` covers those facts. This page covers only what a table cannot say.
 
 Statuses are `working` (serves here), `parked` (measured behind what is selected), `broken` (a fault in a
 moving engine or its device layer) and `blocked` (the GPU vendor or the OS excludes it). Other statuses are

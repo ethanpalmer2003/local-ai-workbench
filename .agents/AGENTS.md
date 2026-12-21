@@ -39,14 +39,14 @@
 - Before manual llama-server startup, check `launch_util.llama_server_running()`. Manage only own processes. Port policy: [shared launcher helpers](../scripts/launchers/shared/README.md).
 
 ## Structure and safety
-- Reuse one canonical component key wherever that component owns files, so identity stays consistent across config, catalogs, tests and batches. Paths come from `project_config.component()`.
+- Reuse one canonical component key wherever that component covers files, so identity stays consistent across config, catalogs, tests and batches. Paths come from `project_config.component()`.
 - Change, move or remove a model through `python -m scripts.tools.maintenance.model_admin` (`where`, `replace`, `remove`): it edits the catalog, regenerates `ids.py`, rewrites references, trashes weights. [Tools](../scripts/tools/README.md).
 - [Folder rules](rules/FOLDERS.md) own typed bindings, naming and the move checklist. Preserve model identity and shared assets through a move.
 - Preserve nonempty data by moving it to `<repo>/trash` and verify each resolved path first. Regenerable artifacts owned by [state cleanup](../scripts/tools/maintenance/state_cleanup.py) are the only deletion exception. Empty files and directories may be deleted.
 - Preserve evidence a tracked decision cites and the newest run per capability case. Older unreferenced runs may move to trash.
 - Use uv. Interpreter and checks: [checks](rules/CHECKS.md). Secrets are in `data/.env`, Hugging Face data in `data/huggingface/`.
 - Codex under [.agents/rules/windows/CODEX-HARNESS.md](rules/windows/CODEX-HARNESS.md): a command refusal is a hard stop. Report what must be allowed.
-- Harness behavior: [.agents/rules/HARNESS.md](rules/HARNESS.md) owns what holds under any harness, and [DeepSeek](rules/windows/DEEPSEEK-HARNESS.md) and [Codex](rules/windows/CODEX-HARNESS.md) keep their own mechanics.
+- Harness behavior: [.agents/rules/HARNESS.md](rules/HARNESS.md) covers what holds under any harness, and [DeepSeek](rules/windows/DEEPSEEK-HARNESS.md) and [Codex](rules/windows/CODEX-HARNESS.md) keep their own mechanics.
 
 ## Guides and checks
 - One owner per procedure, implementation or document. Every other mention links to it. Budgets and the review list: [notes conventions](rules/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](../notes/GROUPINGS-INDEX.md).

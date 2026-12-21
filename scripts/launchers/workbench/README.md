@@ -54,13 +54,13 @@ Start and stop follow ownership. The workbench starts a service as its child thr
 listening from a batch or another launcher is never adopted or stopped. Start refuses it and stop reports
 that it is not owned.
 
-Load and unload go to the service that owns the model:
+Load and unload go to the service that covers the model:
 
 | Service | Load | Unload |
 | --- | --- | --- |
 | `audiocpp` | `POST /v1/models/load` on the internal port | `POST /v1/models/unload` |
 | `sdcpp` | proxy warmup request for the configured checkpoint | `POST /sdcpp/v1/models/unload` |
-| `llamacpp` | not exposed. The raw server owns its model | stop the service |
+| `llamacpp` | not exposed. The raw server covers its model | stop the service |
 
 Strata and ComfyUI are not managed here. KoboldCpp, sdcpp and disabled services can be started from Services.
 ASR, TTS and LLM model picks live in the header beside each stage mode: Preload, Load on first, Per request,

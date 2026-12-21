@@ -36,7 +36,7 @@ from scripts.shared.staleness import content_digest
 
 
 def _component(name: str) -> str:
-    """The installed component that owns one resident engine's files."""
+    """The installed component that covers one resident engine's files."""
     for prefix, key in (
         ("audiocpp-", "speech/both/audiocpp"),
         ("parakeetcpp-", "speech/asr/parakeetcpp"),

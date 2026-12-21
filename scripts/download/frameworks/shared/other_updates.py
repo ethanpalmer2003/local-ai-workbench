@@ -514,7 +514,7 @@ def app_running(dest_dir: Path) -> bool:
 
 
 def stop_app(dest_dir: Path) -> None:
-    """An installer owns its files: a running app is ended, not waited for."""
+    """An installer covers its files: a running app is ended, not waited for."""
 
     prefix = os.path.normcase(os.path.abspath(dest_dir)).rstrip("\\") + "\\"
     for process in psutil.process_iter(["exe"]):
@@ -584,7 +584,7 @@ def process_desktop(
 ) -> None:
     """Compare the installed Electron app with its feed and install it when it is closed.
 
-    An update run owns the host: the app is stopped so the installer can replace it.
+    An update run covers the host: the app is stopped so the installer can replace it.
     """
     installed_fn = (
         installed_desktop_version if hooks is None or hooks.installed_version is None else hooks.installed_version

@@ -18,7 +18,7 @@ first, defaulting to Video, Image, ASR, TTS, LLM. Video defaults to Unloaded. Ev
 another load needs VRAM, then unloads.
 
 Known VRAM requirements come from model files and GGUF metadata, then measured adapter deltas.
-[Workbench README](../../workbench/README.md) owns mode, eviction and retry rules. Workbench-served pages hide
+[Workbench README](../../workbench/README.md) covers mode, eviction and retry rules. Workbench-served pages hide
 residency spans and the lifecycle note. The full stack test toggles choose active TTS and LLM. The Image
 button cycles Off, User and LLM for normal requests. Image mode and stage availability gate image requests.
 Generate video needs Video not Unloaded.

@@ -239,7 +239,7 @@ def launch_worker(
 
 
 def worker_main(framework: str, ini_set: list[str] | None = None) -> int:
-    """the worker owns the existing kill-on-close job before creating any descendants.
+    """the worker covers the existing kill-on-close job before creating any descendants.
 
     --client none returns with llama-server running.
     Retain the worker's job handle

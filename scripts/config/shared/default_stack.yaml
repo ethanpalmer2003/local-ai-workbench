@@ -1,5 +1,5 @@
 # The default local coding stack: harness pick, backend pick, model, context, and the measured
-# stats the justification cites. This file owns them. The page at the notes root is a render of it,
+# stats the justification cites. This file covers them. The page at the notes root is a render of it,
 # produced by `python -m scripts.tools.reporting.default_stack`. Edit numbers and picks here and
 # regenerate, never edit the page. Reason and evidence texts may name any stack field or stat key
 # in {braces}. The loader refuses a name that resolves to nothing, so the justification cannot

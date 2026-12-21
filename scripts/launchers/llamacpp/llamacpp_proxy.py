@@ -1,4 +1,4 @@
-"""Lazy llama.cpp proxy: owns the client port and starts llama-server on demand.
+"""Lazy llama.cpp proxy: covers the client port and starts llama-server on demand.
 
 - Answers /health and /v1/models from configuration, so a harness can point at
   it and sync its route without paying for a model load

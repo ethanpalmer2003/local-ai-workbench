@@ -308,7 +308,7 @@ def model_destination(key: str, filename: str) -> str:
 
 
 def model_group(label: str) -> str:
-    """The component that owns a model label: the longest registered prefix."""
+    """The component that covers a model label: the longest registered prefix."""
     owners = [key for key in COMPONENTS if label.startswith(key + "/")]
     if not owners:
         raise ValueError(f"Model label has no component owner: {label}")

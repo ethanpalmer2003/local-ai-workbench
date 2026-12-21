@@ -1,6 +1,6 @@
 # Streaming integration
 
-Companion to [ASR-VAD.md](ASR-VAD.md) , which owns the Silero model, settings and launcher command. This page
+Companion to [ASR-VAD.md](ASR-VAD.md) , which covers the Silero model, settings and launcher command. This page
 covers the browser page loop, engine alternatives, gateway session and generated configs.
 
 Both language-practice batches open `/practice` with the shared Silero language-practice controller

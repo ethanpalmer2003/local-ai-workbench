@@ -3,7 +3,7 @@
 They stay out of the default regression run because they assert what a model file, GGUF metadata or an
 installed framework declares, so only a download, framework update or machine change can break them.
 Run them after one with ``AI_MODEL_CHECKS=1``. Duration is not the reason: a check that asserts
-behavior this repository owns stays in the default run however long it takes.
+behavior this repository covers stays in the default run however long it takes.
 """
 
 import os

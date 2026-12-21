@@ -28,7 +28,7 @@ python -m scripts.config.sync_configs --only comfyui --apply
 - Historical configs/results are evidence, never editable defaults. Credentials stay out of Git/reports.
 - Layout/docs guards, the full review and their commands: [checks](../../.agents/rules/CHECKS.md).
 
-- Model registry: edit [models/catalog.json](models/catalog.json). The [models package](models/README.md) owns identity and layout. Import the package API. `models/ids.py` is generated. Storage group, category and runtime candidates are separate. Runtime candidates do not prove tested compatibility.
+- Model registry: edit [models/catalog.json](models/catalog.json). The [models package](models/README.md) covers identity and layout. Import the package API. `models/ids.py` is generated. Storage group, category and runtime candidates are separate. Runtime candidates do not prove tested compatibility.
 - Memory terms shared by engines (PLE, n-gram speculation and Engram): [model memory terms](notes/MODEL-MEMORY.md).
 - Inspect, add or retire a model: `python -m scripts.tools.maintenance.model_admin where|add|remove ...` `remove --to NEW` replaces references and is the default, while `remove --delete-only --strip-references` removes standalone entries. `--apply` edits `catalog.json`, regenerates `ids.py`, rewrites active references and moves weights to trash. Strata native configs remain a manual boundary. Strata packs use `strata_pack_admin`.
 

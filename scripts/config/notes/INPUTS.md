@@ -1,7 +1,7 @@
 # Local overlay
 
 Files this repository reads from outside git. Code stays here. The files it consumes live in the
-overlay. One module owns every path: [local_overlay.py](../local_overlay.py), imported as `overlay`.
+overlay. One module covers every path: [local_overlay.py](../local_overlay.py), imported as `overlay`.
 Nothing else reads `AI_LOCAL_OVERLAY_DIR`, `AI_VOICES_DIR` or `data/local_overlay` directly, so `grep -rn local_overlay`
 lists every consumer.
 

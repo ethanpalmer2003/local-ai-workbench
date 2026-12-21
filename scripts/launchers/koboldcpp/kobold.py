@@ -1,7 +1,7 @@
 """KoboldCpp chat, selected transcription engine, and configured audio/image proxies.
 
 a backend this stack started: its label
-and the process it owns
+and the process it covers
 """
 
 import argparse
@@ -68,7 +68,7 @@ def _server_options(
     admin_password: str | None = None,
     kcpps_args: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """KoboldCpp owns no Whisper model here, so the config's empty whispermodel keeps it unloaded."""
+    """KoboldCpp covers no Whisper model here, so the config's empty whispermodel keeps it unloaded."""
     selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
     base = speech_cfg.KOBOLDCPP_KCPPS_ARGS if kcpps_args is None else kcpps_args
     options = {**base, **model_overrides(usage_profile, service=selected)}

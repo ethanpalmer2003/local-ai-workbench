@@ -1,4 +1,4 @@
-"""Paths that a config module owns must not be spelled by hand somewhere else."""
+"""Paths that a config module covers must not be spelled by hand somewhere else."""
 
 import ast
 import re

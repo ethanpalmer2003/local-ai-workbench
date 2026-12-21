@@ -91,7 +91,7 @@ A framework without a startup validator makes its launcher fail on missing paths
 
 ## Review areas
 
-Three areas, by what is being reviewed. Code and documentation are pushed, so the gate owns them.
+Three areas, by what is being reviewed. Code and documentation are pushed, so the gate covers them.
 Data is local only, so its audits report and prune instead of blocking.
 
 - **Code**:

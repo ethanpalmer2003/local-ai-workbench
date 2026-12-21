@@ -1,11 +1,11 @@
 # Working rules index
 
-Every session starts with [AGENTS.md](AGENTS.md). Each subject below owns one question, so the core document
+Every session starts with [AGENTS.md](AGENTS.md). Each subject below covers one question, so the core document
 links here rather than restating a rule.
 
 ## Public and private
 
-This workbench is already public. The private overlay at `data/local_overlay/` is always private and owns
+This workbench is already public. The private overlay at `data/local_overlay/` is always private and covers
 the private audit rules, the publish order and the local inputs. The gate still runs its tree scan.
 
 | Read when | Document |

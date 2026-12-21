@@ -23,10 +23,10 @@ def service_launches(
     - Services with enabled=False stay out of the all-stack launch unless include_disabled names them
       for an on-demand action
     - include_kobold adds the supervised KoboldCpp profile for the workbench's on-demand start
-    - In PROXY mode the proxy module owns the raw server (it spawns it
+    - In PROXY mode the proxy module covers the raw server (it spawns it
       internally). SERVER mode launches the raw binary directly.
 
-    sdcpp.main() owns the SDCPP_OUT_DIR decision (raw server vs
+    sdcpp.main() covers the SDCPP_OUT_DIR decision (raw server vs
       saving proxy)
     Spawning the module keeps that decision in one place
     """

@@ -7,9 +7,9 @@
 - [Capabilities](CAPABILITIES.md), [file engines](FILE-ENGINES.md), [Nemotron streaming](NEMOTRON-STREAMING.md) and [Parakeet setup](PARAKEET.md) cover detailed profiles and commands.
 - [Multi-use layouts](MULTIUSE.md): shared Gemma, multiple AudioCpp/llama.cpp servers, concurrency limits and staged test matrix. Its [workload scenarios](MULTIUSE-SCENARIOS.md) own the measurement contract.
 
-- `ASR_SERVICE` owns shared gateway selection/port. External ASR works with either chat consumer.
+- `ASR_SERVICE` covers shared gateway selection/port. External ASR works with either chat consumer.
 - Engine-specific installs/models use `speech/asr/<engine>/`, including `speech/asr/llamacpp/` for llama.cpp ASR. Shared Gemma weights and chat runtimes remain single assets.
-- `shared/streaming/turns.py` owns VAD/pre-roll `segment_stream.py` adapts resident completed-turn decoders. Native startup uses `launchers/shared/services/native.py` `llamacpp/llama_audio.py` owns the shared llama.cpp audio-server command and startup.
+- `shared/streaming/turns.py` covers VAD/pre-roll `segment_stream.py` adapts resident completed-turn decoders. Native startup uses `launchers/shared/services/native.py` `llamacpp/llama_audio.py` covers the shared llama.cpp audio-server command and startup.
 
 ## Launch
 

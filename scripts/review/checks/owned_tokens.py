@@ -1,4 +1,4 @@
-"""A token that one module owns must not be spelled anywhere else.
+"""A token that one module covers must not be spelled anywhere else.
 
 Each row is a literal that describes one rule, plus the files allowed to name it. Copying the
 literal into a second module is how a rule drifts: the consent flag was spelled by three callers

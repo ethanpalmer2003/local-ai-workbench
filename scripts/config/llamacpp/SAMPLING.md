@@ -30,6 +30,6 @@ inside their budget. Neither value has been measured against the other.
 
 ## Rule
 
-A profile INI owns its model's sampling, and a benchmark sends a temperature only when the run passes
+A profile INI covers its model's sampling, and a benchmark sends a temperature only when the run passes
 `--temperature`. Otherwise the server applies the INI. That keeps a measured row attached to the preset it names
 instead of a hidden greedy default.

@@ -1,7 +1,7 @@
 # Launcher script guard
 
 Why: a scratch script that reached for `launch_module` started services the launcher did not own, so a
-restart left two stacks on one machine and the extras had to be killed by hand. The launcher already owns
+restart left two stacks on one machine and the extras had to be killed by hand. The launcher already covers
 port clearing, supervision and teardown. Hand-rolling that is how duplicates happen.
 
 What it refuses, per tool call:

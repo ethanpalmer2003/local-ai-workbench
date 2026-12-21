@@ -1,6 +1,6 @@
 #!/bin/sh
 # Shared shell runner. Callers set RUN_TITLE and RUN_MODULE before calling it.
-# It owns the venv path, working directory, title, and exit code.
+# It covers the venv path, working directory, title, and exit code.
 # Unlike _run.bat there is no pause. A terminal running a script stays open
 # and a scripted run must never hang waiting for a key.
 if [ -z "${RUN_MODULE:-}" ]; then

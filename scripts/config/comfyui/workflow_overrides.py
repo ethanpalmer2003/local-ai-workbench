@@ -11,7 +11,7 @@ from scripts.config.models import api as model_cfg
 def _text_source(
     by_id: dict[str, dict[str, Any]], links: dict[int, list[Any]], kind: str, link_id: int | None
 ) -> str | None:
-    """Follow one conditioning link to the TextEncode node that owns it."""
+    """Follow one conditioning link to the TextEncode node that covers it."""
     link = links.get(link_id) if link_id is not None else None
     if not link:
         return None

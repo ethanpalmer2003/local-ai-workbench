@@ -124,7 +124,7 @@ def catalog_references() -> list[ModelReference]:
 
 
 def strata_references() -> list[ModelReference]:
-    """The app's live copy can retain old paths. The installed configuration owns the library."""
+    """The app's live copy can retain old paths. The installed configuration covers the library."""
     try:
         saved = connections.saved_connections()
     except FileNotFoundError:

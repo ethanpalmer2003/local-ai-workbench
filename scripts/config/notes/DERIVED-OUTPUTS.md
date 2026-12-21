@@ -15,7 +15,7 @@
 
 - Tracked native configs write {AI_ROOT} instead of a machine path. [paths.py](../paths.py) resolves it on read and copies the result to generated/shared/configs/ for programs that need real paths.
 - Recreate derived configs on launch. Edit the owner source, never generated output.
-- Native AudioCpp JSON owns model modes/session defaults. Python owns service selection, proxy/playback defaults and explicit shared overrides.
+- Native AudioCpp JSON covers model modes/session defaults. Python covers service selection, proxy/playback defaults and explicit shared overrides.
 - ComfyUI sync changes owned files and applies the Gemma4 tokenizer patch. Removed managed workflows are retired, missing source aborts. Preview/apply: `python -m scripts.config.sync_configs`.
 - Strata relocates its profile folders into `runs/framework-state/strata/` with junctions ([locations](../strata/README.md)).
 - Generated configs may contain local credentials. Keep them outside Git and shared reports.

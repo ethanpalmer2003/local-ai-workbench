@@ -135,7 +135,7 @@ class RequestTiming:
 
 
 class BenchmarkLifecycle:
-    """Adapters own model/process details. The lifecycle owns timing and eligibility."""
+    """Adapters own model/process details. The lifecycle covers timing and eligibility."""
 
     def __init__(
         self,

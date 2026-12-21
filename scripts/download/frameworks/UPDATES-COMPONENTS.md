@@ -32,7 +32,7 @@ Three catalog rows are review utilities rather than engines. They install under
 | `benchmarks/codecharta` | Target-specific release archive | `bat/windows/checks/review_codecharta.bat` (`.sh` mirror on Linux) |
 | `benchmarks/typescript` | npm package `typescript` | `python -m scripts.review.checks.typescript` |
 
-- `jscpd_report` owns the ignore list, the 80-token floor and the report path. It turns jscpd's
+- `jscpd_report` covers the ignore list, the 80-token floor and the report path. It turns jscpd's
   non-zero exit into a summary, because finding clones is the report rather than a failure.
 - `codecharta --write` emits a CC.json with `rloc` per file, an `imports` edge per tracked import, and
   `incoming` per module. Load `runs/shared-state/generated/shared/codecharta/cc.json` in the app for the tree

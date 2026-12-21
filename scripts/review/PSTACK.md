@@ -34,6 +34,7 @@ new rule.
   [semicolons.py](checks/style/semicolons.py).
 - The remaining ids need tone or meaning and stay prose: 3, 10, 11, 12, 14, 15, 16, 17, 18, 24, 25,
   27, 28, 29, 30, 32 and 33.
+- Rule 34 bans `owns` as a verb. Use `covers` or `holds`.
 - [x] `technical-writing`: deterministic subset converted on 2026-12-14. One level-one heading per
   Markdown page, no `etc.`, no `(s)`, and no `simply`, `easy` or `quickly` in prose live in
   [technical_writing.py](checks/prose/technical_writing.py). Rhythm, mode, voice, sentence meaning,

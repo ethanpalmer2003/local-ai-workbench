@@ -3,7 +3,7 @@
 - Direct flow. A helper carries reused behavior, a class carries state or policy.
 - One way per job: keep one implementation and entry point. Replace the owner and migrate callers in the same change, with no parallel helper, writer or schema. [one-way audit](../../scripts/review/tools/one_way.py) gates both.
 - A file opens with its constants and helpers in order of use, and ends with its entry function and the `__main__` guard.
-- One wait, one probe, one timer: [wait.py](../../scripts/shared/wait.py) owns `wait_ready` and `http_ready`, [timing.py](../../scripts/shared/timing.py) owns `timed`. A different question gets its own name.
+- One wait, one probe, one timer: [wait.py](../../scripts/shared/wait.py) covers `wait_ready` and `http_ready`, [timing.py](../../scripts/shared/timing.py) covers `timed`. A different question gets its own name.
 - A name is explained once, in its owner's docstring. An import says why this module needs it, never what it does.
 - A name we expect to search for later stays specific: a folder, constant or keyword that a future sweep must find should not be a word the codebase also uses in prose (`media` -> `media_inputs`). `layout.VAGUE_AREAS` refuses the generic versions of these names.
 - Functions stay at McCabe complexity 10 or below. Extract by responsibility, and keep unexpected tracebacks.

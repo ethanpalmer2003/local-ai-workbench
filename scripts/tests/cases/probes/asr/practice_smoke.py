@@ -1,6 +1,6 @@
 """Opt-in saved-PCM practice gateway smoke. No microphone hardware or browser access.
 
-The installed component that owns each startup engine's files. The launcher catalog stays the path owner
+The installed component that covers each startup engine's files. The launcher catalog stays the path owner
 The page's default Silero setting: a whole-turn recognizer always waits this long for the turn to end.
 """
 

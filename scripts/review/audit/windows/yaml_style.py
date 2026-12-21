@@ -4,7 +4,7 @@ Single quotes never appear in authored YAML. A double-quoted scalar passes only 
 form would not round-trip to the same string. The .yml extension fails outside the tool-owned
 names below, because .yaml is the registered extension and the two spellings parse identically.
 
-names an external tool owns: each harness bundle names its cordis patch file with the .yml
+names an external tool covers: each harness bundle names its cordis patch file with the .yml
 suffix in package.json, and the desktop loader that reads it is not ours to probe
 """
 

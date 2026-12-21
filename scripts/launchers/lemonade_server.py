@@ -114,7 +114,7 @@ def start(
 ) -> tuple[subprocess.Popen[Any], Path]:
     """Start the server on this run's weights. The caller stops it.
 
-    owned: a benchmark owns this server, so it joins the launcher's kill-on-close job and
+    owned: a benchmark covers this server, so it joins the launcher's kill-on-close job and
     cannot outlive the run that started it.
     """
     selected = _service(service)

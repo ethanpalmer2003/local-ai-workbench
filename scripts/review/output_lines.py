@@ -211,7 +211,7 @@ def _visit_listing(
     grouped: bool,
     sites: list[tuple[int, str]],
 ) -> None:
-    """Walk one subtree recording listing sites. Function scope resets the name sets it owns."""
+    """Walk one subtree recording listing sites. Function scope resets the name sets it covers."""
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
         names = _function_names(node)
         for statement in node.body:

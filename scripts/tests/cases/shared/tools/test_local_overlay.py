@@ -12,7 +12,7 @@ from scripts.tests.shared.paths import CasePaths
 
 class LocalOverlayTests(unittest.TestCase):
     def test_manifest_supplies_voice_ids_and_the_default_speaker_selects_the_voice(self):
-        """The overlay's default speaker owns the default voice, with the first voice as fallback."""
+        """The overlay's default speaker covers the default voice, with the first voice as fallback."""
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             (root / "voice_sources.yaml").write_text("voices:\n  second: {}\n  first: {}\n", encoding="utf-8")

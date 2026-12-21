@@ -152,7 +152,7 @@ def _stale_cache_files(root: Path, cutoff: float) -> list[Path]:
 def _prune_empty_model_folders(dry_run: bool, *, root: Path | None = None) -> tuple[int, float]:
     """Drop truly empty folders under the models tree. Downloads recreate them on demand.
 
-    Hidden cache folders (`.cache`, `.hub-*`, `.locks`) are left alone: the hub owns their
+    Hidden cache folders (`.cache`, `.hub-*`, `.locks`) are left alone: the hub covers their
     lifecycle. Only folders with no files at all, bottom-up, are removed.
     """
     selected = project_cfg.HF_MODELS_DIR if root is None else root

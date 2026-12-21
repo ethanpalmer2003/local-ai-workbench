@@ -5,7 +5,7 @@ directory, applies an exact source edit, captures the failure, gives the model o
 result with a check the model never sees. Deleting the copy is the revert.
 
 The sandbox, agent run and grading machinery is shared with
-[feature implementation](../feature_impl/README.md) in [exercise](../exercise/sandbox.py) . This folder owns
+[feature implementation](../feature_impl/README.md) in [exercise](../exercise/sandbox.py) . This folder covers
 only the defect catalog and its CLI.
 
 ```sh
@@ -41,7 +41,7 @@ checkout.
 
 ## Bugs
 
-`bugs.py` owns one `Bug` record per task:
+`bugs.py` covers one `Bug` record per task:
 
 - `path`: the file to edit.
 - `old` and `new`: the exact anchor and its replacement. The runner refuses anything but one match.

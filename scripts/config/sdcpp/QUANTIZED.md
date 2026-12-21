@@ -8,7 +8,7 @@
 
 ## Files / fix
 
-- Quantized GGUF under the sd.cpp model root, 2.6 GiB. The catalog owns its identity.
+- Quantized GGUF under the sd.cpp model root, 2.6 GiB. The catalog covers its identity.
 - Bundled SDXL checkpoint: CLIP-L, CLIP-G, diffusion model and VAE present. GGUF v3, 2514 tensors. 1222 quantized and 1292 F16 tensors, no scalar metadata.
 - Use normal `-m` checkpoint loading. The prior commented diffusion-only example was misleading for this file.
 - Companion `clip_l.safetensors`, `clip_g.safetensors`, `xlVAEC_c91.safetensors`: not required for the tested bundled path. Retained as optional overrides.

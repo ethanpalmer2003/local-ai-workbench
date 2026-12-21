@@ -1,7 +1,7 @@
 """A script that can start a service, a download or a benchmark answers --help before it runs.
 
 The census is every `__main__` module under benchmarks, launchers and download. A shim whose only
-job is to call a main that owns its parser names that file instead, so the check reads where the
+job is to call a main that covers its parser names that file instead, so the check reads where the
 parser really lives.
 """
 

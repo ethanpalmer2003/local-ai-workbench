@@ -401,7 +401,7 @@ class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
 
     - Windows SO_REUSEADDR lets a second server bind a port that is already
       listening, which stacks two servers and sends every request to whichever
-      bound first. Every proxy here owns its port, so a taken port has to fail
+      bound first. Every proxy here covers its port, so a taken port has to fail
       the bind loudly instead.
     """
 

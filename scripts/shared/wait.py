@@ -1,7 +1,7 @@
 """The one bounded wait and the one readiness probe. Callers supply the condition and the budget.
 
 One loop, one probe. A caller that needs something else (a protocol handshake, a stream read,
-a service that runs until interrupted) is a different question and owns its own small loop.
+a service that runs until interrupted) is a different question and covers its own small loop.
 """
 
 import subprocess

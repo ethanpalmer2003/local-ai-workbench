@@ -6,8 +6,8 @@
 <repo>/bat/windows/update_frameworks.bat --only asr
 ```
 
-- Policy: install the latest release of every engine. The one retained fallback is the llama.cpp stable release build, installed as `vulkan-stable` and refreshed from the latest stable tag's linked nightly build, for the engine that changes constantly. An engine that ships releases slowly keeps none, and its previous install is only a trash rollback. [Build selection](../../config/llamacpp/BUILDS.md) owns the fallback.
-- Entry: [update_frameworks.py](update_frameworks.py). [framework_catalog.py](framework_catalog.py) composes catalogs and handlers. Shared download, verification and replacement logic lives in [update_shared.py](update_shared.py). [update_types.py](update_types.py) owns catalog types.
+- Policy: install the latest release of every engine. The one retained fallback is the llama.cpp stable release build, installed as `vulkan-stable` and refreshed from the latest stable tag's linked nightly build, for the engine that changes constantly. An engine that ships releases slowly keeps none, and its previous install is only a trash rollback. [Build selection](../../config/llamacpp/BUILDS.md) covers the fallback.
+- Entry: [update_frameworks.py](update_frameworks.py). [framework_catalog.py](framework_catalog.py) composes catalogs and handlers. Shared download, verification and replacement logic lives in [update_shared.py](update_shared.py). [update_types.py](update_types.py) covers catalog types.
 - Categories: `llamacpp` -> [llamacpp/updates.py](llamacpp/updates.py) `speech` -> [speech/both/audiocpp/updates.py](speech/both/audiocpp/updates.py) `other` -> [shared/other_updates.py](shared/other_updates.py). ASR entries live in [speech/asr/updates.py](speech/asr/updates.py). Component keys resolve install paths through `framework_install_dir()`.
 - Check selected active entries first, print categories/status, then apply. `--category` and `--only KEY` combine `--only` includes children. Disabled entries remain skipped. Omit `--check-only` to install/update.
 - After the catalog passes, a `=== TOOLCHAINS ===` section checks npm, bun, uv and pip themselves against their registries and updates only the ones behind. It is skipped for `--only` and `--category` runs. Logic: [toolchains.py](toolchains.py).
@@ -24,7 +24,7 @@
 - Verify advertised archive SHA256 before replacement. Preserve previous installs in trash. Before applying, stop processes using selected update targets (including child processes). If shutdown fails, block all updates. Unrelated services are left running.
 - Date-based packages track release timestamp and asset name. Installers run only where the entry declares it: the Electron coding-agent apps, each installed silently and the resulting version re-read. A running app is stopped first. Strata is not checked here: update it in its own app.
 - Source entries: `SOURCE UPDATE AVAILABLE; BUILD REQUIRED` (clean checkout, recompile required), `UPSTREAM CHANGED; MANUAL MERGE/REBUILD REQUIRED` (local patches first), or a replayed local commit where `rebase_local` is set.
-- `bat/windows/update_frameworks.bat` no longer builds. It reports the source kind plus `+ build` and points at `bat/windows/build_frameworks.bat`. The build itself belongs to [build_frameworks](build_frameworks.py). [Builds](#builds) owns the commands.
+- `bat/windows/update_frameworks.bat` no longer builds. It reports the source kind plus `+ build` and points at `bat/windows/build_frameworks.bat`. The build itself belongs to [build_frameworks](build_frameworks.py). [Builds](#builds) covers the commands.
 - A source that must be compiled reports its source kind plus `+ build`, whatever its repository kind. Entries: [UPDATES-COMPONENTS.md](UPDATES-COMPONENTS.md#routes-that-never-update-here).
 
 Per-component specifics are in [UPDATES-COMPONENTS.md](UPDATES-COMPONENTS.md), including the review tools.

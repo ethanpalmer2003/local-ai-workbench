@@ -58,7 +58,7 @@ server-args reports are on-demand actions.
 
 ## Owners
 
-| Tool | Owns |
+| Tool | Covers |
 | --- | --- |
 | ruff lint | `[tool.ruff.lint]`: `E4 E7 E9 F UP C4 SIM I S C90 PT RET N RUF100`, line length 120, py313 |
 | ruff format | `[tool.ruff.format]`. Generated `ids.py` excluded |

@@ -70,7 +70,7 @@ class _PortControl:
 
 
 def _free_ports(ports: int | list[int], label: str, control: _PortControl | None = None) -> None:
-    """A benchmark run owns the host: whatever holds its ports is stopped, not reported."""
+    """A benchmark run covers the host: whatever holds its ports is stopped, not reported."""
     selected = _PortControl() if control is None else control
     opened = launch_util.port_listening if selected.port_open is None else selected.port_open
     ids_for = launch_util.listening_process_ids if selected.process_ids is None else selected.process_ids

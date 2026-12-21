@@ -19,7 +19,7 @@ from scripts.shared.tables import render_table
 
 @dataclass(frozen=True)
 class ExceptionFamily:
-    """One exception family: what kind, who owns it and how many live entries it holds."""
+    """One exception family: what kind, who covers it and how many live entries it holds."""
 
     kind: str
     name: str

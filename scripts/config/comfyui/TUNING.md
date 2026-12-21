@@ -26,7 +26,7 @@ cache off, flash-attention Triton autotune on, Triton backend off, dynamic VRAM 
   - Cold totals differ by prompt-cache warmth (63.6 s baseline ran first), not the flag.
   - Runs `1797189349518233900` and `1797189566854373400` under
     `data/benchmarks/media_inputs/comfyui/comfyui_video/windows-16gb/unreviewed/2026-12-13/`.
-- Screen at square-equivalent 480, then confirm at 640: a low-resolution gain has not survived the 640 check. [Benchmark note](../../benchmarks/media_inputs/comfyui/README.md) owns the number. [TODO](../../../notes/TODO.md) owns the gap.
+- Screen at square-equivalent 480, then confirm at 640: a low-resolution gain has not survived the 640 check. [Benchmark note](../../benchmarks/media_inputs/comfyui/README.md) covers the number. [TODO](../../../notes/TODO.md) covers the gap.
 - Record decode and total time separately. Sampled VRAM is a lower bound.
 
 ## MiniMax H3 and LTX 2.5 comparison
@@ -69,4 +69,4 @@ Revisit when a model plus encoder exceeds the card.
 ## Not measured yet
 
 Appearance review, autotune and cache effects, monitor overhead, 640 confirmation, longer clips,
-headroom above 1 GiB. [TODO](../../../notes/TODO.md) owns it.
+headroom above 1 GiB. [TODO](../../../notes/TODO.md) covers it.

@@ -444,7 +444,7 @@ def _executed_lines(text: str) -> str:
 
 
 def _batch_runner_issues() -> list[str]:
-    """A batch sets RUN_MODULE and calls the runner. It never repeats what the runner owns."""
+    """A batch sets RUN_MODULE and calls the runner. It never repeats what the runner covers."""
     issues = []
     for path in tracked_files():
         if path.suffix != ".bat" or not path.is_relative_to(project_cfg.BAT_DIR):

@@ -1,4 +1,4 @@
-"""Validated speech-setup switching. The launcher owns process changes after gateway shutdown."""
+"""Validated speech-setup switching. The launcher covers process changes after gateway shutdown."""
 
 import threading
 from collections.abc import Callable

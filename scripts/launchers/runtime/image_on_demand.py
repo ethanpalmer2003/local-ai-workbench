@@ -402,7 +402,7 @@ class ImageSessionPipeline:
         thread.start()
 
     def start(self) -> None:
-        """every step after the first launch can fail, so the whole startup owns cleanup."""
+        """every step after the first launch can fail, so the whole startup covers cleanup."""
         seams = self.seams
         clock = time.monotonic if seams.monotonic is None else seams.monotonic
         sleep = time.sleep if seams.sleep is None else seams.sleep

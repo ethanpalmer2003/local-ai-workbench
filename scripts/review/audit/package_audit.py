@@ -1,7 +1,7 @@
 """Installed distributions that are neither imported nor declared, plus uv lock consistency.
 
-deptry owns the declared side: whether every import is covered and every declaration is used. This
-module owns the leftovers, packages a past install left behind, and delegates the lock to uv.
+deptry covers the declared side: whether every import is covered and every declaration is used. This
+module covers the leftovers, packages a past install left behind, and delegates the lock to uv.
 tools the workflow runs but no module imports
 """
 
@@ -125,7 +125,7 @@ def _required_names() -> set[str]:
 
 
 def _declared_names() -> set[str]:
-    """Distribution names pyproject declares. Deptry owns whether each one is used."""
+    """Distribution names pyproject declares. Deptry covers whether each one is used."""
     payload = tomllib.loads((project_cfg.BASE_DIR / "pyproject.toml").read_text(encoding="utf-8"))
     groups = [payload.get("project", {}).get("dependencies", [])]
     groups.extend(payload.get("dependency-groups", {}).values())

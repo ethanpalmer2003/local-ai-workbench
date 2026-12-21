@@ -176,7 +176,7 @@ class ReviewConfig:
         )
 
     def section_enabled(self, name: str) -> bool:
-        """Whether this profile owns one gate section. AI rules run only in the AI profile."""
+        """Whether this profile covers one gate section. AI rules run only in the AI profile."""
         return name not in AI_SECTIONS or "ai_workspace" in self.groups
 
     def kind_of(self, relative: Path) -> str:

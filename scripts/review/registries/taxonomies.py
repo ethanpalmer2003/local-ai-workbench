@@ -1,4 +1,4 @@
-"""The category systems the repo owns as data, so overlap and missed registrations are computed.
+"""The category systems the repo covers as data, so overlap and missed registrations are computed.
 
 Every taxonomy names its code owner and reads its members from that owner. The gate also
 discovers label-named module-level slug collections and string enums under `scripts/` outside

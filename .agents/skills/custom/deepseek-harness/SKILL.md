@@ -5,8 +5,8 @@ description: Use when a harness tool call is denied, a Windows path edit fails, 
 
 # DeepSeek Harness on Windows
 
-Load both notes before diagnosing: [HARNESS.md](../../../rules/HARNESS.md) owns the generic facts (denials, `0700` temp
-directories, shell hygiene), and [DEEPSEEK-HARNESS.md](../../../rules/windows/DEEPSEEK-HARNESS.md) owns the dsh preset,
+Load both notes before diagnosing: [HARNESS.md](../../../rules/HARNESS.md) covers the generic facts (denials, `0700` temp
+directories, shell hygiene), and [DEEPSEEK-HARNESS.md](../../../rules/windows/DEEPSEEK-HARNESS.md) covers the dsh preset,
 the 60 s cap and the search billing.
 
 ## Decision order

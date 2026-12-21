@@ -1,6 +1,6 @@
 # Backend proxies
 
-- Principle: a proxy owns the public port and its backend moves to the next one, so a client URL never changes when a proxy is added.
+- Principle: a proxy covers the public port and its backend moves to the next one, so a client URL never changes when a proxy is added.
 - A proxy is a stand-in: same routes, JSON and streaming shape as the vendor server. What it adds is additive.
 
 | Proxy | Public | Backend | Why it exists |
@@ -21,4 +21,4 @@
   then read readiness from the ports, the health endpoint and `/v1/models`.
 - Never wait on the job, and never behind a filter that buffers output. No gate can check this, so
   the rule is the guard.
-- Start and stop the stack only through that entry point: it clears or refuses an occupied port and owns every child, while an ad-hoc `launch_module` bypasses the port policy and leaves duplicates nobody tears down. Leaving the session: close the launcher's window, or run `python -m scripts.launchers.kill_all_services`.
+- Start and stop the stack only through that entry point: it clears or refuses an occupied port and covers every child, while an ad-hoc `launch_module` bypasses the port policy and leaves duplicates nobody tears down. Leaving the session: close the launcher's window, or run `python -m scripts.launchers.kill_all_services`.

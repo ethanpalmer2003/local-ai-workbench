@@ -1,6 +1,6 @@
 """Speech workspace policy on the generic owned-service lifecycle.
 
-The workspace relays every speech request to the AudioCpp proxy, which owns the engine, the tone
+The workspace relays every speech request to the AudioCpp proxy, which covers the engine, the tone
   and voice transforms, and the per-model defaults. Nothing else serves TTS.
 """
 

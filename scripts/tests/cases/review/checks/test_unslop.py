@@ -48,6 +48,7 @@ class UnslopTests(unittest.TestCase):
             (23, "In order to start, run the launcher."),
             (26, "The ratchet keeps the review moving."),
             (31, "Leverage the existing helper."),
+            (34, "The launcher owns the port."),
         )
         for expected, text in samples:
             with self.subTest(rule=expected):
