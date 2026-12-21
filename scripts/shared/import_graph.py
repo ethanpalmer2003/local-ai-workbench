@@ -136,6 +136,11 @@ def _module_name(path: str) -> str | None:
     return ".".join(parts) if len(parts) > 1 else None
 
 
+def referenced_names(node: ast.AST) -> set[str]:
+    """Every variable name an AST subtree reads."""
+    return {child.id for child in ast.walk(node) if isinstance(child, ast.Name)}
+
+
 def ast_parse_text_or_file(source: str | Path) -> ast.Module | None:
     """Return the syntax tree of source text or of a file, or None when it is empty or unparsable.
 

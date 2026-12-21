@@ -12,6 +12,7 @@ import yaml
 from scripts.config.models import catalog
 from scripts.config.models.types import ModelDownload
 from scripts.download.models import download_models, transfer, update_models, updates
+from scripts.shared.staleness import content_digest
 
 
 class FakeHub:
@@ -72,7 +73,7 @@ class ModelUpdatesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "weights.gguf"
             path.write_bytes(b"weights")
-            digest = transfer.file_digest(path)
+            digest = content_digest(path)
             hub = FakeHub({})
             sibling = SimpleNamespace(rfilename="weights.gguf", size=7, lfs=SimpleNamespace(sha256="0" * 64))
             source = SimpleNamespace(repo_id="o/r")

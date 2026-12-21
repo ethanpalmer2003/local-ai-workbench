@@ -107,7 +107,7 @@ class OutputLines(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            return output_lines._progress_sites(path)
+            return output_lines._site_lines(path, "progress")
 
     def test_an_announce_print_before_the_work_is_progress(self):
         source = "def run(rows):\n    for row in rows:\n        print(f'[CASE] {row}')\n        subprocess.run(row)\n"
@@ -166,7 +166,7 @@ class OutputLines(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            return output_lines._untagged_sites(path)
+            return output_lines._site_lines(path, "untagged")
 
     def test_an_untagged_authored_print_is_flagged(self):
         self.assertEqual(self._untagged('def show():\n    print("hello")\n'), [2])
@@ -189,7 +189,7 @@ class OutputLines(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            return output_lines._prose_sites(path)
+            return output_lines._site_lines(path, "prose")
 
     def test_a_sentence_like_print_is_prose(self):
         source = 'def show():\n    print("[OK] The drafter was built from the latest revision of its source shards.")\n'

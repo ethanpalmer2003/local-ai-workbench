@@ -11,8 +11,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import NamedTuple
 
-from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.io.paths import display_path
 from scripts.shared.platform import api as platform_api
 from scripts.shared.section_output import emit_findings
 
@@ -36,13 +36,6 @@ class DefaultSite(NamedTuple):
     value: str
     relative: str
     line: int
-
-
-def _relative(path: Path) -> str:
-    try:
-        return path.relative_to(project_cfg.BASE_DIR).as_posix()
-    except ValueError:
-        return path.as_posix()
 
 
 def _string_argument(node: ast.AST) -> str | None:
@@ -148,7 +141,7 @@ def _duplicate_reads(paths: list[Path]) -> list[str]:
     """Option keys read at more than one site, as one finding per duplicated key."""
     sites: dict[tuple[str, str], list[ReadSite]] = defaultdict(list)
     for path in paths:
-        relative = _relative(path)
+        relative = display_path(path)
         try:
             text = path.read_text(encoding="utf-8")
         except OSError:
@@ -168,7 +161,7 @@ def _duplicate_defaults(paths: list[Path]) -> list[str]:
     """Two config `DEFAULT_*` names resolving to one expression, as one finding per value."""
     sites: dict[str, list[DefaultSite]] = defaultdict(list)
     for path in paths:
-        relative = _relative(path)
+        relative = display_path(path)
         try:
             text = path.read_text(encoding="utf-8")
         except OSError:
@@ -186,14 +179,16 @@ def _duplicate_defaults(paths: list[Path]) -> list[str]:
 
 def _production_python() -> list[Path]:
     return [
-        path for path in maintained_files() if path.suffix == ".py" and not _relative(path).startswith("scripts/tests/")
+        path
+        for path in maintained_files()
+        if path.suffix == ".py" and not display_path(path).startswith("scripts/tests/")
     ]
 
 
 def _scan(paths: list[Path] | None = None) -> list[str]:
     """Every option-sprawl finding across production Python, or the supplied paths."""
     files = _production_python() if paths is None else paths
-    configs = [path for path in files if _relative(path).startswith(CONFIG_ROOT)]
+    configs = [path for path in files if display_path(path).startswith(CONFIG_ROOT)]
     return [*_duplicate_reads(files), *_duplicate_defaults(configs)]
 
 

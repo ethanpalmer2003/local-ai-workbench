@@ -2,7 +2,6 @@
 
 import argparse
 import functools
-import hashlib
 import json
 import time
 from contextlib import ExitStack
@@ -33,12 +32,7 @@ from scripts.launchers.speech.asr.shared.requests import parse
 from scripts.launchers.speech.asr.shared.resident_profiles import audio_config, clean_transcript, profiles
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
-
-
-def _file_sha256(path: Path) -> str:
-    """Return the SHA-256 digest of a model or projector file."""
-    with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
+from scripts.shared.staleness import content_digest
 
 
 def _component(name: str) -> str:
@@ -268,7 +262,7 @@ def _run_engine_result(
     resources: bool = False,
     execution_context: dict[str, Any] | None = None,
 ):
-    digest = _file_sha256(model)
+    digest = content_digest(model)
     result: dict[str, Any] = {
         "engine": name,
         "command": command,
@@ -279,7 +273,7 @@ def _run_engine_result(
     }
     if "--mmproj" in command:
         projector = Path(command[command.index("--mmproj") + 1])
-        result["projector"] = {"file": str(projector), "sha256": _file_sha256(projector)}
+        result["projector"] = {"file": str(projector), "sha256": content_digest(projector)}
     _run_engine(name, command, clips, samples, run, port, deadline, resources, result)
     _record_vram(name, model, result, run, {} if execution_context is None else execution_context)
     return result

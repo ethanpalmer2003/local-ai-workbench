@@ -428,7 +428,7 @@ def _leftovers(moves: dict[str, str], root: Path = ROOT) -> list[str]:
     patterns = [
         (pair[0], False) for move, target in moves.items() for pair in _reference_forms(move, target, bare=False)
     ]
-    patterns += [(old, True) for old, _new in _dotted_forms_all(moves)]
+    patterns += [(old, True) for old, _new in _moved_forms(moves)]
     found = []
     for path in _text_files(root):
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -437,11 +437,6 @@ def _leftovers(moves: dict[str, str], root: Path = ROOT) -> list[str]:
             if re.search(pattern, text):
                 found.append(f"{path.relative_to(root).as_posix()}: {name}")
     return found
-
-
-def _dotted_forms_all(moves: dict[str, str]) -> list[DottedPair]:
-    """Every moved module's dotted form, for the leftover scan."""
-    return [pair for old, new in moves.items() for pair in _dotted_forms(old, new)]
 
 
 def _path_form_hits(moves: dict[str, str], root: Path) -> dict[str, int]:

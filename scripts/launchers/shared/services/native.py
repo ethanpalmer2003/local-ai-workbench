@@ -1,8 +1,10 @@
 """Health-checked, task-owned native process startup."""
 
+import contextlib
 import subprocess
+import threading
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -25,6 +27,30 @@ class StartupSeams:
     stop: Callable[..., Any] | None = None
     report: Callable[..., Any] | None = None
     logs_dir: Path | None = None
+
+
+SpawnObserver = Callable[[subprocess.Popen[Any]], None]
+_SPAWN_OBSERVERS: list[SpawnObserver] = []
+_SPAWN_LOCK = threading.Lock()
+
+
+@contextlib.contextmanager
+def _observe_spawns(observer: SpawnObserver) -> Iterator[None]:
+    """Call observer with each process launched while this context is active."""
+    with _SPAWN_LOCK:
+        _SPAWN_OBSERVERS.append(observer)
+    try:
+        yield
+    finally:
+        with _SPAWN_LOCK:
+            _SPAWN_OBSERVERS.remove(observer)
+
+
+def _notify_spawned(process: subprocess.Popen[Any]) -> None:
+    with _SPAWN_LOCK:
+        observers = list(_SPAWN_OBSERVERS)
+    for observer in observers:
+        observer(process)
 
 
 def service_url(port: int) -> str:
@@ -96,6 +122,7 @@ def start_server(
         log_file=str(logs / f"{title.lower().replace(' ', '-')}_{time.time_ns()}.log"),
         env=env,
     )
+    _notify_spawned(process)
     try:
         wait(ready, timeout, label=f"{title}; logs: {logs}", process=process)
     except BaseException:

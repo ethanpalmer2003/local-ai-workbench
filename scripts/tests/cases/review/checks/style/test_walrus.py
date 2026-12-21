@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.review.checks.style import walrus
+from scripts.review.core.sources import count_sites
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -50,7 +51,7 @@ class WalrusTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            counts = walrus._contexts([path])
+            counts = count_sites([path], lambda tree: (kind for _node, kind in walrus._sites(tree)))
         self.assertEqual(counts["while header"], 1)
         self.assertEqual(counts["if header"], 1)
         self.assertEqual(counts[walrus.BANNED], 0)

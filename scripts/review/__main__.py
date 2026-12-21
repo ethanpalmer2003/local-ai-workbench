@@ -401,6 +401,7 @@ def _early_sections(context: _GateContext, seams: GateSeams | None = None) -> li
         Section("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
         Section("mirror audit", "\n=== MIRROR AUDIT ===", ai_workspace.mirror_main),
         Section("cohesion", "\n=== COHESION ===", ai_workspace.cohesion_main),
+        Section("one way", "\n=== ONE WAY PER JOB ===", ai_workspace.one_way_main),
         Section("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: _owned_tokens_run(context)),
         Section("option sprawl", "\n=== OPTION SPRAWL ===", option_sprawl.main),
         Section("visibility", "\n=== VISIBILITY ===", ai_workspace.visibility_main),

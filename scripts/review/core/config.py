@@ -40,6 +40,7 @@ AI_SECTIONS = frozenset(
         "hardcoded paths",
         "taxonomy",
         "cohesion",
+        "one way",
         "timing contract",
         "general specific",
         "specific regressions",

@@ -1,9 +1,7 @@
 """Clean the local trees: run evidence, the state logs the runner writes, and the trash itself."""
 
 import argparse
-import os
 import shutil
-import stat
 from collections.abc import Callable, Iterable
 from datetime import date, datetime
 from pathlib import Path
@@ -158,19 +156,6 @@ def _trash_days(trash_root: Path | None = None) -> list[tuple[Path, int]]:
     return days
 
 
-def _remove_readonly(function, path: str, _error) -> None:
-    """Retry a removal a read-only file refused, which a moved git checkout leaves behind.
-
-    A `.git/objects` entry is read-only, and a test run's temp tree keeps one, so a plain `rmtree` stops
-    on it with a permission error and leaves the rest of the trash folder in place.
-    """
-    try:
-        os.chmod(path, stat.S_IWRITE)
-        function(path)
-    except OSError:
-        pass
-
-
 def _expired_days(older_than: int, trash_root: Path | None = None) -> list[tuple[Path, int]]:
     """Dated folders old enough to delete. `empty_trash` and its dry run share the one age rule."""
     today = date.today()
@@ -192,7 +177,7 @@ def _remove_tree(path: Path) -> bool:
     folder behind would abort the whole expiry sweep, so report the leftover instead.
     """
     try:
-        shutil.rmtree(path, onexc=_remove_readonly)
+        shutil.rmtree(path, onexc=state_cleanup.clear_read_only)
     except OSError as error:
         print(f"[WARN] Could not remove {path}: {error}")
         return False

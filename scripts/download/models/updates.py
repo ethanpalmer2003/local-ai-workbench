@@ -17,7 +17,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models.catalog import MODELS as MODELS
 from scripts.config.models.types import ModelDownload as ModelDownload
 from scripts.download.models.hub_sources import parse_url
-from scripts.download.models.transfer import file_digest
+from scripts.shared.staleness import content_digest
 from scripts.shared.tables import render_table
 
 RELEASE = re.compile(r"^(?P<stem>.+?)-v(?P<version>\d+(?:\.\d+)*)(?:-GGUF)?$")
@@ -154,7 +154,7 @@ def check(
     if installed and upstream_bytes and installed != upstream_bytes:
         return Row(label, "changed", size, upstream, newer, upstream_bytes)
     expected = _lfs_digest(sibling)
-    if verify and expected and installed and expected != file_digest(model.path):
+    if verify and expected and installed and expected != content_digest(model.path):
         return Row(label, "changed", size, upstream, newer, upstream_bytes)
     return Row(label, "ok", size, upstream, newer, upstream_bytes)
 

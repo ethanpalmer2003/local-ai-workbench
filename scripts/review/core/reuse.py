@@ -36,6 +36,7 @@ PYTHON_SECTIONS = frozenset(
         "overlay access",
         "taxonomy",
         "cohesion",
+        "one way",
         "timing contract",
         "option sprawl",
         "visibility",

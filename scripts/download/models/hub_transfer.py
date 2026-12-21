@@ -1,6 +1,5 @@
 """Authenticated, checksum-verified range fallback for catalog downloads."""
 
-import hashlib
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -11,6 +10,7 @@ import huggingface_hub
 
 from scripts.config import project_config as project_cfg
 from scripts.download.models.hub_sources import HubFile
+from scripts.shared.staleness import content_digest
 
 
 @dataclass(frozen=True)
@@ -76,9 +76,7 @@ def _partial_target(destination: Path, partial: Path | None, size: int) -> tuple
 
 
 def _verify_and_move(partial: Path, destination: Path, etag: str) -> None:
-    with partial.open("rb") as stream:
-        checksum = hashlib.file_digest(stream, "sha256").hexdigest()
-    if checksum != etag:
+    if content_digest(partial) != etag:
         raise ValueError("SHA-256 mismatch; partial file preserved")
     destination.parent.mkdir(parents=True, exist_ok=True)
     partial.rename(destination)

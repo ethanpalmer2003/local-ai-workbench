@@ -377,6 +377,33 @@ class SharedRuntimeTests(unittest.TestCase):
         self.assertEqual(launched, [])
         self.assertEqual(stopped, [])
 
+    def test_spawn_observer_sees_a_process_before_readiness_wait(self):
+        worker = running_process(pid=12345)
+        observed: list[object] = []
+        waits: list[list[object]] = []
+
+        def wait(*_args: object, **_kwargs: object) -> None:
+            waits.append(list(observed))
+
+        with native._observe_spawns(observed.append):
+            native.start_server(
+                ["fixture"],
+                [],
+                12345,
+                "fixture",
+                lambda: False,
+                lambda: False,
+                seams=native.StartupSeams(
+                    launch=lambda *_args, **_kwargs: worker,
+                    wait=wait,
+                    stop=lambda *_args, **_kwargs: None,
+                    report=lambda *_args, **_kwargs: None,
+                    port_open=lambda _port: False,
+                ),
+            )
+        self.assertEqual(observed, [worker])
+        self.assertEqual(waits, [[worker]])
+
     def test_resident_startup_failure_cleans_owned_process_and_log(self):
         worker = running_process(pid=12345)
 

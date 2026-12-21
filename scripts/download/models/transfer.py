@@ -6,7 +6,6 @@ only then moved into place.
 transfer sizes are unknown before the request, and a catalog or single repo is minutes of download
 """
 
-import hashlib
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -17,6 +16,7 @@ import huggingface_hub
 from scripts.config import project_config as project_cfg
 from scripts.config.models.types import ModelDownload
 from scripts.download.models.hub_sources import parse_url
+from scripts.shared.staleness import content_digest
 
 DOWNLOAD_SECONDS = 600
 
@@ -24,11 +24,6 @@ DOWNLOAD_SECONDS = 600
 def _staging_dir(model: ModelDownload, destination: Path | None = None) -> Path:
     target = model.path if destination is None else destination
     return target.parent / f".hub-{target.stem}"
-
-
-def file_digest(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _verify(path: Path, model: ModelDownload, expected: int | None = None) -> None:
@@ -44,7 +39,7 @@ def _verify(path: Path, model: ModelDownload, expected: int | None = None) -> No
     recorded = (model.sha256 or "").lower()
     if not recorded:
         return
-    actual = file_digest(path)
+    actual = content_digest(path)
     if actual != recorded:
         raise RuntimeError(f"SHA-256 mismatch for {path}: expected {recorded}, got {actual}; file not moved")
 

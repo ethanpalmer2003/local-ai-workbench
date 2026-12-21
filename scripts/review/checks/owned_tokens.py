@@ -12,9 +12,9 @@ import ast
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
 
 
@@ -63,14 +63,6 @@ RULES: tuple[Rule, ...] = (
 )
 
 
-def _relative(path) -> str:
-    """a caller can hand in a scratch file, and the report still has to name it."""
-    try:
-        return path.relative_to(project_cfg.BASE_DIR).as_posix()
-    except ValueError:
-        return path.as_posix()
-
-
 def _python_strings(path) -> list[tuple[str, int]]:
     """Every string literal with its line, so a docstring mention inside the owner still counts."""
     try:
@@ -102,7 +94,7 @@ def _findings(paths: list[Path] | None = None, rules: tuple[Rule, ...] = RULES) 
     for path in maintained_files() if paths is None else paths:
         if path.suffix.lower() not in {".py", ".bat", ".js"}:
             continue
-        relative = _relative(path)
+        relative = display_path(path)
         if relative.startswith("scripts/tests/cases/"):
             continue
         literals = _python_strings(path) if path.suffix.lower() == ".py" else _text_lines(path)

@@ -18,7 +18,9 @@ Batches: [review_document_similarity.bat](../../bat/windows/checks/review_docume
 
 `--code` switches to functions: one chunk per function or method (AST, bodies of 3+ lines), tests skipped,
 threshold 0.95, every pair reported. Code duplicates are weaker evidence, so read them as a list rather
-than a defect count. It is part of the [repository review](README.md).
+than a defect count. It is part of the [repository review](README.md). Renamed structural copies and
+same-verb writers for one private store fail the deterministic [one-way audit](audit/one_way_audit.py).
+This embedding check remains for semantic duplicates whose structure differs.
 
 Floors, measured on 2026-11-16 over 303 files and 1,753 functions: the shipped floor reports 3 pairs. Dropping
 to 2 lines and 40 characters reports 31, still a reviewable list, which is what brings a renamed copy into

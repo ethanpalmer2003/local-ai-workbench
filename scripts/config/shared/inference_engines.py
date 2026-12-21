@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-import yaml
+from scripts.config.shared.yaml_records import load_records
 
 RECORDS_PATH = Path(__file__).with_name("inference_engines.yaml")
 REQUIRED = ("engine", "status", "evidence")
@@ -68,10 +68,7 @@ def _entry(raw: object, index: int) -> Engine:
 
 def engines() -> list[Engine]:
     """Every engine record, validated so a typo cannot pass as a status."""
-    raw = yaml.safe_load(RECORDS_PATH.read_text(encoding="utf-8")) or []
-    if not isinstance(raw, list):
-        raise ValueError("Engines must be a list")
-    return [_entry(item, index) for index, item in enumerate(raw, start=1)]
+    return load_records(RECORDS_PATH, "Engines", _entry)
 
 
 def _named(engine: str) -> Engine | None:

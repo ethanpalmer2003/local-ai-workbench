@@ -13,13 +13,14 @@ from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.config.models import catalog
-from scripts.download.models import download_catalog, model_sync, transfer, updates
+from scripts.download.models import download_catalog, model_sync, updates
 from scripts.download.models import download_catalog as download
 from scripts.shared.cli import add_subcommands
 from scripts.shared.io import atomic
 from scripts.shared.io.lines import count_matching, remove_matching_lines
 from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
+from scripts.shared.staleness import content_digest
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance.model_admin_support import (
     AdminSeams,
@@ -564,7 +565,7 @@ def _digest_state(
     digest = digest_fn(model, api)
     if digest is None:
         return "no upstream digest", None
-    if transfer.file_digest(path) != digest:
+    if content_digest(path) != digest:
         return "MISMATCH", None
     return "record", digest
 

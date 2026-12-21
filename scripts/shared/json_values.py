@@ -3,15 +3,18 @@
 from typing import Any
 
 
+def _typed_value[T](value: object, expected: type[T], label: str, where: str) -> T:
+    """The payload as one JSON container, or ValueError naming where the shape was wrong."""
+    if not isinstance(value, expected):
+        raise ValueError(f"{where}: expected a JSON {label}, got {type(value).__name__}")
+    return value
+
+
 def object_value(value: object, where: str = "JSON payload") -> dict[str, Any]:
     """The payload as a JSON object, or ValueError naming where the shape was wrong."""
-    if not isinstance(value, dict):
-        raise ValueError(f"{where}: expected a JSON object, got {type(value).__name__}")
-    return value
+    return _typed_value(value, dict, "object", where)
 
 
 def list_value(value: object, where: str = "JSON payload") -> list[Any]:
     """The payload as a JSON array, or ValueError naming where the shape was wrong."""
-    if not isinstance(value, list):
-        raise ValueError(f"{where}: expected a JSON array, got {type(value).__name__}")
-    return value
+    return _typed_value(value, list, "array", where)

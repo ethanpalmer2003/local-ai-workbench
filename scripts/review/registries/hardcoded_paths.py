@@ -8,6 +8,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import maintained_files, tracked_files
+from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
 
 OWNED_ROOTS = ("state", "runs", "data", "frameworks", "trash", "graphify-out")
@@ -73,13 +74,6 @@ class Finding:
     path: str
     line: int
     detail: str
-
-
-def _relative(path: Path) -> str:
-    try:
-        return path.relative_to(project_cfg.BASE_DIR).as_posix()
-    except ValueError:
-        return path.as_posix()
 
 
 def _chain(node: ast.BinOp) -> tuple[ast.AST, list[str]] | None:
@@ -215,7 +209,7 @@ def _findings(paths: list[Path] | None = None) -> list[Finding]:
     for path in maintained_files() + _code_files() if paths is None else paths:
         if path.suffix.lower() not in {".py", ".toml", ".yml", ".yaml", ".bat", ".json", *CODE_SUFFIXES}:
             continue
-        relative = _relative(path)
+        relative = display_path(path)
         if relative in OWNERS or relative in ALLOWED or relative in TEST_SUBJECTS or relative.endswith(".test.js"):
             continue
         if path.name in {"project_config.py", "hardcoded_paths.py"}:

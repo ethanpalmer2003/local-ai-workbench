@@ -6,7 +6,8 @@ from pathlib import Path
 
 from scripts.review.checks.style.line_length import sentence_like
 from scripts.review.core.reuse import MAX_REPORTED
-from scripts.review.core.sources import check_parser, check_targets
+from scripts.review.core.sources import check_parser, check_targets, count_sites
+from scripts.shared.import_graph import ast_parse_text_or_file, referenced_names
 from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
@@ -47,16 +48,9 @@ def _sites(tree: ast.Module) -> list[tuple[ast.Call, int]]:
     return sites
 
 
-def _tree(path: Path) -> ast.Module | None:
-    try:
-        return ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
-    except (OSError, SyntaxError):
-        return None
-
-
 def _issues(path: Path) -> list[str]:
     """Every print in one file that would emit more than one line of content."""
-    tree = _tree(path)
+    tree = ast_parse_text_or_file(path)
     if tree is None:
         return []
     return [
@@ -244,7 +238,7 @@ def _visit_listing(
 
 def _listing_sites(path: Path) -> list[tuple[int, str]]:
     """Every printed list in one file as (line, kind): table, grouped, or plain (neither)."""
-    tree = _tree(path)
+    tree = ast_parse_text_or_file(path)
     if tree is None:
         return []
     sites: list[tuple[int, str]] = []
@@ -274,15 +268,10 @@ def _plain_listings(paths: list[Path]) -> list[str]:
 FINITE_CALLS = ("enumerate", "range", "progress", "sorted", "reversed")
 
 
-def _names_in(node: ast.AST) -> set[str]:
-    """Every name a subtree references."""
-    return {part.id for part in ast.walk(node) if isinstance(part, ast.Name)}
-
-
 def _referenced(call: ast.Call) -> set[str]:
     """Names a print call reads, excluding the functions it invokes (`len`, `str`, `print` itself)."""
     called = {part.func.id for part in ast.walk(call) if isinstance(part, ast.Call) and isinstance(part.func, ast.Name)}
-    return _names_in(call) - called
+    return referenced_names(call) - called
 
 
 def _is_work_loop(node: ast.For | ast.AsyncFor) -> bool:
@@ -341,7 +330,7 @@ def _visit_progress(node: ast.AST, params: set[str], sites: list[int]) -> None:
             _visit_progress(statement, params | _function_params(node), sites)
         return
     if isinstance(node, (ast.For, ast.AsyncFor)) and _is_work_loop(node):
-        allowed = _names_in(node.target) | _names_in(node.iter) | params
+        allowed = referenced_names(node.target) | referenced_names(node.iter) | params
         for statement in node.body:
             if _has_work(statement):
                 break
@@ -357,26 +346,6 @@ def _visit_progress(node: ast.AST, params: set[str], sites: list[int]) -> None:
         return
     for child in ast.iter_child_nodes(node):
         _visit_progress(child, params, sites)
-
-
-def _progress_sites(path: Path) -> list[int]:
-    """Line numbers of progress announce prints in one file: work-loop prints naming only the loop."""
-    tree = _tree(path)
-    if tree is None:
-        return []
-    sites: list[int] = []
-    for statement in tree.body:
-        _visit_progress(statement, set(), sites)
-    return sites
-
-
-def _progress_prints(paths: list[Path]) -> list[str]:
-    """Every progress announce print, for conversion to a progress bar."""
-    found = []
-    for path in paths:
-        for line in _progress_sites(path):
-            found.append(f"{display_path(path)}:{line}: progress print in a work loop; wrap the loop in progress()")
-    return found
 
 
 def _print_is_untagged(call: ast.Call, table_names: set[str]) -> bool:
@@ -425,26 +394,6 @@ def _visit_untagged(node: ast.AST, table_names: set[str], sites: list[int]) -> N
         _visit_untagged(child, table_names, sites)
 
 
-def _untagged_sites(path: Path) -> list[int]:
-    """Line numbers of authored prints with no bracket tag in one file."""
-    tree = _tree(path)
-    if tree is None:
-        return []
-    sites: list[int] = []
-    for statement in tree.body:
-        _visit_untagged(statement, set(), sites)
-    return sites
-
-
-def _untagged_prints(paths: list[Path]) -> list[str]:
-    """Every authored print with no bracket tag, for conversion."""
-    found = []
-    for path in paths:
-        for line in _untagged_sites(path):
-            found.append(f"{display_path(path)}:{line}: untagged print; start the line with a [TAG]")
-    return found
-
-
 def _literal_text(call: ast.Call) -> str:
     """The constant text a print emits, with interpolations reading as their surrounding words."""
     parts: list[str] = []
@@ -458,37 +407,46 @@ def _literal_text(call: ast.Call) -> str:
     return " ".join(parts)
 
 
-def _prose_sites(path: Path) -> list[int]:
-    """Line numbers of sentence-like print literals in one file, `[NEXT]` instructions exempt."""
-    tree = _tree(path)
-    if tree is None:
-        return []
-    sites: list[int] = []
+def _visit_prose(tree: ast.Module, sites: list[int]) -> None:
+    """Record sentence-like print literals, `[NEXT]` instructions exempt."""
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and _call_name(node) == "print":
             text = _literal_text(node)
             if sentence_like(text) and not text.lstrip().startswith("[NEXT]"):
                 sites.append(node.lineno)
+
+
+SITE_MESSAGES = {
+    "progress": "progress print in a work loop; wrap the loop in progress()",
+    "untagged": "untagged print; start the line with a [TAG]",
+    "prose": "prose print; say it as tagged data or a [NEXT] instruction",
+}
+
+
+def _site_lines(path: Path, kind: str) -> list[int]:
+    """Line numbers one kind of print finding records in a file."""
+    tree = ast_parse_text_or_file(path)
+    if tree is None:
+        return []
+    sites: list[int] = []
+    if kind == "progress":
+        _visit_progress(tree, set(), sites)
+    elif kind == "untagged":
+        _visit_untagged(tree, set(), sites)
+    else:
+        _visit_prose(tree, sites)
     return sites
 
 
-def _prose_prints(paths: list[Path]) -> list[str]:
-    """Every sentence-like print literal, for shortening into tagged data lines."""
-    found = []
-    for path in paths:
-        for line in _prose_sites(path):
-            found.append(f"{display_path(path)}:{line}: prose print; say it as tagged data or a [NEXT] instruction")
-    return found
+def _line_findings(paths: list[Path], kind: str) -> list[str]:
+    """One finding per line of one kind across paths, with the display path prefix."""
+    message = SITE_MESSAGES[kind]
+    return [f"{display_path(path)}:{line}: {message}" for path in paths for line in _site_lines(path, kind)]
 
 
 def _census(paths: list[Path]) -> Counter[int]:
     """How many prints emit each number of content lines."""
-    counts: Counter[int] = Counter()
-    for path in paths:
-        tree = _tree(path)
-        if tree is not None:
-            counts.update(lines for _node, lines in _sites(tree))
-    return counts
+    return count_sites(paths, lambda tree: (lines for _node, lines in _sites(tree)))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -501,9 +459,9 @@ def main(argv: list[str] | None = None) -> int:
     files = check_targets(args.paths, (".py",))
     if args.lists:
         counts = _listings(files)
-        progress = _progress_prints(files)
-        untagged = _untagged_prints(files)
-        prose = _prose_prints(files)
+        progress = _line_findings(files, "progress")
+        untagged = _line_findings(files, "untagged")
+        prose = _line_findings(files, "prose")
         print(
             render_table(
                 [[kind, str(counts[kind])] for kind in ("table", "grouped", "plain")]
@@ -524,9 +482,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     found = [issue for path in files for issue in _issues(path)]
     plain = _plain_listings(files)
-    progress = _progress_prints(files)
-    untagged = _untagged_prints(files)
-    prose = _prose_prints(files)
+    progress = _line_findings(files, "progress")
+    untagged = _line_findings(files, "untagged")
+    prose = _line_findings(files, "prose")
     if not found and not plain and not progress and not untagged and not prose:
         print(f"[OK] Output: {len(files)} files, every print is one line or a table")
         return 0

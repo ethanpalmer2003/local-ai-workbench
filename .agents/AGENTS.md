@@ -9,11 +9,11 @@
 - Short lines. State each essential detail once. Explain non-obvious behavior, required action. Lead with the answer, in the fewest words that carry it. Add a table only when comparing.
 - Targeted question, targeted answer: only what was asked. No background or adjacent topics.
 - Close each reply with compact `#### Summary` and, for a blocking choice or a proposal, `#### Questions`: label proposals, list options, mark the recommended one. Keep undone work out of body and summary. A failure names its cause.
-- Every reply ends finished or unfinished, never silent. `Done:` opens the summary only when nothing remains. Anything left undone, blocked or awaiting a choice goes in `#### Questions` with the next step named, so omitting Questions claims finished.
+- Every reply ends finished or unfinished, never silent. `Done:` opens the summary only when nothing remains. Undone, blocked or waiting work goes in `#### Questions` with the next step.
 - A section with nothing for the user is omitted, never filled.
 - Neutral register: no personality, no hedging, no courtesies, no framing a finding as a discussion. State what holds, what does not, next step.
 - Caveats are one `#### Caveats` block after the summary, items prefixed `C`, never prose in the body. Questions and caveats each end with a pointer `-> [#n]` to the body line carrying the detail, and that line ends with the same tag. Tags number from 1 per reply, in body order. A pointer that resolves to no tag is a defect.
-- Disposition: fix what needs no input before replying. `#### Caveats` holds only what is not fixable now, recorded for the future with its blocker. `#### Questions` holds only choices needing the user. Everything else is done without asking.
+- Disposition: fix what needs no input before replying. `#### Caveats` holds only what is not fixable now, with its blocker. `#### Questions` holds only choices needing the user.
 - Use text-safe `[OK]`, `[WARN]`, `[FAIL]`, `->`. Bound searches and truncation.
 
 ## Clarify before acting
@@ -50,6 +50,7 @@
 
 ## Guides and checks
 - One owner per procedure, implementation or document. Every other mention links to it. Budgets and the review list: [notes conventions](rules/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](../notes/GROUPINGS-INDEX.md).
+- One way per job: one canonical implementation and entry point. A second helper, writer or schema is a defect. [code](rules/CODE.md), [audit](../scripts/review/audit/one_way_audit.py).
 - Less is more in documentation: duplicated or stale-unread information costs more than it saves.
 - Run the structure and docs checks plus allowed import/type checks after structural edits. Commands and levels are in [checks](rules/CHECKS.md). Live, slow or paid checks are opt-in. Model-free checks are the default.
 - Rules: `.agents/rules/` (always-on via `instructions`), `.agents/skills/` (task). [Code](rules/CODE.md), [checks](rules/CHECKS.md), [review](skills/custom/review-questions/SKILL.md), [skills](SKILLS.md), [limits](rules/RESTRICTIONS.md).

@@ -18,6 +18,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp.profiles import LLMProfile
 from scripts.config.models import api as model_cfg
+from scripts.shared.import_graph import referenced_names
 
 LLAMACPP = project_cfg.component("llamacpp")
 PROFILES_PATH = LLAMACPP.config_dir / "profiles.py"
@@ -58,11 +59,6 @@ def _assigned_value(node: ast.stmt) -> ast.expr | None:
     return None
 
 
-def _referenced_names(node: ast.AST) -> set[str]:
-    """Every variable name a statement reads."""
-    return {child.id for child in ast.walk(node) if isinstance(child, ast.Name)}
-
-
 def _profiles_dict(tree: ast.Module) -> tuple[ast.Dict | None, ast.stmt | None]:
     """The LLAMACPP_PROFILES literal and the assignment statement that holds it."""
     for name, node in _assignments(tree).items():
@@ -83,7 +79,7 @@ def _retiring_variables(assigns: dict[str, ast.stmt], seeds: set[str]) -> set[st
             value = _assigned_value(node) if node is not None else None
             if value is None:
                 continue
-            for ref in (_referenced_names(value) & assigns.keys()) - retiring:
+            for ref in (referenced_names(value) & assigns.keys()) - retiring:
                 retiring.add(ref)
                 changed = True
     return retiring
@@ -112,7 +108,7 @@ def _retirement_leftovers(tree: ast.Module, retiring: set[str], dict_assign: ast
     found: set[str] = set()
     for node in tree.body:
         if isinstance(node, ast.FunctionDef):
-            for ref in sorted(_referenced_names(node) & retiring):
+            for ref in sorted(referenced_names(node) & retiring):
                 found.add(f"helper function {node.name} still references {ref}")
         elif isinstance(node, (ast.Assign, ast.AnnAssign)) and node is not dict_assign:
             targets = [t.id for t in node.targets if isinstance(t, ast.Name)] if isinstance(node, ast.Assign) else []
@@ -120,7 +116,7 @@ def _retirement_leftovers(tree: ast.Module, retiring: set[str], dict_assign: ast
                 targets = [node.target.id]
             for target in targets:
                 if target not in retiring:
-                    for ref in sorted(_referenced_names(node) & retiring):
+                    for ref in sorted(referenced_names(node) & retiring):
                         found.add(f"assignment {target} still references {ref}")
     return tuple(sorted(found))
 

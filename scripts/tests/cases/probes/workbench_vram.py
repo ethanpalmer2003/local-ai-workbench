@@ -26,7 +26,7 @@ from scripts.config.models import api as model_cfg
 from scripts.config.models.packages import package_for_member
 from scripts.launchers import launch_util
 from scripts.launchers.runtime import gpu_memory
-from scripts.launchers.shared.services import framework_identity
+from scripts.launchers.shared.services import framework_identity, native
 from scripts.launchers.shared.services.vram_estimate import _summary_peak_mb, record_vram_measurement
 from scripts.launchers.shared.transport.multipart import audio_upload
 from scripts.launchers.speech.asr import selector as asr_selector
@@ -177,6 +177,31 @@ def _start_monitor(pid: int, run: RunPaths, name: str, stage: str) -> gpu_memory
     return monitor
 
 
+def _preload_stage(
+    session: requests.Session,
+    base: str,
+    stage: str,
+    run: RunPaths,
+    name: str,
+    monitors: list[gpu_memory.GpuMemoryMonitor],
+    pids: dict[str, int | None],
+    timeout: int = 240,
+) -> float:
+    """Preload one stage while monitoring any service process it launches."""
+    started = time.perf_counter()
+
+    def observe(process: subprocess.Popen[Any]) -> None:
+        pid = process.pid
+        if any(monitor.pid == pid for monitor in monitors):
+            return
+        monitors.append(_start_monitor(pid, run, name, f"{stage}_load"))
+        pids[stage] = pid
+
+    with native._observe_spawns(observe):
+        _api(session, "POST", base, "/api/speech-stage", {"stage": stage, "mode": "preload"}, timeout=timeout)
+    return round(time.perf_counter() - started, 2)
+
+
 def _record_stage(
     runtime: dict[str, Any],
     session: requests.Session,
@@ -187,13 +212,13 @@ def _record_stage(
     pids: dict[str, int | None],
 ) -> None:
     _set_stage(adapter, monitors, f"{stage}_load")
-    started = time.perf_counter()
-    _api(session, "POST", base, "/api/speech-stage", {"stage": stage, "mode": "preload"}, timeout=240)
-    load_seconds = round(time.perf_counter() - started, 2)
+    load_seconds = _preload_stage(
+        session, base, stage, runtime["run"], f"{runtime['combination']}-{stage}", monitors, pids
+    )
     lifecycle = _api(session, "GET", base, "/api/speech-lifecycle")
     stage_info = lifecycle["stages"][stage]
     pid = stage_info.get("pid")
-    if pid and stage not in runtime["process_summaries"]:
+    if pid and not any(monitor.pid == int(pid) for monitor in monitors):
         stage_pid = int(pid)
         pids[stage] = stage_pid
         monitor = _start_monitor(stage_pid, runtime["run"], f"{runtime['combination']}-{stage}", f"{stage}_load")
@@ -629,16 +654,15 @@ def _measure_default_stage(
     try:
         time.sleep(1.5)
         _set_stage(adapter, monitors, f"{stage}_load")
-        started = time.perf_counter()
-        _api(session, "POST", base, "/api/speech-stage", {"stage": stage, "mode": "preload"}, timeout=300)
-        load_seconds = round(time.perf_counter() - started, 2)
+        load_seconds = _preload_stage(session, base, stage, run, f"default-{stage}", monitors, pids, timeout=300)
         lifecycle = _api(session, "GET", base, "/api/speech-lifecycle")
         stage_info = lifecycle["stages"][stage]
         pid = stage_info.get("pid")
         if pid:
             stage_pid = int(pid)
             pids[stage] = stage_pid
-            monitors.append(_start_monitor(stage_pid, run, f"default-{stage}", f"{stage}_load"))
+            if not any(monitor.pid == stage_pid for monitor in monitors):
+                monitors.append(_start_monitor(stage_pid, run, f"default-{stage}", f"{stage}_load"))
         if stage == "image" and pid:
             settle = _wait_image_loaded(int(pid))
         elif stage == "video":
@@ -655,7 +679,8 @@ def _measure_default_stage(
         }
         request, audio = _default_workload(stage, args, session, base, adapter, monitors, pids, audio)
         result[f"{stage}_request"] = request
-        _record_default_generation(result, monitors[0] if monitors else None, run)
+        monitor = next((item for item in monitors if item.pid == pids.get(stage)), monitors[0] if monitors else None)
+        _record_default_generation(result, monitor, run)
     except Exception as error:
         result["error"] = f"{type(error).__name__}: {error}"
         raise

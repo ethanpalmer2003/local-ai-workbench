@@ -8,10 +8,11 @@ template has its message in that tool.
 | --- | --- | --- | --- |
 | layout | a file in a folder no component owns | `Unregistered component folder: ...` | register the folder, or move the file under its component |
 | owned_tokens | a second module spells a literal one module owns | `... appears in ...; owner is ...` | call the helper that owns it, such as `consent.take(args)` |
+| one_way | renamed copy or same-verb writers for one private store | `share one AST shape` ... `keep one writer` | keep one owner |
 | option_sprawl | one option read or defaulted in more than one place | `is read in ... places: ...; keep one reader` | call the single owner, or keep one default |
 | visibility_audit | a public function with no production caller outside its module, or a private one called across modules | `make private` ... `make public` | rename the function and its references, or move the helper to the caller's owner |
-| duplicates | any block of duplicated logic | jscpd reports `share duplicate blocks` with the pair and block count | fold the block into one implementation |
-| docs | a guide past its word cap | `... words exceeds ...` | move the procedure to its owner and link it |
+| duplicates | any block of duplicated logic | jscpd names the pair and block count | fold the block into one implementation |
+| docs | a guide past its word cap | `... words exceeds ...` | move the procedure to its owner |
 | ruff | an unsorted import block | ruff names the rule and the line | `ruff check --fix` |
 | basedpyright | an argument of the wrong type | basedpyright names the argument and its type | fix the annotation or the call |
 | model_references | a runtime default no catalog model resolves | names the model label and the runtime that cannot resolve it | point the runtime at the catalog label |
@@ -22,9 +23,9 @@ template has its message in that tool.
 | json_boundaries | parsed JSON read as a container before an `isinstance` check | `JSON boundaries` | narrow the parsed payload with `isinstance` or validate it at the boundary |
 | typescript | a checkJs or Pi extension type error, or a banned cast, `any` or `console.log` in TS | `TypeScript:` | run `update_frameworks --only benchmarks/typescript`, then fix the type or JSDoc |
 | line_length | a wrappable line over 120 characters | `characters (` | wrap prose and code. Templates and long tokens are exempt |
-| inventory_code | an inline `# noqa`, or a folder over 20 direct files | `Inline suppression: ...` | move the suppression into `pyproject.toml`, or split the folder by purpose |
+| inventory_code | an inline `# noqa`, or a folder over 20 direct files | `Inline suppression: ...` | move it into `pyproject.toml`, or split the folder |
 | typography | an em dash or curly quote in shipped text | `em-dash` | use a comma or a plain hyphen |
-| yaml_style | a quoted YAML scalar plain YAML reads the same, or a `.yml` name no tool owns | `unnecessary double quotes` | write it plain, double quotes only where syntax requires them, `.yaml` unless a tool owns the name |
+| yaml_style | a quoted YAML scalar plain YAML reads the same, or a `.yml` name no tool owns | `unnecessary double quotes` | write it plain, double quotes only when required, `.yaml` unless tool-owned |
 | semicolons | a semicolon in prose or a docstring | `prose semicolon line(s), baseline` | split it into two sentences |
 | unslop | a deterministic AI prose tell | `deterministic prose tell` | rewrite the line with the concrete word or fact |
 | technical_writing | two h1 headings, a missing h1, or `etc.`, `(s)`, `simply`, `easy` or `quickly` in prose | `technical-writing ...` | use one h1 and rewrite the line |

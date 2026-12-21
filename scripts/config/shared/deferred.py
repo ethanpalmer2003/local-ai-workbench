@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-import yaml
+from scripts.config.shared.yaml_records import load_records
 
 RECORDS_PATH = Path(__file__).with_name("deferred.yaml")
 FIELDS = ("thing", "kind", "cause", "revisit", "source")
@@ -85,10 +85,7 @@ def _entry(raw: object, index: int) -> ParkedWork:
 
 def records() -> list[ParkedWork]:
     """Every parked record, validated so a typo cannot pass as a kind or cause."""
-    raw = yaml.safe_load(RECORDS_PATH.read_text(encoding="utf-8")) or []
-    if not isinstance(raw, list):
-        raise ValueError("Parked work must be a list")
-    return [_entry(item, index) for index, item in enumerate(raw, start=1)]
+    return load_records(RECORDS_PATH, "Parked work", _entry)
 
 
 def for_subject(subject: str) -> ParkedWork | None:

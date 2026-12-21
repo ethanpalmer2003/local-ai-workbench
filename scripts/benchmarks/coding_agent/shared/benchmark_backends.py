@@ -3,7 +3,6 @@
 import contextlib
 import json
 import secrets
-import socket
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
@@ -67,12 +66,6 @@ def benchmark_llama_config(
     return conf
 
 
-def _port_in_use(port: int) -> bool:
-    with socket.socket() as connection:
-        connection.settimeout(0.5)
-        return connection.connect_ex(("127.0.0.1", port)) == 0
-
-
 @dataclass(frozen=True)
 class _PortControl:
     port_open: Callable[[int], bool] | None = None
@@ -83,7 +76,7 @@ class _PortControl:
 def _free_ports(ports: int | list[int], label: str, control: _PortControl | None = None) -> None:
     """A benchmark run owns the host: whatever holds its ports is stopped, not reported."""
     selected = _PortControl() if control is None else control
-    opened = _port_in_use if selected.port_open is None else selected.port_open
+    opened = launch_util.port_listening if selected.port_open is None else selected.port_open
     ids_for = launch_util.listening_process_ids if selected.process_ids is None else selected.process_ids
     terminate = launch_util.kill_processes_on_ports if selected.stop is None else selected.stop
     for port in [ports] if isinstance(ports, int) else ports:

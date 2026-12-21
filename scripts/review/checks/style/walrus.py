@@ -8,11 +8,11 @@ read()` header stays allowed: there the assignment is the whole point of the lin
 """
 
 import ast
-from collections import Counter
 from pathlib import Path
 
 from scripts.review.core.reuse import MAX_REPORTED
-from scripts.review.core.sources import check_parser, check_targets
+from scripts.review.core.sources import check_parser, check_targets, count_sites
+from scripts.shared.import_graph import ast_parse_text_or_file
 from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
@@ -35,14 +35,6 @@ def _context(node: ast.NamedExpr, parents: dict[ast.AST, ast.AST]) -> str:
     return "inside a statement"
 
 
-def _tree(path: Path) -> ast.Module | None:
-    """The parsed file, or None when it cannot be read or parsed."""
-    try:
-        return ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
-    except (OSError, SyntaxError):
-        return None
-
-
 def _sites(tree: ast.Module) -> list[tuple[ast.NamedExpr, str]]:
     """Every walrus in one tree, each with the shape of the statement around it."""
     parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
@@ -51,7 +43,7 @@ def _sites(tree: ast.Module) -> list[tuple[ast.NamedExpr, str]]:
 
 def _issues(path: Path) -> list[str]:
     """Every walrus bound inside a comprehension in one file, with the name it binds."""
-    tree = _tree(path)
+    tree = ast_parse_text_or_file(path)
     if tree is None:
         return []
     return [
@@ -61,23 +53,13 @@ def _issues(path: Path) -> list[str]:
     ]
 
 
-def _contexts(paths: list[Path]) -> Counter[str]:
-    """How many walrus operators sit in each shape, so a census can price widening the rule."""
-    census: Counter[str] = Counter()
-    for path in paths:
-        tree = _tree(path)
-        if tree is not None:
-            census.update(kind for _node, kind in _sites(tree))
-    return census
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = check_parser(__doc__)
     parser.add_argument("--census", action="store_true", help="count walruses by shape instead of checking")
     args = parser.parse_args(argv)
     files = check_targets(args.paths, (".py",))
     if args.census:
-        counts = _contexts(files)
+        counts = count_sites(files, lambda tree: (kind for _node, kind in _sites(tree)))
         print(
             render_table(
                 [[kind, str(count)] for kind, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))],

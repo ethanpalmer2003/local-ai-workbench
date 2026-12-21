@@ -14,6 +14,7 @@ from scripts.config import project_config as project_cfg
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import git_text_or_none, maintained_files, tracked_files
 from scripts.shared.import_graph import ast_parse_text_or_file
+from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
 
@@ -118,16 +119,8 @@ def _detect_orphans(candidates: list[Path], corpus: list[Path]) -> list[str]:
     for candidate in candidates:
         pattern = re.compile(rf"\b{re.escape(candidate.name)}\b")
         if not any(pattern.search(body) for path, body in text.items() if path != candidate):
-            orphans.append(_reported(candidate))
+            orphans.append(display_path(candidate))
     return sorted(orphans)
-
-
-def _reported(path: Path) -> str:
-    """A path as a reader recognizes it, falling back to the full one outside the checkout."""
-    try:
-        return path.relative_to(project_cfg.BASE_DIR).as_posix()
-    except ValueError:
-        return path.as_posix()
 
 
 def _orphan_data(

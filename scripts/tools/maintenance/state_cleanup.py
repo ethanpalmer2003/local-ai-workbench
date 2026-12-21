@@ -30,7 +30,7 @@ def path_size(path: Path) -> int:
     return sizes.tree_usage(path)[1]
 
 
-def _clear_read_only(function, target, _error) -> None:
+def clear_read_only(function, target, _error) -> None:
     """Git objects are written read-only, and Windows refuses to unlink them until the bit is cleared."""
     try:
         os.chmod(target, stat.S_IWRITE)
@@ -47,7 +47,7 @@ def _remove(path: Path) -> bool:
     """
     try:
         if path.is_dir():
-            shutil.rmtree(path, onexc=_clear_read_only)
+            shutil.rmtree(path, onexc=clear_read_only)
         else:
             path.unlink(missing_ok=True)
     except FileNotFoundError:
@@ -439,18 +439,6 @@ def _prune_cache_tree(root: Path, cache_cutoff: float, dry_run: bool) -> tuple[i
     return count, freed
 
 
-def _prune_framework_caches(
-    cache_cutoff: float, dry_run: bool, *, roots: Sequence[Path] | None = None
-) -> tuple[int, float]:
-    """Delete stale files in framework compiler caches and any folders they empty."""
-    return _prune_cache_dirs(cache_cutoff, dry_run, FRAMEWORK_CACHE_DIRS if roots is None else roots)
-
-
-def _prune_tool_caches(cache_cutoff: float, dry_run: bool, *, roots: Sequence[Path] | None = None) -> tuple[int, float]:
-    """Delete stale files in the tool download caches by age. Live runtimes stay."""
-    return _prune_cache_dirs(cache_cutoff, dry_run, TOOL_CACHE_DIRS if roots is None else roots)
-
-
 def _prune_cache_dirs(cache_cutoff: float, dry_run: bool, roots: Sequence[Path]) -> tuple[int, float]:
     """Delete stale files in each cache dir and any folders they empty."""
     count = 0
@@ -521,8 +509,8 @@ def prune_generated(
         ),
         ("old cache entries", _prune_cache_root(cache_cutoff, dry_run)),
         ("stale graphify cache", _prune_graphify(cache_cutoff, dry_run)),
-        ("stale framework caches", _prune_framework_caches(cache_cutoff, dry_run)),
-        ("stale tool caches", _prune_tool_caches(cache_cutoff, dry_run)),
+        ("stale framework caches", _prune_cache_dirs(cache_cutoff, dry_run, FRAMEWORK_CACHE_DIRS)),
+        ("stale tool caches", _prune_cache_dirs(cache_cutoff, dry_run, TOOL_CACHE_DIRS)),
         ("stale run staging", _prune_run_temps(cutoff, dry_run)),
         ("old framework updates", _prune_update_logs(dry_run)),
         ("empty model folders", _prune_empty_model_folders(dry_run)),

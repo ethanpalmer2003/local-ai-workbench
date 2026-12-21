@@ -6,6 +6,7 @@ from pathlib import Path
 
 from scripts.review.checks import owned_tokens
 from scripts.review.checks.owned_tokens import Rule
+from scripts.shared.io.paths import display_path
 
 
 class OwnedTokenTests(unittest.TestCase):
@@ -15,7 +16,7 @@ class OwnedTokenTests(unittest.TestCase):
             for name, text in files.items():
                 (root / name).write_text(text, encoding="utf-8")
             paths = [root / name for name in files]
-            owned = {owned_tokens._relative(root / name) for name in owners}
+            owned = {display_path(root / name) for name in owners}
             return owned_tokens._findings(paths, (Rule("--yes", frozenset(owned), "test"),))
 
     def test_a_second_copy_outside_the_owner_is_reported(self):

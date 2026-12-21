@@ -53,10 +53,14 @@ class WindowsToolPaths:
     rc_exe: Path
 
 
+def _bundled_root(data_dir: Path, env: Mapping[str, str] | None, *parts: str) -> Path:
+    del env
+    return data_dir.joinpath("windows", *parts)
+
+
 def rocm_root(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
     """The bundled Windows TheRock ROCm runtime root under the data directory."""
-    del env
-    return data_dir / "windows" / "ROCm" / ROCM_DIST_NAME
+    return _bundled_root(data_dir, env, "ROCm", ROCM_DIST_NAME)
 
 
 def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
@@ -67,8 +71,7 @@ def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
 
 def vulkan_sdk_dir(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
     """The bundled Windows Vulkan SDK root under the data directory."""
-    del env
-    return data_dir / "windows" / "VulkanSDK" / VULKAN_SDK_VERSION
+    return _bundled_root(data_dir, env, "VulkanSDK", VULKAN_SDK_VERSION)
 
 
 def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None] | None = None) -> dict[str, str]:

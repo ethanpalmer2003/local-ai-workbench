@@ -16,6 +16,7 @@ from scripts.review.audit.inventory_code import maintained_python
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.tools import handoff
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream
+from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
 
 MANY_OPTIONS = 10
@@ -29,13 +30,6 @@ class Candidate(NamedTuple):
     reading: str
     pro: str
     con: str
-
-
-def _relative(path: Path) -> str:
-    try:
-        return path.relative_to(project_cfg.BASE_DIR).as_posix()
-    except ValueError:
-        return path.as_posix()
 
 
 def _option_flags(tree: ast.AST) -> set[str]:
@@ -137,7 +131,7 @@ def _scan(paths: Iterable[Path]) -> list[Candidate]:
             text = path.read_text(encoding="utf-8-sig", errors="replace")
         except OSError:
             continue
-        relative = _relative(path)
+        relative = display_path(path)
         found.extend(_candidates_for(relative, text))
     return found
 

@@ -14,6 +14,7 @@ from scripts.download.models.hub_sources import parse_url
 from scripts.download.models.hub_transfer import download_ranges
 from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
+from scripts.shared.staleness import content_digest
 from scripts.shared.tables import render_table
 
 
@@ -65,7 +66,7 @@ def _verify(models: list[ModelDownload], *, data_dir: Path | None = None) -> int
             rows.append((model.label, "no digest", size, "-"))
             continue
         print(f"[HASH] {model.label}")
-        actual = transfer.file_digest(path)
+        actual = content_digest(path)
         rows.append((model.label, "ok" if actual == recorded else "mismatch", size, actual[:12]))
     print(render_table(rows, ("entry", "state", "size", "sha256")))
     mismatched = [row for row in rows if row[1] == "mismatch"]

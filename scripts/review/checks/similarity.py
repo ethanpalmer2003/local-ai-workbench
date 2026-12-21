@@ -21,6 +21,7 @@ import requests
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.launchers import embeddings as server
+from scripts.review.core.sources import top_level_functions
 from scripts.shared import staleness
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.tables import render_table
@@ -194,21 +195,6 @@ def _findings(
     return sorted(reported, key=lambda row: (-row["matches"], -row["best"]))
 
 
-def _dispatchable(node: ast.AST) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
-    """Every module-level function and every method, but never a function nested inside another.
-
-    A nested function is embedded as part of its parent's text, so embedding it again as its own unit
-    reports the parent and its inner helper as a duplicate pair.
-    """
-    found: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
-    for child in ast.iter_child_nodes(node):
-        if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef):
-            found.append(child)
-        else:
-            found.extend(_dispatchable(child))
-    return found
-
-
 def _functions(path: Path, relative: str) -> list[dict[str, Any]]:
     """One unit per function or method: the body is embedded verbatim, decorators dropped.
 
@@ -221,7 +207,7 @@ def _functions(path: Path, relative: str) -> list[dict[str, Any]]:
     except SyntaxError:
         return []
     found = []
-    for node in _dispatchable(tree):
+    for node in top_level_functions(tree):
         if node.end_lineno is None:
             continue
         if node.end_lineno - node.lineno + 1 < CODE_MIN_LINES:
