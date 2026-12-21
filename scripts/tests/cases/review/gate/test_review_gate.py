@@ -151,8 +151,8 @@ class GateScopeTests(unittest.TestCase):
         from scripts.review import __main__ as gate
 
         output, _captured = _touched_with_sections(gate, ["scripts/a.py"])
-        self.assertIn("[DEFER] to push: cohesion, hardcoded paths, one way, option sprawl, taxonomy, types", output)
-        self.assertIn("[PERIODIC] full push only: dead code, output, prose economy, visibility", output)
+        self.assertIn("[DEFER] to push: cohesion, hardcoded paths, option sprawl, taxonomy, types", output)
+        self.assertIn("[PERIODIC] full push only: dead code, one way, output, prose economy, visibility", output)
 
     def test_a_scoped_run_omits_periodic_whole_tree_sections(self):
         from scripts.review import __main__ as gate

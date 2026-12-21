@@ -62,8 +62,8 @@ MARKDOWN_SECTIONS = frozenset(
     }
 )
 FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
-PUSH_ONLY_SECTIONS = frozenset({"cohesion", "hardcoded paths", "one way", "option sprawl", "taxonomy", "types"})
-PERIODIC_SECTIONS = frozenset({"dead code", "inventory", "output", "prose economy", "visibility"})
+PUSH_ONLY_SECTIONS = frozenset({"cohesion", "hardcoded paths", "option sprawl", "taxonomy", "types"})
+PERIODIC_SECTIONS = frozenset({"dead code", "inventory", "one way", "output", "prose economy", "visibility"})
 ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check"})
 LOCAL_SECTIONS = frozenset({"local state"}) | ENV_SECTIONS
 MAX_REPORTED = 40
