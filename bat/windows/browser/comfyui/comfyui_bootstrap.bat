@@ -6,10 +6,10 @@ setlocal enabledelayedexpansion
 :: ============================================================
 call "%~dp0../../_root.bat" "%~dp0../../../.." %~nx0
 if errorlevel 1 exit /b 2
-for /f "delims=" %%I in ('.venv/Scripts/python.exe -c "from scripts.config import project_config as p; print(p.COMFYUI_ROCM_DIR)"') do set "COMFYUI_ROCM_DIR=%%I"
-for /f "delims=" %%I in ('.venv/Scripts/python.exe -c "from scripts.config import project_config as p; print(p.OUTPUT_DIR)"') do set "COMFYUI_OUTPUT_DIR=%%I"
-for /f "delims=" %%I in ('.venv/Scripts/python.exe -c "from scripts.config import sync_configs as s; print(s.installed_node())"') do set "COMFYUI_NODE_FILE=%%I"
-.venv/Scripts/python.exe -m scripts.config.sync_configs --only comfyui --apply
+for /f "delims=" %%I in ('%REPO_ROOT%\.venv\Scripts\python.exe -c "from scripts.config import project_config as p; print(p.COMFYUI_ROCM_DIR)"') do set "COMFYUI_ROCM_DIR=%%I"
+for /f "delims=" %%I in ('%REPO_ROOT%\.venv\Scripts\python.exe -c "from scripts.config import project_config as p; print(p.OUTPUT_DIR)"') do set "COMFYUI_OUTPUT_DIR=%%I"
+for /f "delims=" %%I in ('%REPO_ROOT%\.venv\Scripts\python.exe -c "from scripts.config import sync_configs as s; print(s._installed_node())"') do set "COMFYUI_NODE_FILE=%%I"
+".venv/Scripts/python.exe" -m scripts.config.sync_configs --only comfyui --apply
 if errorlevel 1 (
     echo [FAIL] ComfyUI configuration sync failed. Startup stopped.
     popd
@@ -64,7 +64,7 @@ if not defined COMFYUI_NODE_FILE (
     exit /b 1
 )
 echo %GREEN%[INFO]%RESET% Checking the installed ComfyUI node...
-"%PYTHON_DIR%/python.exe" "scripts/config/comfyui/verify_node.py" "!COMFYUI_NODE_FILE!"
+"%PYTHON_DIR%/python.exe" "%REPO_ROOT%/scripts/config/comfyui/verify_node.py" "!COMFYUI_NODE_FILE!"
 if errorlevel 1 (
     echo [FAIL] The installed ComfyUI node does not load under this interpreter. Startup stopped.
     popd

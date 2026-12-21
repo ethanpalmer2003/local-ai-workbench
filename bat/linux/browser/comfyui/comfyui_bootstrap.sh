@@ -6,7 +6,7 @@
 VENV_PYTHON="$REPO_ROOT/.venv/bin/python"
 COMFYUI_ROCM_DIR=$("$VENV_PYTHON" -c "from scripts.config import project_config as p; print(p.COMFYUI_ROCM_DIR)")
 COMFYUI_OUTPUT_DIR=$("$VENV_PYTHON" -c "from scripts.config import project_config as p; print(p.OUTPUT_DIR)")
-COMFYUI_NODE_FILE=$("$VENV_PYTHON" -c "from scripts.config import sync_configs as s; print(s.installed_node())")
+COMFYUI_NODE_FILE=$("$VENV_PYTHON" -c "from scripts.config import sync_configs as s; print(s._installed_node())")
 "$VENV_PYTHON" -m scripts.config.sync_configs --only comfyui --apply
 if [ $? -ne 0 ]; then
   echo "[FAIL] ComfyUI configuration sync failed. Startup stopped."
@@ -58,7 +58,7 @@ if [ -z "$COMFYUI_NODE_FILE" ]; then
   exit 1
 fi
 printf '%s\n' "${GREEN}[INFO]${RESET} Checking the installed ComfyUI node..."
-if ! "$PYTHON_BIN" "scripts/config/comfyui/verify_node.py" "$COMFYUI_NODE_FILE"; then
+if ! "$PYTHON_BIN" "$REPO_ROOT/scripts/config/comfyui/verify_node.py" "$COMFYUI_NODE_FILE"; then
   echo "[FAIL] The installed ComfyUI node does not load under this interpreter. Startup stopped."
   exit 1
 fi

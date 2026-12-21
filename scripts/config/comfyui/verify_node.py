@@ -9,8 +9,6 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-from scripts.shared.section_output import emit_findings
-
 NODE_CLASS = "LocalLTXCachedTextEncode"
 REQUIRED_INPUTS = ("cache_enabled", "clip", "text")
 HIDDEN_INPUTS = ("prompt", "unique_id")
@@ -143,7 +141,8 @@ def main(
             issues.append(f"{type(error).__name__}: {error}")
     else:
         issues = [f"missing installed copy: {args.node}"]
-    emit_findings(issues)
+    for issue in issues:
+        print(issue)
     print(f"[{'FAIL' if issues else 'OK'}] ComfyUI node: {args.node}")
     return int(bool(issues))
 
