@@ -6,6 +6,7 @@ from enum import Enum
 from scripts.config import local_overlay
 from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import SpeechClass, models_for
+from scripts.config.speech.both.audiocpp import server as audio_server
 
 
 class KoboldcppSpeechStartupEngine(str, Enum):
@@ -125,6 +126,6 @@ LANGUAGE_PRACTICE = SpeechWorkflowDefaults(
     asr_engine=DEFAULT_ASR,
     llm_model=DEFAULT_MULTILINGUAL_LLM,
     tts_model=DEFAULT_MULTILINGUAL_TTS,
-    tts_voice="F1",
+    tts_voice=audio_server.required_text_default(SUPERTONIC_MODEL, "voice_id"),
     image=_PRACTICE_IMAGE if _PRACTICE_IMAGE in IMAGE_MODES else "on-demand",
 )

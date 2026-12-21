@@ -95,15 +95,12 @@ def _server_config_path(config_path: Path | None = None) -> Path:
 
 
 def server_request_defaults(model: str, *, config_path: Path | None = None) -> dict[str, object]:
-    spec = _configured_spec(model, config_path=config_path)
-    return dict(spec.get("default_request_options", {})) if spec else {}
+    return audio_cfg.request_defaults(model, path=config_path)
 
 
 def _configured_spec(model: str, *, config_path: Path | None = None) -> dict[str, Any] | None:
     """The server config's entry for one model, or None when it is not configured."""
-    source = _server_config_path(config_path)
-    specs = audio_cfg.read(source)["models"]
-    return next((entry for entry in specs if entry["id"] == model), None)
+    return audio_cfg.model_entry(model, path=config_path)
 
 
 def declares_voice_presets(model: str) -> bool:

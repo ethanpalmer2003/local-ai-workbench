@@ -28,6 +28,16 @@ class SpeechProfiles(unittest.TestCase):
         self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.tts_voice, speech_cfg.SUPERTONIC_TTS.voice)
         self.assertEqual(profile_cfg.tts_class_for(profile_cfg.SUPERTONIC_MODEL).value, "fast-multilingual")
 
+    def test_audiocpp_request_defaults_come_from_server_config(self):
+        from scripts.config.speech.both.audiocpp import server as audio_server
+
+        supertonic = audio_server.request_defaults(profile_cfg.SUPERTONIC_MODEL)
+        kokoro = audio_server.request_defaults(profile_cfg.KOKORO_MODEL)
+        self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.tts_voice, supertonic["voice_id"])
+        self.assertEqual(speech_cfg.SUPERTONIC_TTS.voice, supertonic["voice_id"])
+        self.assertEqual(speech_cfg.KOKORO_TTS.voice, kokoro["voice"])
+        self.assertEqual(speech_cfg.KOKORO_TTS.language, kokoro["language"])
+
     def test_practice_languages_are_listed_first(self):
         """the model's own order takes over after the targets."""
         rows = practice_models.language_profiles()

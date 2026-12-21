@@ -19,6 +19,7 @@ from scripts.config.launcher_profiles import (
 )
 from scripts.config.models import api as model_cfg
 from scripts.config.shared import contexts
+from scripts.config.speech.both.audiocpp import server as audio_server
 
 
 class SharedTtsStreamingRequestTextMode(str, Enum):
@@ -200,11 +201,14 @@ AUDIOCPP_SPEECH = AudiocppSpeechStartupRequestSettings()
 class SharedKokoroStartupRequestSettings:
     """Request defaults for Kokoro's own locale frontend: a voice id plus a negotiated language."""
 
-    voice: str = "af_heart"
-    language: str = "en-us"
+    voice: str
+    language: str
 
 
-KOKORO_TTS = SharedKokoroStartupRequestSettings()
+KOKORO_TTS = SharedKokoroStartupRequestSettings(
+    voice=audio_server.required_text_default(KOKORO_MODEL, "voice"),
+    language=audio_server.required_text_default(KOKORO_MODEL, "language"),
+)
 
 
 @dataclass(frozen=True)

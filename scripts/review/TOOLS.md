@@ -67,7 +67,7 @@ server-args reports are on-demand actions.
 | pytest | regression execution, timings, failure details |
 | `layout.py` | component keys, ownership, install roots, folder naming, batch references |
 | `docs.py` | doc roles, budgets, links, anchors, model names |
-| `model_references.py` | catalog ids, workflow defaults, AudioCpp runtime ids/paths |
+| `model_references.py` | catalog ids, workflow defaults/filenames, quality references, AudioCpp runtime ids/paths |
 | [frontend wiring](FRONTEND-WIRING.md) | asset targets resolve, DOM ids exist, settings keys both emitted and provided |
 | `inventory_code.py` | inventory, file/function size, inline suppressions `--complexity-debt` regenerates `registries/GENERATED-COMPLEXITY-DEBT.md` |
 | the overlay's private audit | personal names, private addresses, secrets and large files. Absent on a clone with no overlay, so the gate reports a skip rather than a pass |

@@ -1,5 +1,6 @@
 """Config path resolution and OS-neutral executable naming contracts."""
 
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,6 +8,7 @@ from tempfile import TemporaryDirectory
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
 from scripts.config.speech.asr.file_profiles import _binary
+from scripts.config.speech.both.audiocpp import server as audio_server
 from scripts.shared.platform import api as platform_api
 
 
@@ -27,6 +29,18 @@ class ConfigPathTests(unittest.TestCase):
             path.write_text("[1, 2]", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "must hold a JSON object"):
                 paths.load_json(path)
+
+    def test_audio_server_model_defaults_are_read_from_the_config(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "server.json"
+            path.write_text(
+                json.dumps({"models": [{"id": "model/x", "default_request_options": {"voice": "F1", "seed": 42}}]}),
+                encoding="utf-8",
+            )
+            self.assertEqual(audio_server.request_defaults("model/x", path), {"voice": "F1", "seed": 42})
+            self.assertEqual(audio_server.required_text_default("model/x", "voice", path), "F1")
+            with self.assertRaisesRegex(ValueError, "no string seed default"):
+                audio_server.required_text_default("model/x", "seed", path)
 
 
 class PlatformDerivationTests(unittest.TestCase):

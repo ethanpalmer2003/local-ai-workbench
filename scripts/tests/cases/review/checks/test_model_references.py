@@ -1,9 +1,11 @@
 """Model reference checks cover every production area and every declared workflow stack."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.config.models import api as model_cfg
 from scripts.review.checks import model_references
 
 
@@ -38,6 +40,35 @@ class ModelReferenceTests(unittest.TestCase):
             issues = model_references._link_issues([path])
         self.assertEqual(len(issues), 1)
         self.assertIn("Model file link outside the catalog", issues[0])
+
+    def test_quality_records_must_reference_catalog_labels(self):
+        catalog = {model.label: model for model in model_cfg.MODELS}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "model_quality.json"
+            path.write_text(
+                json.dumps({"results": [{"model_ids": ["speech/tts/audiocpp/supertonic-3-q8_0", "stale/model"]}]}),
+                encoding="utf-8",
+            )
+            issues = model_references._quality_issues(catalog, path)
+        self.assertEqual(len(issues), 1)
+        self.assertIn("stale/model", issues[0])
+
+    def test_workflow_model_filenames_must_match_the_catalog(self):
+        catalog = {model.label: model for model in model_cfg.MODELS}
+        known = model_cfg.path("comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL").name
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "workflow.json"
+            path.write_text(
+                json.dumps({"nodes": [{"id": 2, "widgets_values_named": {"unet_name": known}}]}), encoding="utf-8"
+            )
+            self.assertEqual(model_references._workflow_issues(catalog, [path]), [])
+            path.write_text(
+                json.dumps({"nodes": [{"id": 2, "widgets_values_named": {"unet_name": "stale-model.gguf"}}]}),
+                encoding="utf-8",
+            )
+            issues = model_references._workflow_issues(catalog, [path])
+        self.assertEqual(len(issues), 1)
+        self.assertIn("stale-model.gguf", issues[0])
 
 
 if __name__ == "__main__":

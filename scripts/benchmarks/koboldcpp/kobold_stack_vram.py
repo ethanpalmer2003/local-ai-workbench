@@ -25,6 +25,7 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
+from scripts.config.models import api as model_cfg
 from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.koboldcpp import external_llm, kobold
@@ -392,7 +393,8 @@ def _require_environment() -> dict[str, Any]:
         backends.require_free(backend)
     audio_config = audio_cfg.read(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]))
     audio_model = next(model for model in audio_config["models"] if model["id"] == speech_cfg.AUDIOCPP_SERVICE.model)
-    if Path(audio_model["path"]).name != "breeze-tts-2-q4_0.gguf":
+    breeze_name = model_cfg.path(speech_cfg.AudiocppModel.BREEZE_TTS.value).name
+    if Path(audio_model["path"]).name != breeze_name:
         raise ValueError("This probe requires the configured Breeze 2 Q4_0 model")
     if audiocpp_catalog.resolve_voice_ref(speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value) is None:
         raise FileNotFoundError("Configured voice reference is missing")

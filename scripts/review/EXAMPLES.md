@@ -15,7 +15,7 @@ template has its message in that tool.
 | docs | a guide past its word cap | `... words exceeds ...` | move the procedure to its owner |
 | ruff | an unsorted import block | ruff names the rule and the line | `ruff check --fix` |
 | basedpyright | an argument of the wrong type | basedpyright names the argument and its type | fix the annotation or the call |
-| model_references | a runtime default no catalog model resolves | names the model label and the runtime that cannot resolve it | point the runtime at the catalog label |
+| model_references | a reference no catalog model resolves | names the model label or filename and its owner | point the runtime at the catalog label or filename |
 | frontend_wiring | a DOM id a script reads but the page never defines | `... unknown element id ...` | add the element or correct the id |
 | annotations | a five-part tuple spelled inline in a signature | `... atoms, depth ... union members` | name the record in a NamedTuple or dataclass |
 | bare_any | a parameter or return annotated exactly `Any` | `: Any` | name the real type, or `object` for an opaque value |

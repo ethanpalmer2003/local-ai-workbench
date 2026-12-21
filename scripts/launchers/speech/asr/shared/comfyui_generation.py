@@ -19,16 +19,17 @@ from scripts.config import project_config as project_cfg
 from scripts.config import speaker_profiles
 from scripts.config.comfyui import video_overlay
 from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patch_image, workflow
+from scripts.config.models import api as model_cfg
 from scripts.shared.image_formats import webp_bytes
 from scripts.shared.io import atomic
 
 DEFAULT_WORKFLOW = project_cfg.SCRIPTS_DIR / "config/comfyui/video_ltx2_5_i2v_default.json"
 SUBMIT_TIMEOUT = 30
 POLL_TIMEOUT = 900
-NOVA_UNET = "nova3DCGXL_ilV90_q4_K.gguf"
-SDXL_CLIP_L = "clip_l.safetensors"
-SDXL_CLIP_G = "clip_g.safetensors"
-SDXL_VAE = "xlVAEC_c91.safetensors"
+NOVA_UNET = model_cfg.path(model_cfg.ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K.value).name
+SDXL_CLIP_L = model_cfg.path(model_cfg.ModelId.SDCPP_CLIP_L.value).name
+SDXL_CLIP_G = model_cfg.path(model_cfg.ModelId.SDCPP_CLIP_G.value).name
+SDXL_VAE = model_cfg.path(model_cfg.ModelId.SDCPP_XLVAEC_C91.value).name
 
 
 def _video_graph(request: dict[str, Any]) -> dict[str, Any]:

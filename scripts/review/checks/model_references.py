@@ -13,8 +13,10 @@ from typing import Any
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
-from scripts.config.models import api as models
-from scripts.config.speech.both.audiocpp import server as audiocpp_server
+from scripts.config.models import api as model_cfg
+from scripts.config.speech.both.audiocpp import server as audio_cfg
+from scripts.download.models import metadata_evidence
+from scripts.download.models.model_sync import MODEL_SUFFIXES
 from scripts.shared.section_output import emit_findings
 
 MODEL_FILE_URL = re.compile(r"https://huggingface\.co/[\w.\-]+/[\w.\-]+/(?:resolve|blob)/")
@@ -40,7 +42,7 @@ def _selected_models() -> dict[str, str]:
 
 
 def _catalog_issues(catalog: dict[str, Any]) -> list[str]:
-    labels = [model.label for model in models.MODELS]
+    labels = [model.label for model in model_cfg.MODELS]
     duplicates = sorted(label for label, count in Counter(labels).items() if count > 1)
     issues = [f"Duplicate catalog ID: {label}" for label in duplicates]
     issues.extend(
@@ -48,6 +50,75 @@ def _catalog_issues(catalog: dict[str, Any]) -> list[str]:
         for owner, model_id in _selected_models().items()
         if model_id not in catalog
     )
+    return issues
+
+
+def _quality_issues(catalog: dict[str, Any], path: Path | None = None) -> list[str]:
+    source = metadata_evidence.QUALITY_FILE if path is None else path
+    try:
+        payload = json.loads(source.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"Cannot read model quality catalog: {error}"]
+    if not isinstance(payload, dict):
+        return ["model_quality.json must hold a JSON object"]
+    results = payload.get("results")
+    if not isinstance(results, list):
+        return ["model_quality.json 'results' must be a list"]
+    issues: list[str] = []
+    for index, row in enumerate(results):
+        if not isinstance(row, dict):
+            issues.append(f"model_quality.json result {index} must be an object")
+            continue
+        model_ids = row.get("model_ids", [])
+        if not isinstance(model_ids, list):
+            issues.append(f"model_quality.json result {index} 'model_ids' must be a list")
+            continue
+        for model_id in model_ids:
+            if not isinstance(model_id, str):
+                issues.append(f"model_quality.json result {index} has a non-string model id")
+            elif model_id not in catalog:
+                issues.append(f"model_quality.json result {index} references unknown catalog ID: {model_id}")
+    return issues
+
+
+def _workflow_node_issues(path: Path, node: object, known: set[str]) -> list[str]:
+    if not isinstance(node, dict):
+        return []
+    widgets = node.get("widgets_values_named")
+    if not isinstance(widgets, dict):
+        return []
+    issues: list[str] = []
+    for field, value in widgets.items():
+        if not isinstance(value, str) or Path(value).suffix.lower() not in MODEL_SUFFIXES:
+            continue
+        if Path(value).name not in known:
+            owner = f"{path.name}: node {node.get('id')} {field}"
+            issues.append(f"{owner} names a model filename absent from the catalog: {value}")
+    return issues
+
+
+def _workflow_file_issues(path: Path, known: set[str]) -> list[str]:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"Cannot read ComfyUI workflow {path.name}: {error}"]
+    if not isinstance(payload, dict):
+        return [f"ComfyUI workflow {path.name} must hold a JSON object"]
+    nodes = payload.get("nodes", [])
+    if not isinstance(nodes, list):
+        return [f"ComfyUI workflow {path.name} 'nodes' must be a list"]
+    issues: list[str] = []
+    for node in nodes:
+        issues.extend(_workflow_node_issues(path, node, known))
+    return issues
+
+
+def _workflow_issues(catalog: dict[str, Any], paths: list[Path] | None = None) -> list[str]:
+    known = {Path(model.filename).name for model in catalog.values() if model.filename}
+    selected = sorted((project_cfg.CONFIG_DIR / "comfyui").glob("*.json")) if paths is None else paths
+    issues: list[str] = []
+    for path in selected:
+        issues.extend(_workflow_file_issues(path, known))
     return issues
 
 
@@ -139,13 +210,15 @@ def _link_issues(paths: list[Path] | None = None) -> list[str]:
 
 
 def _inspect() -> list[str]:
-    catalog = {model.label: model for model in models.MODELS}
-    paths = {_normalized(model.path): model.label for model in models.MODELS}
+    catalog = {model.label: model for model in model_cfg.MODELS}
+    paths = {_normalized(model.path): model.label for model in model_cfg.MODELS}
     issues = _catalog_issues(catalog)
+    issues.extend(_quality_issues(catalog))
+    issues.extend(_workflow_issues(catalog))
     issues.extend(_provenance_issues(catalog))
     issues.extend(_link_issues())
     try:
-        runtime = audiocpp_server.read()
+        runtime = audio_cfg.read()
     except (OSError, json.JSONDecodeError) as error:
         return [*issues, f"Cannot read AudioCpp server config: {error}"]
     runtime_models = runtime.get("models", [])

@@ -26,6 +26,7 @@ from scripts.benchmarks.speech.asr.audiocpp_runtime import BUILDS, SERVER_BACKEN
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
 from scripts.config.models.gguf_metadata import read_str, skip_value
 from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util
@@ -38,8 +39,8 @@ from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.progress import progress
 
-MODEL = project_cfg.component("speech/tts/audiocpp").models_dir / "drama-3-backbone-8bit-experts-Q2_K.gguf"
 MODEL_ID = speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value
+MODEL = model_cfg.path(MODEL_ID)
 PORT = 18884
 
 

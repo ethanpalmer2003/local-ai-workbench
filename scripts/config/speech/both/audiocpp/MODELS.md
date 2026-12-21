@@ -21,8 +21,8 @@ Supertonic, Ming and Drama play at 44100 Hz. Lemonade cannot load audio.cpp GGUF
 serves `kokoro-v1` plus MOSS TTS entries, so Supertonic stays on AudioCpp and KoboldCpp.
 
 Supertonic voices: `M1`, `M2`, `M3`, `M4`, `M5`, `F1`, `F2`, `F3`, `F4`, `F5`. `F1` is
-the practice default. Change `SUPERTONIC_TTS.voice` and the `default_request_options`
-voice in [server.json](server.json) together, then restart the speech server.
+the practice default. Change the `supertonic` `default_request_options` voice in
+[server.json](server.json), then restart the speech server. The launcher reads that value.
 
 KoboldCpp 1.124.2 serves the same GGUF natively through `--ttsmodel`. It ports a subset of
 the audio.cpp families, so files are interchangeable and options are not. Its speech

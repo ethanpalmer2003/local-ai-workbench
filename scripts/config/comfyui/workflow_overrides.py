@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
+from scripts.config.models import api as model_cfg
+
 
 def _text_source(
     by_id: dict[str, dict[str, Any]], links: dict[int, list[Any]], kind: str, link_id: int | None
@@ -221,7 +223,7 @@ class LTXWorkflowOverrides:
     def video_vae_filename(self) -> str | None:
         if self.video_vae == VideoVAE.SAVED:
             return None
-        return "ltx-2.5-video-vae-bf16.safetensors"
+        return model_cfg.path(model_cfg.ModelId.COMFYUI_LTX_2_5_VIDEO_VAE_BF16.value).name
 
     def _apply_loaders(self, graph: dict[str, Any]) -> None:
         for node in graph.values():
