@@ -1,4 +1,4 @@
-"""Qwen4 repo work reuses the default recipe and changes only the context."""
+"""Coding profiles default to the 128K repo context."""
 
 import unittest
 
@@ -23,24 +23,19 @@ class Qwen4ProfileTests(unittest.TestCase):
         """20 expert layers on CPU is a fit choice, not a measured VRAM total."""
         self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args["n-cpu-moe"], "20")
 
-    def test_repo_profile_is_the_defaults_with_only_a_context_change(self):
-        defaults = profiles.QWEN4_DEFAULTS
-        repo = profiles.QWEN4_REPO
-        self.assertEqual(defaults.extra_args["ctx-size"], str(contexts.QUICK))
-        self.assertEqual(repo.extra_args, {**defaults.extra_args, "ctx-size": str(contexts.REPO_WORK)})
-        self.assertEqual(repo.flags, defaults.flags)
-        self.assertEqual(repo.ini, defaults.ini)
-        self.assertEqual(repo.model, defaults.model)
+    def test_all_coding_profiles_default_to_repo_work(self):
+        for name, profile in profiles.LLAMACPP_PROFILES.items():
+            with self.subTest(name=name):
+                self.assertEqual(profile.extra_args["ctx-size"], str(contexts.REPO_WORK))
 
-    def test_both_qwen4_profiles_are_launchable(self):
+    def test_coding_profiles_are_launchable(self):
         self.assertIs(profiles.LLAMACPP_PROFILES["qwen4"], profiles.QWEN4_DEFAULTS)
-        self.assertIs(profiles.LLAMACPP_PROFILES["qwen4-repo"], profiles.QWEN4_REPO)
+        self.assertIs(profiles.LLAMACPP_PROFILES["glimmer"], profiles.GLIMMER_DEFAULTS)
 
     def test_qwen4_defaults_enable_mtp_and_ngram(self):
-        for profile in (profiles.QWEN4_DEFAULTS, profiles.QWEN4_REPO):
-            self.assertEqual(profile.extra_args["spec-type"], "draft-mtp,ngram-mod")
-            self.assertEqual(profile.extra_args["spec-draft-n-max"], "2")
-            self.assertEqual(profile.extra_args["spec-ngram-mod-n-match"], "24")
+        self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args["spec-type"], "draft-mtp,ngram-mod")
+        self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args["spec-draft-n-max"], "2")
+        self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args["spec-ngram-mod-n-match"], "24")
 
     def test_ngram_values_are_the_engine_defaults_not_a_fitted_sweep(self):
         """the profile pins these so an upstream default change cannot move them silently. That only.
@@ -49,9 +44,8 @@ class Qwen4ProfileTests(unittest.TestCase):
         documented defaults.
         """
         ngram_defaults = {"spec-ngram-mod-n-min": "48", "spec-ngram-mod-n-max": "64", "spec-ngram-mod-n-match": "24"}
-        for profile in (profiles.QWEN4_DEFAULTS, profiles.QWEN4_REPO):
-            for name, value in ngram_defaults.items():
-                self.assertEqual(profile.extra_args[name], value, name)
+        for name, value in ngram_defaults.items():
+            self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args[name], value, name)
 
     def test_model_path_accepts_a_label_a_basename_and_an_absolute_path(self):
         from scripts.config import project_config as project_cfg

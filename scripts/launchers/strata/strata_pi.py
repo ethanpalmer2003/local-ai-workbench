@@ -167,7 +167,7 @@ def _pi_command(
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     if not isinstance(data, dict):
         raise ValueError("Expected a JSON object")
-    context = int(model.get("meta", {}).get("n_ctx") or contexts.QUICK)
+    context = int(model.get("meta", {}).get("n_ctx") or contexts.REPO_WORK)
     inputs = model.get("architecture", {}).get("input_modalities", ["text"])
     data.setdefault("providers", {})["strata"] = {
         "baseUrl": connection.base_url,

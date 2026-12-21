@@ -429,8 +429,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "--context-size",
         type=int,
         choices=contexts.LADDER,
-        default=contexts.QUICK,
-        help="Prompt context: 32768 quick, 131072 repo-light, 262144 repo-medium, 524288 repo-heavy",
+        default=contexts.REPO_WORK,
+        help="Prompt context: 32768 initial screen, 131072 repo-light, 262144 repo-medium, 524288 repo-heavy",
     )
     parser.add_argument("--max-output-tokens", type=int, default=16384)
     parser.add_argument(

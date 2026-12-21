@@ -11,6 +11,7 @@ from typing import Any
 from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import contexts
 from scripts.config.trash import archive_path, trash_dir
 from scripts.download.frameworks.llamacpp.windows import rdna_build as llamacpp_rdna_build
 from scripts.launchers import launch_util
@@ -147,7 +148,7 @@ class LauncherBehaviors(unittest.TestCase):
         command = hrx.build_cmd(Path("test.log"))
         self.assertIn("--reasoning-effort", command)
         self.assertIn("--spec-type", command)
-        for flag, expected in (("--ctx-size", "32768"), ("--cache-type-k", "q8_0")):
+        for flag, expected in (("--ctx-size", str(contexts.REPO_WORK)), ("--cache-type-k", "q8_0")):
             index = max(i for i, value in enumerate(command) if value == flag)
             self.assertEqual(command[index + 1], expected)
 

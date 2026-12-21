@@ -19,7 +19,7 @@ def connection(port: int = 18501) -> connections.StrataConnection:
     return connections.StrataConnection(Path("saved.json"), {"model_name": "qwen4", "args": []}, port, "test-key")
 
 
-MODEL: dict[str, Any] = {"id": "qwen4", "meta": {"n_ctx": 32768}, "architecture": {"input_modalities": ["text"]}}
+MODEL: dict[str, Any] = {"id": "qwen4", "meta": {"n_ctx": 131072}, "architecture": {"input_modalities": ["text"]}}
 type Calls = dict[str, list[tuple[tuple[Any, ...], dict[str, Any]]]]
 
 
@@ -69,21 +69,21 @@ class StrataPiTests(unittest.TestCase):
             saved.config_path = root / "saved.json"
             saved.config.update(
                 {
-                    "args": ["--native", "model.gguf", "--max-context", "32768"],
-                    "args_written": ["--native", "model.gguf", "--max-context", "32768"],
-                    "args_derived": ["--native", "model.gguf", "--max-context", "32768"],
+                    "args": ["--native", "model.gguf", "--max-context", "131072"],
+                    "args_written": ["--native", "model.gguf", "--max-context", "131072"],
+                    "args_derived": ["--native", "model.gguf", "--max-context", "131072"],
                     "model_name": "qwen4",
                     "log": "engine.log",
                 }
             )
             saved.config_path.write_text(json.dumps(saved.config), encoding="utf-8")
-            variant = connections.with_context(saved, 65536, folder=root / "variants")
-            expected = ["--native", "model.gguf", "--max-context", "65536"]
+            variant = connections.with_context(saved, 262144, folder=root / "variants")
+            expected = ["--native", "model.gguf", "--max-context", "262144"]
             self.assertEqual(variant.config["args"], expected)
             self.assertEqual(variant.config["args_written"], expected)
             self.assertEqual(variant.config["args_derived"], expected)
             self.assertEqual(variant.config["model_name"], "qwen4")
-            self.assertEqual(variant.config["log"], "engine-65536.log")
+            self.assertEqual(variant.config["log"], "engine-262144.log")
             self.assertEqual(variant.port, saved.port)
             self.assertEqual(variant.api_key, saved.api_key)
             self.assertEqual(json.loads(variant.config_path.read_text(encoding="utf-8")), variant.config)
@@ -95,12 +95,12 @@ class StrataPiTests(unittest.TestCase):
             saved = connection()
             saved.config_path = root / "saved.json"
             saved.config["args"] = ["--native", "model.gguf"]
-            variant = connections.with_context(saved, 65536, folder=root / "variants")
-            self.assertEqual(variant.config["args"][-2:], ["--max-context", "65536"])
+            variant = connections.with_context(saved, 262144, folder=root / "variants")
+            self.assertEqual(variant.config["args"][-2:], ["--max-context", "262144"])
 
     def test_a_running_backend_at_another_context_is_refused(self):
-        with self.assertRaisesRegex(RuntimeError, "already serving 32768"):
-            strata_pi._running_connection([connection()], 65536, ready=lambda _conn: MODEL)
+        with self.assertRaisesRegex(RuntimeError, "already serving 131072"):
+            strata_pi._running_connection([connection()], 262144, ready=lambda _conn: MODEL)
 
     def test_model_probe_uses_auth_and_rejects_a_different_model(self):
         calls: list[dict[str, Any]] = []
@@ -128,7 +128,7 @@ class StrataPiTests(unittest.TestCase):
             self.assertIn("llamacpp", data["providers"])
             self.assertEqual(data["providers"]["strata"]["apiKey"], "${STRATA_API_KEY}")
             self.assertNotIn("test-key", path.read_text(encoding="utf-8"))
-            self.assertEqual(data["providers"]["strata"]["models"][0]["contextWindow"], 32768)
+            self.assertEqual(data["providers"]["strata"]["models"][0]["contextWindow"], 131072)
             self.assertEqual(command[-4:], ["--provider", "strata", "--model", "qwen4"])
 
     def test_owned_backend_reads_native_config_and_keeps_credentials_in_memory(self):

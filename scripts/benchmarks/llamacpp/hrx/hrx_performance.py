@@ -90,7 +90,7 @@ def _configure(conf: LlamaConfig, args: argparse.Namespace, paths: RunPaths) -> 
         conf.profile,
         extra_args={
             **conf.profile.extra_args,
-            "ctx-size": str(contexts.BENCHMARK_SMALL),
+            "ctx-size": str(contexts.REPO_WORK),
             "cache-type-k": "f16",
             "cache-type-v": "f16",
             "batch-size": "512",

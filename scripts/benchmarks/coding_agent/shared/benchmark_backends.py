@@ -29,7 +29,7 @@ class BenchmarkEndpoint:
     model: str
     base_url: str
     api_key: str = field(repr=False)
-    context_window: int = contexts.QUICK
+    context_window: int = contexts.REPO_WORK
     max_tokens: int = 16384
     metadata: dict[str, Any] = field(default_factory=dict)
 

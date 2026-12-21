@@ -31,7 +31,7 @@ class BenchmarkMatrixTests(unittest.TestCase):
             repeats=2,
             strata_config=None,
             max_output_tokens=4096,
-            context_size=32768,
+            context_size=131072,
             timeout=60,
             max_turns=12,
         )

@@ -187,7 +187,7 @@ def _parse_settings() -> argparse.Namespace:
         "--builds", nargs="+", choices=tuple(sorted(base_cfg.LLAMACPP_BUILDS)), default=["vulkan", "rocm-lemonade"]
     )
     parser.add_argument("--profile", default="qwen4")
-    parser.add_argument("--capacity", type=int, default=contexts.BENCHMARK_SMALL)
+    parser.add_argument("--capacity", type=int, default=contexts.REPO_WORK)
     parser.add_argument("--prompt-tokens", type=int, default=0)
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--warmups", type=int, default=2)

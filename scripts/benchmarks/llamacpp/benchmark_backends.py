@@ -131,7 +131,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--tokens", type=int, default=64)
-    parser.add_argument("--context", type=int, default=contexts.BENCHMARK_SMALL)
+    parser.add_argument("--context", type=int, default=contexts.REPO_WORK)
     parser.add_argument("--cache", choices=("f16", "q8_0"), default="f16")
     args = parser.parse_args()
     if launch_util.llama_server_running():

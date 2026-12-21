@@ -5,8 +5,8 @@ runtime it names. DeepSeek Harness ships @deepseek-ai/dsh-llm-pi-ai mounted dorm
 provider routes until a `providers` section names them.
 
 `DSH_*` below is the local llama.cpp route that makes a running llama-server selectable from the
-harness model picker, alongside the DeepSeek routes. `default_context_window` is the shared quick
-size the config contexts module owns, the `ctx-size` active `LLAMACPP_PROFILES` entries launch with.
+harness model picker, alongside the DeepSeek routes. `default_context_window` is the shared repo
+context size from the config contexts module, the `ctx-size` active `LLAMACPP_PROFILES` entries launch with.
 """
 
 import shutil
@@ -125,7 +125,7 @@ class DeepseekStartupRequestClientSettings:
     route: str = "llamacpp"
     display_name: str = "llama.cpp (local)"
     api_key_env: str = LLAMACPP_API_KEY_ENV
-    default_context_window: int = contexts.QUICK
+    default_context_window: int = contexts.REPO_WORK
     default_max_tokens: int = 32768
     stream_idle_timeout_ms: int = 600000
 

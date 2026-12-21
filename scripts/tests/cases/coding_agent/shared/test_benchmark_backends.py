@@ -15,7 +15,7 @@ from scripts.tests.shared.paths import CasePaths, RunPaths
 
 
 def benchmark_config() -> llamacpp.LlamaConfig:
-    overrides = {"ctx-size": "32768", "reasoning-budget": "2048", "reasoning-effort": "low"}
+    overrides = {"ctx-size": "131072", "reasoning-budget": "2048", "reasoning-effort": "low"}
     return backends.benchmark_llama_config(overrides)
 
 
@@ -55,7 +55,7 @@ class BenchmarkBackendsTests(unittest.TestCase):
             }
             source = StrataConnection(output.temp / "original.json", data, 8080, "secret")
             connection = backends._strata_config(source, output, benchmark_config())
-            self.assertEqual(connection.config["args"], ["--max-context", "32768", "--vram-reserve-mib", "512"])
+            self.assertEqual(connection.config["args"], ["--max-context", "131072", "--vram-reserve-mib", "512"])
             self.assertEqual(connection.config["reasoning_budget_tokens"], 2048)
             self.assertEqual(connection.config["reasoning_effort"], "low")
             self.assertNotIn("mcp_servers", connection.config)
@@ -82,7 +82,7 @@ class BenchmarkBackendsTests(unittest.TestCase):
         conf = benchmark_config()
         command = conf.build_cmd(Path("native.log"))
         values = [command[index + 1] for index, value in enumerate(command) if value == "--ctx-size"]
-        self.assertEqual(values[-1], "32768")
+        self.assertEqual(values[-1], "131072")
 
     def test_every_harness_can_use_the_same_strata_endpoint(self):
         with CasePaths(__file__).temporary_directory() as folder:

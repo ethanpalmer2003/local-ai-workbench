@@ -102,7 +102,7 @@ def model_vram_estimate_mb(category: str, path: Path) -> float | None:
         if category in ("llm-chat", "llm-multilingual"):
             value = gguf_estimate_mb(path, contexts.PRACTICE, kv_bytes_per_elem=1.0)
         elif category == "llm-coding":
-            value = gguf_estimate_mb(path, contexts.QUICK, kv_bytes_per_elem=1.0)
+            value = gguf_estimate_mb(path, contexts.REPO_WORK, kv_bytes_per_elem=1.0)
         elif category == "embedding":
             value = gguf_estimate_mb(path, 4096, kv_bytes_per_elem=2.0)
         elif category in ("asr", "tts", "tts-multilingual"):

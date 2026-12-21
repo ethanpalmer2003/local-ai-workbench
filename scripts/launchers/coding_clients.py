@@ -28,7 +28,7 @@ def model_provider(conf: llamacpp.LlamaConfig) -> dict[str, Any]:
                 "compat": {"supportsReasoningEffort": False},
                 "input": ["text"],
                 "contextWindow": int(
-                    {**conf.get_ini(), **conf.profile.extra_args}.get("ctx-size", str(contexts.QUICK))
+                    {**conf.get_ini(), **conf.profile.extra_args}.get("ctx-size", str(contexts.REPO_WORK))
                 ),
                 "maxTokens": 16384,
             }

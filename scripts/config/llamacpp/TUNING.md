@@ -3,7 +3,7 @@
 - Owners: [profiles](profiles.py), [defaults](defaults.ini), [sampling sources](SAMPLING.md), [build selection](../launcher_base.py).
 - `defaults.ini` holds the repeated flags. A model INI keeps its sampling and reasoning, and engine defaults cover the rest. Every sampling value and its source: [sampling](SAMPLING.md).
 - Profile values override INI. The launcher supplies the model. Sampling or reasoning may override startup defaults.
-- Coding default: `qwen4` (Qwen4-35B-A3B UD-IQ4_XS, 32K, Q8 KV, FA on, one slot, benchmark reasoning low, normal launcher medium) on the rolling **vulkan** build, the llama.cpp default for every use ([builds](BUILDS.md)). The Lemonade *server* is a different framework.
+- Coding default: `qwen4` (Qwen4-35B-A3B UD-IQ4_XS, 128K, Q8 KV, FA on, one slot, benchmark reasoning low, normal launcher medium) on the rolling **vulkan** build, the llama.cpp default for every use ([builds](BUILDS.md)). `glimmer` also defaults to 128K. The Lemonade *server* is a different framework.
 
 | Choice | Evidence / limitation |
 | --- | --- |
@@ -19,7 +19,7 @@
 | One slot | Interactive choice. No ngram restriction implied |
 
 - Faults: [builds](BUILDS.md).
-- Context tiers come from one place, `scripts/config/shared/contexts.py`: `QUICK` 32768 for a first check, then `REPO_LIGHT` 131072, `REPO_MEDIUM` 262144 and `REPO_HEAVY` 524288. `REPO_WORK` is `REPO_LIGHT`, the tier in use. Measured decode / prefill: 32K llama.cpp 45.7/60.6 and Strata 70.4/537, 128K 45.6/57.6 and 69.1/537, 256K 36.2/47.9 at `--n-cpu-moe 28` and 71.2/336, 512K Strata 64.5/303. `qwen4` is the recipe at `QUICK`, `qwen4-repo` the same recipe at `REPO_WORK`. A run changes it with `--context-size`, whose choices are the same four numbers.
+- Context tiers come from one place, `scripts/config/shared/contexts.py`: `QUICK` 32768 for an initial screen only, then `REPO_LIGHT` 131072, `REPO_MEDIUM` 262144 and `REPO_HEAVY` 524288. `REPO_WORK` is `REPO_LIGHT`, the default tier for every coding profile and run. Below 128K is unusable for repo work. Measured decode / prefill: 32K llama.cpp 45.7/60.6 and Strata 70.4/537, 128K 45.6/57.6 and 69.1/537, 256K 36.2/47.9 at `--n-cpu-moe 28` and 71.2/336, 512K Strata 64.5/303. `qwen4` and `glimmer` both default to `REPO_WORK`. A run changes it with `--context-size`, whose choices are the same four numbers.
 - Legacy ngram 32/4/8 is a named profile. Do not merge unrelated screens into a stronger claim.
 - Rewrite correctness remeasured 2026-12-10 at 32768 depth (run `1796965613593464400`): all three correct. Rewrite decode current 39.7 tok/s (0.70 acceptance), legacy 52.7 (0.76), mtp-only 59.1 (0.90). The earlier all-fail grading was continuation into the next reference file, fixed by a Rewritten function header, a stop at the next file header, and repetition-tolerant grading. A 130k rerun needs `--timeout 1200` and a slice of at most 130600 tokens.
 - Screens recorded 2026-10-04: MTP evidence (../../runs/tests/llamacpp/benchmark_speedbench/verified/1791093433528713400/artifacts/comparison.md), copy evidence (../../runs/tests/llamacpp/benchmark_ngram/no-gain/1791087672992167800/artifacts/comparison.md).
