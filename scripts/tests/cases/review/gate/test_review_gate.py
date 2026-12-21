@@ -95,6 +95,11 @@ class GateScopeTests(unittest.TestCase):
         )
         self.assertNotIn("spelling", sections)
 
+    def test_a_python_edit_runs_the_import_floor_check(self):
+        from scripts.review.__main__ import touched_sections
+
+        self.assertIn("import floors", touched_sections(["scripts/tools/example.py"]))
+
     def test_a_markdown_edit_adds_the_docs_audits(self):
         from scripts.review.__main__ import touched_sections
 
