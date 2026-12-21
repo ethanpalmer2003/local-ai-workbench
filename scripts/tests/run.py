@@ -5,7 +5,7 @@ import io
 import json
 import sys
 import unittest
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, overload
@@ -18,31 +18,45 @@ from scripts.shared.timing import timed
 from scripts.tools import push_schedule
 
 
-class _Roster(Sequence[type[unittest.TestCase]]):
-    """The test classes, imported only when the selection actually needs them.
+class _Roster(Sequence[Any]):
+    """The test references, parsed only when the selection actually needs them.
 
-    A prose-only change exits before the roster is read, so the 250-odd test modules stay unimported.
+    A prose-only change exits before the roster is read, and a scoped change imports only the selected
+    test modules when it runs them.
     """
 
     @overload
-    def __getitem__(self, index: int) -> type[unittest.TestCase]: ...
+    def __getitem__(self, index: int) -> Any: ...
 
     @overload
-    def __getitem__(self, index: slice) -> Sequence[type[unittest.TestCase]]: ...
+    def __getitem__(self, index: slice) -> Sequence[Any]: ...
 
-    def __getitem__(self, index: int | slice) -> type[unittest.TestCase] | Sequence[type[unittest.TestCase]]:
-        from scripts.tests.registry import TEST_CLASSES
+    def __getitem__(self, index: int | slice) -> Any:
+        from scripts.tests.registry import test_references
 
-        return TEST_CLASSES[index]
+        return test_references()[index]
 
     def __len__(self) -> int:
-        from scripts.tests.registry import TEST_CLASSES
+        from scripts.tests.registry import test_references
 
-        return len(TEST_CLASSES)
+        return len(test_references())
+
+    def __iter__(self) -> Iterator[Any]:
+        from scripts.tests.registry import test_references
+
+        return iter(test_references())
 
 
-def _class_name(test_class: type[unittest.TestCase]) -> str:
-    return f"{test_class.__module__}.{test_class.__qualname__}"
+def _class_name(test_class: object) -> str:
+    from scripts.tests.registry import test_module, test_qualname
+
+    return f"{test_module(test_class)}.{test_qualname(test_class)}"
+
+
+def _resolve_classes(test_classes: Sequence[object]) -> tuple[type[unittest.TestCase], ...]:
+    from scripts.tests.registry import resolve_test_classes
+
+    return resolve_test_classes(test_classes)
 
 
 STAMP_LIMIT = 100
@@ -306,7 +320,7 @@ def _run_selection(
     if not _full_suite_allowed(invocation, len(kept), total, due_run):
         return 1
     print(f"[SCOPE] {len(kept)} of {total} test classes ({selection.reason})", flush=True)
-    status = _run_classes(invocation, kept, selection.reason)
+    status = _run_classes(invocation, _resolve_classes(kept), selection.reason)
     if status == 0 and due_run:
         push_schedule._complete_full_run()
         print(f"[PUSH] full suite complete; next at {push_schedule._window_label()}", flush=True)

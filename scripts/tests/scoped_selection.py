@@ -9,6 +9,7 @@ from scripts.config import project_config as project_cfg
 from scripts.shared.code_changes import _paths_with_code_changes
 from scripts.shared.file_sets import NoUpstreamError, changed_since_head, changed_since_upstream, staged_since_head
 from scripts.shared.import_graph import REACH_DEPTH, ImportGraph, _find_affected_modules, _module_names, import_graph
+from scripts.tests.registry import test_module, test_qualname
 
 FULL_TRIGGERS: frozenset[str] = frozenset()
 MANIFEST_TRIGGERS = frozenset(
@@ -182,7 +183,9 @@ def _manifest_selection(test_classes: Sequence[TestClass], python_code_changes: 
     manifest = MANIFEST_TRIGGERS.intersection(python_code_changes)
     if not manifest:
         return None
-    forced = {test_class.__module__ for test_class in test_classes if test_class.__module__ in MANIFEST_TEST_MODULES}
+    forced = {
+        test_module(test_class) for test_class in test_classes if test_module(test_class) in MANIFEST_TEST_MODULES
+    }
     if not forced:
         return None
     return _build_selection(test_classes, forced, f"manifest change: {min(manifest)}, manifest tests ran")
@@ -212,7 +215,7 @@ def _depth_and_reach(
         deeper = _find_affected_modules(edges, changed_modules, depth=depth + 1)
         if deeper == reachable:
             return depth, reachable
-        if sum(1 for test_class in test_classes if test_class.__module__ in deeper) > cap:
+        if sum(1 for test_class in test_classes if test_module(test_class) in deeper) > cap:
             return depth, reachable
         depth, reachable = depth + 1, deeper
 
@@ -236,12 +239,12 @@ def affected_class_names(
     python_paths = [path for path in paths if path.endswith(".py")]
     batches = [path for path in paths if path.endswith((".bat", ".sh"))]
     if any(path in FULL_TRIGGERS for path in python_paths) or _module_deleted(python_paths, root):
-        return {f"{item.__module__}.{item.__qualname__}" for item in test_classes}
+        return {f"{test_module(item)}.{test_qualname(item)}" for item in test_classes}
     if any(path in MANIFEST_TRIGGERS for path in python_paths):
         return {
-            f"{item.__module__}.{item.__qualname__}"
+            f"{test_module(item)}.{test_qualname(item)}"
             for item in test_classes
-            if item.__module__ in MANIFEST_TEST_MODULES
+            if test_module(item) in MANIFEST_TEST_MODULES
         }
     changed_modules = _module_names(python_paths)
     if batches:
@@ -253,7 +256,7 @@ def affected_class_names(
     if not changed_modules:
         return set()
     _, reachable = _depth_and_reach(graph_builder(root), changed_modules, test_classes, cap)
-    return {f"{item.__module__}.{item.__qualname__}" for item in test_classes if item.__module__ in reachable}
+    return {f"{test_module(item)}.{test_qualname(item)}" for item in test_classes if test_module(item) in reachable}
 
 
 def _build_selection(test_classes: Sequence[TestClass], reachable: set[str], reason: str) -> Selection:
@@ -261,8 +264,8 @@ def _build_selection(test_classes: Sequence[TestClass], reachable: set[str], rea
 
     Match each test class by the module it is defined in.
     """
-    kept = tuple(test_class for test_class in test_classes if test_class.__module__ in reachable)
-    dropped = tuple(test_class for test_class in test_classes if test_class.__module__ not in reachable)
+    kept = tuple(test_class for test_class in test_classes if test_module(test_class) in reachable)
+    dropped = tuple(test_class for test_class in test_classes if test_module(test_class) not in reachable)
     return Selection(kept=kept, dropped=dropped, reason=reason)
 
 
