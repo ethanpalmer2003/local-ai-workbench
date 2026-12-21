@@ -37,7 +37,7 @@ def _relative_name(line: str) -> str:
 
 def _suite_modules() -> frozenset[str]:
     """The modules `registry.py` lists its suite classes from, read as data, not imported."""
-    tree = ast_parse_text_or_file(project_cfg.SCRIPTS_DIR / "tests" / "registry.py")
+    tree = ast_parse_text_or_file(project_cfg.TESTS_DIR / "registry.py")
     if tree is None:
         return frozenset()
     modules = set()
@@ -47,9 +47,10 @@ def _suite_modules() -> frozenset[str]:
         named = (target is not None and isinstance(target, ast.Name) and target.id == "SUITE_REFERENCES") or any(
             isinstance(item, ast.Name) and item.id == "SUITE_REFERENCES" for item in targets
         )
-        if not named or not isinstance(node.value, ast.Tuple):
+        value = node.value if isinstance(node, (ast.AnnAssign, ast.Assign)) else None
+        if not named or not isinstance(value, ast.Tuple):
             continue
-        for entry in node.value.elts:
+        for entry in value.elts:
             if isinstance(entry, ast.Tuple) and entry.elts and isinstance(entry.elts[0], ast.Constant):
                 modules.add(str(entry.elts[0].value))
     return frozenset(modules)
