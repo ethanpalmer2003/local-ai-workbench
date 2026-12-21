@@ -75,6 +75,7 @@ role folders and regenerates the report and wiki without an LLM.
 
 Web search comes from the Exa MCP server at `https://mcp.exa.ai/mcp`, which needs no credential. OpenCode's built-in
 `websearch` has no provider configured here and cancels, so an agent should use `web_search_exa` and `web_fetch_exa`.
+The retrieval gate never denies web search tools. They also do not count as index retrieval.
 
 ## Command Code adapter
 

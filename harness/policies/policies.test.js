@@ -319,6 +319,28 @@ test('a code question arms the gate and an index lookup disarms it', () => {
   assert.equal(gate.blocked('read', {}), false);
 });
 
+test('web search is never gated and does not satisfy the code index gate', () => {
+  const gate = new RetrievalGate();
+  gate.arm('where is the caller of launch_module');
+  for (const name of [
+    'web_search_exa',
+    'web_search',
+    'websearch',
+    'search_web',
+    'internet_search',
+    'mcp__exa__web_search_exa',
+    'brave_search',
+    'tavily_search',
+    'get_search_content',
+  ]) {
+    assert.equal(gate.isWebSearch(name), true, name);
+    assert.equal(gate.gated(name), false, name);
+    assert.equal(gate.blocked(name, {}), false, name);
+    assert.equal(gate.isRetrieval(name, {}), false, name);
+  }
+  assert.equal(gate.blocked('read', {}), true);
+});
+
 test('a failed lookup does not disarm the gate and seeks stay capped', () => {
   const gate = new RetrievalGate({ maxSteers: 2 });
   gate.arm('explain the architecture of the launcher');

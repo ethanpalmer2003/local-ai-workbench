@@ -76,6 +76,7 @@ test('the retrieval adapter denies ordinary tools until a lookup succeeds', asyn
 
   await step('where is the caller of launch_module');
   assert.deepEqual(await call('read'), { kind: 'deny', reason: DENY_REASON });
+  assert.equal(await call('web_search_exa'), 'next');
   assert.equal(await call('write'), 'next');
 
   await handlers.get('tools/post-execute')(
@@ -149,6 +150,7 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
   // - a typed code question arms the gate and an ordinary tool is refused until the index is consulted
   hooks.transformInput({ text: 'where is the caller of launch_module' });
   assert.equal(before('read_file', { file_path: 'README.md' }).additionalContext, DENY_REASON);
+  assert.equal(before('web_search', { query: 'launch_module' }), undefined);
   assert.equal(before('write_file', { file_path: 'README.md', content: 'x' }), undefined);
 
   hooks.afterToolCall({ toolName: 'graphify_query', input: {}, result: [{ type: 'text', text: 'hit' }], isError: false });
@@ -218,6 +220,8 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
   );
 
   await prompt({ sessionID, prompt: { text: 'where is the caller of launch_module' } });
+  await assert.rejects(async () => before({ tool: 'read', input: { path: 'README.md' }, sessionID }), /Retrieval gate/);
+  await before({ tool: 'web_search_exa', input: { query: 'launch_module' }, sessionID });
   await assert.rejects(async () => before({ tool: 'read', input: { path: 'README.md' }, sessionID }), /Retrieval gate/);
   // - Code Mode carries the index call inside one execute, so that call stays allowed
   await before({ tool: 'execute', input: { code: 'return await tools.graphify.graph_stats()' }, sessionID });

@@ -11,6 +11,15 @@ export const DEFAULT_RETRIEVAL = [
   String.raw`^mcp__.*(cbm|codebase|graphify|knowledge).*`,
 ];
 
+// - a web search, its provider variants and its result fetchers never wait on the code index
+export const DEFAULT_WEB_SEARCH = [
+  String.raw`(?:^|[^a-z])(?:web|internet|online)[_\-]?search`,
+  String.raw`(?:^|[^a-z])search[_\-]?(?:web|internet|online)`,
+  String.raw`(?:^|[^a-z])websearch`,
+  String.raw`(?:^|[^a-z])(?:exa|tavily|brave|perplexity|google|bing|duckduckgo|searx|searxng|serper|kagi|firecrawl|jina|linkup|youcom)[_\-]?search`,
+  String.raw`^get_search_content$`,
+];
+
 // - search and inspection tools wait for the index; writes, edits and shells stay available
 export const DEFAULT_GATED = [
   String.raw`^read(?:_file|_many_files)?$`,
@@ -56,6 +65,7 @@ export class RetrievalGate {
     this.allowedNames = new Set(allow);
     this.patterns = [...DEFAULT_RETRIEVAL, ...retrieval].map(compilePattern);
     this.gatedPatterns = DEFAULT_GATED.map(compilePattern);
+    this.webSearchPatterns = DEFAULT_WEB_SEARCH.map(compilePattern);
     this.required = false;
     this.satisfied = false;
     this.steers = 0;
@@ -86,12 +96,17 @@ export class RetrievalGate {
     return this.matches(name);
   }
 
-  /** Whether a tool name is a search or file-reading tool the gate holds back. */
-  gated(name) {
-    return this.gatedPatterns.some((pattern) => pattern.test(name));
+  /** Whether a tool name is a web search or web search result tool that must never be gated. */
+  isWebSearch(name) {
+    return this.webSearchPatterns.some((pattern) => pattern.test(name));
   }
 
-  /** Whether the gate refuses this call; writes and edits always pass. */
+  /** Whether a tool name is a search or file-reading tool the gate holds back. */
+  gated(name) {
+    return !this.isWebSearch(name) && this.gatedPatterns.some((pattern) => pattern.test(name));
+  }
+
+  /** Whether the gate refuses this call; writes, edits, shells and web search always pass. */
   blocked(name, args) {
     if (this.allowedNames.has(name)) return false;
     if (this.required !== true || this.satisfied === true) return false;
