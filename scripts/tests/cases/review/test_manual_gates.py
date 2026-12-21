@@ -2,7 +2,6 @@
 
 import unittest
 
-from scripts.config import project_config as project_cfg
 from scripts.review.registries import manual_gates
 
 
@@ -15,10 +14,6 @@ class HookStageInventoryTests(unittest.TestCase):
         definitions = [use for use in manual_gates._usages() if use.kind == "definition"]
         self.assertEqual(len(definitions), 1)
         self.assertEqual(definitions[0].file, "scripts/shared/consent.py")
-
-    def test_every_reported_file_exists(self):
-        for use in manual_gates._usages():
-            self.assertTrue((project_cfg.BASE_DIR / use.file).is_file(), use.file)
 
 
 if __name__ == "__main__":

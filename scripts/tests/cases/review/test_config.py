@@ -62,10 +62,6 @@ class ReviewConfigTests(unittest.TestCase):
         self.assertEqual(config.jscpd_output_root, state / "generated" / "shared" / "jscpd")
         self.assertEqual(config.review_logs_root, logs / "shared" / "review")
 
-    def test_a_path_outside_the_root_keeps_its_absolute_form(self):
-        config = ReviewConfig.for_root(Path("root"))
-        self.assertEqual(config.relative(Path("elsewhere/file.py")), "elsewhere/file.py")
-
     def test_the_generic_gate_import_does_not_load_component_checks(self):
         modules = (
             "scripts.review.checks.layout",

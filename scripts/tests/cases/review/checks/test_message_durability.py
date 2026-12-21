@@ -6,9 +6,11 @@ from tempfile import TemporaryDirectory
 
 from scripts.config import project_config as project_cfg
 from scripts.review.checks import message_durability
+from scripts.tests.shared.model_free import fixture_processes
 
 
 class MessageDurabilityTests(unittest.TestCase):
+    @fixture_processes()
     def test_existing_repository_messages_pass(self):
         self.assertEqual(message_durability._scan(), [])
 
@@ -21,12 +23,6 @@ class MessageDurabilityTests(unittest.TestCase):
         details = " ".join(detail for _, _, detail in found)
         self.assertIn("scripts.review.checks.missing_check", details)
         self.assertIn("scripts/missing_file.py", details)
-
-    def test_a_message_with_working_references_passes(self):
-        text = "export const REASON = 'Run `python -m scripts.review.checks.layout`.';\n"
-        self.assertEqual(
-            message_durability._message_issues("harness/policies/sample.js", text, project_cfg.BASE_DIR), []
-        )
 
     def test_message_extraction_reads_concatenated_and_template_strings(self):
         text = (

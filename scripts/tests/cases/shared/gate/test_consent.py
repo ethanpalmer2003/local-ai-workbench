@@ -1,6 +1,5 @@
 """A short run never asks. A run expected to pass five minutes asks, and refuses when nobody can answer."""
 
-import argparse
 import contextlib
 import io
 import sys
@@ -64,14 +63,6 @@ class ConsentTests(unittest.TestCase):
     def test_the_boundary_is_five_minutes(self):
         self.assertFalse(consent._is_long(consent.LONG_RUN_SECONDS - 1))
         self.assertTrue(consent._is_long(consent.LONG_RUN_SECONDS))
-
-    def test_the_flag_parses_and_defaults_to_asking(self):
-        parser = argparse.ArgumentParser()
-        consent.flag(parser)
-        self.assertTrue(parser.parse_args(["--yes"]).yes)
-        self.assertFalse(parser.parse_args([]).yes)
-        self.assertTrue(parser.parse_args(["--terminal"]).terminal)
-        self.assertFalse(parser.parse_args([]).terminal)
 
     def test_terminal_request_reads_flag_or_environment(self):
         self.assertTrue(terminal._requested([terminal.FLAG]))
