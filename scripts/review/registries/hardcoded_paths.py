@@ -40,6 +40,7 @@ ALLOWED = frozenset(
         "harness/policies/deep_scan.js",
         "pyproject.toml",
         "scripts/config/models/model_languages.json",
+        "scripts/config/strata/strata.json",
         "scripts/review/registries/jscpd_report.py",
     }
 )

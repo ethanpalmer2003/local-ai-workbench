@@ -94,6 +94,10 @@ class HardcodedPathTests(unittest.TestCase):
         for relative in ("pyproject.toml", ".pre-commit-config.yaml"):
             self.assertEqual(hardcoded_paths._findings([project_cfg.BASE_DIR / relative]), [])
 
+    def test_the_strata_profile_may_name_its_model_paths(self):
+        path = project_cfg.BASE_DIR / "scripts/config/strata/strata.json"
+        self.assertEqual(hardcoded_paths._findings([path]), [])
+
     def test_a_js_fixture_may_spell_the_hostile_path_it_proves_is_refused(self):
         self.assertEqual(self._findings("guards.test.js", "const bad = 'C:/work/repo';\n"), [])
 
