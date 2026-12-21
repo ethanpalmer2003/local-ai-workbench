@@ -13,10 +13,11 @@ What it refuses, per tool call:
 
 What it allows: Python under `scripts/`, where launcher modules, probes and their tests belong.
 
-The refusal names the supported path: start a stack with `python -m scripts.launchers.<stack>`, read
-readiness from its ports, the health endpoint and `/v1/models`, stop it with
-`python -m scripts.launchers.kill_all_services` or by closing the launcher window, and run one live
-llama.cpp check with `python -m scripts.launchers.llamacpp.llamacpp --probe`.
+The refusal names the supported path: start a stack through its launcher ([bat index](../../../bat/README.md)
+lists the routine entry points and `scripts.launchers` holds the modules), read readiness from its ports,
+the health endpoint and `/v1/models`, stop it with `python -m scripts.launchers.kill_all_services` or by
+closing the launcher window, and run one live llama.cpp check with
+`python -m scripts.launchers.llamacpp.llamacpp --probe`.
 
 Limits: the guard reads the content being written, not intent. A script created by other means (an
 installer, a copied file) is caught only when run through a shell call this guard sees, and shell

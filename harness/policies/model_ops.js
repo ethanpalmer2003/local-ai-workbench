@@ -5,20 +5,19 @@ import { commandText } from './shell_command.js';
 
 export const REASON =
   'Manual model edit refused: the catalog, generated ids and weights are owned by model_admin, which ' +
-  'rewrites every reference (profiles, server configs, tests, docs), retires matching profiles and moves ' +
-  'weights to trash with a record. Editing catalog.json/ids.py by hand or moving .gguf files in a shell ' +
-  'leaves stale references the gate then has to hunt. Use `python -m scripts.tools.maintenance.model_admin ' +
-  'remove <label> --delete-only --purge --apply` to remove, `replace <old> <new> --apply` to swap, ' +
-  '`add ... --apply` to register, and `python -m scripts.tools.maintenance.rename_path --move OLD=NEW --apply --yes` ' +
-  'to relocate a file. Inspect first with `model_admin status <label>` or `where <label>`.';
+  'rewrites every reference, retires matching profiles and moves weights to trash with a record. Editing ' +
+  'catalog.json/ids.py by hand or moving .gguf files in a shell leaves stale references the gate then has to ' +
+  'hunt. Run `python -m scripts.tools.maintenance.model_admin --help` for the current commands, and ' +
+  '`python -m scripts.tools.maintenance.rename_path --help` to relocate a file. Inspect first and use the ' +
+  'preview before applying.';
 
 export const DOWNLOAD_REASON =
   'Foreign download refused: model files are fetched only through the repo download tool, which lands them ' +
-  'in the owned tree with the token and revision recorded. Use `python -m scripts.download.models.cli_download ' +
-  '--repo <owner/repo> --file <path> --local-dir <owned dir> --yes` for one file, `--url <hf url>` to parse a ' +
-  'hub link, or the catalog entry points (`scripts.download.models.download_models`, `model_sync`) for registered ' +
-  'models. Direct curl, wget, aria2, `hf download`, huggingface-cli or Invoke-WebRequest fetches bypass that ' +
-  'placement and leave uncatalogued weights the gate cannot see.';
+  'in the owned tree with the token and revision recorded. Run ' +
+  '`python -m scripts.download.models.cli_download --help` for one file, or use the catalog entry points ' +
+  '(`scripts.download.models.download_models`, `scripts.download.models.model_sync`) for registered models. ' +
+  'Direct curl, wget, aria2, `hf download`, huggingface-cli or Invoke-WebRequest fetches bypass that placement ' +
+  'and leave uncatalogued weights the gate cannot see.';
 
 const CATALOG_FILES = new Set([
   'scripts/config/models/catalog.json',

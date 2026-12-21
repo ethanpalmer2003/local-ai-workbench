@@ -309,7 +309,7 @@ def _run_selection(
     status = _run_classes(invocation, kept, selection.reason)
     if status == 0 and due_run:
         push_schedule._complete_full_run()
-        print("[PUSH] full suite complete; next at push 20 or 24h", flush=True)
+        print(f"[PUSH] full suite complete; next at {push_schedule.window_label()}", flush=True)
     if status == 0 and invocation.committing and invocation.mode == "staged":
         write_suite_stamp(kept, stamp_changed)
     return status
@@ -339,9 +339,10 @@ if __name__ == "__main__":
     raw = [argument for argument in sys.argv[1:] if argument != terminal.FLAG]
     if consent.full_run_refused("scripts.tests.run", raw):
         print(
-            "[REFUSE] the suite runs at commit (--commit, pre-commit hook) and at push "
-            f"(--push, pre-push hook); {consent.FLAG} is not a bypass for this entry point. Run one "
-            "pytest file when iterating, or a scoped mode (--staged, --uncommitted, --unpushed) by hand.",
+            "[REFUSE] the suite runs through the git hooks: --commit checks the scoped change and --push "
+            "checks the scoped range plus the periodic full run when due; "
+            f"{consent.FLAG} is not a bypass for this entry point. Run one pytest file when iterating, or a "
+            "scoped mode (--staged, --uncommitted, --unpushed) by hand.",
             flush=True,
         )
         raise SystemExit(2)

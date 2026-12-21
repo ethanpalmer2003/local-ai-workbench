@@ -22,8 +22,9 @@ const VALUE_OPTIONS = new Set(['-k', '-p', '-o', '-c', '--timeout', '--junitxml'
 
 export const REASON =
   'Full gate and suite runs are hook-only: commit for the scoped run (the pre-commit ' +
-  'hook runs the touched sections) and push for the full run. Run one check module or one pytest file while iterating. ' +
-  'Broad pytest (a directory, several files, or no target) is refused the same way.';
+  'hook runs the touched sections), and push for the scoped range plus the periodic full run when the ' +
+  'schedule in scripts/tools/push_schedule.py says it is due. Run one check module or one pytest file ' +
+  'while iterating. Broad pytest (a directory, several files, or no target) is refused the same way.';
 
 /** Targets of one pytest invocation in a command segment, or null when the segment runs no pytest. */
 function pytestTargets(segment) {

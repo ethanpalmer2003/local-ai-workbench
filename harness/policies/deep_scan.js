@@ -20,11 +20,10 @@ const RECURSIVE = /-rec(?:urse)?\b|--recurse|--recursive|-r\s+\S+\s+\.|\bfind\s+
 const PATH_FLAG = /-path\b|-literalpath\b|--path\b/i;
 
 export const REFUSAL =
-  'Scan of a local heavy tree (weights, installs, run state, trash, caches or environments) is refused: ' +
-  '%s, and a scan there walks tens of thousands of files and can run for minutes. ' +
-  'Name the one folder you want, or use the bounded locator, python -m scripts.review.audit.locate_files ' +
-  '.gguf --max-files 2000 (or --depth 4). The bounded alternative per question is in .agents/rules/CODE-SEARCH.md, ' +
-  'and .agents/README.md indexes every rule document.';
+  'Scan of a local heavy tree is refused: %s, and a scan there walks many files and can run for minutes. ' +
+  'Name the one folder you want, or use the bounded locator, `python -m scripts.review.audit.locate_files` ' +
+  '(see `--help`). The measured tree list and bounded alternatives are in .agents/rules/DEEP-SCAN-GUARD.md ' +
+  'and .agents/rules/CODE-SEARCH.md, and .agents/README.md indexes every rule document.';
 
 /** The directory patterns one ignore file declares, split into root names and workspace-relative trees. */
 export function ignoredTrees(directory, prefix = '') {

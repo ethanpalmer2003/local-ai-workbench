@@ -721,9 +721,10 @@ if __name__ == "__main__":
     sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument != terminal.FLAG]]
     if consent.full_run_refused("scripts.review", sys.argv[1:]):
         print(
-            "[REFUSE] the content gate runs at commit (--commit, pre-commit hook) and at push "
-            f"(--push, pre-push hook); {consent.FLAG} is not a bypass for this entry point. Run the local gate "
-            "with --local, both gates with --all, or commit for the scoped run when iterating.",
+            "[REFUSE] the content gate runs through the git hooks: --commit checks the scoped change and "
+            "--push checks the scoped range plus the periodic full run when due; "
+            f"{consent.FLAG} is not a bypass for this entry point. Run the local gate with --local, both gates "
+            "with --all, or commit for the scoped run when iterating.",
             flush=True,
         )
         raise SystemExit(2)

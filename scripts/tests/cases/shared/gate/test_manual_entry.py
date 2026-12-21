@@ -1,4 +1,4 @@
-"""Manual full runs refuse: the gate and suite run at commit and push, not by hand."""
+"""Manual full runs refuse: the gate and suite run through the git hooks, not by hand."""
 
 import runpy
 import sys

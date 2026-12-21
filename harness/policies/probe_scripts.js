@@ -16,8 +16,11 @@ export const SCRIPT_REASON =
   'wait with no terminal condition gets written. Put it under `scripts/` (or a throwaway under the repository run ' +
   'state) and have it read the process state that ends the wait, so a failure returns in seconds.';
 
+const LONG_LIMIT =
+  LONG_MS >= 60_000 ? `${LONG_MS / 60_000} minute${LONG_MS === 60_000 ? '' : 's'}` : `${LONG_MS / 1000} seconds`;
+
 export const LONG_REASON =
-  'Long command refused: a command asked for more than two minutes of wall clock without a repository runner. ' +
+  `Long command refused: a command asked for more than ${LONG_LIMIT} of wall clock without a repository runner. ` +
   'Start it as `python -m scripts.<owner>` or a `bat/` entry point, which own progress, timeouts and a log, and ' +
   'poll a state document instead of sleeping on a success-only condition.';
 

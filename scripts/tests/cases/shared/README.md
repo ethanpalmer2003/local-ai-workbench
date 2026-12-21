@@ -10,5 +10,5 @@ cross-component runtime rules. Engine areas keep their own folder, the gate its 
   `benchmarks/` and `reports/` (measurement and report contracts), `workflows/` (ComfyUI graphs),
   `regression/` (suite boundaries).
 - Fixtures live in [tests/shared](../../shared/FIXTURES.md). Execution and artifact rules:
-  [test guide](../../README.md). Run one pytest file when iterating. The full runner runs at
-  commit and push and ignores `--yes` while it is on `consent.YES_BLOCKED`.
+  [test guide](../../README.md). Run one pytest file when iterating. The runner runs through the git hooks and ignores `--yes` while it is
+  on `consent.YES_BLOCKED`.

@@ -85,44 +85,50 @@ class PushScheduleTests(unittest.TestCase):
         self.assertEqual((first.pushes, first.last_full_at, first.head), (1, None, "h1"))
         self.assertEqual(second, first)
 
-    def test_the_twentieth_push_is_due_and_a_passed_full_run_resets(self):
+    def test_the_configured_push_limit_is_due_and_a_passed_full_run_resets(self):
+        limit = push_schedule.FULL_RUN_PUSHES
         with TemporaryDirectory() as folder:
             stamp = Path(folder) / "full-run.json"
             results = []
-            for index in range(20):
+            for index in range(limit):
                 results.append(push_schedule._begin_push(now=1000.0 + index, state_file=stamp, head=f"h{index}"))
-            self.assertTrue(all(not item.due for item in results[:19]))
-            self.assertEqual(results[18].pushes, 19)
-            self.assertTrue(results[19].due)
-            self.assertEqual(results[19].pushes, 20)
+            self.assertTrue(all(not item.due for item in results[: limit - 1]))
+            self.assertEqual(results[limit - 2].pushes, limit - 1)
+            self.assertTrue(results[limit - 1].due)
+            self.assertEqual(results[limit - 1].pushes, limit)
             push_schedule._complete_full_run(now=2000.0, state_file=stamp)
-            self.assertEqual(push_schedule.last_full_commit(state_file=stamp), "h19")
+            self.assertEqual(push_schedule.last_full_commit(state_file=stamp), f"h{limit - 1}")
             reset = push_schedule._begin_push(now=2001.0, state_file=stamp, head="next")
             self.assertFalse(reset.due)
             self.assertEqual(reset.pushes, 1)
             self.assertEqual(reset.last_full_at, 2000.0)
-            self.assertEqual(reset.last_full_commit, "h19")
+            self.assertEqual(reset.last_full_commit, f"h{limit - 1}")
 
-    def test_the_next_push_after_24h_is_due_even_with_few_pushes(self):
+    def test_the_next_push_after_the_time_window_is_due_even_with_few_pushes(self):
+        window = push_schedule.FULL_RUN_SECONDS
         with TemporaryDirectory() as folder:
             stamp = Path(folder) / "full-run.json"
             push_schedule._begin_push(now=0.0, state_file=stamp, head="h0")
             push_schedule._complete_full_run(now=0.0, state_file=stamp)
-            early = push_schedule._begin_push(now=23 * 3600, state_file=stamp, head="h1")
-            late = push_schedule._begin_push(now=24 * 3600, state_file=stamp, head="h2")
+            early = push_schedule._begin_push(now=window - 3600, state_file=stamp, head="h1")
+            late = push_schedule._begin_push(now=window, state_file=stamp, head="h2")
         self.assertFalse(early.due)
         self.assertTrue(late.due)
         self.assertEqual(late.pushes, 2)
 
+    def test_the_window_label_derives_from_the_schedule_constants(self):
+        label = push_schedule.window_label()
+        self.assertTrue(label.startswith(f"push {push_schedule.FULL_RUN_PUSHES} or "))
+
     def test_hook_due_reports_the_schedule_decision(self):
         skipped = push_schedule.PushSchedule(False, 4, 0.0, "h")
-        due = push_schedule.PushSchedule(True, 20, 0.0, "h")
+        due = push_schedule.PushSchedule(True, push_schedule.FULL_RUN_PUSHES, 0.0, "h")
         with contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertFalse(push_schedule.hook_due("full review gate", now=3600.0, schedule=skipped))
         self.assertIn("full run not due", output.getvalue())
         with contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertTrue(push_schedule.hook_due("full review gate", now=3600.0, schedule=due))
-        self.assertIn("due at push 20/20", output.getvalue())
+        self.assertIn(f"due at push {push_schedule.FULL_RUN_PUSHES}/{push_schedule.FULL_RUN_PUSHES}", output.getvalue())
 
 
 if __name__ == "__main__":

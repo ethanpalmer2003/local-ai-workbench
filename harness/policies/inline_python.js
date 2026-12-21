@@ -10,10 +10,10 @@ const SELF_WRITTEN_WORK = /\b(?:itertools\.combinations|itertools\.product|itert
 const AST_WALK = /\bast\.walk\b|\bast\.parse\b/;
 
 export const INLINE_REASON =
-  'Inline Python through a shell refused: a program carrying a newline, a quote, a brace or a loop cannot ' +
-  'survive the shell, so it fails as a quoting bug or runs something other than what was written. Write it ' +
-  'to a file under the state temp folder and run that file, or use `python -m scripts.<owner>` for work the ' +
-  'repository already owns.';
+  'Inline Python through a shell refused: a multi-line or heavily quoted program cannot survive the shell ' +
+  'reliably, so it fails as a quoting bug or runs something other than what was written. Write it to a file ' +
+  'under the state temp folder and run that file, or use `python -m scripts.<owner>` for work the repository ' +
+  'already owns.';
 
 export const COMPUTE_REASON =
   'Unbounded self-written compute refused: a program that parses the tree and then loops over combinations ' +

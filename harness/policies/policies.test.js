@@ -15,7 +15,7 @@ import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
 import { modelOpsRefusal } from './model_ops.js';
 import { outputPipeRefusal } from './output_pipes.js';
 import { firstRefusal } from './refusal_chain.js';
-import { LONG_MS, outsideScript, probeRefusal } from './probe_scripts.js';
+import { LONG_MS, LONG_REASON, outsideScript, probeRefusal } from './probe_scripts.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
 import { thirdPartyWriteRefusal } from './third_party_write.js';
 import { POWERSHELL_TOOL } from '../windows/tool_names.js';
@@ -58,7 +58,8 @@ test('a recursive shell scan of a heavy tree is refused', () => {
   assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\frameworks\\llm\\llamacpp -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local heavy tree');
   const refusal = scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem frameworks/llm/llamacpp -Recurse' } }, WORKSPACE, HEAVY);
   assert.equal(refusal.startsWith('Scan of a local heavy tree'), true);
-  assert.match(refusal, /--max-files 2000 \(or --depth 4\)/);
+  assert.match(refusal, /locate_files/);
+  assert.match(refusal, /--help/);
 });
 
 test('a recursive scan rooted above the heavy trees is refused', () => {
@@ -146,6 +147,7 @@ test('full gate and suite commands are refused, single checks allowed', () => {
   assert.equal(fullRunRefusal(shell('python -m scripts.review.tools.one_way')), '');
   assert.equal(fullRunRefusal(shell('python -m scripts.review.registries.gate_times')), '');
   assert.match(fullRunRefusal(shell('python -m scripts.review --all')), /pre-commit/);
+  assert.match(fullRunRefusal(shell('python -m scripts.review --all')), /push_schedule\.py/);
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs --words')), '');
   assert.notEqual(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
   assert.notEqual(fullRunRefusal(shell('pytest -q')), '');
@@ -295,8 +297,9 @@ test('a probe script outside the repository is refused, one inside is allowed', 
   assert.equal(probeRefusal(shell('python -m scripts.benchmarks.inference_engines.loom_probe'), WORKSPACE), '');
 });
 
-test('a foreground command asking for more than two minutes needs a repository runner', () => {
+test('a foreground command past the wall-clock limit needs a repository runner', () => {
   const shell = (command, timeout) => ({ tool: 'shell', input: { command, timeout } });
+  assert.equal(LONG_REASON.includes(`${LONG_MS / 60_000} minute`), true);
   assert.notEqual(probeRefusal(shell('python scripts/probe.py', LONG_MS + 1), WORKSPACE), '');
   assert.equal(probeRefusal(shell('python -m scripts.benchmarks.inference_engines.loom_probe', LONG_MS + 1), WORKSPACE), '');
   assert.equal(probeRefusal(shell('bat/windows/build_frameworks.bat --build', LONG_MS + 1), WORKSPACE), '');

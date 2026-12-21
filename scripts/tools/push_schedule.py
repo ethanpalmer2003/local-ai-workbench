@@ -1,10 +1,10 @@
 """Schedule the periodic full review gate and model-free suite on the pre-push hook.
 
 Commit hooks stay scoped to the staged change. Every push runs the scoped gate and suite
-over its range, reusing sections and classes already green at commit. When 20 pushes have
-passed or 24h have elapsed since the last completed full run, the pre-push hook also runs
-the whole-tree full gate and suite once for that pushed HEAD. State is keyed by HEAD so the
-two parts count one push once, and a failed full run stays due for the next attempt.
+over its range, reusing sections and classes already green at commit. When the push or
+elapsed-time window defined below is due, the pre-push hook also runs the whole-tree full
+gate and suite once for that pushed HEAD. State is keyed by HEAD so the two parts count one
+push once, and a failed full run stays due for the next attempt.
 """
 
 import json
@@ -113,6 +113,12 @@ def _complete_full_run(now: float | None = None, *, state_file: Path | None = No
         {"pushes": 0, "last_full_at": current, "last_full_commit": commit, "started_at": current, "due": False}
     )
     _write(path, state)
+
+
+def window_label() -> str:
+    """The configured full-run window, for messages that restate it."""
+    span = f"{FULL_RUN_SECONDS / 3600:g}h" if FULL_RUN_SECONDS >= 3600 else f"{FULL_RUN_SECONDS / 60:g}m"
+    return f"push {FULL_RUN_PUSHES} or {span}"
 
 
 def _describe(schedule: PushSchedule, now: float | None = None) -> str:

@@ -13,13 +13,12 @@ const RUNS_PYTHON = /(?:^|[\s;&|])(?:uv run )?python[0-9.]*\s+(?:"([^"]+\.py)"|'
 export const REASON =
   'Ad-hoc stack script refused: a Python file outside scripts/ references launcher helpers ' +
   '(`scripts.launchers`, `launch_util`, `launch_module`, `resolve_env`), including monitoring or inspection ' +
-  'imports such as `scripts.launchers.runtime.gpu_memory`. That bypasses the launcher, which owns port clearing, ' +
-  'supervision and teardown. Move a reusable runner under `scripts/` (video benchmarks belong under ' +
-  '`scripts/benchmarks/media_inputs/comfyui/` with a README line and test), or keep a scratch script free of ' +
-  'launcher imports and talk to the running service over HTTP. Start the stack with ' +
-  '`python -m scripts.launchers.<stack>` (koboldcpp for the chat stack), read readiness from its ports and ' +
-  '`/v1/models`, and stop it with `python -m scripts.launchers.kill_all_services`. For one live llama.cpp check ' +
-  'use `python -m scripts.launchers.llamacpp.llamacpp --probe`.';
+  'imports. That bypasses the launcher, which owns port clearing, supervision and teardown. Move a reusable ' +
+  'runner under `scripts/`, or keep a scratch script free of launcher imports and talk to the running service ' +
+  'over HTTP. Start a stack through its launcher (routine entry points: `bat/README.md`; modules under ' +
+  '`scripts.launchers`), read readiness from its port, and stop it with ' +
+  '`python -m scripts.launchers.kill_all_services`. For one live llama.cpp check use ' +
+  '`python -m scripts.launchers.llamacpp.llamacpp --probe`.';
 
 /** Whether a path is a maintained Python script under the repository's `scripts/` tree. */
 function inScripts(workspace, path) {
