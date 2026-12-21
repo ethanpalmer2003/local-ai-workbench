@@ -32,6 +32,7 @@ class MiniMaxGraphTests(unittest.TestCase):
         self.assertEqual(graph["8"]["inputs"]["height"], 544)
         self.assertEqual(graph["8"]["inputs"]["length"], 243)
         self.assertEqual(graph["9"]["inputs"]["noise_seed"], 42)
+        self.assertEqual(graph["3"]["inputs"]["clip_name"], runner.ENCODER)
 
 
 if __name__ == "__main__":
