@@ -11,6 +11,16 @@ from scripts.shared.file_sets import NoUpstreamError, changed_since_head, change
 from scripts.shared.import_graph import REACH_DEPTH, ImportGraph, find_affected_modules, import_graph, module_names
 
 FULL_TRIGGERS: frozenset[str] = frozenset()
+MANIFEST_TRIGGERS = frozenset(
+    {"scripts/tests/registry.py", "scripts/tests/run.py", "scripts/tests/scoped_selection.py"}
+)
+MANIFEST_TEST_MODULES = frozenset(
+    {
+        "scripts.tests.cases.shared.gate.test_gate_entry",
+        "scripts.tests.cases.shared.gate.test_scoped_selection",
+        "scripts.tests.cases.shared.regression.test_boundaries",
+    }
+)
 
 BATCH_LAUNCHER_TEST = "scripts.tests.cases.shared.gate.test_bat_launchers"
 BUG_HUNT_TEST = "scripts.tests.cases.shared.benchmarks.test_bug_hunt"
@@ -83,10 +93,9 @@ def select_test_classes(
     if not python_code_changes and not batches:
         return _nothing_ran(changed, python_paths, test_classes)
 
-    triggers = FULL_TRIGGERS.intersection(python_code_changes)
-    if triggers:
-        first = min(triggers)
-        return Selection(test_classes, (), f"manifest change: {first}, every class ran")
+    manifest = _manifest_selection(test_classes, python_code_changes)
+    if manifest is not None:
+        return manifest
 
     if _module_deleted(python_code_changes, root):
         return Selection(test_classes, (), "Python file deleted, every class ran")
@@ -165,6 +174,20 @@ def _change_set_for_mode(mode: str, root: Path | None, seams: SelectionSeams) ->
         return None, False
 
 
+def _manifest_selection(test_classes: Sequence[TestClass], python_code_changes: list[str]) -> Selection | None:
+    """The forced selection for a suite manifest change, or None for an ordinary change."""
+    triggers = FULL_TRIGGERS.intersection(python_code_changes)
+    if triggers:
+        return Selection(test_classes, (), f"manifest change: {min(triggers)}, every class ran")
+    manifest = MANIFEST_TRIGGERS.intersection(python_code_changes)
+    if not manifest:
+        return None
+    forced = {test_class.__module__ for test_class in test_classes if test_class.__module__ in MANIFEST_TEST_MODULES}
+    if not forced:
+        return None
+    return _build_selection(test_classes, forced, f"manifest change: {min(manifest)}, manifest tests ran")
+
+
 def _nothing_ran(changed: list[str], python_paths: list[str], test_classes: Sequence[TestClass]) -> Selection:
     """The empty selection for a change with no Python code change and no batch edit.
 
@@ -214,6 +237,12 @@ def affected_class_names(
     batches = [path for path in paths if path.endswith((".bat", ".sh"))]
     if any(path in FULL_TRIGGERS for path in python_paths) or _module_deleted(python_paths, root):
         return {f"{item.__module__}.{item.__qualname__}" for item in test_classes}
+    if any(path in MANIFEST_TRIGGERS for path in python_paths):
+        return {
+            f"{item.__module__}.{item.__qualname__}"
+            for item in test_classes
+            if item.__module__ in MANIFEST_TEST_MODULES
+        }
     changed_modules = module_names(python_paths)
     if batches:
         changed_modules.add(BATCH_LAUNCHER_TEST)
