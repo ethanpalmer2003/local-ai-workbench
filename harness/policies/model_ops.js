@@ -12,6 +12,14 @@ export const REASON =
   '`add ... --apply` to register, and `python -m scripts.tools.maintenance.rename_path --move OLD=NEW --apply --yes` ' +
   'to relocate a file. Inspect first with `model_admin status <label>` or `where <label>`.';
 
+export const DOWNLOAD_REASON =
+  'Foreign download refused: model files are fetched only through the repo download tool, which lands them ' +
+  'in the owned tree with the token and revision recorded. Use `python -m scripts.download.models.cli_download ' +
+  '--repo <owner/repo> --file <path> --local-dir <owned dir> --yes` for one file, `--url <hf url>` to parse a ' +
+  'hub link, or the catalog entry points (`scripts.download.models.download_models`, `model_sync`) for registered ' +
+  'models. Direct curl, wget, aria2, `hf download`, huggingface-cli or Invoke-WebRequest fetches bypass that ' +
+  'placement and leave uncatalogued weights the gate cannot see.';
+
 const CATALOG_FILES = new Set([
   'scripts/config/models/catalog.json',
   'scripts/config/models/ids.py',
@@ -23,7 +31,13 @@ const WEIGHT_EXT = /\.(gguf|safetensors|bin)$/i;
 // - shell verbs that move, copy or delete weights by hand
 const WEIGHT_VERB = /\b(?:mv|move(?:-item)?|cp|copy(?:-item)?|rm|del|delete|rename(?:-item)?|remove-item)\b/i;
 // - the sanctioned tools already own these verbs, so their invocations pass
-const SANCTIONED = /model_admin|rename_path|model_sync|download_model|hf_hub_download|huggingface_hub/;
+const SANCTIONED = /model_admin|rename_path|model_sync|download_model|cli_download|hf_hub_download|huggingface_hub/;
+// - a shell fetcher pulling a model file directly, outside the repo download tool
+const FOREIGN_FETCH =
+  /\b(?:curl|wget|aria2c|invoke-webrequest|curl\.exe|wget\.exe)\b[^|;&]*\.(?:gguf|safetensors|bin)\b|\b(?:hf\s+download|huggingface-cli\s+download|huggingface-cli\s+upload)\b/i;
+// - the same fetchers aimed at a hub resolve or cdn url carrying no weight extension
+const FOREIGN_FETCH_URL =
+  /\b(?:curl|wget|aria2c|invoke-webrequest)\b[^|;&]*(?:huggingface\.co|hf\.co|cdn-lfs)[^|;&]*/i;
 
 /** Whether a write target is a catalog file this policy owns. */
 function isCatalogWrite(input) {
@@ -44,5 +58,6 @@ export function modelOpsRefusal({ tool, input }) {
     return REASON;
   }
   if (WEIGHT_VERB.test(command) && WEIGHT_EXT.test(command)) return REASON;
+  if (FOREIGN_FETCH.test(command) || FOREIGN_FETCH_URL.test(command)) return DOWNLOAD_REASON;
   return '';
 }

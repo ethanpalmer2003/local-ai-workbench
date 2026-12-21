@@ -46,6 +46,14 @@ test('manual model catalog edits and weight moves are refused', () => {
   assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'python -m scripts.tools.maintenance.rename_path --move a=b --apply --yes' } }), '');
 });
 
+test('foreign model downloads are refused, repo download tool passes', () => {
+  assert.match(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'curl.exe -L -o model.gguf https://huggingface.co/o/r/resolve/main/model.gguf' } }), /cli_download/);
+  assert.match(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Invoke-WebRequest https://huggingface.co/o/r/resolve/main/model.safetensors -OutFile model.safetensors' } }), /cli_download/);
+  assert.match(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'hf download o/r model.gguf --local-dir data/x' } }), /cli_download/);
+  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: '.venv\\Scripts\\python.exe -m scripts.download.models.cli_download --repo o/r --file model.gguf --local-dir data/videogen/unet --yes' } }), '');
+  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'curl.exe -sI https://example.com/page.html' } }), '');
+});
+
 test('a recursive shell scan of a heavy tree is refused', () => {
   assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\frameworks\\llm\\llamacpp -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local heavy tree');
   const refusal = scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem frameworks/llm/llamacpp -Recurse' } }, WORKSPACE, HEAVY);
