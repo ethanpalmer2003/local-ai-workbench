@@ -40,7 +40,7 @@ def _file_sha256(path: Path) -> str:
 def _component(name: str) -> str:
     """The installed component that owns one resident engine's files."""
     for prefix, key in (
-        ("audiocpp-", "audiocpp"),
+        ("audiocpp-", "speech/both/audiocpp"),
         ("parakeetcpp-", "speech/asr/parakeetcpp"),
         ("whispercpp-", "speech/asr/whispercpp"),
         ("llamacpp-", "llamacpp"),

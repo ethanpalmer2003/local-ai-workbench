@@ -50,5 +50,12 @@ Initial resident validation: all eleven adapters passed one clip and one measure
 bounded subsets. This verifies persistent operation, not quality or reliable comparative speed. Evidence
 (../../output/asr/shared/resident_compare/unreviewed/1793214073218879900/artifacts/report.json).
 
+Default measurement, 2026-12-20. Qwen3-ASR 1.7B resident head-to-head on two English FLEURS clips
+(en-0 12.64 s, en-1 5.88 s), two repeats each: llama.cpp p50 0.150 s against AudioCpp p50 0.264 s.
+Transcripts and WER were identical on every sample (en-0 WER 0.176, en-1 WER 0.063, both arms).
+llama.cpp keeps the one-shot transcription default on speed, matching the earlier 0.184 s against 0.333 s
+screen. Protected evidence, run 1797812824435866700 under
+`data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797812824435866700/artifacts/report.json`.
+
 Additional three-profile checks pass. All resident comparisons use complete clips. Nemotron's CPU
 streaming-file check is separate from its Vulkan offline HTTP timing.
