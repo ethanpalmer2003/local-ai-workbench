@@ -12,7 +12,6 @@ from typing import Any, overload
 
 from scripts.config import project_config as project_cfg
 from scripts.shared import consent
-from scripts.shared.code_changes import _python_code_changed
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
 from scripts.shared.platform import terminal
 from scripts.shared.timing import timed
@@ -221,6 +220,8 @@ if __name__ == "__main__":
                 if automatic_push and _push_stamps_cover(upstream_changed):
                     print("[SUITE] commit stamps cover this push; nothing to rerun", flush=True)
                     raise SystemExit(0)
+                from scripts.shared.code_changes import _python_code_changed
+
                 python_changed = _python_code_changed(upstream_changed)
             except (GitError, NoUpstreamError):
                 upstream_changed = []
