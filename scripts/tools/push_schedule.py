@@ -1,11 +1,11 @@
-"""Schedule the periodic full review gate and model-free suite on the pre-push hook.
+"""Schedule the periodic full runs on push.
 
 Commit hooks stay scoped to the staged change. Every push runs the scoped gate and suite
-over its range, reusing sections and classes already green at commit. When the push or
-elapsed-time window defined below is due, the pre-push hook runs the whole-tree full
-gate and suite once for that pushed HEAD. A completed full run imposes a minimum interval
-between repeats. State is keyed by HEAD so the two parts count one push once, and a failed
-full run stays due for the next attempt.
+over its range, reusing green verdicts. When the push or elapsed-time window below is due,
+the pre-push hook runs the whole-tree full gate and suite once for that HEAD. A completed
+full run imposes a minimum interval between repeats. Fast periodic sections ignore that
+interval and run on their own window. State is keyed by HEAD so the two parts count one
+push once, and a failed full run stays due.
 """
 
 import json
@@ -30,6 +30,8 @@ class PushSchedule:
     last_full_at: float | None
     head: str
     last_full_commit: str | None = None
+    fast_due: bool = False
+    fast_pushes: int = 0
 
 
 def _state_path() -> Path:
@@ -73,16 +75,23 @@ def _begin_push(now: float | None = None, *, state_file: Path | None = None, hea
     current = time.time() if now is None else now
     state = _read(path)
     pushes = _saved_count(state.get("pushes"))
+    fast_pushes = _saved_count(state.get("fast_pushes"))
     last = _saved_time(state.get("last_full_at"))
+    last_fast = _saved_time(state.get("last_fast_at"))
     started = _saved_time(state.get("started_at"))
     last_commit = str(state.get("last_full_commit") or "") or None
     if head and state.get("head") == head and isinstance(state.get("due"), bool):
-        return PushSchedule(bool(state["due"]), pushes, last, head, last_commit)
+        return PushSchedule(
+            bool(state["due"]), pushes, last, head, last_commit, bool(state.get("fast_due")), fast_pushes
+        )
     pushes += 1
+    fast_pushes += 1
     if started is None:
         started = current
     anchor = last if last is not None else started
+    fast_anchor = last_fast if last_fast is not None else started
     window_due = pushes >= FULL_RUN_PUSHES or current - anchor >= FULL_RUN_SECONDS
+    fast_due = fast_pushes >= FULL_RUN_PUSHES or current - fast_anchor >= FULL_RUN_SECONDS
     too_soon = last is not None and current - last < FULL_RUN_MIN_SECONDS
     due = window_due and not too_soon
     _write(
@@ -90,13 +99,16 @@ def _begin_push(now: float | None = None, *, state_file: Path | None = None, hea
         {
             "head": head,
             "pushes": pushes,
+            "fast_pushes": fast_pushes,
             "last_full_at": last,
+            "last_fast_at": last_fast,
             "last_full_commit": last_commit,
             "started_at": started,
             "due": due,
+            "fast_due": fast_due,
         },
     )
-    return PushSchedule(due, pushes, last, head, last_commit)
+    return PushSchedule(due, pushes, last, head, last_commit, fast_due, fast_pushes)
 
 
 def last_full_commit(*, state_file: Path | None = None) -> str | None:
@@ -114,9 +126,35 @@ def _complete_full_run(now: float | None = None, *, state_file: Path | None = No
     current = time.time() if now is None else now
     commit = str(state.get("head") or "") or None
     state.update(
-        {"pushes": 0, "last_full_at": current, "last_full_commit": commit, "started_at": current, "due": False}
+        {
+            "pushes": 0,
+            "fast_pushes": 0,
+            "last_full_at": current,
+            "last_fast_at": current,
+            "last_full_commit": commit,
+            "started_at": current,
+            "due": False,
+            "fast_due": False,
+        }
     )
     _write(path, state)
+
+
+def _complete_fast_run(now: float | None = None, *, state_file: Path | None = None) -> None:
+    """Reset the fast-periodic window after its sections pass. The full window keeps counting."""
+    path = _state_path() if state_file is None else state_file
+    state = _read(path)
+    if not state:
+        return
+    current = time.time() if now is None else now
+    state.update({"fast_pushes": 0, "last_fast_at": current, "fast_due": False})
+    _write(path, state)
+
+
+def fast_due_now(now: float | None = None, *, schedule: PushSchedule | None = None) -> bool:
+    """Whether the fast periodic sections are due, ignoring the full run's minimum interval."""
+    current = _begin_push(now) if schedule is None else schedule
+    return current.fast_due
 
 
 def _window_label() -> str:

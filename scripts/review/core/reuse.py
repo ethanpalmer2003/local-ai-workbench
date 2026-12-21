@@ -67,6 +67,7 @@ PUSH_ONLY_SECTIONS = frozenset({"cohesion", "hardcoded paths", "option sprawl", 
 PERIODIC_SECTIONS = frozenset(
     {"advisories", "dead code", "inventory", "one way", "output", "prose economy", "visibility"}
 )
+FAST_PERIODIC_SECTIONS = frozenset({"advisories", "inventory", "one way", "prose economy"})
 ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check"})
 LOCAL_SECTIONS = frozenset({"local state"}) | ENV_SECTIONS
 MAX_REPORTED = 40

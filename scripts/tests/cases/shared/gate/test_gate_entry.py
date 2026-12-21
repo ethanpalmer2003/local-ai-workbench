@@ -11,6 +11,14 @@ from scripts.review import __main__ as gate
 from scripts.tools import push_schedule
 
 
+def _burst_pushes(stamp: Path, prefix: str) -> list[push_schedule.PushSchedule]:
+    """One full window of pushes at one-second spacing, inside the minimum interval."""
+    return [
+        push_schedule._begin_push(now=100.0 + index, state_file=stamp, head=f"{prefix}{index}")
+        for index in range(push_schedule.FULL_RUN_PUSHES)
+    ]
+
+
 class GateEntryTests(unittest.TestCase):
     def test_a_clean_tree_checks_nothing(self):
         calls: list[str] = []
@@ -117,18 +125,30 @@ class PushScheduleTests(unittest.TestCase):
         self.assertEqual(late.pushes, 2)
 
     def test_a_full_run_cannot_repeat_within_the_minimum_interval(self):
-        limit = push_schedule.FULL_RUN_PUSHES
         minimum = push_schedule.FULL_RUN_MIN_SECONDS
         with TemporaryDirectory() as folder:
             stamp = Path(folder) / "full-run.json"
             push_schedule._begin_push(now=0.0, state_file=stamp, head="h0")
             push_schedule._complete_full_run(now=0.0, state_file=stamp)
-            results = []
-            for index in range(limit):
-                results.append(push_schedule._begin_push(now=100.0 + index, state_file=stamp, head=f"b{index}"))
+            results = _burst_pushes(stamp, "b")
             self.assertTrue(all(not item.due for item in results))
             later = push_schedule._begin_push(now=float(minimum), state_file=stamp, head="after")
         self.assertTrue(later.due)
+
+    def test_fast_periodic_window_is_due_inside_the_full_minimum_interval(self):
+        limit = push_schedule.FULL_RUN_PUSHES
+        with TemporaryDirectory() as folder:
+            stamp = Path(folder) / "full-run.json"
+            push_schedule._begin_push(now=0.0, state_file=stamp, head="h0")
+            push_schedule._complete_full_run(now=0.0, state_file=stamp)
+            results = _burst_pushes(stamp, "f")
+            self.assertTrue(all(not item.due for item in results))
+            self.assertTrue(results[-1].fast_due)
+            push_schedule._complete_fast_run(now=200.0, state_file=stamp)
+            after = push_schedule._begin_push(now=201.0, state_file=stamp, head="after")
+        self.assertFalse(after.fast_due)
+        self.assertEqual(after.fast_pushes, 1)
+        self.assertEqual(after.pushes, limit + 1)
 
     def test_the_window_label_derives_from_the_schedule_constants(self):
         label = push_schedule._window_label()

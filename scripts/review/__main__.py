@@ -36,6 +36,7 @@ from scripts.review.checks.style import (
 from scripts.review.core.config import REVIEW, ReviewConfig
 from scripts.review.core.reuse import (
     ENV_SECTIONS,
+    FAST_PERIODIC_SECTIONS,
     LOCAL_SECTIONS,
     PERIODIC_SECTIONS,
     PUSH_ONLY_SECTIONS,
@@ -564,6 +565,7 @@ def _full_gate(
     changed: list[str] | None = None,
     *,
     periodic: bool = False,
+    only_sections: frozenset[str] | None = None,
     report: ReportFn | None = None,
     package_summary: Callable[[], dict[str, int] | None] | None = None,
     prune: Callable[[], None] | None = None,
@@ -624,6 +626,8 @@ def _full_gate(
         sections = [section for section in sections if section.name in selected]
         print(f"[PERIODIC] changed since last full: {len(changed)} path(s); {len(sections)} section(s)", flush=True)
     sections = _by_gate(sections, args.local, args.all, pushing)
+    if only_sections is not None:
+        sections = [section for section in sections if section.name in only_sections]
     reporter = run_and_report if report is None else report
     printed = reporter(_without_reused(sections, reuse), args.summary)
     timings_writer = active.write_timings if timings is None else timings
@@ -635,6 +639,41 @@ def _full_gate(
     return verdict(printed)
 
 
+def _push_periodic(
+    argv: list[str] | None,
+    pushing: bool,
+    forced: bool,
+    run_full: Callable[..., int],
+    due: Callable[..., bool],
+    fast_due: Callable[[], bool],
+    read_last_full: Callable[[], str | None],
+) -> tuple[bool, int]:
+    """Run the due periodic tier on a push. Returns (handled, result). handled stops the caller."""
+    global _checked
+    if not pushing or forced:
+        return False, 0
+    if due("full review gate"):
+        _checked = []
+        periodic_changed = _periodic_changes(read_last_full)
+        if periodic_changed is None:
+            return True, run_full(argv, pushing=True, changed=None)
+        return True, run_full(argv, pushing=True, changed=periodic_changed, periodic=True)
+    fast_result = _run_fast_periodic(argv, run_full, fast_due)
+    return fast_result != 0, fast_result
+
+
+def _run_fast_periodic(argv: list[str] | None, run_full: Callable[..., int], fast_due: Callable[[], bool]) -> int:
+    """Run the fast periodic sections when due. Returns a failing status, or 0 to continue."""
+    if not fast_due():
+        return 0
+    print("[PUSH] fast periodic sections due: running them now", flush=True)
+    result = run_full(argv, pushing=True, changed=None, only_sections=FAST_PERIODIC_SECTIONS)
+    if result:
+        return result
+    push_schedule._complete_fast_run()
+    return 0
+
+
 @dataclass(frozen=True)
 class EntrySeams:
     changed: Callable[[], list[str]] | None = None
@@ -642,6 +681,7 @@ class EntrySeams:
     full: Callable[..., int] | None = None
     touched: Callable[..., int] | None = None
     hook_due: Callable[..., bool] | None = None
+    fast_due: Callable[[], bool] | None = None
     last_full_commit: Callable[[], str | None] | None = None
     committed: Callable[[list[str]], set[str]] | None = None
     suite: Callable[[], int] | None = None
@@ -655,6 +695,7 @@ def _gate_main(argv: list[str] | None = None, *, seams: EntrySeams | None = None
     run_full = _full_gate if active.full is None else active.full
     run_touched = _touched_gate if active.touched is None else active.touched
     due = push_schedule.hook_due if active.hook_due is None else active.hook_due
+    fast_due = active.fast_due or (push_schedule.fast_due_now if active.hook_due is None else lambda: False)
     read_last_full = push_schedule.last_full_commit if active.last_full_commit is None else active.last_full_commit
     reuse_sections = committed_sections if active.committed is None else active.committed
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -668,12 +709,10 @@ def _gate_main(argv: list[str] | None = None, *, seams: EntrySeams | None = None
     argv = [argument for argument in argv if argument not in ("--push", "--commit")]
     if local:
         return run_full(argv)
-    if pushing and not _flag(argv, "--all") and not _flag(argv, "--prune") and due("full review gate"):
-        _checked = []
-        periodic_changed = _periodic_changes(read_last_full)
-        if periodic_changed is None:
-            return run_full(argv, pushing=True, changed=None)
-        return run_full(argv, pushing=True, changed=periodic_changed, periodic=True)
+    forced = _flag(argv, "--all") or _flag(argv, "--prune")
+    handled, result = _push_periodic(argv, pushing, forced, run_full, due, fast_due, read_last_full)
+    if handled:
+        return result
     baseline = True
     try:
         changed = read_staged() if committing else read_changed()
