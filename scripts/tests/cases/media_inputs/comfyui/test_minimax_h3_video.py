@@ -32,12 +32,12 @@ class MiniMaxGraphTests(unittest.TestCase):
         self.assertEqual(graph["8"]["inputs"]["height"], 544)
         self.assertEqual(graph["8"]["inputs"]["length"], 243)
         self.assertEqual(graph["9"]["inputs"]["noise_seed"], 42)
-        self.assertEqual(graph["2"]["inputs"]["unet_name"], runner.DITS["ud-q3-xl"])
+        self.assertEqual(graph["2"]["inputs"]["unet_name"], runner.UNET)
         self.assertEqual(graph["3"]["inputs"]["clip_name"], runner.ENCODER)
-        graph = runner._build_graph(
-            "turbo", image="1.jpg", prompt="a girl turns around", prefix="video/test", unet=runner.DITS["q4-k"]
-        )
-        self.assertEqual(graph["2"]["inputs"]["unet_name"], runner.DITS["q4-k"])
+
+    def test_default_case_is_turbo(self) -> None:
+        args = runner._build_parser().parse_args([])
+        self.assertEqual(args.case, "turbo")
 
 
 if __name__ == "__main__":

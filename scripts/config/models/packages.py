@@ -24,8 +24,8 @@ PACKAGES: tuple[ModelPackage, ...] = (
         "comfyui/ltx-2.5",
         "video",
         (
-            "comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL",
-            "comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M",
+            "comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL",
+            "comfyui/gemma4-12b-with-proj-ltx-2.5-Q5_K_M",
             "comfyui/ltx-2.5-audio-vae-bf16-unsloth",
             "comfyui/ltx-2.5-video-vae-bf16",
             "comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",
@@ -33,9 +33,9 @@ PACKAGES: tuple[ModelPackage, ...] = (
         ),
         vram_ignore=("comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",),
         vram_phases=(
-            ("comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M",),
+            ("comfyui/gemma4-12b-with-proj-ltx-2.5-Q5_K_M",),
             (
-                "comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL",
+                "comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL",
                 "comfyui/ltx-2.5-audio-vae-bf16-unsloth",
                 "comfyui/ltx-2.5-video-vae-bf16",
                 "comfyui/ltx-2.5-upscaler-x2-unsloth",

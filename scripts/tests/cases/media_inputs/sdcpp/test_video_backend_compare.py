@@ -28,7 +28,7 @@ class VideoBackendCompareTests(unittest.TestCase):
         self.assertIn("euler_a", command)
         self.assertIn("--init-img", command)
         self.assertIn("ltx-2.5-video-vae-conv-bf16-unsloth.safetensors", joined)
-        self.assertIn("gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf", joined)
+        self.assertIn("gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf", joined)
 
 
 if __name__ == "__main__":

@@ -36,6 +36,6 @@ nodes serve weights whose workflows are not tracked here.
 
 ## MiniMax H3
 
-- Local FL2VA Pika runs use the MiniMax H3 pruned GGUF base, the realrebelai Qwen3-VL encoder, the int8 video VAE, the fp32 audio VAE and one Pika adapter. Turbo is 4-step `euler`/`simple` with shifts 6/3. Flex is 6-step `lcm`/`ManualSigmas` with shifts 12/3. Never stack the adapters.
+- Local FL2VA Pika runs use the MiniMax H3 Q4_K pruned GGUF base, the realrebelai Qwen3-VL encoder, the int8 video VAE, the fp32 audio VAE and one Pika adapter. Turbo is 4-step `euler`/`simple` with shifts 6/3. Flex is 6-step `lcm`/`ManualSigmas` with shifts 12/3. Never stack the adapters. Turbo is the default. Flex stays opt-in.
 - The unsloth Qwen3-VL GGUF encoder has no GGUF metadata and the ComfyUI-GGUF text loader rejects it. Use the realrebelai encoder. The upstream issue is in [UPSTREAM-INDEX](../../../notes/UPSTREAM-INDEX.md).
 - Runner and measurements: [video benchmark](../../benchmarks/media_inputs/comfyui/README.md), [tuning](TUNING.md).

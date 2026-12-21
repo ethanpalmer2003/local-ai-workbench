@@ -30,21 +30,21 @@ LENGTH = 243
 SEED = 42
 FLEX_SIGMAS = "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
 CASES = ("turbo", "flex")
-DITS = {"ud-q3-xl": "minimax_h3_fl2va_pruned-UD-Q3_K_XL.gguf", "q4-k": "minimax_h3_fl2va_pruned-Q4_K.gguf"}
+UNET = "minimax_h3_fl2va_pruned-Q4_K.gguf"
 ENCODER = "qwen3vl-32B-MiniMax-H3-Q4_K_M.gguf"
 VIDEO_VAE = "minimax_h3_video_vae_int8_convrot.safetensors"
 AUDIO_VAE = "minimax_h3_audio_vae_fp32.safetensors"
 LORAS = {"turbo": "pika_h3_flex_turbo_4step_fl2va.safetensors", "flex": "pika_h3_flex_fl2va_v1_bf16.safetensors"}
 
 
-def _build_graph(case: str, *, image: str, prompt: str, prefix: str, unet: str = DITS["ud-q3-xl"]) -> dict[str, Any]:
+def _build_graph(case: str, *, image: str, prompt: str, prefix: str) -> dict[str, Any]:
     """Return the MiniMax H3 FL2VA API graph for one Pika adapter."""
     if case not in CASES:
         raise ValueError(f"Unknown MiniMax H3 case: {case}")
     sampler = "euler" if case == "turbo" else "lcm"
     graph: dict[str, Any] = {
         "1": {"class_type": "LoadImage", "inputs": {"image": image}},
-        "2": {"class_type": "UnetLoaderGGUFDynamicVRAM", "inputs": {"unet_name": unet}},
+        "2": {"class_type": "UnetLoaderGGUFDynamicVRAM", "inputs": {"unet_name": UNET}},
         "3": {"class_type": "CLIPLoaderGGUFDynamicVRAM", "inputs": {"clip_name": ENCODER, "type": "minimax"}},
         "4": {"class_type": "VAELoader", "inputs": {"vae_name": VIDEO_VAE}},
         "5": {"class_type": "VAELoader", "inputs": {"vae_name": AUDIO_VAE}},
@@ -125,9 +125,9 @@ def _settings() -> tuple[str, str]:
     return image, prompt
 
 
-def _require_files(model_root: Path, case: str, unet: str) -> None:
+def _require_files(model_root: Path, case: str) -> None:
     required = (
-        model_root / "unet" / unet,
+        model_root / "unet" / UNET,
         model_root / "text_encoders" / ENCODER,
         model_root / "vae" / VIDEO_VAE,
         model_root / "vae" / AUDIO_VAE,
@@ -172,11 +172,10 @@ async def _run_case(
     comfy = project_cfg.COMFYUI_ROCM_DIR
     python = comfy / "python_env" / project_cfg.exe_name("python")
     model_root = project_cfg.DATA_DIR / "videogen"
-    unet = DITS[args.dit]
-    _require_files(model_root, case, unet)
+    _require_files(model_root, case)
     _stage_image(comfy, paths, image)
-    label = f"minimax-{case}-dit-{args.dit}"
-    graph = _build_graph(case, image=image, prompt=prompt, prefix=f"video/{label}", unet=unet)
+    label = f"minimax-{case}"
+    graph = _build_graph(case, image=image, prompt=prompt, prefix=f"video/{label}")
     (paths.artifacts / f"{label}-prompt.json").write_text(json.dumps(graph, indent=2), encoding="utf-8")
     flags, overrides = video_runner.launch_options()
     command = _server_command(python, paths, flags, args.port)
@@ -196,7 +195,7 @@ async def _run_case(
             metadata = {
                 "case": case,
                 "lora": LORAS[case],
-                "model": unet,
+                "model": UNET,
                 "encoder": ENCODER,
                 "image": image,
                 "prompt": prompt,
@@ -241,8 +240,7 @@ async def _run_case(
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--case", choices=(*CASES, "all"), default="all")
-    parser.add_argument("--dit", choices=tuple(DITS), default="ud-q3-xl")
+    parser.add_argument("--case", choices=(*CASES, "all"), default="turbo")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--no-vram-monitor", action="store_true", help="Disable sampled OS VRAM monitoring")

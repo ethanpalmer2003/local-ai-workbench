@@ -4,8 +4,8 @@ from enum import StrEnum
 
 
 class ModelId(StrEnum):
-    COMFYUI_GEMMA4_12B_WITH_PROJ_LTX_2_5_Q4_K_M = "comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M"
-    COMFYUI_LTX_2_5_22B_DISTILLED_UD_Q3_K_XL = "comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL"
+    COMFYUI_GEMMA4_12B_WITH_PROJ_LTX_2_5_Q5_K_M = "comfyui/gemma4-12b-with-proj-ltx-2.5-Q5_K_M"
+    COMFYUI_LTX_2_5_22B_DISTILLED_UD_Q4_K_XL = "comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL"
     COMFYUI_LTX_2_5_AUDIO_VAE_BF16_UNSLOTH = "comfyui/ltx-2.5-audio-vae-bf16-unsloth"
     COMFYUI_LTX_2_5_UPSCALER_X2_UNSLOTH = "comfyui/ltx-2.5-upscaler-x2-unsloth"
     COMFYUI_LTX_2_5_VIDEO_VAE_BF16 = "comfyui/ltx-2.5-video-vae-bf16"

@@ -196,16 +196,6 @@
       "source_page": null
     },
     {
-      "category": "video",
-      "group": "comfyui",
-      "label": "comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M",
-      "filename": "clip/gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf",
-      "url": "https://huggingface.co/elix3r/gemma4-12b-with-proj-ltx-2.5-GGUF/blob/main/gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf",
-      "notes": "",
-      "sha256": "add54057106a531383711accfaf17e341e234cbe953fdafbc6cd6b309fb5e356",
-      "source_page": null
-    },
-    {
       "category": "asr",
       "group": "speech/asr/audiocpp",
       "label": "speech/asr/audiocpp/qwen3-asr-1.7b-q8_0",
@@ -253,16 +243,6 @@
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
       "notes": "Screened 2026-12-09 at or ahead of Qwen3-ASR 1.7B on first 3 FLEURS clips per language.",
       "sha256": "a06f3d11426cc7bc380d056bb97f6e66dc6d34a0a0bbbca5b0426612ca5c03c4",
-      "source_page": null
-    },
-    {
-      "category": "video",
-      "group": "comfyui",
-      "label": "comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL",
-      "filename": "unet/ltx-2.5-22b-distilled-UD-Q3_K_XL.gguf",
-      "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/distilled/ltx-2.5-22b-distilled-UD-Q3_K_XL.gguf",
-      "notes": "Text encoder stays the elix3r GGUF pair; Unsloth ships only the bf16 encoder.",
-      "sha256": "252fef358340eba8d8a0427641b56e1d034ad1f4f8c307a507b7b265a0f8ff22",
       "source_page": null
     },
     {
@@ -374,6 +354,26 @@
       "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/mmproj-cohere-transcribe-2.0-Q8_0.gguf",
       "notes": "",
       "sha256": "0e454afa0be67a1bd0b9bd9ee04ddd3edaec613a0ba709d0ef9b067000b94a7a",
+      "source_page": null
+    },
+    {
+      "category": "video",
+      "group": "comfyui",
+      "label": "comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL",
+      "filename": "unet/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
+      "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/distilled/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
+      "notes": "Text encoder stays the elix3r GGUF pair; Unsloth ships only the bf16 encoder.",
+      "sha256": null,
+      "source_page": null
+    },
+    {
+      "category": "video",
+      "group": "comfyui",
+      "label": "comfyui/gemma4-12b-with-proj-ltx-2.5-Q5_K_M",
+      "filename": "clip/gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf",
+      "url": "https://huggingface.co/elix3r/gemma4-12b-with-proj-ltx-2.5-GGUF/blob/main/gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf",
+      "notes": "",
+      "sha256": null,
       "source_page": null
     }
   ]

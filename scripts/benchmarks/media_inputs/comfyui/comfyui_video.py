@@ -51,8 +51,8 @@ class ModelGroup(NamedTuple):
     files: tuple[str, ...]
 
 
-MODEL = model_cfg.path("comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL").name
-ENCODER = model_cfg.path("comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M").name
+MODEL = model_cfg.path("comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL").name
+ENCODER = model_cfg.path("comfyui/gemma4-12b-with-proj-ltx-2.5-Q5_K_M").name
 LAUNCH_CASES = ("baseline", "smart-on", "autotune-off", "triton-on", "dynamic-off", "pinned-on")
 VALIDATION_CASES = ("all-on-1111", "smart-memory-off-0111", "all-off-0000")
 TILE_STUDIES = {"tiles": "all", "tiles-spatial": "spatial", "tiles-temporal": "temporal"}

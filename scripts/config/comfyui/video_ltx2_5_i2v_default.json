@@ -1352,17 +1352,17 @@
           ]
         }
       ],
-      "title": "Load LTX-2.5 UNet (GGUF Q3)",
+      "title": "Load LTX-2.5 UNet (GGUF Q4)",
       "properties": {
         "cnr_id": "comfyui-gguf-reboot",
         "ver": "b6016439f135342819461256ec5f03fbb4003a8b",
         "Node name for S&R": "UnetLoaderGGUFDynamicVRAM"
       },
       "widgets_values": [
-        "ltx-2.5-22b-distilled-UD-Q3_K_XL.gguf"
+        "ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf"
       ],
       "widgets_values_named": {
-        "unet_name": "ltx-2.5-22b-distilled-UD-Q3_K_XL.gguf"
+        "unet_name": "ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf"
       }
     },
     {
@@ -1605,11 +1605,11 @@
         "Node name for S&R": "CLIPLoaderGGUF"
       },
       "widgets_values": [
-        "gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf",
+        "gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf",
         "ltxv"
       ],
       "widgets_values_named": {
-        "clip_name": "gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf",
+        "clip_name": "gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf",
         "type": "ltxv"
       }
     },
