@@ -3,6 +3,7 @@
 import json
 import re
 from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,10 @@ from scripts.launchers.shared.services import framework_identity
 
 MIB = 1024 * 1024
 COMPUTE_ALLOWANCE_MIB = 400.0
+PLAN_COMPUTE_MIB = 512.0
+PLAN_RUNTIME_MIB = 256.0
+PLAN_HOST_MIB = 256.0
+TABLE_PLACEMENTS = ("ssd", "ram", "vram")
 Record = dict[str, Any]
 StageRecords = dict[str, Record]
 BuildRecords = dict[str, StageRecords]
@@ -92,6 +97,149 @@ def gguf_cpu_moe_estimate_mb(
             cpu_bytes += max(0, end - offset)
     kv = _kv_cache_mib(inspection["metadata"], ctx, kv_bytes_per_elem) if ctx else 0.0
     return (total - cpu_bytes) / MIB + kv + compute_mib
+
+
+@dataclass(frozen=True)
+class ModelLayout:
+    """Weights split into MoE expert layers and everything that always runs on the GPU."""
+
+    total_bytes: int
+    expert_bytes_by_layer: dict[int, int]
+    non_expert_bytes: int
+    blocks: int
+    metadata: dict[str, Any] = field(repr=False)
+    file_name: str = ""
+
+    @property
+    def is_moe(self) -> bool:
+        return bool(self.expert_bytes_by_layer)
+
+
+@dataclass(frozen=True)
+class MemoryPlan:
+    """SSD, VRAM and RAM needs for one placement choice."""
+
+    kind: str
+    ssd_bytes: int
+    vram_bytes: int
+    ram_bytes: int
+    weights_vram_bytes: int
+    cpu_expert_bytes: int
+    kv_bytes: int
+    compute_bytes: int
+    runtime_bytes: int
+    host_bytes: int
+    table_bytes: int
+    table_placement: str
+    active_weight_bytes: int
+    blocks: int
+    n_cpu_moe: int
+    context: int
+
+
+def inspect_model_layout(path: Path) -> ModelLayout:
+    """Classify GGUF tensors into expert layers and non-expert weights, without loading data."""
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    inspection = inspect_metadata(path, tensor_index=True)
+    total = path.stat().st_size
+    index = sorted(inspection["tensor_index"] or [], key=lambda item: int(item["offset"]))
+    expert_layers: dict[int, int] = {}
+    blocks = 0
+    for position, item in enumerate(index):
+        offset = int(item["offset"])
+        end = int(index[position + 1]["offset"]) if position + 1 < len(index) else total
+        size = max(0, end - offset)
+        name = str(item["name"])
+        match = re.match(r"blk\.(\d+)\.", name)
+        if match is None:
+            continue
+        layer = int(match.group(1))
+        blocks = max(blocks, layer + 1)
+        if "_exps." in name:
+            expert_layers[layer] = expert_layers.get(layer, 0) + size
+    if not expert_layers and blocks == 0:
+        raise ValueError(f"{path.name}: no blk.N tensors; point at the main model, not a side table")
+    return ModelLayout(
+        total_bytes=total,
+        expert_bytes_by_layer=dict(sorted(expert_layers.items())),
+        non_expert_bytes=total - sum(expert_layers.values()),
+        blocks=blocks,
+        metadata=inspection["metadata"],
+        file_name=path.name,
+    )
+
+
+def scale_model_layout(layout: ModelLayout, total_bytes: int) -> ModelLayout:
+    """Resize a reference layout proportionally for an uninstalled quant of the same architecture."""
+    if total_bytes <= 0:
+        raise ValueError("model size must be positive")
+    ratio = total_bytes / layout.total_bytes
+    experts = {layer: round(size * ratio) for layer, size in layout.expert_bytes_by_layer.items()}
+    return replace(
+        layout,
+        total_bytes=total_bytes,
+        expert_bytes_by_layer=experts,
+        non_expert_bytes=total_bytes - sum(experts.values()),
+    )
+
+
+def plan_model_memory(
+    layout: ModelLayout,
+    *,
+    context: int,
+    kv_bytes_per_elem: float = 1.0,
+    n_cpu_moe: int = 0,
+    table_bytes: int = 0,
+    table_placement: str = "ssd",
+    compute_mib: float = PLAN_COMPUTE_MIB,
+    runtime_mib: float = PLAN_RUNTIME_MIB,
+    host_mib: float = PLAN_HOST_MIB,
+) -> MemoryPlan:
+    """Place MoE expert layers, the n-gram table and runtime buffers for one memory plan."""
+    if table_placement not in TABLE_PLACEMENTS:
+        raise ValueError(f"table placement must be one of {', '.join(TABLE_PLACEMENTS)}")
+    if n_cpu_moe < 0:
+        raise ValueError("n_cpu_moe cannot be negative")
+    if not layout.is_moe and n_cpu_moe:
+        raise ValueError("dense model has no expert layers to move to CPU")
+    if n_cpu_moe > layout.blocks:
+        raise ValueError(f"n_cpu_moe {n_cpu_moe} exceeds {layout.blocks} blocks")
+    cpu_experts = sum(size for layer, size in layout.expert_bytes_by_layer.items() if layer < n_cpu_moe)
+    weights_vram = layout.total_bytes - cpu_experts
+    kv_bytes = round(_kv_cache_mib(layout.metadata, context, kv_bytes_per_elem) * MIB) if context else 0
+    compute_bytes = round(compute_mib * MIB)
+    runtime_bytes = round(runtime_mib * MIB)
+    host_bytes = round(host_mib * MIB)
+    vram = weights_vram + kv_bytes + compute_bytes + runtime_bytes
+    ram = cpu_experts + host_bytes
+    if table_placement == "vram":
+        vram += table_bytes
+    elif table_placement == "ram":
+        ram += table_bytes
+    expert_total = sum(layout.expert_bytes_by_layer.values())
+    arch = str(layout.metadata.get("general.architecture", ""))
+    used = int(layout.metadata.get(f"{arch}.expert_used_count", 0) or 0)
+    total_experts = int(layout.metadata.get(f"{arch}.expert_count", 0) or 0)
+    active = round(expert_total * used / total_experts) if used and total_experts else 0
+    return MemoryPlan(
+        kind="moe" if layout.is_moe else "dense",
+        ssd_bytes=layout.total_bytes + table_bytes,
+        vram_bytes=vram,
+        ram_bytes=ram,
+        weights_vram_bytes=weights_vram,
+        cpu_expert_bytes=cpu_experts,
+        kv_bytes=kv_bytes,
+        compute_bytes=compute_bytes,
+        runtime_bytes=runtime_bytes,
+        host_bytes=host_bytes,
+        table_bytes=table_bytes,
+        table_placement=table_placement,
+        active_weight_bytes=layout.non_expert_bytes + active if layout.is_moe else layout.total_bytes,
+        blocks=layout.blocks,
+        n_cpu_moe=n_cpu_moe,
+        context=context,
+    )
 
 
 def model_vram_estimate_mb(category: str, path: Path) -> float | None:

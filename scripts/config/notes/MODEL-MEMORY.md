@@ -28,9 +28,10 @@ a memory-only fallback. Glimmer tests show it roughly halves decode ([tuning](..
   shard from UD-Q8_K_XL, reused by both engines. It sets `--load-mode mmap --lazy-mode on -ot
   per_layer_token_embd=CPU --n-cpu-moe 20`: `-ot` keeps PLE on CPU and lazy mode reads rows from
   disk on demand (without it, 20.3 GiB becomes a CPU buffer), while 20 expert layers stay on CPU.
-  The static split estimates about 14.9 GB of main weights on the card before KV and compute.
-  That is an estimate, not a measured total. A 32K `--moe-cache-fit` probe measured 15.29 GiB of
-  15.8 GiB, but the flag was kept off because decode fell to 7.6 tok/s.
+  The [memory planner](../../tools/reporting/model_memory.py) estimates 13.9 GB (13.0 GiB) of VRAM
+  and 9.0 GB (8.4 GiB) of host RAM at 128K. Adding the 2.23 GiB MoE cache from the 32K
+  `--moe-cache-fit` probe to that estimate gives 15.21 GiB against the measured 15.29 GiB. The flag
+  stays off because decode fell to 7.6 tok/s.
 - Strata: passes shard 2 as `--ple-gguf`. `--ple-io direct` reads rows from SSD, `mmap` maps the
   table, and `ram` locks it in RAM. `--ple-row-cache` and `--ple-inflight` tune the reads.
 - Speculation: llama.cpp `qwen4` enables `draft-mtp,ngram-mod` with MTP depth 2 and n-gram

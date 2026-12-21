@@ -1,0 +1,182 @@
+"""Model memory planning covers dense, MoE and PLE/Engram table placements."""
+
+import contextlib
+import io
+import struct
+import unittest
+from pathlib import Path
+
+from scripts.launchers.shared.services import vram_estimate
+from scripts.tests.shared.paths import CasePaths
+from scripts.tools.reporting import model_memory
+
+MIB = 1024 * 1024
+
+
+def _text(value: str) -> bytes:
+    raw = value.encode("utf-8")
+    return struct.pack("<Q", len(raw)) + raw
+
+
+def _write_gguf(path: Path, metadata: dict[str, object], tensors: list[tuple[str, int]]) -> None:
+    def header(offsets: list[int]) -> bytes:
+        parts = [b"GGUF", struct.pack("<IQQ", 3, len(tensors), len(metadata))]
+        for key, value in metadata.items():
+            parts.append(_text(key))
+            if isinstance(value, str):
+                parts.append(struct.pack("<I", 8) + _text(value))
+            elif isinstance(value, int):
+                parts.append(struct.pack("<II", 4, value))
+            else:
+                raise TypeError(type(value))
+        for (name, _), offset in zip(tensors, offsets, strict=True):
+            parts.append(_text(name) + struct.pack("<IQIQ", 1, 1, 0, offset))
+        return b"".join(parts)
+
+    placeholder = header([0] * len(tensors))
+    offsets, cursor = [], len(placeholder)
+    for _, size in tensors:
+        offsets.append(cursor)
+        cursor += size
+    body = header(offsets)
+    path.write_bytes(body + b"\0" * (cursor - len(body)))
+
+
+def _moe_metadata() -> dict[str, object]:
+    return {
+        "general.architecture": "qwen4exp",
+        "qwen4exp.block_count": 4,
+        "qwen4exp.attention.head_count_kv": 2,
+        "qwen4exp.attention.key_length": 16,
+        "qwen4exp.attention.value_length": 16,
+        "qwen4exp.full_attention_interval": 4,
+        "qwen4exp.expert_count": 8,
+        "qwen4exp.expert_used_count": 2,
+    }
+
+
+def _dense_metadata() -> dict[str, object]:
+    return {
+        "general.architecture": "llama",
+        "llama.block_count": 4,
+        "llama.attention.head_count_kv": 2,
+        "llama.attention.key_length": 16,
+        "llama.attention.value_length": 16,
+    }
+
+
+class ModelMemoryTests(unittest.TestCase):
+    def _moe(self, folder: str) -> Path:
+        path = Path(folder) / "moe.gguf"
+        _write_gguf(
+            path,
+            _moe_metadata(),
+            [
+                ("blk.0.ffn_gate_exps.weight", 1000),
+                ("blk.0.attn_q.weight", 100),
+                ("blk.1.ffn_gate_exps.weight", 2000),
+                ("output.weight", 300),
+            ],
+        )
+        return path
+
+    def test_dense_model_keeps_all_weights_in_vram_and_only_host_overhead_in_ram(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = Path(folder) / "dense.gguf"
+            _write_gguf(path, _dense_metadata(), [("blk.0.attn_q.weight", 1000), ("output.weight", 500)])
+            total = path.stat().st_size
+            layout = vram_estimate.inspect_model_layout(path)
+            plan = vram_estimate.plan_model_memory(layout, context=1024)
+        self.assertEqual(plan.kind, "dense")
+        self.assertEqual(plan.weights_vram_bytes, total)
+        self.assertEqual(plan.cpu_expert_bytes, 0)
+        self.assertEqual(plan.ssd_bytes, total)
+        self.assertEqual(plan.ram_bytes, round(vram_estimate.PLAN_HOST_MIB * MIB))
+        self.assertEqual(plan.kv_bytes, round(0.25 * MIB))
+        self.assertEqual(plan.active_weight_bytes, total)
+
+    def test_moe_model_moves_first_cpu_expert_layers_to_ram(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = self._moe(folder)
+            layout = vram_estimate.inspect_model_layout(path)
+            total = path.stat().st_size
+            plan = vram_estimate.plan_model_memory(layout, context=1024, n_cpu_moe=1)
+        self.assertEqual(layout.expert_bytes_by_layer, {0: 1000, 1: 2000})
+        self.assertEqual(layout.non_expert_bytes, total - 3000)
+        self.assertEqual(plan.kind, "moe")
+        self.assertEqual(plan.cpu_expert_bytes, 1000)
+        self.assertEqual(plan.weights_vram_bytes, total - 1000)
+        self.assertEqual(plan.ram_bytes, 1000 + round(vram_estimate.PLAN_HOST_MIB * MIB))
+        self.assertEqual(plan.active_weight_bytes, total - 3000 + round(3000 * 2 / 8))
+
+    def test_moe_offload_rejects_dense_models_and_out_of_range_layers(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            moe = self._moe(folder)
+            moe_layout = vram_estimate.inspect_model_layout(moe)
+            dense_path = Path(folder) / "dense.gguf"
+            _write_gguf(dense_path, _dense_metadata(), [("blk.0.attn_q.weight", 100)])
+            dense_layout = vram_estimate.inspect_model_layout(dense_path)
+        with self.assertRaisesRegex(ValueError, "dense model"):
+            vram_estimate.plan_model_memory(dense_layout, context=1024, n_cpu_moe=1)
+        with self.assertRaisesRegex(ValueError, "exceeds"):
+            vram_estimate.plan_model_memory(moe_layout, context=1024, n_cpu_moe=moe_layout.blocks + 1)
+
+    def test_table_placement_charges_one_pool_and_always_counts_ssd(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = self._moe(folder)
+            layout = vram_estimate.inspect_model_layout(path)
+        baseline = vram_estimate.plan_model_memory(layout, context=1024, n_cpu_moe=1)
+        ssd = vram_estimate.plan_model_memory(layout, context=1024, n_cpu_moe=1, table_bytes=4096)
+        ram = vram_estimate.plan_model_memory(
+            layout, context=1024, n_cpu_moe=1, table_bytes=4096, table_placement="ram"
+        )
+        vram = vram_estimate.plan_model_memory(
+            layout, context=1024, n_cpu_moe=1, table_bytes=4096, table_placement="vram"
+        )
+        self.assertEqual(ssd.ssd_bytes, baseline.ssd_bytes + 4096)
+        self.assertEqual(ssd.vram_bytes, baseline.vram_bytes)
+        self.assertEqual(ssd.ram_bytes, baseline.ram_bytes)
+        self.assertEqual(ram.ram_bytes, baseline.ram_bytes + 4096)
+        self.assertEqual(ram.vram_bytes, baseline.vram_bytes)
+        self.assertEqual(vram.vram_bytes, baseline.vram_bytes + 4096)
+        self.assertEqual(vram.ram_bytes, baseline.ram_bytes)
+
+    def test_scaled_reference_layout_keeps_sizes_proportional(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = self._moe(folder)
+            layout = vram_estimate.inspect_model_layout(path)
+        doubled = vram_estimate.scale_model_layout(layout, layout.total_bytes * 2)
+        self.assertEqual(doubled.total_bytes, layout.total_bytes * 2)
+        self.assertEqual(doubled.expert_bytes_by_layer, {0: 2000, 1: 4000})
+        self.assertEqual(doubled.non_expert_bytes + sum(doubled.expert_bytes_by_layer.values()), doubled.total_bytes)
+
+    def test_cli_prints_totals_and_table_placement(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = self._moe(folder)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = model_memory.main(
+                    [
+                        "--gguf",
+                        str(path),
+                        "--n-cpu-moe",
+                        "1",
+                        "--context",
+                        "1024",
+                        "--table-gb",
+                        "0.001",
+                        "--table-placement",
+                        "ram",
+                    ]
+                )
+        self.assertEqual(code, 0)
+        text = out.getvalue()
+        self.assertIn("moe, 2 blocks, 1 CPU expert layers", text)
+        self.assertIn("SSD total", text)
+        self.assertIn("VRAM total", text)
+        self.assertIn("RAM total", text)
+        self.assertIn("table (ram)", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

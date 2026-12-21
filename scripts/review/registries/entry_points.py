@@ -85,6 +85,7 @@ ALL: dict[str, str] = {
     "scripts.review.audit.windows.trash_inventory": "report",
     "scripts.review.audit.windows.external_assets": "report",
     "scripts.tools.land": "act",
+    "scripts.tools.reporting.model_memory": "report",
     "scripts.tools.reporting.model_support": "report",
     "scripts.review.audit.windows.low_integrity": "report",
     "scripts.review.audit.general_specific_audit": "check",
