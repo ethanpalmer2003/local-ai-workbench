@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.benchmarks.inference_engines.engines.base import RunSpec, _failed, _skipped
+from scripts.benchmarks.inference_engines.base import RunSpec, _failed, _skipped
 
 
 class InferenceEngines(unittest.TestCase):

@@ -40,7 +40,7 @@ def import_graph(root: Path | None = None, *, git: Callable[..., str] | None = N
 
     A dependency is an imported module or a known parent package (whose `__init__.py` runs on import).
     """
-    files = git_module_files(root, git=git)
+    files = _git_module_files(root, git=git)
     known = set(files)
     cache_path = _import_cache_path(root)
     try:
@@ -71,7 +71,7 @@ def import_graph(root: Path | None = None, *, git: Callable[..., str] | None = N
     return graph
 
 
-def find_affected_modules(edges: ImportGraph, changed: Iterable[str], depth: int | None = None) -> set[str]:
+def _find_affected_modules(edges: ImportGraph, changed: Iterable[str], depth: int | None = None) -> set[str]:
     """Return the changed modules and every module in `edges` that depends on them, walking up to `depth` hops.
 
     `depth=1` keeps the changed modules and their direct importers, while `None` walks the whole chain.
@@ -89,7 +89,7 @@ def find_affected_modules(edges: ImportGraph, changed: Iterable[str], depth: int
     return seen
 
 
-def module_names(paths: Iterable[str]) -> set[str]:
+def _module_names(paths: Iterable[str]) -> set[str]:
     """The module names among these paths, leaving out every path that is not a module."""
     names: set[str] = set()
     for path in paths:
@@ -99,7 +99,7 @@ def module_names(paths: Iterable[str]) -> set[str]:
     return names
 
 
-def git_module_files(root: Path | None = None, *, git: Callable[..., str] | None = None) -> dict[str, Path]:
+def _git_module_files(root: Path | None = None, *, git: Callable[..., str] | None = None) -> dict[str, Path]:
     """Map module names to source files for every module under `scripts/` that git lists.
 
     `--cached` is required alongside `--others`: `--others` alone lists untracked files only.
@@ -174,13 +174,6 @@ def _imported_names(tree: ast.Module, module: str, is_package: bool) -> set[str]
                 names.add(base)
                 names.update(f"{base}.{alias.name}" for alias in node.names)
     return names
-
-
-def module_paths(modules: Iterable[str], root: Path | None = None) -> list[str]:
-    """Return sorted repo-relative source paths for the given modules that git lists and the tree holds."""
-    base = project_cfg.BASE_DIR if root is None else root
-    files = git_module_files(root)
-    return sorted(files[module].relative_to(base).as_posix() for module in modules if module in files)
 
 
 def _from_import_target(node: ast.ImportFrom, module: str, is_package: bool) -> str | None:

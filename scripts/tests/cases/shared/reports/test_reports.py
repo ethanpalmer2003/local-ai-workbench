@@ -35,12 +35,12 @@ class ReportOutputs(unittest.TestCase):
             self.assertEqual(len(list((output.artifacts / "overthink").glob("*.json"))), 1)
 
     def test_decode_measurement_requires_native_timings(self):
-        sample = benchmark.completion_request(
+        sample = benchmark._completion_request(
             "unused", "prompt", 20, 1, post=lambda *_args: {"timings": {"predicted_n": 20, "predicted_ms": 500}}
         )
         self.assertEqual(sample.tokens_per_second, 40)
         with self.assertRaises(KeyError):
-            benchmark.completion_request("unused", "prompt", 20, 1, post=lambda *_args: {"tokens_predicted": 20})
+            benchmark._completion_request("unused", "prompt", 20, 1, post=lambda *_args: {"tokens_predicted": 20})
 
     def test_benchmark_does_not_replace_an_existing_server(self):
         calls: list[tuple[object, ...]] = []

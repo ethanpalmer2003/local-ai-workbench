@@ -10,8 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.config import trash
-from scripts.review import ai_workspace, output_lines
+from scripts.review import ai_workspace, environment_checks, output_lines
 from scripts.review.audit import docstrings, option_sprawl, package_audit, package_markers
 from scripts.review.audit.windows import yaml_style
 from scripts.review.checks import (
@@ -57,10 +56,6 @@ from scripts.tools import push_schedule
 from scripts.tools.maintenance import cleanup
 from scripts.tools.maintenance.state_cleanup import prune_generated
 
-SPELL_EXCLUDED = tuple(
-    f"{path.relative_to(project_cfg.BASE_DIR).as_posix()}/"
-    for path in (project_cfg.DATA_DIR, project_cfg.FRAMEWORKS_DIR, trash.trash_root(), *project_cfg.EVIDENCE_DIRS)
-)
 TYPE_THREADS = 6
 _started_at = 0.0
 _stage = "manual"
@@ -80,66 +75,6 @@ class _GateContext:
     data_changed: bool
     counts: dict[str, int]
     no_format_check: bool
-
-
-def _spelling_targets() -> list[str]:
-    """Tracked Python and Markdown only. Generated evidence and vendors stay out of the dictionary."""
-    listed = subprocess.run(
-        ["git", "-C", str(project_cfg.BASE_DIR), "ls-files", "*.py", "*.md"],
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.splitlines()
-    return [item for item in listed if item and not item.startswith(SPELL_EXCLUDED)]
-
-
-def _spelling_check(paths: list[str] | None = None) -> int:
-    """Codespell over the change at edit time and the whole tree at push.
-
-    the same suffix vocabulary as the text checks: an imported patch keeps the upstream spelling
-    captured: --count prints one bare total per batch, which is noise on a clean run
-    """
-    checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("codespell")
-    targets = [path for path in paths if file_sets.is_text(path)] if paths else _spelling_targets()
-    status = 0
-    for start in range(0, len(targets), 80):
-        result = subprocess.run(
-            [str(checker), "--ignore-words=.codespell-ignore.txt", "--count", *targets[start : start + 80]],
-            cwd=project_cfg.BASE_DIR,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        print_on_failure(result)
-        status |= result.returncode
-    return status
-
-
-def _security_audit() -> tuple[int, str]:
-    """Advisory count for the installed environment. An unreachable feed is a warning, not a defect."""
-    checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("pip-audit")
-    result = subprocess.run(
-        [str(checker), "--local", "--progress-spinner", "off", "--format", "json"],
-        cwd=project_cfg.BASE_DIR,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    try:
-        report = json.loads(result.stdout)
-        if not isinstance(report, dict):
-            raise ValueError("Expected a JSON object")
-    except json.JSONDecodeError:
-        return 0, "[WARN] Advisory feed unreachable; nothing was checked"
-    findings = sum(len(dep.get("vulns") or []) for dep in report.get("dependencies", []))
-    if not findings:
-        return 0, "[OK] No known advisories"
-    return 1, f"[FAIL] {findings} known advisor{'y' if findings == 1 else 'ies'} in the installed environment"
-
-
-def _declaration_check() -> int:
-    """deptry: every import is covered by a declared dependency, and no declaration is unused."""
-    return package_audit.declaration_check()
 
 
 def _lint_check(paths: list[str] | None = None) -> int:
@@ -252,14 +187,6 @@ def _privacy_check(paths: list[str], *, audit: Callable[[list[str]], int] | None
     """The overlay privacy scan, owned by the AI workspace profile."""
     scanner = ai_workspace.privacy_check if audit is None else audit
     return scanner(paths)
-
-
-def _advisory_check() -> int:
-    """Installed-package advisories. The only section that needs the network, so it runs at push only."""
-    print("\n=== DEPENDENCY ADVISORIES ===", flush=True)
-    status, note = _security_audit()
-    print(note)
-    return status
 
 
 def _write_timings() -> Path:
@@ -398,7 +325,7 @@ def _dead_code_run(context: _GateContext, seams: GateSeams | None = None) -> int
 
 
 def _spelling_run(context: _GateContext) -> int:
-    return _spelling_check(context.existing if context.scoped else [])
+    return environment_checks.spell_check(context.existing if context.scoped else [])
 
 
 def _early_sections(context: _GateContext, seams: GateSeams | None = None) -> list[Section]:
@@ -513,9 +440,9 @@ def _late_sections(context: _GateContext, seams: GateSeams | None = None) -> lis
             lambda: _spelling_run(context),
             lambda status: print("[OK] Spelling clean" if not status else "[FAIL] Spelling findings above"),
         ),
-        Section("advisories", "", _advisory_check),
+        Section("advisories", "", environment_checks.advisory_check),
         Section("lock check", "\n=== DEPENDENCY HYGIENE ===", run_lock, report_lock),
-        Section("deptry", "", _declaration_check, report_declaration),
+        Section("deptry", "", environment_checks.declaration_check, report_declaration),
     ]
 
 
@@ -604,14 +531,6 @@ def _prune_after_run() -> None:
         print(f"[PRUNE] trash older than {cleanup.TRASH_DAYS} days: {expired} folder(s)")
 
 
-def _package_summary() -> dict[str, int] | None:
-    """Installed package counts, recorded as their own section beside the advisory audit."""
-    started = time.perf_counter()
-    counts = package_audit.summary()
-    TIMES.append({"section": "package summary", "seconds": round(time.perf_counter() - started, 2), "status": 0})
-    return counts
-
-
 def _without_reused(sections: list[Section], reuse: set[str] | None) -> list[Section]:
     """Drop the sections a green commit-stage run already covered, naming them once."""
     if not reuse:
@@ -675,7 +594,7 @@ def _full_gate(
     if args.prune:
         return package_audit.main(remove=args.remove)
 
-    summary_reader = _package_summary if package_summary is None else package_summary
+    summary_reader = environment_checks.package_summary if package_summary is None else package_summary
     if package_summary is None and active.package_summary is not None:
         summary_reader = active.package_summary
     counts = summary_reader() if (args.local or args.all or pushing) else {}
@@ -789,9 +708,9 @@ def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> i
     active = EntrySeams() if seams is None else seams
     if active.suite is not None:
         return active.suite()
-    from scripts.tests import run as suite_run
-
-    return suite_run.main(["--push"])
+    return subprocess.run(
+        [sys.executable, "-m", "scripts.tests.run", "--push"], cwd=project_cfg.BASE_DIR, check=False
+    ).returncode
 
 
 if __name__ == "__main__":

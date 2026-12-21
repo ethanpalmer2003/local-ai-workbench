@@ -26,7 +26,7 @@ DELEGATES = {
     "coding_agent/shared/agent_results.py": "Result record and documents; timing values arrive from the shared "
     "lifecycle",
     "media_inputs/sdcpp/sdcpp_memory_compare.py": "Delegates setup and requests to the sd.cpp backend comparison",
-    "inference_engines/engines/base.py": "Normalized result contract; no timing implementation",
+    "inference_engines/base.py": "Normalized result contract; no timing implementation",
 }
 
 

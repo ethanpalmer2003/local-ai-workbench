@@ -46,7 +46,7 @@ FILLER_SENTENCE = (
 )
 
 
-def build_filler(target_tokens: int) -> str:
+def _build_filler(target_tokens: int) -> str:
     if target_tokens <= 0:
         return ""
     repeats = max(1, (target_tokens * 4) // len(FILLER_SENTENCE))
@@ -73,7 +73,7 @@ class Sample:
         return self.prompt_tokens / self.prompt_seconds if self.prompt_seconds > 0 else 0.0
 
 
-def completion_request(
+def _completion_request(
     base_url: str,
     prompt: str,
     n_predict: int,
@@ -177,7 +177,7 @@ def _run_profile(
             startup_seconds = time.perf_counter() - startup_started
             lifecycle = BenchmarkLifecycle(lambda: f"{process.pid}:{profile_name}" if process.poll() is None else "")
             lifecycle.adopt_prepared(startup_seconds)
-            filler = build_filler(ctx_fill)
+            filler = _build_filler(ctx_fill)
             for label, prompt in prompts.items():
                 full_prompt = filler + prompt
                 monitor.stage = f"warmup-{label}"
@@ -185,7 +185,7 @@ def _run_profile(
                 cold: list[Sample] = []
                 lifecycle.warmup(
                     lambda cold=cold, full_prompt=full_prompt: cold.append(
-                        completion_request(base_url, full_prompt, warmup_tokens, request_timeout, False)
+                        _completion_request(base_url, full_prompt, warmup_tokens, request_timeout, False)
                     )
                 )
                 prefill[label] = cold[0]
@@ -196,7 +196,7 @@ def _run_profile(
                 for index in range(repeats):
                     monitor.stage = f"request-{label}-{index + 1}"
                     sample, _ = lifecycle.measure(
-                        lambda full_prompt=full_prompt: completion_request(
+                        lambda full_prompt=full_prompt: _completion_request(
                             base_url, full_prompt, max_tokens, request_timeout, True
                         )
                     )

@@ -136,10 +136,12 @@ class TestSelection(unittest.TestCase):
     def test_a_chain_of_importers_counts_one_hop_by_default(self):
         edges = _graph({"scripts.a": ("scripts.b",), "scripts.b": ("scripts.c",), "scripts.c": (), "scripts.z": ()})
         self.assertEqual(
-            graph_api.find_affected_modules(edges, {"scripts.c"}, depth=graph_api.REACH_DEPTH),
+            graph_api._find_affected_modules(edges, {"scripts.c"}, depth=graph_api.REACH_DEPTH),
             {"scripts.c", "scripts.b"},
         )
-        self.assertEqual(graph_api.find_affected_modules(edges, {"scripts.c"}), {"scripts.c", "scripts.b", "scripts.a"})
+        self.assertEqual(
+            graph_api._find_affected_modules(edges, {"scripts.c"}), {"scripts.c", "scripts.b", "scripts.a"}
+        )
 
     def test_a_two_hop_dependent_is_in_scope_while_the_cap_allows_it(self):
         from scripts.tests.cases.review.checks.test_docs import PointerTests
@@ -403,7 +405,7 @@ class TestSelection(unittest.TestCase):
                 calls.append((args, root))
                 return listing
 
-            self.assertEqual(graph_api.git_module_files(root, git=git), {"scripts.a": root / "scripts" / "a.py"})
+            self.assertEqual(graph_api._git_module_files(root, git=git), {"scripts.a": root / "scripts" / "a.py"})
         self.assertEqual(calls, [(("ls-files", "--cached", "--others", "--exclude-standard", "scripts"), root)])
 
     def test_the_graph_is_built_from_the_root_it_was_given(self):
@@ -413,7 +415,7 @@ class TestSelection(unittest.TestCase):
             calls.append(root)
             return ""
 
-        self.assertEqual(graph_api.git_module_files(Path("elsewhere"), git=git), {})
+        self.assertEqual(graph_api._git_module_files(Path("elsewhere"), git=git), {})
         self.assertEqual(calls, [Path("elsewhere")])
 
     def test_a_dropped_class_never_reaches_the_change(self):
@@ -432,7 +434,7 @@ class TestSelection(unittest.TestCase):
             change_set=["scripts/review/checks/docs.py"],
             seams=self.seams(edges=edges),
         )
-        reach = graph_api.find_affected_modules(edges, {"scripts.review.checks.docs"}, depth=graph_api.REACH_DEPTH)
+        reach = graph_api._find_affected_modules(edges, {"scripts.review.checks.docs"}, depth=graph_api.REACH_DEPTH)
         for group in chosen.dropped:
             self.assertNotIn(group.__module__, reach, group.__name__)
 

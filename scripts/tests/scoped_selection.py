@@ -8,7 +8,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.shared.code_changes import _paths_with_code_changes
 from scripts.shared.file_sets import NoUpstreamError, changed_since_head, changed_since_upstream, staged_since_head
-from scripts.shared.import_graph import REACH_DEPTH, ImportGraph, find_affected_modules, import_graph, module_names
+from scripts.shared.import_graph import REACH_DEPTH, ImportGraph, _find_affected_modules, _module_names, import_graph
 
 FULL_TRIGGERS: frozenset[str] = frozenset()
 MANIFEST_TRIGGERS = frozenset(
@@ -100,7 +100,7 @@ def select_test_classes(
     if _module_deleted(python_code_changes, root):
         return Selection(test_classes, (), "Python file deleted, every class ran")
 
-    changed_modules = module_names(python_code_changes)
+    changed_modules = _module_names(python_code_changes)
     if batches:
         changed_modules.add(BATCH_LAUNCHER_TEST)
     bug_targets = [path for path in python_code_changes if path in BUG_TARGET_PATHS]
@@ -207,9 +207,9 @@ def _depth_and_reach(
     No new modules at `depth + 1` means the walk reached every dependent in the graph.
     """
     depth = REACH_DEPTH
-    reachable = find_affected_modules(edges, changed_modules, depth=depth)
+    reachable = _find_affected_modules(edges, changed_modules, depth=depth)
     while True:
-        deeper = find_affected_modules(edges, changed_modules, depth=depth + 1)
+        deeper = _find_affected_modules(edges, changed_modules, depth=depth + 1)
         if deeper == reachable:
             return depth, reachable
         if sum(1 for test_class in test_classes if test_class.__module__ in deeper) > cap:
@@ -243,7 +243,7 @@ def affected_class_names(
             for item in test_classes
             if item.__module__ in MANIFEST_TEST_MODULES
         }
-    changed_modules = module_names(python_paths)
+    changed_modules = _module_names(python_paths)
     if batches:
         changed_modules.add(BATCH_LAUNCHER_TEST)
     if any(path in BUG_TARGET_PATHS for path in python_paths):
@@ -288,7 +288,7 @@ def _reach_reason(
     paths judge nothing here, so each one counts as outside the graph. A Python prose-only path was judged
     and dropped by the tree comparison, so it does not count.
     """
-    represented = {path for path in python_code_changes if module_names([path])} | set(batches or ())
+    represented = {path for path in python_code_changes if _module_names([path])} | set(batches or ())
     judged = set(python_code_changes) | set(batches or ()) | {path for path in changed if not path.endswith(".py")}
     ignored = len(judged - represented)
     detail = f" ({ignored} path(s) outside the module graph ignored)" if ignored else ""
