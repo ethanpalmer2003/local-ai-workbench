@@ -139,8 +139,8 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
 
         for backend, model_key in (
             ("comfyui-image", "nova3d"),
-            ("comfyui-flux3", "flux3klein"),
-            ("comfyui-qwen21", "qwen21"),
+            ("comfyui-flux3", "flux3klein/distilled"),
+            ("comfyui-qwen21", "qwen21/turbo"),
         ):
             with self.subTest(backend=backend), TemporaryDirectory() as folder:
                 result = comfyui_generation.generate(

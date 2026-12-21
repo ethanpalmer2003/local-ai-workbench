@@ -207,7 +207,11 @@ SDCPP_MODELS = {
     "flux3-klein-q4": str(model_path("sdcpp/flux-3-image-klein-UD-Q4_K_XL")),
     "qwen-image-2-1-turbo-q4": str(model_path("sdcpp/qwen-image-2.1-turbo-Q4_K_M")),
 }
-SDCPP_MODEL_KEYS = {"nova3d-q4": "nova3d", "flux3-klein-q4": "flux3klein", "qwen-image-2-1-turbo-q4": "qwen21"}
+SDCPP_MODEL_KEYS = {
+    "nova3d-q4": "nova3d",
+    "flux3-klein-q4": "flux3klein/distilled",
+    "qwen-image-2-1-turbo-q4": "qwen21/turbo",
+}
 SDCPP_MODEL_ARGS = {
     "flux3-klein-q4": {
         "diffusion-model": str(model_path("sdcpp/flux-3-image-klein-UD-Q4_K_XL")),

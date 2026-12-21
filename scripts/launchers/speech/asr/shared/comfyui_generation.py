@@ -265,8 +265,8 @@ def generate(
     if backend in {"comfyui-image", "comfyui-flux3", "comfyui-qwen21"}:
         graphs = {
             "comfyui-image": (image_graph, "nova3d"),
-            "comfyui-flux3": (flux3_image_graph, "flux3klein"),
-            "comfyui-qwen21": (qwen21_image_graph, "qwen21"),
+            "comfyui-flux3": (flux3_image_graph, "flux3klein/distilled"),
+            "comfyui-qwen21": (qwen21_image_graph, "qwen21/turbo"),
         }
         builder, model_key = graphs[str(backend)]
         graph, kind, key = builder(request), "images", "image"
