@@ -213,13 +213,16 @@ class TestSelection(unittest.TestCase):
                 self.assertEqual(chosen.dropped, groups)
                 self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
-    def test_the_manifests_keep_every_class(self):
-        groups = (TestSelection,)
-        for path in ("scripts/tests/registry.py", "scripts/tests/run.py", "scripts/tests/scoped_selection.py"):
-            with self.subTest(path=path):
-                chosen = scoped_selection.select_test_classes(groups, change_set=[path], seams=self.seams())
-                self.assertEqual(chosen.kept, groups)
-                self.assertIn("manifest change", chosen.reason)
+    def test_manifest_paths_scope_normally_when_triggers_are_disabled(self):
+        self.assertEqual(scoped_selection.FULL_TRIGGERS, frozenset())
+        edges = _graph(
+            {"scripts.tests.run": (), "scripts.tests.cases.shared.gate.test_scoped_selection": ("scripts.tests.run",)}
+        )
+        chosen = scoped_selection.select_test_classes(
+            (TestSelection,), change_set=["scripts/tests/run.py"], seams=self.seams(edges=edges)
+        )
+        self.assertEqual(chosen.kept, (TestSelection,))
+        self.assertIn("Python module change", chosen.reason)
 
     def test_a_lock_config_or_package_init_runs_no_class(self):
         """the package init is a code change here, so the reason is the missing module, not the tree."""
@@ -264,7 +267,7 @@ class TestSelection(unittest.TestCase):
         chosen = scoped_selection.select_test_classes(
             (PointerTests,),
             change_set=["scripts/tests/run.py", "scripts/review/checks/docs.py"],
-            seams=self.seams(edges=edges, changed=lambda path: path not in scoped_selection.FULL_TRIGGERS),
+            seams=self.seams(edges=edges, changed=lambda path: path != "scripts/tests/run.py"),
         )
         self.assertEqual(chosen.kept, (PointerTests,))
         self.assertEqual(chosen.reason, "Python module change. 2 of 2 modules reachable")
@@ -561,11 +564,19 @@ class TestSelection(unittest.TestCase):
 
 
 class AffectedClassTests(unittest.TestCase):
-    def test_manifest_and_deleted_paths_keep_every_class(self):
+    def test_deleted_paths_keep_every_class(self):
         name = f"{TestSelection.__module__}.{TestSelection.__qualname__}"
-        for paths in (["scripts/tests/run.py"], ["scripts/tools/removed.py"]):
-            with self.subTest(paths=paths):
-                self.assertEqual(scoped_selection.affected_class_names((TestSelection,), paths), {name})
+        self.assertEqual(scoped_selection.affected_class_names((TestSelection,), ["scripts/tools/removed.py"]), {name})
+
+    def test_manifest_paths_use_the_graph_when_triggers_are_disabled(self):
+        name = f"{TestSelection.__module__}.{TestSelection.__qualname__}"
+        edges = _graph(
+            {"scripts.tests.run": (), "scripts.tests.cases.shared.gate.test_scoped_selection": ("scripts.tests.run",)}
+        )
+        seams = scoped_selection.SelectionSeams(import_graph=lambda _root: edges)
+        self.assertEqual(
+            scoped_selection.affected_class_names((TestSelection,), ["scripts/tests/run.py"], seams=seams), {name}
+        )
 
     def test_later_python_paths_reach_only_their_importers(self):
         from scripts.tests.cases.koboldcpp.test_kobold_options import KoboldOptionTests

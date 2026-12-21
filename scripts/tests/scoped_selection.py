@@ -10,7 +10,7 @@ from scripts.shared.code_changes import _paths_with_code_changes
 from scripts.shared.file_sets import NoUpstreamError, changed_since_head, changed_since_upstream, staged_since_head
 from scripts.shared.import_graph import REACH_DEPTH, ImportGraph, find_affected_modules, import_graph, module_names
 
-FULL_TRIGGERS = {"scripts/tests/registry.py", "scripts/tests/run.py", "scripts/tests/scoped_selection.py"}
+FULL_TRIGGERS: frozenset[str] = frozenset()
 
 BATCH_LAUNCHER_TEST = "scripts.tests.cases.shared.gate.test_bat_launchers"
 BUG_HUNT_TEST = "scripts.tests.cases.shared.benchmarks.test_bug_hunt"
