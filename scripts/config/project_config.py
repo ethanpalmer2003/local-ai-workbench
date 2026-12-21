@@ -296,6 +296,14 @@ def model_destination(key: str, filename: str) -> str:
     return (component(key).models_dir.relative_to(DATA_DIR) / filename).as_posix()
 
 
+def model_group(label: str) -> str:
+    """The component that owns a model label: the longest registered prefix."""
+    owners = [key for key in COMPONENTS if label.startswith(key + "/")]
+    if not owners:
+        raise ValueError(f"Model label has no component owner: {label}")
+    return max(owners, key=len)
+
+
 def exe_name(stem: str, suffix: str | None = None) -> str:
     """Executable file name for this OS, including its suffix."""
     return f"{stem}{platform_api.EXECUTABLE_SUFFIX if suffix is None else suffix}"

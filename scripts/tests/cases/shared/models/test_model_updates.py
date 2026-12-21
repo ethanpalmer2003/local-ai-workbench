@@ -188,7 +188,7 @@ class UpdateModelsTests(unittest.TestCase):
         entry = update_models._entry(self._old(), "Family-v1.2-IQ3_XXS.gguf", "a/Family-v1.2-GGUF")
         self.assertEqual(entry["label"], "koboldcpp/Family-v1.2-IQ3_XXS")
         self.assertEqual(entry["filename"], "Family-v1.2-IQ3_XXS.gguf")
-        self.assertEqual(entry["group"], "koboldcpp")
+        self.assertNotIn("group", entry)
         self.assertEqual(entry["url"], "https://huggingface.co/a/Family-v1.2-GGUF/blob/main/Family-v1.2-IQ3_XXS.gguf")
         self.assertNotIn("in_use", entry)
 
@@ -382,10 +382,8 @@ class CatalogOverlayTests(unittest.TestCase):
         return public, overlay
 
     def _entry(self, label: str) -> dict[str, Any]:
-        group = label.split("/", 1)[0]
         return {
             "category": "llm-coding",
-            "group": group,
             "label": label,
             "filename": f"folder/{label.split('/', 1)[1]}.gguf",
             "url": None,

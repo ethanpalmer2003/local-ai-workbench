@@ -240,7 +240,6 @@ class ModelCatalogTests(unittest.TestCase):
             overlay.write_text(
                 "models:\n"
                 "  - category: llm-coding\n"
-                "    group: llamacpp\n"
                 "    label: llamacpp/overlay-fixture\n"
                 "    filename: overlay-fixture.gguf\n",
                 encoding="utf-8",
@@ -262,7 +261,6 @@ class ModelCatalogTests(unittest.TestCase):
 
         entry = {
             "category": "llm-coding",
-            "group": "llamacpp",
             "label": "llamacpp/mismatched-fixture",
             "filename": "one.gguf",
             "destination": "huggingface/models/llm/two.gguf",

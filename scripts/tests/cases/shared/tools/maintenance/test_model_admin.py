@@ -255,28 +255,30 @@ class ModelAdminTests(unittest.TestCase):
             self.assertTrue(ids_file.is_file())
             self.assertEqual(syncs, [True])
 
-    def test_move_apply_rewrites_catalog_and_moves_weights(self):
+    def test_normalize_removes_stored_group_field(self):
         model = model_admin._model_for(self.qwen4)
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            source = root / "weights.gguf"
-            source.write_bytes(b"weights")
-            moves: list[tuple[Path, Path]] = []
-            catalog_file, ids_file, syncs, seams = _seam_catalog(
-                root,
-                [catalog.entry_dict(model)],
-                installed_files=lambda _model: [source],
-                move_file=lambda old, new: moves.append((old, new)),
+            catalog_file = root / "catalog.json"
+            catalog_file.write_text(
+                json.dumps({"version": 1, "models": [{**catalog.entry_dict(model), "group": model.group}]}),
+                encoding="utf-8",
             )
-            self.assertEqual(
-                model_admin._command_move(model, "llamacpp", "chat_models/renamed.gguf", True, seams=seams), 0
+            ids_file = root / "ids.py"
+            backups: list[Path] = []
+            syncs: list[bool] = []
+            seams = model_admin.AdminSeams(
+                backup_file=lambda path, _stamp: backups.append(path),
+                run_model_sync=lambda: syncs.append(True) or 0,
+                catalog_path=catalog_file,
+                ids_path=ids_file,
             )
-            entries = catalog.load_entries(catalog_file)
-            self.assertEqual(entries[0]["filename"], "chat_models/renamed.gguf")
-            self.assertEqual(moves[0][0], source)
-            self.assertEqual(moves[0][1].name, "weights.gguf")
-            self.assertTrue(ids_file.is_file())
+            self.assertEqual(model_admin.normalize_catalog(True, seams=seams), 0)
+            entries = json.loads(catalog_file.read_text(encoding="utf-8"))["models"]
+            self.assertNotIn("group", entries[0])
+            self.assertEqual(backups, [catalog_file])
             self.assertEqual(syncs, [True])
+            self.assertTrue(ids_file.is_file())
 
     def test_replace_dry_run_prints_the_label_and_file_substitution(self):
         old = model_admin._model_for(self.qwen4)

@@ -61,7 +61,6 @@ def _entry(old: ModelDownload, filename: str, repo: str) -> dict[str, Any]:
     base = Path(filename).name
     return {
         "category": old.category,
-        "group": old.group,
         "label": f"{old.group}/{Path(base).stem}",
         "filename": base,
         "url": f"https://huggingface.co/{repo}/blob/main/{filename}",

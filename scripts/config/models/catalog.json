@@ -3,7 +3,6 @@
   "models": [
     {
       "category": "asr",
-      "group": "speech/asr/parakeetcpp",
       "label": "speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0",
       "filename": "tdt-0.6b-v3-q8_0.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/c77726e46ceaab96b5a5a3328915edb44c73209d/tdt-0.6b-v3-q8_0.gguf",
@@ -13,7 +12,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/parakeetcpp",
       "label": "speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0",
       "filename": "nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/c77726e46ceaab96b5a5a3328915edb44c73209d/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
@@ -23,7 +21,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/nemo-speechcpp",
       "label": "speech/asr/nemo-speechcpp/nemotron-3.5-q8_0",
       "filename": "nemotron-3.5-q8_0.gguf",
       "url": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b/resolve/1c8deaecc64b91f034d73e08dd8b64625eb3395d/nemotron-3.5-asr-streaming-0.6b.q8_0.gguf",
@@ -33,7 +30,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/speechcpp",
       "label": "speech/asr/speechcpp/qwen3-asr-0.6b-q8_0",
       "filename": "Qwen3-ASR-0.6B-Q8_0.gguf",
       "url": "https://huggingface.co/sakasegawa/Qwen3-ASR-0.6B-GGUF/resolve/ee78f8709547f39bea3b924a16c72403826cac92/Qwen3-ASR-0.6B-Q8_0.gguf",
@@ -43,7 +39,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/speechcpp",
       "label": "speech/asr/speechcpp/silero-vad",
       "filename": "silero-vad-309K-v6.2-F32.gguf",
       "url": "https://huggingface.co/sakasegawa/silero-vad-GGUF/resolve/7fcb7aa2a70c312f8579fc987b3e1cdecf9321ca/silero-vad-309K-v6.2-F32.gguf",
@@ -53,7 +48,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/parakeetcpp",
       "label": "speech/asr/parakeetcpp/silero-vad-f16",
       "filename": "silero-vad-f16.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/main/silero-vad-f16.gguf",
@@ -63,7 +57,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/whispercpp",
       "label": "speech/asr/whispercpp/large-v3-turbo-q5_0",
       "filename": "ggml-large-v3-turbo-q5_0.bin",
       "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
@@ -73,7 +66,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/audiocpp",
       "label": "speech/asr/audiocpp/silero-vad",
       "filename": "silero-vad/silero_vad_16k.safetensors",
       "url": "https://raw.githubusercontent.com/0xShug0/audio.cpp/0125a9911441bd70987d0394dca10f0d8dfbb1d6/assets/framework/models/silero_vad/silero_vad_16k.safetensors",
@@ -83,7 +75,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/audiocpp",
       "label": "speech/asr/audiocpp/nemotron-3.5-q8_0",
       "filename": "nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/874fcb41ececda20bcbc0782d6b4ea7f7d069ea8/Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
@@ -93,7 +84,6 @@
     },
     {
       "category": "tts-multilingual",
-      "group": "speech/tts/audiocpp",
       "label": "speech/tts/audiocpp/kokoro-audiocpp-multilingual-q8_0",
       "filename": "kokoro-82m-multilingual-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Kokoro-82M-GGUF/kokoro-82m-multilingual-q8_0.gguf",
@@ -104,7 +94,6 @@
     },
     {
       "category": "tts-multilingual",
-      "group": "speech/tts/audiocpp",
       "label": "speech/tts/audiocpp/supertonic-3-q8_0",
       "filename": "supertonic-3-q8_0.gguf",
       "url": "https://huggingface.co/koboldcpp/tts/resolve/main/audiocpp/supertonic-3-q8_0.gguf",
@@ -115,7 +104,6 @@
     },
     {
       "category": "tts-multilingual",
-      "group": "speech/tts/audiocpp",
       "label": "speech/tts/audiocpp/fish-drama3-q2",
       "filename": "drama-3-backbone-8bit-experts-Q2_K.gguf",
       "url": "https://huggingface.co/Jmica/Drama-3-GGUF/blob/main/drama-3-backbone-8bit-experts-Q2_K.gguf",
@@ -126,7 +114,6 @@
     },
     {
       "category": "tts",
-      "group": "speech/tts/audiocpp",
       "label": "speech/tts/audiocpp/breeze-tts-2-q4_0",
       "filename": "breeze-tts-2-q4_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/main/Breeze-TTS-2-GGUF/breeze-tts-2-q4_0.gguf",
@@ -137,7 +124,6 @@
     },
     {
       "category": "image",
-      "group": "sdcpp",
       "label": "sdcpp/clip_g",
       "filename": "nova3d/clip_g.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/clip/clip_g.safetensors",
@@ -147,7 +133,6 @@
     },
     {
       "category": "image",
-      "group": "sdcpp",
       "label": "sdcpp/clip_l",
       "filename": "nova3d/clip_l.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/clip/clip_l.safetensors",
@@ -157,7 +142,6 @@
     },
     {
       "category": "image",
-      "group": "sdcpp",
       "label": "sdcpp/nova3DCGXL_ilV90_q4_K",
       "filename": "nova3DCGXL_ilV90_q4_K.gguf",
       "url": null,
@@ -167,7 +151,6 @@
     },
     {
       "category": "image",
-      "group": "sdcpp",
       "label": "sdcpp/xlVAEC_c91",
       "filename": "nova3d/xlVAEC_c91.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/vae/xlVAEC_c91.safetensors",
@@ -177,7 +160,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/audiocpp",
       "label": "speech/asr/audiocpp/qwen3-asr-1.7b-q8_0",
       "filename": "qwen3-asr-1.7b-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/73ce4162f6cce370dd533c6782b772135c1b2a8e/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
@@ -187,7 +169,6 @@
     },
     {
       "category": "llm-coding",
-      "group": "llamacpp",
       "label": "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS",
       "filename": "coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf",
       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
@@ -197,7 +178,6 @@
     },
     {
       "category": "llm-coding",
-      "group": "llamacpp",
       "label": "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE",
       "filename": "coding_models/Qwen4-35B-A3B-Q8_K_XL-PLE.gguf",
       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf",
@@ -207,7 +187,6 @@
     },
     {
       "category": "llm-multilingual",
-      "group": "llamacpp",
       "label": "llamacpp/gemma-4-E4B-it-IQ4_XS",
       "filename": "multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf",
       "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-IQ4_XS.gguf",
@@ -217,7 +196,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/audiocpp",
       "label": "speech/asr/audiocpp/cohere-transcribe-2.0-q8_0",
       "filename": "cohere-transcribe-2.0-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
@@ -227,7 +205,6 @@
     },
     {
       "category": "embedding",
-      "group": "embeddings",
       "label": "embeddings/embeddinggemma-2-Q8_0-unsloth",
       "filename": "embeddinggemma-2-Q8_0-unsloth.gguf",
       "url": "https://huggingface.co/unsloth/embeddinggemma-2-GGUF/resolve/main/embeddinggemma-2-Q8_0.gguf",
@@ -237,7 +214,6 @@
     },
     {
       "category": "video",
-      "group": "comfyui",
       "label": "comfyui/ltx-2.5-audio-vae-bf16-unsloth",
       "filename": "vae/ltx-2.5-audio-vae-bf16-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors",
@@ -247,7 +223,6 @@
     },
     {
       "category": "video",
-      "group": "comfyui",
       "label": "comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",
       "filename": "vae/ltx-2.5-video-vae-conv-bf16-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/vae/ltx-2.5-video-vae-conv-bf16.safetensors",
@@ -257,7 +232,6 @@
     },
     {
       "category": "video",
-      "group": "comfyui",
       "label": "comfyui/ltx-2.5-upscaler-x2-unsloth",
       "filename": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
@@ -267,7 +241,6 @@
     },
     {
       "category": "llm-projector",
-      "group": "llamacpp",
       "label": "llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16",
       "filename": "multilingual_models/mmproj-BF16.gguf",
       "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/mmproj-BF16.gguf",
@@ -277,7 +250,6 @@
     },
     {
       "category": "video",
-      "group": "comfyui",
       "label": "comfyui/ltx-2.5-video-vae-bf16",
       "filename": "vae/ltx-2.5-video-vae-bf16.safetensors",
       "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors",
@@ -287,7 +259,6 @@
     },
     {
       "category": "llm-coding",
-      "group": "llamacpp",
       "label": "llamacpp/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S",
       "filename": "coding_models/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S.gguf",
       "url": "https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF/resolve/main/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
@@ -297,7 +268,6 @@
     },
     {
       "category": "tts-multilingual",
-      "group": "speech/tts/audiocpp",
       "label": "speech/tts/audiocpp/ming3-audio-tiny-q4_k",
       "filename": "ming-3.0-audio-tiny-q4_k.gguf",
       "url": "https://huggingface.co/audio-cpp/Ming-3.0-Audio-Tiny-GGUF/resolve/f7ada3dbe5b7808a8a8a31266d26a6743b1d2512/ming-3.0-audio-tiny-q4_k.gguf",
@@ -308,7 +278,6 @@
     },
     {
       "category": "llm-coding",
-      "group": "llamacpp",
       "label": "llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS",
       "filename": "coding_models/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf",
       "url": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf",
@@ -318,7 +287,6 @@
     },
     {
       "category": "video",
-      "group": "comfyui",
       "label": "comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL",
       "filename": "unet/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/distilled/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
@@ -328,7 +296,6 @@
     },
     {
       "category": "video",
-      "group": "comfyui",
       "label": "comfyui/gemma4-12b-with-proj-ltx-2.5-Q5_K_M",
       "filename": "clip/gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf",
       "url": "https://huggingface.co/elix3r/gemma4-12b-with-proj-ltx-2.5-GGUF/blob/main/gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf",
@@ -338,7 +305,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/llamacpp",
       "label": "speech/asr/llamacpp/cohere-transcribe-2.0-q8_0",
       "filename": "cohere_asr/cohere-transcribe-2.0-Q8_0.gguf",
       "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2.0-Q8_0.gguf",
@@ -348,7 +314,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/llamacpp",
       "label": "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0",
       "filename": "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
       "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/Qwen3-ASR-1.7B-Q8_0.gguf",
@@ -358,7 +323,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/llamacpp",
       "label": "speech/asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0",
       "filename": "qwen3_asr/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
       "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
@@ -368,7 +332,6 @@
     },
     {
       "category": "asr",
-      "group": "speech/asr/llamacpp",
       "label": "speech/asr/llamacpp/cohere-transcribe-2.0-mmproj-q8_0",
       "filename": "cohere_asr/mmproj-cohere-transcribe-2.0-Q8_0.gguf",
       "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/mmproj-cohere-transcribe-2.0-Q8_0.gguf",

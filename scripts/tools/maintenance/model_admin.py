@@ -3,7 +3,6 @@
 import argparse
 import json
 import time
-from dataclasses import replace
 from pathlib import Path
 
 import huggingface_hub
@@ -37,9 +36,8 @@ from scripts.tools.maintenance.model_admin_support import (
     _print_retirement,
     _seams,
     _trash_target,
-    apply_move,
     move_to_trash,
-    moved_entry,
+    normalize_catalog,
     references,
     run_model_sync,
 )
@@ -498,59 +496,9 @@ def command_replace(
     return sync()
 
 
-def _command_move(
-    model: model_cfg.ModelDownload,
-    group: str | None,
-    filename: str | None,
-    apply: bool,
-    *,
-    seams: AdminSeams | None = None,
-) -> int:
-    """Move one catalog entry and its installed weights to another component or filename."""
-    active = _seams(seams)
-    new_group = group or model.group
-    new_filename = filename or model.filename
-    if new_filename is None:
-        print(f"[FAIL] {model.label} has no filename to move")
-        return 1
-    if new_group not in project_cfg.COMPONENTS:
-        print(f"[FAIL] Unknown model owner: {new_group}")
-        return 1
-    if not model.label.startswith(new_group + "/"):
-        print(f"[FAIL] {model.label} does not start with owner {new_group}/")
-        return 1
-    new_destination = project_cfg.model_destination(new_group, new_filename)
-    new_model = replace(model, group=new_group, filename=new_filename, destination=new_destination)
-    if new_model.group == model.group and new_model.filename == model.filename:
-        print(f"[OK] {model.label} is already under {new_group}/{new_filename}")
-        return 0
-    home = _home_lookup(active)(model.label)
-    updated = moved_entry(home, model, new_group, new_filename)
-    if updated is None:
-        return 1
-    old_files = (active.installed_files or _installed_files)(model)
-    moves = [
-        (source, new_model.path if source == model.path else new_model.path.parent / source.name)
-        for source in old_files
-    ]
-    print(f"[INFO] Move {model.label}")
-    print(f"  {model.group}/{model.filename} -> {new_group}/{new_filename}")
-    if moves:
-        print(render_table([["move", str(source), str(target)] for source, target in moves], ("action", "from", "to")))
-    for _source, target in moves:
-        if target.exists():
-            print(f"[FAIL] Target already exists: {target}")
-            return 1
-    if not apply:
-        print("\n[NEXT] --apply moves installed files, edits the catalog and regenerates ids")
-        return 0
-    return apply_move(active, model, home, updated, moves, new_group, new_filename)
-
-
 def _command_add(args: argparse.Namespace) -> int:
     entry = {
         "category": args.category,
-        "group": args.group,
         "label": args.label,
         "filename": args.filename,
         "url": args.url,
@@ -581,6 +529,57 @@ def _command_add(args: argparse.Namespace) -> int:
     if args.download:
         download.download_model(catalog.get(args.label))
     return run_model_sync()
+
+
+def _dispatch_remove(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    if args.to is None and not args.delete_only:
+        parser.error("choose --to NEW for replacement, or --delete-only for removal")
+    if (args.retire_profiles or args.purge) and args.to is not None:
+        parser.error("--retire-profiles/--purge needs --delete-only; a replacement rewrites the profiles")
+    return _command_remove(
+        _model_for(args.label),
+        args.apply,
+        to=args.to,
+        strip=args.strip_references or args.purge,
+        include_docs=args.include_docs or args.purge,
+        include_tests=args.include_tests or args.purge,
+        download=args.download,
+        force=args.force,
+        retire_profiles=args.retire_profiles or args.purge,
+    )
+
+
+def _command_link_language(label: str, distribution: str, apply: bool) -> int:
+    """Link one catalog model to an existing language-coverage distribution."""
+    model = _model_for(label)
+    path = project_cfg.MODELS_CONFIG_DIR / "model_languages.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    entries = payload.get("models") if isinstance(payload, dict) else None
+    if not isinstance(entries, list):
+        print(f"[FAIL] Expected a models list in {display_path(path)}")
+        return 1
+    target = next(
+        (entry for entry in entries if isinstance(entry, dict) and entry.get("distribution") == distribution), None
+    )
+    if target is None:
+        print(f"[FAIL] Unknown language distribution: {distribution}")
+        return 1
+    model_ids = target.get("model_ids")
+    if not isinstance(model_ids, list):
+        print(f"[FAIL] {distribution} has no model_ids list")
+        return 1
+    if model.label in model_ids:
+        print(f"[OK] {model.label} is already listed under {distribution}")
+        return 0
+    model_ids.append(model.label)
+    print(f"[INFO] Link {model.label} to language distribution {distribution}")
+    if not apply:
+        print("\n[NEXT] --apply edits model_languages.json")
+        return 0
+    _backup_file(path, str(time.time_ns()))
+    atomic.write_text(path, json.dumps(payload, indent=2) + "\n")
+    print(f"[OK] {display_path(path)}")
+    return 0
 
 
 def _digest_state(
@@ -696,7 +695,6 @@ def main(argv: list[str] | None = None) -> int:
     replace.add_argument("--download", action="store_true", help="Fetch the new model first when it is missing")
     add = sub.add_parser("add", help="Append a catalog entry")
     add.add_argument("--category", required=True, choices=catalog.CATEGORIES)
-    add.add_argument("--group", required=True)
     add.add_argument("--label", required=True)
     add.add_argument("--filename", required=True)
     add.add_argument("--url")
@@ -706,11 +704,12 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("--apply", action="store_true")
     add.add_argument("--overlay", action="store_true", help="Append to the local overlay instead of the catalog")
     add.add_argument("--download", action="store_true", help="Download after adding")
-    move = sub.add_parser("move", help="Move one entry to another component group or filename")
-    move.add_argument("label")
-    move.add_argument("--group", help="New component owner. The label must start with it")
-    move.add_argument("--filename", help="New filename relative to the component models directory")
-    move.add_argument("--apply", action="store_true", help="Move installed files and edit the catalog")
+    normalize = sub.add_parser("normalize", help="Rewrite catalog files without stored group fields")
+    normalize.add_argument("--apply", action="store_true", help="Rewrite the catalog files and regenerate ids")
+    link_language = sub.add_parser("link-language", help="Link a catalog model to a language distribution")
+    link_language.add_argument("label")
+    link_language.add_argument("distribution")
+    link_language.add_argument("--apply", action="store_true", help="Edit model_languages.json")
     digests = sub.add_parser("digests", help="Record a missing sha256 from the Hub when the file matches it")
     digests.add_argument("--apply", action="store_true", help="Write the digests into the owning catalog")
     evidence = sub.add_parser(
@@ -724,28 +723,16 @@ def main(argv: list[str] | None = None) -> int:
         model = _model_for(args.label)
         return _command_status(model)
     if args.command == "remove":
-        if args.to is None and not args.delete_only:
-            parser.error("choose --to NEW for replacement, or --delete-only for removal")
-        if (args.retire_profiles or args.purge) and args.to is not None:
-            parser.error("--retire-profiles/--purge needs --delete-only; a replacement rewrites the profiles")
-        return _command_remove(
-            _model_for(args.label),
-            args.apply,
-            to=args.to,
-            strip=args.strip_references or args.purge,
-            include_docs=args.include_docs or args.purge,
-            include_tests=args.include_tests or args.purge,
-            download=args.download,
-            force=args.force,
-            retire_profiles=args.retire_profiles or args.purge,
-        )
+        return _dispatch_remove(args, parser)
     if args.command == "replace":
         old, new = _model_for(args.old), _model_for(args.new)
         if old.label == new.label:
             parser.error("old and new are the same catalog entry")
         return command_replace(old, new, args.apply, args.include_docs, args.include_tests, args.download)
-    if args.command == "move":
-        return _command_move(_model_for(args.label), args.group, args.filename, args.apply)
+    if args.command == "normalize":
+        return normalize_catalog(args.apply)
+    if args.command == "link-language":
+        return _command_link_language(args.label, args.distribution, args.apply)
     if args.command == "digests":
         return _command_digests(args.apply)
     if args.command == "evidence":

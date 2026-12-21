@@ -881,7 +881,8 @@
       "distribution": "cohere-transcribe-2.0",
       "name": "Cohere Transcribe 2.0",
       "model_ids": [
-        "speech/asr/audiocpp/cohere-transcribe-2.0-q8_0"
+        "speech/asr/audiocpp/cohere-transcribe-2.0-q8_0",
+        "speech/asr/llamacpp/cohere-transcribe-2.0-q8_0"
       ],
       "languages": [
         "en",

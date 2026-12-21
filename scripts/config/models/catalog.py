@@ -97,14 +97,10 @@ def _download_fields(raw: dict[str, Any], label: str) -> DownloadFields:
 def _entry(raw: dict[str, Any], labels: set[str], destinations: set[str]) -> ModelDownload:
     """Validate one catalog entry and register its uniqueness keys."""
     category = str(raw.get("category", ""))
-    group = str(raw.get("group", ""))
     label = str(raw.get("label", ""))
     if category not in CATEGORIES:
         raise ValueError(f"Unknown model category for {label}: {category}")
-    if group not in project_cfg.COMPONENTS:
-        raise ValueError(f"Unknown model owner for {label}: {group}")
-    if not label.startswith(group + "/"):
-        raise ValueError(f"Model label does not match its owner: {label}")
+    group = project_cfg.model_group(label)
     if label in labels:
         raise ValueError(f"Duplicate model label: {label}")
     filename, destination = _destination(group, label, raw, destinations)
@@ -219,7 +215,6 @@ def label_for_path(value: Path) -> str | None:
 def entry_dict(model: ModelDownload) -> dict[str, Any]:
     entry: dict[str, Any] = {
         "category": model.category,
-        "group": model.group,
         "label": model.label,
         "filename": model.filename,
         "url": model.url,
@@ -291,9 +286,10 @@ def validate_entries(entries: list[dict[str, Any]]) -> None:
 
 
 def save_catalog(entries: list[dict[str, Any]], path: Path | None = None) -> None:
-    """validate before writing."""
+    """validate before writing. Group is derived from the label and never stored."""
     target = path or CATALOG_PATH
-    payload = {"version": CATALOG_VERSION, "models": entries}
+    cleaned = [{key: value for key, value in entry.items() if key != "group"} for entry in entries]
+    payload = {"version": CATALOG_VERSION, "models": cleaned}
     _build(payload)
     if target.suffix in (".yaml", ".yml"):
         text = yaml.safe_dump(payload, sort_keys=False, default_flow_style=False, width=120, allow_unicode=True)
