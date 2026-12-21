@@ -36,7 +36,9 @@ OWNERS = frozenset(
 )
 ALLOWED = frozenset(
     {
+        ".pre-commit-config.yaml",
         "harness/policies/deep_scan.js",
+        "pyproject.toml",
         "scripts/config/models/model_languages.json",
         "scripts/review/registries/jscpd_report.py",
     }

@@ -90,6 +90,10 @@ class HardcodedPathTests(unittest.TestCase):
         self.assertEqual(hardcoded_paths._findings([subject]), [])
         self.assertEqual(hardcoded_paths._findings([Path(__file__)]), [])
 
+    def test_tool_configs_may_name_the_trees_they_exclude(self):
+        for relative in ("pyproject.toml", ".pre-commit-config.yaml"):
+            self.assertEqual(hardcoded_paths._findings([project_cfg.BASE_DIR / relative]), [])
+
     def test_a_js_fixture_may_spell_the_hostile_path_it_proves_is_refused(self):
         self.assertEqual(self._findings("guards.test.js", "const bad = 'C:/work/repo';\n"), [])
 
