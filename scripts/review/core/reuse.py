@@ -63,10 +63,24 @@ MARKDOWN_SECTIONS = frozenset(
 )
 FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
 PUSH_ONLY_SECTIONS = frozenset({"types", "dead code"})
+PERIODIC_SECTIONS = frozenset(
+    {
+        "cohesion",
+        "hardcoded paths",
+        "inventory",
+        "advisories",
+        "one way",
+        "option sprawl",
+        "output",
+        "prose economy",
+        "taxonomy",
+        "visibility",
+    }
+)
 ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check"})
 LOCAL_SECTIONS = frozenset({"local state"}) | ENV_SECTIONS
 MAX_REPORTED = 40
-NEVER_REUSED = frozenset({"local state"}) | PUSH_ONLY_SECTIONS | ENV_SECTIONS
+NEVER_REUSED = frozenset({"local state"}) | PUSH_ONLY_SECTIONS | ENV_SECTIONS | PERIODIC_SECTIONS
 
 
 def _test_coupling_sections(paths: list[str], suffixes: set[str]) -> set[str]:

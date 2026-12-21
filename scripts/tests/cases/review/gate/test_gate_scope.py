@@ -47,6 +47,10 @@ class GateScopeTests(unittest.TestCase):
         names = set(_names(["--summary"], pushing=True))
         self.assertTrue(names >= gate.ENV_SECTIONS)
 
+    def test_a_full_push_runs_the_periodic_sections(self):
+        names = set(_names(["--summary"], pushing=True))
+        self.assertTrue(names >= gate.PERIODIC_SECTIONS)
+
     def test_the_local_gate_runs_only_local_sections(self):
         self.assertEqual(set(_names(["--local", "--summary"])), set(gate.LOCAL_SECTIONS))
 

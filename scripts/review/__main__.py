@@ -41,6 +41,7 @@ from scripts.review.core.config import REVIEW, ReviewConfig
 from scripts.review.core.reuse import (
     ENV_SECTIONS,
     LOCAL_SECTIONS,
+    PERIODIC_SECTIONS,
     PUSH_ONLY_SECTIONS,
     committed_sections,
     touched_sections,
@@ -545,8 +546,10 @@ def _touched_gate(
     existing = [path for path in changed if (project_cfg.BASE_DIR / path).is_file()]
     python_files = [path for path in existing if path.endswith(".py")]
     data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in changed)
-    selected = touched_sections(changed)
-    selected |= ENV_SECTIONS if pushing else {"local state"}
+    touched = touched_sections(changed)
+    periodic = touched & PERIODIC_SECTIONS
+    selected = touched - PERIODIC_SECTIONS
+    selected |= (ENV_SECTIONS - PERIODIC_SECTIONS) if pushing else {"local state"}
     selected = {name for name in selected if REVIEW.section_enabled(name)}
     reused = set(reuse or ())
     if pushing and reused:
@@ -556,6 +559,8 @@ def _touched_gate(
     if not pushing:
         selected -= PUSH_ONLY_SECTIONS
     print(f"=== TOUCHED: {', '.join(sorted(selected))} ===", flush=True)
+    if periodic:
+        print(f"[PERIODIC] full push only: {', '.join(sorted(periodic))}", flush=True)
     if deferred and not pushing:
         print(f"[DEFER] to push: {', '.join(sorted(deferred))}", flush=True)
     context = _GateContext(
