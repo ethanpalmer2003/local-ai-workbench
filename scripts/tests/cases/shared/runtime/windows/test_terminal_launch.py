@@ -16,6 +16,11 @@ class WindowsTerminalLaunchTests(unittest.TestCase):
             "-FilePath 'D:/work/repo/log $value.txt'",
         )
 
+    def test_visible_console_options_open_a_new_console(self):
+        self.assertEqual(
+            windows_launch.visible_console_options(), {"creationflags": windows_launch.subprocess.CREATE_NEW_CONSOLE}
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

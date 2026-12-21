@@ -19,6 +19,7 @@ __all__ = [
     "make_executable",
     "process_kill_command",
     "set_console_title",
+    "visible_console_options",
 ]
 
 
@@ -67,6 +68,11 @@ def batch_shell_prefix() -> list[str]:
 def hidden_process_options() -> dict[str, Any]:
     """Run a captured helper without opening a console window."""
     return {"creationflags": subprocess.CREATE_NO_WINDOW}
+
+
+def visible_console_options() -> dict[str, Any]:
+    """Open a separate visible console window for an interactive child process."""
+    return {"creationflags": subprocess.CREATE_NEW_CONSOLE}
 
 
 def executable_version_command(exe: Path) -> list[str] | None:

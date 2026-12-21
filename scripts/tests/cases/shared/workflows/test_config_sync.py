@@ -121,3 +121,20 @@ class ConfigSyncTests(unittest.TestCase):
             self.assertEqual(server.read(path)["backend"], "vulkan")
             path.write_text(json.dumps({"backend": "cpu", "models": []}), encoding="utf-8")
             self.assertEqual(server.read(path)["backend"], "cpu")
+
+    def test_gemma4_tokenizer_patch_is_applied_and_idempotent(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            installation = Path(folder)
+            target = installation / sync.GEMMA4_TOKENIZER
+            target.parent.mkdir(parents=True)
+            target.write_text("class _Gemma4Tokenizer:\n" + sync.GEMMA4_TOKENIZER_OLD, encoding="utf-8")
+            patched_path, patched = sync._gemma4_tokenizer_patch(installation)
+            self.assertEqual(patched_path, target)
+            self.assertIn(sync.GEMMA4_TOKENIZER_NEW, patched.decode("utf-8"))
+            target.write_bytes(patched)
+            again_path, again = sync._gemma4_tokenizer_patch(installation)
+            self.assertEqual(again_path, target)
+            self.assertEqual(again, patched)
+            target.write_text("class _Gemma4Tokenizer:\n    pass\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "patch target changed"):
+                sync._gemma4_tokenizer_patch(installation)

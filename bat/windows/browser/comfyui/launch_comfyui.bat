@@ -8,5 +8,6 @@ set "SMART_MEMORY=0"
 set "FA_AUTOTUNE=1"
 set "DISABLE_TRITON=1"
 set "DYNAMIC_VRAM=1"
+set "VRAM_HEADROOM=1"
 call "%~dp0comfyui_bootstrap.bat" %*
 exit /b %ERRORLEVEL%

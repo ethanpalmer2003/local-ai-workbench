@@ -133,6 +133,11 @@ def hidden_process_options() -> dict[str, Any]:
     return _launch.hidden_process_options()
 
 
+def visible_console_options() -> dict[str, Any]:
+    """Popen options that open a visible console window for an interactive child on this target."""
+    return _launch.visible_console_options()
+
+
 def executable_version_command(exe: Path) -> list[str] | None:
     """The target command that reports an executable version, when supported."""
     return _launch.executable_version_command(exe)

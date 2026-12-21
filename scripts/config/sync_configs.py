@@ -24,6 +24,34 @@ from scripts.shared.tables import render_table
 NODE_NAME = "ltx-prompt-cache"
 NODE_SOURCE = "ltx_prompt_cache.py"
 NODE_INSTALL = f"custom_nodes/{NODE_NAME}/__init__.py"
+GEMMA4_TOKENIZER = "comfy/text_encoders/gemma4.py"
+GEMMA4_TOKENIZER_OLD = (
+    "    def __init__(self, tokenizer_json_bytes=None, **kwargs):\n"
+    "        if isinstance(tokenizer_json_bytes, torch.Tensor):\n"
+    "            tokenizer_json_bytes = bytes(tokenizer_json_bytes.tolist())\n"
+)
+GEMMA4_TOKENIZER_NEW = (
+    "    def __init__(self, tokenizer_json_bytes=None, **kwargs):\n"
+    '        if hasattr(tokenizer_json_bytes, "_qdata"):\n'
+    "            tokenizer_json_bytes = (\n"
+    "                tokenizer_json_bytes._qdata.to(torch.uint8).contiguous().cpu().numpy().tobytes()\n"
+    "            )\n"
+    "        elif isinstance(tokenizer_json_bytes, torch.Tensor):\n"
+    "            tokenizer_json_bytes = bytes(tokenizer_json_bytes.tolist())\n"
+)
+
+
+def _gemma4_tokenizer_patch(installation: Path) -> tuple[Path, bytes] | None:
+    """Unwrap the GGUF I16 tokenizer tensor as uint8 bytes in the installed Gemma4 tokenizer."""
+    target = installation / GEMMA4_TOKENIZER
+    if not target.is_file():
+        return None
+    content = target.read_text(encoding="utf-8")
+    if GEMMA4_TOKENIZER_NEW in content:
+        return target, content.encode("utf-8")
+    if GEMMA4_TOKENIZER_OLD not in content:
+        raise ValueError(f"Gemma4 tokenizer patch target changed: {target}")
+    return target, content.replace(GEMMA4_TOKENIZER_OLD, GEMMA4_TOKENIZER_NEW, 1).encode("utf-8")
 
 
 def _installed_node(installation: Path | None = None) -> Path:
@@ -52,6 +80,9 @@ def _comfyui_files(config_dir: Path | None = None, installation: Path | None = N
         workflow_overrides.patch_image(saved, image)
         content = json.dumps(saved, indent=2, ensure_ascii=False).encode("utf-8")
     files[target / "user/default/workflows" / workflow.name] = content
+    patch = _gemma4_tokenizer_patch(target)
+    if patch is not None:
+        files[patch[0]] = patch[1]
     return files
 
 

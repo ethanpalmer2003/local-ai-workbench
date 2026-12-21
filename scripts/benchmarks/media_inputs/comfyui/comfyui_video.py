@@ -13,9 +13,10 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import time
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any, BinaryIO, NamedTuple, TextIO
@@ -25,6 +26,7 @@ import requests
 from tqdm import tqdm
 
 from scripts.benchmarks.media_inputs.comfyui.video_records import LaunchPlan
+from scripts.benchmarks.shared import terminal
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, workflow_timing
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run, write_results
@@ -105,7 +107,7 @@ def _tile_cases(group: str) -> tuple[tuple[str, LTXWorkflowOverrides], ...]:
 WRAPPER = project_cfg.BAT_DIR / "windows/browser/comfyui/launch_comfyui.bat"
 
 
-def _launch_options() -> tuple[list[str], dict[str, str]]:
+def launch_options() -> tuple[list[str], dict[str, str]]:
     wrapper = WRAPPER
     settings = dict(re.findall(r'(?m)^[ \t]*set "([A-Z_0-9]+)=([^"\r\n]*)"', wrapper.read_text(encoding="utf-8")))
     flags = ["--disable-partner-nodes", "--disable-pinned-memory", "--enable-manager", "--enable-manager-legacy-ui"]
@@ -127,6 +129,9 @@ def _launch_options() -> tuple[list[str], dict[str, str]]:
         flags.append({"none": "--cache-none", "ram": "--cache-ram"}[settings["CACHE_MODE"]])
     if settings.get("SMART_MEMORY") == "0":
         flags.append("--disable-smart-memory")
+    headroom = os.environ.get("COMFYUI_VRAM_HEADROOM") or settings.get("VRAM_HEADROOM")
+    if headroom:
+        flags.extend(("--vram-headroom", headroom))
     env = {
         "COMFYUI_ENABLE_MIOPEN": "0",
         "FLASH_ATTENTION_TRITON_AMD_ENABLE": "TRUE",
@@ -149,7 +154,7 @@ def _launch_options() -> tuple[list[str], dict[str, str]]:
 
 
 def _validation_options(case: str) -> tuple[list[str], dict[str, str]]:
-    flags, env = _launch_options()
+    flags, env = launch_options()
     controlled = {
         "--disable-triton-backend",
         "--enable-triton-backend",
@@ -200,7 +205,7 @@ SocketFactory = Callable[[], Any]
 ProgressFactory = Callable[..., Any]
 
 
-def _check_ports(port: int, *, socket_factory: SocketFactory | None = None) -> None:
+def check_ports(port: int, *, socket_factory: SocketFactory | None = None) -> None:
     make_socket = socket.socket if socket_factory is None else socket_factory
     for candidate in {base_cfg.COMFYUI_PORT, port}:
         with make_socket() as connection:
@@ -212,7 +217,7 @@ def _check_ports(port: int, *, socket_factory: SocketFactory | None = None) -> N
                 raise RuntimeError(f"Cannot reserve localhost port {candidate}: {error}") from error
 
 
-def _wait_object_info(base: str, process: subprocess.Popen[bytes]) -> dict[str, Any]:
+def wait_object_info(base: str, process: subprocess.Popen[bytes]) -> dict[str, Any]:
     """Startup wait on the shared bounded wait.
 
     Heartbeat instead of 180 silent seconds. Process exit ends it at once, and a refused bind
@@ -286,6 +291,8 @@ async def _consume_events(
     timeout: float,
     started: float,
     monitor: gpu_memory.GpuMemoryMonitor | None,
+    *,
+    progress_node: str = "18",
 ) -> dict[str, float]:
     import aiohttp
 
@@ -311,7 +318,7 @@ async def _consume_events(
                 raise RuntimeError(f"ComfyUI execution failed: {data}")
             if event["type"] == "executing" and tracker.executing(data, now, graph, bar, monitor):
                 break
-            if event["type"] == "progress" and str(data.get("node", tracker.active)) == "18":
+            if event["type"] == "progress" and str(data.get("node", tracker.active)) == progress_node:
                 bar.total = data["max"]
                 bar.update(max(0, data["value"] - bar.n))
     return tracker.stages
@@ -323,7 +330,7 @@ async def _fetch_history(session: aiohttp.ClientSession, base: str, prompt_id: s
         return await response.json()
 
 
-async def _generate(
+async def generate_workflow(
     session: aiohttp.ClientSession,
     base: str,
     graph: dict[str, Any],
@@ -332,6 +339,10 @@ async def _generate(
     timeout: float,
     monitor: gpu_memory.GpuMemoryMonitor | None = None,
     *,
+    progress_total: int = 8,
+    progress_node: str = "18",
+    sampler_node: str = "18",
+    decode_node_ids: tuple[str, ...] | None = None,
     progress_factory: ProgressFactory | None = None,
 ) -> dict[str, Any]:
     from tqdm import tqdm
@@ -344,21 +355,29 @@ async def _generate(
         prompt_id = await _submit_prompt(session, base, graph, client)
         with (
             events.open("w", encoding="utf-8") as log,
-            make_progress(total=8, desc="Sampling", ascii=True, unit="step", position=1, leave=False) as bar,
+            make_progress(
+                total=progress_total, desc="Sampling", ascii=True, unit="step", position=1, leave=False
+            ) as bar,
         ):
-            stages = await _consume_events(ws, log, bar, graph, prompt_id, timeout, started, monitor)
+            stages = await _consume_events(
+                ws, log, bar, graph, prompt_id, timeout, started, monitor, progress_node=progress_node
+            )
     history = await _fetch_history(session, base, prompt_id)
     (paths.artifacts / f"{label}-history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
     entry = history[prompt_id]
     if entry["status"]["status_str"] != "success" or not entry["outputs"]:
         raise RuntimeError(f"No successful video output: {entry}")
+    if decode_node_ids is None:
+        video_decode_seconds = sum(
+            stages.get(key, 0) for key, node in graph.items() if node["class_type"] in {"VAEDecode", "VAEDecodeTiled"}
+        )
+    else:
+        video_decode_seconds = sum(stages.get(key, 0.0) for key in decode_node_ids)
     return {
         "label": label,
         "seconds": time.monotonic() - started,
-        "sampler_seconds": stages.get("18"),
-        "video_decode_seconds": sum(
-            stages.get(key, 0) for key, node in graph.items() if node["class_type"] in {"VAEDecode", "VAEDecodeTiled"}
-        ),
+        "sampler_seconds": stages.get(sampler_node),
+        "video_decode_seconds": video_decode_seconds,
         "node_seconds": stages,
         "outputs": entry["outputs"],
     }
@@ -495,7 +514,7 @@ def _launch_plan(
     elif args.study == "validation":
         flags, overrides = _validation_options(arm)
     else:
-        flags, overrides = _launch_options()
+        flags, overrides = launch_options()
     command = _server_command(args, python, paths, flags)
     settings = replace(
         case_settings,
@@ -523,7 +542,7 @@ def _launch_plan(
     return LaunchPlan(command, graph, metadata, overrides)
 
 
-def _server_env(python: Path, comfy: Path, overrides: dict[str, str]) -> dict[str, str]:
+def server_env(python: Path, comfy: Path, overrides: dict[str, str]) -> dict[str, str]:
     env = {
         **os.environ,
         **overrides,
@@ -535,7 +554,7 @@ def _server_env(python: Path, comfy: Path, overrides: dict[str, str]) -> dict[st
     return env
 
 
-def _rocm_sdk_env(comfy: Path, python: Path, env: dict[str, str], server_log: BinaryIO) -> None:
+def rocm_sdk_env(comfy: Path, python: Path, env: dict[str, str], server_log: BinaryIO) -> None:
     subprocess.run(
         [str(python), "-m", "rocm_sdk", "init"],
         cwd=comfy,
@@ -550,14 +569,50 @@ def _rocm_sdk_env(comfy: Path, python: Path, env: dict[str, str], server_log: Bi
     env.update(HIP_PATH=sdk, ROCM_PATH=sdk)
 
 
-def _launch_process(
+def launch_process(
     comfy: Path, command: list[str], env: dict[str, str], server_log: BinaryIO
 ) -> subprocess.Popen[bytes]:
     return subprocess.Popen(command, cwd=comfy, env=env, stdout=server_log, stderr=subprocess.STDOUT)
 
 
-def _stop_process(process: subprocess.Popen[bytes]) -> None:
+def stop_process(process: subprocess.Popen[bytes]) -> None:
     launch_util.stop_process(process, "ComfyUI", timeout=20)
+
+
+async def run_repeats(
+    args: argparse.Namespace,
+    paths: RunPaths,
+    results: list[dict[str, Any]],
+    metadata: dict[str, Any],
+    process: subprocess.Popen[bytes],
+    startup_seconds: float,
+    label: str,
+    generate: Callable[[str, gpu_memory.GpuMemoryMonitor], Awaitable[dict[str, Any]]],
+    report: Callable[[str, dict[str, Any], str], None],
+) -> None:
+    for repeat in range(args.repeat):
+        clip_label = f"{label}-r{repeat + 1}"
+        monitor = gpu_memory.GpuMemoryMonitor(
+            process.pid, paths.logs / f"{clip_label}-vram.jsonl", enabled=not args.no_vram_monitor
+        )
+        try:
+            with monitor:
+                with workflow_timing() as timing:
+                    result = await generate(clip_label, monitor)
+                result.update(timing)
+                if repeat == 0:
+                    result["model_load_and_first_workflow_seconds"] = timing["workflow_seconds"]
+        finally:
+            vram = monitor.summary()
+            (paths.artifacts / f"{clip_label}-vram.json").write_text(json.dumps(vram, indent=2), encoding="utf-8")
+        result["vram"] = vram
+        results.append({**metadata, **result, "startup_seconds": startup_seconds, "repeat": repeat + 1})
+        write_results(paths, results)
+        peak_mb = vram["peak_process_used_mb"]
+        memory_note = (
+            f"sampled GPU VRAM peak {peak_mb / 1024:.2f} GiB" if peak_mb is not None else f"VRAM {vram['status']}"
+        )
+        report(clip_label, result, memory_note)
 
 
 async def _generate_clips(
@@ -573,38 +628,24 @@ async def _generate_clips(
     startup: float,
     label: str,
 ) -> None:
-    info = _wait_object_info(base, process)
+    info = wait_object_info(base, process)
     (paths.artifacts / f"{label}-object-info.json").write_text(json.dumps(info), encoding="utf-8")
     missing = {n["class_type"] for n in graph.values()} - info.keys()
     if missing:
         raise RuntimeError(f"Missing ComfyUI nodes: {sorted(missing)}")
     startup_seconds = time.monotonic() - startup
-    for repeat in range(args.repeat):
-        clip_label = f"{label}-r{repeat + 1}"
-        monitor = gpu_memory.GpuMemoryMonitor(
-            process.pid, paths.logs / f"{clip_label}-vram.jsonl", enabled=not args.no_vram_monitor
-        )
-        try:
-            with monitor:
-                with workflow_timing() as timing:
-                    result = await _generate(session, base, graph, paths, clip_label, CLIP_TIMEOUT_SECONDS, monitor)
-                result.update(timing)
-                if repeat == 0:
-                    result["model_load_and_first_workflow_seconds"] = timing["workflow_seconds"]
-        finally:
-            vram = monitor.summary()
-            (paths.artifacts / f"{clip_label}-vram.json").write_text(json.dumps(vram, indent=2), encoding="utf-8")
-        result["vram"] = vram
-        results.append({**metadata, **result, "startup_seconds": startup_seconds, "repeat": repeat + 1})
-        write_results(paths, results)
-        peak_mb = vram["peak_process_used_mb"]
-        memory_note = (
-            f"sampled GPU VRAM peak {peak_mb / 1024:.2f} GiB" if peak_mb is not None else f"VRAM {vram['status']}"
-        )
+
+    async def run_clip(clip_label: str, monitor: gpu_memory.GpuMemoryMonitor) -> dict[str, Any]:
+        return await generate_workflow(session, base, graph, paths, clip_label, CLIP_TIMEOUT_SECONDS, monitor)
+
+    def report_clip(clip_label: str, result: dict[str, Any], memory_note: str) -> None:
+        del clip_label
         overall.write(
             f"[RESULT] {result['label']}: {result['seconds']:.2f}s; sampler {result['sampler_seconds']:.2f}s; {memory_note}"
         )
         overall.update(1)
+
+    await run_repeats(args, paths, results, metadata, process, startup_seconds, label, run_clip, report_clip)
 
 
 async def _run_configuration(
@@ -627,20 +668,20 @@ async def _run_configuration(
     if args.dry_run:
         overall.update(args.repeat)
         return
-    _check_ports(args.port)
-    env = _server_env(python, comfy, overrides)
+    check_ports(args.port)
+    env = server_env(python, comfy, overrides)
     with (paths.logs / f"{label}-server.log").open("wb") as server_log:
-        _rocm_sdk_env(comfy, python, env, server_log)
+        rocm_sdk_env(comfy, python, env, server_log)
         startup = time.monotonic()
-        process = _launch_process(comfy, command, env, server_log)
+        process = launch_process(comfy, command, env, server_log)
         try:
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
                 await _generate_clips(
                     args, paths, results, overall, session, base, process, graph, metadata, startup, label
                 )
         finally:
-            _stop_process(process)
-            _check_ports(args.port)
+            stop_process(process)
+            check_ports(args.port)
 
 
 async def _benchmark(args: argparse.Namespace, paths: RunPaths, results: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -695,6 +736,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--port", type=int, default=BENCHMARK_PORT)
     parser.add_argument("--dry-run", action="store_true", help="Write graphs/commands without launching or generating")
     parser.add_argument("--no-vram-monitor", action="store_true", help="Disable sampled OS VRAM monitoring")
+    parser.add_argument(
+        "--terminal",
+        action="store_true",
+        help="Open a visible console window with the progress bar while this process waits",
+    )
     return parser
 
 
@@ -768,5 +814,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    code = terminal.reexec_in_visible_console(
+        "scripts.benchmarks.media_inputs.comfyui.comfyui_video", sys.argv[1:], "ComfyUI LTX 2.5 video benchmark"
+    )
+    if code is not None:
+        raise SystemExit(code)
     consent.require(BENCHMARK_SECONDS)
     main()

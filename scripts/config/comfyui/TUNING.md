@@ -6,11 +6,21 @@ Measured settings for this GPU, an RX 7800 XT under ROCm. The runner and its pro
 ## Default launch case
 
 `bat/windows/browser/comfyui/launch_comfyui.bat` starts the `smart-memory-off-0111` case: Sage attention,
-cache off, flash-attention Triton autotune on, Triton backend off, dynamic VRAM on, smart memory off.
+cache off, flash-attention Triton autotune on, Triton backend off, dynamic VRAM on, smart memory off, and
+`--vram-headroom 1`.
 
 - Change one flag at a time through `--study` (`smart-on`, `autotune-off`, `triton-on`,
   `dynamic-off`) and keep the default until a comparison shows a gain.
 - Smart memory stays off. Autotune and dynamic-VRAM flags have isolated runs only, not a settled default.
+- `VRAM_HEADROOM=1` in the wrapper adds `--vram-headroom 1`. Set
+  `COMFYUI_VRAM_HEADROOM=<GB>` before launch to override it. Dynamic VRAM reserves that much extra
+  VRAM for the desktop and other apps. Without headroom the 16 GB card reached 15.53 GiB total with
+  273 MiB free (`1797820976736760300`), and Windows shared-memory paging can freeze the desktop.
+  `--reserve-vram` is the older, looser control under dynamic VRAM (ComfyUI issue #15666).
+- ComfyUI has no flag that caps GPU compute utilization at a percentage. `--cpu-vae` moves VAE decode
+  spikes to the CPU. For compute priority, Windows GPU priority classes require hardware-accelerated
+  GPU scheduling (HAGS) to be on. Process Lasso can set the ComfyUI `python.exe` GPU priority to Idle
+  so the desktop keeps GPU time. Below Normal does not change compute scheduling in the published tests.
 
 ## What the screens measured
 
@@ -19,7 +29,27 @@ cache off, flash-attention Triton autotune on, Triton backend off, dynamic VRAM 
 - Record decode and total time separately. Sampled VRAM is a lower bound, and prompt-cache warmth and
   GPU-monitor overhead are separate factors.
 
+## MiniMax H3 and LTX 2.5 comparison
+
+Matched workload on 2026-12-20: overlay image `1.jpg`, prompt `a girl turns around`, 416x544, seed 42, 24 fps,
+10 s target, smart-memory-off launch.
+LTX outputs 241 frames. MiniMax outputs 243 frames. Single cold runs include model loading. LTX repeat 2 is warm.
+VRAM is the sampled process peak and sampled adapter total. Minimum free is the lowest sampled adapter free memory.
+
+| Run | Steps | Total s | Sampler s | Decode s | Process peak GiB | Total peak GiB | Min free MiB | Output |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| LTX 2.5 cold | 8 | 134.2 | 91.0 | 18.0 | 12.88 | 15.36 | 447.8 | `user-m1-e1_00001_.mp4` |
+| LTX 2.5 warm | 8 | 150.1 | 81.3 | 60.0 | 12.89 | 15.39 | 417.6 | `user-m1-e1_00002_.mp4` |
+| MiniMax turbo, no headroom | 4 | 255.9 | 214.6 | 24.1 | 13.26 | 15.53 | 272.8 | `minimax-turbo_00001_.mp4` |
+| MiniMax turbo, `--vram-headroom 1` | 4 | 190.8 | 152.1 | 22.3 | 12.76 | 15.20 | 609.0 | `minimax-turbo_00001_.mp4` |
+| MiniMax Flex, `--vram-headroom 1` | 6 | 259.8 | 222.7 | 22.1 | 13.09 | 15.54 | 259.1 | `minimax-flex_00001_.mp4` |
+
+- LTX run `1797820588180380300` under `data/benchmarks/media_inputs/comfyui/comfyui_video/windows-16gb/unreviewed/2026-12-20/`. MiniMax runs `1797820976736760300`, `1797821392937941800` and `1797821624608799600` under `data/benchmarks/media_inputs/comfyui/minimax_h3_video/windows-16gb/unreviewed/2026-12-20/`.
+- The existing `LTX-2.5_gguf_simple_00033_.mp4` baseline is untouched. The new LTX runs used the current workflow and model. `00033` used the older `LTX25-distilled-DiT-Q3_K_M.gguf` graph.
+- Flex 6-step is slower than turbo 4-step on the same base and input. `--vram-headroom 1` reduced turbo's total peak and kept more free memory, but Flex still reached 15.54 GiB total with 259 MiB free (`1797821392937941800` turbo, `1797821624608799600` Flex). The flag did not guarantee 1 GiB free on this 16 GB card. Try `COMFYUI_VRAM_HEADROOM=2` or `3` if the desktop still stalls.
+- The turbo no-headroom run stopped after repeat 1 because the desktop stalled. The turbo headroom run report shows a cleanup error after its valid repeat 1 result, fixed before the Flex run.
+
 ## Not measured yet
 
 Appearance and listening review, autotune and cache effects, monitor overhead, 640 confirmation of the
-480 winners, and longer clips. [TODO](../../../notes/TODO.md) owns the pending work.
+480 winners, longer clips, and the VRAM headroom speed tradeoff above 1 GiB. [TODO](../../../notes/TODO.md) owns the pending work.

@@ -153,6 +153,8 @@ if "!DISABLE_TRITON!"=="1" set "PARAMS=!PARAMS! --disable-triton-backend"
 if "!DISABLE_TRITON!"=="0" set "PARAMS=!PARAMS! --enable-triton-backend"
 if "!DYNAMIC_VRAM!"=="1"   set "PARAMS=!PARAMS! --enable-dynamic-vram"
 if "!DYNAMIC_VRAM!"=="0"   set "PARAMS=!PARAMS! --disable-dynamic-vram"
+if defined COMFYUI_VRAM_HEADROOM set "VRAM_HEADROOM=%COMFYUI_VRAM_HEADROOM%"
+if defined VRAM_HEADROOM set "PARAMS=!PARAMS! --vram-headroom !VRAM_HEADROOM!"
 
 :: RDNA4 defaults to ck-attention unless you picked another attention mode
 if "!IS_RDNA4_GPU!"=="1" if "!ATTENTION!"=="" set "ATTENTION=ck"

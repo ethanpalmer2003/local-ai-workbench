@@ -24,3 +24,14 @@ Removal and replacement never delete weights at once: they move installed files 
 `<repo>/trash/model_admin/<timestamp>/` , and the trash rule deletes that folder two days later, so copy
 anything you want to keep out of it first. If the file is already missing, the catalog and reference cleanup
 still runs `replace` warns when the new model is not installed.
+
+## Local model families
+
+Track the three local LLM families in one place. The catalog owns installed weights and the profiles own runtime
+settings.
+
+| Family | Current local model | Status | Watch |
+| --- | --- | --- | --- |
+| Muse | `llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS` (`glimmer`) | Installed. Initial screen passed. Full coding screen pending | Newer Muse releases |
+| Inkling | Inkling 2 Mini | Not working on this machine. No catalog entry | Newer Inkling release or compatible runtime |
+| Qwen | `llamacpp/Qwen4-35B-A3B-UD-IQ4_XS` (`qwen4`, `qwen4-repo`) | Default on llama.cpp and Strata | Newer Qwen releases through `updates` |

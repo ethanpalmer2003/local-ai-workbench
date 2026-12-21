@@ -12,13 +12,13 @@ from scripts.benchmarks.media_inputs.comfyui.comfyui_video import (
     ENCODER,
     MODEL,
     _build_parser,
-    _check_ports,
-    _generate,
     _isolated_launch_options,
-    _launch_options,
     _resolve_arguments,
     _tile_cases,
-    _wait_object_info,
+    check_ports,
+    generate_workflow,
+    launch_options,
+    wait_object_info,
 )
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui import workflow_overrides
@@ -291,11 +291,22 @@ class WorkflowTests(unittest.TestCase):
             "pathlib.Path.read_text",
             return_value='::set "DYNAMIC_VRAM=1"\nREM set "FA_AUTOTUNE=1"\nset "DISABLE_TRITON=0"\n',
         ):
-            flags, env = _launch_options()
+            flags, env = launch_options()
         self.assertIn("--enable-triton-backend", flags)
         self.assertNotIn("--enable-dynamic-vram", flags)
         self.assertNotIn("--disable-dynamic-vram", flags)
         self.assertNotIn("FLASH_ATTENTION_TRITON_AMD_AUTOTUNE", env)
+
+    def test_vram_headroom_setting_and_environment_override(self) -> None:
+        with patch("pathlib.Path.read_text", return_value='set "VRAM_HEADROOM=1"\n'):
+            flags, _ = launch_options()
+        self.assertEqual(flags[flags.index("--vram-headroom") + 1], "1")
+        with (
+            patch("pathlib.Path.read_text", return_value='set "VRAM_HEADROOM=1"\n'),
+            patch.dict("os.environ", {"COMFYUI_VRAM_HEADROOM": "2"}),
+        ):
+            flags, _ = launch_options()
+        self.assertEqual(flags[flags.index("--vram-headroom") + 1], "2")
 
     def test_free_ports_do_not_require_a_connect_response(self) -> None:
         sockets: list[_Socket] = []
@@ -305,21 +316,21 @@ class WorkflowTests(unittest.TestCase):
             sockets.append(socket)
             return socket
 
-        _check_ports(8190, socket_factory=make_socket)
+        check_ports(8190, socket_factory=make_socket)
         self.assertEqual(sum(len(socket.binds) for socket in sockets), 2)
         self.assertEqual(sum(socket.connects for socket in sockets), 0)
 
     def test_unavailable_port_prevents_launch(self) -> None:
         socket = _Socket(bind_error=OSError("address already in use"))
         with self.assertRaisesRegex(RuntimeError, "Cannot reserve localhost port"):
-            _check_ports(8190, socket_factory=lambda: socket)
+            check_ports(8190, socket_factory=lambda: socket)
 
     def test_a_dead_server_ends_the_startup_wait_at_once(self) -> None:
         import subprocess
 
         dead = cast("subprocess.Popen[bytes]", cast(object, SimpleNamespace(poll=lambda: 1, returncode=1)))
         with self.assertRaisesRegex(RuntimeError, "exited during startup"):
-            _wait_object_info("http://127.0.0.1:1", dead)
+            wait_object_info("http://127.0.0.1:1", dead)
 
     def test_saved_links_and_settings_are_preserved(self) -> None:
         saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json").read_text())
@@ -428,7 +439,7 @@ class ExecutionTests(unittest.IsolatedAsyncioTestCase):
             created.append(bar)
             return bar
 
-        result = await _generate(
+        result = await generate_workflow(
             session,
             "http://test",
             {"18": {"class_type": "SamplerCustomAdvanced"}},
@@ -467,7 +478,7 @@ class ExecutionTests(unittest.IsolatedAsyncioTestCase):
 
         session.get = get
         with patch("tqdm.tqdm"), self.assertRaisesRegex(RuntimeError, "out of memory"):
-            await _generate(session, "http://test", {}, paths, "mock-error", 5)
+            await generate_workflow(session, "http://test", {}, paths, "mock-error", 5)
         self.assertEqual(history_requests, [])
 
 

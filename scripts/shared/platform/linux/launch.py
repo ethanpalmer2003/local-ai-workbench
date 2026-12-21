@@ -20,6 +20,7 @@ __all__ = [
     "make_executable",
     "process_kill_command",
     "set_console_title",
+    "visible_console_options",
 ]
 
 try:
@@ -77,6 +78,11 @@ def batch_shell_prefix() -> list[str]:
 
 def hidden_process_options() -> dict[str, Any]:
     """Linux does not open a console window for child processes."""
+    return {}
+
+
+def visible_console_options() -> dict[str, Any]:
+    """Linux children inherit the current terminal."""
     return {}
 
 
