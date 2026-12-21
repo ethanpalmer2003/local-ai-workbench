@@ -11,11 +11,11 @@
     "frameworks/llm/llamacpp",
     "frameworks/llm/strata",
     "graphify-out/cache",
-    "runs/state/cache",
-    "runs/state/coding_agent",
+    "runs/framework-state/coding_agent",
+    "runs/framework-state/strata",
+    "runs/shared-state/cache",
     "runs/state/opencode",
     "runs/state/tools",
-    "runs/state/strata",
     "trash"
   ]
 }

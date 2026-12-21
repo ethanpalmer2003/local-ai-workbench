@@ -334,7 +334,7 @@ def _summary(results: list[Result], stages: tuple[Stage, ...]) -> None:
 
 def runs_dir(title: str) -> Path:
     """Where one runner's stage logs live, so a later reader can date the run and repeat it."""
-    return project_cfg.STATE_DIR / "shared" / "logs" / "runs" / title
+    return project_cfg.STAGE_RUNS_DIR / title
 
 
 def _previous_summaries(title: str, root: Path | None = None) -> list[dict[str, Any]]:

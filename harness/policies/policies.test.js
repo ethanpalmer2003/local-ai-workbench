@@ -112,13 +112,13 @@ test('an ad-hoc stack script outside scripts/ is refused, one under scripts/ is 
   const body = 'from scripts.launchers.koboldcpp import launch_module';
   const scratch = 'from scripts.launchers.runtime import gpu_selection\nsubprocess.Popen(cmd, env=gpu_selection.resolve_env({}))';
   assert.equal(adhocScript(WORKSPACE, 'D:/scratch/start.py', body), true);
-  assert.equal(adhocScript(WORKSPACE, 'runs/state/temp/start.py', body), true);
-  assert.equal(adhocScript(WORKSPACE, 'runs/state/temp/probe.py', scratch), true);
+  assert.equal(adhocScript(WORKSPACE, 'runs/temp/scratch/start.py', body), true);
+  assert.equal(adhocScript(WORKSPACE, 'runs/temp/scratch/probe.py', scratch), true);
   assert.equal(adhocScript(WORKSPACE, 'D:/work/repo/scripts/tests/probe.py', body), false);
   assert.equal(adhocScript(WORKSPACE, 'D:/scratch/start.txt', body), false);
   assert.notEqual(launcherRefusal({ tool: 'write', input: { path: 'D:/scratch/start.py', content: body } }, WORKSPACE), '');
   assert.notEqual(
-    launcherRefusal({ tool: 'write', input: { path: 'runs/state/temp/probe.py', content: scratch } }, WORKSPACE),
+    launcherRefusal({ tool: 'write', input: { path: 'runs/temp/scratch/probe.py', content: scratch } }, WORKSPACE),
     '',
   );
 });
@@ -126,7 +126,7 @@ test('an ad-hoc stack script outside scripts/ is refused, one under scripts/ is 
 test('running such a file outside scripts/ is refused', () => {
   const readFile = (path) => (path.endsWith('start.py') || path.endsWith('probe.py') ? 'import gpu_selection.resolve_env' : '');
   assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/start.py', readFile), 'D:/scratch/start.py');
-  assert.equal(adhocRun(WORKSPACE, 'python runs/state/temp/probe.py', readFile), 'runs/state/temp/probe.py');
+  assert.equal(adhocRun(WORKSPACE, 'python runs/temp/scratch/probe.py', readFile), 'runs/temp/scratch/probe.py');
   assert.equal(adhocRun(WORKSPACE, 'python scripts/tests/probe.py', readFile), '');
   assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/plain.py', () => 'print(1)'), '');
 });
@@ -166,12 +166,12 @@ test('full gate and suite commands are refused, single checks allowed', () => {
 test('a temp script importing a hook-only check is refused at write and at run', () => {
   const write = {
     tool: 'write',
-    input: { path: 'runs/state/temp/verify_x.py', content: 'from scripts.review import commit_privacy\n' },
+    input: { path: 'runs/temp/scratch/verify_x.py', content: 'from scripts.review import commit_privacy\n' },
   };
   assert.notEqual(fullRunRefusal(write), '');
   const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   const read = () => 'from scripts.review import commit_privacy\n';
-  assert.notEqual(fullRunRefusal(shell('python runs/state/temp/verify_x.py'), 'C:/AI', read), '');
+  assert.notEqual(fullRunRefusal(shell('python runs/temp/scratch/verify_x.py'), 'C:/AI', read), '');
   const repoWrite = {
     tool: 'write',
     input: { path: 'scripts/tests/cases/review/test_x.py', content: 'from scripts.review import commit_privacy\n' },
@@ -223,8 +223,8 @@ test('writes to ignored third-party trees are refused except owned local scratch
   for (const path of [
     'scripts/launchers/shared/launch_util.py',
     'scripts/download/frameworks/catalog.py',
-    'runs/state/temp/probe.py',
-    'D:/work/repo/runs/state/temp/probe.py',
+    'runs/temp/scratch/probe.py',
+    'D:/work/repo/runs/temp/scratch/probe.py',
     'data/local_overlay/settings.yaml',
     'harness/overlay/README.md',
   ]) {
@@ -291,7 +291,7 @@ test('a blocking job wait is refused, reading a finished job is not', () => {
 test('a probe script outside the repository is refused, one inside is allowed', () => {
   const shell = (command, extra = {}) => ({ tool: 'shell', input: { command, ...extra } });
   assert.equal(outsideScript(WORKSPACE, 'D:/scratch/probe.py'), true);
-  assert.equal(outsideScript(WORKSPACE, 'D:/work/repo/runs/state/temp/probe.py'), false);
+  assert.equal(outsideScript(WORKSPACE, 'D:/work/repo/runs/temp/scratch/probe.py'), false);
   assert.notEqual(probeRefusal({ tool: 'write', input: { path: 'D:/scratch/probe.py', content: 'print(1)' } }, WORKSPACE), '');
   assert.notEqual(probeRefusal(shell('python D:/scratch/probe.py --budget 270'), WORKSPACE), '');
   assert.equal(probeRefusal(shell('python -m scripts.benchmarks.inference_engines.loom_probe'), WORKSPACE), '');
@@ -387,6 +387,6 @@ test('a long run piped into a tail is refused, a short one is fine', () => {
   assert.match(outputPipeRefusal(benchmark), /Progress-hiding pipe/);
   const shortRun = { tool: POWERSHELL_TOOL, input: { command: 'git log --oneline -3 | Select-Object -Last 2' } };
   assert.equal(outputPipeRefusal(shortRun), '');
-  const logged = { tool: POWERSHELL_TOOL, input: { command: 'graphify label D:/work/repo *> runs/state/temp/label.log' } };
+  const logged = { tool: POWERSHELL_TOOL, input: { command: 'graphify label D:/work/repo *> runs/temp/scratch/label.log' } };
   assert.equal(outputPipeRefusal(logged), '');
 });

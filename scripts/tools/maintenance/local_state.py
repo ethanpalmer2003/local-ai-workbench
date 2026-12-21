@@ -53,7 +53,12 @@ def _model_root_warnings(root: Path | None = None, *, components: Mapping[str, A
 def _state_issues() -> list[str]:
     """Runtime state keeps folders. A loose script or output dump belongs in a run folder or trash."""
     issues: list[str] = []
-    for root in (project_cfg.STATE_DIR, project_cfg.STATE_DIR / "cache"):
+    for root in (
+        project_cfg.STATE_DIR,
+        project_cfg.FRAMEWORK_STATE_DIR,
+        project_cfg.SHARED_STATE_ROOT,
+        project_cfg.CACHE_DIR,
+    ):
         if not root.is_dir():
             continue
         for entry in sorted(root.iterdir()):

@@ -36,7 +36,7 @@ from scripts.launchers.speech.asr.shared import stages
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
 
-LOG_ROOTS = (project_cfg.LOGS_DIR, project_cfg.STATE_DIR / "generated")
+LOG_ROOTS = (project_cfg.LOGS_DIR, project_cfg.GENERATED_DIR)
 RUN_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
 MAX_RUNS = 25
 MAX_LOGS = 80

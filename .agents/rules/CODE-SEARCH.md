@@ -27,7 +27,7 @@ A stale index answers confidently about code that has moved, so a commit refresh
 `scripts/tools/refresh_index.py` is a `post-commit` hook, and all rebuilds start detached so the commit
 returns first. The call graph takes 2 to 5 s, Graphify 15-25 s whatever changed including the wiki export, and
 QMD update plus embed seconds to about a minute. Each writes its `[OK]` line to
-`runs/state/logs/shared/index-refresh.log` .
+`runs/shared-state/logs/shared/index-refresh.log` .
 
 A docs-only commit skips Graphify, and a second refresh prints `[SKIP]` while the relevant lock is held
 (`index-refresh.lock`, `codebase-memory-refresh.lock` , or `qmd-refresh.lock` ). Run it by hand with

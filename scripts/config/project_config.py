@@ -37,19 +37,22 @@ RUNS_DIR = BASE_DIR / "runs"
 GRAPHIFY_OUT_DIR = BASE_DIR / "graphify-out"
 GRAPHIFY_GRAPH = GRAPHIFY_OUT_DIR / "graph.json"
 STATE_DIR = RUNS_DIR / "state"
-GENERATED_DIR = STATE_DIR / "generated"
-LOGS_DIR = Path(os.environ.get("AI_LOGS_DIR") or STATE_DIR / "logs")
-CACHE_DIR = STATE_DIR / "cache"
+FRAMEWORK_STATE_DIR = RUNS_DIR / "framework-state"
+SHARED_STATE_ROOT = RUNS_DIR / "shared-state"
+GENERATED_DIR = SHARED_STATE_ROOT / "generated"
+LOGS_DIR = Path(os.environ.get("AI_LOGS_DIR") or SHARED_STATE_ROOT / "logs")
+CACHE_DIR = SHARED_STATE_ROOT / "cache"
 TEST_CASES_DIR = TESTS_DIR / "cases"
 TEMP_ROOT = RUNS_DIR / "temp"
 TEMP_DIR = TEMP_ROOT
 TEMP_RUNS_DIR = TEMP_ROOT / "test-runs"
 DOWNLOADS_DIR = TEMP_ROOT / "downloads"
-SHARED_STATE_DIR = STATE_DIR / "shared"
+SHARED_STATE_DIR = SHARED_STATE_ROOT / "shared"
 SHARED_LOGS_DIR = LOGS_DIR / "shared"
 REVIEW_LOGS_DIR = SHARED_LOGS_DIR / "review"
 SHARED_CACHE_DIR = CACHE_DIR / "shared"
 SHARED_GENERATED_DIR = GENERATED_DIR / "shared"
+STAGE_RUNS_DIR = SHARED_STATE_DIR / "logs" / "runs"
 CODECHARTA_JSON = SHARED_GENERATED_DIR / "codecharta" / "cc.json"
 SIMILARITY_CODE_DIR = SHARED_GENERATED_DIR / "similarity" / "code"
 MODELS_CONFIG_DIR = CONFIG_DIR / "models"
@@ -117,7 +120,7 @@ def repo_relative(path: Path) -> str:
 
 TEST_OUTPUT_DIR = RUNS_DIR / "tests"
 BENCHMARK_OUTPUT_DIR = DATA_DIR / "benchmarks"
-EVIDENCE_DIRS = (STATE_DIR, TEST_OUTPUT_DIR, BENCHMARK_OUTPUT_DIR)
+EVIDENCE_DIRS = (STATE_DIR, FRAMEWORK_STATE_DIR, SHARED_STATE_ROOT, TEST_OUTPUT_DIR, BENCHMARK_OUTPUT_DIR)
 EVIDENCE_TREES = tuple(path.relative_to(BASE_DIR).as_posix() for path in EVIDENCE_DIRS)
 MINE_GENERATED_ROOTS = (RUNS_DIR, OUTPUT_DIR, BENCHMARK_OUTPUT_DIR)
 
@@ -153,6 +156,9 @@ def _default_mirrors(key: str) -> tuple[str, ...]:
     if key == "shared":
         return ("config", "launchers", "download", "tests", "benchmarks", "state")
     return PURPOSE_ROOTS
+
+
+FRAMEWORK_STATE_PREFIXES = ("coding_agent", "comfyui", "llamacpp", "speech", "strata")
 
 
 @dataclass(frozen=True)
@@ -191,6 +197,10 @@ class ComponentPaths:
     def state_dir(self) -> Path:
         if self.state_in_framework:
             return self.framework_dir / self.state_in_framework
+        if self.key == "shared":
+            return SHARED_STATE_DIR
+        if any(self.key == prefix or self.key.startswith(prefix + "/") for prefix in FRAMEWORK_STATE_PREFIXES):
+            return FRAMEWORK_STATE_DIR / self.key
         return STATE_DIR / self.key
 
     @property

@@ -46,7 +46,7 @@ Model selection, residency and saved UI state: [PRACTICE-MODELS.md](PRACTICE-MOD
 - Server rows separate startup/readiness, explicit AudioCpp loading, requests and
   unload. Inseparable startup/loading is labeled combined. Unknown splits stay null.
   Browser wall times include transfer/cold startup. Live-turn time includes capture/VAD.
-- Dated JSONL evidence in `runs/state/logs/asr/shared/practice-lifecycle-*.jsonl`
+- Dated JSONL evidence in `runs/shared-state/logs/asr/shared/practice-lifecycle-*.jsonl`
   includes model, PID, ownership and execution context. These diagnostics do not
   replace [resident benchmarks](../../../benchmarks/README.md).
 

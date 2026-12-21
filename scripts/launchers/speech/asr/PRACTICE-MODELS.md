@@ -24,7 +24,7 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   stages after the `evictable` label. A `preload` label marks stages that Load combination
   preloads, and none currently use it. Load combination applies the combination's stage modes and
   preloads its labeled stages. Reset to default restores the plain picks.
-- ASR/TTS/LLM selections persist in `runs/state/asr/shared/practice_models.json`.
+- ASR/TTS/LLM selections persist in `runs/framework-state/speech/asr/shared/practice_models.json`.
   Unloaded stages retain their selection. Explicit CLI ASR selection wins.
 - Active header toggles only choose what normal requests run. Unload all releases every owned
   stage and clears the stage toggles.

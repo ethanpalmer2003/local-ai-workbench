@@ -1,13 +1,13 @@
 # Strata backend configuration
 
-- Pi/backend source: [strata.json](strata.json), one file with a shared block and per-model entries. The loader generates per-model files into state (`runs/state/generated/strata/profiles/`). Never edit the generated files. Strata desktop discovery only reads its own install folder (`STRATA_INSTALL_DIR` or `%LOCALAPPDATA%\Strata\install`), never this folder.
+- Pi/backend source: [strata.json](strata.json), one file with a shared block and per-model entries. The loader generates per-model files into state (`runs/shared-state/generated/strata/profiles/`). Never edit the generated files. Strata desktop discovery only reads its own install folder (`STRATA_INSTALL_DIR` or `%LOCALAPPDATA%\Strata\install`), never this folder.
 - Which profile to run, what it was measured at and what stays unmeasured: [TUNING.md](TUNING.md).
 - Switching: `--config <repo>/scripts/config/strata/<model>.json` (generated) on the launch bat, or edit `STRATA.config_path`. A loaded model keeps its settings until restart.
 - Saved connection loading: [connections.py](connections.py). Default location: `STRATA.config_path` in [clients.py](../coding_agent/clients.py).
 - Alternate file: `<repo>/bat/windows/launch_strata_pi_agent.bat --config C:/path/to/config.json`.
 - Launch host/port/API key: supplied separately by the launcher. API key kept in memory.
 - Model paths/load/memory settings: edit the model's entry in `strata.json` (shared fields once in its shared block). Restart the backend.
-- Engine/console logs: `runs/state/strata/`.
+- Engine/console logs: `runs/framework-state/strata/`.
 - Shared source: desktop and Pi use this same file. No config synchronization or regeneration.
 - Desktop folder preference: app-managed under the profile tree above. The state copy is historical.
 - Desktop re-reads this folder on launch. An open desktop must restart.
@@ -24,7 +24,7 @@
 
 The app's profile tree is relocated into this workspace with NTFS directory junctions, so one copy exists:
 
-| Profile path | Real folder under `<repo>/runs/state/strata/` |
+| Profile path | Real folder under `<repo>/runs/framework-state/strata/` |
 | --- | --- |
 | `%LOCALAPPDATA%/Strata` | `desktop/` (components, runtime, logs, tuning, install) |
 | `%LOCALAPPDATA%/ai.strata.desktop` | `webview/` (WebView2 profile) |

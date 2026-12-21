@@ -14,7 +14,7 @@ const FULL_BATCH = /\b(?:check_repo|test_full)\.bat\b/i;
 const CHECK_IMPORT =
   /scripts\.review\.(?:checks\.|tools\.(?:commit_privacy|one_way|test_coupling)|commit_privacy|output_lines|audit\.(?:docstrings|duplicate_tests|general_specific_audit|import_floors|inventory_code|cohesion_audit|mirror_audit|option_sprawl|package_audit|package_markers|private_scan|specific_regressions|uncited_numbers|visibility_audit)|\.audit\.windows\.yaml_style|registries\.(?:hardcoded_paths|jscpd_report|taxonomies))|scripts\.review(?:\.tools)?\s+import\s+(?:checks|commit_privacy|output_lines|one_way|test_coupling)|scripts\.review\.audit\s+import\s+(?:docstrings|duplicate_tests|general_specific_audit|import_floors|inventory_code|cohesion_audit|mirror_audit|option_sprawl|package_audit|package_markers|private_scan|specific_regressions|uncited_numbers|visibility_audit)|scripts\.review\.audit\.windows\s+import\s+(?:yaml_style)|scripts\.review\.registries\s+import\s+(?:hardcoded_paths|jscpd_report|taxonomies)/;
 const TEMP_RUN =
-  /(?:^|[\s;&|])(?:uv run )?python[0-9.]*\s+(?:"([^"]*runs[\\/]state[\\/]temp[^"]*)"|'([^']*runs[\\/]state[\\/]temp[^']*)'|(\S*runs[\\/]state[\\/]temp\S*))/gi;
+  /(?:^|[\s;&|])(?:uv run )?python[0-9.]*\s+(?:"([^"]*runs[\\/]temp[\\/]scratch[^"]*)"|'([^']*runs[\\/]temp[\\/]scratch[^']*)'|(\S*runs[\\/]temp[\\/]scratch\S*))/gi;
 // - the docs check counting modes exist so a doc edit never needs a gate run to learn its budget
 const DOCUMENT_DIAGNOSTIC = /--(?:words|roles|links)\b/;
 // - options that take the next token as their value rather than naming a target
@@ -56,7 +56,9 @@ export function fullRunRefusal({ tool, input }, workspace = '', readFile = (file
   if (WRITE_TOOLS.has(tool)) {
     const path = String(args.file_path ?? args.path ?? '').replaceAll('\\', '/');
     const segments = path.split('/');
-    const inTemp = segments.some((part, i) => part === 'runs' && segments[i + 1] === 'state' && segments[i + 2] === 'temp');
+    const inTemp = segments.some(
+      (part, i) => part === 'runs' && segments[i + 1] === 'temp' && segments[i + 2] === 'scratch',
+    );
     const content = String(args.content ?? args.new_string ?? '');
     return inTemp && CHECK_IMPORT.test(content) ? REASON : '';
   }

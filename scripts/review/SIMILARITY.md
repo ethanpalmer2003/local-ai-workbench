@@ -9,7 +9,7 @@ the `--code` mode below, run by
 
 Findings are pairs to review. The check never edits a document. `--threshold` , `--top` and `--strict` tune
 it, and `--no-server` reuses a running server. Tables, code fences and procedural lines are excluded. Each run
-writes `runs/state/generated/shared/similarity/<mode>/<run>/report.json` , which dates it and records a
+writes `runs/shared-state/generated/shared/similarity/<mode>/<run>/report.json` , which dates it and records a
 content digest per file. The next run then says how many files changed since it. Those folders are prunable. A
 page that quotes a pair count names the date and build it came from, since counts move as the tree changes.
 

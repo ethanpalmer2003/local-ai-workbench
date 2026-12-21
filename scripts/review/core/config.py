@@ -109,6 +109,7 @@ class ReviewConfig:
         cls,
         root: Path,
         state_root: Path | None = None,
+        generated_root: Path | None = None,
         logs_root: Path | None = None,
         groups: frozenset[str] | None = None,
         case_writer: str = "CasePaths",
@@ -118,7 +119,8 @@ class ReviewConfig:
         """The conventional repository layout under one root, with state, log and profile overrides."""
         root = root.resolve()
         state = (state_root or _layout(root, project_cfg.STATE_DIR)).resolve()
-        logs = (logs_root or state / "logs").resolve()
+        generated = (generated_root or _layout(root, project_cfg.GENERATED_DIR)).resolve()
+        logs = (logs_root or _layout(root, project_cfg.LOGS_DIR)).resolve()
         suffix = platform_api.EXECUTABLE_SUFFIX
         return cls(
             root=root,
@@ -135,10 +137,10 @@ class ReviewConfig:
             benchmark_root=_layout(root, project_cfg.SCRIPTS_DIR / "benchmarks"),
             probe_root=_layout(root, project_cfg.TEST_CASES_DIR / "probes"),
             suite_root=_layout(root, project_cfg.TEST_CASES_DIR / "suites"),
-            test_output_root=state / "tests",
+            test_output_root=_layout(root, project_cfg.TEST_OUTPUT_DIR),
             benchmark_output_root=_layout(root, project_cfg.BENCHMARK_OUTPUT_DIR),
             state_root=state,
-            generated_root=state / "generated",
+            generated_root=generated,
             logs_root=logs,
             review_logs_root=logs / "shared" / "review",
             generated_tests_page=_layout(root, project_cfg.GENERATED_TESTS_PAGE),
@@ -148,7 +150,7 @@ class ReviewConfig:
             semicolon_baseline=_layout(root, project_cfg.SEMICOLON_BASELINE),
             import_floors_baseline=_layout(root, project_cfg.IMPORT_FLOORS_BASELINE),
             jscpd_tool=_layout(root, project_cfg.BENCHMARK_TOOLS_DIR) / "jscpd" / f"jscpd{suffix}",
-            jscpd_output_root=state / "generated" / "shared" / "jscpd",
+            jscpd_output_root=generated / "shared" / "jscpd",
             typescript_tool=_layout(root, project_cfg.BENCHMARK_TOOLS_DIR)
             / "typescript/node_modules/typescript/lib/tsc.js",
             typescript_config=root / "tsconfig.json",
@@ -165,6 +167,7 @@ class ReviewConfig:
         return cls.for_root(
             project_cfg.BASE_DIR,
             state_root=project_cfg.STATE_DIR,
+            generated_root=project_cfg.GENERATED_DIR,
             logs_root=project_cfg.LOGS_DIR,
             groups=_configured_groups(),
             suite_runners=DEFAULT_SUITE_RUNNERS,

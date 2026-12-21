@@ -1,6 +1,6 @@
 # Handoff to a heavier model
 
-`python -m scripts.review.tools.handoff` writes a bundle under `runs/state/generated/shared/handoff/<run>/`
+`python -m scripts.review.tools.handoff` writes a bundle under `runs/shared-state/generated/shared/handoff/<run>/`
 for a model that should not read the tree. Mechanical findings already fail the gate, so they are not worth
 its attention. The remaining questions need judgment rather than a diff.
 

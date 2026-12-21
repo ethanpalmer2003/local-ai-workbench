@@ -13,7 +13,7 @@ source build was needed. AudioCpp remains under its existing root because it als
 All advertised archive SHA256 hashes verified. Executable paths and updater markers checked. CLI
 help/model-catalog inspection subsequently passed outside the sandbox: sandbox token false,
 administrator=false. No inference or service was started. Each installation has `INSTALL.json` . Installation
-evidence in `runs/state/logs/asr/shared/framework-downloads-1793159220414877900.json` .
+evidence in `runs/shared-state/logs/asr/shared/framework-downloads-1793159220414877900.json` .
 
 ```text
 <repo>/bat/windows/update_frameworks.bat --category asr --check-only
@@ -21,12 +21,12 @@ evidence in `runs/state/logs/asr/shared/framework-downloads-1793159220414877900.
 ```
 
 Remove `--check-only` to update all active ASR entries. NeMo uses stable releases. Nightly is not selected.
-Source archives/download metadata are preserved under `runs/state/cache/asr/shared/` .
+Source archives/download metadata are preserved under `runs/shared-state/cache/asr/shared/` .
 
 Required models and launch profiles are now installed:
 [file-engine commands](../../scripts/launchers/speech/asr/FILE-ENGINES.md) . Catalog entries pin source revisions.
 Models/VAD assets total 2,844,284,199 bytes (2.85 GB). Large-file SHA256s and all sizes verified against Hub
-metadata. Download identities/checksums in `runs/state/logs/asr/shared/model-setup/downloaded-models.json` .
+metadata. Download identities/checksums in `runs/shared-state/logs/asr/shared/model-setup/downloaded-models.json` .
 
 ## Downloaded models
 

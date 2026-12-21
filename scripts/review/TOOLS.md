@@ -12,7 +12,7 @@ is [checks policy](../../.agents/rules/CHECKS.md) .
 | edit | staged-file hooks: ruff, codespell, ASCII punctuation | seconds |
 | module | one `scripts.review.*` check: docs, layout, wiring, typography, model references | under 2 s |
 | fast | no separate level. See `--commit`, which defers the slow sections | about 5 s |
-| gate | `python -m scripts.review --commit` or `--push` `--yes` is denied by `consent.YES_BLOCKED`, and sections log to `runs/state/logs/shared/review/` | see `gate_times` |
+| gate | `python -m scripts.review --commit` or `--push` `--yes` is denied by `consent.YES_BLOCKED`, and sections log to `runs/shared-state/logs/shared/review/` | see `gate_times` |
 | suite | `python -m scripts.tests.run --commit` or `--push`, model-free | about 50 s total |
 | periodic | slow audits run by hand on a cadence, never in the commit or push hooks (see Periodic audits) | minutes, sometimes a model |
 | live | `bat/windows/checks/test_live_launchers.bat`, `test_live_backends.bat` | minutes |

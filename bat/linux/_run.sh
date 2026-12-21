@@ -13,7 +13,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 if [ -t 1 ] && [ -n "${RUN_TITLE:-}" ]; then
   printf '\033]0;%s\007' "$RUN_TITLE"
 fi
-PYTHONPYCACHEPREFIX="$REPO_ROOT/runs/state/cache/pycache"
+PYTHONPYCACHEPREFIX="$REPO_ROOT/runs/shared-state/cache/pycache"
 export PYTHONPYCACHEPREFIX
 # Intentional word splitting. RUN_MODULE may carry arguments, as in _run.bat.
 "$REPO_ROOT/.venv/bin/python" -m $RUN_MODULE "$@"

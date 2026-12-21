@@ -181,7 +181,7 @@ def _write_manifest(record: Path, files: dict[Path, bytes], *, installation: Pat
 def _sync_comfyui(apply: bool = False, *, seams: SyncSeams | None = None) -> list[Path]:
     active = SyncSeams() if seams is None else seams
     installation = project_cfg.COMFYUI_ROCM_DIR if active.installation is None else active.installation
-    state_dir = project_cfg.STATE_DIR if active.state_dir is None else active.state_dir
+    state_dir = project_cfg.FRAMEWORK_STATE_DIR if active.state_dir is None else active.state_dir
     config_dir = project_cfg.CONFIG_DIR if active.config_dir is None else active.config_dir
     provider = _comfyui_files if active.files_provider is None else active.files_provider
     archiver = archive_path if active.archiver is None else active.archiver

@@ -29,7 +29,7 @@ class ReviewConfigTests(unittest.TestCase):
             config.typescript_tool,
             root / "frameworks" / "benchmarks" / "typescript" / "node_modules" / "typescript" / "lib" / "tsc.js",
         )
-        self.assertEqual(config.test_output_root, root / "runs" / "state" / "tests")
+        self.assertEqual(config.test_output_root, root / "runs" / "tests")
         self.assertEqual(config.benchmark_output_root, root / "data" / "benchmarks")
 
     def test_the_generic_profile_skips_ai_sections_and_keeps_text_checks(self):
@@ -51,15 +51,16 @@ class ReviewConfigTests(unittest.TestCase):
         self.assertEqual(config.kind_of(Path("benchmarks/x.py")), "benchmarks")
         self.assertEqual(config.kind_of(Path("launchers/x.py")), "other")
 
-    def test_state_and_log_overrides_keep_generated_pages_on_the_state_root(self):
+    def test_root_overrides_keep_generated_pages_and_logs_separate(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             state = root / "var" / "state"
+            generated = root / "var" / "generated"
             logs = root / "var" / "logs"
-            config = ReviewConfig.for_root(root, state_root=state, logs_root=logs)
+            config = ReviewConfig.for_root(root, state_root=state, generated_root=generated, logs_root=logs)
         self.assertEqual(config.state_root, state)
-        self.assertEqual(config.generated_root, state / "generated")
-        self.assertEqual(config.jscpd_output_root, state / "generated" / "shared" / "jscpd")
+        self.assertEqual(config.generated_root, generated)
+        self.assertEqual(config.jscpd_output_root, generated / "shared" / "jscpd")
         self.assertEqual(config.review_logs_root, logs / "shared" / "review")
 
     def test_the_generic_gate_import_does_not_load_component_checks(self):

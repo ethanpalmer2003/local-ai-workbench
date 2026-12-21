@@ -262,7 +262,7 @@ class StateCleanupTests(unittest.TestCase):
             path.write_bytes(b"x")
         self.age(old_entry, 40)
         self.age(live, 40)
-        count, _ = state_cleanup._prune_cache_root(time.time() - 30 * 86400, False, state_dir=root)
+        count, _ = state_cleanup._prune_cache_root(time.time() - 30 * 86400, False, cache_dir=cache)
         self.assertEqual(count, 1)
         self.assertFalse(old_entry.exists())
         self.assertFalse((cache / "uv").exists())

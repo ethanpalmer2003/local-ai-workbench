@@ -20,7 +20,7 @@
 | Test source / UI | `scripts/tests/cases/`, `scripts/tests/ui/` |
 | Benchmark source / new results | `scripts/benchmarks/`, `data/benchmarks/` |
 | Batch entry | `bat/windows/update_frameworks.bat`. Routines group by role, with root batches and the indexed wrappers excepted |
-| App state | `runs/state/` for app data, with new logs, caches and generated pages under `runs/state/{logs,cache,generated}/` |
+| App state | `runs/state/` general, `runs/framework-state/` framework-owned, `runs/shared-state/` shared buckets (`logs/`, `cache/`, `generated/`, `shared/`) |
 
 ## Local only
 
@@ -34,8 +34,8 @@ rebuildable except the local overlay and `trash/` .
 | `frameworks/` | Installed engines and build outputs. Nested git checkouts live inside it, each on its own branch. The exact checkout list is owned by the framework catalog, not restated here. |
 | `trash/` | Moved-out files. The only removal path for nonempty data |
 | `.venv/` | The interpreter |
-| `runs/state/` | Logs, caches, generated reports, app state |
-| `data/benchmarks/`, `runs/tests/` | Run evidence and temp workspaces. [`cleanup.py`](../../scripts/tools/maintenance/cleanup.py) owns evidence layout and retention |
+| `runs/state/`, `runs/framework-state/`, `runs/shared-state/` | General, framework-owned and shared app state |
+| `data/benchmarks/`, `runs/tests/`, `runs/temp/` | Run evidence and temporary workspaces. [`cleanup.py`](../../scripts/tools/maintenance/cleanup.py) owns evidence layout and retention |
 | `data/.env` | Local credentials |
 | `.zed/`, `.coverage`, `*.lnk` | Editor and tool state |
 - Tool and interpreter caches stay beside their owners. External assets are inventoried by `external_assets`, not owned by cleanup.

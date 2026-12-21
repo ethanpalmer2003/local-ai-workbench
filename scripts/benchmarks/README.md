@@ -20,7 +20,7 @@ Measurement that backs a default is protected evidence, never temp. The run land
 benchmark folder like any other run, and the owning note or config cites its run id. Retention keeps the
 newest five runs per case plus every cited run, so a cited default measurement survives pruning until the
 citation is removed. Uncited runs are ordinary history and prune normally. Scratch and probe output that
-backs no default stays under `runs/state/temp`.
+backs no default stays under `runs/temp/scratch`.
 
 `shared/benchmark.py` owns timing across ASR, TTS, language models and images. Adapters own loading, request
 protocols and task-owned cleanup. Runners that alternate arm order call

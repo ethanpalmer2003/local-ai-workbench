@@ -1,7 +1,7 @@
 # Pi configuration
 
 - Package/extension owner: [inventory.py](inventory.py). Manifest/path resolver: [packages.py](packages.py). Launcher settings: `PI_CLIENT`.
-- Install: `frameworks/coding_agent/pi`. Editable sources: `config/coding_agent/pi`. State: `runs/state/coding_agent/pi/agent`.
+- Install: `frameworks/coding_agent/pi`. Editable sources: `config/coding_agent/pi`. State: `runs/framework-state/coding_agent/pi/agent`.
 - `PI_CODING_AGENT_DIR` selects the active home. Native package names, provider IDs and environment names keep their required spelling.
 - Enabled extensions/default tools/CLI flags/environment come from one inventory. Do not maintain another package list in a launcher.
 - Web search: `pi-web-access` provides `web_search`, `fetch_content` and related tools. Its zero-config path uses Exa MCP. Optional provider keys go in Pi's `web-search.json`.

@@ -31,7 +31,7 @@
 - Respect explicit test deferrals. A TODO or saved result never authorizes a live test.
 - Fix a defect in code already being touched, then and there. Record a larger unrelated fix as a TODO entry.
 - A failed step names its cause and the guard that prevents a repeat. A routine operation needing hand edits across layers is a failure, not a long task. Process failures: [failure modes](skills/custom/failure-modes/SKILL.md).
-- A convoluted repeatable command becomes a repo tool with test and README line. One-offs stay in `runs/state/temp`, then deleted.
+- A convoluted repeatable command becomes a repo tool with test and README line. One-offs stay in `runs/temp/scratch`, then deleted.
 - A published artifact is downloaded, not rebuilt. Check the published pack for the tensor or quant before writing a converter.
 - A broken or blocked claim names its date and version or commit.
 - Each invocation uses its current tool policy. Earlier approval does not change later defaults.

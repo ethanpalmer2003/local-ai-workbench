@@ -3,7 +3,8 @@
 Measured 2026-12-17 with `python -m scripts.review.tools.tree_sizes --measure` after consolidating temp
 under `runs/temp/` and removing the unused nanocoder and littlecoder installs. Counts include hidden and
 ignored files and follow no links. Subtrees already included in a parent row were `data/benchmarks`
-(2,777 files), `runs/state` (72,628 files) and `runs/tests` (2,411 files). Tracked files were **1,205**
+(2,777 files), `runs/state` (72,628 files before the later split into `runs/state`, `runs/framework-state` and
+`runs/shared-state`) and `runs/tests` (2,411 files). Tracked files were **1,205**
 before the temp consolidation commits landed. Rerun the command before relying on a count as current
 because runtime trees change constantly.
 
@@ -60,9 +61,9 @@ subtrees and their measured counts from the earlier first-pass prune:
 | `data/output` | 152 | 2.27 |
 | `data/videogen` | 20 | 24.70 |
 | `runs/state/opencode` | 43,593 | 3.76 |
-| `runs/state/strata` | 11,285 | 2.76 |
-| `runs/state/coding_agent` | 6,443 | 0.30 |
-| `runs/state/cache` | 2,180 | 0.22 |
+| `runs/framework-state/strata` | 11,285 | 2.76 |
+| `runs/framework-state/coding_agent` | 6,443 | 0.30 |
+| `runs/shared-state/cache` | 2,180 | 0.22 |
 | `graphify-out/cache` | 6,679 | 0.34 |
 | `trash` | 208,043 | 12.13 |
 
@@ -99,7 +100,7 @@ sccache and Triton caches, and the retired fallback build. `frameworks/asr/whisp
 
 Small siblings inside blocked parents stay searchable: `frameworks/llm/avalon` (6,859),
 `data/benchmarks` (2,756), `data/refs` (741), `data/local_overlay` (354), `runs/tests` (2,428),
-`runs/state/logs` (145), `runs/state/shared` (178), `graphify-out/wiki` (789) and all of `scripts/`
+`runs/shared-state/logs` (145), `runs/shared-state/shared` (178), `graphify-out/wiki` (789) and all of `scripts/`
 (2,164). The repeating names `.git`, `.venv*`, `node_modules`, `__pycache__` and `.ruff_cache` stay
 heavy wherever they appear. `harness/overlay`, `.commandcode`, `.zed` and `.strata-mcp` are small and
 are not scan blocks. Privacy rules belong to publishing and never to local scanning. The guard and its

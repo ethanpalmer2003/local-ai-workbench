@@ -4,7 +4,16 @@ import unittest
 from pathlib import Path
 
 from scripts.review.audit import generated_files
-from scripts.review.audit.generated_files import BENCH_REL, GRAPH_REL, OUTPUT_REL, STATE_REL, TEST_REL, TRASH_REL
+from scripts.review.audit.generated_files import (
+    BENCH_REL,
+    CACHE_REL,
+    FRAMEWORK_STATE_REL,
+    GRAPH_REL,
+    OUTPUT_REL,
+    SHARED_STATE_REL,
+    TEST_REL,
+    TRASH_REL,
+)
 
 
 def rel(*parts: str) -> Path:
@@ -14,20 +23,26 @@ def rel(*parts: str) -> Path:
 class GeneratedFilesTests(unittest.TestCase):
     def test_bucket_separates_ours_app_and_tool(self):
         cases = {
-            rel(*STATE_REL, "strata", "desktop", "components", "control", "0.1.78", "x.py"): (
+            rel(*FRAMEWORK_STATE_REL, "strata", "desktop", "components", "control", "0.1.78", "x.py"): (
                 "Strata control packages (all versions)",
                 "app",
             ),
-            rel(*STATE_REL, "strata", "desktop", "components", "shapes", "q4_lite", "engine", "x.bin"): (
+            rel(*FRAMEWORK_STATE_REL, "strata", "desktop", "components", "shapes", "q4_lite", "engine", "x.bin"): (
                 "Strata shape engines",
                 "app",
             ),
-            rel(*STATE_REL, "strata", "desktop", "other.txt"): ("Strata desktop other", "app"),
-            rel(*STATE_REL, "strata", "home", "config.json"): ("Strata app config and logs", "app"),
-            rel(*STATE_REL, "coding_agent", "deepseek", "runtime", "x.js"): ("DeepSeek client runtime", "app"),
-            rel(*STATE_REL, "coding_agent", "pi", "agent", "session.jsonl"): ("Pi client state and sessions", "app"),
-            rel(*STATE_REL, "cache", "pytest", "x"): ("tool caches", "ours"),
-            rel(*STATE_REL, "temp", "runs", "x"): ("temp", "ours"),
+            rel(*FRAMEWORK_STATE_REL, "strata", "desktop", "other.txt"): ("Strata desktop other", "app"),
+            rel(*FRAMEWORK_STATE_REL, "strata", "home", "config.json"): ("Strata app config and logs", "app"),
+            rel(*FRAMEWORK_STATE_REL, "coding_agent", "deepseek", "runtime", "x.js"): (
+                "DeepSeek client runtime",
+                "app",
+            ),
+            rel(*FRAMEWORK_STATE_REL, "coding_agent", "pi", "agent", "session.jsonl"): (
+                "Pi client state and sessions",
+                "app",
+            ),
+            rel(*CACHE_REL, "pytest", "x"): ("tool caches", "ours"),
+            rel(*SHARED_STATE_REL, "logs", "shared", "x.log"): ("logs", "ours"),
             rel(*TEST_REL, "shared", "x", "artifacts", "report.json"): ("test evidence", "ours"),
             rel(*BENCH_REL, "removed", "llm", "x", "artifacts", "report.json"): (
                 "benchmark evidence (removed models)",

@@ -35,7 +35,7 @@ Three catalog rows are review utilities rather than engines. They install under
 - `jscpd_report` owns the ignore list, the 80-token floor and the report path. It turns jscpd's
   non-zero exit into a summary, because finding clones is the report rather than a failure.
 - `codecharta --write` emits a CC.json with `rloc` per file, an `imports` edge per tracked import, and
-  `incoming` per module. Load `runs/state/generated/shared/codecharta/cc.json` in the app for the tree
+  `incoming` per module. Load `runs/shared-state/generated/shared/codecharta/cc.json` in the app for the tree
   and dependency views.
 - An `in_use=False` row is dropped before `--only`, so these three stay active to remain installable.
 - `jscpd_report` is the duplicates gate section and `typescript` is the typescript gate section.

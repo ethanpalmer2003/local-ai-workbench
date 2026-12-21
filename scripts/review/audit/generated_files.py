@@ -10,6 +10,9 @@ from scripts.shared.file_sets import tracked_files
 
 BASE = project_cfg.BASE_DIR
 STATE_REL = project_cfg.STATE_DIR.relative_to(BASE).parts
+FRAMEWORK_STATE_REL = project_cfg.FRAMEWORK_STATE_DIR.relative_to(BASE).parts
+SHARED_STATE_REL = project_cfg.SHARED_STATE_ROOT.relative_to(BASE).parts
+CACHE_REL = project_cfg.CACHE_DIR.relative_to(BASE).parts
 TEST_REL = project_cfg.TEST_OUTPUT_DIR.relative_to(BASE).parts
 BENCH_REL = project_cfg.BENCHMARK_OUTPUT_DIR.relative_to(BASE).parts
 OUTPUT_REL = project_cfg.OUTPUT_DIR.relative_to(BASE).parts
@@ -24,17 +27,20 @@ ROOTS = (
 )
 SOURCE_EXCLUDED = {".venv", "frameworks", "data", "trash", ".git", "node_modules", "runs"}
 PREFIX_BUCKETS: tuple[tuple[tuple[str, ...], tuple[str, str]], ...] = (
-    (STATE_REL + ("strata", "desktop", "components", "control"), ("Strata control packages (all versions)", "app")),
-    (STATE_REL + ("strata", "desktop", "components", "shapes"), ("Strata shape engines", "app")),
-    (STATE_REL + ("strata", "desktop", "components", "engine"), ("Strata generic engine", "app")),
-    (STATE_REL + ("strata", "desktop", "components"), ("Strata component staging and other", "app")),
-    (STATE_REL + ("strata", "desktop"), ("Strata desktop other", "app")),
-    (STATE_REL + ("strata", "webview"), ("Strata webview cache", "app")),
-    (STATE_REL + ("strata",), ("Strata app config and logs", "app")),
-    (STATE_REL + ("coding_agent", "deepseek"), ("DeepSeek client runtime", "app")),
-    (STATE_REL + ("coding_agent", "pi"), ("Pi client state and sessions", "app")),
-    (STATE_REL + ("coding_agent",), ("other coding-client state", "app")),
-    (STATE_REL + ("cache",), ("tool caches", "ours")),
+    (
+        FRAMEWORK_STATE_REL + ("strata", "desktop", "components", "control"),
+        ("Strata control packages (all versions)", "app"),
+    ),
+    (FRAMEWORK_STATE_REL + ("strata", "desktop", "components", "shapes"), ("Strata shape engines", "app")),
+    (FRAMEWORK_STATE_REL + ("strata", "desktop", "components", "engine"), ("Strata generic engine", "app")),
+    (FRAMEWORK_STATE_REL + ("strata", "desktop", "components"), ("Strata component staging and other", "app")),
+    (FRAMEWORK_STATE_REL + ("strata", "desktop"), ("Strata desktop other", "app")),
+    (FRAMEWORK_STATE_REL + ("strata", "webview"), ("Strata webview cache", "app")),
+    (FRAMEWORK_STATE_REL + ("strata",), ("Strata app config and logs", "app")),
+    (FRAMEWORK_STATE_REL + ("coding_agent", "deepseek"), ("DeepSeek client runtime", "app")),
+    (FRAMEWORK_STATE_REL + ("coding_agent", "pi"), ("Pi client state and sessions", "app")),
+    (FRAMEWORK_STATE_REL + ("coding_agent",), ("other coding-client state", "app")),
+    (CACHE_REL, ("tool caches", "ours")),
     (TEST_REL, ("test evidence", "ours")),
     (BENCH_REL + ("removed",), ("benchmark evidence (removed models)", "ours")),
     (BENCH_REL, ("benchmark evidence", "ours")),
@@ -56,6 +62,10 @@ def _bucket(relative: Path) -> tuple[str, str]:
             return value
     if parts[: len(STATE_REL)] == STATE_REL and len(parts) > len(STATE_REL):
         return (parts[len(STATE_REL)], "ours")
+    if parts[: len(FRAMEWORK_STATE_REL)] == FRAMEWORK_STATE_REL and len(parts) > len(FRAMEWORK_STATE_REL):
+        return (parts[len(FRAMEWORK_STATE_REL)], "app")
+    if parts[: len(SHARED_STATE_REL)] == SHARED_STATE_REL and len(parts) > len(SHARED_STATE_REL):
+        return (parts[len(SHARED_STATE_REL)], "ours")
     return (parts[0], "ours")
 
 

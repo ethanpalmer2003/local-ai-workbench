@@ -248,9 +248,9 @@ def _drop_empty_folders(root: Path) -> None:
             continue
 
 
-def _prune_cache_root(cutoff: float, dry_run: bool, *, state_dir: Path | None = None) -> tuple[int, int]:
+def _prune_cache_root(cutoff: float, dry_run: bool, *, cache_dir: Path | None = None) -> tuple[int, int]:
     """Files under the cache dir past the age cap, then the folders they leave empty."""
-    root = (project_cfg.STATE_DIR if state_dir is None else state_dir) / "cache"
+    root = project_cfg.CACHE_DIR if cache_dir is None else cache_dir
     if not root.is_dir():
         return 0, 0
     count, freed = _remove_paths(_stale_cache_files(root, cutoff), dry_run)

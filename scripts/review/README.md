@@ -28,7 +28,7 @@ UI and Pi extensions). What each repository check catches is in the
 [reporters index](registries/GENERATED-REPORTERS.md).
 Costs, levels and when a section asks are in [checks](../../.agents/rules/CHECKS.md).
 
-Reports go to `runs/state/generated/shared/code_review/<run>/` . The inventory registries the largest
+Reports go to `runs/shared-state/generated/shared/code_review/<run>/` . The inventory registries the largest
 functions and excludes generated output, caches, model data, installs and trash.
 `python -m scripts.review.registries.exceptions` counts every registered exception family by kind.
 Suppressed McCabe debt stays listed in [complexity debt](registries/GENERATED-COMPLEXITY-DEBT.md) ,

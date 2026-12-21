@@ -17,7 +17,7 @@ PAIRS = {"Strata": "desktop", "ai.strata.desktop": "webview"}
 
 
 def _expected(name: str) -> Path:
-    return project_cfg.STATE_DIR / "strata" / PAIRS[name]
+    return project_cfg.component("strata").state_dir / PAIRS[name]
 
 
 def _state(name: str, local: Path | None = None) -> str:

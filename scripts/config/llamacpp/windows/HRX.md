@@ -31,7 +31,7 @@
 ## Maintenance
 
 - [Merge/build/validate/install/restore commands](../../../download/frameworks/UPDATES.md#hrx).
-- Saved local work: the [fix registry](../../../download/frameworks/llamacpp/hrx/fixes/fixes.json), the verified pointer in `runs/state/llamacpp/hrx`, the local-only commits as git bundles in [the framework's local-work folder](../../../download/frameworks/llamacpp/hrx/local-work/README.md), and the `codex/*` branches.
+- Saved local work: the [fix registry](../../../download/frameworks/llamacpp/hrx/fixes/fixes.json), the verified pointer in `runs/framework-state/llamacpp/hrx`, the local-only commits as git bundles in [the framework's local-work folder](../../../download/frameworks/llamacpp/hrx/local-work/README.md), and the `codex/*` branches.
 - Modified checkouts/local commits require reviewed merges. New builds need explicit scope and long-run approval. Preserve the working runtime on failure. The build defaults to upstream alone `--with-fixes` opts into the registry. `build_frameworks --only hrx --build` builds the current source. The direct `hrx.build --merge --install` also updates it first.
 - Upstream availability differs from this custom Windows install. Check support before treating a release as interchangeable.
 - [Pending work](../../../../notes/TODO.md).

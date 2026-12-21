@@ -13,7 +13,7 @@
 - After the catalog passes, a `=== TOOLCHAINS ===` section checks npm, bun, uv and pip themselves against their registries and updates only the ones behind. It is skipped for `--only` and `--category` runs. Logic: [toolchains.py](toolchains.py).
 - Output is one aligned table per category, one row per component: `tool`, then the kind that updates it, its status and any version detail. Kinds, ordered in [update_types.py](update_types.py): git fast-forward, github release, npm package, app installer, vendor script, git snapshot, git fast-forward + build, git snapshot + build, pip wheel, local build. A component spanning two kinds is expanded, not repeated, and a count line under each table totals its statuses.
 - Every GitHub API call goes through [github.py](github.py), which reads `GITHUB_TOKEN` from `data/.env`. Without it, checks share GitHub's anonymous 60 requests/hour limit and start failing as `rate limit exceeded`.
-- Detailed logs: `runs/state/logs/shared/framework_updates/`. Native/backend work requires the documented execution context.
+- Detailed logs: `runs/shared-state/logs/shared/framework_updates/`. Native/backend work requires the documented execution context.
 - Status detail: `source missing` means the checkout is absent and will be cloned `git fast-forward + build` and `git snapshot + build` mean the source is current but the binary is stale until it is compiled. `local build` is a build-only entry.
 - Local version reads are cached by executable size, mtime and version pattern. A ComfyUI custom-node drift check runs four lookups at once.
 - Verify advertised archive SHA256 before replacement. Preserve previous installs in trash. Before applying, stop processes using selected update targets (including child processes). If shutdown fails, block all updates. Unrelated services are left running.
@@ -49,7 +49,7 @@ python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install
 python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install --with-fixes
 ```
 
-- Source update: clean checkouts fast-forward. Dirty/local commits require review/merge. Preserve patches under `runs/state/llamacpp/hrx/source-patches/`.
+- Source update: clean checkouts fast-forward. Dirty/local commits require review/merge. Preserve patches under `runs/framework-state/llamacpp/hrx/source-patches/`.
 - ROCr blit bitcode needs the registry's `rocm-device-lib-path` fix. Therock clang misses gfx1170-class libraries by automatic search.
 - Build: merge/build/validate/install with rollback. Omit `--install` for a staged candidate. `--validate-only` reuses build output. `--with-fixes` applies the registry. Default tests upstream alone. Runtime checks are live work.
 - Restore checkpoints with `scripts.download.frameworks.llamacpp.hrx.prepare`. [evidence/limits](../../config/llamacpp/windows/HRX.md).

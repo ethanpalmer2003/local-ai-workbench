@@ -120,7 +120,7 @@ def _variables(
 ) -> dict[str, str]:
     return {
         "config_dir": (project_cfg.CONFIG_DIR if config_dir is None else config_dir).as_posix(),
-        "state_dir": (project_cfg.STATE_DIR if state_dir is None else state_dir).as_posix(),
+        "state_dir": (project_cfg.FRAMEWORK_STATE_DIR if state_dir is None else state_dir).as_posix(),
         "venv": (project_cfg.VENV_DIR if venv_dir is None else venv_dir).as_posix(),
         "path_separator": os.pathsep,
         "PATH": inherited.get("PATH", ""),
