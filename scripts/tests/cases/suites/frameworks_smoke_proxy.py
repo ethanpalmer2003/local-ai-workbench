@@ -214,7 +214,7 @@ class ProxyHTTP(unittest.TestCase):
         self.assertEqual(native["negative_prompt"], speech_cfg.SDCPP_REQUEST_DEFAULTS["negative_prompt"])
         self.assertIn("a red cube", str(forwarded["prompt"]))
         self.assertEqual(forwarded["negative_prompt"], speech_cfg.SDCPP_REQUEST_DEFAULTS["negative_prompt"])
-        files = list(self.image_dir.glob("*.webp"))
+        files = list((self.image_dir / "nova3d").glob("*.webp"))
         self.assertEqual(len(files), 1)
         self.assertEqual(files[0].read_bytes(), webp_bytes(PLACEHOLDER_PNG))
         self.assertFalse(list(self.image_dir.glob("*.png")))

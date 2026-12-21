@@ -110,7 +110,12 @@ def save_generated_images(
     if not isinstance(data, list):
         return
 
-    out_dir = Path(speech_cfg.SDCPP_OUTPUT_DIR if output_dir is None else output_dir)
+    profile = str(request.get("model") or "")
+    if profile not in base_cfg.SDCPP_MODEL_KEYS:
+        profile = str(base_cfg.SDCPP_SERVICE.model)
+    out_dir = (
+        Path(speech_cfg.SDCPP_OUTPUT_DIR if output_dir is None else output_dir) / base_cfg.SDCPP_MODEL_KEYS[profile]
+    )
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
     for i, item in enumerate(data):

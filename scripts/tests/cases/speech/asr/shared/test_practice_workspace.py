@@ -105,6 +105,16 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
         self.assertNotIn("unknown", built)
         self.assertTrue(built.startswith("<lora:style:0.6>, "))
 
+    def test_the_prompt_wrapper_and_defaults_apply_to_nova_only(self):
+        from scripts.launchers.sdcpp import proxy
+
+        for model in ("flux3-klein-q4", "qwen-image-2-1-turbo-q4"):
+            with self.subTest(model=model):
+                forwarded = proxy.transform({"prompt": "a cube", "model": model, "loras": []})
+                self.assertEqual(forwarded["prompt"], "a cube")
+                self.assertNotIn("negative_prompt", forwarded)
+                self.assertNotIn("loras", forwarded)
+
     def test_a_dead_comfyui_fails_the_poll_loudly(self):
         from scripts.launchers.speech.asr.shared import comfyui_generation
 
@@ -127,7 +137,11 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
         from scripts.shared.image_formats import webp_bytes
         from scripts.tests.shared.media_fixtures import PLACEHOLDER_PNG
 
-        for backend in ("comfyui-image", "comfyui-flux3", "comfyui-qwen21"):
+        for backend, model_key in (
+            ("comfyui-image", "nova3d"),
+            ("comfyui-flux3", "flux3klein"),
+            ("comfyui-qwen21", "qwen21"),
+        ):
             with self.subTest(backend=backend), TemporaryDirectory() as folder:
                 result = comfyui_generation.generate(
                     "http://127.0.0.1:8188",
@@ -138,7 +152,7 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
                     output_fn=lambda *_args, **_kwargs: {"filename": "image.png"},
                     fetch_fn=lambda *_args, **_kwargs: PLACEHOLDER_PNG,
                 )
-                saved = list((Path(folder) / "image" / "comfyui").glob("*.webp"))
+                saved = list((Path(folder) / "images" / model_key).glob("*.webp"))
                 self.assertEqual(len(saved), 1)
                 self.assertEqual(saved[0].read_bytes(), webp_bytes(PLACEHOLDER_PNG))
                 self.assertEqual(result["image"]["filename"], saved[0].name)

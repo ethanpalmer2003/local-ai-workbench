@@ -38,16 +38,18 @@ def transform(payload: dict[str, object], *, lora_folder: Path | None = None) ->
     if prompt is not None and not isinstance(prompt, str):
         raise ValueError("prompt must be a string")
     loras = payload.pop("loras", None)
-    payload["prompt"] = speech_cfg.SDCPP_PROXY_PROMPT.build(prompt, loras, lora_folder=lora_folder)
-    print(f"[sdcpp-proxy] wrapped prompt: {payload['prompt'][:100]}...")
+    if str(payload["model"]) == "nova3d-q4":
+        payload["prompt"] = speech_cfg.SDCPP_PROXY_PROMPT.build(prompt, loras, lora_folder=lora_folder)
+        print(f"[sdcpp-proxy] wrapped prompt: {payload['prompt'][:100]}...")
+        for key, value in speech_cfg.SDCPP_REQUEST_DEFAULTS.items():
+            if key not in payload or payload[key] is None:
+                payload[key] = value
+    else:
+        payload["prompt"] = prompt or ""
 
-    for key, value in speech_cfg.SDCPP_REQUEST_DEFAULTS.items():
-        if key not in payload or payload[key] is None:
-            payload[key] = value
-
-    if not payload.get("size"):
+    if not payload.get("size") and payload.get("width") and payload.get("height"):
         payload["size"] = f"{payload['width']}x{payload['height']}"
-    if "<sd_cpp_extra_args>" not in str(payload["prompt"]):
+    if str(payload["model"]) == "nova3d-q4" and "<sd_cpp_extra_args>" not in str(payload["prompt"]):
         native = {key: payload[key] for key in ("negative_prompt", "clip_skip", "seed")}
         native["sample_params"] = {
             "sample_method": payload["sampler_name"],

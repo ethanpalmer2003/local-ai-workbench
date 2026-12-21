@@ -264,12 +264,13 @@ def generate(
     backend = request.get("backend")
     if backend in {"comfyui-image", "comfyui-flux3", "comfyui-qwen21"}:
         graphs = {
-            "comfyui-image": image_graph,
-            "comfyui-flux3": flux3_image_graph,
-            "comfyui-qwen21": qwen21_image_graph,
+            "comfyui-image": (image_graph, "nova3d"),
+            "comfyui-flux3": (flux3_image_graph, "flux3klein"),
+            "comfyui-qwen21": (qwen21_image_graph, "qwen21"),
         }
-        graph, kind, key = graphs[str(backend)](request), "images", "image"
-        folder = output_dir / "image" / "comfyui"
+        builder, model_key = graphs[str(backend)]
+        graph, kind, key = builder(request), "images", "image"
+        folder = output_dir / "images" / model_key
     elif backend == "comfyui-video":
         graph, kind, key = _video_graph(request), "videos", "video"
         folder = output_dir / "video" / "comfyui"
