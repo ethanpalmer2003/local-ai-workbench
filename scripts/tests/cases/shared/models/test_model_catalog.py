@@ -9,10 +9,10 @@ from types import SimpleNamespace
 from typing import Any
 
 from scripts.config import project_config as project_cfg
+from scripts.download.models import cli_download, hub_transfer, transfer
 from scripts.download.models import download_catalog as download
-from scripts.download.models import hub_transfer, transfer
 from scripts.download.models.http_transfer import download_verified
-from scripts.download.models.hub_sources import parse_url
+from scripts.download.models.hub_sources import parse_url, require_downloadable
 from scripts.tests.shared.http_fixtures import http_response
 from scripts.tests.shared.paths import CasePaths
 
@@ -255,6 +255,51 @@ class ModelCatalogTests(unittest.TestCase):
                     catalog.write_ids(catalog.load_catalog(overlay_path=overlay))
             finally:
                 catalog.clear_cache()
+
+    def test_qwen4_downloads_allow_main_and_shared_ple_but_block_bundled_tables(self):
+        base = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/"
+        require_downloadable(parse_url(base + "UD-Q5_K_S/Qwen4-35B-A3B-UD-Q5_K_S-00001-of-00002.gguf"))
+        require_downloadable(parse_url(base + "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf"))
+        for path in (
+            "UD-Q5_K_S/Qwen4-35B-A3B-UD-Q5_K_S-00002-of-00002.gguf",
+            "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+            "engram/Qwen4-35B-A3B-engram-Q5_1.gguf_file",
+        ):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Q8_K_XL-PLE"):
+                require_downloadable(parse_url(base + path))
+        for model in download.MODELS:
+            if model.url and model.url.startswith("https://huggingface.co/"):
+                require_downloadable(parse_url(model.url))
+
+    def test_qwen4_bundled_table_is_refused_before_fetch_or_cli_download(self):
+        url = (
+            "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/"
+            "UD-Q5_K_S/Qwen4-35B-A3B-UD-Q5_K_S-00002-of-00002.gguf"
+        )
+        model = download.ModelDownload("llamacpp", "llamacpp/Qwen4-35B-A3B-UD-Q5_K_S", url, "model.gguf")
+        calls: list[tuple[object, ...]] = []
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            with self.assertRaisesRegex(ValueError, "Q8_K_XL-PLE"):
+                download.download_model(model, data_dir=root, downloader=lambda **kwargs: calls.append(kwargs))
+            with self.assertRaisesRegex(ValueError, "Q8_K_XL-PLE"):
+                download.download_model(
+                    model, range_download=True, data_dir=root, range_loader=lambda *args: calls.append(args)
+                )
+            with self.assertRaisesRegex(ValueError, "Q8_K_XL-PLE"):
+                cli_download._download_file(
+                    "unsloth/Qwen4-35B-A3B-GGUF",
+                    "UD-Q5_K_S/Qwen4-35B-A3B-UD-Q5_K_S-00002-of-00002.gguf",
+                    local_dir=root,
+                    hub_download=lambda **kwargs: calls.append(kwargs),
+                )
+            with self.assertRaisesRegex(ValueError, "snapshot download is blocked"):
+                cli_download._download_snapshot(
+                    "unsloth/Qwen4-35B-A3B-GGUF",
+                    local_dir=root,
+                    snapshot_download=lambda **kwargs: calls.append(kwargs),
+                )
+        self.assertEqual(calls, [])
 
     def test_a_filename_that_disagrees_with_its_destination_is_refused(self):
         from scripts.config.models import catalog

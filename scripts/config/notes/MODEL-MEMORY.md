@@ -25,7 +25,7 @@ a memory-only fallback. Glimmer tests show it roughly halves decode ([tuning](..
   over for the default after that screen.
 
 - llama.cpp: `qwen4` loads Unsloth UD-IQ4_XS: a 20.5 GB main shard plus the 21.76 GB Q8_0 PLE
-  shard from UD-Q8_K_XL, reused by both engines. It sets `--load-mode mmap --lazy-mode on -ot
+  shard from UD-Q8_K_XL, reused by every Qwen4 quant and both engines. It sets `--load-mode mmap --lazy-mode on -ot
   per_layer_token_embd=CPU --n-cpu-moe 20`: `-ot` keeps PLE on CPU and lazy mode reads rows from
   disk on demand (without it, 20.3 GiB becomes a CPU buffer), while 20 expert layers stay on CPU.
   The [memory planner](../../tools/reporting/model_memory.py) estimates 13.9 GB (13.0 GiB) of VRAM

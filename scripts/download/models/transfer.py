@@ -15,7 +15,7 @@ import huggingface_hub
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models.types import ModelDownload
-from scripts.download.models.hub_sources import parse_url
+from scripts.download.models.hub_sources import parse_url, require_downloadable
 from scripts.shared.staleness import content_digest
 
 DOWNLOAD_SECONDS = 600
@@ -52,6 +52,7 @@ class TransferOptions:
 
 def _fetch(model: ModelDownload, expected: int | None, options: TransferOptions) -> Path:
     source = parse_url(str(model.url))
+    require_downloadable(source)
     staging = _staging_dir(model, options.destination)
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True, exist_ok=True)

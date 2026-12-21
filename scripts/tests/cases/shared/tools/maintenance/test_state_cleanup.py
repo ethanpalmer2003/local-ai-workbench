@@ -110,35 +110,6 @@ class StateCleanupTests(unittest.TestCase):
         self.assertEqual((count, freed), (0, 0))
         self.assertTrue(folder.exists())
 
-    def test_old_hub_partials_are_pruned_without_touching_complete_snapshots(self):
-        hub = self.root() / "hub"
-        partial_only = hub / "models--old--repo" / "snapshots" / "rev1"
-        mixed = hub / "models--mixed--repo" / "snapshots" / "rev2"
-        fresh = hub / "models--fresh--repo" / "snapshots" / "rev3"
-        for folder in (partial_only, mixed, fresh):
-            folder.mkdir(parents=True)
-        old = partial_only / "weights.gguf.partial"
-        old.write_bytes(b"x" * 10)
-        manifest = partial_only / ".download_manifest.json"
-        manifest.write_text("{}", encoding="utf-8")
-        mixed_partial = mixed / "weights.gguf.partial"
-        mixed_partial.write_bytes(b"y" * 10)
-        mixed_complete = mixed / "other.gguf"
-        mixed_complete.write_bytes(b"z" * 10)
-        fresh_partial = fresh / "weights.gguf.partial"
-        fresh_partial.write_bytes(b"w" * 10)
-        for path in (old, manifest, mixed_partial):
-            self.age(path, 8)
-        count, freed = state_cleanup._prune_hub_partials(time.time() - 7 * 86400, False, root=hub)
-        self.assertEqual(count, 2)
-        self.assertGreater(freed, 0)
-        self.assertFalse(partial_only.exists())
-        self.assertFalse((hub / "models--old--repo").exists())
-        self.assertFalse(mixed_partial.exists())
-        self.assertTrue(mixed_complete.exists())
-        self.assertTrue(fresh_partial.exists())
-        self.assertTrue((hub / "models--fresh--repo").exists())
-
     def test_the_model_cache_prunes_direct_children_only(self):
         cache = self.root() / "audiocpp-gguf" / "abc"
         cache.mkdir(parents=True)

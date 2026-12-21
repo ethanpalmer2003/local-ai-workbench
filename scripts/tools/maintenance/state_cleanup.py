@@ -382,65 +382,6 @@ def _prune_suite_runs(dry_run: bool, *, root: Path | None = None) -> tuple[int, 
     return count, freed
 
 
-def _old_hub_partials(files: list[Path], cutoff: float) -> tuple[list[Path], list[Path]]:
-    """Old `.partial` files and the files that make a snapshot complete."""
-    partials = [path for path in files if path.name.endswith(".partial")]
-    old = []
-    for path in partials:
-        try:
-            if path.stat().st_mtime < cutoff:
-                old.append(path)
-        except OSError:
-            continue
-    complete = [path for path in files if not path.name.endswith(".partial") and path.name != ".download_manifest.json"]
-    return old, complete
-
-
-def _drop_empty_hub_repos(root: Path) -> None:
-    for repo in sorted(root.glob("*--*")):
-        snapshots = repo / "snapshots"
-        try:
-            if snapshots.is_dir() and not any(snapshots.iterdir()):
-                snapshots.rmdir()
-            if repo.is_dir() and not any(repo.iterdir()):
-                repo.rmdir()
-        except OSError:
-            continue
-
-
-def _prune_hub_partials(cutoff: float, dry_run: bool, *, root: Path | None = None) -> tuple[int, int]:
-    """Drop stale Hugging Face Hub partial downloads and snapshots with no complete files.
-
-    Only snapshot folders under repo caches are read. Complete blobs, refs and snapshots stay untouched.
-    """
-    selected = project_cfg.HF_HOME_DIR / "hub" if root is None else root
-    if not selected.is_dir():
-        return 0, 0
-    count = freed = 0
-    for snapshot in sorted(selected.glob("*/snapshots/*")):
-        if not snapshot.is_dir():
-            continue
-        files = [path for path in snapshot.rglob("*") if path.is_file()]
-        old, complete = _old_hub_partials(files, cutoff)
-        if not old:
-            continue
-        partials = [path for path in files if path.name.endswith(".partial")]
-        if not complete and len(old) == len(partials):
-            size = path_size(snapshot)
-            if dry_run or _remove(snapshot):
-                count += 1
-                freed += size
-            continue
-        for path in old:
-            size = path_size(path)
-            if dry_run or _remove(path):
-                count += 1
-                freed += size
-    if not dry_run:
-        _drop_empty_hub_repos(selected)
-    return count, freed
-
-
 def _prune_scratch_files(cutoff: float, dry_run: bool, *, root: Path | None = None) -> tuple[int, int]:
     """Loose files and folders in the scratch dir past the age cap.
 
@@ -553,7 +494,6 @@ def prune_generated(
     steps: tuple[tuple[str, tuple[int, float]], ...] = (
         ("old run logs", _prune("*.log", project_cfg.LOGS_DIR, log_cutoff, dry_run)),
         ("aborted download blobs", _prune("*.incomplete", downloads, cutoff, dry_run)),
-        ("aborted hub partials", _prune_hub_partials(cutoff, dry_run)),
         ("stale download locks", _prune("*.lock", downloads, cutoff, dry_run)),
         ("old suite run folders", _prune_suite_runs(dry_run)),
         ("stray scratch files", _prune_scratch_files(cutoff, dry_run)),

@@ -10,7 +10,7 @@ from scripts.config.models.catalog import MODELS as MODELS
 from scripts.config.models.types import ModelDownload as ModelDownload
 from scripts.download.models import transfer
 from scripts.download.models.http_transfer import download_verified
-from scripts.download.models.hub_sources import parse_url
+from scripts.download.models.hub_sources import parse_url, require_downloadable
 from scripts.download.models.hub_transfer import download_ranges
 from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
@@ -38,10 +38,12 @@ def download_model(
             raise ValueError("Range/resume mode is only configured for Hugging Face files")
         download_verified(model.url, target, model.sha256)
         return
+    source = parse_url(model.url)
+    require_downloadable(source)
     print(f"[INFO] {model.label} -> {target}")
     if range_download:
         loader = download_ranges if range_loader is None else range_loader
-        loader(parse_url(model.url), target, resume_file)
+        loader(source, target, resume_file)
         return
     transfer.download(model, options=transfer.TransferOptions(destination=target, downloader=downloader))
 

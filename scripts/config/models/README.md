@@ -10,6 +10,7 @@
 - New entries go to [catalog.json](catalog.json) `model_admin add --overlay`, and any label already listed in the [local overlay](../notes/INPUTS.md), are written back to that overlay so those weights stay out of the tracked catalog. `ids.py` never carries overlay entries.
 - Use `models.path(ModelId.X)`, `models.get(...)`, `models.filename(...)`, `models.destination(...)` `ModelId` is the typed name for a canonical label.
 - Reuse weights already on disk, loaded by another engine, before downloading a second copy. The vendor pack is the last resort after adapting what is there.
+- Qwen4 quant downloads fetch only the main model shard (`-00001-of-00002.gguf`). Per-quant PLE shards and `engram/` tables are blocked. One shared Q8 PLE entry (`llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE`) is the only PLE source and the place to check PLE updates.
 
 ```text
 python -m scripts.tools.maintenance.model_admin where "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS"

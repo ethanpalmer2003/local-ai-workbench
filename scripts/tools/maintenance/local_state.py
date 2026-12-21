@@ -1,6 +1,6 @@
-"""Machine folders a clone cannot see, plus expired trash warnings. Runs with `--local` only.
+"""Machine folders a clone cannot see, plus hub cache and expired trash warnings. Runs with `--local` only.
 
-Expired trash warns here and never deletes. Emptying trash stays with the owner.
+Hub cache and expired trash warn here and never delete. Pruning stays a separate decision.
 """
 
 from collections.abc import Mapping, Sequence
@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.file_sets import tracked_files
+from scripts.shared.file_sets import tracked_files, tracked_text_files
 from scripts.shared.section_output import emit_findings
-from scripts.tools.maintenance import cleanup
+from scripts.tools.maintenance import cleanup, state_cleanup
 
 REPORT_LIMIT = 60
 
@@ -74,6 +74,59 @@ def _root_folder_issues(root: Path | None = None, *, tracked: Sequence[Path] | N
     ]
 
 
+HUB_META = frozenset({"CACHEDIR.TAG", "version_diffusers_cache.txt"})
+
+
+def _tracked_reference_text() -> str:
+    chunks: list[str] = []
+    for relative in tracked_text_files(project_cfg.BASE_DIR):
+        try:
+            chunks.append((project_cfg.BASE_DIR / relative).read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            continue
+    return "\n".join(chunks)
+
+
+def _hub_cache_status(entry: Path, references: str) -> str:
+    snapshots = entry / "snapshots"
+    if snapshots.is_dir():
+        paths = list(snapshots.rglob("*"))
+        if any(path.is_file() and path.name.endswith(".partial") for path in paths):
+            return "partial"
+        if any(path.is_symlink() and not path.exists() for path in paths):
+            return "dangling"
+    parts = entry.name.split("--", 2)
+    if len(parts) == 3 and parts[0] in {"models", "datasets", "spaces"}:
+        repo_id = f"{parts[1]}/{parts[2]}"
+        if repo_id.lower() in references:
+            return "referenced"
+        registries = sorted(entry.glob(".*_registry.json"))
+        if registries:
+            owners = ", ".join(
+                path.name.removesuffix(".json").strip(".").removesuffix("_registry").replace("_", " ").title()
+                for path in registries
+            )
+            return f"registered by {owners}"
+        return "unreferenced"
+    return "unclassified"
+
+
+def _hub_cache_warnings(root: Path | None = None, *, references: str | None = None) -> list[str]:
+    """Report each Hugging Face Hub cache entry and whether tracked configs or registries name it."""
+    selected = project_cfg.HF_HOME_DIR / "hub" if root is None else root
+    if not selected.is_dir():
+        return []
+    text = _tracked_reference_text().lower() if references is None else references.lower()
+    warnings: list[str] = []
+    for entry in sorted(selected.iterdir()):
+        if not entry.is_dir() or entry.name in HUB_META or entry.name.startswith("."):
+            continue
+        status = _hub_cache_status(entry, text)
+        size = state_cleanup.path_size(entry)
+        warnings.append(f"Hub cache {status}: {entry.name} ({size / 1_000_000:.1f} MB)")
+    return warnings
+
+
 def _trash_warnings(trash_root: Path | None = None) -> list[str]:
     """Dated trash past the two day expiry. Warning only. The owner decides when trash empties."""
     return [
@@ -87,7 +140,7 @@ def _trash_warnings(trash_root: Path | None = None) -> list[str]:
 
 def main() -> int:
     issues = _install_root_issues() + _state_issues() + _root_folder_issues()
-    warnings = _model_root_warnings() + _trash_warnings()
+    warnings = _model_root_warnings() + _hub_cache_warnings() + _trash_warnings()
     emit_findings(issues[:REPORT_LIMIT])
     emit_findings(warnings[:REPORT_LIMIT])
     print(f"[{'FAIL' if issues else 'OK'}] Local state: {len(issues)} issues, {len(warnings)} warning(s)")

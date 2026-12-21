@@ -9,7 +9,7 @@ from typing import Any
 import huggingface_hub
 
 from scripts.config import project_config as project_cfg
-from scripts.download.models.hub_sources import HubFile
+from scripts.download.models.hub_sources import HubFile, require_downloadable
 from scripts.shared.staleness import content_digest
 
 
@@ -86,6 +86,7 @@ def _verify_and_move(partial: Path, destination: Path, etag: str) -> None:
 def download_ranges(
     source: HubFile, destination: Path, partial: Path | None = None, *, seams: RangeSeams | None = None
 ) -> None:
+    require_downloadable(source)
     active = RangeSeams() if seams is None else seams
     token = (project_cfg.HF_TOKEN or False) if active.token is None else active.token
     url_for = huggingface_hub.hf_hub_url if active.url_for is None else active.url_for

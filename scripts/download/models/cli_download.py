@@ -11,8 +11,8 @@ import huggingface_hub
 
 from scripts.config import project_config as project_cfg
 from scripts.download.models import download_catalog as download
+from scripts.download.models.hub_sources import QWEN4_REPO_ID, parse_url, require_downloadable
 from scripts.download.models.hub_sources import HubFile as HubFile
-from scripts.download.models.hub_sources import parse_url as parse_url
 from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
 
@@ -30,6 +30,8 @@ def _download_snapshot(
     - Uses snapshot_download into HF_MODELS_DIR
     """
 
+    if repo_id.lower() == QWEN4_REPO_ID:
+        raise ValueError("Qwen4 snapshot download is blocked; download one main shard plus the shared Q8 PLE")
     target = local_dir if local_dir is not None else project_cfg.HF_MODELS_DIR
     target.mkdir(parents=True, exist_ok=True)
 
@@ -58,6 +60,7 @@ def _download_file(
     - Uses hf_hub_download into HF_MODELS_DIR
     """
 
+    require_downloadable(HubFile(repo_id, filename, revision))
     target = local_dir if local_dir is not None else project_cfg.HF_MODELS_DIR
     target.mkdir(parents=True, exist_ok=True)
 
