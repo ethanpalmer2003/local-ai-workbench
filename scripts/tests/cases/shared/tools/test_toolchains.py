@@ -1,6 +1,9 @@
 """Toolchain checks: version parsing, npm/uv/pip status and update dispatch."""
 
+import tempfile
 import unittest
+import zipfile
+from pathlib import Path
 
 from scripts.download.frameworks import toolchains
 
@@ -47,3 +50,30 @@ class ToolchainTests(unittest.TestCase):
     def test_a_failed_toolchain_update_is_reported(self) -> None:
         rows = [toolchains.Row("behind", "1.0.0", "2.0.0", "available")]
         self.assertTrue(toolchains.apply(rows, tools=[_tool("behind")], run=lambda _command: (1, "denied")))
+
+    def test_apply_runs_a_callable_update(self) -> None:
+        tool = toolchains.Toolchain("behind", ["demo", "--version"], lambda: "2.0.0", lambda: (0, "updated"))
+        rows = [toolchains.Row("behind", "1.0.0", "2.0.0", "available")]
+        self.assertFalse(toolchains.apply(rows, tools=[tool], run=lambda _command: (1, "unused")))
+
+    def test_uv_archive_extracts_the_binary(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            archive = root / "uv.zip"
+            with zipfile.ZipFile(archive, "w") as bundle:
+                bundle.writestr("uv-x86_64-pc-windows-msvc/uv.exe", "binary")
+            binary = toolchains._extract_uv(archive, root / "out")
+        self.assertEqual(binary.name, "uv.exe")
+
+    def test_replacing_uv_checks_version_before_move(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "new" / "uv.exe"
+            source.parent.mkdir()
+            source.write_text("new", encoding="utf-8")
+            target = root / "bin" / "uv.exe"
+            code, output = toolchains._replace_uv(source, target, run=lambda _command: (0, "uv 0.14.0"))
+            self.assertEqual(code, 0)
+            self.assertEqual(output, "uv 0.14.0")
+            self.assertEqual(target.read_text(encoding="utf-8"), "new")
+            self.assertFalse(source.exists())

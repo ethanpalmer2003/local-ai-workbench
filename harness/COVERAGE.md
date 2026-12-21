@@ -14,6 +14,7 @@ the policy. dsh has three bundles.
 | inline python | no | no | no | no |
 | job wait | no | no | no | no |
 | launcher scripts | no | no | yes | no |
+| model ops | no | no | no | no |
 | output pipes | no | no | yes | no |
 | probe scripts | no | no | no | no |
 | refusal chain | yes | yes | no | no |

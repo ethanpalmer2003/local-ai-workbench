@@ -248,6 +248,16 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertIn("exit", summary.failures[0])
         self.assertEqual(summary.available, [])
 
+    def test_comfyui_updater_self_delete_after_completion_counts_as_success(self):
+        tool, _run, summary = self._run_comfyui_update(
+            [
+                FakeResult(stdout="local\n"),
+                FakeResult(returncode=1, stdout="Update complete!\nThe batch file cannot be found.\n"),
+            ]
+        )
+        self.assertTrue(summary.current[0].startswith(tool.name))
+        self.assertEqual(summary.failures, [])
+
     def test_the_updater_runs_under_the_relaunch_name_and_removes_its_copy(self):
         """that name disables the vendor's self-relaunch, whose second window would outlive this run."""
         run = FakeRun([FakeResult(returncode=0)])

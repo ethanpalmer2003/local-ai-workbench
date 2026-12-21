@@ -2,20 +2,28 @@
 
 They live outside the checkout, so they stay separate from the framework catalog (global npm, the uv
 binary, the scripts venv). They are versioned the same way: report what is installed against what
-the registry offers, then update only what is behind.
+the registry offers, then update only what is behind. The workspace uv copy updates from its GitHub
+release archive because `uv self update` refuses relocated binaries.
 """
 
+import os
+import platform
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
+import zipfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import requests
 
+from scripts.config import project_config as project_cfg
 from scripts.download.frameworks.js_installs import bun_exe
+from scripts.shared.platform import api as platform_api
 from scripts.shared.progress import progress
 from scripts.shared.tables import render_table
 
@@ -28,7 +36,7 @@ class Toolchain:
     name: str
     installed: list[str]
     latest: Callable[[], str | None]
-    update: list[str]
+    update: list[str] | Callable[[], tuple[int, str]]
 
 
 @dataclass
@@ -91,12 +99,96 @@ def _bun_latest() -> str | None:
         return None
 
 
+def _uv_asset() -> str:
+    machine = platform.machine().lower()
+    arch = "aarch64" if machine in {"arm64", "aarch64"} else "x86_64"
+    if platform_api.TARGET == "windows":
+        return f"uv-{arch}-pc-windows-msvc.zip"
+    return f"uv-{arch}-unknown-linux-gnu.tar.gz"
+
+
+def _extract_uv(archive: Path, folder: Path) -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    name = project_cfg.exe_name("uv")
+    target = folder / name
+    if archive.suffix == ".zip":
+        with zipfile.ZipFile(archive) as bundle:
+            member = next((item for item in bundle.infolist() if Path(item.filename).name == name), None)
+            if member is None:
+                raise RuntimeError(f"uv archive has no {name}")
+            target.write_bytes(bundle.read(member))
+    else:
+        with tarfile.open(archive) as bundle:
+            member = next(
+                (item for item in bundle.getmembers() if item.isfile() and Path(item.name).name == name), None
+            )
+            if member is None:
+                raise RuntimeError(f"uv archive has no {name}")
+            extracted = bundle.extractfile(member)
+            if extracted is None:
+                raise RuntimeError(f"uv archive has no {name}")
+            target.write_bytes(extracted.read())
+    return target
+
+
+def _replace_uv(binary: Path, target: Path, *, run: CommandRunner | None = None) -> tuple[int, str]:
+    runner = _run if run is None else run
+    code, output = runner([str(binary), "--version"])
+    if code != 0:
+        return code, output
+    target.parent.mkdir(parents=True, exist_ok=True)
+    os.replace(binary, target)
+    platform_api.make_executable(target)
+    return 0, output
+
+
+def _download_uv(version: str, folder: Path) -> Path:
+    asset = _uv_asset()
+    url = f"https://github.com/astral-sh/uv/releases/download/{version}/{asset}"
+    response = requests.get(url, timeout=120)
+    response.raise_for_status()
+    archive = folder / asset
+    archive.write_bytes(response.content)
+    return _extract_uv(archive, folder)
+
+
+def _update_workspace_uv(
+    *, target: Path | None = None, download: Callable[[str, Path], Path] | None = None
+) -> tuple[int, str]:
+    version = _pypi_latest("uv")
+    if version is None:
+        return 1, "uv: latest version unavailable"
+    destination = project_cfg.TOOL_BIN_DIR / project_cfg.exe_name("uv") if target is None else target
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    fetch = _download_uv if download is None else download
+    try:
+        with tempfile.TemporaryDirectory(prefix=".uv-update-", dir=destination.parent) as folder:
+            binary = fetch(version, Path(folder))
+            return _replace_uv(binary, destination)
+    except (OSError, RuntimeError, requests.RequestException, tarfile.TarError, zipfile.BadZipFile) as error:
+        return 1, f"uv update failed: {error}"
+
+
+def _is_workspace_uv(executable: str) -> bool:
+    try:
+        return Path(executable).resolve().parent == project_cfg.TOOL_BIN_DIR.resolve()
+    except OSError:
+        return False
+
+
+def _uv_update() -> list[str] | Callable[[], tuple[int, str]]:
+    executable = _exe("uv")
+    if _is_workspace_uv(executable):
+        return _update_workspace_uv
+    return [executable, "self", "update"]
+
+
 def _toolchains() -> list[Toolchain]:
     python = str(Path(sys.executable))
     return [
         Toolchain("npm", [_exe("npm"), "--version"], _npm_latest, [_exe("npm"), "install", "-g", "npm@latest"]),
         Toolchain("bun", [bun_exe(), "--version"], _bun_latest, [bun_exe(), "upgrade"]),
-        Toolchain("uv", [_exe("uv"), "--version"], lambda: _pypi_latest("uv"), [_exe("uv"), "self", "update"]),
+        Toolchain("uv", [_exe("uv"), "--version"], lambda: _pypi_latest("uv"), _uv_update()),
         Toolchain(
             "pip",
             [python, "-m", "pip", "--version"],
@@ -153,7 +245,8 @@ def apply(rows: list[Row], *, tools: Sequence[Toolchain] | None = None, run: Com
     by_name = {tool.name: tool for tool in (_toolchains() if tools is None else tools)}
     for row in progress(selected, "updating toolchain"):
         tool = by_name[row.name]
-        code, output = runner(tool.update)
+        update = tool.update
+        code, output = runner(update) if isinstance(update, list) else update()
         if output.strip():
             print("\n".join(output.splitlines()[-TAIL:]))
         if code != 0:

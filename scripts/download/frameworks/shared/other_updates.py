@@ -361,6 +361,15 @@ def _pull_drift(
             pull_checkout(folder / name, hooks=hooks)
 
 
+UPDATER_COMPLETE = "Update complete!"
+UPDATER_SELF_DELETE = "The batch file cannot be found."
+
+
+def _self_deleted_after_completion(code: int, output: str) -> bool:
+    """The vendor script deletes itself under the relaunch name, so cmd exits 1 after completion."""
+    return code == 1 and UPDATER_COMPLETE in output and UPDATER_SELF_DELETE in output
+
+
 def _run_updater(exe: Path, dest_dir: Path, *, hooks: shared.UpdateHooks | None = None) -> int:
     """Run the vendor updater attached, under the name that suppresses its self-relaunch."""
     environment = os.environ.copy()
@@ -381,13 +390,15 @@ def _run_updater(exe: Path, dest_dir: Path, *, hooks: shared.UpdateHooks | None 
             check=False,
             **platform_api.hidden_process_options(),
         )
-        if completed.returncode:
-            output = f"{completed.stdout or ''}{completed.stderr or ''}"
-            if output.strip():
-                print("\n".join(output.splitlines()[-20:]))
+        output = f"{completed.stdout or ''}{completed.stderr or ''}"
+        code = completed.returncode
+        if _self_deleted_after_completion(code, output):
+            code = 0
+        elif code and output.strip():
+            print("\n".join(output.splitlines()[-20:]))
     finally:
         guard.unlink(missing_ok=True)
-    return completed.returncode
+    return code
 
 
 RELAUNCH_NAME = "_updater_relaunch.bat"
