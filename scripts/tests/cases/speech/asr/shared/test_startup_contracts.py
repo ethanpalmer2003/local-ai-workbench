@@ -10,12 +10,17 @@ from pathlib import Path
 from scripts.benchmarks.shared.resident_http import ResidentHttp
 from scripts.config import launcher_base as base_cfg
 from scripts.launchers.speech.asr import whispercpp as whisper
-from scripts.launchers.speech.asr.llamacpp import gemma_audio, qwen3_asr
+from scripts.launchers.speech.asr.llamacpp import cohere_asr, gemma_audio, qwen3_asr
 from scripts.launchers.speech.asr.shared.resident_profiles import profiles
 from scripts.tests.shared.backend_fixtures import startup_fixture
 from scripts.tests.shared.paths import CasePaths
 
-ADAPTERS = ((whisper, "WHISPERCPP_ASR"), (qwen3_asr, "QWEN3_ASR"), (gemma_audio, "GEMMA_AUDIO_ASR"))
+ADAPTERS = (
+    (whisper, "WHISPERCPP_ASR"),
+    (qwen3_asr, "QWEN3_ASR"),
+    (cohere_asr, "LLAMACPP_COHERE_ASR"),
+    (gemma_audio, "GEMMA_AUDIO_ASR"),
+)
 
 
 class StartupContracts(unittest.TestCase):
@@ -93,7 +98,11 @@ class StartupContracts(unittest.TestCase):
 
     def test_isolated_sessions_never_replace_an_existing_listener(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            for name, (command, model) in profiles(19123, qwen_command=lambda: ["llama-server", "--port", "0"]).items():
+            for name, (command, model) in profiles(
+                19123,
+                qwen_command=lambda: ["llama-server", "--port", "0"],
+                cohere_command=lambda: ["llama-server", "--port", "0"],
+            ).items():
                 with self.subTest(engine=name):
                     launches: list[int] = []
                     stops: list[int] = []

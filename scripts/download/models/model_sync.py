@@ -96,6 +96,8 @@ def runtime_references() -> list[ModelReference]:
     references += [
         ModelReference(speech_cfg.QWEN3_ASR.model, "QWEN3_ASR.model"),
         ModelReference(speech_cfg.QWEN3_ASR.mmproj, "QWEN3_ASR.mmproj"),
+        ModelReference(speech_cfg.LLAMACPP_COHERE_ASR.model, "LLAMACPP_COHERE_ASR.model"),
+        ModelReference(speech_cfg.LLAMACPP_COHERE_ASR.mmproj, "LLAMACPP_COHERE_ASR.mmproj"),
         ModelReference(speech_cfg.GEMMA_AUDIO_ASR.mmproj, "GEMMA_AUDIO_ASR.mmproj"),
         ModelReference(speech_cfg.PARAKEETCPP_ASR.model, "PARAKEETCPP_ASR.model"),
         ModelReference(speech_cfg.PARAKEETCPP_ASR.vad_model, "PARAKEETCPP_ASR.vad_model"),

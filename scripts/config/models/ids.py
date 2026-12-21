@@ -25,6 +25,8 @@ class ModelId(StrEnum):
     SPEECH_ASR_AUDIOCPP_NEMOTRON_3_5_Q8_0 = "speech/asr/audiocpp/nemotron-3.5-q8_0"
     SPEECH_ASR_AUDIOCPP_QWEN3_ASR_1_7B_Q8_0 = "speech/asr/audiocpp/qwen3-asr-1.7b-q8_0"
     SPEECH_ASR_AUDIOCPP_SILERO_VAD = "speech/asr/audiocpp/silero-vad"
+    SPEECH_ASR_LLAMACPP_COHERE_TRANSCRIBE_2_0_MMPROJ_Q8_0 = "speech/asr/llamacpp/cohere-transcribe-2.0-mmproj-q8_0"
+    SPEECH_ASR_LLAMACPP_COHERE_TRANSCRIBE_2_0_Q8_0 = "speech/asr/llamacpp/cohere-transcribe-2.0-q8_0"
     SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_MMPROJ_Q8_0 = "speech/asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0"
     SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_Q8_0 = "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"
     SPEECH_ASR_NEMO_SPEECHCPP_NEMOTRON_3_5_Q8_0 = "speech/asr/nemo-speechcpp/nemotron-3.5-q8_0"

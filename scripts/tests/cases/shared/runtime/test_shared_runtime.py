@@ -421,7 +421,9 @@ class SharedRuntimeTests(unittest.TestCase):
             else:
                 self.assertIn(str(model_cfg.path(profile.models[0])), command)
             self.assertEqual(command[command.index("--port") + 1], "19123")
-        for _name, (command, _) in profiles(19123, qwen_command=lambda: ["qwen", "--port", "0"]).items():
+        for _name, (command, _) in profiles(
+            19123, qwen_command=lambda: ["qwen", "--port", "0"], cohere_command=lambda: ["cohere", "--port", "0"]
+        ).items():
             self.assertEqual(command[command.index("--port") + 1], "19123")
 
     def test_multipart_binary_roundtrip_uses_independent_mime_parser(self):

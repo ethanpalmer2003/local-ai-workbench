@@ -42,6 +42,13 @@ PROFILES = {
         "Completed audio requests in this adapter",
         "External gating needed. Toolkit streaming does not establish this port's support",
     ),
+    "llamacpp-cohere2": (
+        "resident_compare",
+        "resident-validated",
+        "Cohere Transcribe 2.0 Q8_0 model plus Q8_0 audio projector",
+        "Offline completed-turn. Multilingual",
+        "External gating needed. Separate llama.cpp audio server",
+    ),
     "llamacpp-gemma-audio": (
         "resident_compare",
         "resident-validated",

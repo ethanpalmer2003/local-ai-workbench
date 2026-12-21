@@ -8,7 +8,7 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
-from scripts.launchers.speech.asr.llamacpp import qwen3_asr
+from scripts.launchers.speech.asr.llamacpp import cohere_asr, qwen3_asr
 from scripts.launchers.speech.asr.whispercpp import server_command
 
 
@@ -72,7 +72,12 @@ def _whisper_command(engine: str, port: int) -> list[str]:
     )
 
 
-def profiles(port: int, *, qwen_command: Callable[[], list[str]] | None = None) -> dict[str, tuple[list[str], Path]]:
+def profiles(
+    port: int,
+    *,
+    qwen_command: Callable[[], list[str]] | None = None,
+    cohere_command: Callable[[], list[str]] | None = None,
+) -> dict[str, tuple[list[str], Path]]:
     """Gemma audio measured 2.53 s against Qwen's 0.19 s and has its own capability row, so it is.
 
     not re-measured
@@ -84,8 +89,11 @@ def profiles(port: int, *, qwen_command: Callable[[], list[str]] | None = None) 
         if ASR_FILE_PROFILES[name].server_arguments is not None
     }
     result["whispercpp-vulkan-fa"] = (_whisper_command("vulkan-fa", port), _whisper_model())
-    for key, settings in (("llamacpp-qwen-1.7b", speech_cfg.QWEN3_ASR),):
-        command = qwen3_asr.command() if qwen_command is None else qwen_command()
+    for key, settings, module, override in (
+        ("llamacpp-qwen-1.7b", speech_cfg.QWEN3_ASR, qwen3_asr, qwen_command),
+        ("llamacpp-cohere2", speech_cfg.LLAMACPP_COHERE_ASR, cohere_asr, cohere_command),
+    ):
+        command = module.command() if override is None else override()
         command[command.index("--port") + 1] = str(port)
         result[key] = (command, settings.model)
     return result

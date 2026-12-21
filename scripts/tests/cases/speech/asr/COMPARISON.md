@@ -62,5 +62,12 @@ llama.cpp Qwen3-ASR 1.7B: Cohere p50 0.122 s against Qwen p50 0.140 s. Cohere ma
 (WER 0.176 both) and beat it on en-1 (WER 0.0 against 0.063). The default holds on speed and accuracy.
 Protected evidence, run 1797813081770746700 in the same folder.
 
+Cohere Transcribe 2.0, same day and FLEURS clips, llama.cpp b13559 (Q8_0 model plus Q8_0 audio projector)
+against AudioCpp Q8_0, two repeats each with resources: AudioCpp p50 0.103 s against llama.cpp p50 0.163 s.
+Transcripts matched (en-0 WER 0.176 both, en-1 WER 0.0 both). Sampled process VRAM peak was 2,438.6 MiB
+AudioCpp against 2,627.1 MiB llama.cpp. That is a single post-readiness sample, and the load peak was not
+captured. Protected evidence, run 1797814062795876100 under
+`data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797814062795876100/artifacts/report.json`.
+
 Additional three-profile checks pass. All resident comparisons use complete clips. Nemotron's CPU
 streaming-file check is separate from its Vulkan offline HTTP timing.

@@ -11,18 +11,13 @@ from scripts.launchers.shared.services import native
 
 COMPONENT_KEY = "speech/asr"
 
+type LlamaAudioAsrSettings = speech_cfg.LlamaAsrStartupRequestSettings | speech_cfg.GemmaAudioAsrStartupRequestSettings
+
 
 class LlamaAudioBackend:
     """One llama.cpp audio server described by the settings it starts from."""
 
-    def __init__(
-        self,
-        settings: speech_cfg.Qwen3AsrStartupRequestSettings | speech_cfg.GemmaAudioAsrStartupRequestSettings,
-        alias: str,
-        label: str,
-        *,
-        device: str | None = None,
-    ) -> None:
+    def __init__(self, settings: LlamaAudioAsrSettings, alias: str, label: str, *, device: str | None = None) -> None:
         self.settings = settings
         self.alias = alias
         self.label = label
@@ -40,14 +35,7 @@ class LlamaAudioBackend:
     def ready(self) -> bool:
         return native.service_ready(self.settings.port, strict=True)
 
-    def command(
-        self,
-        settings: speech_cfg.Qwen3AsrStartupRequestSettings
-        | speech_cfg.GemmaAudioAsrStartupRequestSettings
-        | None = None,
-        *,
-        device: str | None = None,
-    ) -> list[str]:
+    def command(self, settings: LlamaAudioAsrSettings | None = None, *, device: str | None = None) -> list[str]:
         settings = self.settings if settings is None else settings
         selected_device = self.resolved_device() if device is None else device
         return [
@@ -83,12 +71,7 @@ class LlamaAudioBackend:
             "--jinja",
         ]
 
-    def matching_server(
-        self,
-        settings: speech_cfg.Qwen3AsrStartupRequestSettings
-        | speech_cfg.GemmaAudioAsrStartupRequestSettings
-        | None = None,
-    ) -> bool:
+    def matching_server(self, settings: LlamaAudioAsrSettings | None = None) -> bool:
         return native.matches(self.command(settings))
 
     def start(
@@ -96,9 +79,7 @@ class LlamaAudioBackend:
         ready: Callable[[], bool],
         matching: Callable[[], bool],
         *,
-        settings: speech_cfg.Qwen3AsrStartupRequestSettings
-        | speech_cfg.GemmaAudioAsrStartupRequestSettings
-        | None = None,
+        settings: LlamaAudioAsrSettings | None = None,
         seams: native.StartupSeams | None = None,
     ) -> subprocess.Popen[Any] | None:
         selected = self.settings if settings is None else settings

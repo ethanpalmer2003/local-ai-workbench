@@ -54,9 +54,11 @@ class FileProfiles(unittest.TestCase):
         with self.assertRaises(ValueError):
             _build_command("parakeetcpp-v3", audio, "streaming")
         self.assertTrue(
-            profiles(12345, qwen_command=lambda: ["qwen", "--port", "12345"])["parakeetcpp-v3"][0][0].endswith(
-                "parakeet-server.exe"
-            )
+            profiles(
+                12345,
+                qwen_command=lambda: ["qwen", "--port", "12345"],
+                cohere_command=lambda: ["cohere", "--port", "12345"],
+            )["parakeetcpp-v3"][0][0].endswith("parakeet-server.exe")
         )
 
     def test_summary_pools_error_counts_instead_of_averaging_clip_rates(self):

@@ -41,12 +41,13 @@ Weights are owned by the model catalog.
 | `audiocpp-vulkan` | Stateful streaming. Multilingual | Silero turn controller connected and tested with Vulkan | resident_compare | resident-validated | Nemotron, persistent ASR HTTP |
 | `whispercpp-vulkan-fa` | Offline. Upstream windowed live example | Shared Silero automatic practice turns. Native server VAD remains off | resident_compare | resident-validated | Large-v3-turbo Q5, flash attention |
 | `llamacpp-qwen-1.7b` | Completed audio requests in this adapter | External gating needed. Toolkit streaming does not establish this port's support | resident_compare | resident-validated | Qwen main model plus audio projector |
+| `llamacpp-cohere2` | Offline completed-turn. Multilingual | External gating needed. Separate llama.cpp audio server | resident_compare | resident-validated | Cohere Transcribe 2.0 Q8_0 model plus Q8_0 audio projector |
 | `llamacpp-gemma-audio` | Prompted completed clips, maximum 30 seconds | External gating needed. No incremental adapter | resident_compare | resident-validated | Gemma E4B audio prompting |
 | `audiocpp-cohere2` | Offline completed-turn. Multilingual | Shared Silero practice turns. Full pinned corpus measured | resident_compare | resident-validated | Cohere Transcribe 2.0 Q8, FLEURS screen and resident medians ahead of Qwen1.7B, 2026-12-09 |
 | `audiocpp-qwen3` | Fixed-window streaming with partial results. 31 languages | Silero practice turns plus 3 s decode windows. First caption 3.2 s into speech, final 0.10 s after it | resident_compare | resident-validated | Qwen3-ASR 1.7B Q8_0 with Vulkan session tuning and 3 s streaming windows, slower than llama.cpp on the same model |
 | `parakeetcpp-v3` | Offline multilingual. CPU/Vulkan | Optional Silero downloaded and enabled in file launcher. Practice gateway uses Silero turns | resident_compare | resident-validated | 0.6B v3 Q8, Vulkan offline HTTP and Silero file VAD pass |
 | `parakeetcpp-nemotron-streaming` | Offline Vulkan, CPU streaming passes, Vulkan streaming crashes | CPU streaming uses paced C API/shared Silero. File VAD off for streaming | resident_compare | resident-validated | Vulkan offline HTTP passes, CPU file streaming passes, installed Vulkan streaming crashes |
 
-10 startup choices, 7 file profiles, 10 coverage rows, 10 startup enum values.
+10 startup choices, 7 file profiles, 11 coverage rows, 10 startup enum values.
 
 References: [AudioCpp ASR](https://github.com/0xShug0/audio.cpp/blob/main/docs/asr.md), [VAD models](https://github.com/0xShug0/audio.cpp/blob/main/docs/speech_analysis.md), [NeMo](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/main/docs/cli.md), [speech.cpp](https://github.com/nyosegawa/speech.cpp/blob/main/docs/models/qwen3-asr.md), [Whisper](https://github.com/ggml-org/whisper.cpp#voice-activity-detection-vad), [Parakeet](https://github.com/mudler/parakeet.cpp).

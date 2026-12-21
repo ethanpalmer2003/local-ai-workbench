@@ -124,10 +124,10 @@ PARAKEETCPP_ASR = ParakeetcppAsrStartupRequestSettings()
 
 
 @dataclass
-class Qwen3AsrStartupRequestSettings:
+class LlamaAsrStartupRequestSettings:
     build: str = "vulkan"
-    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_Q8_0)
-    mmproj: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_MMPROJ_Q8_0)
+    model: Path = Path()
+    mmproj: Path = Path()
     port: int = 8891
     context_size: int = contexts.ASR_LITE
     threads: int = 4
@@ -138,23 +138,32 @@ class Qwen3AsrStartupRequestSettings:
         return LLAMACPP_BUILDS[self.build].bin_dir / project_cfg.exe_name("llama-server")
 
 
+@dataclass
+class Qwen3AsrStartupRequestSettings(LlamaAsrStartupRequestSettings):
+    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_Q8_0)
+    mmproj: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_MMPROJ_Q8_0)
+    port: int = 8891
+
+
 QWEN3_ASR = Qwen3AsrStartupRequestSettings()
 
 
 @dataclass
-class GemmaAudioAsrStartupRequestSettings:
-    build: str = "vulkan"
+class CohereAsrStartupRequestSettings(LlamaAsrStartupRequestSettings):
+    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_COHERE_TRANSCRIBE_2_0_Q8_0)
+    mmproj: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_COHERE_TRANSCRIBE_2_0_MMPROJ_Q8_0)
+    port: int = 8893
+
+
+LLAMACPP_COHERE_ASR = CohereAsrStartupRequestSettings()
+
+
+@dataclass
+class GemmaAudioAsrStartupRequestSettings(LlamaAsrStartupRequestSettings):
     model: Path = model_cfg.path(LANGUAGE_PRACTICE.llm_model)
     mmproj: Path = model_cfg.path(model_cfg.ModelId.LLAMACPP_UNSLOTH_GEMMA_4_E4B_IT_MMPROJ_BF16)
     port: int = 8892
-    context_size: int = contexts.ASR_LITE
-    threads: int = 4
-    max_tokens: int = 512
     max_audio_seconds: float = 30.0
-
-    @property
-    def exe(self) -> Path:
-        return LLAMACPP_BUILDS[self.build].bin_dir / project_cfg.exe_name("llama-server")
 
 
 GEMMA_AUDIO_ASR = GemmaAudioAsrStartupRequestSettings()

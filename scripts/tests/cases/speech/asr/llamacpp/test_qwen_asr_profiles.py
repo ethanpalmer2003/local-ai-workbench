@@ -13,7 +13,7 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.shared.services.native import StartupSeams
 from scripts.launchers.speech.asr import selector as transcription
-from scripts.launchers.speech.asr.llamacpp import gemma_audio, llama_audio
+from scripts.launchers.speech.asr.llamacpp import cohere_asr, gemma_audio, llama_audio
 from scripts.launchers.speech.asr.llamacpp import qwen3_asr as qwen_asr
 from scripts.tests.shared.http_fixtures import json_response
 
@@ -44,11 +44,12 @@ class QwenAsrProfiles(unittest.TestCase):
         self.assertNotEqual(speech_cfg.QWEN3_ASR.port, speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"])
 
     def test_audio_backends_share_one_start_contract(self):
-        for backend in (gemma_audio.BACKEND, qwen_asr.BACKEND):
+        for backend in (gemma_audio.BACKEND, qwen_asr.BACKEND, cohere_asr.BACKEND):
             self.assertIsInstance(backend, llama_audio.LlamaAudioBackend)
         self.assertEqual((gemma_audio.BACKEND.alias, gemma_audio.BACKEND.label), ("gemma-audio", "Gemma audio"))
         self.assertEqual((qwen_asr.BACKEND.alias, qwen_asr.BACKEND.label), ("qwen3-asr", "Qwen ASR"))
-        for module in (gemma_audio, qwen_asr):
+        self.assertEqual((cohere_asr.BACKEND.alias, cohere_asr.BACKEND.label), ("cohere-asr", "Cohere ASR"))
+        for module in (gemma_audio, qwen_asr, cohere_asr):
             backend = llama_audio.LlamaAudioBackend(
                 module.BACKEND.settings, alias=module.BACKEND.alias, label=module.BACKEND.label, device="Vulkan0"
             )
