@@ -38,6 +38,7 @@ ALLOWED = frozenset(
     {
         ".pre-commit-config.yaml",
         "harness/policies/deep_scan.js",
+        "harness/policies/heavy_trees.json",
         "pyproject.toml",
         "scripts/config/models/model_languages.json",
         "scripts/config/strata/strata.json",

@@ -83,7 +83,8 @@ class HardcodedPathTests(unittest.TestCase):
         self.assertEqual([item.line for item in found], [1])
 
     def test_the_scan_policy_may_name_its_measured_heavy_trees(self):
-        self.assertEqual(hardcoded_paths._findings([project_cfg.BASE_DIR / "harness/policies/deep_scan.js"]), [])
+        for relative in ("harness/policies/deep_scan.js", "harness/policies/heavy_trees.json"):
+            self.assertEqual(hardcoded_paths._findings([project_cfg.BASE_DIR / relative]), [])
 
     def test_a_named_scenario_subject_is_exempt(self):
         subject = project_cfg.BASE_DIR / "scripts/tests/cases/shared/tools/test_trash_inventory.py"
