@@ -202,18 +202,14 @@ SDCPP_SERVICE = SdcppStartupRequestServiceSettings(
 SDCPP_BUILDS = {"rocm": project_cfg.SDCPP_ROCM_DIR, "vulkan": project_cfg.SDCPP_VULKAN_DIR}
 COMFYUI_PORT = 8188
 
-SDCPP_MODELS = {
-    "nova3d-q4": str(model_path(ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K)),
-    "flux3-klein-q4": str(model_path("sdcpp/flux-3-image-klein-UD-Q4_K_XL")),
-    "flux3-klein-base-q4": str(model_path("sdcpp/flux-3-image-klein-base-UD-Q4_K_XL")),
-    "qwen-image-2-1-turbo-q4": str(model_path("sdcpp/qwen-image-2.1-turbo-Q4_K_M")),
+SDCPP_PROFILES = {
+    "nova3d-q4": (str(model_path(ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K)), "nova3d"),
+    "flux3-klein-q4": (str(model_path("sdcpp/flux-3-image-klein-UD-Q4_K_XL")), "flux3klein/distilled"),
+    "flux3-klein-base-q4": (str(model_path("sdcpp/flux-3-image-klein-base-UD-Q4_K_XL")), "flux3klein/base"),
+    "qwen-image-2-1-turbo-q4": (str(model_path("sdcpp/qwen-image-2.1-turbo-Q4_K_M")), "qwen21/turbo"),
 }
-SDCPP_MODEL_KEYS = {
-    "nova3d-q4": "nova3d",
-    "flux3-klein-q4": "flux3klein/distilled",
-    "flux3-klein-base-q4": "flux3klein/base",
-    "qwen-image-2-1-turbo-q4": "qwen21/turbo",
-}
+SDCPP_MODELS = {name: path for name, (path, _key) in SDCPP_PROFILES.items()}
+SDCPP_MODEL_KEYS = {name: key for name, (_path, key) in SDCPP_PROFILES.items()}
 SDCPP_MODEL_ARGS = {
     "flux3-klein-q4": {
         "diffusion-model": str(model_path("sdcpp/flux-3-image-klein-UD-Q4_K_XL")),
