@@ -205,9 +205,6 @@ input[type="search"] {
 .output-thumb { display: flex; flex: 0 1 150px; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; padding: 6px; text-align: left; overflow: hidden; }
 .output-thumb-img { display: block; width: 100%; height: auto; object-fit: contain; border-radius: 5px; background: var(--panel-2); }
 .output-name { font-size: 12px; overflow-wrap: anywhere; }
-.output-detail { display: grid; grid-template-columns: 1fr; gap: 10px; align-items: start; min-width: 0; }
-.output-large { width: 100%; border: 1px solid var(--line); border-radius: 8px; }
-.output-settings { min-height: 0; max-height: 60vh; font-size: 12px; overflow-wrap: anywhere; }
 .hidden-file { display: none; }
 .hide-metadata-option { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .gen-form { display: grid; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -232,7 +229,7 @@ p[data-tone="warning"] { color: var(--warn); }
 p[data-tone="error"] { color: var(--bad); }
 input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--focus); }
 @media (max-width: 760px) {
-  .split, .logs-view, .output-detail, .output-browser { grid-template-columns: 1fr; }
+  .split, .logs-view, .output-browser { grid-template-columns: 1fr; }
   .output-left { position: static; max-height: none; overflow-y: visible; }
   .log-list { max-height: 28vh; }
   #tabs, #testtabs { gap: 4px; }

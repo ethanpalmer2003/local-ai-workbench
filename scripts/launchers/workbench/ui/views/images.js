@@ -66,10 +66,12 @@ function parseSettings(text, models = [], pathHint = '') {
     }
   }
   parsed.loras = [...foundLoras.values()];
-  parsed.prompt = parsed.prompt.replace(
-    /<lora:([^:>\s]+):([0-9]*\.?[0-9]+)>/g,
-    (_whole, name, weight) => `<lora:${name}:${roundWeight(weight)}>`,
-  );
+  parsed.prompt = parsed.prompt
+    .replace(/<lora:[^>]+>/gi, '')
+    .replace(/\s+,/g, ',')
+    .replace(/,\s*,/g, ',')
+    .replace(/\s+/g, ' ')
+    .trim();
   return parsed;
 }
 
@@ -83,20 +85,13 @@ export async function render(container, viewId) {
     ]);
     const stage = ui.stages.find((item) => item.view === viewId);
     const grid = el('div', { class: 'output-grid' });
-    const detail = el(
-      'div',
-      { class: 'output-detail' },
-      el('p', { class: 'muted', text: 'Click an image to see its exact generation settings.' }),
-    );
-    let detailUrl = null;
-
     const fileInput = el('input', {
       type: 'file',
       accept: 'image/*',
       class: 'hidden-file',
       onchange: () => {
         const file = fileInput.files && fileInput.files[0];
-        if (file) showExternalFile(file).catch((error) => detail.replaceChildren(failure(error)));
+        if (file) showExternalFile(file).catch((error) => showError(error));
       },
     });
     const folderInput = el('input', {
@@ -140,7 +135,11 @@ export async function render(container, viewId) {
       ...imageModels.map((model) => el('option', { value: model, text: model })),
     );
     modelSelect.value = imageModels.includes(stage.model) ? stage.model : imageModels[0];
-    const genStatus = el('p', { class: 'muted', text: 'Nothing loaded yet. Click an image above.' });
+    const genStatus = el('p', { class: 'muted', text: '' });
+
+    function showError(error) {
+      genStatus.textContent = error instanceof Error ? error.message : String(error);
+    }
 
     function field(label, control, wide = false) {
       return el('label', { class: `gen-field${wide ? ' wide' : ''}` }, el('span', { text: label }), control);
@@ -189,43 +188,16 @@ export async function render(container, viewId) {
       heightInput.value = parsed.height;
       loraRows.replaceChildren();
       for (const lora of parsed.loras || []) addLoraRow(lora.name, lora.weight || '1.0');
-      genStatus.textContent = 'Loaded from the clicked image. Edit anything, then press Generate.';
     }
 
     async function showDetails(item) {
-      detail.replaceChildren(el('p', { class: 'muted', text: `Loading ${item.name}...` }));
       const info = await api.outputImageInfo(item.path);
-      const url = await api.outputImageUrl(item.path);
-      if (detailUrl) URL.revokeObjectURL(detailUrl);
-      detailUrl = url;
-      detail.replaceChildren(
-        el('img', { class: 'output-large', src: url, alt: item.name }),
-        el(
-          'div',
-          { class: 'output-meta' },
-          el('h3', { text: item.name }),
-          el('p', { class: 'muted', text: `${info.path} | ${info.width || '-'}x${info.height || '-'}` }),
-          el('pre', { class: 'log-output output-settings', text: info.metadata || 'No generation metadata stored in this file.' }),
-        ),
-      );
       fillForm(parseSettings(info.metadata || '', imageModels, info.path));
     }
 
     async function showExternalFile(file) {
-      const url = URL.createObjectURL(file);
-      if (detailUrl) URL.revokeObjectURL(detailUrl);
-      detailUrl = url;
-      const settings = el('pre', { class: 'log-output output-settings', text: 'Reading metadata...' });
-      detail.replaceChildren(
-        el('img', { class: 'output-large', src: url, alt: file.name }),
-        el('div', { class: 'output-meta' }, el('h3', { text: file.name }), settings),
-      );
       const info = await api.imageFileInfo(file);
-      settings.textContent = info.metadata || 'No generation metadata stored in this file.';
       fillForm(parseSettings(info.metadata || '', imageModels, file.name));
-      genStatus.textContent = info.metadata
-        ? 'Loaded external file. Edit anything, then press Generate.'
-        : 'Loaded external file. It carries no generation metadata; type the settings yourself.';
     }
 
     async function generate() {
@@ -266,13 +238,7 @@ export async function render(container, viewId) {
       const result = await api.generateImage(payload);
       const encoded = result && result.data && result.data[0] ? result.data[0].b64_json : '';
       if (!encoded) throw new Error('The proxy returned no image data.');
-      if (detailUrl) URL.revokeObjectURL(detailUrl);
-      detailUrl = null;
-      detail.replaceChildren(
-        el('img', { class: 'output-large', src: `data:image/png;base64,${encoded}`, alt: 'Generated image' }),
-        el('p', { class: 'muted', text: result.saved_path ? `Saved to ${result.saved_path}.` : 'Generated.' }),
-      );
-      genStatus.textContent = 'Done. The folder grid below was refreshed.';
+      genStatus.textContent = result.saved_path ? `Saved to ${result.saved_path}.` : '';
       await loadFolder(result.saved_path ? result.saved_path.split('/').slice(0, -1).join('/') : folderSelect.value);
     }
 
@@ -293,13 +259,13 @@ export async function render(container, viewId) {
 
     function thumb(item) {
       return makeThumb(item.name, api.outputImageUrl(item.path), () =>
-        showDetails(item).catch((error) => detail.replaceChildren(failure(error))),
+        showDetails(item).catch((error) => showError(error)),
       );
     }
 
     function externalThumb(file) {
       return makeThumb(file.name, Promise.resolve(URL.createObjectURL(file)), () =>
-        showExternalFile(file).catch((error) => detail.replaceChildren(failure(error))),
+        showExternalFile(file).catch((error) => showError(error)),
       );
     }
 
@@ -307,20 +273,14 @@ export async function render(container, viewId) {
       const images = [...files]
         .filter((file) => file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name))
         .sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }));
-      const first = images[0];
-      const folderName = first ? (first.webkitRelativePath || first.name).split('/')[0] : 'folder';
       grid.replaceChildren(
         ...(images.length ? images.map(externalThumb) : [el('p', { class: 'muted', text: 'No images in the selected folder.' })]),
       );
-      detail.replaceChildren(
-        el('p', { class: 'muted', text: `Loaded folder ${folderName} with ${images.length} images. Click one to load its settings.` }),
-      );
-      genStatus.textContent = `External folder ${folderName}: ${images.length} images.`;
     }
 
     const folderSelect = el('select', {
       class: 'output-folder',
-      onchange: () => loadFolder(folderSelect.value).catch((error) => detail.replaceChildren(failure(error))),
+      onchange: () => loadFolder(folderSelect.value).catch((error) => showError(error)),
     });
 
     function fillFolders(folders, current, foldersWithMetadata = []) {
@@ -339,7 +299,7 @@ export async function render(container, viewId) {
       const filteredOut = hideNoMeta.checked && current && !listedMetaFolders.includes(current);
       fillFolders(listedFolders, filteredOut ? '' : current, listedMetaFolders);
       if (filteredOut) {
-        loadFolder('').catch((error) => detail.replaceChildren(failure(error)));
+        loadFolder('').catch((error) => showError(error));
         return;
       }
       renderGrid();
@@ -408,11 +368,7 @@ export async function render(container, viewId) {
           'button',
           {
             type: 'button',
-            onclick: () =>
-              generate().catch((error) => {
-                genStatus.textContent = '';
-                detail.replaceChildren(failure(error));
-              }),
+            onclick: () => generate().catch((error) => showError(error)),
           },
           'Generate',
         ),
@@ -445,7 +401,7 @@ export async function render(container, viewId) {
         el(
           'div',
           { class: 'output-browser' },
-          el('div', { class: 'output-left' }, pickerRow, generateForm, detail),
+          el('div', { class: 'output-left' }, pickerRow, generateForm),
           el('div', { class: 'output-right' }, grid),
         ),
       ),
