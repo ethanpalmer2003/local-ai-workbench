@@ -9,7 +9,7 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_parser, check_targets, count_sites
 from scripts.shared.import_graph import ast_parse_text_or_file, referenced_names
 from scripts.shared.io.paths import display_path
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 from scripts.shared.tables import render_table
 
 
@@ -469,10 +469,10 @@ def main(argv: list[str] | None = None) -> int:
                 ("kind", "count"),
             )
         )
-        emit_findings(_plain_listings(files)[:MAX_REPORTED])
-        emit_findings(progress[:MAX_REPORTED])
-        emit_findings(untagged[:MAX_REPORTED])
-        emit_findings(prose[:MAX_REPORTED])
+        emit_capped(_plain_listings(files), MAX_REPORTED)
+        emit_capped(progress, MAX_REPORTED)
+        emit_capped(untagged, MAX_REPORTED)
+        emit_capped(prose, MAX_REPORTED)
         print(f"[OK] Output: {sum(counts.values())} printed list(s) in {len(files)} files (report-only)")
         return 0
     if args.census:
@@ -488,11 +488,11 @@ def main(argv: list[str] | None = None) -> int:
     if not found and not plain and not progress and not untagged and not prose:
         print(f"[OK] Output: {len(files)} files, every print is one line or a table")
         return 0
-    emit_findings(found[:MAX_REPORTED])
-    emit_findings(plain[:MAX_REPORTED])
-    emit_findings(progress[:MAX_REPORTED])
-    emit_findings(untagged[:MAX_REPORTED])
-    emit_findings(prose[:MAX_REPORTED])
+    emit_capped(found, MAX_REPORTED)
+    emit_capped(plain, MAX_REPORTED)
+    emit_capped(progress, MAX_REPORTED)
+    emit_capped(untagged, MAX_REPORTED)
+    emit_capped(prose, MAX_REPORTED)
     total = len(found) + len(plain) + len(progress) + len(untagged) + len(prose)
     print(f"[FAIL] Output: {total} violation(s) in {len(files)} files")
     return 1

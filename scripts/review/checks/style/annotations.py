@@ -10,6 +10,7 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_parser, check_targets
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import save_findings
 from scripts.shared.tables import render_table
 
 WARN_SCORE = 14
@@ -348,6 +349,44 @@ def _default_findings(paths: list[Path] | None = None) -> list[tuple[str, int, s
     return found
 
 
+def _report_stale_and_defaults(targets: list[Path]) -> tuple[list[tuple[Path, int]], list[tuple[str, int, str]]]:
+    """Print the stale future-import and computed-default tables, saving any overflow whole."""
+    stale = _future_imports(targets)
+    if stale:
+        print(
+            render_table(
+                [[display_path(path), str(line), "drop the future import"] for path, line in stale[:MAX_REPORTED]],
+                ("file", "line", "finding"),
+            )
+        )
+    if len(stale) > MAX_REPORTED:
+        saved = save_findings([f"{display_path(path)}:{line}: drop the future import" for path, line in stale])
+        print(
+            f"[WARN] {len(stale) - MAX_REPORTED} further stale imports not shown; full list of {len(stale)}: "
+            f"{display_path(saved)}"
+        )
+    defaults = _default_findings(targets)
+    if defaults:
+        print(
+            render_table(
+                [
+                    [str(path), str(line), f"{reason}; pass None and resolve it in the body"]
+                    for path, line, reason in defaults[:MAX_REPORTED]
+                ],
+                ("file", "line", "finding"),
+            )
+        )
+    if len(defaults) > MAX_REPORTED:
+        saved = save_findings(
+            [f"{path}:{line}: {reason}; pass None and resolve it in the body" for path, line, reason in defaults]
+        )
+        print(
+            f"[WARN] {len(defaults) - MAX_REPORTED} further computed defaults not shown; "
+            f"full list of {len(defaults)}: {display_path(saved)}"
+        )
+    return stale, defaults
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = check_parser(__doc__)
     parser.add_argument("--census", action="store_true", help="count defaults by category instead of checking")
@@ -369,7 +408,13 @@ def main(argv: list[str] | None = None) -> int:
                 )
             )
         if len(rows) > MAX_REPORTED:
-            print(f"[WARN] {len(rows) - MAX_REPORTED} further sites; output bounded at {MAX_REPORTED}")
+            saved = save_findings(
+                [f"{relative}:{line}: {function}({parameter})" for relative, line, function, parameter in rows]
+            )
+            print(
+                f"[WARN] {len(rows) - MAX_REPORTED} further sites not shown; full list of {len(rows)}: "
+                f"{display_path(saved)}"
+            )
         print(f"[OK] Unannotated: {len(rows)} default(s) beside a parameter with no annotation")
         return 0
     if args.census:
@@ -394,26 +439,12 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
     if len(over) > MAX_REPORTED:
-        print(f"[WARN] {len(over) - MAX_REPORTED} further annotations; output bounded at {MAX_REPORTED}")
-    stale = _future_imports(targets)
-    if stale:
+        saved = save_findings([str(item) for item in over])
         print(
-            render_table(
-                [[display_path(path), str(line), "drop the future import"] for path, line in stale[:MAX_REPORTED]],
-                ("file", "line", "finding"),
-            )
+            f"[WARN] {len(over) - MAX_REPORTED} further annotations not shown; full list of {len(over)}: "
+            f"{display_path(saved)}"
         )
-    defaults = _default_findings(targets)
-    if defaults:
-        print(
-            render_table(
-                [
-                    [str(path), str(line), f"{reason}; pass None and resolve it in the body"]
-                    for path, line, reason in defaults[:MAX_REPORTED]
-                ],
-                ("file", "line", "finding"),
-            )
-        )
+    stale, defaults = _report_stale_and_defaults(targets)
     failed = [item for item in over if item.score > MAX_SCORE or item.depth > MAX_DEPTH]
     print(
         f"[{'FAIL' if failed or stale or defaults else 'OK'}] Annotations: watch={len(over)} "

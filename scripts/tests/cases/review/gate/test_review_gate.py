@@ -8,6 +8,7 @@ import contextlib
 import io
 import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
@@ -453,12 +454,20 @@ class GateScopeTests(unittest.TestCase):
         self.assertEqual(rows[4], ["scripts/x.py", "12", "bad thing in"])
         self.assertEqual(rows[5], ["", "", "family drift: speech is in both"])
 
-    def test_emit_capped_states_how_many_findings_are_hidden(self):
+    def test_emit_capped_saves_the_full_list_and_names_its_file(self):
         from scripts.shared.section_output import emit_capped
 
-        with redirect_stdout(StringIO()) as output:
-            emit_capped(["scripts/x.py:1: a", "scripts/x.py:2: b", "scripts/x.py:3: c"], 2)
-        self.assertIn("and 1 more finding(s) not shown", output.getvalue())
+        issues = ["scripts/x.py:1: a", "scripts/x.py:2: b", "scripts/x.py:3: c"]
+        with tempfile.TemporaryDirectory() as folder:
+            with redirect_stdout(StringIO()) as output:
+                emit_capped(issues, 2, Path(folder))
+            printed = output.getvalue()
+            saved = list(Path(folder).glob("findings-*.txt"))
+            content = saved[0].read_text(encoding="utf-8").splitlines() if saved else []
+        self.assertIn("and 1 more finding(s) not shown", printed)
+        self.assertIn("full list of 3:", printed)
+        self.assertEqual(len(saved), 1)
+        self.assertEqual(content, issues)
 
     def test_a_verdict_line_falls_back_to_the_last_line_it_has(self):
         from scripts.shared.section_output import verdict_line

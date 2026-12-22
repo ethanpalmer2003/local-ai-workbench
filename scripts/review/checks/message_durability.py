@@ -8,6 +8,8 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared import file_sets
+from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import save_findings
 from scripts.shared.tables import render_table
 
 POLICY_DIR = Path("harness/policies")
@@ -138,7 +140,11 @@ def main(argv: list[str] | None = None) -> int:
         rows = [[relative, str(line), detail] for relative, line, detail in found[:MAX_REPORTED]]
         print(render_table(rows, ("file", "line", "finding")))
     if len(found) > MAX_REPORTED:
-        print(f"[WARN] {len(found) - MAX_REPORTED} further finding(s); output bounded at {MAX_REPORTED}")
+        saved = save_findings([f"{relative}:{line}: {detail}" for relative, line, detail in found])
+        print(
+            f"[WARN] {len(found) - MAX_REPORTED} further finding(s) not shown; full list of {len(found)}: "
+            f"{display_path(saved)}"
+        )
     if found:
         print(f"[FAIL] Message durability: {len(found)} finding(s); point to the owner or derive the value")
         return 1

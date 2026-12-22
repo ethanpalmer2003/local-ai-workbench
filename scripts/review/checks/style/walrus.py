@@ -14,7 +14,7 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_parser, check_targets, count_sites
 from scripts.shared.import_graph import ast_parse_text_or_file
 from scripts.shared.io.paths import display_path
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 from scripts.shared.tables import render_table
 
 COMPREHENSIONS = ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp
@@ -72,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     if not found:
         print(f"[OK] Walrus: {len(files)} files, 0 assign-and-test inside a comprehension")
         return 0
-    emit_findings(found[:MAX_REPORTED])
+    emit_capped(found, MAX_REPORTED)
     print(f"[FAIL] Walrus: {len(found)} in {len(files)} files")
     return 1
 

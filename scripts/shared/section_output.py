@@ -5,9 +5,13 @@ about 2.1 s on this box, the commit gate ceiling, so the floor keeps ordinary se
 """
 
 import re
+import time
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
+from scripts.config import project_config as project_cfg
+from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -136,12 +140,29 @@ def emit_findings(issues: Sequence[str]) -> None:
         print(render_table(_finding_rows(issues), FINDING_COLUMNS))
 
 
-def emit_capped(issues: Sequence[str], cap: int) -> None:
-    """Print findings up to `cap`, then state how many more exist instead of truncating silently."""
+RUN_STAMP = time.time_ns()
+
+
+def save_findings(issues: Sequence[str], folder: Path | None = None) -> Path:
+    """Write the full findings list to this run's report folder and return its path.
+
+    One folder per process under the code_review reports the gate already keeps, so every
+    capped listing from one gate run lands side by side and retention prunes runs whole.
+    """
+    directory = folder or project_cfg.component("shared").generated_dir / "code_review" / str(RUN_STAMP)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"findings-{time.time_ns()}.txt"
+    target.write_text("\n".join(issues) + "\n", encoding="utf-8")
+    return target
+
+
+def emit_capped(issues: Sequence[str], cap: int, folder: Path | None = None) -> None:
+    """Print findings up to `cap`. anything past it is saved whole and its file named."""
     emit_findings(issues[:cap])
     hidden = len(issues) - cap
     if hidden > 0:
-        print(f"[WARN] and {hidden} more finding(s) not shown; fix the listed ones and rerun")
+        saved = save_findings(issues, folder)
+        print(f"[WARN] and {hidden} more finding(s) not shown; full list of {len(issues)}: {display_path(saved)}")
 
 
 def verdict_line(output: str) -> str:

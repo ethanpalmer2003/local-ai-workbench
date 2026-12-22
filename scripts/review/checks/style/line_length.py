@@ -11,6 +11,8 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_targets
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import save_findings
 from scripts.shared.tables import render_table
 
 LIMIT = 120
@@ -118,7 +120,13 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
     if len(over) > MAX_REPORTED:
-        print(f"[WARN] {len(over) - MAX_REPORTED} further lines; output bounded at {MAX_REPORTED}")
+        saved = save_findings(
+            [f"{relative}:{number}: {length} characters ({kind}); wrap it" for relative, number, length, kind in over]
+        )
+        print(
+            f"[WARN] {len(over) - MAX_REPORTED} further lines not shown; full list of {len(over)}: "
+            f"{display_path(saved)}"
+        )
     accepted_counts = accepted(targets)
     print(
         f"[{'FAIL' if over else 'OK'}] Line length: over={len(over)} "

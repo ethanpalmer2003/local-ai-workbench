@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from scripts.review.core.config import REVIEW
-from scripts.shared.section_output import emit_capped
+from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import emit_capped, save_findings
 
 OUTPUT_DIR = REVIEW.jscpd_output_root
 REPORT = OUTPUT_DIR / "jscpd-report.json"
@@ -162,6 +163,17 @@ def _summary() -> str:
             f"  {str(first['name']).replace(chr(92), '/')}:{first['start']}-{first['end']}  <->  "
             f"{str(second['name']).replace(chr(92), '/')}:{second['start']}-{second['end']}  ({entry['tokens']} tokens)"
         )
+    if len(entries) > 10:
+        saved = save_findings(
+            [
+                f"{str(entry['firstFile']['name']).replace(chr(92), '/')}:"
+                f"{entry['firstFile']['start']}-{entry['firstFile']['end']}  <->  "
+                f"{str(entry['secondFile']['name']).replace(chr(92), '/')}:"
+                f"{entry['secondFile']['start']}-{entry['secondFile']['end']}  ({entry['tokens']} tokens)"
+                for entry in entries
+            ]
+        )
+        lines.append(f"  ... and {len(entries) - 10} more; full list: {display_path(saved)}")
     return "\n".join(lines)
 
 

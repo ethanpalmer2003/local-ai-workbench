@@ -13,7 +13,7 @@ from scripts.review.core.config import REVIEW
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.cli import flag_parser
 from scripts.shared.import_graph import import_graph
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 FOUNDATION = {"config", "shared"}
 PRODUCTION = {"launchers", "download", "benchmarks", "tools", "review"}
@@ -86,11 +86,12 @@ def _check(*, areas: Iterable[str] | None = None, edges: set[str] | None = None,
     """Fail on crossing edges the baseline does not accept, and report accepted ones it lost."""
     unknown = list(_unclassified_areas() if areas is None else areas)
     if unknown:
-        emit_findings(
+        emit_capped(
             [
                 f"scripts/{name}: add this top-level area to FOUNDATION or PRODUCTION in import_floors.py"
-                for name in unknown[:MAX_REPORTED]
-            ]
+                for name in unknown
+            ],
+            MAX_REPORTED,
         )
         print(f"[FAIL] Import floors: {len(unknown)} unclassified top-level _area(s)")
         return 1
@@ -98,7 +99,7 @@ def _check(*, areas: Iterable[str] | None = None, edges: set[str] | None = None,
     accepted = load_baseline(baseline)
     new = sorted(current - accepted)
     if new:
-        emit_findings(new[:MAX_REPORTED])
+        emit_capped(new, MAX_REPORTED)
         print(f"[FAIL] Import floors: {len(new)} edge(s) beyond the baseline")
         return 1
     stale = sorted(accepted - current)

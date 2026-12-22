@@ -7,7 +7,7 @@ from pathlib import Path
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_targets
 from scripts.shared.io.paths import display_path
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 LOCAL_REQUESTS = re.compile(r"^from scripts\.[\w.]* import requests\b", re.MULTILINE)
 REQUESTS_CALLS = frozenset({"get", "post", "put", "patch", "delete", "head", "request"})
@@ -111,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
     if not found:
         print(f"[OK] Network timeouts: {len(files)} files, 0 issues")
         return 0
-    emit_findings(found[:MAX_REPORTED])
+    emit_capped(found, MAX_REPORTED)
     print(f"[FAIL] Network timeouts: {len(found)} issue(s); pass timeout= to each HTTP call")
     return 1
 

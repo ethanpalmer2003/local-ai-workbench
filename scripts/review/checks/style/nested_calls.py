@@ -13,6 +13,8 @@ import ast
 from scripts.review.core.config import REVIEW
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_targets
+from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import save_findings
 from scripts.shared.tables import render_table
 
 IDIOMATIC = frozenset(
@@ -116,7 +118,13 @@ def main(paths: list[str] | None = None) -> int:
             )
         )
     if len(found) > MAX_REPORTED:
-        print(f"[TRUNCATED] {len(found) - MAX_REPORTED} more candidate(s)")
+        saved = save_findings(
+            [f"{relative}:{line}: nested calls: {chain_text}" for relative, line, chain_text in found]
+        )
+        print(
+            f"[WARN] {len(found) - MAX_REPORTED} more candidate(s) not shown; full list of {len(found)}: "
+            f"{display_path(saved)}"
+        )
     if found:
         print(f"[FAIL] Nested calls: {len(found)} candidate(s) must be named intermediates")
         return 1

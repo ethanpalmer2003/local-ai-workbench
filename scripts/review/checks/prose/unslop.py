@@ -7,7 +7,7 @@ from typing import NamedTuple
 from scripts.review.core import prose
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.registries import text_files
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 
 class Rule(NamedTuple):
@@ -98,7 +98,7 @@ def _check(root: Path, paths: list[str]) -> int:
     for path, text in text_files.iter_text(root, paths):
         found.extend((path, number, rule, name, text) for number, rule, name, text in _findings(path, text))
     issues = [f"{path}:{number}: rule {rule} {name}: {text}" for path, number, rule, name, text in found]
-    emit_findings(issues[:MAX_REPORTED])
+    emit_capped(issues, MAX_REPORTED)
     return text_files.report_result(
         len(found),
         len(paths),

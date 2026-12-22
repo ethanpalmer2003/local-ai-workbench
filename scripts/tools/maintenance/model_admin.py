@@ -17,7 +17,7 @@ from scripts.shared.cli import add_subcommands
 from scripts.shared.io import atomic
 from scripts.shared.io.lines import count_matching, remove_matching_lines
 from scripts.shared.io.paths import display_path
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped, emit_findings
 from scripts.shared.staleness import content_digest
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance.model_admin_support import (
@@ -80,13 +80,12 @@ def _print_model(model: model_cfg.ModelDownload) -> None:
         )
     if found_mentions:
         print("\n[INFO] Source mentions:")
-        emit_findings([f"{display_path(item.path)}:{item.line}: {item.text}" for item in found_mentions[:80]])
-        if len(found_mentions) > 80:
-            print(f"  [INFO] ... {len(found_mentions) - 80} more")
+        mentions = [f"{display_path(item.path)}:{item.line}: {item.text}" for item in found_mentions]
+        emit_capped(mentions, 80)
     blockers = _blocker_lines(model, refs, found_mentions)
     if blockers:
         print("\n[INFO] Blocking references (remove/replace these first):")
-        emit_findings(blockers[:80])
+        emit_capped(blockers, 80)
     emit_findings(warnings)
     print(f"\n[INFO] Catalog source: {catalog.CATALOG_PATH.relative_to(project_cfg.BASE_DIR)}")
     print("Catalog entry:\n" + _entry_json(model))
@@ -333,7 +332,7 @@ def _command_remove(
         print("  [WARN] No installed file; cleaning the catalog/references only.")
     if blockers and not force:
         print("\n[FAIL] Refusing removal; still referenced:")
-        emit_findings(blockers[:80])
+        emit_capped(blockers, 80)
         if not strip:
             print("\n[NEXT] --to NEW replaces references; --delete-only --strip-references for standalone lines")
         return 1

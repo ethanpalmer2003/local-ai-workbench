@@ -15,6 +15,8 @@ from typing import NamedTuple
 from scripts.config import project_config as project_cfg
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared import file_sets
+from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import save_findings
 from scripts.shared.tables import render_table
 
 
@@ -430,7 +432,11 @@ def main(argv: list[str] | None = None, *, root: Path | None = None) -> int:
     table = [[row.relative, str(row.line), row.function, row.declared, row.suggestion, row.evidence] for row in rows]
     print(render_table(table[:MAX_REPORTED], ("file", "line", "function", "declared", "suggestion", "evidence")))
     if len(rows) > MAX_REPORTED:
-        print(f"[WARN] Visibility: {len(rows) - MAX_REPORTED} further mismatch(es); pass paths to narrow")
+        saved = save_findings([" | ".join(cells) for cells in table])
+        print(
+            f"[WARN] Visibility: {len(rows) - MAX_REPORTED} further mismatch(es) not shown; "
+            f"full list of {len(rows)}: {display_path(saved)}"
+        )
     print(
         f"[FAIL] Visibility: mismatches={len(rows)} make_private={make_private} make_public={make_public} "
         f"public={public} private={private} test_referenced_private={tested_private}"

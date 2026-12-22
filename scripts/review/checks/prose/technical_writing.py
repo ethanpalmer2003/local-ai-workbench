@@ -11,7 +11,7 @@ from pathlib import Path
 from scripts.review.core import prose
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.registries import text_files
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 HEADING = re.compile(r"^#\s")
 RULES = (
@@ -52,7 +52,7 @@ def _check(root: Path, paths: list[str]) -> int:
     for path, text in text_files.iter_text(root, paths):
         found.extend((path, number, kind, text) for number, kind, text in _findings(path, text))
     issues = [f"{path}:{number}: technical-writing {kind}: {text}" for path, number, kind, text in found]
-    emit_findings(issues[:MAX_REPORTED])
+    emit_capped(issues, MAX_REPORTED)
     return text_files.report_result(
         len(found),
         len(paths),

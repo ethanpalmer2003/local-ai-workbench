@@ -16,7 +16,7 @@ from scripts.review.core import prose
 from scripts.review.core.config import REVIEW
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared import file_sets
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 MAX_SENTENCE_WORDS = 30
 MAX_PARAGRAPH_WORDS = 60
@@ -332,9 +332,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args(argv)
     issues, files = _scan()
-    emit_findings(issues[:MAX_REPORTED])
-    if len(issues) > MAX_REPORTED:
-        print(f"[WARN] {len(issues) - MAX_REPORTED} further findings; output bounded at {MAX_REPORTED}")
+    emit_capped(issues, MAX_REPORTED)
     if issues:
         print(f"[FAIL] Prose economy: findings={len(issues)} files={files} shown={min(len(issues), MAX_REPORTED)}")
         return 1

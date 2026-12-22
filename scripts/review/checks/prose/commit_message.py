@@ -10,7 +10,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.review.checks.prose import technical_writing, unslop
 from scripts.review.core.reuse import MAX_REPORTED
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 MAX_SUBJECT_CHARS = 72
 MAX_SUBJECT_WORDS = 12
@@ -52,9 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     path = Path(arguments[0]) if arguments else project_cfg.COMMIT_EDITMSG_PATH
     message = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
     findings = _findings(message)
-    emit_findings(findings[:MAX_REPORTED])
-    if len(findings) > MAX_REPORTED:
-        print(f"[WARN] {len(findings) - MAX_REPORTED} further findings; output bounded at {MAX_REPORTED}")
+    emit_capped(findings, MAX_REPORTED)
     print("[OK] Commit message: clean" if not findings else f"[FAIL] Commit message: {len(findings)} finding(s)")
     return 1 if findings else 0
 

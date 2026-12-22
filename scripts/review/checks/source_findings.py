@@ -9,6 +9,7 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_parser, check_targets
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import save_findings
 from scripts.shared.tables import render_table
 
 Finding = tuple[str, int, str]
@@ -48,6 +49,10 @@ def report(
         table = [[relative, str(line), detail] for relative, line, detail in over[:MAX_REPORTED]]
         print(render_table(table, ("file", "line", column)))
     if len(over) > MAX_REPORTED:
-        print(f"[WARN] {len(over) - MAX_REPORTED} further findings; output bounded at {MAX_REPORTED}")
+        saved = save_findings([f"{relative}:{line}: {detail}" for relative, line, detail in over])
+        print(
+            f"[WARN] {len(over) - MAX_REPORTED} further findings not shown; full list of {len(over)}: "
+            f"{display_path(saved)}"
+        )
     print(f"[{'FAIL' if over else 'OK'}] {verdict}: {len(over)} {unit}")
     return 1 if over else 0

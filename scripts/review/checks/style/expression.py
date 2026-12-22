@@ -6,6 +6,8 @@ from collections import Counter
 from scripts.review.core.config import REVIEW
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_targets
+from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import save_findings
 from scripts.shared.tables import render_table
 
 MAX_DEPTH = 3
@@ -91,7 +93,16 @@ def main(paths: list[str] | None = None) -> int:
             )
         )
     if len(findings) > MAX_REPORTED:
-        print(f"[TRUNCATED] {len(findings) - MAX_REPORTED} more finding(s)")
+        saved = save_findings(
+            [
+                f"{relative}:{line}: condition nests {depth} operator layer(s): {source}"
+                for relative, line, depth, source in findings
+            ]
+        )
+        print(
+            f"[WARN] {len(findings) - MAX_REPORTED} more finding(s) not shown; full list of {len(findings)}: "
+            f"{display_path(saved)}"
+        )
     if dense:
         print(
             render_table(
@@ -103,7 +114,16 @@ def main(paths: list[str] | None = None) -> int:
             )
         )
     if len(dense) > MAX_REPORTED:
-        print(f"[TRUNCATED] {len(dense) - MAX_REPORTED} more dense line(s)")
+        saved = save_findings(
+            [
+                f"{relative}:{line}: line carries {count} AST nodes outside f-strings (limit {MAX_LINE_NODES})"
+                for relative, line, count in dense
+            ]
+        )
+        print(
+            f"[WARN] {len(dense) - MAX_REPORTED} more dense line(s) not shown; full list of {len(dense)}: "
+            f"{display_path(saved)}"
+        )
     if findings or dense:
         print(f"[FAIL] Expression: conds={len(findings)} dense={len(dense)}")
         return 1

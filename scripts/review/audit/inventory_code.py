@@ -20,7 +20,7 @@ from scripts.download.frameworks import framework_catalog
 from scripts.review.audit import workspace_totals as workspace_totals_module
 from scripts.shared.file_sets import tracked_files
 from scripts.shared.json_values import object_value
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 from scripts.shared.tables import render_table
 
 MIN_FOLDER_ITEMS = 3
@@ -610,7 +610,7 @@ def _report(
     print(f"[INFO] {len(folders)} folders, {len(source_files)} source files; {len(results)} functions")
     if suppressions:
         print(f"[FAIL] {len(suppressions)} inline suppression(s); move them into pyproject.toml")
-        emit_findings(suppressions[:10])
+        emit_capped(suppressions, 10)
     if crowded_folders:
         print(f"[FAIL] {len(crowded_folders)} folder(s) over {MAX_FOLDER_ITEMS} direct files; split them by purpose")
         print(render_table([[item["directory"], str(item["items"])] for item in crowded_folders], ("folder", "items")))

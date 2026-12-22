@@ -14,7 +14,7 @@ from scripts.review.core import prose
 from scripts.review.core.config import REVIEW
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_parser, check_targets
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 MAX_WORDS = 99
 MAX_SENTENCE_WORDS = 35
@@ -123,9 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     args = check_parser(__doc__).parse_args(argv)
     files = check_targets(args.paths, (".py",))
     issues = _scan(files)
-    emit_findings(issues[:MAX_REPORTED])
-    if len(issues) > MAX_REPORTED:
-        print(f"[WARN] {len(issues) - MAX_REPORTED} further findings; output bounded at {MAX_REPORTED}")
+    emit_capped(issues, MAX_REPORTED)
     if issues:
         print(
             f"[FAIL] Docstrings: findings={len(issues)} files={len(files)} "

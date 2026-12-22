@@ -17,6 +17,7 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.tools import handoff
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream
 from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import save_findings
 from scripts.shared.tables import render_table
 
 MANY_OPTIONS = 10
@@ -187,7 +188,13 @@ def main(argv: list[str] | None = None) -> int:
     rows = [[item.relative, item.signal, item.reading, item.pro, item.con] for item in candidates[:MAX_REPORTED]]
     print(render_table(rows, ("file", "signal", "reading", "pro", "con")))
     if len(candidates) > MAX_REPORTED:
-        print(f"[WARN] {len(candidates) - MAX_REPORTED} further candidate(s); narrow the paths to inspect them")
+        saved = save_findings(
+            [f"{item.relative}: {item.signal} | {item.reading} | {item.pro} | {item.con}" for item in candidates]
+        )
+        print(
+            f"[WARN] {len(candidates) - MAX_REPORTED} further candidate(s) not shown; "
+            f"full list of {len(candidates)}: {display_path(saved)}"
+        )
     print(f"[INFO] Engineering balance: {len(candidates)} candidate(s); the reader makes the call")
     return 0
 

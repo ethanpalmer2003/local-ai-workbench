@@ -4,7 +4,7 @@ import argparse
 
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.tools import platform_audit
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -13,7 +13,7 @@ def main(argv: list[str] | None = None) -> int:
     scanned = platform_audit.current()
     problems = platform_audit.findings(scanned)
     if problems:
-        emit_findings(problems[:MAX_REPORTED])
+        emit_capped(problems, MAX_REPORTED)
         if len(problems) > MAX_REPORTED:
             print(f"[WARN] Platform boundaries: pending={len(problems) - MAX_REPORTED}")
         print(f"[FAIL] Platform boundaries: findings={len(problems)} files={len(scanned)}")

@@ -49,7 +49,7 @@ from scripts.shared import consent, file_sets
 from scripts.shared.captured import print_on_failure
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
 from scripts.shared.platform import terminal
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 from scripts.tools import push_schedule
 from scripts.tools.maintenance import cleanup
 from scripts.tools.maintenance.state_cleanup import prune_generated
@@ -399,7 +399,7 @@ def _late_sections(context: _GateContext, seams: GateSeams | None = None) -> lis
 
     def report_declaration(status: int) -> None:
         print("[OK] Imports match the pins" if not status else "[FAIL] deptry reported issues")
-        emit_findings(lock["issues"][:10])
+        emit_capped(lock["issues"], 10)
         print("[OK] uv.lock matches pyproject" if not lock["issues"] else f"[FAIL] {len(lock['issues'])} lock issue(s)")
 
     text_paths = context.existing if context.scoped else []

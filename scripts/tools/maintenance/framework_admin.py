@@ -21,6 +21,7 @@ from scripts.download.frameworks import framework_catalog
 from scripts.shared import file_sets
 from scripts.shared.io import atomic
 from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import save_findings
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance import model_admin
 
@@ -359,7 +360,11 @@ def _print_mentions(rows: list[tuple[str, int, str]]) -> None:
         return
     print(render_table([[path, str(line), text] for path, line, text in rows[:MAX_REPORTED]], ("file", "line", "text")))
     if len(rows) > MAX_REPORTED:
-        print(f"[WARN] {len(rows) - MAX_REPORTED} further tracked mention(s)")
+        saved = save_findings([f"{path}:{line}: {text}" for path, line, text in rows])
+        print(
+            f"[WARN] {len(rows) - MAX_REPORTED} further tracked mention(s) not shown; "
+            f"full list of {len(rows)}: {display_path(saved)}"
+        )
 
 
 def _regenerate() -> int:

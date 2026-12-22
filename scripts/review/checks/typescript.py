@@ -14,7 +14,7 @@ from scripts.review.core.config import REVIEW
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.io.paths import display_path
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 TSC_LINE = re.compile(r"^(.+?)\((\d+),(\d+)\): (?:error|warning) (TS\d+): (.*)$")
 ASSERTION = re.compile(r"\bas\s+(?:[A-Z][A-Za-z0-9_$.]*(?:<[^>]+>)?|string|number|boolean|unknown|any|const)\b")
@@ -89,9 +89,7 @@ def _tsc_findings() -> tuple[int, list[str]]:
 def main(argv: list[str] | None = None) -> int:
     status, issues = _tsc_findings()
     issues = [*issues, *_style_findings()]
-    emit_findings(issues[:MAX_REPORTED])
-    if len(issues) > MAX_REPORTED:
-        print(f"[WARN] {len(issues) - MAX_REPORTED} further findings; output bounded at {MAX_REPORTED}")
+    emit_capped(issues, MAX_REPORTED)
     if status or issues:
         print(f"[FAIL] TypeScript: {len(issues)} finding(s); fix types or TypeScript practice rules")
         return 1

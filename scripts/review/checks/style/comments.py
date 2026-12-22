@@ -11,7 +11,7 @@ from pathlib import Path
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_targets
 from scripts.shared.io.paths import display_path
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 
 def _issues(path: Path) -> list[str]:
@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     if not found:
         print(f"[OK] Comments: {len(files)} files, 0 issues")
         return 0
-    emit_findings(found[:MAX_REPORTED])
+    emit_capped(found, MAX_REPORTED)
     print(f"[FAIL] Comments: {len(found)} issue(s) in {len(files)} files")
     return 1
 

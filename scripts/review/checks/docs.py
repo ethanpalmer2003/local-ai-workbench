@@ -17,7 +17,8 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.tools.docs_report import prose_words, skill_frontmatter_issues
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
-from scripts.shared.section_output import emit_findings
+from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import emit_capped, save_findings
 from scripts.shared.tables import render_table
 
 WORD_TIERS = {"long": 1400, "large": 1000, "medium": 700}
@@ -776,12 +777,16 @@ def main(argv: list[str] | None = None) -> int:
         text = _cached_text(path)
         issues += _markdown_name_issues(path)
         issues += _markdown_issues(path, text)
-    emit_findings(issues[:MAX_REPORTED])
-    if len(issues) > MAX_REPORTED:
-        print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
-    duplicates = list(_pointer_stats(files)["duplicates"])[:MAX_REPORTED]
+    emit_capped(issues, MAX_REPORTED)
+    duplicates = list(_pointer_stats(files)["duplicates"])
     if duplicates:
-        print(render_table([list(pair) for pair in duplicates], ("source", "target")))
+        print(render_table([list(pair) for pair in duplicates[:MAX_REPORTED]], ("source", "target")))
+    if len(duplicates) > MAX_REPORTED:
+        saved = save_findings([f"{source} -> {target}" for source, target in duplicates])
+        print(
+            f"[WARN] {len(duplicates) - MAX_REPORTED} more duplicate pointer(s) not shown; "
+            f"full list of {len(duplicates)}: {display_path(saved)}"
+        )
     near = _near_cap_documents(files)
     if near:
         print(f"[WARN] {len(near)} document(s) at {NEAR_CAP_PERCENT}% or more of their word cap; run --words")

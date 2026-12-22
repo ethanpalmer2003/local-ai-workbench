@@ -19,7 +19,7 @@ from scripts.review.checks.layout_index import index_issues
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files, tracked_files
 from scripts.shared.io.paths import display_path
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 LARGE_FILE_MIB = 50
 BYTES_PER_MIB = 1024 * 1024
@@ -731,9 +731,7 @@ def scoped(paths: list[str], *, seams: ScopedSeams | None = None) -> int:
             issues += _batch_issues(path, path.read_text(encoding="utf-8-sig"))
     py_paths = [path.relative_to(base).as_posix() for path in files if path.suffix == ".py"]
     issues += run_index(paths=py_paths)
-    emit_findings(issues[:MAX_REPORTED])
-    if len(issues) > MAX_REPORTED:
-        print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
+    emit_capped(issues, MAX_REPORTED)
     print(f"[{'FAIL' if issues else 'OK'}] Layout: {len(files)} changed file(s), {len(issues)} issues")
     return int(bool(issues))
 
@@ -758,9 +756,7 @@ def main() -> int:
         issues += _owner_issues(path)
         if path.suffix == ".bat":
             issues += _batch_issues(path, path.read_text(encoding="utf-8-sig"))
-    emit_findings(issues[:MAX_REPORTED])
-    if len(issues) > MAX_REPORTED:
-        print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
+    emit_capped(issues, MAX_REPORTED)
     print(f"[{'FAIL' if issues else 'OK'}] Layout: {len(files)} files, {len(issues)} issues")
     return int(bool(issues))
 

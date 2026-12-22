@@ -14,7 +14,7 @@ from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 from scripts.launchers.workbench import api as workbench_api
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import files_under
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 EXCLUDED = {
     ".git",
@@ -328,9 +328,7 @@ def _workbench_data_issues() -> list[str]:
 
 def main() -> int:
     issues = _path_issues() + _dom_id_issues() + _settings_issues() + _workbench_data_issues()
-    emit_findings(issues[:MAX_REPORTED])
-    if len(issues) > MAX_REPORTED:
-        print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
+    emit_capped(issues, MAX_REPORTED)
     print(f"[{'FAIL' if issues else 'OK'}] Front-end wiring: {len(_frontend_files())} files, {len(issues)} issues")
     return int(bool(issues))
 

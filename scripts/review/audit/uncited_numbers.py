@@ -11,7 +11,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 MEASURED = re.compile(r"\d+\.\d+\s*(?:tok/s|MiB|GB|%|s\b|seconds?\b)|\d+\s*(?:tok/s|MiB|GB|%|seconds?\b)")
 RUN_ID = re.compile(r"\b1\d{16,19}\b")
@@ -83,9 +83,7 @@ def _scan() -> list[str]:
 
 def main(*, scan: Callable[[], list[str]] | None = None) -> int:
     found = _scan() if scan is None else scan()
-    emit_findings(found[:MAX_REPORTED])
-    if len(found) > MAX_REPORTED:
-        print(f"[WARN] {len(found) - MAX_REPORTED} further uncited bullet(s); output bounded at {MAX_REPORTED}")
+    emit_capped(found, MAX_REPORTED)
     if found:
         print(f"[FAIL] Uncited numbers: {len(found)} measured bullet(s) without a run id")
         return 1

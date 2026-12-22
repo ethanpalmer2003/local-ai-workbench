@@ -13,7 +13,7 @@ from scripts.config import project_config as project_cfg
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_targets
 from scripts.shared.io.paths import display_path
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 LOADERS = frozenset(
     {
@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     if not found:
         print(f"[OK] Dynamic imports: {len(files)} files, {len(exempt)} exempt, 0 issues")
         return 0
-    emit_findings(found[:MAX_REPORTED])
+    emit_capped(found, MAX_REPORTED)
     print(f"[FAIL] Dynamic imports: {len(found)} issue(s) in {len(files)} files")
     return 1
 
