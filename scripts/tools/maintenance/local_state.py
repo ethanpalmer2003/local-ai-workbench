@@ -9,7 +9,8 @@ from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import tracked_files, tracked_text_files
-from scripts.shared.section_output import emit_findings
+from scripts.shared.io.paths import display_path
+from scripts.shared.section_output import emit_capped
 from scripts.tools.maintenance import cleanup, state_cleanup
 
 REPORT_LIMIT = 60
@@ -73,7 +74,7 @@ def _root_folder_issues(root: Path | None = None, *, tracked: Sequence[Path] | N
     paths = tracked_files() if tracked is None else tracked
     tracked_roots = {path.relative_to(base).parts[0] for path in paths}
     return [
-        f"Unexpected root folder: {entry.name} (no tracked file, not a runtime root)"
+        f"Unexpected root folder: {entry.relative_to(base).as_posix()} (no tracked file, not a runtime root)"
         for entry in sorted(base.iterdir())
         if entry.is_dir() and entry.name not in RUNTIME_ROOTS and entry.name not in tracked_roots
     ]
@@ -128,7 +129,7 @@ def _hub_cache_warnings(root: Path | None = None, *, references: str | None = No
             continue
         status = _hub_cache_status(entry, text)
         size = state_cleanup.path_size(entry)
-        warnings.append(f"Hub cache {status}: {entry.name} ({size / 1_000_000:.1f} MB)")
+        warnings.append(f"Hub cache {status}: {display_path(entry)} ({size / 1_000_000:.1f} MB)")
     return warnings
 
 
@@ -146,8 +147,8 @@ def _trash_warnings(trash_root: Path | None = None) -> list[str]:
 def main() -> int:
     issues = _install_root_issues() + _state_issues() + _root_folder_issues()
     warnings = _model_root_warnings() + _hub_cache_warnings() + _trash_warnings()
-    emit_findings(issues[:REPORT_LIMIT])
-    emit_findings(warnings[:REPORT_LIMIT])
+    emit_capped(issues, REPORT_LIMIT)
+    emit_capped(warnings, REPORT_LIMIT)
     print(f"[{'FAIL' if issues else 'OK'}] Local state: {len(issues)} issues, {len(warnings)} warning(s)")
     return int(bool(issues))
 

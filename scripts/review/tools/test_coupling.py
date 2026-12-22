@@ -29,19 +29,31 @@ def _counts(text: str) -> dict[str, int]:
     return {name: sum(len(pattern.findall(line)) for line in text.splitlines()) for name, pattern in PATTERNS}
 
 
-def _current() -> dict[str, int]:
-    """Reviewed-baseline totals for every tracked test file carrying at least one signal."""
+def _first_signal_line(text: str) -> int | None:
+    """Line number of the first coupling signal in one test source, or None when there is none."""
+    for number, line in enumerate(text.splitlines(), 1):
+        if any(pattern.search(line) for _name, pattern in PATTERNS):
+            return number
+    return None
+
+
+def _current() -> tuple[dict[str, int], dict[str, int]]:
+    """Reviewed-baseline totals and first signal line for every tracked test file with a signal."""
     found: dict[str, int] = {}
+    first_lines: dict[str, int] = {}
     test_prefix = project_cfg.TESTS_DIR.relative_to(project_cfg.BASE_DIR).as_posix() + "/"
     for path in file_sets.files_under(project_cfg.TESTS_DIR, TEST_SUFFIXES):
         relative = display_path(path)
         if not relative.startswith(test_prefix) or not path.is_file():
             continue
-        counts = _counts(path.read_text(encoding="utf-8", errors="replace"))
-        total = sum(counts.values())
+        text = path.read_text(encoding="utf-8", errors="replace")
+        total = sum(_counts(text).values())
         if total:
             found[relative] = total
-    return dict(sorted(found.items()))
+            line = _first_signal_line(text)
+            if line is not None:
+                first_lines[relative] = line
+    return dict(sorted(found.items())), first_lines
 
 
 def load_baseline() -> dict[str, int]:
@@ -54,19 +66,24 @@ def load_baseline() -> dict[str, int]:
     return {str(path): int(count) for path, count in payload["files"].items()}
 
 
-def _findings(current: dict[str, int], baseline: dict[str, int]) -> list[str]:
-    """Files above the reviewed baseline or new files with any signal."""
-    return [
-        f"{path}: {count} signal(s), baseline {baseline.get(path, 0)}"
-        for path, count in current.items()
-        if count > baseline.get(path, 0)
-    ]
+def _findings(
+    current: dict[str, int], baseline: dict[str, int], first_lines: dict[str, int] | None = None
+) -> list[str]:
+    """Files above the reviewed baseline or new files with any signal, located at their first signal."""
+    found = []
+    for path, count in current.items():
+        if count <= baseline.get(path, 0):
+            continue
+        line = (first_lines or {}).get(path)
+        located = f"{path}:{line}" if line is not None else path
+        found.append(f"{located}: {count} signal(s), baseline {baseline.get(path, 0)}")
+    return found
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = flag_parser(__doc__, "--update", "write current totals as the reviewed baseline")
     args = parser.parse_args(argv)
-    current = _current()
+    current, first_lines = _current()
     if args.update:
         atomic.write_text(BASELINE, json.dumps({"files": current}, indent=2) + "\n")
         print(f"[OK] test coupling baseline: {len(current)} file(s)")
@@ -74,9 +91,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         baseline = load_baseline()
     except (OSError, ValueError, TypeError) as error:
-        print(f"[FAIL] test coupling baseline unreadable: {error}")
+        print(f"[FAIL] test coupling baseline unreadable: {display_path(BASELINE)}: {error}")
         return 1
-    findings = _findings(current, baseline)
+    findings = _findings(current, baseline, first_lines)
     if findings:
         print(render_table([[line] for line in findings], ("finding",)))
         print(f"[FAIL] test coupling: {len(findings)} finding(s)")

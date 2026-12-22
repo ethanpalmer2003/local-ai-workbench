@@ -86,23 +86,62 @@ def slow_sections(times: Sequence[Mapping[str, Any]]) -> list[tuple[str, float]]
     return ranked[:MAX_SLOW_LISTED]
 
 
-FINDING = re.compile(r"^(.*):(\d+): (.*)$")
+TAG = re.compile(r"^\[(FAIL|WARN|OK|INFO)\]\s+(.*)$")
+FINDING_COLUMN = re.compile(r"^(.*):(\d+):(\d+): (.*)$")
+FINDING_LINE = re.compile(r"^(.*):(\d+): (.*)$")
+FINDING_FILE = re.compile(r"^(\S+): (.*)$")
+FINDING_TRAILING = re.compile(r"^(.+\S) (\S+):(\d+)$")
 FINDING_COLUMNS = ("file", "line", "finding")
 
 
+def _looks_like_path(token: str) -> bool:
+    """Whether a token reads as a path: a separator, or a dotted filename segment."""
+    return "/" in token or "\\" in token or "." in token.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+
+
+def _finding_row(issue: str) -> list[str]:
+    """One finding as a table row. Every located shape splits into file, line and finding cells.
+
+    `path:line:col: message`, `path:line: message` and a `[FAIL]`-style tag prefix keep their
+    file and line in the first cells. `path: message` puts the file first with no line cell.
+    A trailing `path:line` splits off a leading message. Anything else is the message cell.
+    """
+    tag = ""
+    match = TAG.match(issue)
+    if match:
+        tag, issue = f"[{match.group(1)}] ", match.group(2)
+    match = FINDING_COLUMN.match(issue)
+    if match:
+        return [match.group(1), match.group(2), f"{tag}:{match.group(3)}: {match.group(4)}"]
+    match = FINDING_LINE.match(issue)
+    if match:
+        return [match.group(1), match.group(2), f"{tag}{match.group(3)}"]
+    match = FINDING_TRAILING.match(issue)
+    if match and _looks_like_path(match.group(2)):
+        return [match.group(2), match.group(3), f"{tag}{match.group(1)}"]
+    match = FINDING_FILE.match(issue)
+    if match and _looks_like_path(match.group(1)):
+        return [match.group(1), "", f"{tag}{match.group(2)}"]
+    return ["", "", issue]
+
+
 def _finding_rows(issues: Sequence[str]) -> list[list[str]]:
-    """Finding strings as table rows: `path:line: message` splits, anything else is the message cell."""
-    rows: list[list[str]] = []
-    for issue in issues:
-        match = FINDING.match(issue)
-        rows.append([match.group(1), match.group(2), match.group(3)] if match else ["", "", issue])
-    return rows
+    """Finding strings as table rows, located ones split, the rest carried whole in the finding cell."""
+    return [_finding_row(issue) for issue in issues]
 
 
 def emit_findings(issues: Sequence[str]) -> None:
     """Print findings as one aligned table. Callers keep their own [FAIL]/[OK] summary line after it."""
     if issues:
         print(render_table(_finding_rows(issues), FINDING_COLUMNS))
+
+
+def emit_capped(issues: Sequence[str], cap: int) -> None:
+    """Print findings up to `cap`, then state how many more exist instead of truncating silently."""
+    emit_findings(issues[:cap])
+    hidden = len(issues) - cap
+    if hidden > 0:
+        print(f"[WARN] and {hidden} more finding(s) not shown; fix the listed ones and rerun")
 
 
 def verdict_line(output: str) -> str:

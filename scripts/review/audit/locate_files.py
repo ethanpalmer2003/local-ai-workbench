@@ -13,6 +13,7 @@ from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.io.paths import display_path
 
 DEFAULT_DEPTH = 4
 KNOWN_ROOTS = (project_cfg.HF_MODELS_DIR, project_cfg.FRAMEWORKS_DIR)
@@ -21,9 +22,10 @@ KNOWN_ROOTS = (project_cfg.HF_MODELS_DIR, project_cfg.FRAMEWORKS_DIR)
 class FileLimitError(Exception):
     """The target roots hold more files than the requested file budget allows."""
 
-    def __init__(self, limit: int, count: int) -> None:
+    def __init__(self, limit: int, count: int, roots: Sequence[Path] = ()) -> None:
         self.limit = limit
         self.count = count
+        self.roots = tuple(roots)
         super().__init__(f"{count} files exceed the limit of {limit}")
 
 
@@ -44,10 +46,11 @@ def _walk(root: Path, suffixes: tuple[str, ...], depth: int | None) -> list[Path
 
 def _scan_files(roots: Iterable[Path], suffixes: tuple[str, ...], max_files: int) -> list[Path]:
     """Count every visible file under `roots`, keeping suffix matches only while the budget holds."""
+    root_list = list(roots)
     matches: list[Path] = []
     count = 0
     over_limit = False
-    for root in roots:
+    for root in root_list:
         if not root.is_dir():
             continue
         for directory, folders, files in os.walk(root):
@@ -62,7 +65,7 @@ def _scan_files(roots: Iterable[Path], suffixes: tuple[str, ...], max_files: int
                 elif not over_limit and name.lower().endswith(suffixes):
                     matches.append(Path(directory) / name)
     if over_limit:
-        raise FileLimitError(max_files, count)
+        raise FileLimitError(max_files, count, root_list)
     return sorted(matches)
 
 
@@ -116,7 +119,9 @@ def main(arguments: Sequence[str] | None = None, *, locator: Callable[..., list[
         else:
             matches = locator(options.suffixes, depth=depth, max_files=options.max_files)
     except FileLimitError as error:
-        print(f"[FAIL] too_many_files limit={error.limit} files={error.count}")
+        searched = error.roots or KNOWN_ROOTS
+        roots_text = ", ".join(display_path(root) for root in searched)
+        print(f"[FAIL] too_many_files limit={error.limit} files={error.count} roots={roots_text}")
         print("[NEXT] raise --max-files or use --depth")
         return 1
     for path in matches:

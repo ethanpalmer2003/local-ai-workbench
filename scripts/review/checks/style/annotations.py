@@ -168,21 +168,21 @@ def findings(paths: list[Path] | None = None) -> list[Annotation]:
     return sorted(unique.values(), key=lambda item: (-item.score, item.path, item.line))
 
 
-def _future_imports(paths: list[Path] | None = None) -> list[Path]:
-    """Files that switch annotations to strings. The interpreters here already defer them.
+def _future_imports(paths: list[Path] | None = None) -> list[tuple[Path, int]]:
+    """Files that switch annotations to strings, with the import line. The interpreters here already defer them.
 
     The statement is read as syntax, not as text, so this module and its test can name it.
     """
     stale = []
     for path, tree, _relative in _parsed_sources(paths):
-        imports_future = any(
-            isinstance(node, ast.ImportFrom)
-            and node.module == "__future__"
-            and any(alias.name == "annotations" for alias in node.names)
-            for node in tree.body
-        )
-        if imports_future:
-            stale.append(path)
+        for node in tree.body:
+            if (
+                isinstance(node, ast.ImportFrom)
+                and node.module == "__future__"
+                and any(alias.name == "annotations" for alias in node.names)
+            ):
+                stale.append((path, node.lineno))
+                break
     return stale
 
 
@@ -399,7 +399,8 @@ def main(argv: list[str] | None = None) -> int:
     if stale:
         print(
             render_table(
-                [[display_path(path), "drop the future import"] for path in stale[:MAX_REPORTED]], ("file", "finding")
+                [[display_path(path), str(line), "drop the future import"] for path, line in stale[:MAX_REPORTED]],
+                ("file", "line", "finding"),
             )
         )
     defaults = _default_findings(targets)

@@ -123,19 +123,24 @@ def _entry_point_findings(relative: str, tree: ast.Module) -> list[str]:
     }
     if not helpers:
         return []
-    groups: dict[tuple[str, str], list[str]] = defaultdict(list)
+    groups: dict[tuple[str, str], list[tuple[str, int]]] = defaultdict(list)
     for node in tree.body:
         if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) or node.name.startswith("_"):
             continue
         verb = node.name.split("_", 1)[0]
         for helper in _called_persistence_helpers(node, helpers):
-            groups[(helper, verb)].append(node.name)
-    return [
-        f"{relative}: {helper} is called by {len(names)} {verb}_* entry points "
-        f"({', '.join(sorted(names))}); keep one writer"
-        for (helper, verb), names in sorted(groups.items())
-        if len(names) > 1
-    ]
+            groups[(helper, verb)].append((node.name, node.lineno))
+    findings = []
+    for (helper, verb), sites in sorted(groups.items()):
+        if len(sites) < 2:
+            continue
+        ordered = sorted(sites, key=lambda site: (site[1], site[0]))
+        names = ", ".join(f"{name}:{line}" for name, line in ordered)
+        findings.append(
+            f"{relative}:{ordered[0][1]}: {helper} is called by {len(sites)} {verb}_* entry points "
+            f"({names}); keep one writer"
+        )
+    return findings
 
 
 def _scan(paths: list[Path] | None = None) -> list[str]:
@@ -163,10 +168,12 @@ def _scan(paths: list[Path] | None = None) -> list[str]:
     for group in shapes.values():
         if len(group) < 2:
             continue
-        sites = ", ".join(
-            f"{site.relative}:{site.line} {site.name}" for site in sorted(group, key=lambda s: (s.relative, s.line))
+        ordered = sorted(group, key=lambda s: (s.relative, s.line))
+        sites = ", ".join(f"{site.relative}:{site.line} {site.name}" for site in ordered)
+        first = ordered[0]
+        found.append(
+            f"{first.relative}:{first.line}: {len(group)} functions share one AST shape ({sites}); keep one owner"
         )
-        found.append(f"{sites}: {len(group)} functions share one AST shape; keep one owner")
     return sorted(found)
 
 

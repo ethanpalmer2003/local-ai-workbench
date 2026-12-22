@@ -457,7 +457,7 @@ class BundleTests(unittest.TestCase):
         self.assertIn("a deterministic check already fails on", text)
         self.assertIn("from your own knowledge", text)
         self.assertNotIn("Is any abstraction", text)
-        self.assertIn("a library this repository does not have", text)
+        self.assertIn("a library this repository does not have", " ".join(text.split()))
         self.assertIn("rather than treat it as the whole rubric", text)
         self.assertIn("engineering-balance check", text)
         self.assertIn("leave the decision to the reader", text)

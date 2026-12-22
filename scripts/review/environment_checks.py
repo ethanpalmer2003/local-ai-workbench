@@ -69,7 +69,14 @@ def _security_audit() -> tuple[int, str]:
     findings = sum(len(dep.get("vulns") or []) for dep in report.get("dependencies", []))
     if not findings:
         return 0, "[OK] No known advisories"
-    return 1, f"[FAIL] {findings} known advisor{'y' if findings == 1 else 'ies'} in the installed environment"
+    named = []
+    for dep in report.get("dependencies", []):
+        vulns = dep.get("vulns") or []
+        if vulns:
+            ids = ", ".join(str(vuln.get("id")) for vuln in vulns if isinstance(vuln, dict) and vuln.get("id"))
+            named.append(f"{dep.get('name', '?')}[{ids}]" if ids else str(dep.get("name", "?")))
+    detail = f": {', '.join(named)}" if named else ""
+    return 1, f"[FAIL] {findings} known advisor{'y' if findings == 1 else 'ies'} in the installed environment{detail}"
 
 
 def declaration_check() -> int:

@@ -72,18 +72,18 @@ def _findings(path: str, text: str) -> list[int]:
     return []
 
 
-def _census(root: Path, paths: list[str]) -> dict[str, int]:
-    """Offending lines per file, keeping only files that have one."""
-    counts: dict[str, int] = {}
+def _census(root: Path, paths: list[str]) -> dict[str, list[int]]:
+    """Offending line numbers per file, keeping only files that have one."""
+    census: dict[str, list[int]] = {}
     for path in paths:
         try:
             text = file_sets.read_text(root / path, errors="ignore")
         except OSError:
             continue
-        found = len(_findings(path, text))
+        found = _findings(path, text)
         if found:
-            counts[path] = found
-    return counts
+            census[path] = found
+    return census
 
 
 def _fix_markdown_line(line: str) -> str:
@@ -125,11 +125,12 @@ def _fix(root: Path, paths: list[str]) -> int:
 
 def _check(root: Path, paths: list[str]) -> int:
     """Report every file carrying a prose semicolon."""
-    counts = _census(root, paths)
-    for path, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:MAX_REPORTED]:
-        print(f"[FAIL] {path}: {count} prose semicolon line(s)")
-    if counts:
-        print(f"[FAIL] Semicolons: {len(counts)} file(s); split each line into two sentences")
+    census = _census(root, paths)
+    for path, lines in sorted(census.items(), key=lambda item: (-len(item[1]), item[0]))[:MAX_REPORTED]:
+        listed = ", ".join(str(number) for number in lines)
+        print(f"[FAIL] {path}:{lines[0]}: {len(lines)} prose semicolon line(s) (lines {listed})")
+    if census:
+        print(f"[FAIL] Semicolons: {len(census)} file(s); split each line into two sentences")
         return 1
     print(f"[OK] Semicolons: {len(paths)} file(s), no prose semicolons")
     return 0

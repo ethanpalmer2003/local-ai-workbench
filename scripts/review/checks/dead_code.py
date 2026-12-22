@@ -15,7 +15,7 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import git_text_or_none, maintained_files, tracked_files
 from scripts.shared.import_graph import ast_parse_text_or_file
 from scripts.shared.io.paths import display_path
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 from scripts.shared.tables import render_table
 
 MIN_CONFIDENCE = "60"
@@ -227,11 +227,15 @@ def main(argv: list[str] | None = None, *, executor: Callable[..., Any] | None =
             check=False,
         )
         if result.returncode not in (0, 3):
-            print(f"[FAIL] vulture could not scan: {(result.stderr or '').strip()[:400] or result.returncode}")
+            shown = ", ".join(display_path(Path(item)) for item in invocation[:3])
+            extra = f" (+{len(invocation) - 3} more)" if len(invocation) > 3 else ""
+            print(
+                f"[FAIL] vulture could not scan {shown}{extra}: {(result.stderr or '').strip()[:400] or result.returncode}"
+            )
             return 1
         output.append(result.stdout or "")
     found = _findings("\n".join(output))
-    emit_findings(found[:MAX_REPORTED])
+    emit_capped(found, MAX_REPORTED)
     if not found:
         print(f"[OK] Dead code: {len(paths)} files, nothing unreferenced")
     else:

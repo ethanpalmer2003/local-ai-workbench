@@ -19,6 +19,19 @@ def _kind_of(relative: Path) -> str:
     return REVIEW.kind_of(relative)
 
 
+def _line_of(lines: list[str], *needles: str) -> int | None:
+    """First 1-based line carrying any needle, or None when no line does."""
+    for number, line in enumerate(lines, 1):
+        if any(needle in line for needle in needles):
+            return number
+    return None
+
+
+def _located(shown: str, line: int | None, detail: str) -> str:
+    """A finding located at its line when one exists."""
+    return f"{shown}:{line}: {detail}" if line is not None else f"{shown}: {detail}"
+
+
 def _findings_for(relative: Path, text: str) -> list[str]:
     """Mismatch lines for one source file, from its folder kind and its writer/live signals.
 
@@ -32,17 +45,21 @@ def _findings_for(relative: Path, text: str) -> list[str]:
         return []
     kind = _kind_of(relative)
     found: list[str] = []
+    lines = text.splitlines()
     uses_case_writer = CASE_WRITER in text and ".new_run(" in text
     uses_benchmark_writer = BENCHMARK_WRITER in text
-    live = any(signal in text for signal in LIVE_SIGNALS)
+    live_line = _line_of(lines, *LIVE_SIGNALS)
+    case_line = _line_of(lines, CASE_WRITER) or _line_of(lines, ".new_run(")
+    benchmark_line = _line_of(lines, BENCHMARK_WRITER)
     shown = relative.as_posix()
     if kind == "tests" and uses_benchmark_writer:
-        found.append(f"{shown}: benchmark writer inside the test tree")
+        found.append(_located(shown, benchmark_line, "benchmark writer inside the test tree"))
     if kind == "benchmarks" and uses_case_writer:
-        found.append(f"{shown}: test writer inside the benchmark tree")
-    if kind == "tests" and live and uses_case_writer:
-        found.append(f"{shown}: live probe by nature filed as a test (evidence goes to temp)")
-    if kind == "probes" and not live and not uses_case_writer:
+        found.append(_located(shown, case_line, "test writer inside the benchmark tree"))
+    if kind == "tests" and live_line is not None and uses_case_writer:
+        detail = "live probe by nature filed as a test (evidence goes to temp)"
+        found.append(_located(shown, live_line, detail))
+    if kind == "probes" and live_line is None and not uses_case_writer:
         found.append(f"{shown}: unit-shaped file inside probes (no live signal, no case writer)")
     return found
 

@@ -71,6 +71,10 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8-sig", errors="replace")
 
 
+def _line_at(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
 def _frontend_files() -> list[Path]:
     return sorted(files_under(project_cfg.SCRIPTS_DIR, SUFFIXES, EXCLUDED))
 
@@ -100,7 +104,7 @@ def _loop_variables(text: str) -> dict[str, list[str]]:
     return {match.group(1): STRING.findall(match.group(2)) for match in FOR_LOOP.finditer(text)}
 
 
-def _path_candidates(text: str, directory: Path) -> list[Path]:
+def _path_candidates(text: str, directory: Path) -> list[tuple[Path, int]]:
     bases, loops = _bases(text, directory), _loop_variables(text)
     candidates = []
     for match in PATH_CALL.finditer(text):
@@ -123,7 +127,7 @@ def _path_candidates(text: str, directory: Path) -> list[Path]:
             expansions = [prefix + [literal] for prefix in (expansions or []) for literal in literals]
         if expansions is None:
             continue
-        candidates += [_join(base, segments) for segments in expansions]
+        candidates += [(_join(base, segments), _line_at(text, match.start())) for segments in expansions]
     return candidates
 
 
@@ -148,7 +152,7 @@ def _html_asset_issues(path: Path, text: str) -> list[str]:
         if target.startswith(("http:", "https:", "//", "/", "#", "data:")) or "${" in target or "{{" in target:
             continue
         if not _html_target_resolves(path, target):
-            issues.append(f"{_relative(path)}: missing asset {target}")
+            issues.append(f"{_relative(path)}:{_line_at(text, match.start())}: missing asset {target}")
     return issues
 
 
@@ -159,9 +163,9 @@ def _path_issues() -> list[str]:
         if path.suffix == ".html":
             issues += _html_asset_issues(path, text)
             continue
-        for candidate in _path_candidates(text, path.parent):
+        for candidate, number in _path_candidates(text, path.parent):
             if not candidate.exists():
-                issues.append(f"{_relative(path)}: missing asset {_relative(candidate)}")
+                issues.append(f"{_relative(path)}:{number}: missing asset {_relative(candidate)}")
     return issues
 
 
@@ -172,11 +176,14 @@ def _dom_id_issues() -> list[str]:
             continue
         text = _read(path)
         defined = set(HTML_ID.findall(text))
-        for block in INLINE_SCRIPT.findall(text):
-            for name, selector in DOM_REF.findall(block):
+        for block_match in INLINE_SCRIPT.finditer(text):
+            block = block_match.group(1)
+            for dom_match in DOM_REF.finditer(block):
+                name, selector = dom_match.groups()
                 reference = name or selector
                 if reference and reference not in defined:
-                    issues.append(f"{_relative(path)}: unknown element id '{reference}'")
+                    number = _line_at(text, block_match.start(1) + dom_match.start())
+                    issues.append(f"{_relative(path)}:{number}: unknown element id '{reference}'")
     return issues
 
 
@@ -229,15 +236,22 @@ def _settings_issues() -> list[str]:
     for launcher, name, readers, fixture_path in SETTINGS_CONTRACTS:
         reads: set[str] = set()
         optional: set[str] = set()
+        read_at: dict[str, tuple[str, int]] = {}
         for relative in readers:
             text = _read(project_cfg.BASE_DIR / relative)
-            reads |= set(SETTINGS_READ.findall(text))
+            for match in SETTINGS_READ.finditer(text):
+                reads.add(match.group(1))
+                read_at.setdefault(match.group(1), (relative, _line_at(text, match.start())))
             optional |= set(SETTINGS_OPTIONAL.findall(text))
         for key in sorted(reads - _emitted_keys(launcher)):
-            issues.append(f"{launcher}: '{name}.{key}' is read but never emitted")
+            where, number = read_at[key]
+            issues.append(f"{where}:{number}: '{name}.{key}' is read but never emitted")
         fixture = project_cfg.BASE_DIR / fixture_path
+        fixture_text = _read(fixture)
+        block = re.search(rf"{name}\s*:\s*\{{", fixture_text)
         for key in sorted((reads - optional) - _fixture_keys(fixture, name)):
-            issues.append(f"{_relative(fixture)}: '{name}.{key}' is read by the script but not provided")
+            place = f"{_relative(fixture)}:{_line_at(fixture_text, block.start())}" if block else _relative(fixture)
+            issues.append(f"{place}: '{name}.{key}' is read by the script but not provided")
     return issues
 
 

@@ -24,6 +24,7 @@ from scripts.launchers import embeddings as server
 from scripts.review.core.sources import top_level_functions
 from scripts.shared import staleness
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
 
 LABEL = model_cfg.ModelId.EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0_UNSLOTH.value
@@ -262,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
     expected = next((row.sha256 for row in model_cfg.MODELS if row.label == LABEL), None)
     digest = staleness.content_digest(model)
     if expected and digest != expected:
-        print(f"[FAIL] {LABEL} differs from the cataloged sha256; refusing to report.")
+        print(f"[FAIL] {display_path(model)}: {LABEL} differs from the cataloged sha256; refusing to report.")
         return 1
 
     if args.code:

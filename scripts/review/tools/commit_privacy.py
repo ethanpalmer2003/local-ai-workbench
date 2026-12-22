@@ -17,6 +17,7 @@ import yaml
 
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
+from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 
 HOME_PATH = re.compile(r"[A-Za-z]:\\Users\\[^\s\\]+")
@@ -122,30 +123,42 @@ def _private_terms(overlay_path: Path, env_path: Path) -> tuple[list[str], list[
     return _overlay_terms(overlay_path), _env_secrets(env_path)
 
 
-def _term_matches(term: str, message: str, lowered: str) -> bool:
-    """Composite labels match as substrings. Single tokens match whole words, so 'commit' never trips a short token."""
+def _match_offset(term: str, message: str, lowered: str) -> int | None:
+    """Where `term` first matches in `message`, or None. Single tokens match whole words."""
     if re.fullmatch(r"[A-Za-z0-9]+", term):
-        return re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", message, re.IGNORECASE) is not None
-    return term.lower() in lowered
+        match = re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", message, re.IGNORECASE)
+        return match.start() if match else None
+    index = lowered.find(term.lower())
+    return index if index >= 0 else None
 
 
-def _find_leaks(message: str, terms: list[str], secrets: list[tuple[str, str]]) -> list[str]:
-    """Privacy findings for one commit message text.
+def _line_at(message: str, offset: int) -> int:
+    """The 1-based line holding `offset` in `message`."""
+    return message.count("\n", 0, offset) + 1
+
+
+def _find_leaks(message: str, terms: list[str], secrets: list[tuple[str, str]], message_path: Path) -> list[str]:
+    """Privacy findings for one commit message text, located in `message_path`.
 
     a label match already covers its basename and
     tokens: report the longest matches only
     """
+    where = display_path(message_path)
     found = []
     lowered = message.lower()
-    matched = [term for term in terms if _term_matches(term, message, lowered)]
-    for term in matched:
-        if not any(term.lower() in other.lower() and term != other for other in matched):
-            found.append(f"[FAIL] Privacy: overlay term {term!r} in message")
+    offsets = {}
+    for term in terms:
+        offset = _match_offset(term, message, lowered)
+        if offset is not None:
+            offsets[term] = offset
+    for term, offset in offsets.items():
+        if not any(term.lower() in other.lower() and term != other for other in offsets):
+            found.append(f"{where}:{_line_at(message, offset)}: overlay term {term!r} in message")
     for key, value in secrets:
-        if value in message:
-            found.append(f"[FAIL] Privacy: secret value for {key} in message")
-    if HOME_PATH.search(message):
-        found.append("[FAIL] Privacy: absolute home path in message")
+        if (index := message.find(value)) >= 0:
+            found.append(f"{where}:{_line_at(message, index)}: secret value for {key} in message")
+    if match := HOME_PATH.search(message):
+        found.append(f"{where}:{_line_at(message, match.start())}: absolute home path in message")
     return found
 
 
@@ -156,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     path = Path(args.message_file) if args.message_file else project_cfg.COMMIT_EDITMSG_PATH
     message = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
     terms, secrets = _private_terms(local_overlay.model_overlay_path(), project_cfg.DATA_DIR / ".env")
-    findings = _find_leaks(message, terms, secrets)
+    findings = _find_leaks(message, terms, secrets, path)
     emit_findings(findings)
     print("[OK] Privacy: commit message clean" if not findings else "[FAIL] Privacy: commit message refused")
     return 1 if findings else 0

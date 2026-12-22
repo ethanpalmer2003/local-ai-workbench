@@ -18,6 +18,7 @@ from scripts.review.audit.inventory_code import empty_folders
 from scripts.review.checks.layout_index import index_issues
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files, tracked_files
+from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 
 LARGE_FILE_MIB = 50
@@ -96,29 +97,35 @@ BARE_BATCH = re.compile(r"^[\w.\\/ -]+\.bat$", re.IGNORECASE)
 BATCH_COMMANDS = re.compile(r"^(?:call|start|cmd|explorer|if|for|echo|title|rem)\b", re.IGNORECASE)
 
 
+def _line_at(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
 def _bare_batch_issue(path: Path, text: str) -> list[str]:
-    for line in text.splitlines():
+    for number, line in enumerate(text.splitlines(), 1):
         stripped = line.strip()
         if BARE_BATCH.fullmatch(stripped) and not BATCH_COMMANDS.match(stripped):
-            return [f"{path.name}: invoke `{stripped}` through `call` or `start`, or the parent never resumes"]
+            message = f"invoke `{stripped}` through `call` or `start`, or the parent never resumes"
+            return [f"{display_path(path)}:{number}: {message}"]
     return []
 
 
 def _batch_issues(path: Path, text: str) -> list[str]:
     issues = []
+    shown = display_path(path)
     if text.startswith("\ufeff"):
-        issues.append(f"{path.name}: UTF-8 BOM; batch files cannot be parsed with a BOM prefix")
+        issues.append(f"{shown}:1: UTF-8 BOM; batch files cannot be parsed with a BOM prefix")
     for match in re.finditer(r"-m (scripts\.[A-Za-z_0-9.]+)", text):
         target = project_cfg.BASE_DIR / match.group(1).replace(".", "/")
         if not target.is_dir() and not target.with_suffix(".py").is_file():
-            issues.append(f"{path.name}: missing module {match.group(1)}")
+            issues.append(f"{shown}:{_line_at(text, match.start())}: missing module {match.group(1)}")
     for match in re.finditer(r'%~dp0([^"%\r\n]+?\.bat)', text, re.I):
         if not (path.parent / match.group(1)).is_file():
-            issues.append(f"{path.name}: missing relative batch {match.group(1)}")
+            issues.append(f"{shown}:{_line_at(text, match.start())}: missing relative batch {match.group(1)}")
     if "from scripts.config import project_config as p" in text:
         for match in re.finditer(r"\bp\.([A-Z][A-Z_0-9]+)", text):
             if not hasattr(project_cfg, match.group(1)):
-                issues.append(f"{path.name}: missing project binding {match.group(1)}")
+                issues.append(f"{shown}:{_line_at(text, match.start())}: missing project binding {match.group(1)}")
     return [*issues, *_bare_batch_issue(path, text)]
 
 

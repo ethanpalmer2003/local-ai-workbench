@@ -9,7 +9,7 @@ from collections.abc import Callable
 from typing import Any
 
 from scripts.review.core.config import REVIEW
-from scripts.review.registries.jscpd_report import pairs, run_jscpd
+from scripts.review.registries.jscpd_report import pair_findings, pairs, run_jscpd
 from scripts.shared.section_output import emit_findings
 
 OUTPUT_DIR = REVIEW.generated_root / "jscpd-tests"
@@ -22,12 +22,7 @@ MIN_LINES = 6
 
 def _findings(data: dict[str, Any]) -> list[str]:
     """One line per file pair sharing a repeated test block, worst first."""
-    counts = pairs(data, prefix=PREFIX)
-    return [
-        f"{pair}: {count} block(s)"
-        for pair, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
-        if count > 0
-    ]
+    return pair_findings(pairs(data, prefix=PREFIX))
 
 
 def _scan() -> list[str] | None:

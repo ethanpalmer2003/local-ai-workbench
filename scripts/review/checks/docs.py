@@ -94,12 +94,19 @@ POLICY_NUMBERS = (
 )
 
 
+def _line_at(text: str, offset: int) -> int:
+    """One-based line number holding a character offset."""
+    return text.count("\n", 0, offset) + 1
+
+
 def _policy_number_issues(relative: str, text: str) -> list[str]:
     """A policy number lives in one owning document. Anything else states it again."""
     issues = []
     for pattern, name, owner in POLICY_NUMBERS:
-        if relative != owner and re.search(pattern, text):
-            issues.append(f"{relative}: restates the {name}; that number is owned by {owner}")
+        match = re.search(pattern, text)
+        if match and relative != owner:
+            place = f"{relative}:{_line_at(text, match.start())}"
+            issues.append(f"{place}: restates the {name}; that number is owned by {owner}")
     return issues
 
 
@@ -110,14 +117,18 @@ def _cached_text(path: Path) -> str:
 
 def _cap_table_issues() -> list[str]:
     """The caps the docs state must match the tiers the gate uses."""
+    owner = ".agents/rules/NOTES-CONVENTIONS.md"
     rules = _cached_text(project_cfg.AGENTS_RULES_DIR / "NOTES-CONVENTIONS.md")
     stated = {tier: int(number) for tier, number in re.findall(r"\|\s*(long|large|medium|small),\s*(\d+)\s*\|", rules)}
-    issues = [
-        f"NOTES-CONVENTIONS states {tier} {stated[tier]} words but the gate uses {WORD_TIERS[tier]}"
-        for tier in WORD_TIERS
-        if tier in stated and stated[tier] != WORD_TIERS[tier]
-    ]
-    issues.extend(f"NOTES-CONVENTIONS does not state the {tier} cap" for tier in WORD_TIERS if tier not in stated)
+    issues = []
+    for tier in WORD_TIERS:
+        if tier not in stated:
+            issues.append(f"{owner}: NOTES-CONVENTIONS does not state the {tier} cap")
+        elif stated[tier] != WORD_TIERS[tier]:
+            match = re.search(rf"\|\s*{tier},\s*{stated[tier]}\b", rules)
+            place = f"{owner}:{_line_at(rules, match.start())}" if match else owner
+            message = f"NOTES-CONVENTIONS states {tier} {stated[tier]} words but the gate uses {WORD_TIERS[tier]}"
+            issues.append(f"{place}: {message}")
     return issues
 
 
@@ -172,11 +183,12 @@ def _markdown_name_issues(path: Path) -> list[str]:
 
 def _root_document_issues() -> list[str]:
     """The root is navigation only. Guides and running lists belong under notes/."""
-    return [
-        f"{path.name}: move root documents to notes/; only README.md and AGENTS.md stay here"
-        for path in sorted(project_cfg.BASE_DIR.glob("*.md"))
-        if path.name not in ROOT_MARKDOWN_ALLOWED
-    ]
+    issues = []
+    for path in sorted(project_cfg.BASE_DIR.glob("*.md")):
+        if path.name not in ROOT_MARKDOWN_ALLOWED:
+            relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
+            issues.append(f"{relative}: move root documents to notes/; only README.md and AGENTS.md stay here")
+    return issues
 
 
 def _component_folder(path: Path) -> bool:
@@ -377,23 +389,24 @@ def _markdown_hygiene(relative: str, text: str) -> list[str]:
     """Whitespace and fence drift a formatter would otherwise own."""
     issues = []
     if not text.endswith("\n"):
-        issues.append(f"{relative}: no final newline")
-    if "\t" in text:
-        issues.append(f"{relative}: tab characters; markdown uses spaces")
+        issues.append(f"{relative}:{len(text.splitlines()) or 1}: no final newline")
+    tab_at = text.find("\t")
+    if tab_at >= 0:
+        issues.append(f"{relative}:{_line_at(text, tab_at)}: tab characters; markdown uses spaces")
     if text.count("```") % 2:
-        issues.append(f"{relative}: unclosed code fence")
+        issues.append(f"{relative}:{_line_at(text, text.rfind('```'))}: unclosed code fence")
     previous = 0
-    for line in text.splitlines():
+    for number, line in enumerate(text.splitlines(), 1):
         if line.rstrip() != line:
-            issues.append(f"{relative}: trailing whitespace")
+            issues.append(f"{relative}:{number}: trailing whitespace")
             break
-    for line in text.splitlines():
+    for number, line in enumerate(text.splitlines(), 1):
         match = re.match(r"^(#{1,6})\s", line)
         if not match:
             continue
         level = len(match.group(1))
         if previous and level > previous + 1:
-            issues.append(f"{relative}: heading level jumps from {previous} to {level}")
+            issues.append(f"{relative}:{number}: heading level jumps from {previous} to {level}")
             break
         previous = level
     return issues
@@ -427,18 +440,19 @@ def _print_pointer_counts(files: list[Path]) -> int:
     return 0
 
 
-def _link_problem(relative: str, raw: str, target: str) -> str | None:
+def _link_problem(relative: str, number: int, raw: str, target: str) -> str | None:
     """Why a link target is unusable, or None when target checks can proceed."""
+    place = f"{relative}:{number}"
     if UNTRACKED_PARTS & set(target.split("/")):
-        return f"{relative}: link into an untracked path {target}; cite the run without a link"
+        return f"{place}: link into an untracked path {target}; cite the run without a link"
     if re.match(r"^[a-z]+:", target, re.I):
-        return f"{relative}: unsupported link scheme {target}"
+        return f"{place}: unsupported link scheme {target}"
     if re.match(r"^[A-Za-z]:|^/", target):
-        return f"{relative}: absolute link {target}; links must be relative"
+        return f"{place}: absolute link {target}; links must be relative"
     if "\\" in target:
-        return f"{relative}: backslash in link {target}; use forward slashes"
+        return f"{place}: backslash in link {target}; use forward slashes"
     if " " in raw and not raw.startswith("<"):
-        return f"{relative}: link with a space {target}; wrap the target in angle brackets"
+        return f"{place}: link with a space {target}; wrap the target in angle brackets"
     return None
 
 
@@ -450,19 +464,20 @@ def _link_issues(path: Path, relative: str, text: str, *, tracked: Callable[[Pat
         target, _, anchor = unquote(raw.strip("<>")).partition("#")
         if re.match(r"^https?://|^mailto:", target, re.I):
             continue
-        problem = _link_problem(relative, raw, target)
+        number = _line_at(text, match.start())
+        problem = _link_problem(relative, number, raw, target)
         if problem is not None:
             issues.append(problem)
             continue
         destination = path.parent / target if target else path
         if not destination.exists():
-            issues.append(f"{relative}: missing link {target}")
+            issues.append(f"{relative}:{number}: missing link {target}")
         elif UNTRACKED_PARTS & set(target.split("/")):
-            issues.append(f"{relative}: link into an untracked path {target}; cite the run without a link")
+            issues.append(f"{relative}:{number}: link into an untracked path {target}; cite the run without a link")
         elif not check(destination):
-            issues.append(f"{relative}: link into an untracked path {target}; cite it as plain text")
+            issues.append(f"{relative}:{number}: link into an untracked path {target}; cite it as plain text")
         elif anchor and destination.suffix == ".md" and anchor not in _markdown_anchors(destination):
-            issues.append(f"{relative}: missing heading {target}#{anchor}")
+            issues.append(f"{relative}:{number}: missing heading {target}#{anchor}")
     return issues
 
 
@@ -473,7 +488,7 @@ def _batch_reference_issues(relative: str, text: str) -> list[str]:
         if any(char in target for char in "<>*{}"):
             continue
         if not (project_cfg.BASE_DIR / target).is_file():
-            issues.append(f"{relative}: missing batch entry {target}")
+            issues.append(f"{relative}:{_line_at(text, match.start())}: missing batch entry {target}")
     return issues
 
 
@@ -484,7 +499,7 @@ def _module_reference_issues(relative: str, text: str) -> list[str]:
         module = match.group(1)
         target = project_cfg.BASE_DIR / module.replace(".", "/")
         if not target.with_suffix(".py").is_file() and not target.is_dir():
-            issues.append(f"{relative}: names a missing module {module}")
+            issues.append(f"{relative}:{_line_at(text, match.start())}: names a missing module {module}")
     return issues
 
 
@@ -522,7 +537,8 @@ def _path_span_issues(relative: str, text: str) -> list[str]:
     issues = []
     document_dir = (project_cfg.BASE_DIR / relative).parent
     roots = [project_cfg.BASE_DIR] if document_dir == project_cfg.BASE_DIR else [project_cfg.BASE_DIR, document_dir]
-    for span in CODE_SPAN.findall(text):
+    for span_match in CODE_SPAN.finditer(text):
+        span = span_match.group(1)
         token = span.strip()
         if not token.lower().endswith(PATH_SUFFIXES) or not REPO_PATH.match(token):
             continue
@@ -535,7 +551,8 @@ def _path_span_issues(relative: str, text: str) -> list[str]:
             if (root / token).exists():
                 break
             if (root / first).is_dir():
-                issues.append(f"{relative}: inline code names a missing path {token}")
+                place = f"{relative}:{_line_at(text, span_match.start(1))}"
+                issues.append(f"{place}: inline code names a missing path {token}")
                 break
     return issues
 
@@ -568,7 +585,7 @@ def _guard_reference_issues() -> list[str]:
         return [f"{FAILURE_REGISTER}: missing"]
     guarded = False
     issues: list[str] = []
-    for line in path.read_text(encoding="utf-8").split("\n"):
+    for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
         if line.startswith("## "):
             guarded = line[3:].strip() == "Guarded"
             continue
@@ -578,13 +595,13 @@ def _guard_reference_issues() -> list[str]:
             continue
         target = INTERNAL_LINK.search(line)
         if target is None:
-            issues.append(f"{FAILURE_REGISTER}: a guarded row links no guard file: {line[2:60].strip()}")
+            issues.append(f"{FAILURE_REGISTER}:{number}: a guarded row links no guard file: {line[2:60].strip()}")
             continue
         guard = (path.parent / target.group(1)).resolve()
         if not guard.is_file():
-            issues.append(f"{FAILURE_REGISTER}: links {target.group(1)}, which does not exist")
+            issues.append(f"{FAILURE_REGISTER}:{number}: links {target.group(1)}, which does not exist")
         elif guard.suffix in {".py", ".js"} and guard.stem not in _guard_test_text():
-            issues.append(f"{FAILURE_REGISTER}: links {target.group(1)}, which has no test reference")
+            issues.append(f"{FAILURE_REGISTER}:{number}: links {target.group(1)}, which has no test reference")
     return issues
 
 
@@ -634,11 +651,11 @@ def _running_list_issues(relative: str, text: str) -> list[str]:
     requires_entries = relative == "notes/TODO.md"
     for position, (index, depth, title) in enumerate(headings):
         if depth > limit:
-            issues.append(f"{relative}: {title}: heading deeper than {limit}")
+            issues.append(f"{relative}:{index + 1}: {title}: heading deeper than {limit}")
         if requires_entries and depth == 2 and title not in TODO_SECTIONS:
-            issues.append(f"{relative}: {title}: unknown TODO section")
+            issues.append(f"{relative}:{index + 1}: {title}: unknown TODO section")
         if title in seen:
-            issues.append(f"{relative}: {title}: repeated heading")
+            issues.append(f"{relative}:{index + 1}: {title}: repeated heading")
         seen.add(title)
         if not requires_entries:
             continue
@@ -647,7 +664,7 @@ def _running_list_issues(relative: str, text: str) -> list[str]:
             len(lines),
         )
         if not any(ENTRY_LINE.match(line) for line in lines[index + 1 : end]):
-            issues.append(f"{relative}: {title}: heading has no entries under it")
+            issues.append(f"{relative}:{index + 1}: {title}: heading has no entries under it")
     return issues
 
 
@@ -659,9 +676,11 @@ def _generated_page_issues(relative: str, text: str) -> list[str]:
     if named and header is None:
         issues.append(f"{relative}: name the command: 'Generated by `python -m <module>`; do not edit by hand.'")
     if header is not None and not named:
-        issues.append(f"{relative}: generated by {header.group(1)}; rename it GENERATED-<NAME>.md")
+        place = f"{relative}:{_line_at(text, header.start())}"
+        issues.append(f"{place}: generated by {header.group(1)}; rename it GENERATED-<NAME>.md")
     if header is not None and not _importable(header.group(1)):
-        issues.append(f"{relative}: {header.group(1)} is not an importable module")
+        place = f"{relative}:{_line_at(text, header.start())}"
+        issues.append(f"{place}: {header.group(1)} is not an importable module")
     return issues
 
 
@@ -693,7 +712,8 @@ def _model_name_issues(files: list[Path]) -> list[str]:
         text = _cached_text(path)
         found = next((term for term in named if term in text), None)
         if found:
-            issues.append(f"{relative}: names a catalog model ({found}); name the role and link the catalog")
+            place = f"{relative}:{_line_at(text, text.find(found))}"
+            issues.append(f"{place}: names a catalog model ({found}); name the role and link the catalog")
     return issues
 
 

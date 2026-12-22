@@ -32,21 +32,23 @@ def _dict_keys(node: ast.Assign) -> tuple[str, frozenset[str]] | None:
 
 def _table_findings(relative: str, tree: ast.Module) -> list[str]:
     """Parallel subject-keyed tables in one file: same subject, facets split across dicts."""
-    tables = {}
+    tables: dict[str, tuple[frozenset[str], int]] = {}
     for node in tree.body:
         if isinstance(node, ast.Assign):
             found = _dict_keys(node)
             if found is not None and len(found[1]) >= MIN_SHARED:
-                tables[found[0]] = found[1]
+                tables[found[0]] = (found[1], node.lineno)
     findings = []
     names = sorted(tables)
     for index, left in enumerate(names):
         for right in names[index + 1 :]:
-            shared = tables[left] & tables[right]
-            if len(shared) >= MIN_SHARED and len(shared) >= MIN_OVERLAP * min(len(tables[left]), len(tables[right])):
+            keys, left_line = tables[left]
+            other, right_line = tables[right]
+            shared = keys & other
+            if len(shared) >= MIN_SHARED and len(shared) >= MIN_OVERLAP * min(len(keys), len(other)):
                 findings.append(
-                    f"{relative}: {left} and {right} key the same {len(shared)} subject(s); "
-                    "hold each subject in one record"
+                    f"{relative}:{left_line}: {left} and {relative}:{right_line}: {right} "
+                    f"key the same {len(shared)} subject(s); hold each subject in one record"
                 )
     return findings
 
@@ -69,18 +71,25 @@ def _enum_values(node: ast.ClassDef) -> tuple[str, ...]:
 
 def _enum_findings(trees: dict[str, ast.Module]) -> list[str]:
     """The same vocabulary defined twice: one concept must have one owner enum."""
-    by_values: dict[tuple[str, ...], list[str]] = defaultdict(list)
+    by_values: dict[tuple[str, ...], list[tuple[str, int, str]]] = defaultdict(list)
     for relative, tree in trees.items():
         for node in ast.walk(tree):
             if isinstance(node, ast.ClassDef):
                 values = _enum_values(node)
                 if len(values) >= 2:
-                    by_values[values].append(f"{relative}::{node.name}")
-    return [
-        f"duplicate vocabulary {list(values)} defined by {', '.join(definitions)}; keep one owner"
-        for values, definitions in sorted(by_values.items())
-        if len(definitions) > 1
-    ]
+                    by_values[values].append((relative, node.lineno, node.name))
+    findings = []
+    for values, sites in sorted(by_values.items()):
+        if len(sites) < 2:
+            continue
+        ordered = sorted(sites)
+        definitions = ", ".join(f"{relative}:{line} {name}" for relative, line, name in ordered)
+        first_relative, first_line, _name = ordered[0]
+        findings.append(
+            f"{first_relative}:{first_line}: duplicate vocabulary {list(values)} defined by {definitions}; "
+            "keep one owner"
+        )
+    return findings
 
 
 def _findings(paths: list[Path] | None = None) -> list[str]:

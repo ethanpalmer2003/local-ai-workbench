@@ -136,7 +136,7 @@ class FindingsTests(unittest.TestCase):
             root = Path(folder)
             stale = write(root, "stale.py", "from __future__ import annotations\n\nVALUE = 1\n")
             clean = write(root, "clean.py", "VALUE = 1\n")
-            self.assertEqual(annotations._future_imports([stale, clean]), [stale])
+            self.assertEqual(annotations._future_imports([stale, clean]), [(stale, 1)])
 
     def _findings(self, source: str) -> list[annotations.Annotation]:
         with tempfile.TemporaryDirectory() as folder:

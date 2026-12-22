@@ -433,6 +433,33 @@ class GateScopeTests(unittest.TestCase):
         self.assertIn("2 section(s)", output.getvalue())
         self.assertIn("1 failed", output.getvalue())
 
+    def test_finding_rows_split_every_located_shape(self):
+        from scripts.shared.section_output import _finding_rows
+
+        rows = _finding_rows(
+            [
+                "scripts/x.py:12:5: bad thing",
+                "scripts/x.py:12: bad thing",
+                "[FAIL] scripts/x.py:12: bad thing",
+                "scripts/x.py: bad thing",
+                "bad thing in scripts/x.py:12",
+                "family drift: speech is in both",
+            ]
+        )
+        self.assertEqual(rows[0], ["scripts/x.py", "12", ":5: bad thing"])
+        self.assertEqual(rows[1], ["scripts/x.py", "12", "bad thing"])
+        self.assertEqual(rows[2], ["scripts/x.py", "12", "[FAIL] bad thing"])
+        self.assertEqual(rows[3], ["scripts/x.py", "", "bad thing"])
+        self.assertEqual(rows[4], ["scripts/x.py", "12", "bad thing in"])
+        self.assertEqual(rows[5], ["", "", "family drift: speech is in both"])
+
+    def test_emit_capped_states_how_many_findings_are_hidden(self):
+        from scripts.shared.section_output import emit_capped
+
+        with redirect_stdout(StringIO()) as output:
+            emit_capped(["scripts/x.py:1: a", "scripts/x.py:2: b", "scripts/x.py:3: c"], 2)
+        self.assertIn("and 1 more finding(s) not shown", output.getvalue())
+
     def test_a_verdict_line_falls_back_to_the_last_line_it_has(self):
         from scripts.shared.section_output import verdict_line
 

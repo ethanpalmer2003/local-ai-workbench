@@ -249,7 +249,9 @@ def _unregistered_findings(components: Mapping[str, project_cfg.ComponentPaths],
     return findings
 
 
-def _speech_findings(by_key: dict[str, MirrorRow]) -> list[MirrorFinding]:
+def _speech_findings(
+    by_key: dict[str, MirrorRow], components: Mapping[str, project_cfg.ComponentPaths], base: Path
+) -> list[MirrorFinding]:
     findings: list[MirrorFinding] = []
     if "speech" not in by_key:
         return findings
@@ -259,9 +261,16 @@ def _speech_findings(by_key: dict[str, MirrorRow]) -> list[MirrorFinding]:
             continue
         member_present = [row.component for row in member_rows if root in row.present]
         if 0 < len(member_present) < len(member_rows):
+            paths = tuple(
+                _paths_for(member, components, base)[root].relative_to(base).as_posix()
+                for member in member_present
+                if member in components
+            )
             findings.append(
                 MirrorFinding(
-                    kind="speech split", detail=f"speech members split in {root}: {', '.join(member_present)} only"
+                    kind="speech split",
+                    detail=f"speech members split in {root}: {', '.join(member_present)} only",
+                    paths=paths,
                 )
             )
     return findings
@@ -275,7 +284,7 @@ def _findings(
         *_declared_findings(by_key, components, base),
         *_framework_findings(components, base),
         *_unregistered_findings(components, base),
-        *_speech_findings(by_key),
+        *_speech_findings(by_key, components, base),
     ]
 
 

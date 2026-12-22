@@ -12,26 +12,24 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.review.core.reuse import MAX_REPORTED
-from scripts.shared.import_graph import ast_parse_text_or_file
 from scripts.shared.io.paths import display_path
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 
 def _issues(path: Path) -> list[str]:
-    """Every statement an `__init__.py` carries past its module docstring.
-
-    an empty marker is clean. The shared parser answers None
-    for empty text, so it never sees one
-    """
+    """Every statement an `__init__.py` carries past its module docstring. An empty marker is clean."""
     try:
         text = path.read_text(encoding="utf-8-sig", errors="ignore")
-    except OSError:
-        return [f"{display_path(path)}: cannot parse"]
+    except OSError as error:
+        return [f"{display_path(path)}: cannot read ({error})"]
     if not text.strip():
         return []
-    tree = ast_parse_text_or_file(text)
-    if tree is None:
-        return [f"{display_path(path)}: cannot parse"]
+    try:
+        tree = ast.parse(text)
+    except SyntaxError as error:
+        return [f"{display_path(path)}:{error.lineno or 1}: cannot parse ({error.msg})"]
+    except ValueError as error:
+        return [f"{display_path(path)}:1: cannot parse ({error})"]
     body = tree.body
     if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
         body = body[1:]
@@ -60,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     found: list[str] = []
     for path in files:
         found.extend(_issues(path))
-    emit_findings(found[:MAX_REPORTED])
+    emit_capped(found, MAX_REPORTED)
     if found:
         print(f"[FAIL] Package markers: {len(found)} in {len(files)} files")
         return 1

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.review.core.config import REVIEW
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import emit_capped
 
 OUTPUT_DIR = REVIEW.jscpd_output_root
 REPORT = OUTPUT_DIR / "jscpd-report.json"
@@ -57,17 +57,25 @@ def _clone_entries(data: dict[str, Any]) -> list[dict[str, Any]]:
     return [entry for entry in data.get("duplicates", []) if not _import_only(str(entry.get("fragment", "")))]
 
 
+def _located(file: dict[str, Any], prefix: str) -> str:
+    """One clone side as `path:start-end`, or the bare path when offsets are absent."""
+    shown = prefix + str(file["name"]).replace("\\", "/")
+    if "start" in file and "end" in file:
+        return f"{shown}:{file['start']}-{file['end']}"
+    return shown
+
+
 def pairs(data: dict[str, Any], prefix: str = "scripts/") -> Counter[str]:
-    """File pairs and how many duplicated logic blocks each shares."""
+    """Located file pairs and how many duplicated logic blocks each shares."""
     counts: Counter[str] = Counter()
     for entry in _clone_entries(data):
-        first = prefix + str(entry["firstFile"]["name"]).replace("\\", "/")
-        second = prefix + str(entry["secondFile"]["name"]).replace("\\", "/")
+        first = _located(entry["firstFile"], prefix)
+        second = _located(entry["secondFile"], prefix)
         counts["|".join(sorted({first, second}))] += 1
     return counts
 
 
-def _findings(counts: Counter[str]) -> list[str]:
+def pair_findings(counts: Counter[str]) -> list[str]:
     """Every pair sharing duplicated logic blocks, worst first."""
     return [
         f"{pair} ({count} block(s))"
@@ -122,8 +130,8 @@ def _scan() -> int:
         return 1
     counts = pairs(data)
     statistics = data.get("statistics", {}).get("total", {})
-    found = _findings(counts)
-    emit_findings(found[:20])
+    found = pair_findings(counts)
+    emit_capped(found, 20)
     if not found:
         print(
             f"[OK] jscpd: {statistics.get('clones', 0)} clones, "

@@ -95,13 +95,16 @@ function scanTrees(heavy) {
 /** Why a path names or contains a heavy scan tree, or '' when it is a safe subtree. */
 function scanReason(value, workspace, heavy) {
   const path = workspaceRelative(value, workspace);
-  if (!path) return 'its root contains the local heavy trees';
-  const trees = scanTrees(heavy);
-  if (trees.some((tree) => path === tree || path.startsWith(`${tree}/`))) return 'it names a local heavy tree';
-  if (path.split('/').some((part) => REPEATING.some((name) => part === name || part.startsWith(`${name}-`)))) {
-    return 'it names a local heavy tree';
+  if (!path) {
+    const shown = String(value).replace(/\\/g, '/').replace(/\/+$/, '') || 'the workspace root';
+    return `it names ${shown}, whose root contains the local heavy trees`;
   }
-  if (trees.some((tree) => tree.startsWith(`${path}/`))) return 'its root contains a local heavy tree';
+  const trees = scanTrees(heavy);
+  if (trees.some((tree) => path === tree || path.startsWith(`${tree}/`))) return `it names ${path}`;
+  if (path.split('/').some((part) => REPEATING.some((name) => part === name || part.startsWith(`${name}-`)))) {
+    return `it names ${path}`;
+  }
+  if (trees.some((tree) => tree.startsWith(`${path}/`))) return `it names ${path}, whose root contains a local heavy tree`;
   return '';
 }
 

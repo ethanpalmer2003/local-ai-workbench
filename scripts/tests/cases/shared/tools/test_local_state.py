@@ -4,6 +4,7 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
+from scripts.shared.io.paths import display_path
 from scripts.tests.shared.paths import CasePaths
 from scripts.tools.maintenance.local_state import _hub_cache_warnings, _trash_warnings
 
@@ -39,10 +40,10 @@ class LocalStateTrashTests(unittest.TestCase):
             warnings = _hub_cache_warnings(hub, references="org/used")
             self.assertEqual(len(warnings), 4)
             text = "\n".join(warnings)
-            self.assertIn("Hub cache referenced: models--org--used", text)
-            self.assertIn("Hub cache registered by Lemonade: models--org--kokoro", text)
-            self.assertIn("Hub cache unreferenced: datasets--org--unused", text)
-            self.assertIn("Hub cache partial: models--org--partial", text)
+            self.assertIn(f"Hub cache referenced: {display_path(hub / 'models--org--used')}", text)
+            self.assertIn(f"Hub cache registered by Lemonade: {display_path(hub / 'models--org--kokoro')}", text)
+            self.assertIn(f"Hub cache unreferenced: {display_path(hub / 'datasets--org--unused')}", text)
+            self.assertIn(f"Hub cache partial: {display_path(hub / 'models--org--partial')}", text)
             self.assertTrue((used / "model.gguf").is_file())
             self.assertTrue((unused / "data.parquet").is_file())
             self.assertTrue((partial / "weights.gguf.partial").is_file())

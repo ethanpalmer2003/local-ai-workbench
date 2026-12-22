@@ -11,6 +11,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.review.audit import inventory_code
 from scripts.shared.file_sets import tracked_files
+from scripts.shared.io.paths import display_path
 
 LARGE_SUBTREES = project_cfg.EVIDENCE_TREES
 EXPENSIVE_BYTES = 500_000_000
@@ -93,7 +94,7 @@ def main(
         )
         row, files, size = _row(root, covered, options.measure, reader, owned_paths)
         if options.measure and (size >= EXPENSIVE_BYTES or files >= EXPENSIVE_FILES) and not covered:
-            print(f"[WARN] {root.name} is expensive and not ignored")
+            print(f"[WARN] {display_path(root)} is expensive and not ignored")
             status = 1
         print(row)
     return status

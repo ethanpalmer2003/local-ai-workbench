@@ -55,16 +55,17 @@ test('foreign model downloads are refused, repo download tool passes', () => {
 });
 
 test('a recursive shell scan of a heavy tree is refused', () => {
-  assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\frameworks\\llm\\llamacpp -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local heavy tree');
+  assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\frameworks\\llm\\llamacpp -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names frameworks/llm/llamacpp');
   const refusal = scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem frameworks/llm/llamacpp -Recurse' } }, WORKSPACE, HEAVY);
   assert.equal(refusal.startsWith('Scan of a local heavy tree'), true);
+  assert.match(refusal, /it names frameworks\/llm\/llamacpp/);
   assert.match(refusal, /locate_files/);
   assert.match(refusal, /--help/);
 });
 
 test('a recursive scan rooted above the heavy trees is refused', () => {
-  assert.equal(unboundedScan('Get-ChildItem frameworks -Recurse', WORKSPACE, HEAVY), 'its root contains a local heavy tree');
-  assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo -Recurse', WORKSPACE, HEAVY), 'its root contains the local heavy trees');
+  assert.equal(unboundedScan('Get-ChildItem frameworks -Recurse', WORKSPACE, HEAVY), 'it names frameworks, whose root contains a local heavy tree');
+  assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo -Recurse', WORKSPACE, HEAVY), 'it names D:/work/repo, whose root contains the local heavy trees');
   assert.equal(unboundedScan('Get-ChildItem scripts -Recurse', WORKSPACE, HEAVY), '');
 });
 

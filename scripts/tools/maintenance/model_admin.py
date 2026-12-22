@@ -114,6 +114,8 @@ def _prune_metadata_reference(path: Path, label: str) -> tuple[str, list[str]]:
     original = path.read_text(encoding="utf-8-sig", errors="replace")
     try:
         payload = json.loads(original)
+    except json.JSONDecodeError as error:
+        return original, [f"{display_path(path)}:{error.lineno}: invalid JSON: {error.msg}"]
     except ValueError as error:
         return original, [f"{display_path(path)}: invalid JSON: {error}"]
     if not isinstance(payload, dict):
@@ -179,9 +181,9 @@ def _strip_references(
         except ValueError as error:
             leftovers.append(str(error))
             continue
-        for line in lines:
+        for number, line in enumerate(lines, 1):
             if _mentions_needle(line, needles) and not _line_is_only_reference(line, needles):
-                leftovers.append(f"{display_path(file)}: {line.strip()}")
+                leftovers.append(f"{display_path(file)}:{number}: {line.strip()}")
         if removed:
             changed.append((file, "".join(kept)))
     return changed, leftovers
@@ -258,7 +260,9 @@ def _apply_removal(
     backup(home, stamp)
     removed = catalog.remove_entry(model.label, catalog_path=active.catalog_path)
     if removed is None:
-        print(f"[WARN] {model.label} is not listed in any catalog file; the weights were still retired.")
+        print(
+            f"[WARN] {model.label} is not listed in {display_path(active.catalog_path)}; the weights were still retired."
+        )
     else:
         write_ids()
         print(f"[OK] Removed {model.label} from {display_path(removed)}")
@@ -312,7 +316,7 @@ def _command_remove(
     if to is not None:
         new = _model_for(to)
         if new.label == model.label:
-            print("[FAIL] replacement equals old model")
+            print(f"[FAIL] replacement equals old model ({model.label})")
             return 1
         replace = command_replace if active.command_replace is None else active.command_replace
         return replace(model, new, apply, include_docs, include_tests, download)
@@ -441,9 +445,11 @@ def _retire_old(
         for file in old_files:
             trash(file, stamp)
     else:
-        print(f"[WARN] No installed file for {old.label}; references were changed only.")
+        print(f"[WARN] No installed file for {old.label} at {display_path(old.path)}; references were changed only.")
     if not new.path.is_file():
-        print(f"[WARN] {new.label} is not installed; references now point at a missing file.")
+        print(
+            f"[WARN] {new.label} is not installed at {display_path(new.path)}; references now point at a missing file."
+        )
 
 
 def _apply_replacement(
@@ -518,7 +524,7 @@ def _command_add(args: argparse.Namespace) -> int:
     try:
         catalog.validate_entries(entries)
     except ValueError as error:
-        print(f"[FAIL] {error}")
+        print(f"[FAIL] {display_path(target)}: {error}")
         return 1
     print(json.dumps(entry, indent=2))
     if not args.apply:
@@ -566,11 +572,11 @@ def _command_link_language(label: str, distribution: str, apply: bool) -> int:
         (entry for entry in entries if isinstance(entry, dict) and entry.get("distribution") == distribution), None
     )
     if target is None:
-        print(f"[FAIL] Unknown language distribution: {distribution}")
+        print(f"[FAIL] Unknown language distribution {distribution} in {display_path(path)}")
         return 1
     model_ids = target.get("model_ids")
     if not isinstance(model_ids, list):
-        print(f"[FAIL] {distribution} has no model_ids list")
+        print(f"[FAIL] {distribution} in {display_path(path)} has no model_ids list")
         return 1
     if model.label in model_ids:
         print(f"[OK] {model.label} is already listed under {distribution}")

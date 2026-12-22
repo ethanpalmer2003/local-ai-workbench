@@ -16,6 +16,7 @@ from scripts.config import project_config as project_cfg
 from scripts.review.audit.inventory_code import maintained_python
 from scripts.shared import staleness
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 from scripts.tools import stage_runner
 from scripts.tools.maintenance import cleanup
@@ -81,6 +82,7 @@ class FullRun:
     total_seconds: float
     stages: list[tuple[str, str, float]]
     fingerprints: dict[str, str] = field(default_factory=dict)
+    path: str = ""
 
 
 def _signature(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
@@ -391,11 +393,14 @@ def _last_full_run(directory: Path | None = None) -> FullRun | None:
                 for row in rows
             ],
             fingerprints={str(row.get("key")): str(row.get("fingerprint") or "") for row in rows},
+            path=display_path(path),
         )
     return None
 
 
-def _full_run_issues(run: FullRun | None, current: dict[str, str] | None = None) -> list[str]:
+def _full_run_issues(
+    run: FullRun | None, current: dict[str, str] | None = None, directory: Path | None = None
+) -> list[str]:
     """Why this bundle may not be handed off: no run, a failed stage or moved inputs.
 
     Comparison is by content, not by clock. A stage whose recorded fingerprint still matches what it
@@ -404,12 +409,15 @@ def _full_run_issues(run: FullRun | None, current: dict[str, str] | None = None)
     there alone.
     """
     if run is None:
-        return ["No recorded full validation; run `bat/windows/checks/test_full.bat` before handing off"]
+        folder = directory or stage_runner.runs_dir(VALIDATION_TITLE)
+        searched = f"{display_path(folder)}/*/summary.json"
+        return [f"No recorded full validation in {searched}; run `bat/windows/checks/test_full.bat` before handing off"]
+    where = f"{run.path}: " if run.path else ""
     if not run.stages:
-        return ["The last full validation recorded no stage; rerun `bat/windows/checks/test_full.bat`"]
+        return [f"{where}The last full validation recorded no stage; rerun `bat/windows/checks/test_full.bat`"]
     failed = [key for key, status, _ in run.stages if status == "failed"]
     if failed:
-        return [f"The last full validation failed at {', '.join(failed)}; fix it before handing off"]
+        return [f"{where}The last full validation failed at {', '.join(failed)}; fix it before handing off"]
     fingerprints = stage_runner.stage_fingerprints() if current is None else current
     stale = [
         key
@@ -418,7 +426,7 @@ def _full_run_issues(run: FullRun | None, current: dict[str, str] | None = None)
     ]
     if stale:
         return [
-            f"The inputs of {', '.join(stale)} changed after the last full validation; rerun "
+            f"{where}The inputs of {', '.join(stale)} changed after the last full validation; rerun "
             "`bat/windows/checks/test_full.bat` (unchanged stages are skipped)"
         ]
     return []
@@ -604,7 +612,7 @@ def main(
             print(f"[FAIL] No such folder: {args.path}")
             return 1
     full_run = _last_full_run(validation_dir)
-    issues = _full_run_issues(full_run, fingerprints)
+    issues = _full_run_issues(full_run, fingerprints, validation_dir)
     if issues:
         emit_findings(issues)
         return 1

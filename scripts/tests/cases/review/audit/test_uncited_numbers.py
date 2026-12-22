@@ -15,7 +15,7 @@ class UncitedNumbersTests(unittest.TestCase):
         text = "- Decode measured 45.7 tok/s at 32K.\n- A decision with no numbers.\n"
         found = uncited_numbers._uncited_bullets(text)
         self.assertEqual(len(found), 1)
-        self.assertIn("45.7 tok/s", found[0])
+        self.assertIn("45.7 tok/s", found[0][1])
 
     def test_a_cited_bullet_is_clean(self):
         text = "- Decode measured 45.7 tok/s at 32K (run 1797097205537388500).\n"
@@ -34,12 +34,12 @@ class UncitedNumbersTests(unittest.TestCase):
             path = Path(folder) / "TUNING.md"
             path.write_text("- Decode measured 45.7 tok/s.\n", encoding="utf-8")
             found = uncited_numbers._scan_paths([path])
-        self.assertEqual(found, [f"{display_path(path)}: - Decode measured 45.7 tok/s."])
+        self.assertEqual(found, [f"{display_path(path)}:1: - Decode measured 45.7 tok/s."])
 
     def test_main_fails_on_an_uncited_bullet_and_passes_clean(self):
         stream = io.StringIO()
         with redirect_stdout(stream):
-            status = uncited_numbers.main(scan=lambda: ["doc.md: - 45.7 tok/s"])
+            status = uncited_numbers.main(scan=lambda: ["doc.md:1: - 45.7 tok/s"])
         self.assertEqual(status, 1)
         self.assertIn("[FAIL] Uncited numbers", stream.getvalue())
         with redirect_stdout(io.StringIO()):

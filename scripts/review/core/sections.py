@@ -5,6 +5,7 @@ import io
 import sys
 import threading
 import time
+import traceback
 from collections.abc import Callable, Iterator
 from typing import Any, NamedTuple, TextIO
 
@@ -25,6 +26,7 @@ def _timed[T](name: str, function: Callable[..., T], *args: object) -> T | int:
         status = function(*args)
     except Exception as error:
         print(f"[FAIL] {name} raised {type(error).__name__}: {error}")
+        print(traceback.format_exc(), end="")
         status = 1
     TIMES.append({"section": name, "seconds": round(time.perf_counter() - started, 2), "status": status})
     return status
@@ -69,6 +71,7 @@ def _run_alongside(
         status = 1
         with stream.collecting() as buffer:
             print(f"[FAIL] {name} raised {type(error).__name__}: {error}")
+            print(traceback.format_exc(), end="")
     TIMES.append({"section": name, "seconds": round(time.perf_counter() - started, 2), "status": status})
     outcomes[name] = (status, buffer.getvalue())
 

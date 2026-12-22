@@ -24,24 +24,25 @@ def _kind_of(relative: Path) -> str | None:
     return kind if kind in REPEAT_LIMITS else None
 
 
-def _repeat_defaults(text: str) -> list[int]:
-    """Every `--repeat(s)` argparse default in one file."""
+def _repeat_defaults(text: str) -> list[tuple[int, int]]:
+    """Every `--repeat(s)` argparse default in one file, as (value, line of the default)."""
     found = []
     for match in re.finditer(r"--repeats?\b", text):
         window = text[match.start() : match.start() + 200]
         default = re.search(r"default=(\d+)", window)
         if default:
-            found.append(int(default.group(1)))
+            line = text.count("\n", 0, match.start() + default.start()) + 1
+            found.append((int(default.group(1)), line))
     return found
 
 
-def _group_sizes(text: str) -> dict[str, int]:
-    """Case counts per literal group in a `setting_cases`-style dispatch, by group name."""
+def _group_sizes(text: str) -> dict[str, tuple[int, int]]:
+    """Case counts and return line per literal group in a `setting_cases` dispatch, by group name."""
     try:
         tree = ast.parse(text)
     except SyntaxError:
         return {}
-    sizes: dict[str, int] = {}
+    sizes: dict[str, tuple[int, int]] = {}
     for node in ast.walk(tree):
         if not isinstance(node, ast.FunctionDef) or node.name != "setting_cases":
             continue
@@ -56,7 +57,7 @@ def _group_sizes(text: str) -> dict[str, int]:
                 continue
             for statement in item.body:
                 if isinstance(statement, ast.Return) and isinstance(statement.value, ast.List):
-                    sizes[str(comparator.value)] = len(statement.value.elts)
+                    sizes[str(comparator.value)] = (len(statement.value.elts), statement.lineno)
     return sizes
 
 
@@ -68,13 +69,13 @@ def _findings_for(relative: Path, text: str) -> list[str]:
     shown = relative.as_posix()
     found = []
     limit = REPEAT_LIMITS[kind]
-    for repeats in _repeat_defaults(text):
+    for repeats, line in _repeat_defaults(text):
         if repeats > limit:
-            found.append(f"{shown}: repeat default {repeats} exceeds the {kind} limit of {limit}")
+            found.append(f"{shown}:{line}: repeat default {repeats} exceeds the {kind} limit of {limit}")
     if "--only" not in text and "--arm" not in text and "--tasks" not in text and "--case" not in text:
-        for group, size in sorted(_group_sizes(text).items()):
+        for group, (size, line) in sorted(_group_sizes(text).items()):
             if size > MAX_GROUP_CASES:
-                found.append(f"{shown}: group {group} runs {size} cases with no subset selector")
+                found.append(f"{shown}:{line}: group {group} runs {size} cases with no subset selector")
     return found
 
 

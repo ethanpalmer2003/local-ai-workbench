@@ -27,6 +27,17 @@ SELF_REFERENTIAL = {
 TEXT_SUFFIXES = frozenset({".bat", ".sh", ".yaml", ".yml", ".toml", ".ini", ".js", ".cjs", ".ts", ".txt", ".kcpps"})
 
 
+def _line_at(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
+def _place(raw: str, path: str, needle: str) -> str:
+    at = raw.find(json.dumps(needle))
+    if at < 0:
+        at = raw.find(needle)
+    return f"{path}:{_line_at(raw, at)}" if at >= 0 else path
+
+
 def _owner_aliases(tree: ast.Module) -> set[str]:
     """Local names the owner uses for project_config."""
     aliases = {"project_cfg"}
@@ -99,7 +110,8 @@ def targets(python_files: list[str], changed: list[str]) -> list[str]:
 def _workflow_issues(base: Path, path: str) -> list[str]:
     """A tracked workflow naming local inputs or prompts fails. The overlay supplies both at sync time."""
     try:
-        saved = json.loads((base / path).read_text(encoding="utf-8", errors="ignore"))
+        raw = (base / path).read_text(encoding="utf-8", errors="ignore")
+        saved = json.loads(raw)
         if not isinstance(saved, dict):
             raise ValueError("Expected a JSON object")
     except (OSError, ValueError):
@@ -107,14 +119,18 @@ def _workflow_issues(base: Path, path: str) -> list[str]:
     found = []
     for node in saved.get("nodes") or []:
         named = node.get("widgets_values_named") or {}
+        label = f"node {node.get('id')}: " if node.get("id") is not None else ""
         if node.get("type") == "LoadImage":
             positional = node.get("widgets_values") or []
             placed = positional[0] if isinstance(positional, list) and positional else ""
             for image in {named.get("image") or "", placed if isinstance(placed, str) else ""}:
                 if image and image != PLACEHOLDER_IMAGE:
-                    found.append(f"{path}: names local input image {image!r}. Use the placeholder instead")
+                    message = f"names local input image {image!r}. Use the placeholder instead"
+                    found.append(f"{_place(raw, path, image)}: {label}{message}")
         if str(node.get("type")).endswith("TextEncode") and named.get("text"):
-            found.append(f"{path}: names a real prompt. Keep the text empty and set video.prompt in the overlay")
+            place = _place(raw, path, str(named.get("text")))
+            message = "names a real prompt. Keep the text empty and set video.prompt in the overlay"
+            found.append(f"{place}: {label}{message}")
     return found
 
 
@@ -123,12 +139,17 @@ def _env_read_issues(base: Path, path: str, quoted_only: bool) -> list[str]:
     text = (base / path).read_text(encoding="utf-8", errors="ignore")
     found = []
     for name in env_reads:
-        hit = (f'"{name}"' in text or f"'{name}'" in text) if quoted_only else (name in text)
-        if hit:
-            found.append(f"{path}: reads {name}. Call local_overlay instead")
+        if quoted_only:
+            offsets = [at for at in (text.find(f'"{name}"'), text.find(f"'{name}'")) if at >= 0]
+            at = min(offsets) if offsets else -1
+        else:
+            at = text.find(name)
+        if at >= 0:
+            found.append(f"{path}:{_line_at(text, at)}: reads {name}. Call local_overlay instead")
     for attribute in attribute_reads:
-        if attribute in text:
-            found.append(f"{path}: reads {attribute} directly. Call local_overlay instead")
+        at = text.find(attribute)
+        if at >= 0:
+            found.append(f"{path}:{_line_at(text, at)}: reads {attribute} directly. Call local_overlay instead")
     return found
 
 
@@ -168,7 +189,8 @@ def _jinja_prompt_issues(base: Path, path: str) -> list[str]:
     text = (base / path).read_text(encoding="utf-8", errors="ignore")
     match = re.search(r"default_system_message\s*=\s*'([^']*)'", text)
     if match and match.group(1):
-        return [f"{path}: names a default system prompt. Keep it empty and let the overlay supply it"]
+        place = f"{path}:{_line_at(text, match.start())}"
+        return [f"{place}: names a default system prompt. Keep it empty and let the overlay supply it"]
     return []
 
 

@@ -25,6 +25,7 @@ from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.review.core.sources import check_parser
 from scripts.review.registries import entry_points
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 from scripts.tools.reporting import capability_matrix
 
@@ -474,15 +475,15 @@ def _overlapping(taxonomies: dict[str, Taxonomy]) -> list[tuple[str, str, frozen
     return found
 
 
-def _index_families(path: Path = GROUPINGS_INDEX) -> set[str]:
-    """The Family column of the groupings index, which the label taxonomies must match exactly.
+def _index_families(path: Path = GROUPINGS_INDEX) -> dict[str, int]:
+    """The Family column of the groupings index with its first line, matching the label taxonomies.
 
     Only tables headed by a Family column count. Other tables on the page (mechanisms, specific
     scopes) carry their own first columns and are not label families.
     """
-    families = set()
+    families: dict[str, int] = {}
     in_family_table = False
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.startswith("| "):
             in_family_table = False
             continue
@@ -491,14 +492,36 @@ def _index_families(path: Path = GROUPINGS_INDEX) -> set[str]:
             in_family_table = True
             continue
         if in_family_table and first and not set(first) <= set("-: "):
-            families.add(first)
+            families.setdefault(first, number)
     return families
 
 
 def _index_drift(taxonomies: dict[str, Taxonomy], path: Path = GROUPINGS_INDEX) -> set[str]:
     """Families the index and the registry disagree on, in either direction."""
     labels = {name for name, taxonomy in taxonomies.items() if taxonomy.kind == "label"}
-    return labels ^ _index_families(path)
+    return labels ^ set(_index_families(path))
+
+
+def _family_drift_findings(taxonomies: dict[str, Taxonomy], path: Path = GROUPINGS_INDEX) -> list[str]:
+    """One finding per drifted family, naming the registry file and the index file it disagrees between."""
+    registry = display_path(Path(__file__))
+    index = display_path(path)
+    indexed = _index_families(path)
+    findings = []
+    for family in sorted(_index_drift(taxonomies, path)):
+        candidate = taxonomies.get(family)
+        owner = candidate.owner if candidate is not None and candidate.kind == "label" else "not in the code registry"
+        if family in indexed:
+            findings.append(
+                f"{index}:{indexed[family]}: family drift: {family} is in the code registry or the index, "
+                f"not both (registry: {registry} [{owner}]; index: {index}:{indexed[family]})"
+            )
+        else:
+            findings.append(
+                f"{registry}: family drift: {family} is in the code registry or the index, not both "
+                f"(registry: {registry} [{owner}]; index: {index})"
+            )
+    return findings
 
 
 def _stale_owners(taxonomies: dict[str, Taxonomy]) -> list[str]:
@@ -525,8 +548,8 @@ def main(argv: list[str] | None = None) -> int:
         owners = f"{known[left].owner} vs {known[right].owner}"
         print(f"[FAIL] {left} <-> {right} share {sorted(shared)} ({owners})")
         status = 1
-    families = sorted(_index_drift(known))
-    emit_findings([f"family drift: {family} is in the code registry or the index, not both" for family in families])
+    families = _family_drift_findings(known)
+    emit_findings(families)
     if families:
         status = 1
     vocabularies = _discover_vocabularies(selected)

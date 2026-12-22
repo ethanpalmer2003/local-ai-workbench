@@ -19,36 +19,38 @@ GUIDE_ROOTS = (project_cfg.CONFIG_DIR, project_cfg.SCRIPTS_DIR / "launchers")
 GUIDE_NAMES = frozenset({"TUNING.md", "README.md"})
 
 
-def _bullets(text: str) -> list[str]:
-    """Bullet units: a `- ` line plus its continuation lines, stopping at tables and headings.
+def _bullets(text: str) -> list[tuple[int, str]]:
+    """Bullet units with their start line: a `- ` line plus its continuation lines.
 
     Tables are out of scope: their rows carry their own links column by column, and sweeping them
     in would flag every summary row that points at a guide instead of a run.
     """
-    bullets: list[str] = []
+    bullets: list[tuple[int, str]] = []
     current: list[str] = []
-    for line in text.splitlines():
+    start = 0
+    for number, line in enumerate(text.splitlines(), 1):
         if line.startswith("- "):
             if current:
-                bullets.append("\n".join(current))
+                bullets.append((start, "\n".join(current)))
             current = [line]
+            start = number
         elif current and line.strip() and not line.startswith(("|", "#")):
             current.append(line)
         elif current:
-            bullets.append("\n".join(current))
+            bullets.append((start, "\n".join(current)))
             current = []
     if current:
-        bullets.append("\n".join(current))
+        bullets.append((start, "\n".join(current)))
     return bullets
 
 
-def _uncited_bullets(text: str) -> list[str]:
-    """Bullets stating a measured value with no run id on the same bullet."""
+def _uncited_bullets(text: str) -> list[tuple[int, str]]:
+    """Bullets stating a measured value with no run id, each with its start line."""
     found = []
-    for bullet in _bullets(text):
+    for number, bullet in _bullets(text):
         if MEASURED.search(bullet) and not RUN_ID.search(bullet):
-            found.append(bullet.strip().splitlines()[0][:120] if bullet.strip() else "")
-    return [line for line in found if line]
+            found.append((number, bullet.strip().splitlines()[0][:120] if bullet.strip() else ""))
+    return [(number, line) for number, line in found if line]
 
 
 def _guide_paths() -> list[Path]:
@@ -69,8 +71,8 @@ def _scan_paths(paths: list[Path]) -> list[str]:
             relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         except ValueError:
             relative = path.as_posix()
-        for line in _uncited_bullets(path.read_text(encoding="utf-8", errors="replace")):
-            found.append(f"{relative}: {line}")
+        for number, line in _uncited_bullets(path.read_text(encoding="utf-8", errors="replace")):
+            found.append(f"{relative}:{number}: {line}")
     return found
 
 
