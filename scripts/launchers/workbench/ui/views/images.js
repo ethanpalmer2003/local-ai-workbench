@@ -221,22 +221,29 @@ export async function render(container, viewId) {
 
     async function generate() {
       genStatus.textContent = 'Generating through the image proxy. This can take up to about 30 seconds.';
+      // The proxy server applies only structured loras, never inline prompt tags (sd-cli alone parses tags).
       const byFile = new Map();
+      const putLora = (file, weight) => {
+        if (file && Number.isFinite(weight)) {
+          byFile.set(file.replace(/\.safetensors$/i, '').toLowerCase(), { file, weight });
+        }
+      };
+      for (const match of promptBox.value.matchAll(/<lora:([^:>\s]+)(?::([0-9]*\.?[0-9]+))?>/gi)) {
+        const installed = (ui.image_loras || []).find(
+          (name) => name === match[1] || name.replace(/\.safetensors$/i, '') === match[1],
+        );
+        putLora(installed || match[1], match[2] ? Number(Number.parseFloat(match[2]).toFixed(3)) : 1);
+      }
       for (const row of loraRows.children) {
-        const file = row.querySelector('.lora-file')?.value || '';
-        const weight = Number(row.querySelector('.lora-weight')?.value);
-        if (file && Number.isFinite(weight)) byFile.set(file, weight);
+        putLora(row.querySelector('.lora-file')?.value || '', Number(row.querySelector('.lora-weight')?.value));
       }
-      let promptText = promptBox.value;
-      if (byFile.size) {
-        promptText = promptText
-          .replace(/<lora:[^>]+>/gi, '')
-          .replace(/\s+,/g, ',')
-          .replace(/,\s*,/g, ',')
-          .trim();
-      }
+      const promptText = promptBox.value
+        .replace(/<lora:[^>]+>/gi, '')
+        .replace(/\s+,/g, ',')
+        .replace(/,\s*,/g, ',')
+        .trim();
       const payload = { model: modelSelect.value, prompt: promptText, negative_prompt: negativeBox.value };
-      if (byFile.size) payload.loras = [...byFile.entries()].map(([file, weight]) => ({ file, weight }));
+      if (byFile.size) payload.loras = [...byFile.values()];
       const putNumber = (key, control) => {
         if (control.value.trim()) payload[key] = Number(control.value);
       };
