@@ -850,6 +850,15 @@ def ui_metadata() -> dict[str, object]:
         "commands": {view: list(commands) for view, commands in VIEW_COMMANDS.items()},
         "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
         "image_models": list(base_cfg.SDCPP_PROFILES),
+        "image_loras": (
+            sorted(
+                path.name
+                for path in base_cfg.SDCPP_LORA_DIR.iterdir()
+                if path.is_file() and path.suffix.lower() == ".safetensors"
+            )
+            if base_cfg.SDCPP_LORA_DIR.is_dir()
+            else []
+        ),
         "routes": dict(UI_ROUTES),
     }
 

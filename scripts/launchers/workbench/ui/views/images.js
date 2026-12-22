@@ -13,6 +13,7 @@ function parseSettings(text, models = []) {
     height: '',
     clip: '',
     model: '',
+    loras: [],
   };
   if (!text) return parsed;
   const lines = text.split('\n');
@@ -51,6 +52,16 @@ function parseSettings(text, models = []) {
   if (modelName.includes('flux')) parsed.model = byToken('flux');
   else if (modelName.includes('qwen')) parsed.model = byToken('qwen');
   else if (modelName.includes('nova')) parsed.model = byToken('nova');
+  const foundLoras = new Map();
+  for (const match of text.matchAll(/<lora:([^:>\s]+)(?::([0-9]*\.?[0-9]+))?>/g)) {
+    const key = match[1].toLowerCase();
+    if (!foundLoras.has(key)) {
+      // float32 weights print as 0.800000011920929; round the display noise away.
+      const weight = match[2] ? String(Number(Number.parseFloat(match[2]).toFixed(3))) : '';
+      foundLoras.set(key, { name: match[1], weight });
+    }
+  }
+  parsed.loras = [...foundLoras.values()];
   return parsed;
 }
 
@@ -97,6 +108,7 @@ export async function render(container, viewId) {
     });
     hideNoMeta.checked = true;
     let listedImages = [];
+    const loraRows = el('div', { class: 'lora-rows' });
     const promptBox = el('textarea', { rows: 6, placeholder: 'Prompt' });
     const negativeBox = el('textarea', { rows: 3, placeholder: 'Negative prompt (empty means none)' });
     const samplerInput = el('input', { type: 'text', list: 'sampler-options', placeholder: 'euler_a' });
@@ -119,6 +131,32 @@ export async function render(container, viewId) {
       return el('label', { class: `gen-field${wide ? ' wide' : ''}` }, el('span', { text: label }), control);
     }
 
+    function addLoraRow(file = '', weight = '0.8') {
+      const files = ui.image_loras && ui.image_loras.length ? ui.image_loras : [];
+      const wanted = file
+        ? files.find((name) => name === file || name.replace(/\.safetensors$/i, '') === file) || file
+        : '';
+      const options = [...files];
+      if (wanted && !options.includes(wanted)) options.unshift(wanted);
+      const select = el(
+        'select',
+        { class: 'lora-file' },
+        ...options.map((name) => el('option', { value: name, text: name })),
+      );
+      if (wanted) select.value = wanted;
+      const weightInput = el('input', { type: 'number', step: '0.1', min: 0, class: 'lora-weight', placeholder: '0.8' });
+      weightInput.value = weight;
+      const row = el(
+        'div',
+        { class: 'lora-row' },
+        select,
+        weightInput,
+        el('button', { type: 'button', title: 'Remove LoRA', onclick: () => row.remove() }, 'Remove'),
+      );
+      loraRows.append(row);
+      return row;
+    }
+
     function fillForm(parsed) {
       promptBox.value = parsed.prompt;
       negativeBox.value = parsed.negative;
@@ -130,6 +168,8 @@ export async function render(container, viewId) {
       widthInput.value = parsed.width;
       heightInput.value = parsed.height;
       if (parsed.model) modelSelect.value = parsed.model;
+      loraRows.replaceChildren();
+      for (const lora of parsed.loras || []) addLoraRow(lora.name, lora.weight || '1.0');
       genStatus.textContent = 'Loaded from the clicked image. Edit anything, then press Generate.';
     }
 
@@ -171,7 +211,22 @@ export async function render(container, viewId) {
 
     async function generate() {
       genStatus.textContent = 'Generating through the image proxy. This can take up to about 30 seconds.';
-      const payload = { model: modelSelect.value, prompt: promptBox.value, negative_prompt: negativeBox.value };
+      const byFile = new Map();
+      for (const row of loraRows.children) {
+        const file = row.querySelector('.lora-file')?.value || '';
+        const weight = Number(row.querySelector('.lora-weight')?.value);
+        if (file && Number.isFinite(weight)) byFile.set(file, weight);
+      }
+      let promptText = promptBox.value;
+      if (byFile.size) {
+        promptText = promptText
+          .replace(/<lora:[^>]+>/gi, '')
+          .replace(/\s+,/g, ',')
+          .replace(/,\s*,/g, ',')
+          .trim();
+      }
+      const payload = { model: modelSelect.value, prompt: promptText, negative_prompt: negativeBox.value };
+      if (byFile.size) payload.loras = [...byFile.entries()].map(([file, weight]) => ({ file, weight }));
       const putNumber = (key, control) => {
         if (control.value.trim()) payload[key] = Number(control.value);
       };
@@ -302,6 +357,17 @@ export async function render(container, viewId) {
         field('Width', widthInput),
         field('Height', heightInput),
       ),
+      el(
+        'div',
+        { class: 'gen-field' },
+        el('span', { text: 'LoRAs (structured; blank rows omitted)' }),
+        loraRows,
+        el(
+          'div',
+          { class: 'actions' },
+          el('button', { type: 'button', onclick: () => addLoraRow() }, 'Add LoRA'),
+        ),
+      ),
       samplerOptions,
       el(
         'div',
@@ -322,6 +388,17 @@ export async function render(container, viewId) {
       genStatus,
     );
 
+    const pickerRow = el(
+      'div',
+      { class: 'output-picker' },
+      el('span', { text: 'Folder' }),
+      folderSelect,
+      fileInput,
+      folderInput,
+      el('button', { type: 'button', onclick: () => fileInput.click() }, 'Open file...'),
+      el('button', { type: 'button', onclick: () => folderInput.click() }, 'Select folder...'),
+      el('label', { class: 'hide-metadata-option' }, hideNoMeta, el('span', { text: 'Hide images without metadata' })),
+    );
     fillFolders(outputs.folders, outputs.folder);
     fillGrid(outputs.images);
     container.replaceChildren(
@@ -335,18 +412,10 @@ export async function render(container, viewId) {
         'Output images',
         el(
           'div',
-          { class: 'output-picker' },
-          el('span', { text: 'Folder' }),
-          folderSelect,
-          fileInput,
-          folderInput,
-          el('button', { type: 'button', onclick: () => fileInput.click() }, 'Open file...'),
-          el('button', { type: 'button', onclick: () => folderInput.click() }, 'Select folder...'),
-          el('label', { class: 'hide-metadata-option' }, hideNoMeta, el('span', { text: 'Hide images without metadata' })),
+          { class: 'output-browser' },
+          el('div', { class: 'output-left' }, pickerRow, generateForm),
+          el('div', { class: 'output-right' }, grid, detail),
         ),
-        generateForm,
-        grid,
-        detail,
       ),
       card(
         'Recent image evidence',
