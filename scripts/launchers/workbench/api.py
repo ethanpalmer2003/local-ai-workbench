@@ -48,6 +48,7 @@ MAX_RUNS = 25
 MAX_LOGS = 80
 MAX_TAIL_BYTES = 64 * 1024
 MAX_LOG_DEPTH = 4
+IMAGE_SAMPLERS = ("euler_a", "euler", "heun", "dpmpp_2m", "dpmpp_2m_sde", "dpmpp_3m_sde", "uni_pc", "lcm")
 OUTPUT_IMAGE_EXTENSIONS = {".jpeg", ".jpg", ".png", ".webp"}
 OUTPUT_IMAGE_DEPTH = 6
 MAX_IMAGE_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -850,6 +851,7 @@ def ui_metadata() -> dict[str, object]:
         "commands": {view: list(commands) for view, commands in VIEW_COMMANDS.items()},
         "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
         "image_models": list(base_cfg.SDCPP_PROFILES),
+        "image_samplers": list(IMAGE_SAMPLERS),
         "image_loras": (
             sorted(
                 path.name

@@ -109,9 +109,14 @@ export async function render(container, viewId) {
     hideNoMeta.checked = true;
     let listedImages = [];
     const loraRows = el('div', { class: 'lora-rows' });
-    const promptBox = el('textarea', { rows: 6, placeholder: 'Prompt' });
-    const negativeBox = el('textarea', { rows: 3, placeholder: 'Negative prompt (empty means none)' });
-    const samplerInput = el('input', { type: 'text', list: 'sampler-options', placeholder: 'euler_a' });
+    const promptBox = el('textarea', { rows: 4, placeholder: 'Prompt' });
+    const negativeBox = el('textarea', { rows: 2, placeholder: 'Negative prompt (empty means none)' });
+    const samplerValues = ui.image_samplers && ui.image_samplers.length ? ui.image_samplers : ['euler_a'];
+    const samplerInput = el(
+      'select',
+      { class: 'sampler-select' },
+      ...samplerValues.map((name) => el('option', { value: name, text: name })),
+    );
     const stepsInput = el('input', { type: 'number', min: 1, placeholder: '20' });
     const cfgInput = el('input', { type: 'number', step: '0.1', min: 0, placeholder: '4.5' });
     const seedInput = el('input', { type: 'text', placeholder: 'random via proxy default when blank' });
@@ -160,7 +165,10 @@ export async function render(container, viewId) {
     function fillForm(parsed) {
       promptBox.value = parsed.prompt;
       negativeBox.value = parsed.negative;
-      samplerInput.value = parsed.sampler;
+      if (parsed.sampler && ![...samplerInput.options].some((option) => option.value === parsed.sampler)) {
+        samplerInput.append(el('option', { value: parsed.sampler, text: parsed.sampler }));
+      }
+      if (parsed.sampler) samplerInput.value = parsed.sampler;
       stepsInput.value = parsed.steps;
       cfgInput.value = parsed.cfg;
       seedInput.value = parsed.seed;
@@ -332,13 +340,6 @@ export async function render(container, viewId) {
       fillGrid(data.images);
     }
 
-    const samplerOptions = el(
-      'datalist',
-      { id: 'sampler-options' },
-      ...['euler_a', 'euler', 'heun', 'dpmpp_2m', 'dpmpp_2m_sde', 'dpmpp_3m_sde', 'uni_pc', 'lcm'].map((name) =>
-        el('option', { value: name }),
-      ),
-    );
     const generateForm = el(
       'div',
       { class: 'gen-form' },
@@ -368,7 +369,6 @@ export async function render(container, viewId) {
           el('button', { type: 'button', onclick: () => addLoraRow() }, 'Add LoRA'),
         ),
       ),
-      samplerOptions,
       el(
         'div',
         { class: 'actions' },
@@ -413,8 +413,8 @@ export async function render(container, viewId) {
         el(
           'div',
           { class: 'output-browser' },
-          el('div', { class: 'output-left' }, pickerRow, generateForm),
-          el('div', { class: 'output-right' }, grid, detail),
+          el('div', { class: 'output-left' }, pickerRow, generateForm, detail),
+          el('div', { class: 'output-right' }, grid),
         ),
       ),
       card(
