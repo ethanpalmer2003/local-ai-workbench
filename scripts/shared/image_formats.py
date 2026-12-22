@@ -24,18 +24,18 @@ def _source_metadata(image: Image.Image) -> str:
 
 
 def _save_webp(image: Image.Image, output: BytesIO, quality: int, metadata: str) -> None:
-    options: dict[str, object] = {"format": "WEBP", "quality": quality, "method": 6}
-    if metadata:
-        exif = Image.Exif()
-        exif[DESCRIPTION_TAG] = metadata.encode("utf-8")
-        options["exif"] = exif.tobytes()
-        options["xmp"] = (
-            '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
-            '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">'
-            f'<dc:description><rdf:Alt><rdf:li xml:lang="x-default">{escape(metadata)}</rdf:li></rdf:Alt></dc:description>'
-            "</rdf:Description></rdf:RDF></x:xmpmeta>"
-        ).encode()
-    image.save(output, **options)
+    if not metadata:
+        image.save(output, format="WEBP", quality=quality, method=6)
+        return
+    exif = Image.Exif()
+    exif[DESCRIPTION_TAG] = metadata.encode("utf-8")
+    xmp = (
+        '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+        f'<dc:description><rdf:Alt><rdf:li xml:lang="x-default">{escape(metadata)}</rdf:li></rdf:Alt></dc:description>'
+        "</rdf:Description></rdf:RDF></x:xmpmeta>"
+    ).encode()
+    image.save(output, format="WEBP", quality=quality, method=6, exif=exif.tobytes(), xmp=xmp)
 
 
 def webp_bytes(data: bytes, quality: int = WEBP_QUALITY) -> bytes:
