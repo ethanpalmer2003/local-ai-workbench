@@ -668,26 +668,37 @@ def _contained_output_path(relative: str, root: Path) -> Path:
     return path
 
 
-def _output_folders(root: Path) -> list[str]:
-    folders: list[str] = []
+def _output_image_files(current: Path, depth: int) -> list[Path]:
+    """Image files at or below one folder, in sorted walk order, within the depth bound."""
+    found: list[Path] = []
 
-    def collect(current: Path, depth: int) -> None:
+    def collect(folder: Path, level: int) -> None:
         try:
-            entries = sorted(current.iterdir(), key=lambda entry: entry.name.casefold())
+            entries = sorted(folder.iterdir(), key=lambda entry: entry.name.casefold())
         except OSError:
             return
         for entry in entries:
             try:
-                if not entry.is_dir() or entry.is_symlink():
-                    continue
+                if entry.is_file() and entry.suffix.lower() in OUTPUT_IMAGE_EXTENSIONS:
+                    found.append(entry)
+                elif entry.is_dir() and not entry.is_symlink() and level < OUTPUT_IMAGE_DEPTH:
+                    collect(entry, level + 1)
             except OSError:
                 continue
-            folders.append(entry.relative_to(root).as_posix())
-            if depth < OUTPUT_IMAGE_DEPTH:
-                collect(entry, depth + 1)
 
-    collect(root, 1)
-    return folders
+    collect(current, depth)
+    return found
+
+
+def _output_folders(root: Path) -> list[str]:
+    """Every folder at or above an image file, so empty folders never appear in navigation."""
+    folders: set[str] = set()
+    for path in _output_image_files(root, 1):
+        parent = path.parent.relative_to(root).as_posix()
+        parts = [] if parent == "." else parent.split("/")
+        for index in range(1, len(parts) + 1):
+            folders.add("/".join(parts[:index]))
+    return sorted(folders)
 
 
 def _output_image_row(path: Path, root: Path) -> OutputImageRow | None:
@@ -716,25 +727,17 @@ def _output_image_row(path: Path, root: Path) -> OutputImageRow | None:
 
 
 def output_images(folder: str = "", *, root: Path | None = None) -> OutputImages:
-    """Image files directly in one output folder, beside every navigable output folder."""
+    """Image files at or below one output folder, beside every folder that holds images."""
     active_root = _output_image_root(root)
     target = _contained_output_path(folder, active_root)
     if not target.is_dir():
         raise FileNotFoundError(folder)
     rows: list[OutputImageRow] = []
-    try:
-        entries = sorted(target.iterdir(), key=lambda entry: entry.name.casefold())
-    except OSError:
-        entries = []
-    for entry in entries:
-        try:
-            is_file = entry.is_file()
-        except OSError:
-            continue
-        if is_file and entry.suffix.lower() in OUTPUT_IMAGE_EXTENSIONS:
-            row = _output_image_row(entry, active_root)
-            if row is not None:
-                rows.append(row)
+    for path in _output_image_files(target, 1):
+        row = _output_image_row(path, active_root)
+        if row is not None:
+            rows.append(row)
+    rows.sort(key=lambda row: row["path"].casefold())
     current = target.relative_to(active_root).as_posix()
     return {"folder": "" if current == "." else current, "folders": _output_folders(active_root), "images": rows}
 
@@ -787,6 +790,7 @@ def ui_metadata() -> dict[str, object]:
         "combinations": list(stages.COMBINATIONS),
         "commands": {view: list(commands) for view, commands in VIEW_COMMANDS.items()},
         "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
+        "image_models": list(base_cfg.SDCPP_PROFILES),
         "routes": dict(UI_ROUTES),
     }
 

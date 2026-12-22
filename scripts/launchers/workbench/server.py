@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import SplitResult, parse_qs, urlsplit
 
 import requests
 
@@ -275,6 +275,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/token/clear":
             self._guarded(self._token_logout)
             return
+        self._dispatch_post(parsed)
+
+    def _dispatch_post(self, parsed: SplitResult) -> None:
+        """Token-gated workbench POST routes beyond token login."""
         if parsed.path in (
             "/api/speech-stage",
             "/api/speech-combination",
@@ -291,6 +295,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 "/api/speech-default": self._speech_default,
             }
             self._guarded(handlers[parsed.path])
+            return
+        if parsed.path == "/api/generate-image":
+            if not self._authorized():
+                send_json_error(self, 401, "Workbench token required", "unauthorized")
+                return
+            self._guarded(self._generate_image)
             return
         if parsed.path not in ("/api/action", "/api/start-many"):
             send_json_error(self, 404, f"Unknown API route: {parsed.path}", "not_found")
@@ -539,7 +549,25 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             payload = actions.perform(service_id, action)
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
-    def _json_body(self) -> dict[str, Any]:
+    def _generate_image(self) -> None:
+        """Forward one generation request to the sdcpp proxy, which validates and saves the output."""
+        body = self._json_body(65536)
+        port = api.SERVICE_ENDPOINTS["sdcpp"].port
+        request_fn = requests.request if self.seams.request is None else self.seams.request
+        try:
+            upstream = request_fn(
+                "POST",
+                f"http://127.0.0.1:{port}/v1/images/generations",
+                data=json.dumps(body).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                timeout=180,
+            )
+        except requests.RequestException as error:
+            self._proxy_unavailable("sdcpp", port, error)
+            return
+        send_bytes(self, upstream.status_code, upstream.content, "application/json")
+
+    def _json_body(self, max_bytes: int = MAX_ACTION_BYTES) -> dict[str, Any]:
         """the body is left unread, so do not reuse this connection.
 
         drain the body before any check: a kept-alive socket with unread data
@@ -547,9 +575,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         a browser sends Origin on a cross-site POST. Refuse anything that is not this page
         """
         length = int(self.headers.get("Content-Length", "0") or 0)
-        if length <= 0 or length > MAX_ACTION_BYTES:
+        if length <= 0 or length > max_bytes:
             self.close_connection = True
-            raise ValueError(f"Action payload must be 1 to {MAX_ACTION_BYTES} bytes")
+            raise ValueError(f"Action payload must be 1 to {max_bytes} bytes")
         raw = self.rfile.read(length)
         origin = self.headers.get("Origin")
         if origin and urlsplit(origin).netloc != self.headers.get("Host"):

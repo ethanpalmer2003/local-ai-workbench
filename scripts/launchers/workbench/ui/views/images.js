@@ -1,6 +1,59 @@
 import { api } from '../api.js';
 import { card, commandServiceTable, el, failure, modelText, runTable } from '../components.js';
 
+function parseSettings(text, models = []) {
+  const parsed = {
+    prompt: '',
+    negative: '',
+    steps: '',
+    cfg: '',
+    seed: '',
+    sampler: '',
+    width: '',
+    height: '',
+    clip: '',
+    model: '',
+  };
+  if (!text) return parsed;
+  const lines = text.split('\n');
+  const negativeIndex = lines.findIndex((line) => line.startsWith('Negative prompt:'));
+  const settingsIndex = lines.findIndex((line) => line.includes('Steps:') && line.includes('Sampler:'));
+  const scriptIndex = lines.findIndex((line) => line.startsWith('{') || line.startsWith('import '));
+  const promptEnd =
+    negativeIndex >= 0 ? negativeIndex : settingsIndex >= 0 ? settingsIndex : scriptIndex >= 0 ? scriptIndex : lines.length;
+  parsed.prompt = lines.slice(0, promptEnd).join('\n').trim();
+  if (negativeIndex >= 0) {
+    const end = settingsIndex > negativeIndex ? settingsIndex : lines.length;
+    parsed.negative = lines
+      .slice(negativeIndex, end)
+      .join(' ')
+      .replace(/^Negative prompt:\s*/, '')
+      .trim();
+  }
+  const settings = settingsIndex >= 0 ? lines[settingsIndex] : '';
+  const pick = (pattern, source) => {
+    const match = source.match(pattern);
+    return match ? match[1].trim() : '';
+  };
+  parsed.cfg = pick(/CFG scale:\s*([0-9.]+)/, settings) || pick(/cfg_scale\s*=\s*([0-9.]+)/, text);
+  parsed.seed = pick(/Seed:\s*(\d+)/, settings);
+  parsed.steps = pick(/Steps:\s*(\d+)/, settings) || pick(/^\s*steps\s*=\s*(\d+)/m, text);
+  const size = settings.match(/Size:\s*(\d+)x(\d+)/);
+  if (size) {
+    parsed.width = size[1];
+    parsed.height = size[2];
+  }
+  const sampler = pick(/Sampler:\s*([^,]+)/, settings);
+  parsed.sampler = sampler ? sampler.toLowerCase().replace(/\s+/g, '_') : '';
+  parsed.clip = pick(/Clip skip:\s*(\d+)/, settings) || pick(/clip_skip\s*=\s*(\d+)/, text);
+  const modelName = pick(/Model:\s*([^,]+)/, settings).toLowerCase();
+  const byToken = (token) => models.find((model) => model.toLowerCase().includes(token)) || '';
+  if (modelName.includes('flux')) parsed.model = byToken('flux');
+  else if (modelName.includes('qwen')) parsed.model = byToken('qwen');
+  else if (modelName.includes('nova')) parsed.model = byToken('nova');
+  return parsed;
+}
+
 export async function render(container, viewId) {
   try {
     const [services, imageRuns, ui, outputs] = await Promise.all([
@@ -18,6 +71,43 @@ export async function render(container, viewId) {
     );
     let detailUrl = null;
 
+    const popupInput = el('input', { type: 'checkbox', class: 'output-popup' });
+    const promptBox = el('textarea', { rows: 6, placeholder: 'Prompt' });
+    const negativeBox = el('textarea', { rows: 3, placeholder: 'Negative prompt (empty means none)' });
+    const samplerInput = el('input', { type: 'text', list: 'sampler-options', placeholder: 'euler_a' });
+    const stepsInput = el('input', { type: 'number', min: 1, placeholder: '20' });
+    const cfgInput = el('input', { type: 'number', step: '0.1', min: 0, placeholder: '4.5' });
+    const seedInput = el('input', { type: 'text', placeholder: 'random via proxy default when blank' });
+    const clipInput = el('input', { type: 'number', min: 1, placeholder: '2' });
+    const widthInput = el('input', { type: 'number', min: 64, step: 64, placeholder: '832' });
+    const heightInput = el('input', { type: 'number', min: 64, step: 64, placeholder: '1216' });
+    const imageModels = ui.image_models && ui.image_models.length ? ui.image_models : [stage.model];
+    const modelSelect = el(
+      'select',
+      {},
+      ...imageModels.map((model) => el('option', { value: model, text: model })),
+    );
+    modelSelect.value = imageModels.includes(stage.model) ? stage.model : imageModels[0];
+    const genStatus = el('p', { class: 'muted', text: 'Nothing loaded yet. Click an image above.' });
+
+    function field(label, control, wide = false) {
+      return el('label', { class: `gen-field${wide ? ' wide' : ''}` }, el('span', { text: label }), control);
+    }
+
+    function fillForm(parsed) {
+      promptBox.value = parsed.prompt;
+      negativeBox.value = parsed.negative;
+      samplerInput.value = parsed.sampler;
+      stepsInput.value = parsed.steps;
+      cfgInput.value = parsed.cfg;
+      seedInput.value = parsed.seed;
+      clipInput.value = parsed.clip;
+      widthInput.value = parsed.width;
+      heightInput.value = parsed.height;
+      if (parsed.model) modelSelect.value = parsed.model;
+      genStatus.textContent = 'Loaded from the clicked image. Edit anything, then press Generate.';
+    }
+
     async function showDetails(item) {
       detail.replaceChildren(el('p', { class: 'muted', text: `Loading ${item.name}...` }));
       const info = await api.outputImageInfo(item.path);
@@ -34,6 +124,33 @@ export async function render(container, viewId) {
           el('pre', { class: 'log-output output-settings', text: info.metadata || 'No generation metadata stored in this file.' }),
         ),
       );
+      fillForm(parseSettings(info.metadata || '', imageModels));
+    }
+
+    async function generate() {
+      genStatus.textContent = 'Generating through the image proxy. This can take up to about 30 seconds.';
+      const payload = { model: modelSelect.value, prompt: promptBox.value, negative_prompt: negativeBox.value };
+      const putNumber = (key, control) => {
+        if (control.value.trim()) payload[key] = Number(control.value);
+      };
+      putNumber('steps', stepsInput);
+      putNumber('cfg_scale', cfgInput);
+      putNumber('seed', seedInput);
+      putNumber('clip_skip', clipInput);
+      putNumber('width', widthInput);
+      putNumber('height', heightInput);
+      if (samplerInput.value.trim()) payload.sampler_name = samplerInput.value.trim();
+      const result = await api.generateImage(payload);
+      const encoded = result && result.data && result.data[0] ? result.data[0].b64_json : '';
+      if (!encoded) throw new Error('The proxy returned no image data.');
+      if (detailUrl) URL.revokeObjectURL(detailUrl);
+      detailUrl = null;
+      detail.replaceChildren(
+        el('img', { class: 'output-large', src: `data:image/png;base64,${encoded}`, alt: 'Generated image' }),
+        el('p', { class: 'muted', text: 'Generated. The proxy saved it with the other outputs.' }),
+      );
+      genStatus.textContent = 'Done. The folder grid below was refreshed.';
+      await loadFolder(folderSelect.value);
     }
 
     function thumb(item) {
@@ -50,7 +167,13 @@ export async function render(container, viewId) {
           type: 'button',
           class: 'output-thumb',
           title: item.name,
-          onclick: () => showDetails(item).catch((error) => detail.replaceChildren(failure(error))),
+          onclick: () => {
+            if (popupInput.checked) {
+              window.open(api.outputImagePageUrl(item.path), '_blank', 'noopener');
+              return;
+            }
+            showDetails(item).catch((error) => detail.replaceChildren(failure(error)));
+          },
         },
         img,
         el('span', { class: 'output-name', text: item.name }),
@@ -64,7 +187,7 @@ export async function render(container, viewId) {
 
     function fillFolders(folders, current) {
       folderSelect.replaceChildren(
-        el('option', { value: '', text: 'images' }),
+        el('option', { value: '', text: 'images (all below)' }),
         ...folders.map((folder) => el('option', { value: folder, text: folder })),
       );
       folderSelect.value = current;
@@ -82,6 +205,51 @@ export async function render(container, viewId) {
       fillGrid(data.images);
     }
 
+    const samplerOptions = el(
+      'datalist',
+      { id: 'sampler-options' },
+      ...['euler_a', 'euler', 'heun', 'dpmpp_2m', 'dpmpp_2m_sde', 'dpmpp_3m_sde', 'uni_pc', 'lcm'].map((name) =>
+        el('option', { value: name }),
+      ),
+    );
+    const generateForm = el(
+      'div',
+      { class: 'gen-form' },
+      el('h3', { text: 'Generate from these settings' }),
+      field('Prompt', promptBox),
+      field('Negative prompt', negativeBox),
+      el(
+        'div',
+        { class: 'gen-row' },
+        field('Model', modelSelect, true),
+        field('Sampler', samplerInput, true),
+        field('Steps', stepsInput),
+        field('CFG', cfgInput),
+        field('Seed', seedInput),
+        field('Clip skip', clipInput),
+        field('Width', widthInput),
+        field('Height', heightInput),
+      ),
+      samplerOptions,
+      el(
+        'div',
+        { class: 'actions' },
+        el(
+          'button',
+          {
+            type: 'button',
+            onclick: () =>
+              generate().catch((error) => {
+                genStatus.textContent = '';
+                detail.replaceChildren(failure(error));
+              }),
+          },
+          'Generate',
+        ),
+      ),
+      genStatus,
+    );
+
     fillFolders(outputs.folders, outputs.folder);
     fillGrid(outputs.images);
     container.replaceChildren(
@@ -93,9 +261,16 @@ export async function render(container, viewId) {
       ),
       card(
         'Output images',
-        el('label', { class: 'output-picker', text: 'Folder ' }, folderSelect),
+        el(
+          'div',
+          { class: 'output-picker' },
+          el('span', { text: 'Folder' }),
+          folderSelect,
+          el('label', { class: 'output-popup-option' }, popupInput, el('span', { text: 'Browser popup' })),
+        ),
         grid,
         detail,
+        generateForm,
       ),
       card(
         'Recent image evidence',

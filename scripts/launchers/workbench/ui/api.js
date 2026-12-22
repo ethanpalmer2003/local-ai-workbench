@@ -126,6 +126,8 @@ export const api = {
     getJson(folder ? `/api/output-images?folder=${encodeURIComponent(folder)}` : '/api/output-images'),
   outputImageInfo: (path) => getJson(`/api/output-image-info?path=${encodeURIComponent(path)}`),
   outputImageUrl: (path) => blobUrl(`/api/output-image?path=${encodeURIComponent(path)}`),
+  outputImagePageUrl: (path) => `/api/output-image?path=${encodeURIComponent(path)}`,
+  generateImage: (payload) => postJson('/api/generate-image', payload),
   logTail: (path, lines = 200) =>
     getJson(`/api/log-tail?path=${encodeURIComponent(path)}&lines=${encodeURIComponent(lines)}`),
   action: (service, action) => postJson('/api/action', { service, action }),

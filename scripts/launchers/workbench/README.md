@@ -43,6 +43,7 @@ checkboxes for multistart, and per-service controls.
 | `/api/output-images?folder=...` | output image files in one images folder, plus every navigable folder |
 | `/api/output-image-info?path=...` | one output image row plus its stored generation metadata |
 | `/api/output-image?path=...` | the contained output image file itself |
+| `POST /api/generate-image` | forward one generation request to the sdcpp proxy |
 | `/api/logs` | recent files under the log and generated roots |
 | `/api/log-tail?path=...&lines=...` | bounded tail of one allowlisted file |
 | `/api/health` | process liveness (token-gated) |
@@ -93,14 +94,14 @@ Load and unload go to the service that covers the model:
 - Combination names mark Load on first stages unmarked and Evictable stages with the `evictable`
   label.
 - The `preload` tag marks stages that Load combination preloads.
-- Navigating workbench tabs leaves the combination on Default.
+- Tab navigation keeps Default combination.
 - Not in use keeps Video and Coding LLM controls.
 
-Model settings embeds speech settings alone, without test-page diagnostics.
+Model settings embeds speech settings alone.
 
 Image and video stay separate sections there, in the Images route, Not in use tab, and backend.
 
-A configured service disabled still appears here. It can be started on demand.
+Disabled configured services still appear and start on demand.
 
 Single actions and start-many batches run one request at a time. A second request while one runs is
 refused. A batch starts its services sequentially in request order. One failure is reported per
