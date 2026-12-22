@@ -125,11 +125,12 @@ class PracticeSelectionTests(unittest.TestCase):
             llm_id=profile_cfg.DEFAULT_MULTILINGUAL_LLM,
             sources=sources,
         )
-        self.assertEqual({row["code"] for row in result["common"]}, {"en", "ja"})
+        self.assertEqual({row["code"] for row in result["common"]}, {"en", "ja", "th"})
         self.assertEqual(len(result["asr"]["languages"]), 3)
         self.assertEqual(set(result["multilingual"]), {"asr", "tts", "llm"})
 
-    def test_supported_languages_intersect_the_selected_asr_tts_and_llm(self):
+    def test_supported_languages_unite_the_multilingual_asr_and_tts(self):
+        from scripts.config.models import model_languages
         from scripts.launchers.speech.asr.shared import languages
 
         result = languages.capabilities(
@@ -144,16 +145,17 @@ class PracticeSelectionTests(unittest.TestCase):
         self.assertIn("140+", result["multilingual"]["llm"]["notes"])
         self.assertNotIn("audio", str(result["multilingual"]["llm"]).lower())
         self.assertEqual(result["tts"]["default_language"], "fr")
-        self.assertEqual(
-            {row["code"] for row in result["common"]},
-            {"en", "es", "fr", "ja", "de", "ar", "el", "it", "ko", "nl", "pl", "pt", "vi"},
-        )
+        catalog = model_languages.read_catalog()
+        supertonic = next(entry for entry in catalog["models"] if "Supertonic" in entry["name"])
+        cohere = next(entry for entry in catalog["models"] if "Cohere" in entry["name"])
+        expected_union = set(supertonic["languages"]) | set(cohere["languages"])
+        self.assertEqual({row["code"] for row in result["common"]}, expected_union)
         plain = languages.capabilities(
             profile_cfg.AsrStartupEngine.COHERE, tts_id=profile_cfg.DEFAULT_TTS, llm_id=profile_cfg.DEFAULT_LLM
         )
-        self.assertEqual({row["code"] for row in plain["common"]}, {"en", "zh"})
+        self.assertEqual({row["code"] for row in plain["common"]}, expected_union)
 
-    def test_a_selected_llm_language_list_narrows_the_intersection(self):
+    def test_a_selected_llm_language_list_does_not_narrow_the_union(self):
         from scripts.launchers.speech.asr.shared import languages
 
         summary = {"test/llm": {"model": "Test LLM", "languages": ["en", "ja"], "notes": ""}}
@@ -163,7 +165,14 @@ class PracticeSelectionTests(unittest.TestCase):
             llm_id="test/llm",
             sources=languages.CapabilitySources(summaries=summary),
         )
-        self.assertEqual({row["code"] for row in result["common"]}, {"en", "ja"})
+        from scripts.config.models import model_languages
+
+        catalog = model_languages.read_catalog()
+        supertonic = next(entry for entry in catalog["models"] if "Supertonic" in entry["name"])
+        cohere = next(entry for entry in catalog["models"] if "Cohere" in entry["name"])
+        self.assertEqual(
+            {row["code"] for row in result["common"]}, set(supertonic["languages"]) | set(cohere["languages"])
+        )
         self.assertEqual(result["multilingual"]["llm"]["model"], "Test LLM")
 
 

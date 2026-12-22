@@ -403,15 +403,35 @@ function fillAsrModels(preferred) {
 const catalogCacheKey = 'speech-workspace.catalog.v1';
 function defaultModelPicks() {
     const selected = modelCatalog?.selected || {};
-    if (!standalonePractice) return selected;
+    if (!standalonePractice && !(pageView === 'practice' && hostedView)) return selected;
     const practice = modelCatalog?.defaults?.practice;
     return practice && typeof practice === 'object' ? practice : selected;
+}
+function syncMultilingualPickers() {
+    const pairs = [['practice-multilingual-asr', 'asr-model'], ['practice-multilingual-tts', 'tts-model'],
+        ['practice-multilingual-llm', 'llm-model']];
+    for (const [topId, settingsId] of pairs) {
+        const top = $(topId), settings = $(settingsId);
+        if (!top || !settings || !settings.options || typeof top.replaceChildren !== 'function') continue;
+        top.replaceChildren(...[...settings.options].map(option => {
+            const copy = new Option(option.textContent, option.value);
+            copy.disabled = option.disabled;
+            return copy;
+        }));
+        top.value = settings.value;
+        top.disabled = settings.disabled;
+        top.onchange = () => {
+            settings.value = top.value;
+            settings.dispatchEvent(new Event('change'));
+        };
+    }
 }
 function renderModelChoices(catalog, verified = true) {
     modelCatalog = catalog;
     const saved = savedRouteModels();
+    const ignoreSaved = pageView === 'practice' && hostedView;
     const defaults = defaultModelPicks();
-    const selected = modelCatalog.asr.find(row => row.id === saved.asr && row.available)
+    const selected = modelCatalog.asr.find(row => !ignoreSaved && row.id === saved.asr && row.available)
         || modelCatalog.asr.find(row => row.id === defaults.asr && row.available)
         || modelCatalog.asr.find(row => row.id === modelCatalog.selected.asr);
     fillAsrModels(selected?.id);
@@ -420,19 +440,20 @@ function renderModelChoices(catalog, verified = true) {
     const fallbackTts = [defaults.tts, modelCatalog.selected.tts]
         .find(id => modelCatalog.tts.some(row => row.id === id && row.available))
         || modelCatalog.tts.find(row => row.available)?.id || '';
-    const wantedTts = modelCatalog.tts.some(row => row.id === saved.tts && row.available)
+    const wantedTts = !ignoreSaved && modelCatalog.tts.some(row => row.id === saved.tts && row.available)
         ? saved.tts : fallbackTts;
     $('tts-model').value = wantedTts;
     refreshTtsVoices();
     const llms = modelCatalog.llm || [];
     $('llm-model').replaceChildren(...llms.map(row => modelOption(row.label, row.id, row.available, row.reason)));
-    const wantedLlm = llms.some(row => row.id === saved.llm && row.available) ? saved.llm
+    const wantedLlm = !ignoreSaved && llms.some(row => row.id === saved.llm && row.available) ? saved.llm
         : llms.some(row => row.id === defaults.llm && row.available) ? defaults.llm
         : modelCatalog.selected.llm || '';
     $('llm-model').value = wantedLlm;
     $('llm-model').disabled = !verified || !llms.length;
     for (const id of ['asr-framework', 'asr-model', 'tts-model']) $(id).disabled = !verified;
     renderStageInfo();
+    syncMultilingualPickers();
     showPendingModels();
     if (modelCatalog.error) $('model-status').textContent = `Previous setup restored: ${modelCatalog.error}`;
 }

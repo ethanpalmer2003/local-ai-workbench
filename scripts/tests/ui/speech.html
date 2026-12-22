@@ -33,6 +33,9 @@
       <label>Speech language<select id="language" disabled></select></label>
       <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
       <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
+      <label>Multilingual ASR<select id="practice-multilingual-asr"></select></label>
+      <label>Multilingual TTS<select id="practice-multilingual-tts"></select></label>
+      <label>Multilingual LLM<select id="practice-multilingual-llm"></select></label>
     </div>
   </header>
   <div id="settings-backdrop" hidden></div>
@@ -126,14 +129,14 @@
   </aside>
   <main class="chat">
   <p id="status" role="status" aria-live="polite"></p>
-  <details id="language-settings">
-    <summary>Practice prompt and supported languages</summary>
+  <section id="language-settings">
+    <h2>Practice prompt and supported languages</h2>
     <label class="prompt-preview">Practice prompt<textarea id="practice-prompt" rows="2" readonly></textarea></label>
     <div class="supported-languages">
       <h3>Supported languages</h3>
       <p id="asr-languages"></p><p id="tts-languages"></p><p id="llm-languages"></p><p id="language-notes"></p>
     </div>
-  </details>
+  </section>
   <div class="chat-layout">
   <div class="chat-composer">
   <form id="form">

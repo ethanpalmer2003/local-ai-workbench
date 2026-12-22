@@ -518,7 +518,8 @@ class PracticeTests(unittest.TestCase):
             "html[data-view=settings] #video-choice { order:5; }",
         ):
             self.assertIn(rule, css)
-        self.assertIn('<details id="language-settings">', html)
+        self.assertIn('<section id="language-settings">', html)
+        self.assertNotIn('<details id="language-settings">', html)
         self.assertNotIn("Adds language and correction guidance.", html)
         header = html.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]
         self.assertIn('class="language-pickers"', header)

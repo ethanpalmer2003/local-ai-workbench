@@ -1,4 +1,4 @@
-"""Practice language intersection across the selected ASR, TTS and LLM models."""
+"""Practice language union across the multilingual ASR, TTS and LLM defaults."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -38,6 +38,59 @@ def _llm_entry(model_id: str, summaries: Mapping[str, Mapping[str, Any]] | None 
     return {"model": row["model"], "languages": row["languages"], "notes": row["notes"]}
 
 
+def _ready_codes(row: dict[str, Any] | None) -> set[str]:
+    if row is None:
+        return set()
+    codes = set(row.get("languages") or [])
+    tiers = row.get("coverage_tiers", {})
+    if tiers:
+        codes = {
+            locale.split("-")[0] for tier in ("transcription_ready", "broad_coverage") for locale in tiers.get(tier, [])
+        }
+        if "nb" in codes:
+            codes.add("no")
+    return codes
+
+
+def _asr_entry(catalog: Mapping[str, Any], registry: Sequence[Any], path: Path | None) -> dict[str, Any] | None:
+    ids = {model.label for model in registry if path is not None and model.path.resolve() == path}
+    entries = [entry for entry in catalog["models"] if ids & set(entry["model_ids"]) and "asr" in entry["tasks"]]
+    return entries[0] if entries else None
+
+
+def _union_common(
+    names: Mapping[str, Any],
+    multi_profiles: Sequence[Mapping[str, Any]],
+    multi_supported: Sequence[str] | None,
+    multi_ready: set[str],
+) -> list[dict[str, Any]]:
+    tts_codes = [profile["code"] for profile in multi_profiles]
+    asr_only = [code for code in (multi_supported or []) if code in multi_ready and code not in tts_codes]
+    union_codes = practice_models.ordered_languages(tts_codes + asr_only)
+    by_code = {profile["code"]: profile for profile in multi_profiles}
+    default_voice = multi_profiles[0]["voice"] if multi_profiles else ""
+    common = []
+    for code in union_codes:
+        profile = by_code.get(code) or {
+            "code": code,
+            "locale": code,
+            "voice": default_voice,
+            "available": True,
+            "unavailable_reason": "",
+        }
+        label = str(names.get(code, code)).title()
+        if profile["locale"] in ("en-us", "en-gb"):
+            label += " (UK)" if profile["locale"] == "en-gb" else " (US)"
+        common.append(
+            {
+                **profile,
+                "label": label,
+                "asr_language": code if multi_supported is not None and code in multi_supported else "auto",
+            }
+        )
+    return common
+
+
 def capabilities(
     engine, tts_id: str | None = None, llm_id: str | None = None, *, sources: CapabilitySources | None = None
 ) -> dict[str, Any]:
@@ -52,34 +105,32 @@ def capabilities(
         except KeyError:
             path = None
     registry = models.MODELS if active.registry is None else active.registry
-    ids = {model.label for model in registry if model.path.resolve() == path}
-    entries = [entry for entry in catalog["models"] if ids & set(entry["model_ids"]) and "asr" in entry["tasks"]]
-    entry = entries[0] if entries else None
+    entry = _asr_entry(catalog, registry, path)
     supported = entry["languages"] if entry else None
-    ready = set(supported or [])
+    ready = _ready_codes(entry)
     tiers = entry.get("coverage_tiers", {}) if entry else {}
-    if tiers:
-        ready = {
-            locale.split("-")[0] for tier in ("transcription_ready", "broad_coverage") for locale in tiers.get(tier, [])
-        }
-        if "nb" in ready:
-            ready.add("no")
     selected_tts_id = tts_id or practice_models.tts_id()
     profiles = practice_models.language_profiles(selected_tts_id) if active.profiles is None else active.profiles
     tts_rows = practice_models.tts_models() if active.tts_rows is None else active.tts_rows
     selected_tts = next(row for row in tts_rows if row["id"] == selected_tts_id)
     llm_id = llm_id or practice_models.active_llm_id or profile_cfg.LANGUAGE_PRACTICE.llm_model
     llm = _llm_entry(llm_id, active.summaries)
-    llm_codes = set(llm.get("languages") or [])
-    common = []
-    for profile in profiles:
-        if (profile["code"] in ready or supported is None) and (not llm_codes or profile["code"] in llm_codes):
-            label = names.get(profile["code"], profile["code"]).title()
-            if profile["locale"] in ("en-us", "en-gb"):
-                label += " (UK)" if profile["locale"] == "en-gb" else " (US)"
-            common.append(
-                {**profile, "label": label, "asr_language": profile["code"] if supported is not None else "auto"}
-            )
+    seams_injected = active.model_path is not None or active.catalog is not None or active.registry is not None
+    if seams_injected:
+        multi_entry = entry
+    else:
+        try:
+            multi_path: Path | None = selector.model(profile_cfg.DEFAULT_ASR).resolve()
+        except KeyError:
+            multi_path = None
+        multi_entry = _asr_entry(catalog, registry, multi_path)
+    multi_supported = multi_entry["languages"] if multi_entry else None
+    multi_profiles = (
+        profiles
+        if active.profiles is not None
+        else practice_models.language_profiles(profile_cfg.DEFAULT_MULTILINGUAL_TTS)
+    )
+    common = _union_common(names, multi_profiles, multi_supported, _ready_codes(multi_entry))
 
     def describe(codes):
         return [{"code": code, "name": names.get(code, code).title()} for code in codes or []]
