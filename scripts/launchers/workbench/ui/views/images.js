@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { card, commandServiceTable, el, failure, modelText, runTable } from '../components.js';
 
-function parseSettings(text, models = []) {
+function parseSettings(text, models = [], pathHint = '') {
   const parsed = {
     prompt: '',
     negative: '',
@@ -38,18 +38,22 @@ function parseSettings(text, models = []) {
   };
   // float32 weights print as 0.800000011920929; round that display noise away.
   const roundWeight = (raw) => String(Number(Number.parseFloat(raw).toFixed(3)));
-  parsed.cfg = pick(/CFG scale:\s*([0-9.]+)/, settings) || pick(/cfg_scale\s*=\s*([0-9.]+)/, text);
-  parsed.seed = pick(/Seed:\s*(\d+)/, settings);
-  parsed.steps = pick(/Steps:\s*(\d+)/, settings) || pick(/^\s*steps\s*=\s*(\d+)/m, text);
-  const size = settings.match(/Size:\s*(\d+)x(\d+)/);
+  parsed.cfg =
+    pick(/CFG scale:\s*([0-9.]+)/, settings) ||
+    pick(/cfg_scale\s*=\s*([0-9.]+)/, text) ||
+    pick(/\bcfg\s+([0-9]*\.?[0-9]+)/i, text);
+  parsed.seed = pick(/Seed:\s*(\d+)/, settings) || pick(/\bseed\s*:?\s*=\s*(\d+)/i, text) || pick(/\bseed\s+(\d+)/i, text);
+  parsed.steps =
+    pick(/Steps:\s*(\d+)/, settings) || pick(/^\s*steps\s*=\s*(\d+)/m, text) || pick(/\bsteps\s+(\d+)/i, text);
+  const size = settings.match(/Size:\s*(\d+)x(\d+)/) || text.match(/(\d+)x(\d+)/);
   if (size) {
     parsed.width = size[1];
     parsed.height = size[2];
   }
-  const sampler = pick(/Sampler:\s*([^,]+)/, settings);
+  const sampler = pick(/Sampler:\s*([^,]+)/, settings) || pick(/Settings:\s*([A-Za-z0-9_+]+)/, text);
   parsed.sampler = sampler ? sampler.toLowerCase().replace(/\s+/g, '_') : '';
   parsed.clip = pick(/Clip skip:\s*(\d+)/, settings) || pick(/clip_skip\s*=\s*(\d+)/, text);
-  const modelName = pick(/Model:\s*([^,]+)/, settings).toLowerCase();
+  const modelName = (pick(/Model:\s*([^,]+)/, settings) || pick(/Model:\s*([^\n,]+)/, text) || pathHint).toLowerCase();
   const byToken = (token) => models.find((model) => model.toLowerCase().includes(token)) || '';
   if (modelName.includes('flux')) parsed.model = byToken('flux');
   else if (modelName.includes('qwen')) parsed.model = byToken('qwen');
@@ -175,13 +179,14 @@ export async function render(container, viewId) {
         samplerInput.append(el('option', { value: parsed.sampler, text: parsed.sampler }));
       }
       if (parsed.sampler) samplerInput.value = parsed.sampler;
-      stepsInput.value = parsed.steps;
-      cfgInput.value = parsed.cfg;
+      if (parsed.model) modelSelect.value = parsed.model;
+      const defaults = (ui.image_defaults || {})[modelSelect.value] || {};
+      stepsInput.value = parsed.steps || (defaults.steps ? String(defaults.steps) : '');
+      cfgInput.value = parsed.cfg || (defaults.cfg ? String(defaults.cfg) : '');
       seedInput.value = parsed.seed;
       clipInput.value = parsed.clip;
       widthInput.value = parsed.width;
       heightInput.value = parsed.height;
-      if (parsed.model) modelSelect.value = parsed.model;
       loraRows.replaceChildren();
       for (const lora of parsed.loras || []) addLoraRow(lora.name, lora.weight || '1.0');
       genStatus.textContent = 'Loaded from the clicked image. Edit anything, then press Generate.';
@@ -203,7 +208,7 @@ export async function render(container, viewId) {
           el('pre', { class: 'log-output output-settings', text: info.metadata || 'No generation metadata stored in this file.' }),
         ),
       );
-      fillForm(parseSettings(info.metadata || '', imageModels));
+      fillForm(parseSettings(info.metadata || '', imageModels, info.path));
     }
 
     async function showExternalFile(file) {
@@ -217,7 +222,7 @@ export async function render(container, viewId) {
       );
       const info = await api.imageFileInfo(file);
       settings.textContent = info.metadata || 'No generation metadata stored in this file.';
-      fillForm(parseSettings(info.metadata || '', imageModels));
+      fillForm(parseSettings(info.metadata || '', imageModels, file.name));
       genStatus.textContent = info.metadata
         ? 'Loaded external file. Edit anything, then press Generate.'
         : 'Loaded external file. It carries no generation metadata; type the settings yourself.';

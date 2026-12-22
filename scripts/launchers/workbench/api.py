@@ -866,6 +866,15 @@ def ui_metadata() -> dict[str, object]:
         "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
         "image_models": list(base_cfg.SDCPP_PROFILES),
         "image_samplers": list(IMAGE_SAMPLERS),
+        "image_defaults": {
+            name: {
+                key: value
+                for key, value in (("steps", args.get("steps")), ("cfg", args.get("cfg-scale")))
+                if value is not None
+            }
+            for name, args in base_cfg.SDCPP_MODEL_ARGS.items()
+            if "steps" in args or "cfg-scale" in args
+        },
         "image_loras": (
             sorted(
                 path.name
