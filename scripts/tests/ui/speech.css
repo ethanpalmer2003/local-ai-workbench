@@ -212,7 +212,8 @@
   html[data-view=test] #media-test { display:none!important; }
   html[data-view=settings] #media-test .media-action { display:none!important; }
   html[data-view=comparison] #comparison { display:grid; grid-template-columns:minmax(300px,420px) minmax(0,1fr); gap:16px; align-items:start; }
-  html[data-view=comparison] #comparison > summary { grid-column:1/-1; }
+  html[data-view=comparison] #comparison > h2 { grid-column:1/-1; margin:0; font-size:18px; }
+  #comparison-text { field-sizing:content; min-height:0; height:auto; }
   html[data-view=comparison] #comparison > :not(summary):not(#comparison-results) { grid-column:1; }
   html[data-view=comparison] #comparison-results { grid-column:2; grid-row:2; min-width:0; }
   html[data-view=comparison] .comparison-choices { grid-template-columns:1fr; }

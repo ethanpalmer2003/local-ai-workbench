@@ -194,8 +194,8 @@
     <table><thead><tr><th>Stage</th><th>Model</th><th>Wall time</th><th>Result</th></tr></thead><tbody id="measurement-rows"></tbody></table>
     <button id="clear-metrics" type="button">Clear measurements</button>
   </details>
-  <details id="comparison" open>
-    <summary>Compare voices and models</summary>
+  <section id="comparison">
+    <h2>Compare voices and models</h2>
     <p class="actions"><button id="comparison-load" type="button">Load configured choices</button><button id="comparison-clear" type="button">Clear all WAVs</button></p>
     <label class="comparison-prompt" for="comparison-text">Text to compare</label>
     <div class="composer-shell comparison-composer">
@@ -218,7 +218,7 @@
     <p id="comparison-select-help" class="hint">Unavailable files disabled · Server-supported models only · No downloads or restarts</p>
     <p id="comparison-status" class="hint" data-state="loading" aria-busy="true" aria-live="polite">Loading choices...</p>
     <section id="comparison-results" aria-label="Comparison results"></section>
-  </details>
+  </section>
   <main id="log" aria-live="polite">
     <p id="empty"></p>
   </main>
