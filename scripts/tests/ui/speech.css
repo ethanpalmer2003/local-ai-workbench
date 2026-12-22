@@ -199,7 +199,12 @@
   html[data-view=settings] #settings-panel { width:auto; overflow:visible; visibility:visible; }
   html[data-view=settings] #settings-panel > .panel-head { display:none; }
   html[data-view=settings] :is(#enable-tts,#enable-llm,#enable-image) { display:none!important; }
-  html:not([data-view=practice]) :is(#language-settings,.language-pickers) { display:none!important; }
+  html:not([data-view=practice]) :is(#language-settings,.language-pickers,.multilingual-pickers) { display:none!important; }
+  .multilingual-pickers { display:flex; align-items:flex-end; flex-wrap:wrap; gap:8px 10px; flex-basis:100%; }
+  .multilingual-pickers label { font-size:12px; gap:4px; min-width:0; }
+  .multilingual-pickers select { width:auto; min-width:0; min-height:32px; padding:4px 8px; font-size:13px; }
+  .multilingual-pickers #practice-multilingual-asr, .multilingual-pickers #practice-multilingual-tts { max-width:17rem; }
+  .multilingual-pickers #practice-multilingual-llm { max-width:15rem; }
   html[data-view=practice] .page-head { align-items:center; justify-content:flex-start; }
   html[data-view=practice] .page-head .rail { display:none; }
   /* Full stack test keeps conversation, composer image actions and measurements; Compare voices and models has its own view. */
