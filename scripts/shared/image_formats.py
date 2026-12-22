@@ -23,6 +23,15 @@ def _source_metadata(image: Image.Image) -> str:
     return "\n".join(parts)
 
 
+def embedded_metadata(image: Image.Image) -> str:
+    """Generation text stored in an encoded image: text chunks, else the EXIF description."""
+    text = _source_metadata(image)
+    if text:
+        return text
+    description = image.getexif().get(DESCRIPTION_TAG)
+    return str(description) if description else ""
+
+
 def _save_webp(image: Image.Image, output: BytesIO, quality: int, metadata: str) -> None:
     if not metadata:
         image.save(output, format="WEBP", quality=quality, method=6)

@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
+from PIL import Image
+
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
@@ -33,6 +35,7 @@ from scripts.launchers.shared.services.vram_estimate import (
     read_vram_measurements,
 )
 from scripts.launchers.speech.asr.shared import stages
+from scripts.shared.image_formats import embedded_metadata
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
 
@@ -42,6 +45,8 @@ MAX_RUNS = 25
 MAX_LOGS = 80
 MAX_TAIL_BYTES = 64 * 1024
 MAX_LOG_DEPTH = 4
+OUTPUT_IMAGE_EXTENSIONS = {".jpeg", ".jpg", ".png", ".webp"}
+OUTPUT_IMAGE_DEPTH = 6
 
 
 @dataclass(frozen=True)
@@ -175,6 +180,22 @@ class RunRow(TypedDict):
 class LogRow(TypedDict):
     path: str
     modified: float
+
+
+class OutputImageRow(TypedDict):
+    path: str
+    name: str
+    folder: str
+    modified: float
+    size_bytes: int
+    width: int | None
+    height: int | None
+
+
+class OutputImages(TypedDict):
+    folder: str
+    folders: list[str]
+    images: list[OutputImageRow]
 
 
 class GpuRow(TypedDict):
@@ -634,6 +655,111 @@ def log_tail(
         stream.seek(max(size - MAX_TAIL_BYTES, 0))
         raw = stream.read()
     return "\n".join(raw.decode("utf-8", errors="replace").splitlines()[-max(lines, 1) :])
+
+
+def _output_image_root(root: Path | None = None) -> Path:
+    return (project_cfg.SDCPP_OUTPUT_DIR if root is None else root).resolve()
+
+
+def _contained_output_path(relative: str, root: Path) -> Path:
+    path = (root / relative).resolve() if relative else root
+    if not path.is_relative_to(root):
+        raise ValueError("output image path is outside the output images folder")
+    return path
+
+
+def _output_folders(root: Path) -> list[str]:
+    folders: list[str] = []
+
+    def collect(current: Path, depth: int) -> None:
+        try:
+            entries = sorted(current.iterdir(), key=lambda entry: entry.name.casefold())
+        except OSError:
+            return
+        for entry in entries:
+            try:
+                if not entry.is_dir() or entry.is_symlink():
+                    continue
+            except OSError:
+                continue
+            folders.append(entry.relative_to(root).as_posix())
+            if depth < OUTPUT_IMAGE_DEPTH:
+                collect(entry, depth + 1)
+
+    collect(root, 1)
+    return folders
+
+
+def _output_image_row(path: Path, root: Path) -> OutputImageRow | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    width: int | None = None
+    height: int | None = None
+    try:
+        with Image.open(path) as image:
+            width, height = image.size
+    except (OSError, SyntaxError, ValueError):
+        pass
+    relative = path.relative_to(root)
+    folder = relative.parent.as_posix()
+    return {
+        "path": relative.as_posix(),
+        "name": path.name,
+        "folder": "" if folder == "." else folder,
+        "modified": stat.st_mtime,
+        "size_bytes": stat.st_size,
+        "width": width,
+        "height": height,
+    }
+
+
+def output_images(folder: str = "", *, root: Path | None = None) -> OutputImages:
+    """Image files directly in one output folder, beside every navigable output folder."""
+    active_root = _output_image_root(root)
+    target = _contained_output_path(folder, active_root)
+    if not target.is_dir():
+        raise FileNotFoundError(folder)
+    rows: list[OutputImageRow] = []
+    try:
+        entries = sorted(target.iterdir(), key=lambda entry: entry.name.casefold())
+    except OSError:
+        entries = []
+    for entry in entries:
+        try:
+            is_file = entry.is_file()
+        except OSError:
+            continue
+        if is_file and entry.suffix.lower() in OUTPUT_IMAGE_EXTENSIONS:
+            row = _output_image_row(entry, active_root)
+            if row is not None:
+                rows.append(row)
+    current = target.relative_to(active_root).as_posix()
+    return {"folder": "" if current == "." else current, "folders": _output_folders(active_root), "images": rows}
+
+
+def output_image_file(relative: str, *, root: Path | None = None) -> Path:
+    """The one contained output image file a relative output path names."""
+    path = _contained_output_path(relative, _output_image_root(root))
+    if not path.is_file() or path.suffix.lower() not in OUTPUT_IMAGE_EXTENSIONS:
+        raise FileNotFoundError(relative)
+    return path
+
+
+def output_image_details(relative: str, *, root: Path | None = None) -> dict[str, object]:
+    """One output image row plus the exact generation metadata stored in the file."""
+    active_root = _output_image_root(root)
+    path = output_image_file(relative, root=active_root)
+    row = _output_image_row(path, active_root)
+    if row is None:
+        raise FileNotFoundError(relative)
+    try:
+        with Image.open(path) as image:
+            metadata = embedded_metadata(image)
+    except (OSError, SyntaxError, ValueError):
+        metadata = ""
+    return {**row, "metadata": metadata}
 
 
 def ui_metadata() -> dict[str, object]:

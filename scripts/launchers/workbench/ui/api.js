@@ -102,6 +102,17 @@ function postJson(path, payload) {
   });
 }
 
+async function blobUrl(path) {
+  const send = () => fetch(path, { headers: { Accept: 'image/*', ...tokenHeaders() } });
+  let response = await send();
+  if (response.status === 401) {
+    const token = await askToken();
+    if (token) response = await send();
+  }
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}: ${await response.text()}`);
+  return URL.createObjectURL(await response.blob());
+}
+
 export const api = {
   health: () => getJson('/api/health'),
   ui: () => getJson('/api/ui'),
@@ -111,6 +122,10 @@ export const api = {
   actions: () => getJson('/api/actions'),
   runs: (view) => getJson(view ? `/api/runs?view=${encodeURIComponent(view)}` : '/api/runs'),
   logs: () => getJson('/api/logs'),
+  outputImages: (folder = '') =>
+    getJson(folder ? `/api/output-images?folder=${encodeURIComponent(folder)}` : '/api/output-images'),
+  outputImageInfo: (path) => getJson(`/api/output-image-info?path=${encodeURIComponent(path)}`),
+  outputImageUrl: (path) => blobUrl(`/api/output-image?path=${encodeURIComponent(path)}`),
   logTail: (path, lines = 200) =>
     getJson(`/api/log-tail?path=${encodeURIComponent(path)}&lines=${encodeURIComponent(lines)}`),
   action: (service, action) => postJson('/api/action', { service, action }),

@@ -571,6 +571,18 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             elif path == "/api/runs":
                 view = parse_qs(query).get("view", [None])[0]
                 payload = api.recent_runs(view=view)
+            elif path == "/api/output-images":
+                folder = parse_qs(query).get("folder", [""])[0]
+                payload = api.output_images(folder)
+            elif path == "/api/output-image-info":
+                relative = parse_qs(query).get("path", [""])[0]
+                payload = api.output_image_details(relative)
+            elif path == "/api/output-image":
+                relative = parse_qs(query).get("path", [""])[0]
+                target = api.output_image_file(relative)
+                content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+                self._send_conditional(target.read_bytes(), content_type, "private, no-store")
+                return
             else:
                 handler = API_ROUTES.get(path)
                 if handler is None:
