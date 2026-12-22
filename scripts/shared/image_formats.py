@@ -1,5 +1,6 @@
 """Generated image files are stored as compact WebP, generation metadata included."""
 
+import re
 from io import BytesIO
 from xml.sax.saxutils import escape
 
@@ -17,9 +18,42 @@ def _converted(image: Image.Image) -> Image.Image:
     return image
 
 
+def canonical_parameters(text: str) -> str:
+    """One generation block for every saver: prompt, optional negative line, then the settings line.
+
+    A1111-style text already in that shape passes through unchanged. Loose human notes
+    (a Model line, a Prompt note, a Settings line) are rewritten into the same shape.
+    Anything unrecognized passes through unchanged so no recorded setting is lost.
+    """
+    lines = text.splitlines()
+    model_line = next((line for line in lines if line.startswith("Model: ")), "")
+    settings_line = next((line for line in lines if line.startswith("Settings: ")), "")
+    prompt_line = next((line for line in lines if line.startswith("Prompt")), "")
+    prompt_match = re.search(r"\):\s*(.*)", prompt_line)
+    if not (model_line and settings_line and prompt_match):
+        return text
+    fields: list[str] = []
+    for label, pattern in (
+        ("Steps", r"\bsteps\s*(\d+)"),
+        ("Sampler", r"Settings:\s*([A-Za-z0-9_+]+)"),
+        ("CFG scale", r"\bcfg\s*([0-9]*\.?[0-9]+)"),
+        ("Seed", r"\bseed\s*(\d+)"),
+        ("Size", r"(\d+x\d+)"),
+    ):
+        match = re.search(pattern, settings_line, re.IGNORECASE)
+        if match:
+            fields.append(f"{label}: {match.group(1)}")
+    fields.append(f"Model: {model_line.removeprefix('Model: ').strip()}")
+    return "\n".join([prompt_match.group(1).strip(), ", ".join(fields)])
+
+
 def _source_metadata(image: Image.Image) -> str:
-    """Generation text the source image carries: prompt and settings block, plus source script when present."""
-    parts = [str(image.info[key]) for key in ("parameters", "dgl") if image.info.get(key)]
+    """Generation text the source image carries: canonical prompt/settings block, plus source script."""
+    parts: list[str] = []
+    if image.info.get("parameters"):
+        parts.append(canonical_parameters(str(image.info["parameters"])))
+    if image.info.get("dgl"):
+        parts.append(str(image.info["dgl"]))
     return "\n".join(parts)
 
 
