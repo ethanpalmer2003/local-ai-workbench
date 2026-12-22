@@ -25,7 +25,6 @@ const viewsById = new Map(VIEWS.map((view) => [view.id, view]));
 const view = document.getElementById('view');
 const connection = document.getElementById('connection');
 const removeToken = document.getElementById('remove-token');
-const refresh = document.getElementById('refresh');
 const loadingbar = document.getElementById('loadingbar');
 
 function navButton(item) {
@@ -93,10 +92,6 @@ async function refreshConnection() {
   }
 }
 
-refresh.addEventListener('click', () => {
-  void render();
-  void refreshConnection();
-});
 removeToken.addEventListener('click', async (event) => {
   const button = event.currentTarget;
   if (!(button instanceof HTMLButtonElement)) return;

@@ -67,7 +67,6 @@ h3 { font-size: 15px; }
 .eviction-hint { margin: 8px 0 0; font-size: 11px; }
 .header-combination { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); }
 .header-combination select { width: auto; max-width: 12rem; min-height: 30px; padding: 3px 6px; font-size: 12px; }
-.topbar-actions > #load-combination, .topbar-actions > #reset-models { min-height: 30px; padding: 3px 8px; font-size: 12px; }
 #tabs, #testtabs {
   display: flex;
   align-items: center;

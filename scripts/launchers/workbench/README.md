@@ -90,8 +90,8 @@ Load and unload go to the service that covers the model:
 - A load first frees evictable idle stages when free VRAM is short.
 - It then evicts the lowest-priority idle evictable resident and retries if it still fails.
 
-- The header also holds the combination select, Load combination and Reset to default.
-- Selecting a combination changes model picks only and starts nothing.
+- The header also holds the combination select, which applies on selection. Default resets picks.
+- Selecting a combination applies its picks and stage modes, releasing stages it excludes.
 - Combination names mark Load on first stages unmarked and Evictable stages with the `evictable`
   label.
 - The `preload` tag marks stages that Load combination preloads.
