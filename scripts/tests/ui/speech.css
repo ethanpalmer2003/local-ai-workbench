@@ -111,7 +111,7 @@
   .stage-toggles .toggle { min-height:32px; padding:4px 10px; font-size:13px; }
   .speaker-picker { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--dim); }
   .speaker-picker select { width:auto; min-width:7rem; max-width:12rem; min-height:32px; padding:4px 8px; font-size:13px; }
-  .language-pickers { display:flex; align-items:flex-end; justify-content:flex-end; flex-wrap:wrap; gap:8px 10px; }
+  .language-pickers { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px 10px; }
   .language-pickers label { font-size:12px; gap:4px; min-width:0; }
   .language-pickers select { width:auto; min-width:0; min-height:32px; padding:4px 8px; font-size:13px; }
   .language-pickers #language { width:auto; min-width:7.5rem; max-width:11rem; }
@@ -164,7 +164,8 @@
   html[data-hosted=true] .residency, html[data-hosted=true] #lifecycle-note,
   html[data-embedded=true] .residency, html[data-embedded=true] #lifecycle-note { display:none!important; }
   .chat { width:min(1120px,100%); margin:0 auto; }
-  .workspace .page-head { align-items:flex-start; justify-content:flex-start; }
+  .workspace .page-head { align-items:center; justify-content:flex-start; }
+  .page-head label { flex-direction:row; align-items:center; gap:6px; }
   .rail { display:flex; flex-direction:column; gap:8px; }
   #settings-backdrop { position:fixed; inset:0; background:rgba(8,11,15,.55); z-index:30; }
   #settings-panel { position:fixed; top:0; bottom:0; left:0; width:min(880px,100%); padding:20px; overflow-y:auto; background:var(--panel); border-right:1px solid var(--line); z-index:40; transform:translateX(-102%); visibility:hidden; transition:transform .2s ease, visibility .2s; }
