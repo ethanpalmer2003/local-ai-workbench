@@ -13,6 +13,7 @@
     <h1>AI Workbench</h1>
   </div>
   <div class="topbar-actions">
+    <div id="stage-readiness" class="stage-readiness" role="status" aria-label="Stage readiness"></div>
     <span id="connection" class="badge" data-tone="neutral">connecting</span>
     <div id="stage-switches" class="stage-switches" role="group" aria-label="Speech stages">
       <label class="stage-select">ASR<select class="stage-model" data-stage="asr" aria-label="ASR model" disabled></select><select class="stage-mode" data-stage="asr" aria-label="ASR mode" disabled><option value="preload">Preload</option><option value="load_on_first" selected>Load on first</option><option value="per_request">Per request</option><option value="evictable">Evictable</option><option value="unloaded">Unloaded</option></select></label>

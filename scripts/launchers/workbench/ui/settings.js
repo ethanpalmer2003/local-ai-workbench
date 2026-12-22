@@ -27,6 +27,26 @@ function syncImageAvailability(lifecycle) {
   }
 }
 
+const STAGE_READY_STATES = new Set(['loaded', 'external', 'shared resident']);
+
+function syncReadiness(lifecycle) {
+  const holder = document.getElementById('stage-readiness');
+  if (!holder) return;
+  const stages = lifecycle?.stages || {};
+  holder.replaceChildren(
+    ...Object.keys(stages).map((stage) => {
+      const state = stages[stage]?.state || 'unloaded';
+      return el('span', {
+        class: 'ready-chip',
+        'data-state': state,
+        'data-ready': String(STAGE_READY_STATES.has(state)),
+        title: `${stageTitle(stage)}: ${state}`,
+        text: stageTitle(stage),
+      });
+    }),
+  );
+}
+
 function stageTitle(stage) {
   const row = (uiMetadata?.stages || []).find((item) => item.id === stage);
   return row?.title || stage.toUpperCase();
@@ -134,6 +154,7 @@ function syncStageModes(lifecycle) {
   if (loadCombinationButton) loadCombinationButton.disabled = busy() || !selectedCombination;
   if (resetButton) resetButton.disabled = busy() || !modelCatalog;
   syncEvictionOrder();
+  syncReadiness(lastLifecycle);
   syncImageAvailability(lastLifecycle);
 }
 

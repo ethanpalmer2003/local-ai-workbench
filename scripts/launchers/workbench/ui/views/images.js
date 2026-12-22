@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, commandServiceTable, el, failure, modelText } from '../components.js';
+import { card, el, failure } from '../components.js';
 
 function parseSettings(text, models = [], pathHint = '') {
   const parsed = {
@@ -77,7 +77,7 @@ function parseSettings(text, models = [], pathHint = '') {
 
 export async function render(container, viewId) {
   try {
-    const [services, ui, outputs] = await Promise.all([api.services(), api.ui(), api.outputImages('')]);
+    const [ui, outputs] = await Promise.all([api.ui(), api.outputImages('')]);
     const stage = ui.stages.find((item) => item.view === viewId);
     const grid = el('div', { class: 'output-grid' });
     const fileInput = el('input', {
@@ -327,11 +327,42 @@ export async function render(container, viewId) {
       fillGrid(data.images);
     }
 
+    const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    arrow.setAttribute('viewBox', '0 0 24 24');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.setAttribute('focusable', 'false');
+    const arrowPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    arrowPath.setAttribute('d', 'm5 10 7-7 7 7M12 3v18');
+    arrow.append(arrowPath);
     const generateForm = el(
       'div',
       { class: 'gen-form' },
       el('h3', { text: 'Generate from these settings' }),
-      field('Prompt', promptBox),
+      el(
+        'div',
+        { class: 'gen-field' },
+        el('span', { text: 'Prompt' }),
+        el(
+          'div',
+          { class: 'composer-shell' },
+          promptBox,
+          el(
+            'div',
+            { class: 'composer-footer' },
+            el(
+              'button',
+              {
+                type: 'button',
+                class: 'icon-button',
+                title: 'Generate',
+                'aria-label': 'Generate',
+                onclick: () => generate().catch((error) => showError(error)),
+              },
+              arrow,
+            ),
+          ),
+        ),
+      ),
       field('Negative prompt', negativeBox),
       el(
         'div',
@@ -356,18 +387,6 @@ export async function render(container, viewId) {
           el('button', { type: 'button', onclick: () => addLoraRow() }, 'Add LoRA'),
         ),
       ),
-      el(
-        'div',
-        { class: 'actions' },
-        el(
-          'button',
-          {
-            type: 'button',
-            onclick: () => generate().catch((error) => showError(error)),
-          },
-          'Generate',
-        ),
-      ),
       genStatus,
     );
 
@@ -385,12 +404,6 @@ export async function render(container, viewId) {
     fillFolders(outputs.folders, outputs.folder, outputs.folders_with_metadata);
     fillGrid(outputs.images);
     container.replaceChildren(
-      card(
-        modelText(stage.model, stage.framework),
-        ui.commands.images.length
-          ? commandServiceTable(ui.commands.images, services)
-          : el('p', { class: 'muted', text: `${modelText(stage.model, stage.framework)} is not configured.` }),
-      ),
       card(
         'Output images',
         el(
