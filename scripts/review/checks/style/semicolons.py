@@ -94,7 +94,7 @@ def _fix_markdown_line(line: str) -> str:
     return "`".join(part if index % 2 else part.replace(";", ".") for index, part in enumerate(parts))
 
 
-def fix_text(path: str, text: str) -> str:
+def _fix_text(path: str, text: str) -> str:
     """The text with every flagged prose semicolon rewritten as a period."""
     flagged = set(_findings(path, text))
     if not flagged:
@@ -117,7 +117,7 @@ def _fix(root: Path, paths: list[str]) -> int:
             text = file_sets.read_text(target, errors="ignore")
         except OSError:
             continue
-        fixed = fix_text(path, text)
+        fixed = _fix_text(path, text)
         if fixed != text:
             target.write_text(fixed, encoding="utf-8")
             changed += 1

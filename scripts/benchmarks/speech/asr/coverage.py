@@ -11,7 +11,7 @@ PROFILES = {
         "resident-validated",
         "Nemotron; offline HTTP validated, live latency pending",
         "Stateful streaming. Multilingual",
-        "Shared Silero practice controller connected. Runtime endpointing set to 10 s so Silero owns the "
+        "Shared Silero practice controller connected. Runtime endpointing set to 10 s so Silero covers the "
         "700 ms turn end",
     ),
     "speechcpp": (

@@ -666,11 +666,11 @@ def _run_fast_periodic(argv: list[str] | None, run_full: Callable[..., int], fas
     """Run the fast periodic sections when due. Returns a failing status, or 0 to continue."""
     if not fast_due():
         return 0
-    print("[PUSH] fast periodic sections due: running them now", flush=True)
+    print(f"[INFO] Fast periodic sections due: {', '.join(FAST_PERIODIC_SECTIONS)}", flush=True)
     result = run_full(argv, pushing=True, changed=None, only_sections=FAST_PERIODIC_SECTIONS)
     if result:
         return result
-    push_schedule._complete_fast_run()
+    push_schedule.complete_fast_run()
     return 0
 
 

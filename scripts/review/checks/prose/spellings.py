@@ -155,7 +155,10 @@ VARIANTS: dict[str, str] = {
     "worshipped": "worshiped",
 }
 PATTERN = re.compile(r"\b(" + "|".join(sorted(VARIANTS, key=len, reverse=True)) + r")\b", re.IGNORECASE)
-SELF_REFERENTIAL = {"scripts/review/checks/prose/spellings.py", "scripts/tests/cases/review/checks/test_spellings.py"}
+SELF_REFERENTIAL = {
+    "scripts/review/checks/prose/spellings.py",
+    "scripts/tests/cases/review/checks/prose/test_spellings.py",
+}
 
 
 def _american(match: re.Match[str]) -> str:

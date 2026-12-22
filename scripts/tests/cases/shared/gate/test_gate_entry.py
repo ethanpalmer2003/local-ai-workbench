@@ -144,7 +144,7 @@ class PushScheduleTests(unittest.TestCase):
             results = _burst_pushes(stamp, "f")
             self.assertTrue(all(not item.due for item in results))
             self.assertTrue(results[-1].fast_due)
-            push_schedule._complete_fast_run(now=200.0, state_file=stamp)
+            push_schedule.complete_fast_run(now=200.0, state_file=stamp)
             after = push_schedule._begin_push(now=201.0, state_file=stamp, head="after")
         self.assertFalse(after.fast_due)
         self.assertEqual(after.fast_pushes, 1)

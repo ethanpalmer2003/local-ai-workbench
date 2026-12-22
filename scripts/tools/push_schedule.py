@@ -140,7 +140,7 @@ def _complete_full_run(now: float | None = None, *, state_file: Path | None = No
     _write(path, state)
 
 
-def _complete_fast_run(now: float | None = None, *, state_file: Path | None = None) -> None:
+def complete_fast_run(now: float | None = None, *, state_file: Path | None = None) -> None:
     """Reset the fast-periodic window after its sections pass. The full window keeps counting."""
     path = _state_path() if state_file is None else state_file
     state = _read(path)
