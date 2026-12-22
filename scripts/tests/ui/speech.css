@@ -38,7 +38,7 @@
   #status[data-state=loading]::before { content:""; width:11px; height:11px; flex:none; border:2px solid #806d3a; border-top-color:#ffd166; border-radius:50%; animation:residency-spin .8s linear infinite; }
   @keyframes residency-spin { to { transform:rotate(360deg); } }
   @media(prefers-reduced-motion:reduce) { :is(.residency,#status)[data-state=loading]::before { animation:none; } }
-  label { display:flex; flex-direction:column; gap:6px; font-size:13px; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--fg); }
   button.toggle { min-height:36px; padding:6px 10px; font-size:13px; }
   button.toggle[aria-pressed=true] { background:#214d40; border-color:#62b793; }
   button.toggle::after { content:"Off"; margin-left:8px; font-size:12px; opacity:.8; }
@@ -109,7 +109,7 @@
   .controls>label { flex:0 1 auto; min-width:0; }
   .stage-toggles { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .stage-toggles .toggle { min-height:32px; padding:4px 10px; font-size:13px; }
-  .speaker-picker { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--dim); }
+  .speaker-picker { display:flex; align-items:center; gap:4px; font-size:12px; }
   .speaker-picker select { width:auto; min-width:7rem; max-width:12rem; min-height:32px; padding:4px 8px; font-size:13px; }
   .language-pickers { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px 10px; }
   .language-pickers label { font-size:12px; gap:4px; min-width:0; }
