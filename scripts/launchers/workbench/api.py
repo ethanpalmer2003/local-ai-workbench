@@ -153,6 +153,7 @@ GATEWAY_LINKS: dict[str, dict[str, str]] = {
 }
 UI_ROUTES: dict[str, str] = {
     "practice": "/practice?embed=workbench",
+    "practice_page": "/practice",
     "speech_test": "/test/?embed=workbench",
     "tts_comparison": "/test/?embed=comparison",
     "llama_ui": "/?ui=llama",

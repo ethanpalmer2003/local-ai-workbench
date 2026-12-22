@@ -5,7 +5,7 @@ import * as evidence from './views/evidence.js';
 import * as images from './views/images.js';
 import * as models from './views/models.js';
 import * as services from './views/services.js';
-import { langPractice, llamaUi, speechTest, ttsTest } from './views/tests.js';
+import { langPractice, llamaUi, practicePage, speechTest, ttsTest } from './views/tests.js';
 
 /** @type {{ id: string, label: string, group: 'main' | 'tests', render: (container: HTMLElement, viewId: string, label: string) => unknown }[]} */
 const VIEWS = [
@@ -14,6 +14,7 @@ const VIEWS = [
   { id: 'evidence', label: 'Evidence', group: 'main', render: evidence.render },
   { id: 'benchmarks', label: 'Benchmarks', group: 'main', render: benchmarks.render },
   { id: 'langpractice', label: 'Language practice', group: 'tests', render: langPractice.render },
+  { id: 'practicepage', label: 'Language practice page', group: 'tests', render: practicePage.render },
   { id: 'fullstacktest', label: 'Full stack test', group: 'tests', render: speechTest.render },
   { id: 'ttstest', label: 'Compare voices and models', group: 'tests', render: ttsTest.render },
   { id: 'images', label: 'Images', group: 'tests', render: images.render },

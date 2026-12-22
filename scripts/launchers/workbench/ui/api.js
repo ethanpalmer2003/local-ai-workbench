@@ -149,7 +149,10 @@ export const api = {
   action: (service, action) => postJson('/api/action', { service, action }),
   startMany: (services) => postJson('/api/start-many', { services }),
   speechModels: () => getJson('/api/speech-models'),
-  speechSelect: (choices) => postJson('/practice/models', choices),
+  speechSelect: async (choices) => {
+    const routes = (await getJson('/api/ui')).routes || {};
+    return postJson(`${routes.practice_page}/models`, choices);
+  },
   speechLifecycle: () => getJson('/api/speech-lifecycle'),
   speechStage: (stage, mode) => postJson('/api/speech-stage', { stage, mode }),
   speechPriorityOrder: (order) => postJson('/api/speech-stage', { order }),

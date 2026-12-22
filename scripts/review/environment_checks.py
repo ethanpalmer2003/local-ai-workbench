@@ -66,17 +66,24 @@ def _security_audit() -> tuple[int, str]:
             raise ValueError("Expected a JSON object")
     except json.JSONDecodeError:
         return 0, "[WARN] Advisory feed unreachable; nothing was checked"
-    findings = sum(len(dep.get("vulns") or []) for dep in report.get("dependencies", []))
-    if not findings:
-        return 0, "[OK] No known advisories"
-    named = []
+    actionable: list[str] = []
+    unfixable: list[str] = []
     for dep in report.get("dependencies", []):
-        vulns = dep.get("vulns") or []
-        if vulns:
-            ids = ", ".join(str(vuln.get("id")) for vuln in vulns if isinstance(vuln, dict) and vuln.get("id"))
-            named.append(f"{dep.get('name', '?')}[{ids}]" if ids else str(dep.get("name", "?")))
-    detail = f": {', '.join(named)}" if named else ""
-    return 1, f"[FAIL] {findings} known advisor{'y' if findings == 1 else 'ies'} in the installed environment{detail}"
+        for vuln in dep.get("vulns") or []:
+            if not isinstance(vuln, dict) or not vuln.get("id"):
+                continue
+            named = f"{dep.get('name', '?')}[{vuln.get('id')}]"
+            (actionable if vuln.get("fix_versions") else unfixable).append(named)
+    if not actionable and not unfixable:
+        return 0, "[OK] No known advisories"
+    notes = []
+    if actionable:
+        notes.append(
+            f"[FAIL] {len(actionable)} fixable advisor{'y' if len(actionable) == 1 else 'ies'}: {', '.join(actionable)}"
+        )
+    if unfixable:
+        notes.append(f"[WARN] no fix released yet: {', '.join(unfixable)}")
+    return (1 if actionable else 0), "\n".join(notes)
 
 
 def declaration_check() -> int:

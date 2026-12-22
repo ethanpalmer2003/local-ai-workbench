@@ -70,6 +70,9 @@ async function renderLink(container, label, routeKey) {
 export const langPractice = {
   render: (container, _viewId, label) => renderFrame(container, 'practice', label),
 };
+export const practicePage = {
+  render: (container, _viewId, label) => renderLink(container, label, 'practice_page'),
+};
 export const speechTest = {
   render: (container, _viewId, label) => renderFrame(container, 'speech_test', label),
 };

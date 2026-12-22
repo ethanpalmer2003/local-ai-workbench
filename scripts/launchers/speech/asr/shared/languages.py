@@ -91,6 +91,10 @@ def _union_common(
     return common
 
 
+def _seams_injected(active: CapabilitySources) -> bool:
+    return active.model_path is not None or active.catalog is not None or active.registry is not None
+
+
 def capabilities(
     engine, tts_id: str | None = None, llm_id: str | None = None, *, sources: CapabilitySources | None = None
 ) -> dict[str, Any]:
@@ -115,7 +119,7 @@ def capabilities(
     selected_tts = next(row for row in tts_rows if row["id"] == selected_tts_id)
     llm_id = llm_id or practice_models.active_llm_id or profile_cfg.LANGUAGE_PRACTICE.llm_model
     llm = _llm_entry(llm_id, active.summaries)
-    seams_injected = active.model_path is not None or active.catalog is not None or active.registry is not None
+    seams_injected = _seams_injected(active)
     if seams_injected:
         multi_entry = entry
     else:
@@ -153,10 +157,27 @@ def capabilities(
         "coverage_tiers": tiers,
         "notes": entry["notes"] if entry else "Complete coverage not verified.",
     }
+    multi_tts_row = next((row for row in tts_rows if row["id"] == profile_cfg.DEFAULT_MULTILINGUAL_TTS), None)
+    multi_tts = (
+        default_entry(str(selected_tts.get("catalog_id") or selected_tts_id), selected_tts["label"])
+        if active.tts_rows is not None
+        else default_entry(
+            profile_cfg.DEFAULT_MULTILINGUAL_TTS,
+            multi_tts_row["label"] if multi_tts_row else profile_cfg.DEFAULT_MULTILINGUAL_TTS,
+        )
+    )
     selected = {
-        "asr": {"model": asr["model"], "languages": asr["languages"], "notes": asr["notes"]},
-        "tts": default_entry(str(selected_tts.get("catalog_id") or selected_tts_id), selected_tts["label"]),
-        "llm": llm,
+        "asr": {
+            "model": multi_entry["name"] if multi_entry else asr["model"],
+            "languages": describe(practice_models.ordered_languages(sorted(multi_supported)))
+            if multi_supported
+            else None,
+            "notes": multi_entry["notes"] if multi_entry else asr["notes"],
+        },
+        "tts": multi_tts,
+        "llm": llm
+        if active.summaries is not None
+        else _llm_entry(profile_cfg.DEFAULT_MULTILINGUAL_LLM, active.summaries),
     }
 
     return {

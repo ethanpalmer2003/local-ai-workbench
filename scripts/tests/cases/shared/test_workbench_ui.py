@@ -10,8 +10,9 @@ class WorkbenchUiTests(unittest.TestCase):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         for stage in ("asr", "tts", "llm"):
             self.assertIn(f'class="stage-model" data-stage="{stage}"', html)
-        for name in ("combination-select", "load-combination", "reset-models"):
-            self.assertIn(f'id="{name}"', html)
+        self.assertIn('id="combination-select"', html)
+        for name in ("load-combination", "reset-models", "refresh"):
+            self.assertNotIn(f'id="{name}"', html)
         for name in ("settings-panel", "coding-controls", "coding-start", "coding-stop"):
             self.assertNotIn(f'id="{name}"', html)
         for label in ("Preload", "Load on first", "Per request", "Evictable", "Unloaded"):
@@ -32,16 +33,14 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Top evicts first. Bottom stays longest.", html)
         self.assertIn("speechPriorityOrder", script)
 
-    def test_not_in_use_tab_holds_video_view_and_coding_llm_controls(self):
+    def test_no_not_in_use_tab(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
-        view = (ui_dir / "views" / "notinuse.js").read_text(encoding="utf-8")
-        self.assertIn("label: 'Not in use'", app)
+        self.assertNotIn("label: 'Not in use'", app)
         self.assertNotIn("label: 'Video'", app)
-        self.assertIn("./video.js", view)
-        self.assertIn("ui.coding", view)
-        self.assertIn("Start", view)
-        self.assertIn("Stop", view)
+        self.assertIn("{ id: 'evidence', label: 'Evidence', group: 'main'", app)
+        self.assertFalse((ui_dir / "views" / "notinuse.js").exists())
+        self.assertFalse((ui_dir / "views" / "video.js").exists())
 
     def test_full_stack_test_tab_id_matches_its_label(self):
         app = (server.UI_DIR / "app.js").read_text(encoding="utf-8")

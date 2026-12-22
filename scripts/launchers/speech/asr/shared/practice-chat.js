@@ -350,7 +350,9 @@ function refreshLanguages() {
     const french = usable.find(profile => String(profile.code || profile.locale || '').startsWith('fr'));
     const selected = pendingTtsDefault
         ? modelDefault?.locale || (languageProfiles[previous] ? previous : usable[0]?.locale || '')
-        : languageProfiles[previous] ? previous : french?.locale || modelDefault?.locale || usable[0]?.locale || '';
+        : pageView === 'practice' && hostedView
+            ? french?.locale || modelDefault?.locale || usable[0]?.locale || ''
+            : languageProfiles[previous] ? previous : french?.locale || modelDefault?.locale || usable[0]?.locale || '';
     $('language').value = selected;
     renderPracticePrompt();
     if (pendingTtsDefault && modelDefault) pendingTtsDefault = null;
