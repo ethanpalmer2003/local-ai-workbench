@@ -392,6 +392,15 @@
       "notes": "Unsloth Q4_K_M of the Qwen-Image-2.1 Turbo distilled denoiser (8 steps). Encoder, projector and VAE are separate catalog entries.",
       "sha256": "8940e8b522af886e0c0f5afddf720e82dd223cb9a43580b5f61c4d740452ac20",
       "source_page": null
+    },
+    {
+      "category": "image",
+      "label": "sdcpp/flux-3-image-klein-base-UD-Q4_K_XL",
+      "filename": "flux-3-image-klein-base-UD-Q4_K_XL.gguf",
+      "url": "https://huggingface.co/unsloth/flux-3-image-klein-base-GGUF/resolve/main/flux-3-image-klein-base-UD-Q4_K_XL.gguf",
+      "notes": "Unsloth Dynamic UD-Q4_K_XL of the FLUX 3 Image Klein base undistilled denoiser. Encoder and VAE are the shared catalog entries.",
+      "sha256": "8f32b955763b8c9ba55ea5fd648d7faa1055fe13f00d3641d971746aa1585d0f",
+      "source_page": null
     }
   ]
 }
