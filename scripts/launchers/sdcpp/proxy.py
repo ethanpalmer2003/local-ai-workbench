@@ -2,10 +2,13 @@ import argparse
 import json
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 from threading import Thread
 from typing import Any
+
+import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
@@ -20,6 +23,115 @@ from scripts.shared.wait import http_ready, wait_ready
 __all__ = ["launch_proxy", "load_model", "main", "transform"]
 
 TRANSFORM_PATHS = frozenset({"/v1/images/generations"})
+
+FIELD_MAP = {
+    "steps": ("sample_params", "sample_steps"),
+    "cfg_scale": ("sample_params", "guidance", "txt_cfg"),
+    "sampler_name": ("sample_params", "sample_method"),
+    "scheduler": ("sample_params", "scheduler"),
+    "seed": ("seed",),
+    "clip_skip": ("clip_skip",),
+    "negative_prompt": ("negative_prompt",),
+}
+
+CAPABILITY_TTL_SECONDS = 60.0
+_CAP_CACHE: dict[str, Any] = {"at": 0.0, "support": None}
+
+
+def _fetch_capabilities_json() -> dict[str, Any] | None:
+    """The backend's advertised capabilities, or None when it cannot be reached."""
+    url = f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.internal_port}/sdcpp/v1/capabilities"
+    try:
+        payload = requests.get(url, timeout=2).json()
+    except (requests.RequestException, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _supported_fields(node: object, prefix: str = "") -> set[str]:
+    """Every dotted field path in a capabilities defaults tree."""
+    fields: set[str] = set()
+    if isinstance(node, dict):
+        for key, value in node.items():
+            path = f"{prefix}.{key}" if prefix else str(key)
+            fields.add(path)
+            fields.update(_supported_fields(value, path))
+    return fields
+
+
+def _capabilities() -> tuple[set[str], set[str], set[str]] | None:
+    """Supported native fields, samplers and schedulers from the backend, cached briefly."""
+    now = time.monotonic()
+    if _CAP_CACHE["support"] is not None and now - float(_CAP_CACHE["at"]) < CAPABILITY_TTL_SECONDS:
+        return _CAP_CACHE["support"]
+    payload = _fetch_capabilities_json()
+    if payload is None:
+        return None
+    defaults = payload.get("defaults")
+    samplers = payload.get("samplers")
+    schedulers = payload.get("schedulers")
+    support = (
+        _supported_fields(defaults) if isinstance(defaults, dict) else set(),
+        {str(name) for name in samplers} if isinstance(samplers, list) else set(),
+        {str(name) for name in schedulers} if isinstance(schedulers, list) else set(),
+    )
+    _CAP_CACHE.update(at=now, support=support)
+    return support
+
+
+def _pack_native(payload: dict[str, object]) -> dict[str, Any]:
+    """The native extension fields for whichever sampling options the request actually set."""
+    native: dict[str, Any] = {}
+    for field, path in FIELD_MAP.items():
+        value = payload.get(field)
+        if value is None:
+            continue
+        node = native
+        for part in path[:-1]:
+            node = node.setdefault(part, {})
+        node[path[-1]] = value
+    return native
+
+
+def _drop_value(node: dict[str, Any], key: str, allowed: set[str], label: str) -> None:
+    """Drop one packed value the backend does not advertise, naming it in the log."""
+    value = node.get(key)
+    if value is not None and allowed and str(value) not in allowed:
+        print(f"[sdcpp-proxy] {label} {value} not supported by backend; dropped")
+        node.pop(key, None)
+
+
+def _drop_fields(native: dict[str, Any], fields: set[str]) -> None:
+    """Drop packed fields whose native path the backend does not advertise."""
+    for path in FIELD_MAP.values():
+        dotted = ".".join(path)
+        if dotted in fields:
+            continue
+        node: Any = native
+        for part in path[:-1]:
+            node = node.get(part) if isinstance(node, dict) else None
+        if isinstance(node, dict) and path[-1] in node:
+            print(f"[sdcpp-proxy] option {dotted} not supported by backend; dropped")
+            node.pop(path[-1], None)
+
+
+def _drop_unsupported(native: dict[str, Any]) -> dict[str, Any]:
+    """Drop packed fields the backend does not advertise, saying so instead of dropping silently."""
+    support = _capabilities()
+    if support is None:
+        return native
+    fields, samplers, schedulers = support
+    _drop_fields(native, fields)
+    sample_params = native.get("sample_params")
+    if isinstance(sample_params, dict):
+        _drop_value(sample_params, "sample_method", samplers, "sampler")
+        _drop_value(sample_params, "scheduler", schedulers, "scheduler")
+        guidance = sample_params.get("guidance")
+        if isinstance(guidance, dict) and not guidance:
+            sample_params.pop("guidance", None)
+        if not sample_params:
+            native.pop("sample_params", None)
+    return native
 
 
 def transform(payload: dict[str, object], *, lora_folder: Path | None = None) -> dict[str, object]:
@@ -49,14 +161,13 @@ def transform(payload: dict[str, object], *, lora_folder: Path | None = None) ->
 
     if not payload.get("size") and payload.get("width") and payload.get("height"):
         payload["size"] = f"{payload['width']}x{payload['height']}"
-    if str(payload["model"]) == "nova3d-q4" and "<sd_cpp_extra_args>" not in str(payload["prompt"]):
-        native = {key: payload[key] for key in ("negative_prompt", "clip_skip", "seed")}
-        native["sample_params"] = {
-            "sample_method": payload["sampler_name"],
-            "sample_steps": payload["steps"],
-            "guidance": {"txt_cfg": payload["cfg_scale"]},
-        }
-        payload["prompt"] = f"{payload['prompt']} <sd_cpp_extra_args>{json.dumps(native)}</sd_cpp_extra_args>"
+    if payload.get("steps") is None and "steps" not in base_cfg.SDCPP_MODEL_ARGS.get(str(payload["model"]), {}):
+        payload["steps"] = 1
+        print(f"[sdcpp-proxy] no steps default for {payload['model']}; packing 1-step sentinel")
+    if "<sd_cpp_extra_args>" not in str(payload["prompt"]):
+        native = _drop_unsupported(_pack_native(payload))
+        if native:
+            payload["prompt"] = f"{payload['prompt']} <sd_cpp_extra_args>{json.dumps(native)}</sd_cpp_extra_args>"
 
     return payload
 

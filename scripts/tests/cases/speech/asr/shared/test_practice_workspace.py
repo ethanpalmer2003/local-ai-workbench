@@ -108,12 +108,85 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
     def test_the_prompt_wrapper_and_defaults_apply_to_nova_only(self):
         from scripts.launchers.sdcpp import proxy
 
-        for model in ("flux3-klein-q4", "qwen-image-2-1-turbo-q4"):
-            with self.subTest(model=model):
-                forwarded = proxy.transform({"prompt": "a cube", "model": model, "loras": []})
-                self.assertEqual(forwarded["prompt"], "a cube")
-                self.assertNotIn("negative_prompt", forwarded)
-                self.assertNotIn("loras", forwarded)
+        forwarded = proxy.transform({"prompt": "a cube", "model": "qwen-image-2-1-turbo-q4", "loras": []})
+        self.assertEqual(forwarded["prompt"], "a cube")
+        self.assertNotIn("negative_prompt", forwarded)
+        self.assertNotIn("loras", forwarded)
+
+    def test_a_model_without_a_steps_default_gets_the_one_step_sentinel(self):
+        from scripts.launchers.sdcpp import proxy
+
+        original = proxy._fetch_capabilities_json
+        proxy._fetch_capabilities_json = lambda: None
+        proxy._CAP_CACHE.update(at=0.0, support=None)
+        try:
+            forwarded = proxy.transform({"prompt": "a cube", "model": "flux3-klein-q4", "loras": []})
+        finally:
+            proxy._fetch_capabilities_json = original
+            proxy._CAP_CACHE.update(at=0.0, support=None)
+        self.assertNotIn("loras", forwarded)
+        native = json.loads(str(forwarded["prompt"]).split("<sd_cpp_extra_args>")[1].split("</sd_cpp_extra_args>")[0])
+        self.assertEqual(native["sample_params"]["sample_steps"], 1)
+
+    def test_sampling_options_are_packed_for_every_model(self):
+        from scripts.launchers.sdcpp import proxy
+
+        original = proxy._fetch_capabilities_json
+        proxy._fetch_capabilities_json = lambda: None
+        proxy._CAP_CACHE.update(at=0.0, support=None)
+        try:
+            for model in ("flux3-klein-q4", "qwen-image-2-1-turbo-q4"):
+                with self.subTest(model=model):
+                    forwarded = proxy.transform(
+                        {"prompt": "a cube", "model": model, "steps": 7, "cfg_scale": 3.0, "seed": 9}
+                    )
+                    native = json.loads(
+                        str(forwarded["prompt"]).split("<sd_cpp_extra_args>")[1].split("</sd_cpp_extra_args>")[0]
+                    )
+                    self.assertEqual(native["sample_params"]["sample_steps"], 7)
+                    self.assertEqual(native["sample_params"]["guidance"]["txt_cfg"], 3.0)
+                    self.assertEqual(native["seed"], 9)
+        finally:
+            proxy._fetch_capabilities_json = original
+            proxy._CAP_CACHE.update(at=0.0, support=None)
+
+    def test_an_unsupported_sampler_warns_and_is_dropped(self):
+        import contextlib
+        import io
+
+        from scripts.launchers.sdcpp import proxy
+
+        fake = {
+            "defaults": {
+                "negative_prompt": "",
+                "seed": None,
+                "clip_skip": None,
+                "sample_params": {
+                    "sample_steps": None,
+                    "sample_method": None,
+                    "scheduler": None,
+                    "guidance": {"txt_cfg": None},
+                },
+            },
+            "samplers": ["euler"],
+            "schedulers": ["discrete"],
+        }
+        original = proxy._fetch_capabilities_json
+        proxy._fetch_capabilities_json = lambda: fake
+        proxy._CAP_CACHE.update(at=0.0, support=None)
+        output = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(output):
+                forwarded = proxy.transform(
+                    {"prompt": "a cube", "model": "flux3-klein-q4", "sampler_name": "bogus", "steps": 7}
+                )
+        finally:
+            proxy._fetch_capabilities_json = original
+            proxy._CAP_CACHE.update(at=0.0, support=None)
+        self.assertIn("bogus", output.getvalue())
+        native = json.loads(str(forwarded["prompt"]).split("<sd_cpp_extra_args>")[1].split("</sd_cpp_extra_args>")[0])
+        self.assertNotIn("sample_method", native.get("sample_params", {}))
+        self.assertEqual(native["sample_params"]["sample_steps"], 7)
 
     def test_a_dead_comfyui_fails_the_poll_loudly(self):
         from scripts.launchers.speech.asr.shared import comfyui_generation
