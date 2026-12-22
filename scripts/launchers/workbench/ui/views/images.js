@@ -36,6 +36,8 @@ function parseSettings(text, models = []) {
     const match = source.match(pattern);
     return match ? match[1].trim() : '';
   };
+  // float32 weights print as 0.800000011920929; round that display noise away.
+  const roundWeight = (raw) => String(Number(Number.parseFloat(raw).toFixed(3)));
   parsed.cfg = pick(/CFG scale:\s*([0-9.]+)/, settings) || pick(/cfg_scale\s*=\s*([0-9.]+)/, text);
   parsed.seed = pick(/Seed:\s*(\d+)/, settings);
   parsed.steps = pick(/Steps:\s*(\d+)/, settings) || pick(/^\s*steps\s*=\s*(\d+)/m, text);
@@ -56,12 +58,14 @@ function parseSettings(text, models = []) {
   for (const match of text.matchAll(/<lora:([^:>\s]+)(?::([0-9]*\.?[0-9]+))?>/g)) {
     const key = match[1].toLowerCase();
     if (!foundLoras.has(key)) {
-      // float32 weights print as 0.800000011920929; round the display noise away.
-      const weight = match[2] ? String(Number(Number.parseFloat(match[2]).toFixed(3))) : '';
-      foundLoras.set(key, { name: match[1], weight });
+      foundLoras.set(key, { name: match[1], weight: match[2] ? roundWeight(match[2]) : '' });
     }
   }
   parsed.loras = [...foundLoras.values()];
+  parsed.prompt = parsed.prompt.replace(
+    /<lora:([^:>\s]+):([0-9]*\.?[0-9]+)>/g,
+    (_whole, name, weight) => `<lora:${name}:${roundWeight(weight)}>`,
+  );
   return parsed;
 }
 
