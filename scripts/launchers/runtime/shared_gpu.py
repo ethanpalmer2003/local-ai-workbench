@@ -22,9 +22,9 @@ def server_exe(build: str | None = None) -> Path:
 
 
 def image_args(binary: Path | None = None) -> tuple[str, ...]:
-    """The shared image-session flags, with `--backend` naming the tracked adapter's own id."""
+    """The shared image-session flags: offloaded weights, encoder on CPU, tiled VAE."""
     device = gpu_selection.device_for_binary(binary or server_exe())
-    return ("--backend", f"{device.id},te=cpu", *VAE_ARGS)
+    return ("--offload-to-cpu", "--backend", f"{device.id},te=cpu", *VAE_ARGS)
 
 
 def audio_config(

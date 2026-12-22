@@ -185,6 +185,8 @@ class LaunchCommands(unittest.TestCase):
         )
         self.assertEqual(recorders.prepared, [(base_cfg.SDCPP_SERVICE.port, "SdCpp Proxy")])
         self.assertEqual(recorders.backends[0]["port"], base_cfg.SDCPP_SERVICE.internal_port)
+        forwarded = recorders.backends[0]["extra_args"]
+        self.assertEqual(forwarded[forwarded.index("--usage-profile") + 1], "shared")
         self.assertEqual(recorders.preloads, ["called"])
         proxy_args, proxy_kwargs = recorders.proxies[0]
         self.assertEqual(proxy_args[1], f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.internal_port}")

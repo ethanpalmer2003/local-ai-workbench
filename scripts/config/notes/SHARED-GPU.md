@@ -3,11 +3,12 @@
 - Conversation ASR/chat/TTS layouts and concurrency checks: [multi-use guide](../../launchers/speech/asr/MULTIUSE.md).
 
 - Owner: [shared_gpu.py](../../launchers/runtime/shared_gpu.py). Combined launcher: `bat/windows/browser/launch_kobold.bat --with-image`.
-- `--usage-profile shared` applies explicit co-resident settings. Standalone keeps native defaults. No automatic VRAM reservation/model unloading.
+- `--usage-profile shared` applies explicit co-resident settings: offloaded weights, CPU text
+  encoder, tiled VAE. The sd.cpp proxy defaults to it. Standalone keeps native defaults.
 
 | Component | Shared profile |
 | --- | --- |
-| sd.cpp | Selected Q4 model, CPU text encoder, 512 VAE tiles |
+| sd.cpp | Selected Q4 model, offloaded weights, CPU text encoder, 512 VAE tiles |
 | AudioCpp Breeze | Selected quantized GPU model. No supported partial CPU offload |
 | AudioCpp Drama | 40 CPU expert layers. Other native session settings preserved |
 | Configured chat model | Vulkan, 16 GPU layers, original 16K context/Q8 KV |

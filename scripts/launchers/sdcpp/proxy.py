@@ -231,6 +231,8 @@ def launch_proxy(
     print_settings("sdcpp-proxy", "request defaults", speech_cfg.SDCPP_REQUEST_DEFAULTS)
     print_settings("sdcpp-proxy", "prompt", speech_cfg.SDCPP_PROXY_PROMPT)
     forwarded = list(sys.argv[1:] if extra_args is None else extra_args)
+    if "--usage-profile" not in forwarded:
+        forwarded = [*forwarded, "--usage-profile", "shared"]
     process = launch(port=internal_port, extra_args=forwarded, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE)
 
     warmup()

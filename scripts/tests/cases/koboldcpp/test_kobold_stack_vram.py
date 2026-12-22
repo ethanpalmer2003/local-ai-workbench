@@ -78,6 +78,20 @@ class StackProbeTests(unittest.TestCase):
         self.assertNotIn("--vae-tiling", standalone)
         self.assertNotIn("Vulkan0,te=cpu", standalone)
 
+    def test_the_shared_image_flags_offload_weights_to_cpu(self):
+        from types import SimpleNamespace
+
+        from scripts.launchers.runtime import shared_gpu
+
+        original = shared_gpu.gpu_selection.device_for_binary
+        shared_gpu.gpu_selection.device_for_binary = lambda _binary: SimpleNamespace(id="Vulkan0")
+        try:
+            args = shared_gpu.image_args(Path("sd-server.exe"))
+        finally:
+            shared_gpu.gpu_selection.device_for_binary = original
+        self.assertIn("--offload-to-cpu", args)
+        self.assertIn("Vulkan0,te=cpu", args)
+
     def test_audio_profile_preserves_native_source_and_unsupported_family(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
