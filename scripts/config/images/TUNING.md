@@ -10,6 +10,7 @@ backend: sd.cpp (`b76a6c3`), Vulkan and ROCm
 size: 512x512
 context: host
 runs: one per cell, first run includes load
+acceptable: generation time at most 30 s per image; anything slower is not a setting
 flux3-klein-q4: 20 steps (server default)
 qwen-image-2-1-turbo-q4: 8 steps, CFG 1, euler, Turbo sigma preset (server profile)
 nova3d-q4: 20 steps (server default)
@@ -40,7 +41,8 @@ At `--max-vram 2`, FLUX 3 Vulkan held 3.90 GiB total (process ~2.1). Qwen ROCm p
 total at caps 2 and 1 (process ~2.7-2.9): unmanaged buffers sit outside the budget.
 
 Diffusion on CPU held total peak 2.35 GiB (process ~0.2) at 461.6 s for 20 steps: a real
-hard cap, bought with ~23x time. The Qwen Vulkan time drop is order-confounded (cold caches).
+hard cap, bought with ~23x time and outside the 30 s budget. The Qwen Vulkan time drop is
+order-confounded (cold caches).
 
 ## ComfyUI placement screen, 2026-12-21
 
