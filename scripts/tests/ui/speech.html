@@ -12,6 +12,10 @@
     : embed === 'comparison' ? 'comparison' : 'test';
   document.documentElement.dataset.embedded = embed === 'settings' || embed === 'comparison' ? 'true' : 'false';
   document.documentElement.dataset.hosted = embed === 'workbench' ? 'true' : 'false';
+  setTimeout(() => {
+    document.documentElement.dataset.readyModels = 'true';
+    document.documentElement.dataset.readyLanguages = 'true';
+  }, 8000);
 </script>
 <link rel="stylesheet" href="/speech.css">
 </head>

@@ -407,6 +407,9 @@ function defaultModelPicks() {
     const practice = modelCatalog?.defaults?.practice;
     return practice && typeof practice === 'object' ? practice : selected;
 }
+function markModelsReady() {
+    if (document.documentElement?.dataset) document.documentElement.dataset.readyModels = 'true';
+}
 function syncMultilingualPickers() {
     const pairs = [['practice-multilingual-asr', 'asr-model'], ['practice-multilingual-tts', 'tts-model'],
         ['practice-multilingual-llm', 'llm-model']];
@@ -456,18 +459,20 @@ function renderModelChoices(catalog, verified = true) {
     syncMultilingualPickers();
     showPendingModels();
     if (modelCatalog.error) $('model-status').textContent = `Previous setup restored: ${modelCatalog.error}`;
+    markModelsReady();
 }
 async function loadModelChoices() {
     const response = await fetch('/practice/models', {cache: 'no-store'});
     if (!response.ok) {
         // - a page served by a plain TTS proxy has no workspace catalog; its own model list stays, and
         //   nothing here is a fault, so no status line is claimed
-        if (response.status === 404 && document.documentElement.dataset.gateway !== 'practice') return;
+        if (response.status === 404 && document.documentElement.dataset.gateway !== 'practice') { markModelsReady(); return; }
         for (const [id, label] of [['asr-model', 'ASR'], ['llm-model', 'LLM']])
             $(id).replaceChildren(new Option(`${label} choices unavailable`, ''));
         if (document.documentElement.dataset.gateway === 'practice')
             $('tts-model').replaceChildren(new Option('TTS choices unavailable', ''));
         $('model-status').textContent = 'Model choices unavailable.';
+        markModelsReady();
         return;
     }
     const catalog = await response.json();

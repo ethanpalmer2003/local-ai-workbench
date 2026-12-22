@@ -361,6 +361,7 @@ function refreshLanguages() {
     buttonLabel($('speak'), $('enable-llm').checked || imageRequestEnabled()
         ? 'Send' : $('enable-tts').checked ? 'Speak text' : 'Keep transcript');
     syncMessageActions();
+    if (document.documentElement?.dataset) document.documentElement.dataset.readyLanguages = 'true';
 }
 async function stagesChanged(id) {
     if (!$('enable-asr').checked && recording) await stopListening();
