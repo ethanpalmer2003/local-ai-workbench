@@ -205,7 +205,6 @@ COMFYUI_PORT = 8188
 SDCPP_PROFILES = {
     "nova3d-q4": (str(model_path(ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K)), "nova3d"),
     "flux3-klein-q4": (str(model_path("sdcpp/flux-3-image-klein-UD-Q4_K_XL")), "flux3klein/distilled"),
-    "flux3-klein-base-q4": (str(model_path("sdcpp/flux-3-image-klein-base-UD-Q4_K_XL")), "flux3klein/base"),
     "qwen-image-2-1-turbo-q4": (str(model_path("sdcpp/qwen-image-2.1-turbo-Q4_K_M")), "qwen21/turbo"),
 }
 SDCPP_MODELS = {name: path for name, (path, _key) in SDCPP_PROFILES.items()}
@@ -215,13 +214,6 @@ SDCPP_MODEL_ARGS = {
         "diffusion-model": str(model_path("sdcpp/flux-3-image-klein-UD-Q4_K_XL")),
         "llm": str(model_path("sdcpp/qwen3vl-4b-UD-Q4_K_XL")),
         "vae": str(model_path("sdcpp/flux2-vae")),
-    },
-    "flux3-klein-base-q4": {
-        "diffusion-model": str(model_path("sdcpp/flux-3-image-klein-base-UD-Q4_K_XL")),
-        "llm": str(model_path("sdcpp/qwen3vl-4b-UD-Q4_K_XL")),
-        "vae": str(model_path("sdcpp/flux2-vae")),
-        "steps": 20,
-        "cfg-scale": 3.5,
     },
     "qwen-image-2-1-turbo-q4": {
         "diffusion-model": str(model_path("sdcpp/qwen-image-2.1-turbo-Q4_K_M")),
