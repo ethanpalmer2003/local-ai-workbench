@@ -211,12 +211,12 @@
   html[data-view=test] #comparison { display:none!important; }
   html[data-view=test] #media-test { display:none!important; }
   html[data-view=settings] #media-test .media-action { display:none!important; }
-  html[data-view=comparison] #comparison { display:grid; grid-template-columns:minmax(300px,420px) minmax(0,1fr); gap:16px; align-items:start; }
+  html[data-view=comparison] #comparison { display:grid; grid-template-columns:minmax(560px,640px) minmax(0,1fr); gap:16px; align-items:start; background:transparent; }
   html[data-view=comparison] #comparison > h2 { grid-column:1/-1; margin:0; font-size:18px; }
   #comparison-text { field-sizing:content; min-height:0; height:auto; }
   html[data-view=comparison] #comparison > :not(summary):not(#comparison-results) { grid-column:1; }
-  html[data-view=comparison] #comparison-results { grid-column:2; grid-row:2; min-width:0; }
-  html[data-view=comparison] .comparison-choices { grid-template-columns:1fr; }
+  html[data-view=comparison] #comparison-results { grid-column:2; grid-row:2; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:14px; }
+  html[data-view=comparison] .comparison-choices { grid-template-columns:repeat(3,minmax(0,1fr)); }
   @media(max-width:820px) { html[data-view=comparison] #comparison { grid-template-columns:1fr; } html[data-view=comparison] #comparison-results { grid-column:1; grid-row:auto; } }
   html[data-view=comparison] .page-head,
   html[data-view=comparison] #settings-toggle,
@@ -228,4 +228,4 @@
   html[data-view=comparison] #log,
   html[data-view=comparison] #empty { display:none!important; }
   .direct-tts-only { display:flex!important; }
-  @media(max-width:620px) { .workspace { padding:16px; } }
+  @media(max-width:620px) { .workspace { padding:16px; } html[data-view=comparison] .comparison-choices { grid-template-columns:1fr; } }
