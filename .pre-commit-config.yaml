@@ -9,6 +9,17 @@ fail_fast: true
 repos:
   - repo: local
     hooks:
+      # fresh clones install each hook type once, by hand if nothing else does: this hook runs
+      #   first at pre-commit and installs whichever configured types are missing, before git
+      #   reaches their stages
+      - id: ensure-hooks
+        name: ensure hook types installed
+        entry: uv run --no-sync python -m scripts.review.tools.ensure_hooks
+        language: system
+        stages: [pre-commit]
+        pass_filenames: false
+        always_run: true
+        verbose: true
       # git runs pre-commit, then prepare-commit-msg, then commit-msg. A -m message is not in
       #   .git/COMMIT_EDITMSG during pre-commit, so the message checks sit at prepare-commit-msg
       #   and commit-msg, and the gate and suite sit at commit-msg after them: a bad subject or

@@ -23,6 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-m", "--message", required=True, help="commit message")
     args = parser.parse_args(argv)
+    _run([sys.executable, "-m", "scripts.review.tools.ensure_hooks"])
     if _run(["git", "add", "-A"]):
         return 1
     if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode:
