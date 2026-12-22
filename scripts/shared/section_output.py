@@ -148,7 +148,10 @@ def save_findings(issues: Sequence[str], folder: Path | None = None) -> Path:
 
     One folder per process under the code_review reports the gate already keeps, so every
     capped listing from one gate run lands side by side and retention prunes runs whole.
+    An empty list raises instead of writing a file that says nothing.
     """
+    if not issues:
+        raise ValueError("save_findings called with no findings; nothing to save")
     directory = folder or project_cfg.component("shared").generated_dir / "code_review" / str(RUN_STAMP)
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / f"findings-{time.time_ns()}.txt"

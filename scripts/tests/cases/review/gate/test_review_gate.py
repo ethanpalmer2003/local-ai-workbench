@@ -469,6 +469,14 @@ class GateScopeTests(unittest.TestCase):
         self.assertEqual(len(saved), 1)
         self.assertEqual(content, issues)
 
+    def test_save_findings_refuses_to_write_an_empty_file(self):
+        from scripts.shared.section_output import save_findings
+
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                save_findings([], Path(folder))
+            self.assertEqual(list(Path(folder).iterdir()), [])
+
     def test_a_verdict_line_falls_back_to_the_last_line_it_has(self):
         from scripts.shared.section_output import verdict_line
 
