@@ -1,5 +1,6 @@
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -12,6 +13,7 @@ import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
+from scripts.config import speaker_profiles
 from scripts.launchers.launch_util import port_listening, prepare_service_port, print_settings, trigger_preload
 from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartController, reload_proxy_configuration
 from scripts.launchers.proxy_util import run_json_proxy
@@ -134,6 +136,50 @@ def _drop_unsupported(native: dict[str, Any]) -> dict[str, Any]:
     return native
 
 
+LORA_TAG = re.compile(r"<lora:([^:>]+)(?::([0-9.eE+-]+))?>")
+
+
+def _structured_loras(payload_loras: object, prompt: str, folder: Path | None) -> tuple[str, list[dict[str, object]]]:
+    """Native lora entries from the loras field and prompt tags, plus the prompt without tags.
+
+    Server APIs do not parse prompt tags. the structured lora field is the only path that applies.
+    """
+    directory = folder or base_cfg.SDCPP_LORA_DIR
+    entries: dict[str, dict[str, object]] = {}
+    rows = speaker_profiles.lora_rows(payload_loras, folder=folder)
+    validated = {row["file"] for row in rows}
+    raw_items = payload_loras if isinstance(payload_loras, list) else [payload_loras] if payload_loras else []
+    for item in raw_items:
+        name = item.get("file") if isinstance(item, dict) else item if isinstance(item, str) else None
+        if isinstance(name, str) and name not in validated:
+            print(f"[sdcpp-proxy] LoRA not installed, dropped: {name}")
+    for row in rows:
+        entries[row["file"]] = {"path": (directory / row["file"]).as_posix(), "multiplier": row["weight"]}
+
+    def _tag(match: re.Match[str]) -> str:
+        name = match.group(1).strip()
+        filename = name if name.endswith(".safetensors") else f"{name}.safetensors"
+        path = (directory / filename).as_posix()
+        entries.setdefault(filename, {"path": path, "multiplier": float(match.group(2)) if match.group(2) else 1.0})
+        return ""
+
+    clean = LORA_TAG.sub(_tag, prompt)
+    while clean.startswith(","):
+        clean = clean[1:].lstrip()
+    return clean.strip(), list(entries.values())
+
+
+def _pack_prompt(payload: dict[str, object], loras: object, lora_folder: Path | None) -> str:
+    """Prompt with sampling and LoRA fields packed into the native extension block."""
+    native = _drop_unsupported(_pack_native(payload))
+    clean_prompt, lora_entries = _structured_loras(loras, str(payload["prompt"]), lora_folder)
+    if lora_entries:
+        native["lora"] = lora_entries
+    if native:
+        return f"{clean_prompt} <sd_cpp_extra_args>{json.dumps(native)}</sd_cpp_extra_args>"
+    return clean_prompt
+
+
 def transform(payload: dict[str, object], *, lora_folder: Path | None = None) -> dict[str, object]:
     """internal marker, never forwarded upstream.
 
@@ -165,9 +211,7 @@ def transform(payload: dict[str, object], *, lora_folder: Path | None = None) ->
         payload["steps"] = 1
         print(f"[sdcpp-proxy] no steps default for {payload['model']}; packing 1-step sentinel")
     if "<sd_cpp_extra_args>" not in str(payload["prompt"]):
-        native = _drop_unsupported(_pack_native(payload))
-        if native:
-            payload["prompt"] = f"{payload['prompt']} <sd_cpp_extra_args>{json.dumps(native)}</sd_cpp_extra_args>"
+        payload["prompt"] = _pack_prompt(payload, loras, lora_folder)
 
     return payload
 

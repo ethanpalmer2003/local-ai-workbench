@@ -34,6 +34,8 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Deferred: Linux validation on Mint 27 (released 2026-12-18, 22.3 fallback): run [Linux setup and validation](linux/SETUP-AND-VALIDATION.md) and record results in owners it names. ~half day live
 
+- [ ] Audit silent drops in proxies and launchers. ignored inputs must print where they happen. [Proxy](../scripts/launchers/sdcpp/proxy.py). ~2-3 h
+
 - [ ] Deferred: give the deep-scan rule an OS backstop, since other harnesses can still walk `data/` and `frameworks/`. Prove an ACL option in a shell. [Deep scan](../harness/policies/deep_scan.js). ~2 h
 
 

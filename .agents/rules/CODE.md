@@ -25,12 +25,12 @@
 - The same split applies to helpers, restrictions, and benchmark tools. Promote a specific helper to
   the general owner on its second domain, and keep a general helper free of domain nouns.
 - Signatures and calls stay single-line up to 120 characters, pass-through arguments last.
-- No line exceeds 120 characters: `checks/line_length.py` accepts template and token-like strings and flags prose and code. `python -m scripts.review.registries.limits` prints every numeric rule with its limit and exceptions.
+- No line exceeds 120 characters: `checks/line_length.py` accepts template and token-like strings and flags prose and code. `python -m scripts.review.registries.limits` prints every rule and exception.
 - Trash is grouped by day (`trash/YYYY-MM-DD`, `config/trash.py`). Empty directories are deleted.
 - ASCII punctuation only: `scripts/review/checks/prose/typography.py` rejects dashes, curly quotes, ellipsis, no-break spaces and a spaced dash in prose.
 - YAML scalars are plain unless syntax requires quotes (a leading indicator, an empty key, or type preservation such as a numeric or date string), and then use double quotes. Single quotes stay out of authored YAML. The yaml style gate section enforces the quote rule and the `.yaml` extension outside tool-owned names.
-- Pick defaults from measured evidence. Keep the caveats with them.
-- Use what the framework or model already reports instead of a copy. A tracked page keeps only what must render with no weight installed, and a check compares it to the packaged spec.
+- Pick defaults from measured evidence, caveats attached.
+- Use what the framework or model already reports instead of a copy. A tracked page keeps only what renders with no weight installed.
 
 ## Imports and paths
 
@@ -42,6 +42,7 @@
 ## Execution
 
 - Run modules as `scripts.*` from `<repo>`. Wrappers set the working directory.
+- Report drops, fallbacks and ignored inputs where they happen. Stay silent otherwise.
 
 ## Checks
 

@@ -100,10 +100,44 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
         self.assertNotIn("101", graph)
         self.assertNotIn("loras", forwarded)
         prompt = str(forwarded["prompt"])
-        self.assertTrue(prompt.startswith("<lora:style:0.6>, "))
+        self.assertNotIn("<lora:", prompt)
         self.assertIn("a cube", prompt)
+        native = json.loads(prompt.split("<sd_cpp_extra_args>")[1].split("</sd_cpp_extra_args>")[0])
+        self.assertEqual(Path(str(native["lora"][0]["path"])).name, "style.safetensors")
+        self.assertEqual(native["lora"][0]["multiplier"], 0.6)
         self.assertNotIn("unknown", built)
         self.assertTrue(built.startswith("<lora:style:0.6>, "))
+
+    def test_loras_reach_non_nova_models_as_structured_native_entries(self):
+        from scripts.launchers.sdcpp import proxy
+
+        original = proxy._fetch_capabilities_json
+        proxy._fetch_capabilities_json = lambda: None
+        proxy._CAP_CACHE.update(at=0.0, support=None)
+        try:
+            with TemporaryDirectory() as folder:
+                lora_folder = Path(folder) / "loras"
+                lora_folder.mkdir()
+                (lora_folder / "style.safetensors").write_bytes(b"lora")
+                forwarded = proxy.transform(
+                    {
+                        "prompt": "<lora:taglora:1.5> a cube",
+                        "model": "flux3-klein-q4",
+                        "loras": [{"file": "style.safetensors", "weight": 0.5}],
+                    },
+                    lora_folder=lora_folder,
+                )
+        finally:
+            proxy._fetch_capabilities_json = original
+            proxy._CAP_CACHE.update(at=0.0, support=None)
+        prompt = str(forwarded["prompt"])
+        self.assertNotIn("<lora:", prompt)
+        self.assertNotIn("loras", forwarded)
+        native = json.loads(prompt.split("<sd_cpp_extra_args>")[1].split("</sd_cpp_extra_args>")[0])
+        self.assertEqual(
+            [(Path(str(row["path"])).name, row["multiplier"]) for row in native["lora"]],
+            [("style.safetensors", 0.5), ("taglora.safetensors", 1.5)],
+        )
 
     def test_the_prompt_wrapper_and_defaults_apply_to_nova_only(self):
         from scripts.launchers.sdcpp import proxy
