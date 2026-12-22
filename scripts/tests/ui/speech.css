@@ -3,7 +3,8 @@
   [hidden] { display:none!important; }
   body { margin:0; min-height:100vh; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
   .workspace { width:min(1120px,100%); margin:auto; padding:24px; }
-  .workspace header { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding-bottom:18px; border-bottom:1px solid var(--line); margin-bottom:22px; }
+  .workspace header { display:flex; align-items:center; justify-content:flex-start; gap:16px; flex-wrap:wrap; padding-bottom:18px; border-bottom:1px solid var(--line); margin-bottom:22px; }
+  .page-head h1 { margin:0; }
   h1 { margin:0 0 6px; font-size:26px; } h2 { margin:22px 0 12px; font-size:18px; }
   a { color:var(--focus); }
   .toolbar,.actions,.composer-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -198,7 +199,7 @@
   html[data-view=settings] #settings-panel > .panel-head { display:none; }
   html[data-view=settings] :is(#enable-tts,#enable-llm,#enable-image) { display:none!important; }
   html:not([data-view=practice]) :is(#language-settings,.language-pickers) { display:none!important; }
-  html[data-view=practice] .page-head { align-items:center; justify-content:space-between; }
+  html[data-view=practice] .page-head { align-items:center; justify-content:flex-start; }
   html[data-view=practice] .page-head .rail { display:none; }
   /* Full stack test keeps conversation, composer image actions and measurements; Compare voices and models has its own view. */
   html[data-view=test] #comparison { display:none!important; }
