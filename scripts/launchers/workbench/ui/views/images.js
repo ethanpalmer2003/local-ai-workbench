@@ -80,6 +80,16 @@ export async function render(container, viewId) {
         if (file) showExternalFile(file).catch((error) => detail.replaceChildren(failure(error)));
       },
     });
+    const folderInput = el('input', {
+      type: 'file',
+      accept: 'image/*',
+      class: 'hidden-file',
+      webkitdirectory: '',
+      directory: '',
+      onchange: () => {
+        if (folderInput.files && folderInput.files.length) showExternalFolder(folderInput.files);
+      },
+    });
     const promptBox = el('textarea', { rows: 6, placeholder: 'Prompt' });
     const negativeBox = el('textarea', { rows: 3, placeholder: 'Negative prompt (empty means none)' });
     const samplerInput = el('input', { type: 'text', list: 'sampler-options', placeholder: 'euler_a' });
@@ -178,25 +188,46 @@ export async function render(container, viewId) {
       await loadFolder(result.saved_path ? result.saved_path.split('/').slice(0, -1).join('/') : folderSelect.value);
     }
 
-    function thumb(item) {
-      const img = el('img', { class: 'output-thumb-img', alt: item.name, loading: 'lazy' });
-      api
-        .outputImageUrl(item.path)
+    function makeThumb(name, urlPromise, onPick) {
+      const img = el('img', { class: 'output-thumb-img', alt: name, loading: 'lazy' });
+      urlPromise
         .then((url) => {
           img.src = url;
         })
         .catch(() => {});
       return el(
         'button',
-        {
-          type: 'button',
-          class: 'output-thumb',
-          title: item.name,
-          onclick: () => showDetails(item).catch((error) => detail.replaceChildren(failure(error))),
-        },
+        { type: 'button', class: 'output-thumb', title: name, onclick: onPick },
         img,
-        el('span', { class: 'output-name', text: item.name }),
+        el('span', { class: 'output-name', text: name }),
       );
+    }
+
+    function thumb(item) {
+      return makeThumb(item.name, api.outputImageUrl(item.path), () =>
+        showDetails(item).catch((error) => detail.replaceChildren(failure(error))),
+      );
+    }
+
+    function externalThumb(file) {
+      return makeThumb(file.name, Promise.resolve(URL.createObjectURL(file)), () =>
+        showExternalFile(file).catch((error) => detail.replaceChildren(failure(error))),
+      );
+    }
+
+    function showExternalFolder(files) {
+      const images = [...files]
+        .filter((file) => file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name))
+        .sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }));
+      const first = images[0];
+      const folderName = first ? (first.webkitRelativePath || first.name).split('/')[0] : 'folder';
+      grid.replaceChildren(
+        ...(images.length ? images.map(externalThumb) : [el('p', { class: 'muted', text: 'No images in the selected folder.' })]),
+      );
+      detail.replaceChildren(
+        el('p', { class: 'muted', text: `Loaded folder ${folderName} with ${images.length} images. Click one to load its settings.` }),
+      );
+      genStatus.textContent = `External folder ${folderName}: ${images.length} images.`;
     }
 
     const folderSelect = el('select', {
@@ -286,7 +317,9 @@ export async function render(container, viewId) {
           el('span', { text: 'Folder' }),
           folderSelect,
           fileInput,
+          folderInput,
           el('button', { type: 'button', onclick: () => fileInput.click() }, 'Open file...'),
+          el('button', { type: 'button', onclick: () => folderInput.click() }, 'Select folder...'),
         ),
         generateForm,
         grid,
