@@ -4,6 +4,7 @@ Speech use through the gateway is public. Choosing models and managing stages be
 """
 
 import argparse
+import base64
 import hashlib
 import hmac
 import json
@@ -575,6 +576,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
     def _generate_image(self) -> None:
         """Forward one generation request to the sdcpp proxy, which validates and saves the output."""
         body = self._json_body(65536)
+        body["_skip_save"] = True
         port = api.SERVICE_ENDPOINTS["sdcpp"].port
         request_fn = requests.request if self.seams.request is None else self.seams.request
         try:
@@ -588,7 +590,21 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         except requests.RequestException as error:
             self._proxy_unavailable("sdcpp", port, error)
             return
-        send_bytes(self, upstream.status_code, upstream.content, "application/json")
+        if upstream.status_code != 200:
+            send_bytes(self, upstream.status_code, upstream.content, "application/json")
+            return
+        try:
+            payload = json.loads(upstream.content)
+            data = payload.get("data") if isinstance(payload, dict) else None
+            item = data[0] if isinstance(data, list) and data else None
+            encoded = item.get("b64_json") if isinstance(item, dict) else None
+            if not isinstance(encoded, str):
+                raise ValueError("missing b64_json")
+            payload["saved_path"] = api.save_workbench_image(base64.b64decode(encoded), str(body.get("model") or ""))
+        except (ValueError, TypeError) as error:
+            send_json_error(self, 502, f"proxy returned no readable image data: {error}", "bad_gateway")
+            return
+        send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
     def _json_body(self, max_bytes: int = MAX_ACTION_BYTES) -> dict[str, Any]:
         """the body is left unread, so do not reuse this connection.

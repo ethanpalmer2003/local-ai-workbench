@@ -172,10 +172,10 @@ export async function render(container, viewId) {
       detailUrl = null;
       detail.replaceChildren(
         el('img', { class: 'output-large', src: `data:image/png;base64,${encoded}`, alt: 'Generated image' }),
-        el('p', { class: 'muted', text: 'Generated. The proxy saved it with the other outputs.' }),
+        el('p', { class: 'muted', text: result.saved_path ? `Saved to ${result.saved_path}.` : 'Generated.' }),
       );
       genStatus.textContent = 'Done. The folder grid below was refreshed.';
-      await loadFolder(folderSelect.value);
+      await loadFolder(result.saved_path ? result.saved_path.split('/').slice(0, -1).join('/') : folderSelect.value);
     }
 
     function thumb(item) {
@@ -206,7 +206,7 @@ export async function render(container, viewId) {
 
     function fillFolders(folders, current) {
       folderSelect.replaceChildren(
-        el('option', { value: '', text: 'images (all below)' }),
+        el('option', { value: '', text: 'all images' }),
         ...folders.map((folder) => el('option', { value: folder, text: folder })),
       );
       folderSelect.value = current;

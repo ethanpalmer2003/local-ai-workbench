@@ -12,6 +12,7 @@ import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from typing import Any, TypedDict
@@ -36,7 +37,8 @@ from scripts.launchers.shared.services.vram_estimate import (
     read_vram_measurements,
 )
 from scripts.launchers.speech.asr.shared import stages
-from scripts.shared.image_formats import embedded_metadata
+from scripts.shared.image_formats import embedded_metadata, webp_bytes
+from scripts.shared.io import atomic
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
 
@@ -659,15 +661,27 @@ def log_tail(
     return "\n".join(raw.decode("utf-8", errors="replace").splitlines()[-max(lines, 1) :])
 
 
-def _output_image_root(root: Path | None = None) -> Path:
-    return (project_cfg.SDCPP_OUTPUT_DIR if root is None else root).resolve()
+def _output_roots(root: Path | None = None) -> dict[str, Path]:
+    """Display root name to folder: proxy outputs under images, workbench outputs under my-images."""
+    if root is not None:
+        return {"images": root.resolve()}
+    return {"images": project_cfg.SDCPP_OUTPUT_DIR.resolve(), "my-images": project_cfg.MY_IMAGES_DIR.resolve()}
 
 
-def _contained_output_path(relative: str, root: Path) -> Path:
-    path = (root / relative).resolve() if relative else root
-    if not path.is_relative_to(root):
+def _split_output_path(relative: str, roots: dict[str, Path]) -> tuple[str, Path]:
+    """Root name and contained target for one prefixed display path (unprefixed means the images root)."""
+    parts = relative.split("/") if relative else []
+    if parts and parts[0] in roots:
+        name = parts[0]
+        rest = "/".join(parts[1:])
+    else:
+        name = "images" if "images" in roots else next(iter(roots))
+        rest = relative
+    active_root = roots[name]
+    path = (active_root / rest).resolve() if rest else active_root
+    if not path.is_relative_to(active_root):
         raise ValueError("output image path is outside the output images folder")
-    return path
+    return name, path
 
 
 def _output_image_files(current: Path, depth: int) -> list[Path]:
@@ -692,18 +706,20 @@ def _output_image_files(current: Path, depth: int) -> list[Path]:
     return found
 
 
-def _output_folders(root: Path) -> list[str]:
-    """Every folder at or above an image file, so empty folders never appear in navigation."""
+def _output_folders(roots: dict[str, Path]) -> list[str]:
+    """Every folder at or above an image file, prefixed by its root, so empty folders never appear."""
     folders: set[str] = set()
-    for path in _output_image_files(root, 1):
-        parent = path.parent.relative_to(root).as_posix()
-        parts = [] if parent == "." else parent.split("/")
-        for index in range(1, len(parts) + 1):
-            folders.add("/".join(parts[:index]))
+    for name, root in roots.items():
+        for path in _output_image_files(root, 1):
+            folders.add(name)
+            parent = path.parent.relative_to(root).as_posix()
+            parts = [] if parent == "." else parent.split("/")
+            for index in range(1, len(parts) + 1):
+                folders.add(f"{name}/{'/'.join(parts[:index])}")
     return sorted(folders)
 
 
-def _output_image_row(path: Path, root: Path) -> OutputImageRow | None:
+def _output_image_row(path: Path, root: Path, prefix: str = "") -> OutputImageRow | None:
     try:
         stat = path.stat()
     except OSError:
@@ -717,10 +733,11 @@ def _output_image_row(path: Path, root: Path) -> OutputImageRow | None:
         pass
     relative = path.relative_to(root)
     folder = relative.parent.as_posix()
+    display_folder = "" if folder == "." else folder
     return {
-        "path": relative.as_posix(),
+        "path": f"{prefix}/{relative.as_posix()}" if prefix else relative.as_posix(),
         "name": path.name,
-        "folder": "" if folder == "." else folder,
+        "folder": f"{prefix}/{display_folder}" if display_folder else prefix,
         "modified": stat.st_mtime,
         "size_bytes": stat.st_size,
         "width": width,
@@ -729,24 +746,34 @@ def _output_image_row(path: Path, root: Path) -> OutputImageRow | None:
 
 
 def output_images(folder: str = "", *, root: Path | None = None) -> OutputImages:
-    """Image files at or below one output folder, beside every folder that holds images."""
-    active_root = _output_image_root(root)
-    target = _contained_output_path(folder, active_root)
-    if not target.is_dir():
-        raise FileNotFoundError(folder)
+    """Image files at or below one output folder, beside every folder that holds images.
+
+    An empty folder means every root. A prefixed folder (images/... or my-images/...) means that subtree.
+    """
+    roots = _output_roots(root)
+    if folder:
+        name, target = _split_output_path(folder, roots)
+        if not target.is_dir():
+            raise FileNotFoundError(folder)
+        targets = [(name, roots[name], target)]
+        rest = target.relative_to(roots[name]).as_posix()
+        current = name if rest == "." else f"{name}/{rest}"
+    else:
+        targets = [(name, active_root, active_root) for name, active_root in roots.items()]
+        current = ""
     rows: list[OutputImageRow] = []
-    for path in _output_image_files(target, 1):
-        row = _output_image_row(path, active_root)
-        if row is not None:
-            rows.append(row)
+    for name, active_root, target in targets:
+        for path in _output_image_files(target, 1):
+            row = _output_image_row(path, active_root, name)
+            if row is not None:
+                rows.append(row)
     rows.sort(key=lambda row: row["path"].casefold())
-    current = target.relative_to(active_root).as_posix()
-    return {"folder": "" if current == "." else current, "folders": _output_folders(active_root), "images": rows}
+    return {"folder": current, "folders": _output_folders(roots), "images": rows}
 
 
 def output_image_file(relative: str, *, root: Path | None = None) -> Path:
-    """The one contained output image file a relative output path names."""
-    path = _contained_output_path(relative, _output_image_root(root))
+    """The one contained output image file a prefixed display path names."""
+    _name, path = _split_output_path(relative, _output_roots(root))
     if not path.is_file() or path.suffix.lower() not in OUTPUT_IMAGE_EXTENSIONS:
         raise FileNotFoundError(relative)
     return path
@@ -754,9 +781,10 @@ def output_image_file(relative: str, *, root: Path | None = None) -> Path:
 
 def output_image_details(relative: str, *, root: Path | None = None) -> dict[str, object]:
     """One output image row plus the exact generation metadata stored in the file."""
-    active_root = _output_image_root(root)
-    path = output_image_file(relative, root=active_root)
-    row = _output_image_row(path, active_root)
+    roots = _output_roots(root)
+    prefix, path = _split_output_path(relative, roots)
+    path = output_image_file(relative, root=root)
+    row = _output_image_row(path, roots[prefix], prefix)
     if row is None:
         raise FileNotFoundError(relative)
     try:
@@ -779,6 +807,17 @@ def image_file_details(data: bytes) -> dict[str, object]:
             }
     except (OSError, SyntaxError, ValueError) as error:
         raise ValueError("uploaded file is not a readable image") from error
+
+
+def save_workbench_image(data: bytes, model: str) -> str:
+    """Save one workbench generation under my-images in the proxy model layout, as WebP with metadata."""
+    profile = model if model in base_cfg.SDCPP_MODEL_KEYS else base_cfg.SDCPP_SERVICE.model
+    folder = project_cfg.MY_IMAGES_DIR / base_cfg.SDCPP_MODEL_KEYS[profile]
+    folder.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
+    path = folder / f"sdcpp_{stamp}_0.webp"
+    atomic.write_bytes(path, webp_bytes(data))
+    return path.relative_to(project_cfg.OUTPUT_DIR).as_posix()
 
 
 def ui_metadata() -> dict[str, object]:
