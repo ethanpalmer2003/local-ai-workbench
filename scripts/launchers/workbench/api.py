@@ -201,6 +201,7 @@ class OutputImageRow(TypedDict):
 class OutputImages(TypedDict):
     folder: str
     folders: list[str]
+    folders_with_metadata: list[str]
     images: list[OutputImageRow]
 
 
@@ -708,17 +709,29 @@ def _output_image_files(current: Path, depth: int) -> list[Path]:
     return found
 
 
-def _output_folders(roots: dict[str, Path]) -> list[str]:
-    """Every folder at or above an image file, prefixed by its root, so empty folders never appear."""
+def _has_metadata(path: Path) -> bool:
+    try:
+        with Image.open(path) as image:
+            return bool(embedded_metadata(image))
+    except (OSError, SyntaxError, ValueError):
+        return False
+
+
+def _output_folders(roots: dict[str, Path]) -> tuple[list[str], list[str]]:
+    """Every folder at or above an image file, beside those at or above a metadata-bearing image."""
     folders: set[str] = set()
+    with_metadata: set[str] = set()
     for name, root in roots.items():
         for path in _output_image_files(root, 1):
-            folders.add(name)
             parent = path.parent.relative_to(root).as_posix()
             parts = [] if parent == "." else parent.split("/")
+            chain = [name]
             for index in range(1, len(parts) + 1):
-                folders.add(f"{name}/{'/'.join(parts[:index])}")
-    return sorted(folders)
+                chain.append(f"{name}/{'/'.join(parts[:index])}")
+            folders.update(chain)
+            if _has_metadata(path):
+                with_metadata.update(chain)
+    return sorted(folders), sorted(with_metadata)
 
 
 def _output_image_row(path: Path, root: Path, prefix: str = "") -> OutputImageRow | None:
@@ -773,7 +786,8 @@ def output_images(folder: str = "", *, root: Path | None = None) -> OutputImages
             if row is not None:
                 rows.append(row)
     rows.sort(key=lambda row: row["path"].casefold())
-    return {"folder": current, "folders": _output_folders(roots), "images": rows}
+    folders, folders_with_metadata = _output_folders(roots)
+    return {"folder": current, "folders": folders, "folders_with_metadata": folders_with_metadata, "images": rows}
 
 
 def output_image_file(relative: str, *, root: Path | None = None) -> Path:

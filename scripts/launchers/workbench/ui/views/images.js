@@ -104,10 +104,12 @@ export async function render(container, viewId) {
     const hideNoMeta = el('input', {
       type: 'checkbox',
       class: 'hide-no-metadata',
-      onchange: () => renderGrid(),
+      onchange: () => applyHideToggle(),
     });
     hideNoMeta.checked = true;
     let listedImages = [];
+    let listedFolders = [];
+    let listedMetaFolders = [];
     const loraRows = el('div', { class: 'lora-rows' });
     const promptBox = el('textarea', { rows: 4, placeholder: 'Prompt' });
     const negativeBox = el('textarea', { rows: 2, placeholder: 'Negative prompt (empty means none)' });
@@ -305,12 +307,26 @@ export async function render(container, viewId) {
       onchange: () => loadFolder(folderSelect.value).catch((error) => detail.replaceChildren(failure(error))),
     });
 
-    function fillFolders(folders, current) {
+    function fillFolders(folders, current, foldersWithMetadata = []) {
+      listedFolders = folders;
+      listedMetaFolders = foldersWithMetadata;
+      const visible = hideNoMeta.checked ? foldersWithMetadata : folders;
       folderSelect.replaceChildren(
         el('option', { value: '', text: 'all images' }),
-        ...folders.map((folder) => el('option', { value: folder, text: folder })),
+        ...visible.map((folder) => el('option', { value: folder, text: folder })),
       );
       folderSelect.value = current;
+    }
+
+    function applyHideToggle() {
+      const current = folderSelect.value;
+      const filteredOut = hideNoMeta.checked && current && !listedMetaFolders.includes(current);
+      fillFolders(listedFolders, filteredOut ? '' : current, listedMetaFolders);
+      if (filteredOut) {
+        loadFolder('').catch((error) => detail.replaceChildren(failure(error)));
+        return;
+      }
+      renderGrid();
     }
 
     function fillGrid(images) {
@@ -327,7 +343,7 @@ export async function render(container, viewId) {
               el('p', {
                 class: 'muted',
                 text: listedImages.length
-                  ? 'All images here have no metadata. Untick "Hide images without metadata" to show them.'
+                  ? 'All images here have no metadata. Untick the hide toggle to show them.'
                   : 'No images in this folder.',
               }),
             ]),
@@ -336,7 +352,7 @@ export async function render(container, viewId) {
 
     async function loadFolder(folder) {
       const data = await api.outputImages(folder);
-      fillFolders(data.folders, data.folder);
+      fillFolders(data.folders, data.folder, data.folders_with_metadata);
       fillGrid(data.images);
     }
 
@@ -397,9 +413,9 @@ export async function render(container, viewId) {
       folderInput,
       el('button', { type: 'button', onclick: () => fileInput.click() }, 'Open file...'),
       el('button', { type: 'button', onclick: () => folderInput.click() }, 'Select folder...'),
-      el('label', { class: 'hide-metadata-option' }, hideNoMeta, el('span', { text: 'Hide images without metadata' })),
+      el('label', { class: 'hide-metadata-option' }, hideNoMeta, el('span', { text: 'Hide images and folders without metadata' })),
     );
-    fillFolders(outputs.folders, outputs.folder);
+    fillFolders(outputs.folders, outputs.folder, outputs.folders_with_metadata);
     fillGrid(outputs.images);
     container.replaceChildren(
       card(
