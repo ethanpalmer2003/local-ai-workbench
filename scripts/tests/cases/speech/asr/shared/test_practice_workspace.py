@@ -239,6 +239,24 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
         entry = {"outputs": {"23": {"images": [{"filename": "clip.mp4", "subfolder": "", "type": "output"}]}}}
         self.assertEqual(comfyui_generation.output_file(entry, "videos")["filename"], "clip.mp4")
 
+    def test_webp_conversion_keeps_generation_metadata(self):
+        from io import BytesIO
+
+        from PIL import Image, PngImagePlugin
+
+        from scripts.shared.image_formats import webp_bytes
+
+        info = PngImagePlugin.PngInfo()
+        info.add_text("parameters", "a cube\nSteps: 4, Sampler: euler, Seed: 42")
+        source = BytesIO()
+        Image.new("RGB", (2, 2), "red").save(source, format="PNG", pnginfo=info)
+        converted = Image.open(BytesIO(webp_bytes(source.getvalue())))
+        description = converted.getexif().get(270, b"")
+        if isinstance(description, bytes):
+            description = description.decode("utf-8")
+        self.assertIn("a cube", description)
+        self.assertIn("Seed: 42", description)
+
     def test_a_comfyui_image_is_saved_as_webp(self):
         from scripts.launchers.speech.asr.shared import comfyui_generation
         from scripts.shared.image_formats import webp_bytes
