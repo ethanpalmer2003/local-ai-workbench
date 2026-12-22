@@ -71,7 +71,7 @@ def _tsc_findings() -> tuple[int, list[str]]:
         missing.append(f"{display_path(REVIEW.typescript_tool)}: TypeScript tool missing")
     if not REVIEW.typescript_config.is_file():
         missing.append(f"{display_path(REVIEW.typescript_config)}: TypeScript config missing")
-    if missing:
+    if missing or node is None:
         return 1, [*missing, "TypeScript: run update_frameworks --only benchmarks/typescript"]
     result = subprocess.run(
         [node, str(REVIEW.typescript_tool), "-p", str(REVIEW.typescript_config), "--pretty", "false"],

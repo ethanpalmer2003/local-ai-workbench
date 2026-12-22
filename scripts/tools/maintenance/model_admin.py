@@ -261,7 +261,8 @@ def _apply_removal(
     removed = catalog.remove_entry(model.label, catalog_path=active.catalog_path)
     if removed is None:
         print(
-            f"[WARN] {model.label} is not listed in {display_path(active.catalog_path)}; the weights were still retired."
+            f"[WARN] {model.label} is not listed in {display_path(active.catalog_path or catalog.CATALOG_PATH)}; "
+            "the weights were still retired."
         )
     else:
         write_ids()

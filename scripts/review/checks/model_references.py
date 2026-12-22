@@ -137,8 +137,10 @@ def _runtime_entry_issues(item: object, catalog: dict[str, Any], paths: dict[str
             return [f"{shown}: AudioCpp model {model_id} path differs from catalog path {registered.path}"]
         return []
     if _normalized(model_path) not in paths:
-        catalog = display_path(model_cfg.CATALOG_PATH)
-        return [f"{shown}: AudioCpp model {model_id} has no matching catalog model/path in {catalog}: {model_path}"]
+        shown_catalog = display_path(model_cfg.CATALOG_PATH)
+        return [
+            f"{shown}: AudioCpp model {model_id} has no matching catalog model/path in {shown_catalog}: {model_path}"
+        ]
     return []
 
 
