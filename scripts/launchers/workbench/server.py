@@ -27,7 +27,7 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.speech.asr.shared import practice_models
-from scripts.launchers.workbench import actions, api
+from scripts.launchers.workbench import actions, api, output_images
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -570,7 +570,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _image_file_info(self) -> None:
         """Read generation metadata from one uploaded image, bounded and same-origin like JSON actions."""
-        payload = api.image_file_details(self._bounded_body(api.MAX_IMAGE_UPLOAD_BYTES))
+        payload = output_images.image_file_details(self._bounded_body(output_images.MAX_IMAGE_UPLOAD_BYTES))
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
     def _generate_image(self) -> None:
@@ -600,7 +600,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             encoded = item.get("b64_json") if isinstance(item, dict) else None
             if not isinstance(encoded, str):
                 raise ValueError("missing b64_json")
-            payload["saved_path"] = api.save_workbench_image(base64.b64decode(encoded), str(body.get("model") or ""))
+            payload["saved_path"] = output_images.save_workbench_image(
+                base64.b64decode(encoded), str(body.get("model") or "")
+            )
         except (ValueError, TypeError) as error:
             send_json_error(self, 502, f"proxy returned no readable image data: {error}", "bad_gateway")
             return
@@ -633,13 +635,13 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 payload = api.recent_runs(view=view)
             elif path == "/api/output-images":
                 folder = parse_qs(query).get("folder", [""])[0]
-                payload = api.output_images(folder)
+                payload = output_images.output_images(folder)
             elif path == "/api/output-image-info":
                 relative = parse_qs(query).get("path", [""])[0]
-                payload = api.output_image_details(relative)
+                payload = output_images.output_image_details(relative)
             elif path == "/api/output-image":
                 relative = parse_qs(query).get("path", [""])[0]
-                target = api.output_image_file(relative)
+                target = output_images.output_image_file(relative)
                 content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
                 self._send_conditional(target.read_bytes(), content_type, "private, no-store")
                 return

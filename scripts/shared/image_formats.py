@@ -18,7 +18,7 @@ def _converted(image: Image.Image) -> Image.Image:
     return image
 
 
-def canonical_parameters(text: str) -> str:
+def _canonical_parameters(text: str) -> str:
     """One generation block for every saver: prompt, optional negative line, then the settings line.
 
     A1111-style text already in that shape passes through unchanged. Loose human notes
@@ -51,7 +51,7 @@ def _source_metadata(image: Image.Image) -> str:
     """Generation text the source image carries: canonical prompt/settings block, plus source script."""
     parts: list[str] = []
     if image.info.get("parameters"):
-        parts.append(canonical_parameters(str(image.info["parameters"])))
+        parts.append(_canonical_parameters(str(image.info["parameters"])))
     if image.info.get("dgl"):
         parts.append(str(image.info["dgl"]))
     return "\n".join(parts)
@@ -87,14 +87,4 @@ def webp_bytes(data: bytes, quality: int = WEBP_QUALITY) -> bytes:
         metadata = _source_metadata(image)
         output = BytesIO()
         _save_webp(_converted(image), output, quality, metadata)
-        return output.getvalue()
-
-
-def with_metadata(data: bytes, metadata: str, quality: int = WEBP_QUALITY) -> bytes:
-    """Re-save encoded image bytes as WebP carrying the given generation metadata text."""
-    with Image.open(BytesIO(data)) as image:
-        existing = _source_metadata(image)
-        combined = "\n".join(part for part in (existing, metadata) if part)
-        output = BytesIO()
-        _save_webp(_converted(image), output, quality, combined)
         return output.getvalue()
