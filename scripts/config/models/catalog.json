@@ -392,15 +392,6 @@
       "notes": "Unsloth Q4_K_M of the Qwen-Image-2.1 Turbo distilled denoiser (8 steps). Encoder, projector and VAE are separate catalog entries.",
       "sha256": "8940e8b522af886e0c0f5afddf720e82dd223cb9a43580b5f61c4d740452ac20",
       "source_page": null
-    },
-    {
-      "category": "image",
-      "label": "sdcpp/master-of-puppets-klein9b",
-      "filename": "lora/PUPPET_KL9.safetensors",
-      "url": "https://huggingface.co/UnifiedHorusRA/TheFourHorsemenV3/resolve/main/MASTER_OF_PUPPETS/Flux_2_Klein_9B/PUPPET_KL9.safetensors",
-      "notes": "3D Pixar-style LoRA for Flux.2 Klein 9B (Civitai 2504724 v2815539, HF mirror UnifiedHorusRA/TheFourHorsemenV3)",
-      "sha256": "a383ce43529d7d5a21cdf8da879dc3aa807de186ff4fc5c4dfac71eda0e08389",
-      "source_page": "https://civitai.com/models/2504724/master-of-puppets"
     }
   ]
 }

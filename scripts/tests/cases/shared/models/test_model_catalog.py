@@ -55,6 +55,32 @@ class ModelCatalogTests(unittest.TestCase):
             self.assertFalse((Path(folder) / "bad.bin").exists())
             self.assertEqual(len(list(Path(folder).glob("bad.bin.*.part"))), 1)
 
+    def test_civitai_downloads_carry_the_env_token(self):
+        import os
+
+        seen: dict[str, object] = {}
+
+        def getter(*_args: object, **kwargs: object) -> Any:
+            seen.update(kwargs)
+            return http_response(b"asset")
+
+        original = os.environ.get("CIVITAI_TOKEN")
+        os.environ["CIVITAI_TOKEN"] = "x" * 10
+        try:
+            with CasePaths(__file__).temporary_directory() as folder:
+                download_verified(
+                    "https://civitai.com/api/download/models/1",
+                    Path(folder) / "model.bin",
+                    hashlib.sha256(b"asset").hexdigest(),
+                    getter=getter,
+                )
+        finally:
+            if original is None:
+                os.environ.pop("CIVITAI_TOKEN", None)
+            else:
+                os.environ["CIVITAI_TOKEN"] = original
+        self.assertEqual(seen.get("headers"), {"Authorization": "Bearer " + "x" * 10})
+
     def test_https_assets_require_checksum_before_network_access(self):
         calls: list[tuple[object, ...]] = []
 

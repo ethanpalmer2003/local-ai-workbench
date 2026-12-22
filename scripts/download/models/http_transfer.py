@@ -1,13 +1,24 @@
 """Checksum-required HTTPS downloads for curated non-Hub model assets."""
 
 import hashlib
+import os
 import re
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import requests
+
+
+def _auth_headers(url: str) -> dict[str, str]:
+    """Bearer header for hosts that require a token from the environment file."""
+    if urlparse(url).hostname == "civitai.com":
+        token = os.environ.get("CIVITAI_TOKEN", "")
+        if token:
+            return {"Authorization": f"Bearer {token}"}
+    return {}
 
 
 def download_verified(
@@ -18,7 +29,7 @@ def download_verified(
     destination.parent.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256()
     get = requests.get if getter is None else getter
-    with get(url, stream=True, timeout=60) as response:
+    with get(url, stream=True, timeout=60, headers=_auth_headers(url)) as response:
         response.raise_for_status()
         if not response.url.startswith("https://"):
             raise ValueError("Refusing an insecure download redirect")

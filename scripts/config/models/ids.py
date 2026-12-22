@@ -20,7 +20,6 @@ class ModelId(StrEnum):
     SDCPP_CLIP_L = "sdcpp/clip_l"
     SDCPP_FLUX_3_IMAGE_KLEIN_UD_Q4_K_XL = "sdcpp/flux-3-image-klein-UD-Q4_K_XL"
     SDCPP_FLUX2_VAE = "sdcpp/flux2-vae"
-    SDCPP_MASTER_OF_PUPPETS_KLEIN9B = "sdcpp/master-of-puppets-klein9b"
     SDCPP_NOVA3DCGXL_ILV90_Q4_K = "sdcpp/nova3DCGXL_ilV90_q4_K"
     SDCPP_QWEN_IMAGE_2_1_TURBO_Q4_K_M = "sdcpp/qwen-image-2.1-turbo-Q4_K_M"
     SDCPP_QWEN_IMAGE_2_1_VAE = "sdcpp/qwen-image-2.1-vae"
