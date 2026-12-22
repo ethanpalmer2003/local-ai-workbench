@@ -9,6 +9,28 @@ fail_fast: true
 repos:
   - repo: local
     hooks:
+      # git runs pre-commit, then prepare-commit-msg, then commit-msg. A -m message is not in
+      #   .git/COMMIT_EDITMSG during pre-commit, so the message checks sit at prepare-commit-msg
+      #   and commit-msg, and the gate and suite sit at commit-msg after them: a bad subject or
+      #   a leak fails in milliseconds, before the gate or suite start. Only the cheap fixer,
+      #   punctuation and harness hooks stay at pre-commit. pass_filenames hands the message
+      #   stages their message file.
+      - id: commit-privacy
+        name: commit message privacy
+        entry: uv run --no-sync python -m scripts.review.tools.commit_privacy
+        language: system
+        stages: [prepare-commit-msg, commit-msg]
+        pass_filenames: true
+        always_run: true
+        verbose: true
+      - id: commit-message
+        name: commit message prose
+        entry: uv run --no-sync python -m scripts.review.checks.prose.commit_message
+        language: system
+        stages: [prepare-commit-msg, commit-msg]
+        pass_filenames: true
+        always_run: true
+        verbose: true
       # one fixer pass over the staged set, re-staged in place: the commit then records exactly
       #   what the gate and suite in this same hook run validated, with no abort-and-restage loop
       - id: ruff-fix
@@ -17,21 +39,6 @@ repos:
         language: system
         pass_filenames: false
         files: (\.pyi?|\.md)$
-      # tracked forever: scan the message itself for overlay terms and env secrets before it lands
-      - id: commit-privacy
-        name: commit message privacy
-        entry: uv run --no-sync python -m scripts.review.tools.commit_privacy
-        language: system
-        stages: [commit-msg]
-        always_run: true
-        verbose: true
-      - id: commit-message
-        name: commit message prose
-        entry: uv run --no-sync python -m scripts.review.checks.prose.commit_message
-        language: system
-        stages: [commit-msg]
-        always_run: true
-        verbose: true
       - id: ascii-punctuation
         name: ASCII punctuation only
         entry: uv run --no-sync python -m scripts.review.checks.prose.typography
@@ -49,7 +56,9 @@ repos:
         always_run: true
         verbose: true
         stages: [pre-commit, pre-push]
-      # the commit level checks what the change reaches. Every push rechecks its range, reusing commit greens
+      # the commit level checks what the change reaches, at commit-msg after the message hooks:
+      #   a refused message never starts the gate or suite. Every push rechecks its range,
+      #   reusing commit greens
       - id: gate-scoped
         name: review gate (scoped)
         entry: uv run --no-sync python -m scripts.review --commit
@@ -57,8 +66,8 @@ repos:
         pass_filenames: false
         always_run: true
         verbose: true
-        stages: [pre-commit]
-      # the suite always starts: a `.py` deletion must run every class, and pre-commit's staged list
+        stages: [commit-msg]
+      # the suite always starts: a `.py` deletion must run every class, and the staged list
       #   omits deletions, so a files filter would skip exactly that case
       - id: suite-scoped
         name: model-free suite (scoped)
@@ -67,7 +76,7 @@ repos:
         pass_filenames: false
         always_run: true
         verbose: true
-        stages: [pre-commit]
+        stages: [commit-msg]
       # pre-push also runs every section and every class when the periodic full-run schedule is due.
       # One process runs the gate first, then the suite only if the gate passes.
       - id: push-checks
