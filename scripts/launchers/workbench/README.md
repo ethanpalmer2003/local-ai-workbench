@@ -96,11 +96,10 @@ Load and unload go to the service that covers the model:
   label.
 - The `preload` tag marks stages that Load combination preloads.
 - Tabs keep Default combination.
-- Not in use keeps Video and Coding LLM controls.
 
 Model settings embeds speech settings.
 
-Image and video stay separate sections there, in the Images route, Not in use tab, and backend.
+Image and video stay separate sections there, in the Images route and backend.
 
 Disabled services still appear and start on demand.
 

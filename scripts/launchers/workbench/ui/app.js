@@ -4,7 +4,6 @@ import * as benchmarks from './views/benchmarks.js';
 import * as evidence from './views/evidence.js';
 import * as images from './views/images.js';
 import * as models from './views/models.js';
-import * as notInUse from './views/notinuse.js';
 import * as services from './views/services.js';
 import { langPractice, llamaUi, speechTest, ttsTest } from './views/tests.js';
 
@@ -13,7 +12,6 @@ const VIEWS = [
   { id: 'services', label: 'Services', group: 'main', render: services.render },
   { id: 'models', label: 'Models', group: 'main', render: models.render },
   { id: 'evidence', label: 'Evidence', group: 'main', render: evidence.render },
-  { id: 'notinuse', label: 'Not in use', group: 'main', render: notInUse.render },
   { id: 'benchmarks', label: 'Benchmarks', group: 'main', render: benchmarks.render },
   { id: 'langpractice', label: 'Language practice', group: 'tests', render: langPractice.render },
   { id: 'fullstacktest', label: 'Full stack test', group: 'tests', render: speechTest.render },
@@ -81,14 +79,23 @@ async function render(name = currentView()) {
 }
 
 async function refreshConnection() {
+  const gpuMemory = document.getElementById('gpu-memory');
   try {
-    await api.health();
+    const status = await api.status({ silent401: true });
     connection.textContent = 'connected';
     connection.dataset.tone = 'success';
+    const gpu = status.gpu;
+    if (gpuMemory) {
+      gpuMemory.textContent = gpu
+        ? `GPU ${(gpu.used_mb / 1024).toFixed(1)} GiB used${gpu.available_mb === null || gpu.available_mb === undefined ? '' : ` · ${(gpu.available_mb / 1024).toFixed(1)} GiB free`}`
+        : 'GPU unavailable';
+      gpuMemory.title = gpu ? `Adapter ${gpu.adapter_id ?? 'unknown'}` : '';
+    }
   } catch (error) {
     connection.textContent = 'not connected';
     connection.dataset.tone = 'error';
     connection.title = error instanceof Error ? error.message : String(error);
+    if (gpuMemory) gpuMemory.textContent = 'GPU unavailable';
   }
 }
 

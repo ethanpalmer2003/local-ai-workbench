@@ -116,7 +116,6 @@ export async function render(container) {
   const load = async () => {
     const [status, states, ui] = await Promise.all([api.status(), api.actions(), api.ui()]);
     const services = status.services;
-    const gpu = status.gpu;
     const up = services.filter((service) => service.ready).length;
     const installed = status.models.installed;
     const byId = new Map(states.map((state) => [state.id, state]));
@@ -128,14 +127,7 @@ export async function render(container) {
     stats.replaceChildren(
       stat('Services ready', `${up} / ${services.length}`, 'configured endpoints'),
       stat('Models installed', `${installed} / ${status.models.total}`, `${status.models.total - installed} not installed`),
-      stat(
-        'GPU memory',
-        gpu ? `${(gpu.used_mb / 1024).toFixed(1)} GiB` : 'unavailable',
-        gpu?.available_mb === null || gpu?.available_mb === undefined
-          ? 'no adapter total'
-          : `${(gpu.available_mb / 1024).toFixed(1)} GiB available`,
-      ),
-      stat('Workbench', status.workbench.platform, gpu ? `Adapter ${gpu.adapter_id ?? 'unknown'}` : 'no adapter'),
+      stat('Workbench', status.workbench.platform),
     );
     host.replaceChildren(
       table(
