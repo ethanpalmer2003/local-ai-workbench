@@ -198,10 +198,10 @@ input[type="search"] {
 .log-output { min-height: 40vh; max-height: 70vh; overflow: auto; margin: 0; padding: 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; white-space: pre-wrap; }
 .output-picker { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: var(--dim); }
 .output-picker select { flex: 0 1 230px; width: min(230px, 100%); min-width: 0; min-height: 30px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }
-.output-browser { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.output-browser { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 16px; align-items: stretch; height: calc(100vh - 24px); }
 .output-left { display: grid; gap: 12px; align-content: start; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; padding-right: 4px; min-width: 0; }
-.output-right { display: grid; gap: 12px; align-content: start; min-width: 0; }
-.output-grid { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; max-height: 62vh; overflow-y: auto; padding-right: 4px; }
+.output-right { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.output-grid { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 10px; align-content: flex-start; min-height: 0; overflow-y: auto; padding-right: 4px; }
 .output-thumb { display: flex; flex: 0 1 150px; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; padding: 6px; text-align: left; overflow: hidden; }
 .output-thumb-img { display: block; width: 100%; height: auto; object-fit: contain; border-radius: 5px; background: var(--panel-2); }
 .output-name { font-size: 12px; overflow-wrap: anywhere; }
@@ -231,6 +231,8 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--focus); 
 @media (max-width: 760px) {
   .split, .logs-view, .output-browser { grid-template-columns: 1fr; }
   .output-left { position: static; max-height: none; overflow-y: visible; }
+  .output-browser { height: auto; }
+  .output-grid { flex: none; max-height: 62vh; }
   .log-list { max-height: 28vh; }
   #tabs, #testtabs { gap: 4px; }
   button { min-height: 44px; padding: 10px 14px; }
