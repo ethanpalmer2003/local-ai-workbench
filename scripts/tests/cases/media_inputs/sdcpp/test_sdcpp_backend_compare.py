@@ -19,7 +19,7 @@ class SdcppBackendCompareTests(unittest.TestCase):
         self.assertEqual(body["size"], f"{defaults['width']}x{defaults['height']}")
         self.assertIn("a cabin", body["prompt"])
         native = json.loads(body["prompt"].split("<sd_cpp_extra_args>")[1].split("</sd_cpp_extra_args>")[0])
-        self.assertEqual(native["negative_prompt"], defaults["negative_prompt"])
+        self.assertEqual(native["negative_prompt"], defaults.get("negative_prompt", ""))
         self.assertEqual(native["clip_skip"], defaults["clip_skip"])
         self.assertEqual(native["sample_params"]["sample_steps"], defaults["steps"])
         self.assertEqual(native["sample_params"]["guidance"]["txt_cfg"], defaults["cfg_scale"])

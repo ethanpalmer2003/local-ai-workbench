@@ -88,7 +88,7 @@ def _run_samples(
 def _request_body(prompt: str = PROMPT) -> dict[str, Any]:
     defaults = speech_cfg.SDCPP_REQUEST_DEFAULTS
     native = {
-        "negative_prompt": defaults["negative_prompt"],
+        "negative_prompt": defaults.get("negative_prompt", ""),
         "clip_skip": defaults["clip_skip"],
         "seed": 42,
         "sample_params": {

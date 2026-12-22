@@ -16,7 +16,7 @@ class ImageBackendCompareTests(unittest.TestCase):
         self.assertEqual(request["steps"], defaults["steps"])
         self.assertEqual(request["cfg_scale"], defaults["cfg_scale"])
         self.assertEqual(request["sampler_name"], "euler_ancestral")
-        self.assertEqual(request["negative"], defaults["negative_prompt"])
+        self.assertEqual(request["negative"], defaults.get("negative_prompt", ""))
         self.assertEqual(request["seed"], 43)
 
     def test_the_comfy_graph_carries_the_mapped_sampler(self):

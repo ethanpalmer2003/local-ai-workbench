@@ -45,7 +45,7 @@ def _comfy_request(prompt: str, seed: int) -> dict[str, Any]:
     sampler = str(defaults["sampler_name"])
     return {
         "prompt": prompt,
-        "negative": defaults["negative_prompt"],
+        "negative": defaults.get("negative_prompt", ""),
         "width": defaults["width"],
         "height": defaults["height"],
         "steps": defaults["steps"],
