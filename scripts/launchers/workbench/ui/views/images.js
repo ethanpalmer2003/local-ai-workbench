@@ -90,6 +90,13 @@ export async function render(container, viewId) {
         if (folderInput.files && folderInput.files.length) showExternalFolder(folderInput.files);
       },
     });
+    const hideNoMeta = el('input', {
+      type: 'checkbox',
+      class: 'hide-no-metadata',
+      onchange: () => renderGrid(),
+    });
+    hideNoMeta.checked = true;
+    let listedImages = [];
     const promptBox = el('textarea', { rows: 6, placeholder: 'Prompt' });
     const negativeBox = el('textarea', { rows: 3, placeholder: 'Negative prompt (empty means none)' });
     const samplerInput = el('input', { type: 'text', list: 'sampler-options', placeholder: 'euler_a' });
@@ -244,8 +251,23 @@ export async function render(container, viewId) {
     }
 
     function fillGrid(images) {
+      listedImages = images;
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const visible = hideNoMeta.checked ? listedImages.filter((item) => item.has_metadata) : listedImages;
       grid.replaceChildren(
-        ...(images.length ? images.map(thumb) : [el('p', { class: 'muted', text: 'No images in this folder.' })]),
+        ...(visible.length
+          ? visible.map(thumb)
+          : [
+              el('p', {
+                class: 'muted',
+                text: listedImages.length
+                  ? 'All images here have no metadata. Untick "Hide images without metadata" to show them.'
+                  : 'No images in this folder.',
+              }),
+            ]),
       );
     }
 
@@ -320,6 +342,7 @@ export async function render(container, viewId) {
           folderInput,
           el('button', { type: 'button', onclick: () => fileInput.click() }, 'Open file...'),
           el('button', { type: 'button', onclick: () => folderInput.click() }, 'Select folder...'),
+          el('label', { class: 'hide-metadata-option' }, hideNoMeta, el('span', { text: 'Hide images without metadata' })),
         ),
         generateForm,
         grid,

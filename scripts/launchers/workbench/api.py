@@ -194,6 +194,7 @@ class OutputImageRow(TypedDict):
     size_bytes: int
     width: int | None
     height: int | None
+    has_metadata: bool
 
 
 class OutputImages(TypedDict):
@@ -726,9 +727,11 @@ def _output_image_row(path: Path, root: Path, prefix: str = "") -> OutputImageRo
         return None
     width: int | None = None
     height: int | None = None
+    has_metadata = False
     try:
         with Image.open(path) as image:
             width, height = image.size
+            has_metadata = bool(embedded_metadata(image))
     except (OSError, SyntaxError, ValueError):
         pass
     relative = path.relative_to(root)
@@ -742,6 +745,7 @@ def _output_image_row(path: Path, root: Path, prefix: str = "") -> OutputImageRo
         "size_bytes": stat.st_size,
         "width": width,
         "height": height,
+        "has_metadata": has_metadata,
     }
 
 
