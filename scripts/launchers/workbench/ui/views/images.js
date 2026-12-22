@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, commandServiceTable, el, failure, modelText, runTable } from '../components.js';
+import { card, commandServiceTable, el, failure, modelText } from '../components.js';
 
 function parseSettings(text, models = [], pathHint = '') {
   const parsed = {
@@ -77,12 +77,7 @@ function parseSettings(text, models = [], pathHint = '') {
 
 export async function render(container, viewId) {
   try {
-    const [services, imageRuns, ui, outputs] = await Promise.all([
-      api.services(),
-      api.runs(viewId),
-      api.ui(),
-      api.outputImages(''),
-    ]);
+    const [services, ui, outputs] = await Promise.all([api.services(), api.ui(), api.outputImages('')]);
     const stage = ui.stages.find((item) => item.view === viewId);
     const grid = el('div', { class: 'output-grid' });
     const fileInput = el('input', {
@@ -404,12 +399,6 @@ export async function render(container, viewId) {
           el('div', { class: 'output-left' }, pickerRow, generateForm),
           el('div', { class: 'output-right' }, grid),
         ),
-      ),
-      card(
-        'Recent image evidence',
-        imageRuns.length
-          ? runTable(imageRuns)
-          : el('p', { class: 'muted', text: 'No recent image run evidence was found.' }),
       ),
     );
   } catch (error) {

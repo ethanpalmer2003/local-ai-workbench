@@ -1,8 +1,8 @@
 import { api } from './api.js';
 import { init as initSettings } from './settings.js';
 import * as benchmarks from './views/benchmarks.js';
+import * as evidence from './views/evidence.js';
 import * as images from './views/images.js';
-import * as logs from './views/logs.js';
 import * as models from './views/models.js';
 import * as notInUse from './views/notinuse.js';
 import * as services from './views/services.js';
@@ -12,13 +12,13 @@ import { langPractice, llamaUi, speechTest, ttsTest } from './views/tests.js';
 const VIEWS = [
   { id: 'services', label: 'Services', group: 'main', render: services.render },
   { id: 'models', label: 'Models', group: 'main', render: models.render },
-  { id: 'images', label: 'Images', group: 'main', render: images.render },
+  { id: 'evidence', label: 'Evidence', group: 'main', render: evidence.render },
   { id: 'notinuse', label: 'Not in use', group: 'main', render: notInUse.render },
   { id: 'benchmarks', label: 'Benchmarks', group: 'main', render: benchmarks.render },
-  { id: 'logs', label: 'Logs', group: 'main', render: logs.render },
   { id: 'langpractice', label: 'Language practice', group: 'tests', render: langPractice.render },
   { id: 'fullstacktest', label: 'Full stack test', group: 'tests', render: speechTest.render },
   { id: 'ttstest', label: 'Compare voices and models', group: 'tests', render: ttsTest.render },
+  { id: 'images', label: 'Images', group: 'tests', render: images.render },
   { id: 'llamaui', label: 'Llama UI', group: 'tests', render: llamaUi.render },
 ];
 const viewsById = new Map(VIEWS.map((view) => [view.id, view]));
