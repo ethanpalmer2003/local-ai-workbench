@@ -491,11 +491,12 @@ class PracticeTests(unittest.TestCase):
         composer = html.split('<form id="form">', 1)[1].split("</form>", 1)[0]
         conversation = html.split('<section id="conversation-history"', 1)[1].split("</section>", 1)[0]
         self.assertIn('id="record"', composer)
-        self.assertIn('id="upload-turns"', composer)
+        self.assertNotIn('id="upload-turns"', composer)
         self.assertNotIn('id="image-generate"', composer)
         self.assertNotIn('id="image-generate-send"', composer)
-        self.assertIn("Replay WAV</label>", composer)
-        self.assertNotIn("Replay WAV (turns)", html)
+        self.assertIn('id="upload-turns"', conversation)
+        self.assertIn("Replay as live turns</label>", conversation)
+        self.assertNotIn("Replay WAV</label>", html)
         self.assertIn("Message, text to speak or image prompt", composer)
         self.assertNotIn('id="clear"', composer)
         self.assertNotIn('id="save-conversation"', composer)
@@ -510,7 +511,7 @@ class PracticeTests(unittest.TestCase):
             "html[data-view=settings] .chat",
             "html[data-view=settings] :is(#enable-tts,#enable-llm,#enable-image)",
             "html[data-view=comparison] .chat",
-            "html:not([data-view=practice]) :is(#language-settings,.language-pickers)",
+            "html:not([data-view=practice]) :is(#language-settings,.language-pickers,.multilingual-pickers)",
             "html[data-view=settings] #media-test",
             "html[data-view=test] #media-test { display:none!important; }",
             "html[data-view=settings] #media-test .media-action",

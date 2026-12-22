@@ -148,8 +148,6 @@
       <div class="composer-actions" role="group" aria-label="Message actions">
         <input type="file" id="upload" class="upload-input test-only" accept="audio/wav,.wav" aria-labelledby="upload-label">
         <label id="upload-label" class="upload-button test-only" for="upload">Upload WAV</label>
-        <input type="file" id="upload-turns" class="upload-input test-only" accept="audio/wav,.wav" aria-labelledby="upload-turns-label">
-        <label id="upload-turns-label" class="upload-button test-only" for="upload-turns" title="Replay the WAV through live automatic turns">Replay WAV</label>
         <button type="button" id="stop" class="icon-button" aria-label="Cancel" title="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
         <button id="record" class="icon-button" type="button" aria-label="Start listening" title="Start listening" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
         <button id="speak" class="icon-button" type="submit" aria-label="Send" title="Send" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 10 7-7 7 7M12 3v18"/></svg></button>
@@ -159,7 +157,7 @@
   </form>
   <audio id="practice-audio" controls hidden></audio>
   </div>
-  <section id="conversation-history" aria-label="Conversation"><div class="conversation-head"><h2 id="conversation-title">Conversation</h2><div class="toolbar conversation-actions"><button id="clear" type="button">Clear</button><button id="save-conversation" type="button">Save conversation</button></div></div><div id="history" role="log" aria-live="polite"></div></section>
+  <section id="conversation-history" aria-label="Conversation"><div class="conversation-head"><h2 id="conversation-title">Conversation</h2><div class="toolbar conversation-actions"><input type="file" id="upload-turns" class="upload-input test-only" accept="audio/wav,.wav" aria-labelledby="upload-turns-label"><label id="upload-turns-label" class="upload-button test-only" for="upload-turns" title="Stream the WAV through live automatic turns">Replay as live turns</label><button id="clear" type="button">Clear</button><button id="save-conversation" type="button">Save conversation</button></div></div><div id="history" role="log" aria-live="polite"></div></section>
   </div>
   </main>
   <section id="media-test" class="test-only" aria-label="Media settings">
