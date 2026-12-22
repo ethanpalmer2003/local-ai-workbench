@@ -296,6 +296,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             }
             self._guarded(handlers[parsed.path])
             return
+        if parsed.path == "/api/image-file-info":
+            if not self._authorized():
+                send_json_error(self, 401, "Workbench token required", "unauthorized")
+                return
+            self._guarded(self._image_file_info)
+            return
         if parsed.path == "/api/generate-image":
             if not self._authorized():
                 send_json_error(self, 401, "Workbench token required", "unauthorized")
@@ -549,6 +555,23 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             payload = actions.perform(service_id, action)
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
+    def _bounded_body(self, max_bytes: int) -> bytes:
+        """One bounded POST body read, refused when cross-origin, after draining the body."""
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        if length <= 0 or length > max_bytes:
+            self.close_connection = True
+            raise ValueError(f"Request body must be 1 to {max_bytes} bytes")
+        raw = self.rfile.read(length)
+        origin = self.headers.get("Origin")
+        if origin and urlsplit(origin).netloc != self.headers.get("Host"):
+            raise PermissionError("Cross-origin actions are refused")
+        return raw
+
+    def _image_file_info(self) -> None:
+        """Read generation metadata from one uploaded image, bounded and same-origin like JSON actions."""
+        payload = api.image_file_details(self._bounded_body(api.MAX_IMAGE_UPLOAD_BYTES))
+        send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
+
     def _generate_image(self) -> None:
         """Forward one generation request to the sdcpp proxy, which validates and saves the output."""
         body = self._json_body(65536)
@@ -574,14 +597,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
           aborts the connection and the caller never reads the refusal
         a browser sends Origin on a cross-site POST. Refuse anything that is not this page
         """
-        length = int(self.headers.get("Content-Length", "0") or 0)
-        if length <= 0 or length > max_bytes:
-            self.close_connection = True
-            raise ValueError(f"Action payload must be 1 to {max_bytes} bytes")
-        raw = self.rfile.read(length)
-        origin = self.headers.get("Origin")
-        if origin and urlsplit(origin).netloc != self.headers.get("Host"):
-            raise PermissionError("Cross-origin actions are refused")
+        raw = self._bounded_body(max_bytes)
         if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
             raise ValueError("Expected application/json")
         body = json.loads(raw)

@@ -71,7 +71,15 @@ export async function render(container, viewId) {
     );
     let detailUrl = null;
 
-    const popupInput = el('input', { type: 'checkbox', class: 'output-popup' });
+    const fileInput = el('input', {
+      type: 'file',
+      accept: 'image/*',
+      class: 'hidden-file',
+      onchange: () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (file) showExternalFile(file).catch((error) => detail.replaceChildren(failure(error)));
+      },
+    });
     const promptBox = el('textarea', { rows: 6, placeholder: 'Prompt' });
     const negativeBox = el('textarea', { rows: 3, placeholder: 'Negative prompt (empty means none)' });
     const samplerInput = el('input', { type: 'text', list: 'sampler-options', placeholder: 'euler_a' });
@@ -127,6 +135,23 @@ export async function render(container, viewId) {
       fillForm(parseSettings(info.metadata || '', imageModels));
     }
 
+    async function showExternalFile(file) {
+      const url = URL.createObjectURL(file);
+      if (detailUrl) URL.revokeObjectURL(detailUrl);
+      detailUrl = url;
+      const settings = el('pre', { class: 'log-output output-settings', text: 'Reading metadata...' });
+      detail.replaceChildren(
+        el('img', { class: 'output-large', src: url, alt: file.name }),
+        el('div', { class: 'output-meta' }, el('h3', { text: file.name }), settings),
+      );
+      const info = await api.imageFileInfo(file);
+      settings.textContent = info.metadata || 'No generation metadata stored in this file.';
+      fillForm(parseSettings(info.metadata || '', imageModels));
+      genStatus.textContent = info.metadata
+        ? 'Loaded external file. Edit anything, then press Generate.'
+        : 'Loaded external file. It carries no generation metadata; type the settings yourself.';
+    }
+
     async function generate() {
       genStatus.textContent = 'Generating through the image proxy. This can take up to about 30 seconds.';
       const payload = { model: modelSelect.value, prompt: promptBox.value, negative_prompt: negativeBox.value };
@@ -167,13 +192,7 @@ export async function render(container, viewId) {
           type: 'button',
           class: 'output-thumb',
           title: item.name,
-          onclick: () => {
-            if (popupInput.checked) {
-              window.open(api.outputImagePageUrl(item.path), '_blank', 'noopener');
-              return;
-            }
-            showDetails(item).catch((error) => detail.replaceChildren(failure(error)));
-          },
+          onclick: () => showDetails(item).catch((error) => detail.replaceChildren(failure(error))),
         },
         img,
         el('span', { class: 'output-name', text: item.name }),
@@ -266,11 +285,12 @@ export async function render(container, viewId) {
           { class: 'output-picker' },
           el('span', { text: 'Folder' }),
           folderSelect,
-          el('label', { class: 'output-popup-option' }, popupInput, el('span', { text: 'Browser popup' })),
+          fileInput,
+          el('button', { type: 'button', onclick: () => fileInput.click() }, 'Open file...'),
         ),
+        generateForm,
         grid,
         detail,
-        generateForm,
       ),
       card(
         'Recent image evidence',

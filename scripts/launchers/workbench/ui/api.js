@@ -113,6 +113,22 @@ async function blobUrl(path) {
   return URL.createObjectURL(await response.blob());
 }
 
+async function postBytes(path, file) {
+  const send = () =>
+    fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': file.type || 'application/octet-stream', ...tokenHeaders() },
+      body: file,
+    });
+  let response = await send();
+  if (response.status === 401) {
+    const token = await askToken();
+    if (token) response = await send();
+  }
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}: ${await response.text()}`);
+  return response.json();
+}
+
 export const api = {
   health: () => getJson('/api/health'),
   ui: () => getJson('/api/ui'),
@@ -126,7 +142,7 @@ export const api = {
     getJson(folder ? `/api/output-images?folder=${encodeURIComponent(folder)}` : '/api/output-images'),
   outputImageInfo: (path) => getJson(`/api/output-image-info?path=${encodeURIComponent(path)}`),
   outputImageUrl: (path) => blobUrl(`/api/output-image?path=${encodeURIComponent(path)}`),
-  outputImagePageUrl: (path) => `/api/output-image?path=${encodeURIComponent(path)}`,
+  imageFileInfo: (file) => postBytes('/api/image-file-info', file),
   generateImage: (payload) => postJson('/api/generate-image', payload),
   logTail: (path, lines = 200) =>
     getJson(`/api/log-tail?path=${encodeURIComponent(path)}&lines=${encodeURIComponent(lines)}`),

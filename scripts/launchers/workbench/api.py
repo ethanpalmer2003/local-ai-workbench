@@ -12,6 +12,7 @@ import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -47,6 +48,7 @@ MAX_TAIL_BYTES = 64 * 1024
 MAX_LOG_DEPTH = 4
 OUTPUT_IMAGE_EXTENSIONS = {".jpeg", ".jpg", ".png", ".webp"}
 OUTPUT_IMAGE_DEPTH = 6
+MAX_IMAGE_UPLOAD_BYTES = 25 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -763,6 +765,20 @@ def output_image_details(relative: str, *, root: Path | None = None) -> dict[str
     except (OSError, SyntaxError, ValueError):
         metadata = ""
     return {**row, "metadata": metadata}
+
+
+def image_file_details(data: bytes) -> dict[str, object]:
+    """Generation metadata and size read from uploaded image bytes, without saving them."""
+    try:
+        with Image.open(BytesIO(data)) as image:
+            return {
+                "width": image.width,
+                "height": image.height,
+                "format": image.format or "",
+                "metadata": embedded_metadata(image),
+            }
+    except (OSError, SyntaxError, ValueError) as error:
+        raise ValueError("uploaded file is not a readable image") from error
 
 
 def ui_metadata() -> dict[str, object]:

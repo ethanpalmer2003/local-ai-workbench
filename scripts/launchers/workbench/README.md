@@ -44,6 +44,7 @@ checkboxes for multistart, and per-service controls.
 | `/api/output-image-info?path=...` | one output image row plus its stored generation metadata |
 | `/api/output-image?path=...` | the contained output image file itself |
 | `POST /api/generate-image` | forward one generation request to the sdcpp proxy |
+| `POST /api/image-file-info` | metadata read from one uploaded image file |
 | `/api/logs` | recent files under the log and generated roots |
 | `/api/log-tail?path=...&lines=...` | bounded tail of one allowlisted file |
 | `/api/health` | process liveness (token-gated) |
@@ -111,8 +112,8 @@ service, without stopping the rest.
 
 - The UI reads existing owners: `model_cfg`, [launcher_base.py](../../config/launcher_base.py),
   [launcher_profiles.py](../../config/launcher_profiles.py), [launcher_speech.py](../../config/launcher_speech.py),
-  `launch_util`, `gpu_memory`, `cleanup` and the log/generated roots. Backend-owned stage labels, model
-  names, combinations, commands, gateway links, routes and run view tags come from `/api/ui` and `/api/runs`.
+  `launch_util`, `gpu_memory`, `cleanup` and the log/generated roots. Backend-owned labels and routes
+  come from `/api/ui` and `/api/runs`.
 - No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots. The action
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.

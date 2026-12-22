@@ -205,7 +205,7 @@ input[type="search"] {
 .output-detail { display: grid; grid-template-columns: minmax(220px, 360px) 1fr; gap: 12px; align-items: start; }
 .output-large { width: 100%; border: 1px solid var(--line); border-radius: 8px; }
 .output-settings { min-height: 0; max-height: 60vh; font-size: 12px; overflow-wrap: anywhere; }
-.output-popup-option { display: flex; align-items: center; gap: 6px; color: var(--fg); font-size: 13px; }
+.hidden-file { display: none; }
 .gen-form { display: grid; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .gen-field { display: grid; gap: 4px; font-size: 13px; color: var(--dim); min-width: 0; }
 .gen-field textarea, .gen-field input, .gen-field select { width: 100%; min-height: 30px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); color: var(--fg); }
