@@ -140,7 +140,7 @@
   .comparison-choices label { display:flex; flex-direction:column; gap:4px; font-size:13px; }
   .comparison-choices select { min-height:132px; padding:4px 6px; }
   /* - the voice list is the long one: it holds every configured voice, so it gets the height */
-  #comparison-voices { min-height:240px; }
+  #comparison-voices { min-height:180px; }
   .comparison-choices .actions { margin:4px 0 0; }
   #comparison-status[data-state=loading] { color:#ffd166; }
   #comparison-status[data-state=success] { color:#72d6a0; }
@@ -216,7 +216,8 @@
   #comparison-text { field-sizing:content; min-height:0; height:auto; }
   html[data-view=comparison] #comparison > :not(summary):not(#comparison-results) { grid-column:1; }
   html[data-view=comparison] #comparison-results { grid-column:2; grid-row:2; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:14px; }
-  html[data-view=comparison] .comparison-choices { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  html[data-view=comparison] .comparison-choices { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  html[data-view=comparison] .comparison-choices select { width:100%; min-width:0; }
   @media(max-width:820px) { html[data-view=comparison] #comparison { grid-template-columns:1fr; } html[data-view=comparison] #comparison-results { grid-column:1; grid-row:auto; } }
   html[data-view=comparison] .page-head,
   html[data-view=comparison] #settings-toggle,
