@@ -84,6 +84,7 @@
   #box:focus, #comparison-text:focus { outline:none; }
   /* - the test panels sit beside the chat column, so they take its width and position */
   .workspace > .test-only { width:min(760px,100%); margin:0 auto; }
+  #test-diagnostics { width:100%; margin:0; }
   .comparison-prompt { display:block; margin:8px 0 4px; font-size:13px; }
   .composer-actions { justify-content:flex-end; }
   .composer-actions button { height:38px; min-height:38px; padding:7px 12px; }
@@ -115,7 +116,7 @@
   .language-pickers #language { width:auto; min-width:7.5rem; max-width:11rem; }
   .language-pickers .toggle { min-height:32px; padding:4px 8px; font-size:12px; }
   @media(max-width:820px) { html[data-view=practice] .page-head { align-items:flex-start; } .language-pickers { justify-content:flex-start; } .chat-layout { grid-template-columns:1fr; } }
-  #language-settings .prompt-preview textarea { width:100%; min-height:110px; }
+  #language-settings .prompt-preview textarea { width:100%; min-height:0; height:auto; field-sizing:content; }
   #language-settings .supported-languages { margin-top:14px; }
   #language-settings .supported-languages h3 { margin:0 0 8px; font-size:15px; }
   #language-settings .hint { margin:0; }

@@ -585,5 +585,8 @@ function renderPracticePrompt() {
     if ($('assistant-practice-toggle').checked) {
         try { shown = practicePrompt(); } catch (_) { shown = 'Choose an available speech language first.'; }
     }
-    $('practice-prompt').value = shown;
+    const promptBox = $('practice-prompt');
+    promptBox.value = shown;
+    if (promptBox.style) promptBox.style.height = 'auto';
+    if (promptBox.scrollHeight > 0) promptBox.style.height = `${promptBox.scrollHeight}px`;
 }
