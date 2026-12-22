@@ -186,19 +186,6 @@ export function serviceCells(service) {
   ];
 }
 
-export function serviceTable(services) {
-  return table(SERVICE_COLUMNS, services.map(serviceCells));
-}
-
-export function commandServiceTable(commands, services) {
-  const rows = commands.map((command) => {
-    const service = services.find((item) => item.launch === command);
-    if (service) return serviceCells(service);
-    return SERVICE_COLUMNS.map((column) => (column === 'launch' ? command : '-'));
-  });
-  return table(SERVICE_COLUMNS, rows);
-}
-
 export const RUN_COLUMNS = ['area', 'run_id', 'name', 'status', 'outcome', 'modified', 'report'];
 
 export function runCells(run) {
