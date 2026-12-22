@@ -196,7 +196,7 @@
   </details>
   <section id="comparison">
     <h2>Compare voices and models</h2>
-    <p class="actions"><button id="comparison-load" type="button">Load configured choices</button><button id="comparison-clear" type="button">Clear all WAVs</button></p>
+    <p class="actions"><button id="comparison-load" type="button">Load configured choices</button></p>
     <label class="comparison-prompt" for="comparison-text">Text to compare</label>
     <div class="composer-shell comparison-composer">
       <textarea id="comparison-text" rows="2" aria-label="Text to compare" placeholder="Enter comparison text"></textarea>
@@ -217,7 +217,10 @@
     </div>
     <p id="comparison-select-help" class="hint">Unavailable files disabled · Server-supported models only · No downloads or restarts</p>
     <p id="comparison-status" class="hint" data-state="loading" aria-busy="true" aria-live="polite">Loading choices...</p>
-    <section id="comparison-results" aria-label="Comparison results"></section>
+    <section id="comparison-results" aria-label="Comparison results">
+      <div class="results-head"><button id="comparison-clear" type="button">Clear all WAVs</button></div>
+      <div id="comparison-batches"></div>
+    </section>
   </section>
   <main id="log" aria-live="polite">
     <p id="empty"></p>

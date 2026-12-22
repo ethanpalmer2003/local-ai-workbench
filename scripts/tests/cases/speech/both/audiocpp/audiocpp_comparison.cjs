@@ -85,7 +85,7 @@ context.evaluate(source, context);
     assert.equal(request.options.temperature, .7); assert.equal(request.options.stream_frames_per_event, undefined);
   }
   // - one table: rows are characters, columns are models, so a repeat is never printed twice
-  const table = document.getElementById('comparison-results').children[0].children[2].children[0];
+  const table = document.getElementById('comparison-batches').children[0].children[2].children[0];
   const rows = table.children;
   assert.equal(rows.length, 3, 'one header row and one row per voice');
   assert.deepEqual(rows[0].children.map(cell => cell.textContent), ['Voice', 'breeze', 'echo']);

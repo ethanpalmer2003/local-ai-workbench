@@ -19,7 +19,7 @@
   const voiceInfo = new Map();
   const modelInfo = new Map();
   const client = new SpeechClient(PROXY_URL);
-  const log = document.getElementById('comparison-results') || document.getElementById('log');
+  const log = document.getElementById('comparison-batches') || document.getElementById('comparison-results') || document.getElementById('log');
 
   const selected = control => [...control.selectedOptions].map(option => option.value);
   const combinations = (voiceIds, modelIds, variantIds) => modelIds.flatMap(model =>
