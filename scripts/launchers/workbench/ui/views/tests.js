@@ -80,3 +80,5 @@ export const ttsTest = {
   render: (container, _viewId, label) => renderFrame(container, 'tts_comparison', label),
 };
 export const llamaUi = { render: (container, _viewId, label) => renderLink(container, label, 'llama_ui') };
+export const openWebUi = { render: (container, _viewId, label) => renderLink(container, label, 'open_webui') };
+export const koboldLite = { render: (container, _viewId, label) => renderLink(container, label, 'kobold_lite') };

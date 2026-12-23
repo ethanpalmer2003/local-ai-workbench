@@ -157,6 +157,8 @@ UI_ROUTES: dict[str, str] = {
     "speech_test": "/test/?embed=workbench",
     "tts_comparison": "/test/?embed=comparison",
     "llama_ui": "/?ui=llama",
+    "open_webui": "http://127.0.0.1:8080",
+    "kobold_lite": "/gateway/koboldcpp/",
     "speech_settings": "/test/?embed=settings",
 }
 IMAGE_RUN_NAME = re.compile(r"sdcpp|comfyui", re.IGNORECASE)

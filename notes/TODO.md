@@ -21,8 +21,6 @@ New engines and models entering the set, screened before they earn a place.
 
 - [ ] Try a decision model and measure whether it improves task performance: local beside Pi on Qwen4, or remote under OpenCode. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h
 
-- [ ] Screen Open WebUI over the local `/v1` links, local-only with data on this PC. Check phone dictation over HTTPS. [Workbench](../scripts/launchers/workbench/README.md). ~1-2 h
-
 - [ ] Execute an INT8-Fast-ROCM workflow once a local safetensors LTX UNET exists. Triton matched baseline with no gain on 2026-12-10. [TUNING](../scripts/config/comfyui/TUNING.md). ~1-2 h
 
 ## Watch for releases
