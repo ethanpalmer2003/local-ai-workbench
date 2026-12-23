@@ -3,5 +3,8 @@
   "instructions": [".agents/AGENTS.md", ".agents/rules/*.md", ".agents/rules/windows/*.md"],
   "permissions": [
     { "action": "external_directory", "resource": "*", "effect": "deny" }
+  ],
+  "plugins": [
+    { "package": "github:atvari-eu/opencode-decisions", "options": { "approvals": false, "screen": { "enabled": false } } }
   ]
 }
