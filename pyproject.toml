@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Local launchers, benchmarks and checks for the AI stack"
 requires-python = ">=3.14"
 # direct dependencies only; uv.lock carries the exact resolved set and hashes
+# hard requirements: this list plus the dev group. Optional tools install as isolated uv tools
+# (see scripts/review/TOOLS.md) and never enter the project venv
 dependencies = [
     "aiohttp",
     "huggingface-hub",

@@ -56,6 +56,18 @@ server-args reports are on-demand actions.
 | `python -m scripts.benchmarks.audit_timing` | benchmark timing-contract inventory (printed, not gated) |
 | `python -m coverage run -m scripts.tests.run --commit` | line coverage on the commit scope, then `coverage report` |
 
+## uv tools (optional)
+
+Isolated venvs under `runs/state/tools/uv/tools`, outside `pyproject.toml`.
+
+| Tool | Status |
+| --- | --- |
+| codebase-memory-mcp | daily use, [code search](../../.agents/rules/CODE-SEARCH.md) |
+| graphifyy | daily use, [code search](../../.agents/rules/CODE-SEARCH.md) |
+| open-webui | trial, workbench link |
+
+Install: `uv tool install --python 3.11 <name>`. Remove: `uv tool uninstall <name>`.
+
 ## Owners
 
 | Tool | Covers |
@@ -77,13 +89,10 @@ server-args reports are on-demand actions.
 | `package_audit.py` | leftovers no import or manifest declares `--prune [--remove]` `uv lock --check` |
 | `coverage.py`, `pip-audit` | coverage. Advisories in the gate (unreachable feed warns) |
 
-Both ruff modes cover the repository root, `*.py` /`*.pyi` only, excluding `.venv` , `frameworks` , `data` ,
-`trash` , `state` , run outputs and `ids.py` . Codespell reads tracked Python and Markdown.
-
-Lint gates at the [McCabe limit](../../.agents/rules/CODE.md) . Anything above it is listed in
-`registries/GENERATED-COMPLEXITY-DEBT.md` and has to be split. The ledger is the only place debt is recorded.
-`S101` is ignored under `scripts/tests` `S603/S606/S607/S310` repo-wide because
-known local executables and curated URLs are intended.
+Both ruff modes cover the repository root (`*.py`, `*.pyi`), excluding generated and ignored trees.
+Codespell reads tracked Python and Markdown. Lint gates at the [McCabe limit](../../.agents/rules/CODE.md).
+debt sits in `registries/GENERATED-COMPLEXITY-DEBT.md`. `S101` is ignored under `scripts/tests`.
+`S603/S606/S607/S310` repo-wide because known local executables and curated URLs are intended.
 
 ## Deliberately absent
 
