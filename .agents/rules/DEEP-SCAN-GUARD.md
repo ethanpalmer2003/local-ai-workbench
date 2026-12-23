@@ -45,4 +45,4 @@ readable with the read tool or `Select-String -Path`.
 
 A guard can deny but cannot rewrite a command, so it must name the allowed form. It matches names in the
 tool arguments, so an assembled path that never spells a tree name slips past. The OS-level ACL is the
-only rule no tool call can bypass.
+only rule no tool call can bypass. Options live in [HARNESS.md](HARNESS.md).

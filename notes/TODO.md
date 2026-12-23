@@ -35,7 +35,7 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Audit silent drops in proxies and launchers. ignored inputs must print where they happen. [Proxy](../scripts/launchers/sdcpp/proxy.py). ~2-3 h
 
-- [ ] Deferred: give the deep-scan rule an OS backstop, since other harnesses can still walk `data/` and `frameworks/`. Prove an ACL option in a shell. [Deep scan](../harness/policies/deep_scan.js). ~2 h
+- [ ] Deferred: prove the [OS access backstop](../.agents/rules/HARNESS.md) in a shell: one area for outside-repo paths and deep-scan trees, on Windows and Linux. ~2 h
 
 
 - [ ] Review the pstack poteto-mode skill as a candidate [AGENTS.md](../.agents/AGENTS.md) rule. Source: https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md. ~30 min

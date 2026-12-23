@@ -19,6 +19,19 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
   app data under `runs/state/opencode`. Shared uv, Bun and QMD tooling lives under `runs/state/tools`, and QMD
   models live under `data/huggingface/models/qmd`.
 
+### OS access backstop
+
+- Two boundaries want an OS-level backstop: paths outside this repository, and the heavy trees in
+  [deep scan](DEEP-SCAN-GUARD.md). Harness prompts and guards cover both today, and a shell with host
+  authority bypasses them, so neither is an OS boundary yet.
+- Same-account ACLs cannot help: the agent and the user's own shell share one principal.
+- Windows backstop: run agents as a dedicated user and deny that user read on the protected trees
+  (`icacls` deny entries), while paths outside the repository stay reachable only through prompts.
+- Linux backstop: keep the protected trees owned by the user account with no access for others, and
+  run agents as a different user outside the owning group.
+- Proving either variant is deferred work in [TODO](../../notes/TODO.md). Nothing here changes the
+  current prompts or guards.
+
 ## Shell
 
 - Use a scratch script or the edit tool instead of multi-line code through a shell command. Shell quoting and
