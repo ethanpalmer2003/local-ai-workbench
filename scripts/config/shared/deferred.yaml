@@ -7,6 +7,7 @@
 # The host every record assumes: Windows with a single AMD GPU, so another host reads applicability from `cause`.
 # A capability row names the same thing by its subject, so the matrix reads its reason here.
 # Inference engines are not here: their membership and status are in `inference_engines.yaml`.
+# Linux work is not here either: it is the only os-cause work, and its records are in `linux/linux_work.yaml`.
 # Table view: python -m scripts.tools.reporting.yaml_table scripts/config/shared/deferred.yaml
 - thing: Fish Audio Drama 3, and every comparison of it
   kind: model

@@ -4,6 +4,7 @@ Setup and live validation for the Linux branches, in one place. As of 2026-12-10
 run on Linux. The conversion is code-complete and tested on Windows with the platform patched. The
 [platform matrix](../../scripts/download/frameworks/PLATFORMS.md) covers per-family platform claims, and
 each catalog entry covers its asset pattern and deferral.
+Work records live in [linux_work.yaml](../../scripts/config/shared/linux/linux_work.yaml).
 
 ## Setup
 

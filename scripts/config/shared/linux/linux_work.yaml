@@ -1,0 +1,9 @@
+# Linux work records, in the same shape as deferred.yaml. Linux is the only os-cause work, so its
+# records live here instead of deferred.yaml. The procedure stays in notes/linux/SETUP-AND-VALIDATION.md.
+- thing: Linux validation on Mint 27
+  kind: work
+  cause:
+    kind: os
+    detail: this host is Windows, so no Linux branch has run live. The conversion is code-complete and tested on Windows with the platform patched
+  revisit: a Mint 27 host, dual boot or spare SSD, is available for the native GPU items
+  source: notes/linux/SETUP-AND-VALIDATION.md
