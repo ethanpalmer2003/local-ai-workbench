@@ -62,7 +62,7 @@ def transform(payload: Payload, *, hooks: TransformHooks | None = None) -> Paylo
         for key in dropped:
             payload.pop(key, None)
         if dropped:
-            print(f"[audiocpp-proxy] {model}: dropped voice field(s) this model does not take: {', '.join(dropped)}")
+            print(f"[WARN] {model}: dropped voice field(s): {', '.join(dropped)}")
     if model in speech_cfg.BREEZE_MODELS:
         tts_text_processing.apply_breeze_tone(payload, tones=selected.tones, state=selected.tone_state)
     if not isinstance(payload.get("input"), str):
