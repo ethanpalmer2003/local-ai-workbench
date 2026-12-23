@@ -88,15 +88,16 @@ so a new vocabulary cannot skip the overlap check.
 
 ## Work queues
 
-Pending work is recorded in five places. [work_queues.py](../scripts/review/registries/work_queues.py) is the registry
+Pending work is recorded in six places. [work_queues.py](../scripts/review/registries/work_queues.py) is the registry
 owner: it reads each queue's states from the queue itself, section headings in the documents and the enums in
 the data files. It also classifies each section by what starting it needs: self, authorization, decision, or
 external condition.
 
-- `notes/TODO.md` holds decided work, and its states are its four section headings.
+- `notes/TODO.md` holds decided work, and its states are its three section headings.
 - `.agents/skills/custom/failure-modes/SKILL.md` holds process failures, and its states are Guarded and Unguarded.
 - `notes/UPSTREAM-INDEX.md` holds upstream symptoms, and its states are its two section headings (`Fixed locally` and `No local fix`).
 - `scripts/config/shared/deferred.yaml` holds parked things, and its states are `DeferredKind` and `CauseKind`.
+- `scripts/config/shared/linux/linux_work.yaml` holds Linux work, in the same states as deferred.
 - `scripts/config/shared/inference_engines.yaml` holds engine standings, and its states are `EngineStatus`.
 
 ## The other three kinds

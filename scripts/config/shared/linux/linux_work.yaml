@@ -1,5 +1,6 @@
 # Linux work records, in the same shape as deferred.yaml. Linux is the only os-cause work, so its
-# records live here instead of deferred.yaml. The procedure stays in notes/linux/SETUP-AND-VALIDATION.md.
+# records live here instead of deferred.yaml, including engines that only run on Linux. The
+# procedure stays in notes/linux/SETUP-AND-VALIDATION.md.
 - thing: Linux validation on Mint 27
   kind: work
   cause:
@@ -7,3 +8,24 @@
     detail: this host is Windows, so no Linux branch has run live. The conversion is code-complete and tested on Windows with the platform patched
   revisit: a Mint 27 host, dual boot or spare SSD, is available for the native GPU items
   source: notes/linux/SETUP-AND-VALIDATION.md
+- thing: TabbyAPI (ExLlamaV3)
+  kind: work
+  cause:
+    kind: os
+    detail: needs a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF
+  revisit: a Linux host with ROCm and EXL2/EXL3 exists
+  source: notes/linux/SETUP-AND-VALIDATION.md
+- thing: Strata EXL3 fork (nasone32)
+  kind: work
+  cause:
+    kind: os
+    detail: The fork measures on Linux ROCm and states that CUDA, Windows, Metal and SYCL are not validated for its EXL3 additions. gfx1101 is a compile target and the 16 GB offload path names the RX 7800 XT
+  revisit: the fork validates Windows or WSL2
+  source: https://github.com/nasone32/Strata-EXL3-fork
+- thing: radiance
+  kind: work
+  cause:
+    kind: os
+    detail: Builds on Linux, and its Docker route needs a Linux amdgpu host. The docs publish no Windows or WSL route. RDNA3 gfx110x is supported through libr3d
+  revisit: a Windows or WSL2 route is published
+  source: https://codeberg.org/StillDeadcode/radiance

@@ -13,6 +13,7 @@ QUEUES = (
     (".agents/skills/custom/failure-modes/SKILL.md", "process failures and their guards"),
     ("notes/UPSTREAM-INDEX.md", "upstream symptoms and the local response"),
     ("scripts/config/shared/deferred.yaml", "parked things, joined by subject"),
+    ("scripts/config/shared/linux/linux_work.yaml", "Linux work blocked on another OS"),
     ("scripts/config/shared/inference_engines.yaml", "where each inference engine stands"),
 )
 
@@ -30,7 +31,11 @@ SECTION_NEEDS: dict[str, dict[str, str]] = {
     ".agents/skills/custom/failure-modes/SKILL.md": {"Guarded": SELF, "Unguarded": SELF},
     "notes/UPSTREAM-INDEX.md": {"Fixed locally": SELF, "No local fix": SELF},
 }
-FILE_NEEDS = {"scripts/config/shared/deferred.yaml": EXTERNAL, "scripts/config/shared/inference_engines.yaml": EXTERNAL}
+FILE_NEEDS = {
+    "scripts/config/shared/deferred.yaml": EXTERNAL,
+    "scripts/config/shared/linux/linux_work.yaml": EXTERNAL,
+    "scripts/config/shared/inference_engines.yaml": EXTERNAL,
+}
 
 
 @dataclass(frozen=True)
@@ -56,7 +61,7 @@ def _headings(path: Path) -> str:
 
 def _states(path: str) -> str:
     """The state vocabulary of one queue, read from its owner."""
-    if path.endswith("deferred.yaml"):
+    if path.endswith(("deferred.yaml", "linux_work.yaml")):
         kinds = ", ".join(item.value for item in parked.DeferredKind)
         causes = ", ".join(item.value for item in parked.CauseKind)
         return f"kind: {kinds}; cause: {causes} plus its detail"

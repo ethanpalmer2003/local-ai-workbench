@@ -3,7 +3,8 @@
 # `blocked` is excluded by the GPU vendor or the OS, `untested` has a route this host has not run,
 # `trial` is queued and not installed, and `parked` measured behind what is selected. A parked, broken
 # or blocked engine also states `cause` and `revisit`. `wait` optionally names what must change first:
-# `broken` for a fault on supported inputs, `support` for a missing model or route here.
+# `broken` for a fault on supported inputs, `support` for a missing model or route here. Engines
+# that need Linux are recorded in `linux/linux_work.yaml` instead of here.
 - engine: llama.cpp
   status: working
   backends: Vulkan (default), ROCm (Lemonade build)
@@ -95,32 +96,6 @@
     hipfire artifact, and Qwen4 is GGUF-only. The Kobold stack stays on llama.cpp
   cause: no supported model in the local set, and the Windows build needs a patch
   revisit: hipfire publishes a Qwen4-35B-A3B artifact or runs the Unsloth GGUF, or a gemma4 artifact appears
-- engine: TabbyAPI (ExLlamaV3)
-  status: blocked
-  backends: ExLlamaV3
-  evidence: needs a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF
-  cause: OS
-  revisit: a Linux host with ROCm and EXL2/EXL3 exists
-- engine: Strata EXL3 fork (nasone32)
-  status: blocked
-  backends: HIP, Linux
-  as_of: 2026-12-08, amd-exl3-community
-  evidence: >-
-    The fork measures on Linux ROCm and states that CUDA, Windows, Metal and SYCL are not validated
-    for its EXL3 additions. gfx1101 is a compile target and the 16 GB offload path names the RX 7800 XT
-  cause: OS
-  revisit: the fork validates Windows or WSL2
-  source: https://github.com/nasone32/Strata-EXL3-fork
-- engine: radiance
-  status: blocked
-  backends: HIP, Linux
-  as_of: 2026-12-08, 2.7.0
-  evidence: >-
-    Builds on Linux, and its Docker route needs a Linux amdgpu host. The docs publish no Windows or
-    WSL route. RDNA3 gfx110x is supported through libr3d
-  cause: OS
-  revisit: a Windows or WSL2 route is published
-  source: https://codeberg.org/StillDeadcode/radiance
 - engine: RustingStrata
   status: trial
   backends: Vulkan
