@@ -19,7 +19,7 @@ Engines, models and tools already in the set that still need live measurement or
 ## Add or screen engines and models
 New engines and models entering the set, screened before they earn a place.
 
-- [ ] Try a Jev-style decision model: measure gains local beside Pi on Qwen4 or remote under OpenCode. Plugin installed. judge tool malformed. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h
+- [ ] Try a Jev-style decision model: measure gains local or remote under OpenCode. Plugin judge tool is shape-broken. direct endpoint works. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h
 
 ## Watch for releases
 New releases of tracked families, screened when they land.
@@ -28,6 +28,8 @@ New releases of tracked families, screened when they land.
 
 ## Work on my own code
 This repo's own tooling, checks, and screens.
+
+- [ ] Try System One judging for audit triage: classify review findings by actionability before a human reads them. [Work queues](../scripts/review/registries/work_queues.py). ~1 h
 
 - [ ] Deferred: prove the [OS access backstop](../.agents/rules/HARNESS.md) in a shell: one area for outside-repo paths and deep-scan trees, on Windows and Linux. ~2 h
 
