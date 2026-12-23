@@ -19,7 +19,7 @@ Engines, models and tools already in the set that still need live measurement or
 ## Add or screen engines and models
 New engines and models entering the set, screened before they earn a place.
 
-- [ ] Try a Jev-style decision model: measure gains local or remote, starting with dead-code triage. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h
+- [ ] Try a Jev-style decision model: measure gains against a historical snapshot with known issues, starting with dead-code triage. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h
 
 ## Watch for releases
 New releases of tracked families, screened when they land.
