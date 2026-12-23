@@ -44,6 +44,7 @@ The ComfyUI install self-updates. The tokenizer patch above is the one local edi
 | ROCm torch | torch 2.13.0+rocm10.1, 2026-12-09 basic ops clean | Invalid kernel file error on one device | `HIP_VISIBLE_DEVICES` escape hatch stays commented | [bootstrap](../bat/windows/browser/comfyui/comfyui_bootstrap.bat) |
 | HRX (hrx-system llama.cpp fork) | sources e405e153 / bef4039, 2026-12-10, built | Builds end to end with four registry fixes. Discovery sees `amdgpu: 0` and `rdna: 0`, and `rdna://1` returns `NOT_FOUND`. Nothing installed | Parked. A local rebuild cannot clear a runtime-path gap. File only on instruction, or retest when upstream Windows validation lands. Linux uses the prebuilt tarball route instead | [HRX limits](../scripts/config/llamacpp/windows/HRX.md) |
 | Loom | 0.3.0, 2026-12-10 | Two faults. `rdna://1` has 0 queue families, so device listing is empty and serving dies `NOT_FOUND`. The cached Qwen2.5 port separately fails `LOWERING/045` template matching | Parked. File both faults only on instruction, then retest after a Loom update | [engine roster](../scripts/config/shared/inference_engines.yaml) |
+| opencode-decisions plugin | pin 37de07c, 2026-12-23 | The `judge` tool declares structured Code Mode output but always returns a `content` string, so every Code Mode call fails output validation | Judge tool unused. The direct System One endpoint answers the same questions. Retest after a plugin update | [project config](../.opencode/opencode.jsonc) |
 
 Rules that keep this honest:
 
