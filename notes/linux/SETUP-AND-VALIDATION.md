@@ -34,8 +34,8 @@ eSpeak NG package exist as a Linux user has them.
 
 One checkout per operating system, one `data/` folder. Weights are plain files that read the same
 on both, so they sit on a shared partition and each checkout's `data/` links to it. Measured
-2026-12-10: weights under `huggingface` and `videogen` total 202 GiB in 97 files. Everything else
-shares too, except two Windows SDK folders.
+2026-12-10: weights under `huggingface` and `videogen` total 202 GiB in 97 files. Everything in
+`data/` shares too, except two Windows SDK folders.
 
 Shared: weights, benchmark corpora and outputs, voices, `data/.env`.
 Per operating system: `.venv`, `frameworks/` installs (Windows binaries against Linux ELF),
@@ -45,6 +45,17 @@ Per operating system: `.venv`, `frameworks/` installs (Windows binaries against 
 A shared NTFS partition works for both operating systems. Linux loses exec bits and symlinks there,
 which weights do not need. In WSL2, clone inside the Linux home and link `data/` to the shared
 folder, not under `/mnt/`.
+
+### Reuse and recreate
+
+- Reuse as-is: the whole shared `data/`, weights and corpora included, plus `data/.env` and the
+  local overlay.
+- Recreate per operating system: the clone itself, on ext4 (never NTFS: scripts need exec bits),
+  then `uv sync` for `.venv`.
+- Recreate too: `frameworks/` installs through `update_frameworks.sh`, the hooks (they self-install
+  on the first commit), tool caches under `runs/`, and any compiled builds.
+- `runs/` and `trash/` stay with their checkout. Session state and sqlite files do not belong on
+  shared NTFS.
 
 ## Validation
 
