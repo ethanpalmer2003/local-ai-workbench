@@ -13,7 +13,7 @@ QUEUES = (
     (".agents/skills/custom/failure-modes/SKILL.md", "process failures and their guards"),
     ("notes/UPSTREAM-INDEX.md", "upstream symptoms and the local response"),
     ("scripts/config/shared/deferred.yaml", "parked things, joined by subject"),
-    ("scripts/config/shared/linux/linux_work.yaml", "Linux work blocked on another OS"),
+    ("scripts/config/shared/linux/linux_work.yaml", "Linux validation work"),
     ("scripts/config/shared/inference_engines.yaml", "where each inference engine stands"),
 )
 

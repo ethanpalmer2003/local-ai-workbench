@@ -13,6 +13,7 @@ from scripts.config.shared.yaml_records import load_records
 
 RECORDS_PATH = Path(__file__).with_name("inference_engines.yaml")
 REQUIRED = ("engine", "status", "evidence")
+OPERATING_SYSTEMS = ("windows", "linux")
 PARKED = frozenset({"broken", "blocked", "parked"})
 
 
@@ -40,6 +41,7 @@ class Engine:
     cause: str | None = None
     revisit: str | None = None
     source: str | None = None
+    os: tuple[str, ...] = ()
 
 
 def _entry(raw: object, index: int) -> Engine:
@@ -53,6 +55,9 @@ def _entry(raw: object, index: int) -> Engine:
         raise ValueError(f"Engine {index} has an undeclared status: {status}")
     if status in PARKED and not (raw.get("cause") and raw.get("revisit")):
         raise ValueError(f"Engine {index} is {status}, so it needs both cause and revisit")
+    raw_os = raw.get("os") or []
+    if not isinstance(raw_os, list) or any(name not in OPERATING_SYSTEMS for name in raw_os):
+        raise ValueError(f"Engine {index} os must list only: {', '.join(OPERATING_SYSTEMS)}")
     return Engine(
         engine=str(raw["engine"]),
         status=EngineStatus(status),
@@ -63,6 +68,7 @@ def _entry(raw: object, index: int) -> Engine:
         cause=str(raw["cause"]) if raw.get("cause") else None,
         revisit=str(raw["revisit"]) if raw.get("revisit") else None,
         source=str(raw["source"]) if raw.get("source") else None,
+        os=tuple(name for name in OPERATING_SYSTEMS if name in raw_os),
     )
 
 
