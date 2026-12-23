@@ -32,8 +32,8 @@ eSpeak NG package exist as a Linux user has them.
 
 ### Shared data on one PC
 
-One checkout per operating system, one `data/` folder. Weights are plain files that read the same
-on both, so they sit on a shared partition and each checkout's `data/` links to it. Measured
+One checkout per operating system, one shared `data/` folder. Weights are plain files that read the
+same on both, so they sit on a shared partition and each checkout sets `AI_DATA_DIR` to it. Measured
 2026-12-10: weights under `huggingface` and `videogen` total 202 GiB in 97 files. Everything in
 `data/` shares too, except two Windows SDK folders.
 
@@ -43,7 +43,7 @@ Per operating system: `.venv`, `frameworks/` installs (Windows binaries against 
 `data/windows/VulkanSDK`.
 
 A shared NTFS partition works for both operating systems. Linux loses exec bits and symlinks there,
-which weights do not need. In WSL2, clone inside the Linux home and link `data/` to the shared
+which weights do not need. In WSL2, clone inside the Linux home and set `AI_DATA_DIR` to the shared
 folder, not under `/mnt/`.
 
 ### Reuse and recreate

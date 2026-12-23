@@ -11,7 +11,7 @@ from scripts.shared.platform import api as platform_api
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
-DATA_DIR = BASE_DIR / "data"
+DATA_DIR = Path(os.environ.get("AI_DATA_DIR") or BASE_DIR / "data")
 FRAMEWORKS_DIR = BASE_DIR / "frameworks"
 BENCHMARK_TOOLS_DIR = FRAMEWORKS_DIR / "benchmarks"
 SCRIPTS_DIR = BASE_DIR / "scripts"
