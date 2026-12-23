@@ -78,7 +78,7 @@ TARGETS = (
         "HRX",
         (HRX_ROOT / "llama.cpp", HRX_ROOT / "hrx-system", HRX_ROOT / "rocm-systems"),
         HRX_ROOT / "runtime" / project_cfg.exe_name("llama-server"),
-        (sys.executable, "-m", "scripts.download.frameworks.llamacpp.hrx.build", "--install"),
+        (sys.executable, "-m", "scripts.download.frameworks.llamacpp.hrx.windows.build", "--install"),
         project_cfg.BASE_DIR,
         "builds the current checkouts without merging or applying the patch registry",
         deferred=True,

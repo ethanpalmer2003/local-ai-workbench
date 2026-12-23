@@ -11,6 +11,7 @@ from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks.shared import other_updates
 from scripts.download.frameworks.speech.both.audiocpp import updates as audiocpp_updates
+from scripts.download.frameworks.speech.both.audiocpp.windows import espeak as audiocpp_espeak
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -57,7 +58,7 @@ class FrameworkUpdateAdditions(unittest.TestCase):
                 "browser_download_url": "https://example.test/espeak-ng.msi",
             }
             (root / "work").mkdir()
-            audiocpp_updates.extract_espeak(
+            audiocpp_espeak.extract_espeak(
                 asset,
                 destination,
                 root / "work",
@@ -83,7 +84,7 @@ class FrameworkUpdateAdditions(unittest.TestCase):
             }
             (root / "work").mkdir()
             with self.assertRaises(updater.UpdateError):
-                audiocpp_updates.extract_espeak(
+                audiocpp_espeak.extract_espeak(
                     asset,
                     root / "install",
                     root / "work",

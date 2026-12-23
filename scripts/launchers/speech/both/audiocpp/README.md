@@ -18,7 +18,7 @@ Nemotron and the practice TTS model share one server.
 - Both release executables live directly in `frameworks/audiocpp/{vulkan,rocm}/`. Updater flattens vendor build folders. Older ROCm variants stay under `additions/rocm/`.
 - Brief tests: `python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case breeze2` `--case supertonic` and `--case ming3-audio` cover the remaining families. [Audio model setup](../../../../config/speech/both/audiocpp/MODELS.md). Default is one warmup and one measured short sentence per official backend.
 - Editable native modes/models/session options: `config/audiocpp/server.json`. Python service/playback selection: `AUDIOCPP_SERVICE`. Supertonic presets: `SUPERTONIC_TTS`. Request defaults: `AUDIOCPP_SPEECH`.
-- The server links eSpeak NG and MeCab for its own frontends `AUDIOCPP_SPEECH` covers both paths and `AUDIOCPP_ESPEAK_LIBRARY`/`AUDIOCPP_ESPEAK_DATA`/`AUDIOCPP_MECAB_LIBRARY` carry them. Provision the pinned portable DLL/licenses with `python -m scripts.download.frameworks.speech.both.audiocpp.setup_mecab`. It installs no Python package.
+- The server links eSpeak NG and MeCab for its own frontends `AUDIOCPP_SPEECH` covers both paths and `AUDIOCPP_ESPEAK_LIBRARY`/`AUDIOCPP_ESPEAK_DATA`/`AUDIOCPP_MECAB_LIBRARY` carry them. Provision the pinned portable DLL/licenses with `python -m scripts.download.frameworks.speech.both.audiocpp.windows.setup_mecab`. It installs no Python package.
 - Standalone reads native JSON. Shared GPU and CPU speech configs derive in `runs/shared-state/generated/audiocpp/`. [Ownership](../../../../config/notes/DERIVED-OUTPUTS.md).
 
 ## Full stack test page

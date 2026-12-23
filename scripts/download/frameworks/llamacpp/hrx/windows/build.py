@@ -29,7 +29,7 @@ from scripts.download.frameworks import github
 from scripts.download.frameworks.framework_catalog import hrx_tools
 from scripts.download.frameworks.llamacpp.hrx import fixes
 from scripts.download.frameworks.llamacpp.hrx import prepare as prepare_hrx
-from scripts.download.frameworks.llamacpp.hrx import validation as hrx_update_validation
+from scripts.download.frameworks.llamacpp.hrx.windows import validation as hrx_update_validation
 from scripts.download.frameworks.update_shared import Asset, download_asset
 from scripts.download.frameworks.windows import native_build
 from scripts.shared import processes

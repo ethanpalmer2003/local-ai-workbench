@@ -47,11 +47,11 @@ python -m scripts.download.frameworks.build_frameworks --check
 
 The three HRX repositories update like any source row: a clean checkout fast-forwards, reports
 `BUILD REQUIRED` , and never applies the local fix registry. The registry is separate and deferred
-`hrx/build.py` builds upstream alone unless `--with-fixes` is passed.
+`hrx/windows/build.py` builds upstream alone unless `--with-fixes` is passed.
 
 ```text
-python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install
-python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install --with-fixes
+python -m scripts.download.frameworks.llamacpp.hrx.windows.build --merge --install
+python -m scripts.download.frameworks.llamacpp.hrx.windows.build --merge --install --with-fixes
 ```
 
 - Source update: clean checkouts fast-forward. Dirty/local commits require review/merge. Preserve patches under `runs/framework-state/llamacpp/hrx/source-patches/`.

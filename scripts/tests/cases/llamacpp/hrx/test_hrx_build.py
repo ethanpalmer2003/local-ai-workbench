@@ -10,8 +10,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from scripts.benchmarks.llamacpp.hrx.windows import hrx_tensor_probe as probe_module
-from scripts.download.frameworks.llamacpp.hrx import build as build_hrx
 from scripts.download.frameworks.llamacpp.hrx import fixes as hrx_fixes
+from scripts.download.frameworks.llamacpp.hrx.windows import build as build_hrx
 from scripts.download.frameworks.update_shared import Asset
 from scripts.shared.platform import api as platform_api
 from scripts.tests.shared.model_free import fixture_processes
