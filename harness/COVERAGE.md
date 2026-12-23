@@ -18,6 +18,7 @@ the policy. dsh has three bundles.
 | output pipes | no | no | yes | no |
 | probe scripts | no | no | no | no |
 | refusal chain | yes | yes | no | no |
+| response check | yes | no | no | no |
 | retrieval gate | yes | yes | yes | no |
 | shell command | no | no | no | no |
 | third party write | no | no | no | no |

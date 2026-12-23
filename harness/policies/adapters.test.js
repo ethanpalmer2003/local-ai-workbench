@@ -231,6 +231,10 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
   const system = [];
   await prompt({ sessionID: 'ses_steer', prompt: { text: 'explain the architecture' } });
   await context({ sessionID: 'ses_steer', system });
-  assert.equal(system.length, 1);
+  assert.equal(system.length, 2);
   assert.match(system[0].text, /Retrieval gate/);
+  assert.match(system[1].text, /Response self-check/);
+  await context({ sessionID: 'ses_steer', system });
+  assert.equal(system.length, 3);
+  assert.match(system[2].text, /Retrieval gate/);
 });

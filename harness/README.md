@@ -18,7 +18,8 @@ Command Code, dsh and Codex are kept but deferred: no adapter of theirs is updat
 [full_runs.js](policies/full_runs.js), [inline_python.js](policies/inline_python.js),
 [job_wait.js](policies/job_wait.js), [launcher_scripts.js](policies/launcher_scripts.js),
 [output_pipes.js](policies/output_pipes.js), [probe_scripts.js](policies/probe_scripts.js),
-[retrieval_gate.js](policies/retrieval_gate.js) and [third_party_write.js](policies/third_party_write.js).
+[response_check.js](policies/response_check.js), [retrieval_gate.js](policies/retrieval_gate.js) and
+[third_party_write.js](policies/third_party_write.js).
 Each takes tool name and input, reads no harness API, and returns
 a reason string or a boolean, so an adapter only translates that answer into its host's denial. Behavior:
 [deep scan](../.agents/rules/DEEP-SCAN-GUARD.md), [retrieval gate](../.agents/rules/AUTO-RAG.md),

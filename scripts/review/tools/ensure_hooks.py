@@ -16,7 +16,7 @@ from scripts.config import project_config as project_cfg
 HOOK_TYPES = ("pre-commit", "prepare-commit-msg", "commit-msg", "pre-push", "post-commit")
 
 
-def missing_hooks(existing: Collection[str]) -> list[str]:
+def _missing_hooks(existing: Collection[str]) -> list[str]:
     """The configured hook types absent from `existing` hook file names."""
     return [hook_type for hook_type in HOOK_TYPES if hook_type not in existing]
 
@@ -47,15 +47,15 @@ def _install(hook_type: str) -> bool:
     return True
 
 
-def ensure_hooks(directory: Path | None = None, install: Callable[[str], bool] = _install) -> list[str]:
+def _ensure_hooks(directory: Path | None = None, install: Callable[[str], bool] = _install) -> list[str]:
     """Install every configured hook type missing from `directory`. Returns the types installed."""
     path = directory if directory is not None else _hooks_dir()
     existing = {entry.name for entry in path.iterdir()} if path.is_dir() else set()
-    return [hook_type for hook_type in missing_hooks(existing) if install(hook_type)]
+    return [hook_type for hook_type in _missing_hooks(existing) if install(hook_type)]
 
 
 def main(argv: list[str] | None = None) -> int:
-    ensure_hooks()
+    _ensure_hooks()
     return 0
 
 

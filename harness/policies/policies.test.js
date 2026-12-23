@@ -17,6 +17,7 @@ import { outputPipeRefusal } from './output_pipes.js';
 import { firstRefusal } from './refusal_chain.js';
 import { LONG_MS, LONG_REASON, outsideScript, probeRefusal } from './probe_scripts.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
+import { REMINDER_TEXT, ResponseCheck, ResponseChecks } from './response_check.js';
 import { thirdPartyWriteRefusal } from './third_party_write.js';
 import { POWERSHELL_TOOL } from '../windows/tool_names.js';
 
@@ -379,6 +380,27 @@ test('the denial names the index tools and the steers share one state', () => {
 test('an invalid steer cap is rejected', () => {
   assert.throws(() => new RetrievalGate({ maxSteers: -1 }), /invalid maxSteers/);
   assert.throws(() => new RetrievalGate({ maxSteers: 1.5 }), /invalid maxSteers/);
+});
+
+test('the response self-check reminder arrives once per turn', () => {
+  const check = new ResponseCheck();
+  assert.equal(check.reminder(), '');
+  check.arm('hello there');
+  assert.equal(check.reminder(), REMINDER_TEXT);
+  assert.equal(check.reminder(), '');
+  check.arm('again please');
+  assert.equal(check.reminder(), REMINDER_TEXT);
+  check.arm('');
+  assert.equal(check.reminder(), '');
+});
+
+test('response self-checks stay per session', () => {
+  const checks = new ResponseChecks();
+  checks.for('a').arm('hello there');
+  assert.equal(checks.for('a').reminder(), REMINDER_TEXT);
+  assert.equal(checks.for('b').reminder(), '');
+  checks.drop('a');
+  assert.equal(checks.for('a').reminder(), '');
 });
 
 test('a long run piped into a tail is refused, a short one is fine', () => {

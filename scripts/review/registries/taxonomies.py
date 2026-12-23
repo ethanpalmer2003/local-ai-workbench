@@ -49,6 +49,7 @@ KNOWN_NON_LABELS: dict[tuple[str, str], str] = {
         "benchmark output synonyms parsed by one adapter, not a vocabulary"
     ),
     ("scripts/launchers/workbench/api.py", "SELECT_STAGES"): ("a workbench subset of the launcher stage vocabulary"),
+    ("scripts/review/tools/ensure_hooks.py", "HOOK_TYPES"): ("git hook type names, not a label vocabulary"),
 }
 
 

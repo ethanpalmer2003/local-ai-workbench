@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { heavyLists } from '../../policies/deep_scan.js';
 import { firstRefusal } from '../../policies/refusal_chain.js';
+import { ResponseChecks } from '../../policies/response_check.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
 
 // - three folders above this adapter (harness/opencode/guards), which is the checkout the guards protect
@@ -23,10 +24,13 @@ export default {
     //   nested tool, which still fires this hook
     const gates = new RetrievalGates({ allow: ['execute'] });
     const gateFor = (sessionID) => gates.for(sessionID ?? 'session');
+    const checks = new ResponseChecks();
+    const checkFor = (sessionID) => checks.for(sessionID ?? 'session');
 
     // - a new user prompt is the only arming signal, so a lookup from an earlier turn does not count
     await ctx.session.hook('prompt', (event) => {
       gateFor(event.sessionID).arm(event.prompt?.text ?? '');
+      checkFor(event.sessionID).arm(event.prompt?.text ?? '');
     });
 
     await ctx.tool.hook('execute.before', async (event) => {
@@ -53,6 +57,8 @@ export default {
     await ctx.session.hook('context', (event) => {
       const text = gateFor(event.sessionID).steerText();
       if (text) event.system.push({ type: 'text', text });
+      const reminder = checkFor(event.sessionID).reminder();
+      if (reminder) event.system.push({ type: 'text', text: reminder });
     });
   },
 };
