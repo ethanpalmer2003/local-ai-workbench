@@ -34,6 +34,8 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Audit silent drops in proxies and launchers. ignored inputs must print where they happen. [Proxy](../scripts/launchers/sdcpp/proxy.py). ~2-3 h
 
+- [ ] Move Windows-only updater code into windows/ folders (HRX build paths, AudioCpp MSI) when Linux validation runs. [Linux work](../scripts/config/shared/linux/linux_work.yaml). ~1 h
+
 - [ ] Deferred: give the deep-scan rule an OS backstop, since other harnesses can still walk `data/` and `frameworks/`. Prove an ACL option in a shell. [Deep scan](../harness/policies/deep_scan.js). ~2 h
 
 
