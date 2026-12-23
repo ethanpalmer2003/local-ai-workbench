@@ -7,10 +7,11 @@
 python -m scripts.benchmarks.inference_engines.benchmark_coding_engines --engine llamacpp --profile qwen4
 ```
 
-## Engines here
+## Engines and results
 
-Membership, status and evidence for every engine: [the roster](GENERATED-LLM-ENGINES.md). Retest procedure
-and per-engine owners: [LLM engines](LLM-ENGINES.md).
+- Membership, status and evidence for every engine: [the roster](GENERATED-LLM-ENGINES.md). Retest procedure and per-engine owners: [LLM engines](LLM-ENGINES.md).
+- Queued, neither installed: [trial engines](TRIAL-ENGINES.md).
+- Dated per-build numbers live in run artifacts under `data/benchmarks/llm/` and in the roster evidence fields. Re-run the cross-engine runner instead of quoting a stale row.
 
 ## Loom probe
 
@@ -19,22 +20,13 @@ and per-engine owners: [LLM engines](LLM-ENGINES.md).
 compiler error it carries, so a broken port costs a second rather than a timeout. The broken retest uses it,
 and a Loom pass means a model registered, not just a server that stayed up.
 
-## Engines to try
-
-Queued, neither installed: [trial engines](TRIAL-ENGINES.md).
-
-## Measured
-
-Dated per-build numbers live in run artifacts under `data/benchmarks/llm/` and in the
-[roster](GENERATED-LLM-ENGINES.md) evidence fields. Re-run the cross-engine runner instead of quoting a stale row.
-
 ## Decision model backtest (2026-12-23)
 
 Blind noul scoring against known ground truth, one call per case, threshold 0.5:
 
 - Silent drops: 9 snippets from the parent of `65176161`. Six real drops, three internal-flag controls.
 - Bias records: 11 census records from `8cfa655e^`. Six OS/GPU-blocked, five clean.
-- The decisions plugin's judge tool returns malformed output here. Calls used the direct Go System One endpoint. See [upstream fixes](../../../notes/UPSTREAM-INDEX.md).
+- Calls used the direct Go System One endpoint. See [upstream fixes](../../../notes/UPSTREAM-INDEX.md).
 
 | Model | Silent drops | Bias records | List cost, 20 calls |
 | --- | --- | --- | --- |
@@ -42,7 +34,7 @@ Blind noul scoring against known ground truth, one call per case, threshold 0.5:
 | Gemini Decision 2 | 7/9 | 11/11 | $0.000326 |
 | GPT-6 Luna Decision | 6/9 | 10/11 | $0.000486 |
 
-All three catch every real silent drop. Internal-flag pops score 0.68-0.94 everywhere: snippet-only judging cannot separate plumbing from client input. Jev's default is superseded: the plugin now defaults to Gemini Decision 2.
+All three catch every real silent drop. Internal-flag pops score 0.68-0.94 everywhere: snippet-only judging cannot separate plumbing from client input. The plugin defaults to Gemini Decision 2.
 
 ## Metric scope
 
