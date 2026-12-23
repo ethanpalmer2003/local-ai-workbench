@@ -93,7 +93,7 @@ owner: it reads each queue's states from the queue itself, section headings in t
 the data files. It also classifies each section by what starting it needs: self, authorization, decision, or
 external condition.
 
-- `notes/TODO.md` holds decided work, and its states are its three section headings.
+- `notes/TODO.md` holds decided work, and its states are its four section headings.
 - `.agents/skills/custom/failure-modes/SKILL.md` holds process failures, and its states are Guarded and Unguarded.
 - `notes/UPSTREAM-INDEX.md` holds upstream symptoms, and its states are its two section headings (`Fixed locally` and `No local fix`).
 - `scripts/config/shared/deferred.yaml` holds parked things, and its states are `DeferredKind` and `CauseKind`.

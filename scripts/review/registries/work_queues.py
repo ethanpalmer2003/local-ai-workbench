@@ -26,6 +26,7 @@ SECTION_NEEDS: dict[str, dict[str, str]] = {
     "notes/TODO.md": {
         "Measure engines and models": AUTHORIZATION,
         "Add or screen engines and models": AUTHORIZATION,
+        "Watch for releases": AUTHORIZATION,
         "Work on my own code": SELF,
     },
     ".agents/skills/custom/failure-modes/SKILL.md": {"Guarded": SELF, "Unguarded": SELF},

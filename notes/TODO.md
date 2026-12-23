@@ -19,8 +19,6 @@ Engines, models and tools already in the set that still need live measurement or
 ## Add or screen engines and models
 New engines and models entering the set, screened before they earn a place.
 
-- [ ] Watch Inkling for a newer release: Inkling 2 Mini does not run here, so revisit when a new model or runtime support lands. [Model families](../scripts/config/models/README.md). ~15 min
-
 - [ ] Add comparison rows for RustingStrata and LexiEngine. Both need Linux or WSL2 and accept `--engine endpoint` in `benchmark_coding_engines`. [Engine notes](../scripts/benchmarks/inference_engines/README.md). ~2 h
 
 - [ ] Try a decision model and measure whether it improves task performance: local beside Pi on Qwen4, or remote under OpenCode. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h
@@ -28,6 +26,11 @@ New engines and models entering the set, screened before they earn a place.
 - [ ] Screen Open WebUI over the local `/v1` links, local-only with data on this PC. Check phone dictation over HTTPS. [Workbench](../scripts/launchers/workbench/README.md). ~1-2 h
 
 - [ ] Execute an INT8-Fast-ROCM workflow once a local safetensors LTX UNET exists. Triton matched baseline with no gain on 2026-12-10. [TUNING](../scripts/config/comfyui/TUNING.md). ~1-2 h
+
+## Watch for releases
+New releases of tracked families, screened when they land.
+
+- [ ] Watch the tracked model families for newer releases (Gemma, Mistral, Qwen, Inkling, Muse Glimmer). [Model families](../scripts/config/models/README.md). ~15 min
 
 ## Work on my own code
 This repo's own tooling, checks, and screens.
