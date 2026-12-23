@@ -1,7 +1,7 @@
 # What is parked, why this machine parks it, and what would unpark it. Parking stops the default tests
 # and updates. It never removes a selection, because another host may carry what this one cannot.
 # `cause` is one specific object: a `kind` (`capacity` when this machine's raw numbers are short, `os`
-# when another operating system is needed, `vendor` when the GPU vendor is, `performance` when a
+# when another operating system is needed, `performance` when a
 # measured screen put it behind what is selected, `unplanned` when no work is scheduled) and a
 # `detail` saying what that blocker is in this case. What would unpark it is `revisit`.
 # The host every record assumes: Windows with a single AMD GPU, so another host reads applicability from `cause`.

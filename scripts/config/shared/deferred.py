@@ -22,11 +22,10 @@ class DeferredKind(str, Enum):
 
 
 class CauseKind(str, Enum):
-    """Why this host parks it: its numbers, its OS, its GPU vendor, a measured loss, or nothing planned."""
+    """Why this host parks it: its numbers, its OS, a measured loss, or nothing planned."""
 
     CAPACITY = "capacity"
     OS = "os"
-    VENDOR = "vendor"
     PERFORMANCE = "performance"
     UNPLANNED = "unplanned"
 
