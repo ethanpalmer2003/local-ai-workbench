@@ -56,17 +56,17 @@ server-args reports are on-demand actions.
 | `python -m scripts.benchmarks.audit_timing` | benchmark timing-contract inventory (printed, not gated) |
 | `python -m coverage run -m scripts.tests.run --commit` | line coverage on the commit scope, then `coverage report` |
 
-## uv tools (optional)
+## uv tools
 
-Isolated venvs under `runs/state/tools/uv/tools`, outside `pyproject.toml`.
+Isolated venvs under `runs/state/tools/uv/tools`.
 
-| Tool | Status |
-| --- | --- |
-| codebase-memory-mcp | daily use, [code search](../../.agents/rules/CODE-SEARCH.md) |
-| graphifyy | daily use, [code search](../../.agents/rules/CODE-SEARCH.md) |
-| open-webui | trial, workbench link |
+| Tool | Version | Status |
+| --- | --- | --- |
+| codebase-memory-mcp | v0.12.1 | daily, [code search](../../.agents/rules/CODE-SEARCH.md) |
+| graphifyy | v0.9.112 | daily, [code search](../../.agents/rules/CODE-SEARCH.md) |
+| open-webui | v0.14.3 | trial, workbench link |
 
-Install: `uv tool install --python 3.11 <name>`. Remove: `uv tool uninstall <name>`.
+Install pinned: `uv tool install --python 3.11 <name>@<version>`. Remove: `uv tool uninstall <name>`.
 
 ## Owners
 

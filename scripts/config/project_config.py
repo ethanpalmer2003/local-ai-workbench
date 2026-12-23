@@ -74,8 +74,15 @@ TOOL_QMD_DIR = TOOL_RUNTIME_DIR / "qmd"
 TOOL_BUN_DIR = TOOL_RUNTIME_DIR / "bun"
 TOOL_BUN_CACHE_DIR = TOOL_BUN_DIR / "install" / "cache"
 TOOL_BUN_TRANSPILER_DIR = TOOL_BUN_DIR / "transpiler"
-CODEBASE_MEMORY_PYTHON = TOOL_UV_TOOLS_DIR / "codebase-memory-mcp" / "Scripts" / "python.exe"
-GRAPHIFY_PYTHON = TOOL_UV_TOOLS_DIR / "graphifyy" / "Scripts" / "python.exe"
+CODEBASE_MEMORY_PYTHON = (
+    TOOL_UV_TOOLS_DIR
+    / "codebase-memory-mcp"
+    / platform_api.VENV_DIRECTORY_NAME
+    / f"python{platform_api.EXECUTABLE_SUFFIX}"
+)
+GRAPHIFY_PYTHON = (
+    TOOL_UV_TOOLS_DIR / "graphifyy" / platform_api.VENV_DIRECTORY_NAME / f"python{platform_api.EXECUTABLE_SUFFIX}"
+)
 QMD_ENTRY = TOOL_QMD_DIR / "dist" / "cli" / "qmd.js"
 QMD_CACHE_HOME = DATA_DIR
 QMD_MODELS_DIR = DATA_DIR / "huggingface" / "models" / "qmd"
