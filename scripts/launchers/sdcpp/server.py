@@ -113,6 +113,11 @@ def save_generated_images(
     profile = str(request.get("model") or "")
     if profile not in base_cfg.SDCPP_MODEL_KEYS:
         profile = str(base_cfg.SDCPP_SERVICE.model)
+    elif profile != str(base_cfg.SDCPP_SERVICE.model):
+        print(
+            f"[sdcpp] request model {profile} but backend loaded {base_cfg.SDCPP_SERVICE.model};"
+            " generating with the loaded model"
+        )
     out_dir = (
         Path(speech_cfg.SDCPP_OUTPUT_DIR if output_dir is None else output_dir) / base_cfg.SDCPP_MODEL_KEYS[profile]
     )
