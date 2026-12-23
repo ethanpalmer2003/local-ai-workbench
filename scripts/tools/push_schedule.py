@@ -19,7 +19,7 @@ from scripts.shared.io import atomic
 
 FULL_RUN_PUSHES = 20
 FULL_RUN_SECONDS = 24 * 60 * 60
-FULL_RUN_MIN_SECONDS = 60 * 60
+FULL_RUN_MIN_SECONDS = 24 * 60 * 60
 STATE_NAME = "full-run.json"
 
 
