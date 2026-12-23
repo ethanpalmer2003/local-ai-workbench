@@ -5,6 +5,9 @@
     { "action": "external_directory", "resource": "*", "effect": "deny" }
   ],
   "plugins": [
-    { "package": "github:atvari-eu/opencode-decisions", "options": { "approvals": false, "screen": { "enabled": false } } }
+    {
+      "package": "github:atvari-eu/opencode-decisions",
+      "options": { "approvals": false, "screen": { "enabled": false }, "model": "opencode-go/gemini-decision-2" }
+    }
   ]
 }
