@@ -29,7 +29,7 @@ New releases of tracked families, screened when they land.
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
-- [ ] Try System One judging for audit triage: classify review findings by actionability before a human reads them. [Work queues](../scripts/review/registries/work_queues.py). ~1 h
+- [ ] Try System One judging for audit triage: classify dead-code candidates by actionability before a human reads them. [Work queues](../scripts/review/registries/work_queues.py). ~1 h
 
 - [ ] Deferred: prove the [OS access backstop](../.agents/rules/HARNESS.md) in a shell: one area for outside-repo paths and deep-scan trees, on Windows and Linux. ~2 h
 
