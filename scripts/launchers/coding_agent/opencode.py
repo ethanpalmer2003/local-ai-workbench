@@ -14,6 +14,7 @@ TOOLS = project_cfg.TOOL_RUNTIME_DIR
 
 
 def _show_error(message: str) -> None:
+    print(message)
     with contextlib.suppress(Exception):
         ctypes.windll.user32.MessageBoxW(0, message, "OpenCode launcher", 0x10)
 

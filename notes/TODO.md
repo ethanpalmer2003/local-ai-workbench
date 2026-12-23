@@ -33,8 +33,6 @@ New releases of tracked families, screened when they land.
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
-- [ ] Audit silent drops in proxies and launchers. ignored inputs must print where they happen. [Proxy](../scripts/launchers/sdcpp/proxy.py). ~2-3 h
-
 - [ ] Deferred: prove the [OS access backstop](../.agents/rules/HARNESS.md) in a shell: one area for outside-repo paths and deep-scan trees, on Windows and Linux. ~2 h
 
 

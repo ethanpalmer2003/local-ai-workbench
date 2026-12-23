@@ -190,6 +190,8 @@ def transform(payload: dict[str, object], *, lora_folder: Path | None = None) ->
 
     model = payload.get("model")
     if not model or str(model) not in speech_cfg.SDCPP_PROXY_ACCEPTED_MODELS:
+        if model:
+            print(f"[sdcpp-proxy] model {model} not accepted; using {base_cfg.SDCPP_SERVICE.model}")
         payload["model"] = str(base_cfg.SDCPP_SERVICE.model)
 
     prompt = payload.get("prompt")

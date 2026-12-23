@@ -58,9 +58,11 @@ def transform(payload: Payload, *, hooks: TransformHooks | None = None) -> Paylo
     ):
         _apply_voice_ref_fallback(payload, clone_voices, resolve_reference)
     else:
-        payload.pop("voice", None)
-        payload.pop("voice_ref", None)
-        payload.pop("reference_text", None)
+        dropped = [key for key in ("voice", "voice_ref", "reference_text") if payload.get(key)]
+        for key in dropped:
+            payload.pop(key, None)
+        if dropped:
+            print(f"[audiocpp-proxy] {model}: dropped voice field(s) this model does not take: {', '.join(dropped)}")
     if model in speech_cfg.BREEZE_MODELS:
         tts_text_processing.apply_breeze_tone(payload, tones=selected.tones, state=selected.tone_state)
     if not isinstance(payload.get("input"), str):
@@ -90,7 +92,8 @@ def _apply_stream_defaults(
     active = speech_cfg.AUDIOCPP_SERVICE if service is None else service
     selected = str(payload.get("model") or active.model)
     preset = _preset_for(selected) if selected in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS else None
-    if payload.get("stream") is False:
+    if payload.get("stream") is False and payload.get("stream_format") is not None:
+        print(f"[audiocpp-proxy] stream is false; dropped stream_format {payload['stream_format']!r}")
         payload.pop("stream_format", None)
     if preset and not preset.streaming_supported:
         if is_streaming_request(payload):
@@ -134,7 +137,9 @@ def _apply_model_fallback(payload: Payload) -> str:
     """
     model = str(payload.get("model", ""))
     if model not in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS:
+        requested = model
         model = str(speech_cfg.AUDIOCPP_SERVICE.model)
+        print(f"[audiocpp-proxy] model {requested!r} not accepted; using {model!r}")
         payload["model"] = model
     return model
 
@@ -164,8 +169,11 @@ def _apply_voice_ref_fallback(
             return
 
     payload["voice"] = default_voice
-    payload.pop("voice_ref", None)
-    payload.pop("reference_text", None)
+    dropped = [key for key in ("voice_ref", "reference_text") if payload.get(key)]
+    for key in dropped:
+        payload.pop(key, None)
+    if dropped:
+        print(f"[audiocpp-proxy] warning: no clone reference resolved {candidates}; dropped {', '.join(dropped)}")
     if clone_voices:
         print(f"[audiocpp-proxy] warning: no clone files found for {candidates}")
 
@@ -201,6 +209,7 @@ def _apply_request_options(
     default_voice_for = audiocpp_catalog.default_voice_for if active.default_voice is None else active.default_voice
     options = payload.setdefault("options", {})
     if not isinstance(options, dict):
+        print(f"[WARN] {model}: request options are not an object; ignored: {options!r}")
         return
     accepted = accepted_for(model)
     dropped = sorted(key for key in options if accepted and key not in accepted)
