@@ -164,7 +164,7 @@ class LabelVocabularyTests(unittest.TestCase):
         self.assertEqual(len({entry.engine for entry in entries}), len(entries), "an engine is listed once")
         for entry in entries:
             with self.subTest(engine=entry.engine):
-                if entry.status in {inference_engines.EngineStatus.BROKEN, inference_engines.EngineStatus.BLOCKED}:
+                if entry.status in {inference_engines.EngineStatus.BROKEN, inference_engines.EngineStatus.PARKED}:
                     self.assertTrue(entry.cause and entry.revisit, entry.engine)
 
 

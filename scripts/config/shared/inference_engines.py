@@ -15,15 +15,14 @@ RECORDS_PATH = Path(__file__).with_name("inference_engines.yaml")
 REQUIRED = ("engine", "status", "evidence")
 OPERATING_SYSTEMS = ("windows", "linux")
 GPU_VENDORS = ("amd", "nvidia", "cpu")
-PARKED = frozenset({"broken", "blocked", "parked"})
+PARKED = frozenset({"broken", "parked"})
 
 
 class EngineStatus(str, Enum):
-    """Where an engine stands: serving here, faulted, unsupported, queued, untested, or measured behind."""
+    """Where an engine stands: serving here, faulted, untested, queued, or measured behind."""
 
     WORKING = "working"
     BROKEN = "broken"
-    BLOCKED = "blocked"
     UNTESTED = "untested"
     TRIAL = "trial"
     PARKED = "parked"

@@ -16,7 +16,6 @@ ORDER = (
     engines.EngineStatus.WORKING,
     engines.EngineStatus.PARKED,
     engines.EngineStatus.BROKEN,
-    engines.EngineStatus.BLOCKED,
     engines.EngineStatus.UNTESTED,
     engines.EngineStatus.TRIAL,
 )
@@ -55,7 +54,7 @@ def _render(records: list[engines.Engine]) -> str:
     lines += [
         "",
         " · ".join(f"{counts[status]} {status.value}" for status in ORDER) + f". {len(ordered)} engines.",
-        "A parked, broken or blocked row states why and what would change it. An untested row states its route.",
+        "A parked or broken row states why and what would change it. An untested row states its route.",
         "",
     ]
     return "\n".join(lines)

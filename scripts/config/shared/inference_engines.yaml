@@ -1,8 +1,8 @@
 # Every LLM inference engine this host knows about, one record each, so membership and status have one
 # owner. Statuses: `working` serves here, `broken` is a fault in a moving engine or its device layer,
-# `blocked` is not scheduled here, `untested` has a route this host has not run,
+# `untested` has a route this host has not run,
 # `trial` is queued and not installed, and `parked` measured behind what is selected. A parked, broken
-# or blocked engine also states `cause` and `revisit`. `os` lists the operating systems with a known
+# engine also states `cause` and `revisit`. `os` lists the operating systems with a known
 # route, as metadata only. `gpu` lists supported GPU vendors the same way. Neither is ever a cause.
 - engine: llama.cpp
   status: working
@@ -168,10 +168,9 @@
   note: proprietary source, free for personal and educational use and licensed per instance otherwise
   source: https://github.com/W61k3r/LexiSuite-Releases
 - engine: Text generation WebUI
-  status: blocked
+  status: untested
   os: [windows, linux]
   gpu: [amd, nvidia, cpu]
   evidence: not installed. A portable Windows zip exists but nothing schedules installing or running it
-  cause: unplanned
   revisit: a model server is installed and exercised
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
