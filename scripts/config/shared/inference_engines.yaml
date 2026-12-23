@@ -1,25 +1,28 @@
 # Every LLM inference engine this host knows about, one record each, so membership and status have one
 # owner. Statuses: `working` serves here, `broken` is a fault in a moving engine or its device layer,
-# `blocked` is excluded by the GPU vendor, `untested` has a route this host has not run,
+# `blocked` is not scheduled here, `untested` has a route this host has not run,
 # `trial` is queued and not installed, and `parked` measured behind what is selected. A parked, broken
 # or blocked engine also states `cause` and `revisit`. `os` lists the operating systems with a known
-# route, as metadata only. It is never a cause.
+# route, as metadata only. `gpu` lists supported GPU vendors the same way. Neither is ever a cause.
 - engine: llama.cpp
   status: working
   backends: Vulkan (default), ROCm (Lemonade build)
   os: [windows, linux]
+  gpu: [amd, nvidia]
   evidence: both serve. ROCm loses prefill above 64K
   source: scripts/config/llamacpp/BUILDS.md
 - engine: KoboldCpp
   status: working
   backends: CPU (nocuda)
   os: [windows, linux]
+  gpu: [amd, nvidia, cpu]
   evidence: serves language practice
   source: scripts/launchers/koboldcpp/
 - engine: Lemonade Server
   status: working
   backends: wraps llama.cpp
   os: [windows, linux]
+  gpu: [amd]
   evidence: >-
     passed the recorded practice comparison, stale so re-run before quoting. Qwen4 returns 500 on
     load because its catalog checkpoint is the Strata pack directory, not a GGUF file, so Qwen4
@@ -29,6 +32,7 @@
   status: working
   backends: ROCm app
   os: [windows]
+  gpu: [amd]
   as_of: 2026-12-08, app 0.2.18
   evidence: serves the 27B arm and Qwen4 IQ4_XS. On Qwen4 at 128K it decoded 69.1 tok/s against llama.cpp at 45.6
   source: scripts/config/strata/TUNING.md
@@ -36,6 +40,7 @@
   status: parked
   backends: ROCm/HIP (local build), CUDA upstream
   os: [windows]
+  gpu: [amd, nvidia]
   evidence: paired screen at 27.6-34.1 tok/s decode, 61-65 prefill, behind stable llama.cpp
   cause: trails stable llama.cpp and lost the paired screen
   revisit: it earns another look
@@ -44,6 +49,7 @@
   status: broken
   backends: RDNA 3 on Windows
   os: [windows, linux]
+  gpu: [amd, nvidia]
   as_of: 2026-12-10, 0.3.0
   evidence: >-
     2026-12-10 retest after the full framework update left every Loom row up to date on 0.3.0.
@@ -59,6 +65,7 @@
   status: broken
   backends: llama.cpp currently
   os: [windows]
+  gpu: [amd]
   as_of: 2026-12-10, sources e405e153/bef4039, built
   evidence: >-
     The updated source builds end to end with the four registry fixes (ROCr device-lib-path
@@ -72,26 +79,28 @@
   status: parked
   backends: source build
   os: [windows]
+  gpu: [amd]
   evidence: >-
     HRX work is paused by the user. Its runtime stays installed and selectable, and nothing schedules a
     probe or a paired screen
   cause: unplanned
   revisit: HRX returns
 - engine: Basalt
-  status: blocked
+  status: untested
   os: [windows, linux]
+  gpu: [nvidia]
   evidence: NVIDIA Blackwell (sm_120), CUDA 13. The RX 7800 XT is RDNA3
-  cause: GPU vendor
-  revisit: an NVIDIA Blackwell card on this host
+  revisit: run on an NVIDIA host
 - engine: TensorRT-LLM
-  status: blocked
-  os: [linux]
+  status: untested
+  os: [windows, linux]
+  gpu: [nvidia]
   evidence: NVIDIA GPU and TensorRT. No AMD backend
-  cause: GPU vendor
-  revisit: an NVIDIA card on this host
+  revisit: run on an NVIDIA host
 - engine: LocalAI
   status: untested
   os: [linux]
+  gpu: [amd, nvidia, cpu]
   evidence: release 4.12.1 publishes no Windows binary, so there is nothing to install here
   revisit: measured during Linux validation
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
@@ -99,12 +108,14 @@
   status: untested
   backends: ExLlamaV3
   os: [linux]
+  gpu: [amd, nvidia]
   evidence: needs a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF
   revisit: measured during Linux validation
 - engine: Strata EXL3 fork (nasone32)
   status: untested
   backends: HIP, Linux
   os: [linux]
+  gpu: [amd]
   as_of: 2026-12-08, amd-exl3-community
   evidence: >-
     The fork measures on Linux ROCm and states that CUDA, Windows, Metal and SYCL are not validated
@@ -115,6 +126,7 @@
   status: untested
   backends: HIP, Linux
   os: [linux]
+  gpu: [amd]
   as_of: 2026-12-08, 2.7.0
   evidence: >-
     Builds on Linux, and its Docker route needs a Linux amdgpu host. The docs publish no Windows or
@@ -125,6 +137,7 @@
   status: parked
   backends: HIP (Rust runtime), Windows native or Linux
   os: [windows, linux]
+  gpu: [amd]
   as_of: 2026-12-09, v0.4.8
   evidence: >-
     No model in this host's set runs. The native Windows tag does not link (five POSIX symbols), and
@@ -136,6 +149,7 @@
   status: trial
   backends: Vulkan
   os: [windows, linux]
+  gpu: [amd, nvidia, cpu]
   evidence: >-
     not installed. A Rust engine on Vulkan that needs a Vulkan 1.3 driver with subgroup size 32, or fixed
     64, and reports device-coherent memory, cooperative matrix and conditional rendering
@@ -147,6 +161,7 @@
   status: trial
   backends: Vulkan, CUDA, CPU
   os: [linux]
+  gpu: [amd, nvidia, cpu]
   evidence: >-
     not installed. Publishes RX 7900 XTX speeds on Ubuntu and ships as a USB image or a Linux/WSL
     install, so a Windows comparison needs WSL2 with GPU passthrough
@@ -154,7 +169,8 @@
   source: https://github.com/W61k3r/LexiSuite-Releases
 - engine: Text generation WebUI
   status: blocked
-  os: [windows]
+  os: [windows, linux]
+  gpu: [amd, nvidia, cpu]
   evidence: not installed. A portable Windows zip exists but nothing schedules installing or running it
   cause: unplanned
   revisit: a model server is installed and exercised
