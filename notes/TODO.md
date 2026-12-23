@@ -19,8 +19,6 @@ Engines, models and tools already in the set that still need live measurement or
 ## Add or screen engines and models
 New engines and models entering the set, screened before they earn a place.
 
-- [ ] Add comparison rows for RustingStrata and LexiEngine. Both need Linux or WSL2 and accept `--engine endpoint` in `benchmark_coding_engines`. [Engine notes](../scripts/benchmarks/inference_engines/README.md). ~2 h
-
 - [ ] Try a decision model and measure whether it improves task performance: local beside Pi on Qwen4, or remote under OpenCode. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h
 
 - [ ] Screen Open WebUI over the local `/v1` links, local-only with data on this PC. Check phone dictation over HTTPS. [Workbench](../scripts/launchers/workbench/README.md). ~1-2 h
