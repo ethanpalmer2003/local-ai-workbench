@@ -59,22 +59,35 @@ class PopularityTests(unittest.TestCase):
         def hf_info(repo: str) -> SimpleNamespace:
             return SimpleNamespace(
                 downloads=1000,
+                downloads_all_time=5000,
                 likes=10,
                 private=repo == model_repos[0],
                 gated=False,
                 lastModified=datetime(2023, 1, 1, tzinfo=UTC),
             )
 
-        return repos, github_get, hf_info, _fake_http
+        def civitai_get(url: str, **kwargs: object) -> _FakeResponse:
+            return _FakeResponse(
+                {
+                    "id": int(url.rsplit("/", 1)[-1]),
+                    "modelId": 1,
+                    "name": "fixture-version",
+                    "stats": {"downloadCount": 9, "ratingCount": 3},
+                    "updatedAt": "2024-02-01T00:00:00Z",
+                }
+            )
+
+        return repos, github_get, hf_info, _fake_http, civitai_get
 
     def test_refresh_caches_every_class_and_prints_private_separately(self):
-        repos, github_get, hf_info, http_get = self._fakes()
+        repos, github_get, hf_info, http_get, civitai_get = self._fakes()
         with CasePaths(__file__).temporary_directory() as folder:
             cache = Path(folder) / "popularity.json"
             payload = popularity.refresh(
                 github_get=github_get,
                 hf_info=hf_info,
                 http_get=http_get,
+                civitai_get=civitai_get,
                 direct_dependencies=["requests"],
                 cache_path=cache,
             )
@@ -88,6 +101,15 @@ class PopularityTests(unittest.TestCase):
             self.assertTrue(any(name == "typescript" for _source, name in packages))
             unrankable = {entry["name"] for entry in payload["unrankable"]}
             self.assertIn("coding_agent/deepseek", unrankable)
+            civitai = {row["version_id"]: row for row in payload["civitai"]}
+            self.assertEqual(civitai[2705473]["downloads"], 9)
+            expected_label = next(m.label for m in MODELS if "2705473" in (m.url or ""))
+            self.assertEqual(civitai[2705473]["labels"], [expected_label])
+            self.assertNotIn(expected_label, unrankable)
+            model_rows = {row["repo"]: row for row in payload["models"]}
+            ranked = next(iter(model_rows.values()))
+            self.assertEqual(ranked["downloads"], 5000)
+            self.assertEqual(ranked["downloads_recent"], 1000)
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 popularity.print_rankings(payload)
         text = output.getvalue()

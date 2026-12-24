@@ -12,13 +12,15 @@ from urllib.parse import urlparse
 import requests
 
 
+def civitai_headers() -> dict[str, str]:
+    """Bearer header from the one env reader for the Civitai token."""
+    token = os.environ.get("CIVITAI_TOKEN", "")
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
+
 def _auth_headers(url: str) -> dict[str, str]:
     """Bearer header for hosts that require a token from the environment file."""
-    if urlparse(url).hostname == "civitai.com":
-        token = os.environ.get("CIVITAI_TOKEN", "")
-        if token:
-            return {"Authorization": f"Bearer {token}"}
-    return {}
+    return civitai_headers() if urlparse(url).hostname == "civitai.com" else {}
 
 
 def download_verified(

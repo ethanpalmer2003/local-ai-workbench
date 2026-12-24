@@ -8,6 +8,7 @@ own section. Entries with no public source to measure are listed as unrankable i
 
 import argparse
 import json
+import re
 import tomllib
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -24,6 +25,7 @@ from scripts.config.models.catalog import MODELS
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import github
 from scripts.download.frameworks.update_types import ReleaseType
+from scripts.download.models.http_transfer import civitai_headers
 from scripts.download.models.hub_sources import parse_url
 from scripts.shared.tables import render_table
 
@@ -78,6 +80,8 @@ def _model_rows(info_for: Callable[[str], Any]) -> tuple[list[dict[str, Any]], l
     for model in MODELS:
         if not model.url:
             unrankable.append({"kind": "model", "name": model.label, "reason": "no source url"})
+        elif "civitai.com" in model.url:
+            continue
         elif not model.url.startswith("https://huggingface.co/"):
             unrankable.append({"kind": "model", "name": model.label, "reason": "non-Hub url"})
         else:
@@ -86,11 +90,16 @@ def _model_rows(info_for: Callable[[str], Any]) -> tuple[list[dict[str, Any]], l
     for repo in sorted(grouped):
         try:
             info = info_for(repo)
-            modified = getattr(info, "lastModified", None)
+            modified = getattr(info, "lastModified", None) or getattr(info, "last_modified", None)
+            recent = int(getattr(info, "downloads", 0) or 0)
+            all_time = getattr(info, "downloads_all_time", None)
+            if all_time is None:
+                all_time = getattr(info, "downloadsAllTime", None)
             rows.append(
                 {
                     "repo": repo,
-                    "downloads": int(getattr(info, "downloads", 0) or 0),
+                    "downloads": int(all_time) if all_time is not None else recent,
+                    "downloads_recent": recent,
                     "likes": int(getattr(info, "likes", 0) or 0),
                     "private": bool(getattr(info, "private", False)),
                     "gated": bool(getattr(info, "gated", False)),
@@ -101,6 +110,43 @@ def _model_rows(info_for: Callable[[str], Any]) -> tuple[list[dict[str, Any]], l
         except Exception as error:
             rows.append({"repo": repo, "error": str(error), "labels": sorted(grouped[repo])})
     return rows, unrankable
+
+
+CIVITAI_VERSION = re.compile(r"civitai\.com/api/download/models/(\d+)")
+
+
+def _civitai_rows(get: Callable[..., Any]) -> list[dict[str, Any]]:
+    """Download counts per Civitai version the catalog pins, using the env token when one is set."""
+    grouped: dict[int, list[str]] = {}
+    for model in MODELS:
+        matched = CIVITAI_VERSION.search(model.url or "")
+        if matched:
+            grouped.setdefault(int(matched.group(1)), []).append(model.label)
+    headers = civitai_headers()
+    rows = []
+    for version_id in sorted(grouped):
+        try:
+            payload = get(f"https://civitai.com/api/v1/model-versions/{version_id}", headers=headers, timeout=30)
+            payload.raise_for_status()
+            body = payload.json()
+            if not isinstance(body, dict):
+                raise ValueError("Civitai returned a non-object response")
+            raw_stats = body.get("stats")
+            stats: dict[str, Any] = raw_stats if isinstance(raw_stats, dict) else {}
+            rows.append(
+                {
+                    "version_id": version_id,
+                    "model_id": body.get("modelId"),
+                    "name": str(body.get("name") or version_id),
+                    "downloads": int(stats.get("downloadCount") or 0),
+                    "ratings": int(stats.get("ratingCount") or 0),
+                    "updated": str(body.get("updatedAt") or "") or None,
+                    "labels": sorted(grouped[version_id]),
+                }
+            )
+        except Exception as error:
+            rows.append({"version_id": version_id, "error": str(error), "labels": sorted(grouped[version_id])})
+    return rows
 
 
 def _package_rows(get: Callable[..., Any], direct: list[str] | None = None) -> list[dict[str, Any]]:
@@ -146,7 +192,8 @@ def _package_metric(source: str, name: str, get: Callable[..., Any]) -> tuple[in
     document = document_response.json()
     if not isinstance(document, dict):
         return monthly, None
-    version = str(document.get("info", {}).get("version") or "")
+    info = document.get("info")
+    version = str(info.get("version") or "") if isinstance(info, dict) else ""
     files = document.get("releases", {}).get(version) or []
     stamps = [str(item.get("upload_time")) for item in files if isinstance(item, dict) and item.get("upload_time")]
     return monthly, max(stamps) if stamps else None
@@ -157,13 +204,18 @@ def refresh(
     github_get: Callable[..., Any] | None = None,
     hf_info: Callable[[str], Any] | None = None,
     http_get: Callable[..., Any] | None = None,
+    civitai_get: Callable[..., Any] | None = None,
     direct_dependencies: list[str] | None = None,
     cache_path: Path | None = None,
 ) -> dict[str, Any]:
     """Fetch every metric, write the cache beside the model metadata inventory, and return it."""
     frameworks, unrankable_frameworks = _framework_rows(github.get_json if github_get is None else github_get)
     models, unrankable_models = _model_rows(
-        (lambda repo: huggingface_hub.HfApi(token=project_cfg.HF_TOKEN).model_info(repo))
+        (
+            lambda repo: huggingface_hub.HfApi(token=project_cfg.HF_TOKEN).model_info(
+                repo, expand=["downloads", "downloadsAllTime", "likes", "private", "gated", "lastModified"]
+            )
+        )
         if hf_info is None
         else hf_info
     )
@@ -171,6 +223,7 @@ def refresh(
         "updated_at": datetime.now(UTC).isoformat(),
         "frameworks": frameworks,
         "models": models,
+        "civitai": _civitai_rows(requests.get if civitai_get is None else civitai_get),
         "packages": _package_rows(requests.get if http_get is None else http_get, direct_dependencies),
         "unrankable": unrankable_frameworks + unrankable_models,
     }
@@ -199,16 +252,20 @@ def _bands(count: int) -> list[str]:
 def _ranked(rows: list[dict[str, Any]], key: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Rows carrying the metric sorted descending, then the error rows in repo order."""
     good = sorted(
-        (row for row in rows if "error" not in row),
-        key=lambda row: (-int(row.get(key) or 0), str(row.get("repo") or row.get("name"))),
+        (row for row in rows if "error" not in row), key=lambda row: (-int(row.get(key) or 0), _row_name(row))
     )
-    bad = sorted((row for row in rows if "error" in row), key=lambda row: str(row.get("repo") or row.get("name")))
+    bad = sorted((row for row in rows if "error" in row), key=_row_name)
     return good, bad
+
+
+def _row_name(row: dict[str, Any]) -> str:
+    """The display name of one inventory row, across every section's keying."""
+    return str(row.get("repo") or row.get("name") or row.get("version_id") or "")
 
 
 def _print_errors(rows: list[dict[str, Any]], label: str) -> None:
     for row in rows:
-        print(f"[WARN] {label} {row.get('repo') or row.get('name')}: {row.get('error')}")
+        print(f"[WARN] {label} {_row_name(row)}: {row.get('error')}")
 
 
 def _band_map(rows: list[dict[str, Any]]) -> dict[int, str]:
@@ -251,10 +308,18 @@ def print_rankings(payload: dict[str, Any], *, oldest_first: bool = False) -> No
     print(
         render_table(
             [
-                [i + 1, row["repo"], row["downloads"], row["likes"], _updated(row), band_of[id(row)]]
+                [
+                    i + 1,
+                    row["repo"],
+                    row["downloads"],
+                    row.get("downloads_recent", "-"),
+                    row["likes"],
+                    _updated(row),
+                    band_of[id(row)],
+                ]
                 for i, row in enumerate(_display_order(public, oldest_first))
             ],
-            ("rank", "model repo", "downloads", "likes", "updated", "band"),
+            ("rank", "model repo", "downloads all-time", "downloads 30d", "likes", "updated", "band"),
         )
     )
     if private:
@@ -275,6 +340,19 @@ def print_rankings(payload: dict[str, Any], *, oldest_first: bool = False) -> No
             )
         )
     _print_errors([row for row in models if "error" in row], "model")
+    civitai, bad = _ranked(payload.get("civitai", []), "downloads")
+    band_of = _band_map(civitai)
+    if civitai:
+        print(
+            render_table(
+                [
+                    [i + 1, row["name"], row["downloads"], row["ratings"], _updated(row), band_of[id(row)]]
+                    for i, row in enumerate(_display_order(civitai, oldest_first))
+                ],
+                ("rank", "civitai version", "downloads", "ratings", "updated", "band"),
+            )
+        )
+    _print_errors(bad, "civitai version")
     packages, bad = _ranked(payload.get("packages", []), "monthly_downloads")
     band_of = _band_map(packages)
     print(
