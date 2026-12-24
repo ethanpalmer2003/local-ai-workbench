@@ -70,7 +70,8 @@ class ToolSpec:
     """per-tool local-version regex, applied to the exe's --version output.
 
     cooldown_days gates release updates by published_at. Branch-tracked source and snapshot tools adopt the newest
-    commit at least that old. vendor batch tools ignore it, because their own script pulls upstream head.
+    commit at least that old. Batch tools run a patched copy of their vendor script against a local mirror at that
+    commit, and update their custom nodes and wheels to aged targets themselves.
     """
 
     name: str

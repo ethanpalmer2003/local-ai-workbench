@@ -212,6 +212,23 @@ class FrameworkUpdates(unittest.TestCase):
     def _comfyui_tool(self):
         return next(tool for tool in cfg.TOOLS if tool.name == "comfyui/rocm")
 
+    updater_bat = (
+        '@echo off\nset "REPO_URL=https://github.com/patientx-cfz/comfyui-rocm"\n'
+        'call :UpdateCustomNode "ComfyUI-Manager" "https://github.com/Comfy-Org/ComfyUI-Manager"\n'
+        "call :UpdateSageAttention\n"
+    )
+
+    def _bat_run(self, tool, payload, results):
+        run = FakeRun(results)
+        hooks = updater.UpdateHooks(run=run, get_json=FakeJson(payload))
+        with CasePaths(__file__).temporary_directory() as folder:
+            summary = updater.UpdateSummary()
+            updater_exe = Path(folder) / tool.exe
+            updater_exe.write_text(self.updater_bat, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                other_updates.process_bat(tool, Path(folder), updater_exe, False, summary, hooks=hooks)
+        return run, summary, output.getvalue()
+
     def _run_comfyui_update(self, results, sha: str = "remote"):
         tool = self._comfyui_tool()
         run = FakeRun(results)
@@ -219,7 +236,7 @@ class FrameworkUpdates(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             summary = updater.UpdateSummary()
             updater_exe = Path(folder) / tool.exe
-            updater_exe.write_text("@echo off\n")
+            updater_exe.write_text(self.updater_bat, encoding="utf-8")
             other_updates.process_bat(tool, Path(folder), updater_exe, False, summary, hooks=hooks)
         return tool, run, summary
 
@@ -236,14 +253,26 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertEqual(len(run.calls), 1)
 
     def test_comfyui_newer_commit_runs_the_external_updater_and_records_success(self):
-        tool, run, summary = self._run_comfyui_update([FakeResult(stdout="local\n"), FakeResult(returncode=0)])
-        self.assertEqual(len(run.calls), 2)
+        """rev-parse, merge-base, mirror clone, vendor run, vendor-node clone and its checkout."""
+        tool, run, summary = self._run_comfyui_update(
+            [
+                FakeResult(stdout="local\n"),
+                FakeResult(returncode=1),
+                FakeResult(returncode=0),
+                FakeResult(returncode=0),
+                FakeResult(returncode=0),
+                FakeResult(returncode=0),
+            ]
+        )
+        self.assertEqual(len(run.calls), 6)
         self.assertTrue(summary.current[0].startswith(tool.name))
         self.assertEqual(summary.failures, [])
 
     def test_a_failed_external_updater_is_a_failure_not_an_available_update(self):
         """a fetch that dies mid-transfer must not read as a finished update."""
-        tool, _run, summary = self._run_comfyui_update([FakeResult(stdout="local\n"), FakeResult(returncode=1)])
+        tool, _run, summary = self._run_comfyui_update(
+            [FakeResult(stdout="local\n"), FakeResult(returncode=1), FakeResult(returncode=0), FakeResult(returncode=1)]
+        )
         self.assertTrue(summary.failures[0].startswith(tool.name))
         self.assertIn("exit", summary.failures[0])
         self.assertEqual(summary.available, [])
@@ -252,11 +281,89 @@ class FrameworkUpdates(unittest.TestCase):
         tool, _run, summary = self._run_comfyui_update(
             [
                 FakeResult(stdout="local\n"),
+                FakeResult(returncode=1),
+                FakeResult(returncode=0),
                 FakeResult(returncode=1, stdout="Update complete!\nThe batch file cannot be found.\n"),
+                FakeResult(returncode=0),
+                FakeResult(returncode=0),
             ]
         )
         self.assertTrue(summary.current[0].startswith(tool.name))
         self.assertEqual(summary.failures, [])
+
+    def test_the_vendor_copy_is_retargeted_at_the_mirror_with_its_steps_muted(self):
+        patched = other_updates._patch_updater(self.updater_bat, "C:/mirror")
+        self.assertIn('set "REPO_URL=C:/mirror"', patched)
+        self.assertIn('rem call :UpdateCustomNode "ComfyUI-Manager"', patched)
+        self.assertIn("rem call :UpdateSageAttention", patched)
+        with self.assertRaises(updater.UpdateError):
+            other_updates._patch_updater("@echo off\nrem nothing to patch\n", "C:/mirror")
+
+    def test_a_batch_update_mirrors_the_aged_commit_and_defers_when_none_is_old_enough(self):
+        from datetime import UTC, datetime, timedelta
+
+        tool = self._comfyui_tool()
+        now = datetime.now(UTC)
+        entries = [
+            {"sha": "fresh-head", "commit": {"committer": {"date": (now - timedelta(days=1)).isoformat()}}},
+            {"sha": "aged-head", "commit": {"committer": {"date": (now - timedelta(days=30)).isoformat()}}},
+        ]
+        run, summary, text = self._bat_run(
+            tool,
+            entries,
+            [
+                FakeResult(stdout="old\n"),
+                FakeResult(returncode=1),
+                FakeResult(returncode=0),
+                FakeResult(returncode=0),
+                FakeResult(returncode=0),
+                FakeResult(returncode=0),
+                FakeResult(returncode=0),
+                FakeResult(returncode=0),
+            ],
+        )
+        self.assertIn("Cooldown target", text)
+        self.assertIn("aged-head", text)
+        fetches = [call[0] for call in run.calls if "fetch" in call[0]]
+        self.assertEqual(len(fetches), 1)
+        self.assertIn("aged-head", fetches[0])
+        self.assertTrue(summary.current[0].startswith(tool.name))
+
+        fresh_only = [
+            {"sha": "fresh-1", "commit": {"committer": {"date": (now - timedelta(days=1)).isoformat()}}},
+            {"sha": "fresh-2", "commit": {"committer": {"date": (now - timedelta(days=2)).isoformat()}}},
+        ]
+        run, summary, text = self._bat_run(tool, fresh_only, [FakeResult(stdout="old\n")])
+        self.assertIn("deferred", text)
+        self.assertEqual(len(run.calls), 1)
+        self.assertEqual(summary.current, [tool.name])
+
+    def test_a_fresh_sageattention_release_is_skipped(self):
+        from datetime import UTC, datetime, timedelta
+
+        fresh = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+        releases = [
+            {
+                "published_at": fresh,
+                "assets": [
+                    {
+                        "name": "sageattention-2.2.0-py3-none-any.whl",
+                        "browser_download_url": "https://example.test/wheel.whl",
+                    }
+                ],
+            }
+        ]
+        run = FakeRun([])
+        hooks = updater.UpdateHooks(run=run, get_json=FakeJson(releases))
+        with CasePaths(__file__).temporary_directory() as folder:
+            dest = Path(folder)
+            python = dest / "python_env" / "python.exe"
+            python.parent.mkdir(parents=True)
+            python.write_bytes(b"exe")
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                other_updates._update_sageattention(dest, hooks=hooks)
+        self.assertIn("sageattention skipped", output.getvalue())
+        self.assertEqual(run.calls, [])
 
     def test_the_updater_runs_under_the_relaunch_name_and_removes_its_copy(self):
         """that name disables the vendor's self-relaunch, whose second window would outlive this run."""

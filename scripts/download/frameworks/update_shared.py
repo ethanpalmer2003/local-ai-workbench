@@ -27,8 +27,10 @@ from scripts.download.frameworks import update_types as cfg
 from scripts.shared.tables import render_fields, render_grouped_table, render_table
 
 __all__ = [
+    "aged_commit",
     "apply_one_update",
     "apply_updates",
+    "branch_commits",
     "check_tools",
     "command_runner",
     "decode_release",
@@ -707,8 +709,8 @@ def download_source_folder(repo: str, commit: str, source_path: str, destination
 def process_snapshot(
     tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_only: bool, *, hooks: UpdateHooks | None = None
 ) -> bool:
-    entries = _branch_commits(tool, hooks=hooks)
-    commit = _aged_commit(tool, entries)
+    entries = branch_commits(tool, hooks=hooks)
+    commit = aged_commit(tool, entries)
     if commit is None:
         print(f"[INFO] {tool.name}: no commit at least {tool.cooldown_days}d old on {tool.branch}; deferred")
         return False
@@ -967,7 +969,7 @@ def process_source(
     hooks: UpdateHooks | None = None,
 ) -> str:
     try:
-        entries = _branch_commits(tool, hooks=hooks)
+        entries = branch_commits(tool, hooks=hooks)
     except requests.HTTPError as error:
         if error.response is not None and error.response.status_code == 404:
             raise UpdateError(
@@ -976,7 +978,7 @@ def process_source(
             ) from error
         raise
     latest = str(entries[0]["sha"])
-    target = _aged_commit(tool, entries)
+    target = aged_commit(tool, entries)
     if not dest_dir.exists():
         return _install_missing_source(tool, dest_dir, summary, check_only, latest, hooks=hooks, target=target)
     command = ["git", "-c", f"safe.directory={dest_dir.as_posix()}", "-C", str(dest_dir)]
@@ -1065,7 +1067,7 @@ def _commit_stamp(entry: dict[str, Any]) -> str:
     return ""
 
 
-def _aged_commit(tool: cfg.ToolSpec, entries: list[dict[str, Any]]) -> str | None:
+def aged_commit(tool: cfg.ToolSpec, entries: list[dict[str, Any]]) -> str | None:
     """Newest listed commit at least cooldown_days old, so a moving branch still updates, at a lag.
 
     An entry with no parseable stamp counts as aged: no evidence of youth, no deferral. None when every listed commit
@@ -1086,7 +1088,7 @@ def _commit_entries(payload: object, tool_name: str, repo: str | None) -> list[d
     return entries
 
 
-def _branch_commits(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> list[dict[str, Any]]:
+def branch_commits(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> list[dict[str, Any]]:
     """Newest-first commits on the tool's branch, one API page."""
     payload = json_fetcher(hooks)(f"{github.API}/repos/{tool.repo}/commits?sha={tool.branch}&per_page=100")
     return _commit_entries(payload, tool.name, tool.repo)
