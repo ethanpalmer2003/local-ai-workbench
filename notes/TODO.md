@@ -12,6 +12,8 @@ Engines, models and tools already in the set that still need live measurement or
 
 - [ ] Optimize Glimmer 1.5 if its initial screen performs well: Q4 KV cache is reportedly nearly free. Source: https://www.reddit.com/r/LocalLLaMA/comments/1ypfqdi/muse_glimmer_15_q4_kv_cache_is_basically_free/ [Profiles](../scripts/config/llamacpp/profiles.py). ~1-2 h
 
+- [ ] Find a recent but lightweight coding benchmark to sit beside the frozen polyglot set. [Benchmarks](../scripts/benchmarks/README.md). ~1 h
+
 - [ ] Test Qwen4 at Q5_K_S before any default change. IQ4_XS is the current default. The Q5 main
   shard scales IQ4 by 1.262x and reuses the shared Q8 PLE. Measure decode, prefill and VRAM at 32K
   and 128K. [Model memory](../scripts/config/notes/MODEL-MEMORY.md). ~1 h

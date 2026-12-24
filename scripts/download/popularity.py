@@ -22,6 +22,7 @@ from packaging.requirements import InvalidRequirement, Requirement
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models.catalog import MODELS
+from scripts.config.models.types import ModelDownload
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import github
 from scripts.download.frameworks.update_types import ReleaseType
@@ -115,10 +116,10 @@ def _model_rows(info_for: Callable[[str], Any]) -> tuple[list[dict[str, Any]], l
 CIVITAI_VERSION = re.compile(r"civitai\.com/api/download/models/(\d+)")
 
 
-def _civitai_rows(get: Callable[..., Any]) -> list[dict[str, Any]]:
+def _civitai_rows(get: Callable[..., Any], models: list[ModelDownload] | None = None) -> list[dict[str, Any]]:
     """Download counts per Civitai version the catalog pins, using the env token when one is set."""
     grouped: dict[int, list[str]] = {}
-    for model in MODELS:
+    for model in MODELS if models is None else models:
         matched = CIVITAI_VERSION.search(model.url or "")
         if matched:
             grouped.setdefault(int(matched.group(1)), []).append(model.label)
@@ -133,13 +134,25 @@ def _civitai_rows(get: Callable[..., Any]) -> list[dict[str, Any]]:
                 raise ValueError("Civitai returned a non-object response")
             raw_stats = body.get("stats")
             stats: dict[str, Any] = raw_stats if isinstance(raw_stats, dict) else {}
+            access = None
+            model_id = body.get("modelId")
+            if model_id:
+                try:
+                    model_payload = get(f"https://civitai.com/api/v1/models/{model_id}", headers=headers, timeout=30)
+                    model_payload.raise_for_status()
+                    model_body = model_payload.json()
+                    if isinstance(model_body, dict):
+                        access = str(model_body.get("availability") or "") or None
+                except Exception:
+                    access = None
             rows.append(
                 {
                     "version_id": version_id,
-                    "model_id": body.get("modelId"),
+                    "model_id": model_id,
                     "name": str(body.get("name") or version_id),
                     "downloads": int(stats.get("downloadCount") or 0),
-                    "ratings": int(stats.get("ratingCount") or 0),
+                    "ratings": int(stats.get("ratingCount") or stats.get("thumbsUpCount") or 0),
+                    "access": access,
                     "updated": str(body.get("updatedAt") or "") or None,
                     "labels": sorted(grouped[version_id]),
                 }
@@ -346,10 +359,18 @@ def print_rankings(payload: dict[str, Any], *, oldest_first: bool = False) -> No
         print(
             render_table(
                 [
-                    [i + 1, row["name"], row["downloads"], row["ratings"], _updated(row), band_of[id(row)]]
+                    [
+                        i + 1,
+                        row["name"],
+                        row["downloads"],
+                        row["ratings"],
+                        row.get("access") or "-",
+                        _updated(row),
+                        band_of[id(row)],
+                    ]
                     for i, row in enumerate(_display_order(civitai, oldest_first))
                 ],
-                ("rank", "civitai version", "downloads", "ratings", "updated", "band"),
+                ("rank", "civitai version", "downloads", "ratings", "access", "updated", "band"),
             )
         )
     _print_errors(bad, "civitai version")

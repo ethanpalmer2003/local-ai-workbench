@@ -101,11 +101,7 @@ class PopularityTests(unittest.TestCase):
             self.assertTrue(any(name == "typescript" for _source, name in packages))
             unrankable = {entry["name"] for entry in payload["unrankable"]}
             self.assertIn("coding_agent/deepseek", unrankable)
-            civitai = {row["version_id"]: row for row in payload["civitai"]}
-            self.assertEqual(civitai[2705473]["downloads"], 9)
-            expected_label = next(m.label for m in MODELS if "2705473" in (m.url or ""))
-            self.assertEqual(civitai[2705473]["labels"], [expected_label])
-            self.assertNotIn(expected_label, unrankable)
+            self.assertEqual(payload["civitai"], [])
             model_rows = {row["repo"]: row for row in payload["models"]}
             ranked = next(iter(model_rows.values()))
             self.assertEqual(ranked["downloads"], 5000)
@@ -121,6 +117,27 @@ class PopularityTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as oldest:
             popularity.print_rankings(payload, oldest_first=True)
         self.assertLess(oldest.getvalue().index(repos[0]), oldest.getvalue().index(repos[1]))
+
+    def test_civitai_rows_record_access_and_thumbs(self):
+        def get(url: str, **_kwargs: object) -> _FakeResponse:
+            if "/models/" in url:
+                return _FakeResponse({"availability": "Public"})
+            return _FakeResponse(
+                {
+                    "id": 2705473,
+                    "modelId": 194138,
+                    "name": "fixture-version",
+                    "stats": {"downloadCount": 669, "thumbsUpCount": 27},
+                    "updatedAt": "2024-02-01T00:00:00Z",
+                }
+            )
+
+        fixture = SimpleNamespace(url="https://civitai.com/api/download/models/2705473?type=Model", label="fixture")
+        rows = popularity._civitai_rows(get, models=[fixture])
+        self.assertEqual(rows[0]["downloads"], 669)
+        self.assertEqual(rows[0]["ratings"], 27)
+        self.assertEqual(rows[0]["access"], "Public")
+        self.assertEqual(rows[0]["labels"], ["fixture"])
 
     def test_bands_split_quartiles_and_leave_small_sets_unbanded(self):
         self.assertEqual(
