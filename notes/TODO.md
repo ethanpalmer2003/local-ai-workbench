@@ -27,9 +27,9 @@ This repo's own tooling, checks, and screens.
 - [ ] Deferred: prove the [OS access backstop](../.agents/rules/HARNESS.md) in a shell: one area for outside-repo paths and deep-scan trees, on Windows and Linux. ~2 h
 
 
-- [ ] Review the pstack poteto-mode skill as a candidate [AGENTS.md](../.agents/AGENTS.md) rule. Source: https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md. ~30 min
+- [ ] Review pstack poteto-mode against our rules. Taken: unslop, technical-writing, no-comments, prove-it, laziness. Missing: playbooks, worker kickoff. [AGENTS.md](../.agents/AGENTS.md). ~30 min
 
-- [ ] Decide a FLUX 3 Klein prompt upsampler: official pup model (6.7 GB w4a8) or hand-written full captions. Qwen Turbo takes plain briefs. [sd.cpp README](../scripts/config/sdcpp/README.md). ~30 min
+- [ ] Decide prompt rewriting per image model: FLUX pup (w4a8) or hand-written captions. Qwen PE-T2I/PE-I2I or hand-written. [sd.cpp README](../scripts/config/sdcpp/README.md). ~30 min
 
 
 

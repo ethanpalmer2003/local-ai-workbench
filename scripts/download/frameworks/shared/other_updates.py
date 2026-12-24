@@ -116,6 +116,9 @@ TOOLS = [
         build_command=("cmake", "--build", "build", "--target", "llama-server"),
     ),
     *benchmark_tools(),
+    ToolSpec(
+        "skills/pstack", "", ReleaseType.SNAPSHOT, repo="cursor/plugins", source_path="pstack/skills", group="review"
+    ),
     *pi_tools(),
     ToolSpec("coding_agent/littlecoder", "", ReleaseType.NPM, package="little-coder", in_use=False),
     ToolSpec("coding_agent/nanocoder", "", ReleaseType.NPM, package="@nanocollective/nanocoder", in_use=False),
