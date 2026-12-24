@@ -5,34 +5,39 @@ models stay in the [model families table](README.md#model-families-to-track). No
 installs anything: a candidate still goes through `model_admin add`, the aged-adoption
 cooldown, and a trial measurement before it replaces a default.
 
-## Look here first
+## Primary sources: leaderboards
 
-Hugging Face hub sorts are the fast pass for every category: sort by downloads, then scan the
-trending list. Vendor and engine release pages tell you the release is real and current.
-Local signals come from our own tooling before any download.
+The primary signal is rank on the main community leaderboard for the category: the popular
+Hugging Face benchmark space where one exists, plus Artificial Analysis. Only open-weight
+models matter here, so apply the open-weights filter on Artificial Analysis wherever it
+exists.
 
-| Category | Look here | Signal to act on |
-| --- | --- | --- |
-| `llm-coding` | Hub text-generation by downloads. Tracked-family releases from the families table | A newer release of a tracked family, or a new family that screens well |
-| `llm-multilingual` | Hub text-generation by downloads, filtered to multilingual models. Gemma and Qwen release notes | A tracked family ships a multilingual refresh |
-| `llm-chat` | Hub text-generation by downloads | A chat-tuned release of a tracked family |
-| `llm-projector` | The base model's own release page | A new projector pairing for a tracked model |
-| `asr` | Hub automatic-speech-recognition by downloads. NeMo, Parakeet, Moonshine and Whisper upstream releases | A new checkpoint family, or a major revision of an installed one |
-| `tts` | Hub text-to-speech by downloads. Engine upstreams such as Kokoro, F5-TTS and Chatterbox releases | A new voice engine release our engines can load |
-| `tts-multilingual` | Hub text-to-speech by downloads, filtered to multilingual models | A multilingual release in a tracked engine |
-| `image` | Hub diffusers and text-to-image by downloads. Civitai trending. Vendor releases (Flux, Qwen-Image, Z-Image) | A new base model with local workflow support |
-| `videogen` | Hub diffusers and text-to-video by downloads. LTX, Wan, HunyuanVideo and MiniMax releases | A new video base model we can run locally |
-| `embedding` | Hub sentence-similarity by downloads | A successor to the installed embedder |
+| Category | Primary sources |
+| --- | --- |
+| `llm-coding` | [Artificial Analysis models](https://artificialanalysis.ai/leaderboards/models?weights=open), filtered to small local sizes. [OpenEvals local LLM leaderboard](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard) (new, but built for local setups) |
+| `llm-multilingual` | [Artificial Analysis multilingual models](https://artificialanalysis.ai/models/multilingual), open weights. Underlying benchmark: Global-MMLU and Global-MMLU-Lite |
+| `llm-chat` | [Artificial Analysis models](https://artificialanalysis.ai/leaderboards/models?weights=open), open weights |
+| `llm-projector` | The base model's own leaderboard row. Projectors follow their base release |
+| `asr` | [HF open ASR leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard). [Artificial Analysis non-streaming](https://artificialanalysis.ai/speech-to-text/non-streaming) and [streaming](https://artificialanalysis.ai/speech-to-text/streaming), open weights |
+| `tts` | [HF open TTS leaderboard](https://huggingface.co/spaces/hf-audio/open_tts_leaderboard). [Artificial Analysis controlled voice](https://artificialanalysis.ai/text-to-speech/leaderboard/controlled-voice?open-weights=true) and [provider voice](https://artificialanalysis.ai/text-to-speech/leaderboard/provider-voice?open-weights=true&category=entertainment), open weights |
+| `tts-multilingual` | The TTS boards above, multilingual models only |
+| `image` | [Artificial Analysis text-to-image](https://artificialanalysis.ai/image/leaderboard/text-to-image?open-weights=true), open weights |
+| `videogen` | [HF video generation arena](https://huggingface.co/spaces/ArtificialAnalysis/Video-Generation-Arena-Leaderboard) |
+| `embedding` | [HF MTEB leaderboard](https://huggingface.co/spaces/mteb/leaderboard). Low investment currently |
 
-## Local signals first
+## Secondary validation: downloads
 
-- `python -m scripts.download.popularity --refresh` refetches Hub downloads and likes for the
-  whole inventory. `--oldest` lists by stalest last-updated instead of rank.
+A high benchmark score alone is not enough. Some models are benchmaxxed: tuned for one
+leaderboard with thin real use. Require sustained Hugging Face downloads and likes beside
+the high score before screening a candidate.
+
+- `python -m scripts.download.popularity --refresh` refetches Hub downloads and likes for
+  the whole inventory. `--oldest` lists by stalest last-updated instead of rank.
 - `python -m scripts.download.models.update_models --dry-run` and
   `python -m scripts.download.models.updates --only "<label>"` report when a tracked model's
   `main` revision moved. The answer is to take the new release, per the catalog policy in
   the [model catalog](README.md).
-- A candidate that looks worth screening goes in with `model_admin add --overlay`, gets a
+- A candidate that passes both signals goes in with `model_admin add --overlay`, gets a
   trial measurement, and only then replaces anything. Downloads respect each entry's
   `cooldown_days` aged-adoption window.
 
