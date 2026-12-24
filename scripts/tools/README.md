@@ -9,10 +9,10 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
   run ids are never touched. `--keep`/`--older-than` override the class. `--state`
   prunes regenerable state, and `--empty-trash DAYS` is the explicit door. The gate runs it after
   each run.
-- `framework_admin.py` lists a component's updater tools, models, source, installs and mentions, then previews or applies removal.
+- `framework_admin.py` lists a component's tools, models, source and installs. previews or applies removal.
 - `model_admin.py` resolves a catalog model to every reference and source mention. A dry run is the
   default:
-  - `rename OLD NEW` and `promote LABEL` rewrite catalog files and ids. weights stay put.
+  - `rename OLD NEW` and `promote LABEL` rewrite catalog and ids. weights stay put.
   - `remove --to NEW` replaces references. `remove --delete-only --strip-references`
     deletes standalone label/path lines and reports the rest.
   - `--apply` edits the catalog, regenerates `ids.py`, rewrites runtime/config references
@@ -29,6 +29,7 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 - `rename_path.py` moves one tracked file or folder and repoints its references. `--move OLD=NEW`
   previews the count and files. `--apply` with the consent flag runs `git mv` and rewrites every
   path, dotted module name and import spelling in Markdown, Python, batch, YAML and JSON.
+- `rewrite_model_paths.py OLD=NEW` rewrites config paths. `--apply` writes.
 - It ends with `[WARN]` for what it could not reach. A bare basename rewrites beside the moved file
   when unique. Import syntax belongs to `rewrite_imports.py`.
 

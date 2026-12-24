@@ -66,6 +66,7 @@ TEST_SUBJECTS = frozenset(
         "scripts/tests/cases/shared/benchmarks/test_bug_hunt.py",
         "scripts/tests/cases/shared/gate/test_code_changes.py",
         "scripts/tests/cases/shared/gate/test_scoped_selection.py",
+        "scripts/tests/cases/shared/tools/maintenance/test_rewrite_model_paths.py",
         "scripts/tests/cases/shared/tools/test_trash_inventory.py",
         "scripts/tests/cases/shared/tools/maintenance/test_cleanup.py",
         "scripts/tests/cases/shared/tools/maintenance/test_rename_path.py",
