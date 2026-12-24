@@ -61,6 +61,18 @@ Exceptions, each deliberate:
 - One override exists for demand-now builds: `allow_fresh`, exposed as `--latest` on the build entry points and off by default everywhere. The RDNA patch `ensure()` and the whisper build respect the window unless that flag is passed, so no build path bypasses ageing silently.
 - The vendor torch trio is filtered out of the ComfyUI pip step and provisioned by the vendor ROCm build, outside this updater. Letting pip install torch there would overwrite the vendor's pinned ROCm-matched build with a stock wheel.
 
+## Quantization tools
+
+| Framework | Tool | Here |
+| --- | --- | --- |
+| llama.cpp | `llama-quantize` | Installed in the Vulkan build. source trees also carry `convert_hf_to_gguf.py` |
+| sd.cpp | `sd-cli -M convert --type ...` | Installed (Vulkan). converts safetensors to GGUF in one step |
+| whisper.cpp | `quantize` example | Upstream source only. our build targets cli/server, so it is not installed |
+| AudioCpp | none found | Ships pre-quantized GGUF. upstream has only a recipe doc |
+
+The Nova3D Q4_K GGUF was produced with the sd.cpp convert mode from its Civitai fp16 safetensors on
+2026-08-16. No conversion log was kept.
+
 Popularity ranks: `python -m scripts.download.popularity --refresh` caches Hub downloads and likes (private
 separated), GitHub stars and registry monthly downloads to `runs/shared-state/shared/popularity.json`, then prints
 ranked tables with quartile bands. Raw metrics only. tiers are assigned by hand from the ranking.
