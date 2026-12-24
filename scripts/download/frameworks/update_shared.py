@@ -13,6 +13,7 @@ import time
 import traceback
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NotRequired, TextIO, TypedDict
 
@@ -997,6 +998,21 @@ def process_managed_tool(
     return False
 
 
+def _too_young(tool: cfg.ToolSpec, published_at: str) -> bool:
+    """True inside the tool's cooldown window. An unparsable stamp never defers an update."""
+    if tool.cooldown_days <= 0:
+        return False
+    try:
+        stamp = datetime.fromisoformat(published_at.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    age_days = (datetime.now(stamp.tzinfo or UTC) - stamp).total_seconds() / 86400
+    if age_days >= tool.cooldown_days:
+        return False
+    print(f"[INFO] {tool.name}: release is {age_days:.1f}d old, cooldown {tool.cooldown_days}d; deferred")
+    return True
+
+
 def _needs_update(tool: cfg.ToolSpec, release: Release, asset: Asset, dest_dir: Path, exe: Path) -> bool:
     """Compare against the release timestamp recorded at install time.
 
@@ -1012,15 +1028,16 @@ def _needs_update(tool: cfg.ToolSpec, release: Release, asset: Asset, dest_dir: 
         print(f"[INFO] Latest release: {remote_stamp}")
         if local_asset:
             print(f"[INFO] Local asset   : {local_asset}")
-        return (
+        needed = (
             not exe.exists()
             or local_stamp != remote_stamp
             or (local_asset is not None and local_asset != asset["name"])
         )
+        return needed and not _too_young(tool, remote_stamp)
     local_version = get_local_version(tool, exe)
     latest_version = release["tag_name"]
     print(render_fields((("Local version", local_version or "not installed"), ("Latest version", latest_version))))
-    return not local_version or local_version != latest_version
+    return bool(not local_version or local_version != latest_version) and not _too_young(tool, remote_stamp)
 
 
 def _install_release(tool: cfg.ToolSpec, asset: Asset, dest_dir: Path, tmp_dir: Path, release: Release) -> None:

@@ -24,9 +24,23 @@ SERVE_ASSET = _SPEC["serve"]
 INFO_ASSET = _SPEC["info"]
 
 TOOLS = [
-    ToolSpec("loom/sdk", "loom/__init__.py", ReleaseType.SDK, repo=REPO, asset_pattern=SDK_ASSET),
-    ToolSpec("loom/serve", project_cfg.exe_name("loom-serve"), ReleaseType.DATE, repo=REPO, asset_pattern=SERVE_ASSET),
-    ToolSpec("loom/tools", project_cfg.exe_name("amdf-info"), ReleaseType.DATE, repo=REPO, asset_pattern=INFO_ASSET),
+    ToolSpec("loom/sdk", "loom/__init__.py", ReleaseType.SDK, repo=REPO, asset_pattern=SDK_ASSET, cooldown_days=14),
+    ToolSpec(
+        "loom/serve",
+        project_cfg.exe_name("loom-serve"),
+        ReleaseType.DATE,
+        repo=REPO,
+        asset_pattern=SERVE_ASSET,
+        cooldown_days=14,
+    ),
+    ToolSpec(
+        "loom/tools",
+        project_cfg.exe_name("amdf-info"),
+        ReleaseType.DATE,
+        repo=REPO,
+        asset_pattern=INFO_ASSET,
+        cooldown_days=14,
+    ),
 ]
 
 

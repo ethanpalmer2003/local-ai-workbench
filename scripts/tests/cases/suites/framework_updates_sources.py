@@ -7,6 +7,7 @@ import re
 import shutil
 import unittest
 import zipfile
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -449,6 +450,28 @@ class FrameworkUpdateSources(unittest.TestCase):
             (dest / updater.MARKER_NAME).write_text(release["published_at"], encoding="utf-8")
             (dest / updater.ASSET_MARKER_NAME).write_text(asset["name"], encoding="utf-8")
             self.assertFalse(updater._needs_update(tool, release, asset, dest, exe))
+
+    def test_a_release_inside_the_cooldown_window_is_deferred(self):
+        """a release newer than cooldown_days does not count as an available update, whatever the marker says."""
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/codecharta")
+        now = datetime.now(UTC)
+        asset: updater.Asset = {
+            "name": "codecharta-visualization-asset.zip",
+            "browser_download_url": "https://example.test/codecharta.zip",
+        }
+        with CasePaths(__file__).temporary_directory() as folder:
+            dest = Path(folder)
+            exe = dest / tool.exe
+            exe.write_bytes(b"exe")
+            fresh: updater.Release = {
+                "tag_name": "vis-2.11.0",
+                "published_at": (now - timedelta(days=1)).isoformat(),
+                "prerelease": False,
+                "assets": [],
+            }
+            self.assertFalse(updater._needs_update(tool, fresh, asset, dest, exe))
+            aged: updater.Release = {**fresh, "published_at": (now - timedelta(days=30)).isoformat()}
+            self.assertTrue(updater._needs_update(tool, aged, asset, dest, exe))
 
     def test_the_gaiacpp_catalog_tracks_the_standalone_windows_zip(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/gaiacpp")
