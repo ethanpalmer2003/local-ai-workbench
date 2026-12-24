@@ -34,7 +34,8 @@ Blind noul scoring against known ground truth, one call per case, threshold 0.5:
 | Gemini Decision 2 | 7/9 | 11/11 | $0.000326 |
 | GPT-6 Luna Decision | 6/9 | 10/11 | $0.000486 |
 
-All three catch every real silent drop. Internal-flag pops score 0.68-0.94 everywhere: snippet-only judging cannot separate plumbing from client input. The plugin defaults to Gemini Decision 2.
+All three catch every real silent drop. Internal-flag pops score 0.68-0.94 everywhere: snippet-only judging cannot
+separate plumbing from client input. The plugin defaults to Gemini Decision 2.
 
 ## Metric scope
 

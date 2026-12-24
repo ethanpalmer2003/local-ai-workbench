@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
-from scripts.review.checks import docs
+from scripts.review.checks import docs, docs_duplicates
 
 BASE = Path(project_cfg.BASE_DIR)
 
@@ -361,7 +361,7 @@ class HubSiblingTests(unittest.TestCase):
         first.write_text(f"# First\n\n{sentence}", encoding="utf-8")
         second.write_text(f"# Second\n\n{sentence}", encoding="utf-8")
         try:
-            issues = docs._duplicate_sentence_issues([first, second])
+            issues = docs_duplicates.duplicate_sentence_issues([first, second])
         finally:
             self._clean(first, second)
         self.assertEqual(len(issues), 1)
@@ -374,7 +374,7 @@ class HubSiblingTests(unittest.TestCase):
         only.write_text(f"# First\n\n{sentence}\n{sentence}", encoding="utf-8")
         other.write_text("# Second\n\nSomething entirely different lives here now.\n", encoding="utf-8")
         try:
-            self.assertEqual(docs._duplicate_sentence_issues([only, other]), [])
+            self.assertEqual(docs_duplicates.duplicate_sentence_issues([only, other]), [])
         finally:
             self._clean(only, other)
 
