@@ -340,7 +340,6 @@ class AudiocppModel(str, Enum):
     FISH_DRAMA3_Q2 = model_cfg.ModelId.SPEECH_TTS_AUDIOCPP_FISH_DRAMA3_Q2.value
     BREEZE_TTS = model_cfg.ModelId.SPEECH_TTS_AUDIOCPP_BREEZE_TTS_2_Q4_0.value
     BREEZE_DESIGN = "speech/tts/audiocpp/breeze-tts-2-q4_0-design"
-    MING3_AUDIO = model_cfg.ModelId.SPEECH_TTS_AUDIOCPP_MING3_AUDIO_TINY_Q4_K.value
     SUPERTONIC_3 = SUPERTONIC_MODEL
     KOKORO_MULTILINGUAL = KOKORO_MODEL
 
@@ -381,9 +380,7 @@ AUDIOCPP_SERVICE = AudiocppStartupRequestServiceSettings(
 
 AUDIOCPP_PROXY_ACCEPTED_MODELS = tuple(model.value for model in AudiocppModel)
 
-LIVE_TESTED_TTS_MODELS = frozenset(
-    {AudiocppModel.BREEZE_TTS.value, AudiocppModel.MING3_AUDIO.value, AudiocppModel.SUPERTONIC_3.value}
-)
+LIVE_TESTED_TTS_MODELS = frozenset({AudiocppModel.BREEZE_TTS.value, AudiocppModel.SUPERTONIC_3.value})
 AUDIOCPP_PROXY_CLONE_VOICES: tuple[str, ...] = local_overlay.voice_ids()
 
 AUDIOCPP_INPUT_DIR = local_overlay.voices_dir()
@@ -407,12 +404,6 @@ AUDIOCPP_PROXY_MODEL_PRESETS = {
     ),
     AudiocppModel.BREEZE_DESIGN: AudiocppProxyRequestModelPreset(
         request_options={"text_chunk_mode": "tag_aware"}, playback_buffer_ms=2000
-    ),
-    AudiocppModel.MING3_AUDIO: AudiocppProxyRequestModelPreset(
-        pcm_sample_rate=44100,
-        playback_note="Complete WAV only; streaming is unavailable for this model.",
-        streaming_supported=False,
-        instruction_option=None,
     ),
     AudiocppModel.SUPERTONIC_3: AudiocppProxyRequestModelPreset(pcm_sample_rate=44100, playback_buffer_ms=1000),
     AudiocppModel.KOKORO_MULTILINGUAL: AudiocppProxyRequestModelPreset(pcm_sample_rate=24000, playback_buffer_ms=1000),

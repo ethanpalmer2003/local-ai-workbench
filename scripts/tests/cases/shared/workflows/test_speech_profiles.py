@@ -163,7 +163,7 @@ class SpeechProfiles(unittest.TestCase):
         spoke_with = {
             models.path(speech_cfg.AUDIOCPP_SERVICE.model),
             models.path(profile_cfg.LANGUAGE_PRACTICE.tts_model),
-            audiocpp_backend_compare.PROFILES["ming3-audio"].model,
+            audiocpp_backend_compare.PROFILES["supertonic"].model,
         }
         self.assertEqual(spoke_with, {models.path(label) for label in speech_cfg.LIVE_TESTED_TTS_MODELS})
 

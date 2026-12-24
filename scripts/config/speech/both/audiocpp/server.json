@@ -19,20 +19,6 @@
       "mode": "streaming"
     },
     {
-      "id": "speech/tts/audiocpp/ming3-audio-tiny-q4_k",
-      "family": "ming3_audio",
-      "path": "{AI_ROOT}/data/huggingface/models/speech/tts/audiocpp/ming-3.0-audio-tiny-q4_k.gguf",
-      "task": "clon",
-      "mode": "offline",
-      "session_options": {
-        "ming3_audio.disk_experts": false,
-        "ming3_audio.pin_experts": false,
-        "ming3_audio.expert_cache_size": 8,
-        "ming3_audio.disk_expert_read_threads": 4
-      },
-      "default_request_options": {"language": "en", "voice_id": "US_James", "seed": 42}
-    },
-    {
       "id": "speech/tts/audiocpp/supertonic-3-q8_0",
       "family": "supertonic",
       "path": "{AI_ROOT}/data/huggingface/models/speech/tts/audiocpp/supertonic-3-q8_0.gguf",

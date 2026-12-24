@@ -656,30 +656,6 @@
       ]
     },
     {
-      "distribution": "ming3-audio-tiny",
-      "name": "Ming 3.0 Audio Tiny",
-      "tasks": [
-        "asr",
-        "tts"
-      ],
-      "model_ids": [
-        "speech/tts/audiocpp/ming3-audio-tiny-q4_k"
-      ],
-      "languages": [
-        "zh",
-        "en"
-      ],
-      "locales": [],
-      "dialects": [],
-      "notes": "Chinese/English in installed spec and card. Heavier Ming audio checkpoint.",
-      "sources": [
-        {
-          "url": "https://huggingface.co/inclusionAI/Ming-3.0-audio-tiny",
-          "revision": "3c9578f641b6745abf2d1239dc8419726f37c0e2"
-        }
-      ]
-    },
-    {
       "distribution": "drama-3",
       "name": "Fish Audio Drama 3",
       "tasks": [

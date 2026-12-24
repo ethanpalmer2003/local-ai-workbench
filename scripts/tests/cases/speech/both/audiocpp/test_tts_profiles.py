@@ -7,49 +7,17 @@ import unittest
 
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers.speech.both.audiocpp import audiocpp_catalog, audiocpp_proxy, tts_proxy
+from scripts.launchers.speech.both.audiocpp import audiocpp_catalog, tts_proxy
 from scripts.tests.cases.probes.audiocpp import audiocpp_backend_compare as compare
-from scripts.tests.shared.model_checks import requires_model_check
 from scripts.tests.shared.paths import CasePaths
 
 
 class TtsProfiles(unittest.TestCase):
-    @requires_model_check
-    def test_ming_is_installed_for_the_page(self):
-        model = speech_cfg.AudiocppModel.MING3_AUDIO.value
-        rows = [row for row in audiocpp_catalog.configured_models() if row["id"] == model]
-        if not any(row["installed"] for row in rows):
-            self.skipTest("Ming Audio Tiny weights are not installed in this checkout")
-        self.assertTrue(rows)
-
-    @requires_model_check
-    def test_heavier_ming_is_offline_and_rejects_explicit_streaming(self):
-        model = speech_cfg.AudiocppModel.MING3_AUDIO.value
-        defaults = audiocpp_catalog.runtime_defaults(speech_cfg.AUDIOCPP_SERVICE, model)
-        self.assertFalse(defaults["streaming_supported"])
-        self.assertFalse(defaults["streaming_enabled"])
-        self.assertIsNone(defaults["instruction_option"])
-        payload = audiocpp_proxy.transform(
-            {"model": model, "input": "Good morning."},
-            hooks=audiocpp_proxy.TransformHooks(resolve_voice_ref=lambda *_args: ("voice.wav", "Hello")),
-        )
-        assert payload is not None
-        self.assertEqual(payload["model"], model)
-        options = payload["options"]
-        assert isinstance(options, dict)
-        self.assertEqual(options["seed"], 42)
-        self.assertEqual(options["voice_id"], "US_James")
-        self.assertNotIn("instruction", options)
-        with self.assertRaisesRegex(ValueError, "Complete WAV"):
-            audiocpp_proxy._apply_stream_defaults({"model": model, "stream": True})
-        with self.assertRaisesRegex(ValueError, "Complete WAV"):
-            audiocpp_proxy._apply_stream_defaults({"model": model, "stream_format": "sse"})
-
-    def test_ming_stream_log_uses_44100_hz(self):
+    def test_stream_log_uses_44100_hz(self):
         stats = {"audio_bytes": 88200, "ttfb": 0.2, "total": 2, "disconnected": 0}
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            tts_proxy._log_stream_stats("test", "1", stats, speech_cfg.AudiocppModel.MING3_AUDIO.value)
+            tts_proxy._log_stream_stats("test", "1", stats, speech_cfg.AudiocppModel.SUPERTONIC_3.value)
         self.assertIn("dur=1s", output.getvalue())
 
     def test_an_unreadable_wav_reports_no_duration_instead_of_failing_the_reply(self):
@@ -78,7 +46,7 @@ class TtsProfiles(unittest.TestCase):
         self.assertEqual(compare.BUILDS["vulkan"].parent, project_cfg.AUDIOCPP_FRAMEWORK_DIR / "vulkan")
         self.assertEqual(compare.BUILDS["rocm-release"].parent, project_cfg.AUDIOCPP_FRAMEWORK_DIR / "rocm")
 
-    def test_breeze_and_ming_generate_single_model_configs(self):
+    def test_profiles_generate_single_model_configs(self):
         with CasePaths(__file__).temporary_directory() as directory:
             from pathlib import Path
 
@@ -94,11 +62,6 @@ class TtsProfiles(unittest.TestCase):
                         (model["family"], model["task"], model["mode"]), (profile.family, "tts", "offline")
                     )
                     self.assertEqual(model["path"], str(profile.model))
-
-    def test_ming_uses_its_own_seed_language_and_voice_template(self):
-        profile = compare.PROFILES["ming3-audio"]
-        self.assertEqual((profile.family, profile.seed), ("ming3_audio", 42))
-        self.assertEqual(profile.options, {"language": "en", "voice_id": "US_James"})
 
     def test_a_voice_reference_comes_from_the_directory_named_for_it(self):
         with CasePaths(__file__).temporary_directory() as folder:

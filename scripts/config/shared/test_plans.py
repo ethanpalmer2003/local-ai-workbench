@@ -23,5 +23,4 @@ BACKEND_PROBES = {
         ["--arms", "internal", "--repeats", "1"],
         300,
     ),
-    "ming3-audio": ("scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare", ["--case", "ming3-audio"], 180),
 }

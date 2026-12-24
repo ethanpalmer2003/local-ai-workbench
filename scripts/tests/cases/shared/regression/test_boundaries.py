@@ -138,21 +138,21 @@ class TestBoundaries(unittest.TestCase):
             return True
 
         self.assertEqual(
-            owner._run_native_suite("launchers", None, ["ming3-audio"], live_runner=live, probe_runner=probes), 0
+            owner._run_native_suite("launchers", None, ["parakeet"], live_runner=live, probe_runner=probes), 0
         )
         self.assertEqual(calls, [("live", ["sdcpp", "audiocpp", "llamacpp", "kobold", "practice"])])
         calls.clear()
         self.assertEqual(
-            owner._run_native_suite("backends", None, ["ming3-audio"], live_runner=live, probe_runner=probes), 0
+            owner._run_native_suite("backends", None, ["parakeet"], live_runner=live, probe_runner=probes), 0
         )
-        self.assertEqual(calls, [("probes", ["ming3-audio"], False)])
+        self.assertEqual(calls, [("probes", ["parakeet"], False)])
 
     def test_native_targets_are_disjoint(self):
         from scripts.tests.cases.suites import live_frameworks, quick_validation
 
         self.assertEqual(set(live_frameworks.LAUNCHER_TARGETS) & set(quick_validation.PROBES), set())
         self.assertNotIn("audiocpp", quick_validation.PROBES)
-        self.assertIn("ming3-audio", quick_validation.PROBES)
+        self.assertIn("parakeet", quick_validation.PROBES)
 
     def test_every_test_case_class_is_registered(self):
         """Discovery is by a `TestCase` base in the source, so a class it misses is dead coverage.

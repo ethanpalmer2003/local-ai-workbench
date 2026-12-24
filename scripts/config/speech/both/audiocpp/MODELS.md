@@ -9,7 +9,6 @@ same entries.
 | --- | --- |
 | `supertonic` | Practice default. 31 languages, preset voices `M1`-`M5`/`F1`-`F5`, no cloning, streaming. One self-contained GGUF. |
 | `breeze_tts` | Two selectable rows: `Breeze TTS 2: voices` clones a reference voice, and `Breeze TTS 2: voice design` follows the instruction. Streaming. |
-| `ming3_audio` | Heavier Ming Audio Tiny checkpoint with named voices such as `US_James`. Complete WAV only. |
 | `fish_drama3` | Heavy, CPU-expert offload. Streaming. Selectable and untested: no arm runs it. |
 | `kokoro_tts` | One multilingual package kept selectable and untested. The compact, Q4 and `.pth` conversions are dropped. |
 
@@ -17,7 +16,7 @@ Every selectable TTS row carries `coverage`: `tested` names a model a live arm s
 (`LIVE_TESTED_TTS_MODELS` in [launcher_speech.py](../../../launcher_speech.py)), and
 `untested` is reachable by hand only.
 
-Supertonic, Ming and Drama play at 44100 Hz. Lemonade cannot load audio.cpp GGUFs: its own catalog
+Supertonic and Drama play at 44100 Hz. Lemonade cannot load audio.cpp GGUFs: its own catalog
 serves `kokoro-v1` plus MOSS TTS entries, so Supertonic stays on AudioCpp and KoboldCpp.
 
 Supertonic voices: `M1`, `M2`, `M3`, `M4`, `M5`, `F1`, `F2`, `F3`, `F4`, `F5`. `F1` is
@@ -48,7 +47,7 @@ later test: `bat/windows/build_frameworks.bat --only audiocpp` compiles it when 
 ## Brief checks
 
 ```text
-python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case ming3-audio
+python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case breeze2
 ```
 
 - Omit `--backend` to check both official builds sequentially. Default: one short warmup and one
@@ -58,7 +57,5 @@ python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case mi
 - A single sentence is a compatibility screen, not a quality or ranking benchmark.
 - Supertonic synthesized English, French and Japanese on the Vulkan backend in a one-request check.
 
-Editable native model and session options: [server.json](server.json). Model guide:
-[heavier](https://github.com/0xShug0/audio.cpp/blob/v0.9.4/docs/models/ming3_audio.md).
-Pinned download identities stay in the [model catalog](../../../models/catalog.json). Bulk restore
-remains opt-in.
+Editable native model and session options: [server.json](server.json). Pinned download identities
+stay in the [model catalog](../../../models/catalog.json). Bulk restore remains opt-in.

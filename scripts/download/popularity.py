@@ -81,7 +81,7 @@ def _model_rows(info_for: Callable[[str], Any]) -> tuple[list[dict[str, Any]], l
     for model in MODELS:
         if not model.url:
             unrankable.append({"kind": "model", "name": model.label, "reason": "no source url"})
-        elif "civitai.com" in model.url:
+        elif "civitai.com" in model.url or "civitai.com/models/" in (model.source_page or ""):
             continue
         elif not model.url.startswith("https://huggingface.co/"):
             unrankable.append({"kind": "model", "name": model.label, "reason": "non-Hub url"})
@@ -114,6 +114,7 @@ def _model_rows(info_for: Callable[[str], Any]) -> tuple[list[dict[str, Any]], l
 
 
 CIVITAI_VERSION = re.compile(r"civitai\.com/api/download/models/(\d+)")
+CIVITAI_MODEL_PAGE = re.compile(r"civitai\.com/models/(\d+)")
 
 
 def _civitai_rows(get: Callable[..., Any], models: list[ModelDownload] | None = None) -> list[dict[str, Any]]:
@@ -124,42 +125,93 @@ def _civitai_rows(get: Callable[..., Any], models: list[ModelDownload] | None = 
         if matched:
             grouped.setdefault(int(matched.group(1)), []).append(model.label)
     headers = civitai_headers()
-    rows = []
-    for version_id in sorted(grouped):
-        try:
-            payload = get(f"https://civitai.com/api/v1/model-versions/{version_id}", headers=headers, timeout=30)
-            payload.raise_for_status()
-            body = payload.json()
-            if not isinstance(body, dict):
-                raise ValueError("Civitai returned a non-object response")
-            raw_stats = body.get("stats")
-            stats: dict[str, Any] = raw_stats if isinstance(raw_stats, dict) else {}
-            access = None
-            model_id = body.get("modelId")
-            if model_id:
-                try:
-                    model_payload = get(f"https://civitai.com/api/v1/models/{model_id}", headers=headers, timeout=30)
-                    model_payload.raise_for_status()
-                    model_body = model_payload.json()
-                    if isinstance(model_body, dict):
-                        access = str(model_body.get("availability") or "") or None
-                except Exception:
-                    access = None
-            rows.append(
-                {
-                    "version_id": version_id,
-                    "model_id": model_id,
-                    "name": str(body.get("name") or version_id),
-                    "downloads": int(stats.get("downloadCount") or 0),
-                    "ratings": int(stats.get("ratingCount") or stats.get("thumbsUpCount") or 0),
-                    "access": access,
-                    "updated": str(body.get("updatedAt") or "") or None,
-                    "labels": sorted(grouped[version_id]),
-                }
-            )
-        except Exception as error:
-            rows.append({"version_id": version_id, "error": str(error), "labels": sorted(grouped[version_id])})
+    rows = [
+        _civitai_version_row(get, version_id, sorted(grouped[version_id]), headers) for version_id in sorted(grouped)
+    ]
+    covered = {label for row in rows for label in row.get("labels", [])}
+    by_model: dict[int, list[str]] = {}
+    for model in MODELS if models is None else models:
+        matched = CIVITAI_MODEL_PAGE.search(model.source_page or "")
+        if matched and model.label not in covered:
+            by_model.setdefault(int(matched.group(1)), []).append(model.label)
+    for model_id in sorted(by_model):
+        rows.append(_civitai_model_row(get, model_id, sorted(by_model[model_id]), headers))
     return rows
+
+
+def _civitai_stats(body: dict[str, Any]) -> dict[str, Any]:
+    """The stats object of one Civitai response, empty when the shape differs."""
+    raw_stats = body.get("stats")
+    return raw_stats if isinstance(raw_stats, dict) else {}
+
+
+def _civitai_counts(stats: dict[str, Any]) -> tuple[int, int]:
+    """Download and rating counts from one Civitai stats object, whichever spelling the endpoint used."""
+    return int(stats.get("downloadCount") or 0), int(stats.get("ratingCount") or stats.get("thumbsUpCount") or 0)
+
+
+def _civitai_body(get: Callable[..., Any], url: str, headers: dict[str, str]) -> dict[str, Any]:
+    """One Civitai JSON object, or a loud error when the shape differs."""
+    payload = get(url, headers=headers, timeout=30)
+    payload.raise_for_status()
+    body = payload.json()
+    if not isinstance(body, dict):
+        raise ValueError("Civitai returned a non-object response")
+    return body
+
+
+def _civitai_version_row(
+    get: Callable[..., Any], version_id: int, labels: list[str], headers: dict[str, str]
+) -> dict[str, Any]:
+    """Stats for one pinned Civitai version, with its model's access state when the API answers."""
+    try:
+        body = _civitai_body(get, f"https://civitai.com/api/v1/model-versions/{version_id}", headers)
+        stats = _civitai_stats(body)
+        access = None
+        model_id = body.get("modelId")
+        if model_id:
+            try:
+                model_body = _civitai_body(get, f"https://civitai.com/api/v1/models/{model_id}", headers)
+                access = str(model_body.get("availability") or "") or None
+            except Exception:
+                access = None
+        downloads, ratings = _civitai_counts(stats)
+        return {
+            "version_id": version_id,
+            "model_id": model_id,
+            "name": str(body.get("name") or version_id),
+            "downloads": downloads,
+            "ratings": ratings,
+            "access": access,
+            "updated": str(body.get("updatedAt") or "") or None,
+            "labels": labels,
+        }
+    except Exception as error:
+        return {"version_id": version_id, "error": str(error), "labels": labels}
+
+
+def _civitai_model_row(
+    get: Callable[..., Any], model_id: int, labels: list[str], headers: dict[str, str]
+) -> dict[str, Any]:
+    """Stats for one Civitai model page the catalog cites as provenance without a download URL."""
+    try:
+        body = _civitai_body(get, f"https://civitai.com/api/v1/models/{model_id}", headers)
+        stats = _civitai_stats(body)
+        versions = body.get("modelVersions") if isinstance(body.get("modelVersions"), list) else []
+        stamps = [str(v.get("updatedAt")) for v in versions if isinstance(v, dict) and v.get("updatedAt")]
+        downloads, ratings = _civitai_counts(stats)
+        return {
+            "version_id": None,
+            "model_id": model_id,
+            "name": str(body.get("name") or model_id),
+            "downloads": downloads,
+            "ratings": ratings,
+            "access": str(body.get("availability") or "") or None,
+            "updated": max(stamps) if stamps else None,
+            "labels": labels,
+        }
+    except Exception as error:
+        return {"version_id": None, "model_id": model_id, "error": str(error), "labels": labels}
 
 
 def _package_rows(get: Callable[..., Any], direct: list[str] | None = None) -> list[dict[str, Any]]:

@@ -13,11 +13,10 @@ Declared support only, from `model_languages.json`: a mark lists a language, not
 | Gemma 4 E4B audio | asr |  |  |  |  |  | unknown | declared |
 | Kokoro v1.0 / 82M | tts | yes | yes | yes | yes |  | 8 | declared |
 | Breeze TTS 2 clone/design | tts | yes |  |  |  |  | 2 | declared |
-| Ming 3.0 Audio Tiny | asr+tts | yes |  |  |  |  | 2 | declared |
 | Fish Audio Drama 3 | tts | yes | yes | yes | yes | yes | 83 | declared |
 | Supertonic 3 | tts | yes | yes | yes | yes | yes | 31 | declared |
 | Cohere Transcribe 2.0 | asr | yes | yes | yes | yes | yes | 14 | declared |
 
-12 speech checkpoints. Practice languages are en, es, fr, ja, de.
+11 speech checkpoints. Practice languages are en, es, fr, ja, de.
 `Declared` counts listed languages. `Tiers` names coverage tiers where a checkpoint publishes them.
 Unknown: Gemma 4 E4B audio.

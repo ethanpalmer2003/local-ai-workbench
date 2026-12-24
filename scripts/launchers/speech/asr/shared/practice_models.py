@@ -59,7 +59,6 @@ def tts_models(*, models_provider: Callable[[], list[dict[str, object]]] | None 
     labels = {
         speech_cfg.AudiocppModel.BREEZE_TTS.value: "Breeze TTS 2: voices",
         speech_cfg.AudiocppModel.BREEZE_DESIGN.value: "Breeze TTS 2: voice design",
-        speech_cfg.AudiocppModel.MING3_AUDIO.value: "Ming 3.0 Audio Tiny",
         speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value: "Drama 3: heavy/offloaded",
         speech_cfg.AudiocppModel.SUPERTONIC_3.value: "Supertonic 3: 31 languages, preset voices",
         speech_cfg.AudiocppModel.KOKORO_MULTILINGUAL.value: "Kokoro: multilingual bundle",

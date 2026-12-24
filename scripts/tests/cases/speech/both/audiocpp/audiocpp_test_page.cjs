@@ -137,7 +137,7 @@ async function playback(bufferSeconds) {
   assert.equal(context.evaluate('settings()', context).bufferSeconds, .75);
   assert.equal(document.getElementById('temperature').value, '');
   assert.equal(document.getElementById('extra').value, '{}');
-  servedConfig.selected_model = 'audiocpp/ming3-audio-tiny-q4_k';
+  servedConfig.selected_model = 'audiocpp/breeze-tts-2-q4_0';
   servedConfig.instruction_option = null;
   servedConfig.streaming_supported = false;
   servedConfig.streaming_enabled = false;
@@ -148,12 +148,12 @@ async function playback(bufferSeconds) {
   await document.getElementById('tts-model').onchange();
   document.getElementById('mode').value = 'stream';
   document.getElementById('instr').value = 'unsupported';
-  const heavyMing = context.evaluate('settings()', context);
-  assert.equal(heavyMing.payload.model, servedConfig.selected_model);
-  assert.equal(heavyMing.rate, 44100);
-  assert.equal(heavyMing.payload.stream, false);
-  assert.equal(heavyMing.payload.response_format, 'wav');
-  assert.equal(heavyMing.payload.options.instruction, undefined);
+  const heavyModel = context.evaluate('settings()', context);
+  assert.equal(heavyModel.payload.model, servedConfig.selected_model);
+  assert.equal(heavyModel.rate, 44100);
+  assert.equal(heavyModel.payload.stream, false);
+  assert.equal(heavyModel.payload.response_format, 'wav');
+  assert.equal(heavyModel.payload.options.instruction, undefined);
   assert.equal(document.getElementById('instr').disabled, true);
   assert.equal(document.getElementById('seed').placeholder, '42');
   servedConfig.practice_gateway = true; servedConfig.practice_url = '/practice';

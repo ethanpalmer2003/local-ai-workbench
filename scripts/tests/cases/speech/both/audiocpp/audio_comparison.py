@@ -39,11 +39,9 @@ class AudioComparison(unittest.TestCase):
 
     def test_a_named_voice_model_reports_its_own_default(self):
         """a clone model answers with the configured voice, so the expectation reads the same owner."""
-        clone_voice = speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
         for model, mode, voice, clone, instruction, guidance in (
             ("speech/tts/audiocpp/supertonic-3-q8_0", "builtin", "F1", False, None, None),
             ("speech/tts/audiocpp/kokoro-audiocpp-multilingual-q8_0", "builtin", "af_heart", False, None, None),
-            ("speech/tts/audiocpp/ming3-audio-tiny-q4_k", "clone", clone_voice, True, None, "guidance_scale"),
         ):
             if not model_cfg.path(model).is_file():
                 continue
@@ -99,7 +97,7 @@ class AudioComparison(unittest.TestCase):
             declares_presets=lambda _model: False,
         )
         audiocpp_proxy._apply_request_options(
-            payload, None, speech_cfg.AudiocppModel.MING3_AUDIO.value, sources=sources
+            payload, None, speech_cfg.AudiocppModel.SUPERTONIC_3.value, sources=sources
         )
         self.assertEqual(payload["options"], {"language": "en"})
 

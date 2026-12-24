@@ -101,7 +101,9 @@ class PopularityTests(unittest.TestCase):
             self.assertTrue(any(name == "typescript" for _source, name in packages))
             unrankable = {entry["name"] for entry in payload["unrankable"]}
             self.assertIn("coding_agent/deepseek", unrankable)
-            self.assertEqual(payload["civitai"], [])
+            expected_civitai = {m.label for m in MODELS if m.source_page and "civitai.com/models/" in m.source_page}
+            covered = {label for row in payload["civitai"] for label in row["labels"]}
+            self.assertEqual(covered, expected_civitai)
             model_rows = {row["repo"]: row for row in payload["models"]}
             ranked = next(iter(model_rows.values()))
             self.assertEqual(ranked["downloads"], 5000)
@@ -120,6 +122,16 @@ class PopularityTests(unittest.TestCase):
 
     def test_civitai_rows_record_access_and_thumbs(self):
         def get(url: str, **_kwargs: object) -> _FakeResponse:
+            if url.endswith("/models/715287"):
+                return _FakeResponse(
+                    {
+                        "id": 715287,
+                        "name": "fixture-model",
+                        "availability": "Public",
+                        "stats": {"downloadCount": 1234, "thumbsUpCount": 5},
+                        "modelVersions": [{"updatedAt": "2024-05-01T00:00:00Z"}],
+                    }
+                )
             if "/models/" in url:
                 return _FakeResponse({"availability": "Public"})
             return _FakeResponse(
@@ -132,12 +144,18 @@ class PopularityTests(unittest.TestCase):
                 }
             )
 
-        fixture = SimpleNamespace(url="https://civitai.com/api/download/models/2705473?type=Model", label="fixture")
-        rows = popularity._civitai_rows(get, models=[fixture])
+        by_url = SimpleNamespace(
+            url="https://civitai.com/api/download/models/2705473?type=Model", label="fixture", source_page=None
+        )
+        by_page = SimpleNamespace(url=None, label="fixture-model", source_page="https://civitai.com/models/715287/x")
+        rows = popularity._civitai_rows(get, models=[by_url, by_page])
         self.assertEqual(rows[0]["downloads"], 669)
         self.assertEqual(rows[0]["ratings"], 27)
         self.assertEqual(rows[0]["access"], "Public")
         self.assertEqual(rows[0]["labels"], ["fixture"])
+        self.assertEqual(rows[1]["downloads"], 1234)
+        self.assertEqual(rows[1]["labels"], ["fixture-model"])
+        self.assertEqual(rows[1]["updated"], "2024-05-01T00:00:00Z")
 
     def test_bands_split_quartiles_and_leave_small_sets_unbanded(self):
         self.assertEqual(

@@ -45,5 +45,4 @@ class ModelId(StrEnum):
     SPEECH_TTS_AUDIOCPP_BREEZE_TTS_2_Q4_0 = "speech/tts/audiocpp/breeze-tts-2-q4_0"
     SPEECH_TTS_AUDIOCPP_FISH_DRAMA3_Q2 = "speech/tts/audiocpp/fish-drama3-q2"
     SPEECH_TTS_AUDIOCPP_KOKORO_AUDIOCPP_MULTILINGUAL_Q8_0 = "speech/tts/audiocpp/kokoro-audiocpp-multilingual-q8_0"
-    SPEECH_TTS_AUDIOCPP_MING3_AUDIO_TINY_Q4_K = "speech/tts/audiocpp/ming3-audio-tiny-q4_k"
     SPEECH_TTS_AUDIOCPP_SUPERTONIC_3_Q8_0 = "speech/tts/audiocpp/supertonic-3-q8_0"
