@@ -41,6 +41,14 @@ class ModelCatalogTests(unittest.TestCase):
         metadata = rows[str(gemma.path.resolve())]["registry"][0]
         self.assertNotIn("roles", metadata)
 
+    def test_tracked_catalog_keeps_civitai_downloads_and_loras_in_the_overlay(self):
+        """Civitai-served downloads and LoRA weights are personal: overlay entries, never tracked rows."""
+        from scripts.config.models.catalog import load_catalog
+
+        for model in load_catalog(overlay=False):
+            self.assertNotIn("civitai.com", model.url or "", model.label)
+            self.assertNotIn("/lora/", model.destination, model.label)
+
     def test_https_assets_verify_before_publication_and_preserve_bad_download(self):
         response = http_response(b"asset")
 
