@@ -237,7 +237,7 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
         from scripts.launchers.speech.asr.shared import comfyui_generation
 
         entry = {"outputs": {"23": {"images": [{"filename": "clip.mp4", "subfolder": "", "type": "output"}]}}}
-        self.assertEqual(comfyui_generation.output_file(entry, "videos")["filename"], "clip.mp4")
+        self.assertEqual(comfyui_generation.output_file(entry, "videogen")["filename"], "clip.mp4")
 
     def test_webp_conversion_keeps_generation_metadata(self):
         from io import BytesIO

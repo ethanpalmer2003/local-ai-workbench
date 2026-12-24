@@ -11,7 +11,7 @@ export async function render(container) {
     });
     select.replaceChildren(
       el('option', { value: 'images', text: 'Images' }),
-      el('option', { value: 'video', text: 'Videos' }),
+      el('option', { value: 'videogen', text: 'Videos' }),
       el('option', { value: 'logs', text: 'Logs' }),
     );
 

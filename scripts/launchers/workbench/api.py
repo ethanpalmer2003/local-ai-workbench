@@ -141,7 +141,7 @@ BENCHMARK_BATS = (
 )
 VIEW_COMMANDS: dict[str, tuple[str, ...]] = {
     "images": (SERVICE_BATS["sdcpp"], SERVICE_BATS["comfyui"]),
-    "video": (SERVICE_BATS["comfyui"], SERVICE_BATS["sdcpp"]),
+    "videogen": (SERVICE_BATS["comfyui"], SERVICE_BATS["sdcpp"]),
     "benchmarks": BENCHMARK_BATS,
 }
 STAGE_TITLES = {"asr": "ASR", "tts": "TTS", "llm": "LLM", "image": "Image", "videogen": "Video"}
@@ -470,7 +470,7 @@ def _run_views(area: str, name: str) -> list[str]:
     text = f"{area} {name}"
     if not IMAGE_RUN_NAME.search(text):
         return []
-    return ["video"] if VIDEO_RUN_NAME.search(text) else ["images"]
+    return ["videogen"] if VIDEO_RUN_NAME.search(text) else ["images"]
 
 
 def _run_row(path: Path, root: Path, view: str | None = None, *, base_dir: Path | None = None) -> RunRow | None:
@@ -651,7 +651,7 @@ def ui_metadata() -> dict[str, object]:
         if stage == "image":
             row.update(model=base_cfg.SDCPP_SERVICE.model, framework="sdcpp", service_id="sdcpp", view="images")
         elif stage == "videogen":
-            row.update(model=profile_cfg.default_videogen_model(), framework="comfyui", view="video")
+            row.update(model=profile_cfg.default_videogen_model(), framework="comfyui", view="videogen")
         stage_rows.append(row)
     return {
         "stages": stage_rows,

@@ -265,7 +265,7 @@ def _server_command(args: argparse.Namespace, python: Path, paths: RunPaths, fla
         "--input-directory",
         str(paths.temp),
         "--output-directory",
-        str(paths.artifacts / "videos"),
+        str(paths.artifacts / "videogen"),
         "--temp-directory",
         str(paths.temp / "comfy"),
     ]

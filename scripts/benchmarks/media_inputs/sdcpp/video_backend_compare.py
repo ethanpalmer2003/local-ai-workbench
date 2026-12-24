@@ -155,9 +155,9 @@ def _comfy_video_request(prompt: str, seed: int, path: Path) -> dict[str, Any]:
     base = f"http://127.0.0.1:{COMFY_PORT}"
     prompt_id = comfyui_generation.submit(base, _comfy_i2v_graph(prompt, seed))
     entry = comfyui_generation.wait(base, prompt_id)
-    item = comfyui_generation.output_file(entry, "videos")
+    item = comfyui_generation.output_file(entry, "videogen")
     path.write_bytes(comfyui_generation.fetch(base, item))
-    return {"seconds": time.perf_counter() - start, "video": str(path), "seed": seed}
+    return {"seconds": time.perf_counter() - start, "videogen": str(path), "seed": seed}
 
 
 def _comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float, frame: Path) -> dict[str, Any]:
@@ -201,7 +201,7 @@ def main(argv: list[str] | None = None) -> None:
     backend_compare.run_named_arms(
         output,
         "sdcpp/video_backend_compare",
-        "video",
+        "videogen",
         {
             "execution_context": context,
             "controls": f"same LTX-2.5 distilled GGUF, Gemma conditioner, shared first frame, prompt, "

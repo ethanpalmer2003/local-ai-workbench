@@ -470,7 +470,7 @@ def _send_video(
     payload = {"backend": "comfyui-video", "prompt": prompt}
     started = time.perf_counter()
     response = _api(session, "POST", base, "/gateway/practice/workspace/generate", payload, timeout=900)
-    result = response.get("video") or response.get("image") or {}
+    result = response.get("videogen") or response.get("image") or {}
     if not isinstance(result, dict) or not result.get("b64"):
         raise RuntimeError(f"ComfyUI video response carried no video: {str(response)[:300]}")
     video_bytes = base64.b64decode(result["b64"])

@@ -160,7 +160,7 @@ def _server_command(python: Path, paths: RunPaths, flags: list[str], port: int) 
         "--input-directory",
         str(paths.temp),
         "--output-directory",
-        str(paths.artifacts / "videos"),
+        str(paths.artifacts / "videogen"),
         "--temp-directory",
         str(paths.temp / "comfy"),
     ]

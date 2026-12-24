@@ -225,12 +225,12 @@ def wait(
 
 
 def output_file(entry: dict[str, Any], kind: str) -> dict[str, Any]:
-    """SaveVideo reports its file under the images key with video metadata, not a videos key."""
-    keys = (kind, "images") if kind == "videos" else (kind,)
+    """SaveVideo reports its file under the images key with video metadata, not a videogen key."""
+    keys = (kind, "images") if kind == "videogen" else (kind,)
     for node in entry.get("outputs", {}).values():
         for key in keys:
             for item in node.get(key, []):
-                if kind == "videos" and not str(item.get("filename", "")).lower().endswith((".mp4", ".webm", ".mov")):
+                if kind == "videogen" and not str(item.get("filename", "")).lower().endswith((".mp4", ".webm", ".mov")):
                     continue
                 return item
     raise RuntimeError(f"ComfyUI produced no {kind} output: {entry}")
@@ -272,8 +272,8 @@ def generate(
         graph, kind, key = builder(request), "images", "image"
         folder = output_dir / "images" / model_key
     elif backend == "comfyui-video":
-        graph, kind, key = _video_graph(request), "videos", "video"
-        folder = output_dir / "video" / "comfyui"
+        graph, kind, key = _video_graph(request), "videogen", "videogen"
+        folder = output_dir / "videogen" / "comfyui"
     else:
         raise ValueError("Choose a ComfyUI backend")
     submit_prompt = submit if submit_fn is None else submit_fn
