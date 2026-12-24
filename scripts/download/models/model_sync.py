@@ -78,7 +78,7 @@ def _workflow_references() -> list[ModelReference]:
                 continue
             for value in node.get("widgets_values", []):
                 if isinstance(value, str) and Path(value).suffix.lower() in MODEL_SUFFIXES:
-                    path = project_cfg.COMFYUI_MODELS_DIR / category / value.replace("\\", "/")
+                    path = project_cfg.VIDEOGEN_MODELS_DIR / category / value.replace("\\", "/")
                     references.append(
                         ModelReference(path, f"{file.relative_to(project_cfg.BASE_DIR)}:node {node['id']}")
                     )

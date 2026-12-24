@@ -214,7 +214,7 @@
     },
     {
       "category": "video",
-      "label": "comfyui/ltx-2.5-audio-vae-bf16-unsloth",
+      "label": "videogen/ltx-2.5-audio-vae-bf16-unsloth",
       "filename": "vae/ltx-2.5-audio-vae-bf16-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors",
       "notes": "",
@@ -223,7 +223,7 @@
     },
     {
       "category": "video",
-      "label": "comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",
+      "label": "videogen/ltx-2.5-video-vae-conv-bf16-unsloth",
       "filename": "vae/ltx-2.5-video-vae-conv-bf16-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/vae/ltx-2.5-video-vae-conv-bf16.safetensors",
       "notes": "Kept beside the diffusion VAE after the 2026-12-10 A/B: conv decode measured slower on ROCm Windows.",
@@ -232,7 +232,7 @@
     },
     {
       "category": "video",
-      "label": "comfyui/ltx-2.5-upscaler-x2-unsloth",
+      "label": "videogen/ltx-2.5-upscaler-x2-unsloth",
       "filename": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
       "notes": "",
@@ -250,7 +250,7 @@
     },
     {
       "category": "video",
-      "label": "comfyui/ltx-2.5-video-vae-bf16",
+      "label": "videogen/ltx-2.5-video-vae-bf16",
       "filename": "vae/ltx-2.5-video-vae-bf16.safetensors",
       "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors",
       "notes": "Workflow default after the 2026-12-10 A/B: decode 7.07s vs conv 26.32s warm, slightly sharper frames, +1.03 GiB peak VRAM.",
@@ -268,7 +268,7 @@
     },
     {
       "category": "video",
-      "label": "comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL",
+      "label": "videogen/ltx-2.5-22b-distilled-UD-Q4_K_XL",
       "filename": "unet/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/distilled/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
       "notes": "Text encoder stays the elix3r GGUF pair; Unsloth ships only the bf16 encoder.",
@@ -277,7 +277,7 @@
     },
     {
       "category": "video",
-      "label": "comfyui/gemma4-12b-with-proj-ltx-2.5-Q5_K_M",
+      "label": "videogen/gemma4-12b-with-proj-ltx-2.5-Q5_K_M",
       "filename": "clip/gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf",
       "url": "https://huggingface.co/elix3r/gemma4-12b-with-proj-ltx-2.5-GGUF/blob/main/gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf",
       "notes": "",

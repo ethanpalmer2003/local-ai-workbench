@@ -1,4 +1,4 @@
-"""Inspect, locate, add, replace and safely retire model-catalog weights."""
+"""Inspect, locate, add, rename, replace and safely retire model-catalog weights."""
 
 import argparse
 import json
@@ -362,6 +362,9 @@ def _rewrite_files(include_docs: bool, include_tests: bool = False) -> list[Path
 
 def _replacement_pairs(old: model_cfg.ModelDownload, new: model_cfg.ModelDownload) -> list[tuple[str, str]]:
     pairs = [(old.label, new.label), (str(old.path), str(new.path))]
+    old_name, new_name = catalog.constant_name(old.label), catalog.constant_name(new.label)
+    if old_name != new_name:
+        pairs.append((old_name, new_name))
     if old.filename and new.filename and old.filename != new.filename:
         pairs.append((old.filename, new.filename))
     if old.path.name != new.path.name:
@@ -452,6 +455,38 @@ def _retire_old(
         )
 
 
+def _planned_changes(
+    old: model_cfg.ModelDownload,
+    new: model_cfg.ModelDownload,
+    apply: bool,
+    include_docs: bool,
+    include_tests: bool,
+    *,
+    seams: AdminSeams | None = None,
+) -> list[tuple[Path, str]] | None:
+    """Report references and plan their rewrites. None when Strata references block an apply."""
+    active = _seams(seams)
+    strata = _replace_report(old, new, seams=active)
+    if strata and apply:
+        print("[INFO] Update the native Strata model/mmproj paths manually first; nothing was changed.")
+        return None
+    changed = _replacement_changes(old, new, include_docs, include_tests, seams=active)
+    _print_changes(changed)
+    return changed
+
+
+def _write_changed_files(
+    label: str, changed: list[tuple[Path, str]], stamp: str, *, seams: AdminSeams | None = None
+) -> None:
+    active = _seams(seams)
+    backup = _backup_lookup(active)
+    backup(_home_lookup(active)(label), stamp)
+    for file, updated in changed:
+        backup(file, stamp)
+        atomic.write_text(file, updated)
+        print(f"[OK] {display_path(file)}")
+
+
 def _apply_replacement(
     old: model_cfg.ModelDownload,
     new: model_cfg.ModelDownload,
@@ -461,14 +496,8 @@ def _apply_replacement(
     seams: AdminSeams | None = None,
 ) -> None:
     active = _seams(seams)
-    backup = _backup_lookup(active)
     write_ids = _ids_writer(active)
-    find_home = _home_lookup(active)
-    backup(find_home(old.label), stamp)
-    for file, updated in changed:
-        backup(file, stamp)
-        atomic.write_text(file, updated)
-        print(f"[OK] {display_path(file)}")
+    _write_changed_files(old.label, changed, stamp, seams=active)
     catalog.remove_entry(old.label, catalog_path=active.catalog_path)
     write_ids()
     _retire_old(old, new, stamp, seams=active)
@@ -486,12 +515,9 @@ def command_replace(
 ) -> int:
     active = _seams(seams)
     print(f"[INFO] Replace {old.label} -> {new.label}")
-    strata = _replace_report(old, new, seams=active)
-    if strata and apply:
-        print("[INFO] Update the native Strata model/mmproj paths manually first; nothing was changed.")
+    changed = _planned_changes(old, new, apply, include_docs, include_tests, seams=active)
+    if changed is None:
         return 1
-    changed = _replacement_changes(old, new, include_docs, include_tests, seams=active)
-    _print_changes(changed)
     if not apply:
         if download and not new.path.is_file():
             print(f"\n[INFO] --apply would download {new.label} before rewriting references.")
@@ -502,6 +528,58 @@ def command_replace(
     stamp = str(time.time_ns())
     _apply_replacement(old, new, changed, stamp, seams=active)
     print(f"[OK] Removed {old.label}; kept {new.label}")
+    sync = run_model_sync if active.run_model_sync is None else active.run_model_sync
+    return sync()
+
+
+def command_rename(
+    old: model_cfg.ModelDownload,
+    new_label: str,
+    apply: bool,
+    include_docs: bool,
+    include_tests: bool = False,
+    *,
+    seams: AdminSeams | None = None,
+) -> int:
+    """A label rename: references follow the new label, the weight file never moves."""
+    active = _seams(seams)
+    if any(model.label == new_label for model in catalog.load_catalog(active.catalog_path)):
+        print(f"[FAIL] label already exists: {new_label}")
+        return 1
+    try:
+        group = project_cfg.model_group(new_label)
+    except ValueError as error:
+        print(f"[FAIL] {error}")
+        return 1
+    destination = project_cfg.model_destination(group, old.filename) if old.filename else old.destination
+    target = (project_cfg.DATA_DIR / destination).resolve()
+    if not target.is_relative_to(project_cfg.component(group).models_dir.resolve()):
+        print(f"[FAIL] {destination} is outside the {group} models directory; nothing was changed.")
+        return 1
+    new = model_cfg.ModelDownload(
+        group,
+        new_label,
+        old.url,
+        destination,
+        old.notes,
+        old.sha256,
+        old.source_page,
+        old.filename,
+        old.category,
+        old.speech_class,
+        old.cooldown_days,
+    )
+    print(f"[INFO] Rename {old.label} -> {new.label}")
+    changed = _planned_changes(old, new, apply, include_docs, include_tests, seams=active)
+    if changed is None:
+        return 1
+    if not apply:
+        print("\n[NEXT] --apply rewrites references, renames the catalog label and regenerates ids; weights stay put")
+        return 0
+    _write_changed_files(old.label, changed, str(time.time_ns()), seams=active)
+    catalog.rename_entry(old.label, new_label, catalog_path=active.catalog_path)
+    _ids_writer(active)()
+    print(f"[OK] Renamed {old.label} -> {new.label}; weight unchanged at {display_path(new.path)}")
     sync = run_model_sync if active.run_model_sync is None else active.run_model_sync
     return sync()
 
@@ -667,6 +745,20 @@ def _command_digests(apply: bool, *, seams: AdminSeams | None = None) -> int:
     return int(bool(mismatched))
 
 
+def _rename_or_replace(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int | None:
+    if args.command == "rename":
+        old = _model_for(args.old)
+        if old.label == args.new:
+            parser.error("old and new are the same catalog entry")
+        return command_rename(old, args.new, args.apply, args.include_docs, args.include_tests)
+    if args.command == "replace":
+        old, new = _model_for(args.old), _model_for(args.new)
+        if old.label == new.label:
+            parser.error("old and new are the same catalog entry")
+        return command_replace(old, new, args.apply, args.include_docs, args.include_tests, args.download)
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = add_subcommands(parser)
@@ -696,6 +788,14 @@ def main(argv: list[str] | None = None) -> int:
     remove.add_argument("--download", action="store_true", help="Fetch the replacement first when it is missing")
     remove.add_argument("--force", action="store_true", help="Proceed despite references that were not rewritten")
     remove.add_argument("--apply", action="store_true", help="Edit catalog.json and move files to trash")
+    rename = sub.add_parser("rename", help="Rename a label. references follow, the weight stays put")
+    rename.add_argument("old")
+    rename.add_argument("new")
+    rename.add_argument(
+        "--apply", action="store_true", help="Rewrite referencing files, rename in catalog.json, regenerate ids"
+    )
+    rename.add_argument("--include-docs", action="store_true", help="Also rewrite maintained Markdown docs")
+    rename.add_argument("--include-tests", action="store_true", help="Also rewrite maintained test fixtures")
     replace = sub.add_parser("replace", help="Rewrite references and retire the old model")
     replace.add_argument("old")
     replace.add_argument("new")
@@ -734,11 +834,9 @@ def main(argv: list[str] | None = None) -> int:
         return _command_status(model)
     if args.command == "remove":
         return _dispatch_remove(args, parser)
-    if args.command == "replace":
-        old, new = _model_for(args.old), _model_for(args.new)
-        if old.label == new.label:
-            parser.error("old and new are the same catalog entry")
-        return command_replace(old, new, args.apply, args.include_docs, args.include_tests, args.download)
+    renamed = _rename_or_replace(args, parser)
+    if renamed is not None:
+        return renamed
     if args.command == "normalize":
         return normalize_catalog(args.apply)
     if args.command == "link-language":

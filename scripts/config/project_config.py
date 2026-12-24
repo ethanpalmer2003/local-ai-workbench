@@ -271,9 +271,8 @@ COMPONENTS.update(
         "lemonade_server": ComponentPaths(
             "lemonade_server", framework_override="llm/lemonade_server", mirrors=("frameworks",)
         ),
-        "comfyui": ComponentPaths(
-            "comfyui", models_override="videogen", mirrors=("config", "frameworks", "models", "state")
-        ),
+        "comfyui": ComponentPaths("comfyui", mirrors=("config", "frameworks", "state")),
+        "videogen": ComponentPaths("videogen", models_override="videogen", mirrors=("models",)),
         "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embedding", mirrors=("models",)),
         "benchmarks": ComponentPaths(
             "benchmarks", models_override="benchmarks", mirrors=("config", "frameworks", "models")
@@ -332,7 +331,7 @@ def exe_name(stem: str, suffix: str | None = None) -> str:
 COMFYUI_FRAMEWORK_DIR = component("comfyui").framework_dir
 COMFYUI_ROCM_DIR = COMFYUI_FRAMEWORK_DIR / "rocm"
 COMFYUI_OUTPUT_DIR = COMFYUI_ROCM_DIR / "output"
-COMFYUI_MODELS_DIR = component("comfyui").models_dir
+VIDEOGEN_MODELS_DIR = component("videogen").models_dir
 
 
 AUDIOCPP_FRAMEWORK_DIR = component("speech/both/audiocpp").framework_dir

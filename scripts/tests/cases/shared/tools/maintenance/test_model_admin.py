@@ -255,6 +255,31 @@ class ModelAdminTests(unittest.TestCase):
             self.assertTrue(ids_file.is_file())
             self.assertEqual(syncs, [True])
 
+    def test_rename_apply_rewrites_references_and_keeps_the_weight(self):
+        old = model_admin._model_for("videogen/ltx-2.5-video-vae-bf16")
+        new_label = "videogen/ltx-2.5-video-vae-bf16-renamed"
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            source = root / "config.py"
+            source.write_text(f'MODEL = "{old.label}"\n', encoding="utf-8")
+            trashed: list[Path] = []
+            catalog_file, ids_file, syncs, seams = _seam_catalog(
+                root,
+                [catalog.entry_dict(old)],
+                references=lambda _model: ([], []),
+                mentions=lambda _model: [],
+                rewrite_files=lambda *_args: [source],
+                move_to_trash=lambda item, _stamp: trashed.append(item),
+            )
+            self.assertEqual(model_admin.command_rename(old, new_label, apply=True, include_docs=False, seams=seams), 0)
+            self.assertIn(new_label, source.read_text(encoding="utf-8"))
+            entries = catalog.load_entries(catalog_file)
+            self.assertEqual([entry["label"] for entry in entries], [new_label])
+            self.assertEqual(entries[0]["filename"], old.filename)
+            self.assertEqual(trashed, [])
+            self.assertTrue(ids_file.is_file())
+            self.assertEqual(syncs, [True])
+
     def test_normalize_removes_stored_group_field(self):
         model = model_admin._model_for(self.qwen4)
         with CasePaths(__file__).temporary_directory() as folder:

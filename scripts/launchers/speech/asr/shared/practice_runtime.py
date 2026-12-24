@@ -47,7 +47,7 @@ def _comfyui_video_model() -> model_cfg.ModelDownload | None:
         (
             row
             for row in model_cfg.models_for("video")
-            if row.group == "comfyui" and (row.filename or "").startswith("unet/")
+            if row.group == "videogen" and (row.filename or "").startswith("unet/")
         ),
         None,
     )

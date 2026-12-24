@@ -12,11 +12,12 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 - `framework_admin.py` lists a component's updater tools, models, source, installs and mentions, then previews or applies removal.
 - `model_admin.py` resolves a catalog model to every reference and source mention. A dry run is the
   default:
-  - `remove --to NEW` is the default replacement mode. `remove --delete-only --strip-references`
-    deletes standalone label/path lines. Reports the rest.
-  - `--apply` edits the owning catalog, regenerates `scripts/config/models/ids.py`, rewrites active
-    runtime/config references (add `--include-docs`/`--include-tests` for maintained docs/tests),
-    and moves weights to `<repo>/trash`, pruned after two days.
+  - `rename OLD NEW` rewrites references, regenerates ids. weights stay put.
+  - `remove --to NEW` replaces references. `remove --delete-only --strip-references`
+    deletes standalone label/path lines and reports the rest.
+  - `--apply` edits the catalog, regenerates `ids.py`, rewrites runtime/config references
+    (add `--include-docs`/`--include-tests` for docs/tests), and moves weights to `<repo>/trash`,
+    pruned after two days.
 
 ### A component's native configs
 

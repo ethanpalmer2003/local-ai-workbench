@@ -223,7 +223,7 @@ class LTXWorkflowOverrides:
     def video_vae_filename(self) -> str | None:
         if self.video_vae == VideoVAE.SAVED:
             return None
-        return model_cfg.path(model_cfg.ModelId.COMFYUI_LTX_2_5_VIDEO_VAE_BF16.value).name
+        return model_cfg.path(model_cfg.ModelId.VIDEOGEN_LTX_2_5_VIDEO_VAE_BF16.value).name
 
     def _apply_loaders(self, graph: dict[str, Any]) -> None:
         for node in graph.values():

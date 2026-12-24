@@ -55,7 +55,7 @@ class ModelReferenceTests(unittest.TestCase):
 
     def test_workflow_model_filenames_must_match_the_catalog(self):
         catalog = {model.label: model for model in model_cfg.MODELS}
-        known = model_cfg.path("comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL").name
+        known = model_cfg.path("videogen/ltx-2.5-22b-distilled-UD-Q4_K_XL").name
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "workflow.json"
             path.write_text(

@@ -320,7 +320,7 @@ def _stage_model_id(stage: str, selected: dict[str, Any]) -> str | None:
             (
                 row
                 for row in model_cfg.models_for("video")
-                if row.group == "comfyui" and (row.filename or "").startswith("unet/")
+                if row.group == "videogen" and (row.filename or "").startswith("unet/")
             ),
             None,
         )

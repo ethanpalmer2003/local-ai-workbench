@@ -88,8 +88,8 @@ def _native_mapping_issues() -> list[str]:
     issues = []
     native = project_cfg.component("comfyui").config_dir / "extra_model_paths.yaml"
     match = re.search(r'^\s*base_path:\s*"([^"]+)"', config_paths.load_text(native), re.M)
-    if not match or Path(match.group(1)) != project_cfg.component("comfyui").models_dir:
-        issues.append("ComfyUI native model mapping differs from COMPONENTS")
+    if not match or Path(match.group(1)) != project_cfg.component("videogen").models_dir:
+        issues.append("Videogen native model mapping differs from COMPONENTS")
     return issues
 
 

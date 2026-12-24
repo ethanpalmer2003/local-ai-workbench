@@ -282,6 +282,21 @@ def remove_entry(label: str, *, catalog_path: Path | None = None, overlay: Path 
     return home
 
 
+def rename_entry(
+    old_label: str, new_label: str, *, catalog_path: Path | None = None, overlay: Path | None = None
+) -> Path | None:
+    """Rename one entry's label in its owning file. Destination and weights stay put."""
+    home = entry_home(old_label, catalog_path=catalog_path, overlay=overlay)
+    if not home.is_file():
+        return None
+    entries = load_entries(home)
+    renamed = [{**entry, "label": new_label} if str(entry.get("label")) == old_label else entry for entry in entries]
+    if renamed == entries:
+        return None
+    _save_entries(renamed, home)
+    return home
+
+
 def validate_entries(entries: list[dict[str, Any]]) -> None:
     _build({"version": CATALOG_VERSION, "models": entries})
 

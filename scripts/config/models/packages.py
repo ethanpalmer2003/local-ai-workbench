@@ -21,24 +21,24 @@ class ModelPackage:
 
 PACKAGES: tuple[ModelPackage, ...] = (
     ModelPackage(
-        "comfyui/ltx-2.5",
+        "videogen/ltx-2.5",
         "video",
         (
-            "comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL",
-            "comfyui/gemma4-12b-with-proj-ltx-2.5-Q5_K_M",
-            "comfyui/ltx-2.5-audio-vae-bf16-unsloth",
-            "comfyui/ltx-2.5-video-vae-bf16",
-            "comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",
-            "comfyui/ltx-2.5-upscaler-x2-unsloth",
+            "videogen/ltx-2.5-22b-distilled-UD-Q4_K_XL",
+            "videogen/gemma4-12b-with-proj-ltx-2.5-Q5_K_M",
+            "videogen/ltx-2.5-audio-vae-bf16-unsloth",
+            "videogen/ltx-2.5-video-vae-bf16",
+            "videogen/ltx-2.5-video-vae-conv-bf16-unsloth",
+            "videogen/ltx-2.5-upscaler-x2-unsloth",
         ),
-        vram_ignore=("comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",),
+        vram_ignore=("videogen/ltx-2.5-video-vae-conv-bf16-unsloth",),
         vram_phases=(
-            ("comfyui/gemma4-12b-with-proj-ltx-2.5-Q5_K_M",),
+            ("videogen/gemma4-12b-with-proj-ltx-2.5-Q5_K_M",),
             (
-                "comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL",
-                "comfyui/ltx-2.5-audio-vae-bf16-unsloth",
-                "comfyui/ltx-2.5-video-vae-bf16",
-                "comfyui/ltx-2.5-upscaler-x2-unsloth",
+                "videogen/ltx-2.5-22b-distilled-UD-Q4_K_XL",
+                "videogen/ltx-2.5-audio-vae-bf16-unsloth",
+                "videogen/ltx-2.5-video-vae-bf16",
+                "videogen/ltx-2.5-upscaler-x2-unsloth",
             ),
         ),
         notes="Peak estimate: max(text encoder, diffusion/decode); conv VAE alternate not counted.",

@@ -4,12 +4,6 @@ from enum import StrEnum
 
 
 class ModelId(StrEnum):
-    COMFYUI_GEMMA4_12B_WITH_PROJ_LTX_2_5_Q5_K_M = "comfyui/gemma4-12b-with-proj-ltx-2.5-Q5_K_M"
-    COMFYUI_LTX_2_5_22B_DISTILLED_UD_Q4_K_XL = "comfyui/ltx-2.5-22b-distilled-UD-Q4_K_XL"
-    COMFYUI_LTX_2_5_AUDIO_VAE_BF16_UNSLOTH = "comfyui/ltx-2.5-audio-vae-bf16-unsloth"
-    COMFYUI_LTX_2_5_UPSCALER_X2_UNSLOTH = "comfyui/ltx-2.5-upscaler-x2-unsloth"
-    COMFYUI_LTX_2_5_VIDEO_VAE_BF16 = "comfyui/ltx-2.5-video-vae-bf16"
-    COMFYUI_LTX_2_5_VIDEO_VAE_CONV_BF16_UNSLOTH = "comfyui/ltx-2.5-video-vae-conv-bf16-unsloth"
     EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0_UNSLOTH = "embeddings/embeddinggemma-2-Q8_0-unsloth"
     LLAMACPP_MUSE_GLIMMER_1_5_30B_UD_IQ3_XXS = "llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS"
     LLAMACPP_QWEN4_35B_A3B_Q8_K_XL_PLE = "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE"
@@ -46,3 +40,9 @@ class ModelId(StrEnum):
     SPEECH_TTS_AUDIOCPP_FISH_DRAMA3_Q2 = "speech/tts/audiocpp/fish-drama3-q2"
     SPEECH_TTS_AUDIOCPP_KOKORO_AUDIOCPP_MULTILINGUAL_Q8_0 = "speech/tts/audiocpp/kokoro-audiocpp-multilingual-q8_0"
     SPEECH_TTS_AUDIOCPP_SUPERTONIC_3_Q8_0 = "speech/tts/audiocpp/supertonic-3-q8_0"
+    VIDEOGEN_GEMMA4_12B_WITH_PROJ_LTX_2_5_Q5_K_M = "videogen/gemma4-12b-with-proj-ltx-2.5-Q5_K_M"
+    VIDEOGEN_LTX_2_5_22B_DISTILLED_UD_Q4_K_XL = "videogen/ltx-2.5-22b-distilled-UD-Q4_K_XL"
+    VIDEOGEN_LTX_2_5_AUDIO_VAE_BF16_UNSLOTH = "videogen/ltx-2.5-audio-vae-bf16-unsloth"
+    VIDEOGEN_LTX_2_5_UPSCALER_X2_UNSLOTH = "videogen/ltx-2.5-upscaler-x2-unsloth"
+    VIDEOGEN_LTX_2_5_VIDEO_VAE_BF16 = "videogen/ltx-2.5-video-vae-bf16"
+    VIDEOGEN_LTX_2_5_VIDEO_VAE_CONV_BF16_UNSLOTH = "videogen/ltx-2.5-video-vae-conv-bf16-unsloth"

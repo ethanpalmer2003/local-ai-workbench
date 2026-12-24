@@ -99,9 +99,9 @@ DEFAULT_ASR = AsrStartupEngine.COHERE
 
 
 def default_video_model() -> str:
-    """Short name of the ComfyUI video model, for lifecycle reporting."""
+    """Short name of the videogen video model, for lifecycle reporting."""
     video = next(
-        (row for row in models_for("video") if row.group == "comfyui" and (row.filename or "").startswith("unet/")),
+        (row for row in models_for("video") if row.group == "videogen" and (row.filename or "").startswith("unet/")),
         None,
     )
     return video.label.split("/", 1)[-1] if video else "LTX 2.5"
