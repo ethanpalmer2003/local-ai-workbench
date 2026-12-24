@@ -16,11 +16,6 @@ Engines, models and tools already in the set that still need live measurement or
   shard scales IQ4 by 1.262x and reuses the shared Q8 PLE. Measure decode, prefill and VRAM at 32K
   and 128K. [Model memory](../scripts/config/notes/MODEL-MEMORY.md). ~1 h
 
-## Add or screen engines and models
-New engines and models entering the set, screened before they earn a place.
-
-- [ ] Try a Jev-style decision model live: measure gains in Pi or OpenCode use, starting with general-specific triage. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h
-
 ## Watch for releases
 New releases of tracked families, screened when they land.
 
