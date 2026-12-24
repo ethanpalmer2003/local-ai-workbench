@@ -20,7 +20,7 @@ const RECURSIVE = /-rec(?:urse)?\b|--recurse|--recursive|-r\s+\S+\s+\.|\bfind\s+
 const PATH_FLAG = /-path\b|-literalpath\b|--path\b/i;
 
 export const REFUSAL =
-  'Scan of a local heavy tree is refused: %s, and a scan there walks many files and can run for minutes. ' +
+  'Scan of a local heavy tree is refused: %s, and a scan there walks many files and can run for minutes. %s' +
   'Name the one folder you want, or use the bounded locator, `python -m scripts.review.audit.locate_files` ' +
   '(see `--help`). The measured tree list and bounded alternatives are in .agents/rules/DEEP-SCAN-GUARD.md ' +
   'and .agents/rules/CODE-SEARCH.md, and .agents/README.md indexes every rule document.';
@@ -92,31 +92,55 @@ function scanTrees(heavy) {
   return [...(heavy.trees ?? []), ...(heavy.roots ?? [])];
 }
 
-/** Why a path names or contains a heavy scan tree, or '' when it is a safe subtree. */
-function scanReason(value, workspace, heavy) {
+/** The reason a path is refused and the matched heavy trees, or null when it is a safe subtree. */
+function scanMatch(value, workspace, heavy) {
   const path = workspaceRelative(value, workspace);
   const trees = scanTrees(heavy);
   if (!path) {
     const shown = String(value).replace(/\\/g, '/').replace(/\/+$/, '') || 'the workspace root';
-    return `it names ${shown}, which contains the heavy scan trees ${trees.join(', ')}`;
+    const reason = `it names ${shown}, which contains the heavy scan trees ${trees.join(', ')}`;
+    return { reason, kind: 'above', trees };
   }
   const tree = trees
     .filter((tree) => path === tree || path.startsWith(`${tree}/`))
     .sort((a, b) => b.length - a.length)[0];
-  if (tree === path) return `it names ${path}, a heavy scan tree`;
-  if (tree) return `it names ${path}, inside the heavy scan tree ${tree}`;
+  if (tree === path) return { reason: `it names ${path}, a heavy scan tree`, kind: 'inside', trees: [tree] };
+  if (tree) return { reason: `it names ${path}, inside the heavy scan tree ${tree}`, kind: 'inside', trees: [tree] };
   const parts = path.split('/');
   const folder = parts.find((part) => REPEATING.some((name) => part === name || part.startsWith(`${name}-`)));
   if (folder) {
     const name = REPEATING.find((name) => folder === name || folder.startsWith(`${name}-`));
-    return `it names ${path}, whose folder ${folder} matches the heavy name ${name}`;
+    return {
+      reason: `it names ${path}, whose folder ${folder} matches the heavy name ${name}`,
+      kind: 'folder',
+      trees: [],
+    };
   }
   const contained = trees.filter((tree) => tree.startsWith(`${path}/`));
   if (contained.length) {
     const label = contained.length === 1 ? 'the heavy scan tree' : 'the heavy scan trees';
-    return `it names ${path}, which contains ${label} ${contained.join(', ')}`;
+    const reason = `it names ${path}, which contains ${label} ${contained.join(', ')}`;
+    return { reason, kind: 'above', trees: contained };
   }
-  return '';
+  return null;
+}
+
+/** Why a path names or contains a heavy scan tree, or '' when it is a safe subtree. */
+function scanReason(value, workspace, heavy) {
+  return scanMatch(value, workspace, heavy)?.reason ?? '';
+}
+
+/** A ripgrep listing of a folder that prunes the matched heavy trees. */
+function exclusionSuggestion(token, match) {
+  if (match.kind !== 'above' || !match.trees.length) return '';
+  const root = /\s/.test(token) ? `"${token}"` : token;
+  const globs = match.trees.map((tree) => `-g '!**/${tree}/**'`).join(' ');
+  return `To scan it without the heavy folder, run \`rg --files ${root} ${globs}\`.`;
+}
+
+/** The refusal sentence for one path: an exclusion example when the path contains heavy trees. */
+function refusalText(reason, suggestion) {
+  return REFUSAL.replace('%s', reason).replace('%s', suggestion ? `${suggestion} ` : '');
 }
 
 /** Drop quoted substrings, so a flag written into a file is not read as a flag on the command line. */
@@ -144,44 +168,60 @@ function hasNamedRoot(command) {
   return false;
 }
 
-/** Why a path-shaped word in the command names a heavy tree or a folder above one. */
+/** The path-shaped word in the command that names a heavy tree or a folder above one, or null. */
 function heavyWord(command, workspace, heavy) {
   for (const raw of command.split(/\s+/)) {
     const token = raw.replace(/^["']|["',;]+$/g, '').replace(/[),]+$/, '');
     if (!token || token.startsWith('-')) continue;
-    const reason = scanReason(token, workspace, heavy);
-    if (reason) return reason;
+    const match = scanMatch(token, workspace, heavy);
+    if (match) return { token, match };
   }
-  return '';
+  return null;
+}
+
+/** The reason and exclusion suggestion for a recursive shell command, or an empty pair when bounded. */
+function commandScan(command, workspace, heavy) {
+  const text = unquoted(command);
+  if (!RECURSIVE.test(text)) return { reason: '', suggestion: '' };
+  const named = heavyWord(command, workspace, heavy);
+  if (named) {
+    return {
+      reason: named.match.reason,
+      suggestion: exclusionSuggestion(named.token, named.match),
+    };
+  }
+  // - a recursive flag with no root at all starts at the working directory, which is the workspace root
+  if (!hasNamedRoot(command)) {
+    const trees = scanTrees(heavy);
+    const reason =
+      'it names no folder, so it starts at the workspace root, ' +
+      `which contains the heavy scan trees ${trees.join(', ')}`;
+    return {
+      reason,
+      suggestion: exclusionSuggestion('.', { kind: 'above', trees }),
+    };
+  }
+  return { reason: '', suggestion: '' };
 }
 
 /** Why a recursive shell command would walk a heavy tree, or '' when it is bounded. */
 export function unboundedScan(command, workspace, heavy = heavyLists(workspace)) {
-  const text = unquoted(command);
-  if (!RECURSIVE.test(text)) return '';
-  const named = heavyWord(command, workspace, heavy);
-  if (named) return named;
-  // - a recursive flag with no root at all starts at the working directory, which is the workspace root
-  if (!hasNamedRoot(command)) {
-    const trees = scanTrees(heavy).join(', ');
-    return `it names no folder, so it starts at the workspace root, which contains the heavy scan trees ${trees}`;
-  }
-  return '';
+  return commandScan(command, workspace, heavy).reason;
 }
 
 /** Why a tool call would scan a heavy tree, or '' when it is ordinary work. */
 export function scanRefusal({ tool, input }, workspace, heavy = heavyLists(workspace)) {
   const command = commandText({ tool, input });
   if (command) {
-    const why = unboundedScan(command, workspace, heavy);
-    return why ? REFUSAL.replace('%s', why) : '';
+    const { reason, suggestion } = commandScan(command, workspace, heavy);
+    return reason ? refusalText(reason, suggestion) : '';
   }
   if (PATH_TOOLS.has(tool)) {
     const args = input ?? {};
     const path = typeof args.path === 'string' ? args.path : '';
     // - both search tools match at any depth, so a heavy tree or its ancestor is already the recursive form
     const why = path ? scanReason(path, workspace, heavy) : '';
-    return why ? REFUSAL.replace('%s', why) : '';
+    return why ? refusalText(why, '') : '';
   }
   return '';
 }

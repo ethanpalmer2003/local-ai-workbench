@@ -109,6 +109,29 @@ test('a recursive flag with no root starts at the workspace root', () => {
   assert.equal(unboundedScan('Get-ChildItem -Recurse -Filter *.gguf', WORKSPACE, HEAVY), reason);
 });
 
+test('a refusal above heavy trees recommends a listing that excludes them', () => {
+  const refusal = scanRefusal(
+    { tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem frameworks -Recurse' } },
+    WORKSPACE,
+    HEAVY,
+  );
+  assert.equal(
+    refusal.includes("rg --files frameworks -g '!**/frameworks/llm/llamacpp/**' -g '!**/frameworks/comfyui/**'"),
+    true,
+  );
+  const rootRefusal = scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem -Recurse' } }, WORKSPACE, HEAVY);
+  const rootGlobs = HEAVY.scan.map((tree) => `-g '!**/${tree}/**'`).join(' ');
+  assert.equal(rootRefusal.includes(`rg --files . ${rootGlobs}`), true);
+  const inside = scanRefusal(
+    { tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem frameworks/llm/llamacpp -Recurse' } },
+    WORKSPACE,
+    HEAVY,
+  );
+  assert.equal(inside.includes('rg --files'), false);
+  const search = scanRefusal({ tool: 'glob', input: { path: 'data' } }, WORKSPACE, HEAVY);
+  assert.equal(search.includes('rg --files'), false);
+});
+
 test('bounded sibling folders and source listings pass', () => {
   assert.equal(unboundedScan('Get-ChildItem frameworks\\llm\\avalon -Recurse', WORKSPACE, HEAVY), '');
   assert.equal(unboundedScan('Get-ChildItem data\\benchmarks -Recurse', WORKSPACE, HEAVY), '');
