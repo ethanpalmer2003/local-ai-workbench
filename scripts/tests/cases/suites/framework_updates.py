@@ -28,6 +28,20 @@ class FakeHttpResponse:
         return iter(self.chunks)
 
 
+class MirrorRun(FakeRun):
+    """FakeRun that materializes the cooldown mirror clone the pip-constraints step reads."""
+
+    def __call__(self, command, **kwargs):
+        result = super().__call__(command, **kwargs)
+        if "clone" in command and "cooldown_mirror" in str(command[-1]):
+            mirror = Path(command[-1])
+            mirror.mkdir(parents=True, exist_ok=True)
+            (mirror / "requirements.txt").write_text("requests\ntorch\n", encoding="utf-8")
+        if "compile" in command and "-o" in command and not result.returncode:
+            Path(command[command.index("-o") + 1]).write_text("requests==2.0\n", encoding="utf-8")
+        return result
+
+
 class FrameworkUpdates(unittest.TestCase):
     pi_tool = next(tool for tool in cfg.TOOLS if tool.package == "@earendil-works/pi-coding-agent")
 
@@ -219,25 +233,22 @@ class FrameworkUpdates(unittest.TestCase):
     )
 
     def _bat_run(self, tool, payload, results):
-        run = FakeRun(results)
+        run = MirrorRun(results)
         hooks = updater.UpdateHooks(run=run, get_json=FakeJson(payload))
         with CasePaths(__file__).temporary_directory() as folder:
             summary = updater.UpdateSummary()
             updater_exe = Path(folder) / tool.exe
             updater_exe.write_text(self.updater_bat, encoding="utf-8")
+            venv = Path(folder) / "python_env"
+            venv.mkdir(parents=True, exist_ok=True)
+            (venv / "pyvenv.cfg").write_text("version = 3.12.0\n", encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 other_updates.process_bat(tool, Path(folder), updater_exe, False, summary, hooks=hooks)
         return run, summary, output.getvalue()
 
     def _run_comfyui_update(self, results, sha: str = "remote"):
         tool = self._comfyui_tool()
-        run = FakeRun(results)
-        hooks = updater.UpdateHooks(run=run, get_json=FakeJson({"sha": sha}))
-        with CasePaths(__file__).temporary_directory() as folder:
-            summary = updater.UpdateSummary()
-            updater_exe = Path(folder) / tool.exe
-            updater_exe.write_text(self.updater_bat, encoding="utf-8")
-            other_updates.process_bat(tool, Path(folder), updater_exe, False, summary, hooks=hooks)
+        run, summary, _text = self._bat_run(tool, {"sha": sha}, results)
         return tool, run, summary
 
     def test_comfyui_commit_match_skips_the_external_updater(self):
@@ -253,7 +264,7 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertEqual(len(run.calls), 1)
 
     def test_comfyui_newer_commit_runs_the_external_updater_and_records_success(self):
-        """rev-parse, merge-base, mirror clone, vendor run, vendor-node clone and its checkout."""
+        """rev-parse, merge-base, mirror clone, uv compile, vendor run, vendor-node clone and its checkout."""
         tool, run, summary = self._run_comfyui_update(
             [
                 FakeResult(stdout="local\n"),
@@ -262,16 +273,24 @@ class FrameworkUpdates(unittest.TestCase):
                 FakeResult(returncode=0),
                 FakeResult(returncode=0),
                 FakeResult(returncode=0),
+                FakeResult(returncode=0),
             ]
         )
-        self.assertEqual(len(run.calls), 6)
+        self.assertEqual(len(run.calls), 7)
+        self.assertIn("PIP_CONSTRAINT", run.calls[4][1].get("env") or {})
         self.assertTrue(summary.current[0].startswith(tool.name))
         self.assertEqual(summary.failures, [])
 
     def test_a_failed_external_updater_is_a_failure_not_an_available_update(self):
         """a fetch that dies mid-transfer must not read as a finished update."""
         tool, _run, summary = self._run_comfyui_update(
-            [FakeResult(stdout="local\n"), FakeResult(returncode=1), FakeResult(returncode=0), FakeResult(returncode=1)]
+            [
+                FakeResult(stdout="local\n"),
+                FakeResult(returncode=1),
+                FakeResult(returncode=0),
+                FakeResult(returncode=0),
+                FakeResult(returncode=1),
+            ]
         )
         self.assertTrue(summary.failures[0].startswith(tool.name))
         self.assertIn("exit", summary.failures[0])
@@ -282,6 +301,7 @@ class FrameworkUpdates(unittest.TestCase):
             [
                 FakeResult(stdout="local\n"),
                 FakeResult(returncode=1),
+                FakeResult(returncode=0),
                 FakeResult(returncode=0),
                 FakeResult(returncode=1, stdout="Update complete!\nThe batch file cannot be found.\n"),
                 FakeResult(returncode=0),
@@ -320,6 +340,7 @@ class FrameworkUpdates(unittest.TestCase):
                 FakeResult(returncode=0),
                 FakeResult(returncode=0),
                 FakeResult(returncode=0),
+                FakeResult(returncode=0),
             ],
         )
         self.assertIn("Cooldown target", text)
@@ -337,6 +358,25 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertIn("deferred", text)
         self.assertEqual(len(run.calls), 1)
         self.assertEqual(summary.current, [tool.name])
+
+    def test_a_failed_aged_pip_resolution_defers_the_whole_batch_update(self):
+        """no aged resolution, no vendor run: nothing installs at all."""
+        tool = self._comfyui_tool()
+        run, summary, text = self._bat_run(
+            tool,
+            {"sha": "remote"},
+            [
+                FakeResult(stdout="local\n"),
+                FakeResult(returncode=1),
+                FakeResult(returncode=0),
+                FakeResult(returncode=1, stderr="no version satisfies requests\n"),
+            ],
+        )
+        self.assertIn("pip aged resolution unavailable", text)
+        self.assertFalse(any(other_updates.RELAUNCH_NAME in str(call[0][-1]) for call in run.calls))
+        self.assertTrue(summary.current[0].startswith(tool.name))
+        self.assertEqual(summary.available, [])
+        self.assertEqual(summary.failures, [])
 
     def test_a_fresh_sageattention_release_is_skipped(self):
         from datetime import UTC, datetime, timedelta

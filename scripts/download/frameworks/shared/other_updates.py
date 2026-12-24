@@ -9,6 +9,7 @@ import shutil
 import subprocess
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -419,11 +420,18 @@ def _patch_updater(text: str, mirror_url: str) -> str:
 
 
 def _run_updater(
-    exe: Path, dest_dir: Path, *, hooks: shared.UpdateHooks | None = None, mirror_url: str | None = None
+    exe: Path,
+    dest_dir: Path,
+    *,
+    hooks: shared.UpdateHooks | None = None,
+    mirror_url: str | None = None,
+    constraints: Path | None = None,
 ) -> int:
     """Run the vendor updater attached, under the name that suppresses its self-relaunch."""
     environment = os.environ.copy()
     environment["PIP_REQUIRE_VIRTUALENV"] = "false"
+    if constraints is not None:
+        environment["PIP_CONSTRAINT"] = str(constraints)
     guard = exe if exe.name == RELAUNCH_NAME else dest_dir / RELAUNCH_NAME
     if guard != exe:
         if mirror_url:
@@ -460,6 +468,65 @@ def _run_updater(
 
 RELAUNCH_NAME = "_updater_relaunch.bat"
 MIRROR_NAME = "_cooldown_mirror"
+TORCH_LINE = re.compile(r"^\s*(torch|torchvision|torchaudio)\s*([=<>!~]|$)", re.IGNORECASE)
+
+
+class _AgedPipUnavailableError(Exception):
+    """No aged resolution exists for the vendor requirements. the whole update defers."""
+
+
+def _prepare_pip_constraints(
+    mirror: Path, dest_dir: Path, cooldown_days: int, *, hooks: shared.UpdateHooks | None = None
+) -> tuple[Path, Path]:
+    """Compile the aged tree's requirements to aged pins, to constrain the vendor pip step with.
+
+    uv resolves the full closure excluding anything uploaded inside the window, so transitive packages age too. Any
+    failure defers the whole update: a partial install would mix aged code with fresh packages.
+    """
+    requirements = mirror / "requirements.txt"
+    if not requirements.is_file():
+        raise _AgedPipUnavailableError("the aged tree carries no requirements.txt")
+    lines = [
+        line
+        for line in (raw.strip() for raw in requirements.read_text(encoding="utf-8").splitlines())
+        if line and not line.startswith("#") and not TORCH_LINE.match(line)
+    ]
+    filtered = dest_dir / "_cooldown_requirements.txt"
+    filtered.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    venv_cfg = dest_dir / "python_env" / "pyvenv.cfg"
+    found = re.search(
+        r"(?m)^version\s*=\s*(\d+\.\d+(?:\.\d+)?)",
+        venv_cfg.read_text(encoding="utf-8").strip() if venv_cfg.is_file() else "",
+    )
+    uv = shutil.which("uv")
+    if not found or not uv:
+        raise _AgedPipUnavailableError("cannot read the venv python version or find uv to age-resolve requirements")
+    constraints = dest_dir / "_cooldown_constraints.txt"
+    cutoff = (datetime.now(UTC) - timedelta(days=cooldown_days)).isoformat().replace("+00:00", "Z")
+    result = shared.command_runner(hooks)(
+        [
+            uv,
+            "pip",
+            "compile",
+            str(filtered),
+            "--exclude-newer",
+            cutoff,
+            "--python-version",
+            found.group(1),
+            "-o",
+            str(constraints),
+            "--no-header",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode or not constraints.is_file():
+        detail = (result.stderr or "").strip().splitlines()
+        raise _AgedPipUnavailableError(detail[-1] if detail else "uv pip compile failed")
+    return constraints, filtered
+
+
 SAGE_WHEELS = (
     ("gfx1201", "thehybrid1337/sageattention-rocm-gfx1201-win", "sageattention-2.2.0-cp312-cp312-win_amd64.whl"),
     ("", "patientx/sageattention-autotune", "sageattention-2.2.0-py3-none-any.whl"),
@@ -679,6 +746,37 @@ def _vendor_batch_state(
     return _finish_batch_state(tool, folder, drift, core_stale, aged, latest, check_only, summary, hooks=hooks)
 
 
+def _run_bat_update(
+    tool: ToolSpec, dest_dir: Path, exe: Path, aged: str | None, head: str, *, hooks: shared.UpdateHooks | None = None
+) -> int:
+    """Mirror, aged pip constraints, vendor run, then the vendor node and wheel steps. Cleanup always runs."""
+    mirror: Path | None = None
+    constraints: Path | None = None
+    filtered: Path | None = None
+    try:
+        if aged:
+            mirror = _prepare_mirror(tool, dest_dir, aged, head, hooks=hooks)
+            constraints, filtered = _prepare_pip_constraints(mirror, dest_dir, tool.cooldown_days, hooks=hooks)
+        code = _run_updater(
+            exe, dest_dir, hooks=hooks, mirror_url=mirror.as_posix() if mirror else None, constraints=constraints
+        )
+        if code == 0:
+            _update_vendor_nodes(
+                exe,
+                dest_dir / (tool.tracked_checkouts or "custom_nodes"),
+                hooks=hooks,
+                cooldown_days=tool.cooldown_days,
+            )
+            _update_sageattention(dest_dir, hooks=hooks, cooldown_days=tool.cooldown_days)
+        return code
+    finally:
+        if mirror is not None and mirror.exists():
+            shutil.rmtree(mirror, ignore_errors=True)
+        for path in (constraints, filtered):
+            if path is not None:
+                path.unlink(missing_ok=True)
+
+
 def process_bat(
     tool: ToolSpec,
     dest_dir: Path,
@@ -698,20 +796,14 @@ def process_bat(
         return
     if not exe.exists():
         raise shared.UpdateError(f"Updater not found: {exe}")
-    mirror = _prepare_mirror(tool, dest_dir, aged or head, head, hooks=hooks) if aged else None
     try:
-        code = _run_updater(exe, dest_dir, hooks=hooks, mirror_url=mirror.as_posix() if mirror else None)
-        if code == 0:
-            _update_vendor_nodes(
-                exe,
-                dest_dir / (tool.tracked_checkouts or "custom_nodes"),
-                hooks=hooks,
-                cooldown_days=tool.cooldown_days,
-            )
-            _update_sageattention(dest_dir, hooks=hooks, cooldown_days=tool.cooldown_days)
-    finally:
-        if mirror is not None and mirror.exists():
-            shutil.rmtree(mirror, ignore_errors=True)
+        code = _run_bat_update(tool, dest_dir, exe, aged, head, hooks=hooks)
+    except _AgedPipUnavailableError as error:
+        print(f"[INFO] {tool.name}: pip aged resolution unavailable ({error}); deferred, nothing installed")
+        if summary is not None:
+            summary.discard(tool)
+            summary.record(tool, "current", "pip aged resolution unavailable")
+        return
     if summary is not None:
         summary.discard(tool)
         if code == 0:
