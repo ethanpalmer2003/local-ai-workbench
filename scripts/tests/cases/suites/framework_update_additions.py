@@ -4,6 +4,7 @@ import contextlib
 import io
 import subprocess
 import unittest
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -16,14 +17,15 @@ from scripts.tests.shared.paths import CasePaths
 
 
 class FakeMecab:
-    def __init__(self, latest: str, installed: str) -> None:
+    def __init__(self, latest: str, installed: str, uploaded_at: str = "2020-01-01T00:00:00Z") -> None:
         self.latest = latest
         self.installed = installed
+        self.uploaded_at = uploaded_at
         self.calls: list[tuple[object, ...]] = []
 
-    def latest_wheel(self, package: str) -> tuple[str, str]:
+    def latest_wheel(self, package: str) -> tuple[str, str, str]:
         self.calls.append(("latest_wheel", package))
-        return self.latest, "https://example.test/mecab.whl"
+        return self.latest, "https://example.test/mecab.whl", self.uploaded_at
 
     def installed_version(self, root: Path) -> str | None:
         self.calls.append(("installed_version", root))
@@ -110,6 +112,18 @@ class FrameworkUpdateAdditions(unittest.TestCase):
             audiocpp_updates.process_pypi(tool, Path("destination"), Path("unused"), False, summary, backend=applying)
         installs = [call for call in applying.calls if call[0] == "install"]
         self.assertEqual(installs, [("install", "https://example.test/mecab.whl", Path("destination"), "1.0.13")])
+
+    def test_a_fresh_wheel_is_deferred_by_the_cooldown(self):
+        """an upload inside the window records current and installs nothing."""
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/both/audiocpp/additions/mecab")
+        fresh = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+        summary = updater.UpdateSummary()
+        backend = FakeMecab("1.0.13", "1.0.12", uploaded_at=fresh)
+        with contextlib.redirect_stdout(io.StringIO()):
+            audiocpp_updates.process_pypi(tool, Path("destination"), Path("unused"), False, summary, backend=backend)
+        self.assertNotIn("install", [call[0] for call in backend.calls])
+        self.assertTrue(summary.current[0].startswith(tool.name))
+        self.assertEqual(summary.available, [])
 
     def test_a_current_wheel_reports_no_update(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/both/audiocpp/additions/mecab")

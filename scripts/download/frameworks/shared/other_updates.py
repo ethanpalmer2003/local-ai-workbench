@@ -255,6 +255,12 @@ def process_js_package(
     if local == latest:
         print("[INFO] Status: UP TO DATE")
         return False
+    registry = get(f"https://registry.npmjs.org/{tool.package}", timeout=30)
+    registry.raise_for_status()
+    registry_payload = registry.json()
+    times = registry_payload.get("time") or {} if isinstance(registry_payload, dict) else {}
+    if shared.release_too_young(tool, str(times.get(latest, ""))):
+        return False
     print("[INFO] Status: UPDATE AVAILABLE")
     if not check_only:
         print(f"[INFO] Status: UPDATING {tool.package} ({local or 'NOT INSTALLED'} -> {latest})")
@@ -490,8 +496,8 @@ def installed_desktop_version(tool: ToolSpec, dest_dir: Path, *, hooks: shared.U
     return result.stdout.strip() or None
 
 
-def feed_details(tool: ToolSpec, *, hooks: shared.UpdateHooks | None = None) -> tuple[str, str, str, int | None]:
-    """Version, installer URL, sha512 (base64) and size from an electron-builder feed."""
+def feed_details(tool: ToolSpec, *, hooks: shared.UpdateHooks | None = None) -> tuple[str, str, str, int | None, str]:
+    """Version, installer URL, sha512 (base64), size and releaseDate from an electron-builder feed."""
     get = requests.get if hooks is None or hooks.http_get is None else hooks.http_get
     response = get(f"{tool.feed.rstrip('/')}/{tool.channel}.yml", timeout=30)
     response.raise_for_status()
@@ -503,7 +509,7 @@ def feed_details(tool: ToolSpec, *, hooks: shared.UpdateHooks | None = None) -> 
     size = files[0].get("size") or data.get("size")
     if not version or not url or not digest:
         raise shared.UpdateError(f"{tool.name}: incomplete update feed")
-    return version, url, digest, int(size) if size else None
+    return version, url, digest, int(size) if size else None, str(data.get("releaseDate") or "")
 
 
 def app_running(dest_dir: Path) -> bool:
@@ -533,9 +539,9 @@ def stop_app(dest_dir: Path) -> None:
 
 
 def download_feed_installer(
-    tool: ToolSpec, details: tuple[str, str, str, int | None], *, hooks: shared.UpdateHooks | None = None
+    tool: ToolSpec, details: tuple[str, str, str, int | None, str], *, hooks: shared.UpdateHooks | None = None
 ) -> Path:
-    _version, url, digest, size = details
+    _version, url, digest, size, _release_date = details
     folder = project_cfg.component("shared").cache_dir / "desktop"
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / url.rstrip("/").rsplit("/", 1)[-1]
@@ -595,13 +601,19 @@ def process_desktop(
     )
     local = installed_fn(tool, dest_dir)
     if tool.feed:
-        latest = feed_details(tool, hooks=hooks)[0]
+        details = feed_details(tool, hooks=hooks)
+        latest, published_at = details[0], details[4]
     else:
         release = shared.json_fetcher(hooks)(f"{shared.github.API}/repos/{tool.repo}/releases/latest")
         latest = str(release.get("tag_name", "")).lstrip("v")
+        published_at = str(release.get("published_at", ""))
     print(render_fields((("Local version", local or "NOT INSTALLED"), ("Latest version", latest or "UNKNOWN"))))
     if local and latest and local == latest:
         print("[INFO] Status: UP TO DATE")
+        if summary is not None:
+            summary.record(tool, "current")
+        return
+    if shared.release_too_young(tool, published_at):
         if summary is not None:
             summary.record(tool, "current")
         return

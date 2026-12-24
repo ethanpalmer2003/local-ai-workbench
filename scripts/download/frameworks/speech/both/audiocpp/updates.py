@@ -60,7 +60,7 @@ TOOLS = [
 
 
 class MecabBackend(Protocol):
-    def latest_wheel(self, package: str) -> tuple[str, str]: ...
+    def latest_wheel(self, package: str) -> tuple[str, str, str]: ...
 
     def installed_version(self, root: Path) -> str | None: ...
 
@@ -78,10 +78,10 @@ def process_pypi(
 ) -> None:
     """Compare a PyPI distribution's newest Windows wheel with the version recorded here."""
     mecab: MecabBackend = setup_mecab if backend is None else backend
-    version, wheel = mecab.latest_wheel(tool.package or "")
+    version, wheel, uploaded_at = mecab.latest_wheel(tool.package or "")
     installed = mecab.installed_version(destination)
     print(render_fields((("Local version", installed or "NOT INSTALLED"), ("Latest version", version))))
-    needed = installed != version
+    needed = installed != version and not shared.release_too_young(tool, uploaded_at)
     if summary is not None:
         summary.record(tool, "available" if needed else "current")
     if not needed:

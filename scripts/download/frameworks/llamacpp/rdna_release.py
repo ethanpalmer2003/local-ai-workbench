@@ -75,6 +75,7 @@ def process_tool(
     summary: shared.UpdateSummary | None,
     *,
     hooks: shared.UpdateHooks | None = None,
+    respect_cooldown: bool = True,
 ) -> None:
     """Compare the installed patch set with the newest release, then install it unless this is a check."""
     release, _asset = shared.get_release(tool, hooks=hooks)
@@ -83,6 +84,10 @@ def process_tool(
     print(f"[INFO] Latest release: {release['tag_name']}")
     if local == release["tag_name"]:
         print("[INFO] Status: UP TO DATE")
+        if summary is not None:
+            summary.record(tool, "current")
+        return
+    if respect_cooldown and shared.release_too_young(tool, release["published_at"]):
         if summary is not None:
             summary.record(tool, "current")
         return
@@ -96,5 +101,5 @@ def process_tool(
 
 
 def ensure(destination: Path, temporary: Path) -> None:
-    """Install the newest patch set where a build needs one, whatever the catalog reports."""
-    process_tool(TOOL, destination, temporary, False, None)
+    """Install the newest patch set where a build needs one, whatever the catalog reports or its cooldown says."""
+    process_tool(TOOL, destination, temporary, False, None, respect_cooldown=False)

@@ -44,6 +44,7 @@ __all__ = [
     "process_snapshot",
     "process_source",
     "process_tool",
+    "release_too_young",
     "replace_installation",
     "report_local_changes",
     "report_rebuild",
@@ -706,10 +707,11 @@ def download_source_folder(repo: str, commit: str, source_path: str, destination
 def process_snapshot(
     tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_only: bool, *, hooks: UpdateHooks | None = None
 ) -> bool:
-    commit_payload = json_fetcher(hooks)(f"{github.API}/repos/{tool.repo}/commits/{tool.branch}")
-    if not isinstance(commit_payload, dict):
-        raise UpdateError(f"{tool.name}: commit response is not a JSON object")
-    commit = commit_payload["sha"]
+    entries = _branch_commits(tool, hooks=hooks)
+    commit = _aged_commit(tool, entries)
+    if commit is None:
+        print(f"[INFO] {tool.name}: no commit at least {tool.cooldown_days}d old on {tool.branch}; deferred")
+        return False
     marker = dest_dir / "SOURCE.json"
     if marker.exists():
         marker_payload = json.loads(marker.read_text(encoding="utf-8"))
@@ -718,7 +720,10 @@ def process_snapshot(
         local = marker_payload["commit"]
     else:
         local = None
-    print(render_fields((("Local commit", local or "NOT INSTALLED"), ("Upstream commit", commit))))
+    fields = [("Local commit", local or "NOT INSTALLED"), ("Upstream commit", str(entries[0]["sha"]))]
+    if commit != str(entries[0]["sha"]):
+        fields.append(("Cooldown target", commit))
+    print(render_fields(tuple(fields)))
     if local == commit:
         print("[INFO] Status: UP TO DATE")
         return False
@@ -793,9 +798,12 @@ def _head_commit(dest_dir: Path, *, hooks: UpdateHooks | None = None) -> str:
     return check_output(["git", "-C", str(dest_dir), "rev-parse", "HEAD"], text=True).strip()
 
 
-def _clone_source(tool: cfg.ToolSpec, dest_dir: Path, *, hooks: UpdateHooks | None = None) -> str:
+def _clone_source(
+    tool: cfg.ToolSpec, dest_dir: Path, *, hooks: UpdateHooks | None = None, target: str | None = None
+) -> str:
     dest_dir.parent.mkdir(parents=True, exist_ok=True)
-    command_runner(hooks)(
+    run = command_runner(hooks)
+    run(
         [
             "git",
             "clone",
@@ -809,6 +817,10 @@ def _clone_source(tool: cfg.ToolSpec, dest_dir: Path, *, hooks: UpdateHooks | No
         ],
         check=True,
     )
+    if target and _head_commit(dest_dir, hooks=hooks) != target:
+        command = ["git", "-c", f"safe.directory={dest_dir.as_posix()}", "-C", str(dest_dir)]
+        run([*command, "fetch", "--quiet", "--depth", "1", "origin", target], check=True)
+        run([*command, "checkout", "--quiet", target], check=True)
     print("[INFO] Status: SOURCE INSTALLED (not compiled)")
     return _head_commit(dest_dir, hooks=hooks)
 
@@ -821,11 +833,12 @@ def _install_missing_source(
     latest: str,
     *,
     hooks: UpdateHooks | None = None,
+    target: str | None = None,
 ) -> str:
     if summary is not None:
         summary.record(tool, "available", "source missing")
     print(render_fields((("Local commit", "SOURCE MISSING"), ("Upstream commit", latest))))
-    return latest if check_only else _clone_source(tool, dest_dir, hooks=hooks)
+    return latest if check_only else _clone_source(tool, dest_dir, hooks=hooks, target=target)
 
 
 def _checkout_ahead(
@@ -838,15 +851,24 @@ def _checkout_ahead(
     return source_ahead(command, tool.branch, hooks=hooks)
 
 
-def _pull(command: list[str], branch: str, options: tuple[str, ...] = (), *, hooks: UpdateHooks | None = None) -> None:
-    result = command_runner(hooks)(
-        [*command, "pull", "--quiet", *options, "origin", branch], capture_output=True, text=True, check=False
-    )
+def _git_or_raise(command: list[str], args: list[str], *, hooks: UpdateHooks | None = None) -> None:
+    """Run one git command through the runner, surfacing its stderr and failure like a pull does."""
+    result = command_runner(hooks)([*command, *args], capture_output=True, text=True, check=False)
     stderr = result.stderr if isinstance(result.stderr, str) else ""
     for line in without_submodule_noise(stderr).splitlines():
         print(line, file=sys.stderr)
     if isinstance(result.returncode, int) and result.returncode:
         raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
+
+
+def _pull(command: list[str], branch: str, options: tuple[str, ...] = (), *, hooks: UpdateHooks | None = None) -> None:
+    _git_or_raise(command, ["pull", "--quiet", *options, "origin", branch], hooks=hooks)
+
+
+def _checkout_target(command: list[str], target: str, *, hooks: UpdateHooks | None = None) -> None:
+    """Land on the aged commit after a pull to branch head fetched its history."""
+    if target:
+        _git_or_raise(command, ["checkout", "--quiet", target], hooks=hooks)
 
 
 SUBMODULE_NOISE = "multiple configurations found for 'submodule."
@@ -864,13 +886,18 @@ def _replay_local_commit(
     check_only: bool,
     *,
     hooks: UpdateHooks | None = None,
+    target: str = "",
 ) -> None:
     """Our own patch commit is replayed on top of upstream, so it stays one known change."""
     print("[INFO] Status: UPDATE AVAILABLE; LOCAL COMMIT REPLAYED ON PULL")
     if summary is not None:
         summary.record(tool, "source_build" if tool.rebuild_required else "available", actionable=True)
     if not check_only:
-        _pull(command, tool.branch, ("--rebase", "--autostash"), hooks=hooks)
+        if target:
+            _git_or_raise(command, ["fetch", "--quiet", "origin", tool.branch], hooks=hooks)
+            _git_or_raise(command, ["rebase", "--autostash", target], hooks=hooks)
+        else:
+            _pull(command, tool.branch, ("--rebase", "--autostash"), hooks=hooks)
         print("[INFO] Status: SOURCE UPDATED; REBUILD REQUIRED")
 
 
@@ -881,6 +908,7 @@ def _fast_forward(
     check_only: bool,
     *,
     hooks: UpdateHooks | None = None,
+    target: str = "",
 ) -> None:
     """clean checkout: fast-forward is safe, but the binary stays stale until.
 
@@ -891,6 +919,7 @@ def _fast_forward(
         report_source_build(tool, summary)
         if not check_only:
             _pull(command, tool.branch, ("--ff-only",), hooks=hooks)
+            _checkout_target(command, target, hooks=hooks)
             print("[INFO] Status: SOURCE UPDATED; BUILD REQUIRED")
         return
     if summary is not None:
@@ -898,6 +927,7 @@ def _fast_forward(
     print("[INFO] Status: UPDATE AVAILABLE")
     if not check_only:
         _pull(command, tool.branch, ("--ff-only",), hooks=hooks)
+        _checkout_target(command, target, hooks=hooks)
         print("[INFO] Status: UPDATED")
 
 
@@ -910,13 +940,14 @@ def _apply_behind(
     ahead: bool,
     *,
     hooks: UpdateHooks | None = None,
+    target: str = "",
 ) -> None:
     """Report, and where it is safe, move a checkout that is behind upstream."""
     if tool.rebase_local:
         if source_tree_dirty(command, hooks=hooks):
             report_local_changes(tool, summary)
         else:
-            _replay_local_commit(tool, command, summary, check_only, hooks=hooks)
+            _replay_local_commit(tool, command, summary, check_only, hooks=hooks, target=target)
         return
     if tool.manual_merge or ahead:
         report_rebuild(tool, summary)
@@ -924,7 +955,7 @@ def _apply_behind(
     if source_tree_dirty(command, hooks=hooks):
         report_local_changes(tool, summary)
         return
-    _fast_forward(tool, command, summary, check_only, hooks=hooks)
+    _fast_forward(tool, command, summary, check_only, hooks=hooks, target=target)
 
 
 def process_source(
@@ -935,9 +966,8 @@ def process_source(
     *,
     hooks: UpdateHooks | None = None,
 ) -> str:
-    url = f"{github.API}/repos/{tool.repo}/commits/{tool.branch}"
     try:
-        latest = json_fetcher(hooks)(url)["sha"]
+        entries = _branch_commits(tool, hooks=hooks)
     except requests.HTTPError as error:
         if error.response is not None and error.response.status_code == 404:
             raise UpdateError(
@@ -945,8 +975,10 @@ def process_source(
                 "Check whether the repository/branch moved or requires access; local installation is preserved."
             ) from error
         raise
+    latest = str(entries[0]["sha"])
+    target = _aged_commit(tool, entries)
     if not dest_dir.exists():
-        return _install_missing_source(tool, dest_dir, summary, check_only, latest, hooks=hooks)
+        return _install_missing_source(tool, dest_dir, summary, check_only, latest, hooks=hooks, target=target)
     command = ["git", "-c", f"safe.directory={dest_dir.as_posix()}", "-C", str(dest_dir)]
     run = command_runner(hooks)
     local = run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
@@ -954,14 +986,19 @@ def process_source(
     dirty_check = SOURCE_DIRTY_CHECK if hooks is None or hooks.source_dirty is None else hooks.source_dirty
     if dirty_check and dirty_check(tool, dest_dir, local.stdout.strip(), latest, check_only, summary, hooks=hooks):
         return local.stdout.strip()
-    contains = run([*command, "merge-base", "--is-ancestor", latest, "HEAD"], capture_output=True)
+    if target is None:
+        if summary is not None:
+            summary.record(tool, "current")
+        print(f"[INFO] {tool.name}: no commit at least {tool.cooldown_days}d old on {tool.branch}; deferred")
+        return local.stdout.strip()
+    contains = run([*command, "merge-base", "--is-ancestor", target, "HEAD"], capture_output=True)
     if contains.returncode == 0:
         if summary is not None:
             summary.record(tool, "current")
         print("[INFO] Status: SOURCE UP TO DATE")
     elif contains.returncode in (1, 128):
         ahead = _checkout_ahead(tool, command, dest_dir, hooks=hooks)
-        _apply_behind(tool, command, dest_dir, summary, check_only, ahead, hooks=hooks)
+        _apply_behind(tool, command, dest_dir, summary, check_only, ahead, hooks=hooks, target=target)
     else:
         raise UpdateError(contains.stderr.decode("utf-8", errors="replace"))
     return _head_commit(dest_dir, hooks=hooks)
@@ -998,19 +1035,61 @@ def process_managed_tool(
     return False
 
 
-def _too_young(tool: cfg.ToolSpec, published_at: str) -> bool:
+def _age_days(stamp_text: str) -> float | None:
+    """Age in days of an ISO stamp, or None when it does not parse."""
+    try:
+        stamp = datetime.fromisoformat(stamp_text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return (datetime.now(stamp.tzinfo or UTC) - stamp).total_seconds() / 86400
+
+
+def release_too_young(tool: cfg.ToolSpec, published_at: str) -> bool:
     """True inside the tool's cooldown window. An unparsable stamp never defers an update."""
     if tool.cooldown_days <= 0:
         return False
-    try:
-        stamp = datetime.fromisoformat(published_at.replace("Z", "+00:00"))
-    except ValueError:
-        return False
-    age_days = (datetime.now(stamp.tzinfo or UTC) - stamp).total_seconds() / 86400
-    if age_days >= tool.cooldown_days:
+    age_days = _age_days(published_at)
+    if age_days is None or age_days >= tool.cooldown_days:
         return False
     print(f"[INFO] {tool.name}: release is {age_days:.1f}d old, cooldown {tool.cooldown_days}d; deferred")
     return True
+
+
+def _commit_stamp(entry: dict[str, Any]) -> str:
+    """The committer date of one API commit entry, author date as fallback."""
+    commit = entry.get("commit") or {}
+    for role in ("committer", "author"):
+        stamp = (commit.get(role) or {}).get("date")
+        if stamp:
+            return str(stamp)
+    return ""
+
+
+def _aged_commit(tool: cfg.ToolSpec, entries: list[dict[str, Any]]) -> str | None:
+    """Newest listed commit at least cooldown_days old, so a moving branch still updates, at a lag.
+
+    An entry with no parseable stamp counts as aged: no evidence of youth, no deferral. None when every listed commit
+    is inside the window.
+    """
+    for entry in entries:
+        age = _age_days(_commit_stamp(entry))
+        if age is None or age >= tool.cooldown_days:
+            return str(entry["sha"])
+    return None
+
+
+def _commit_entries(payload: object, tool_name: str, repo: str | None) -> list[dict[str, Any]]:
+    """The commits-list payload as entries. a single-commit object wraps as one entry for test doubles."""
+    entries = payload if isinstance(payload, list) else [payload] if isinstance(payload, dict) else []
+    if not entries or not all(isinstance(entry, dict) and "sha" in entry for entry in entries):
+        raise UpdateError(f"{tool_name}: commit response for {repo} carries no commits")
+    return entries
+
+
+def _branch_commits(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> list[dict[str, Any]]:
+    """Newest-first commits on the tool's branch, one API page."""
+    payload = json_fetcher(hooks)(f"{github.API}/repos/{tool.repo}/commits?sha={tool.branch}&per_page=100")
+    return _commit_entries(payload, tool.name, tool.repo)
 
 
 def _needs_update(tool: cfg.ToolSpec, release: Release, asset: Asset, dest_dir: Path, exe: Path) -> bool:
@@ -1033,11 +1112,11 @@ def _needs_update(tool: cfg.ToolSpec, release: Release, asset: Asset, dest_dir: 
             or local_stamp != remote_stamp
             or (local_asset is not None and local_asset != asset["name"])
         )
-        return needed and not _too_young(tool, remote_stamp)
+        return needed and not release_too_young(tool, remote_stamp)
     local_version = get_local_version(tool, exe)
     latest_version = release["tag_name"]
     print(render_fields((("Local version", local_version or "not installed"), ("Latest version", latest_version))))
-    return bool(not local_version or local_version != latest_version) and not _too_young(tool, remote_stamp)
+    return bool(not local_version or local_version != latest_version) and not release_too_young(tool, remote_stamp)
 
 
 def _install_release(tool: cfg.ToolSpec, asset: Asset, dest_dir: Path, tmp_dir: Path, release: Release) -> None:

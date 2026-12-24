@@ -69,8 +69,8 @@ def update_kind(tool: "ToolSpec") -> str:
 class ToolSpec:
     """per-tool local-version regex, applied to the exe's --version output.
 
-    cooldown_days gates release updates by published_at. Branch-tracked source and snapshot tools ignore it, because a
-    moving branch head never ages past any window.
+    cooldown_days gates release updates by published_at. Branch-tracked source and snapshot tools adopt the newest
+    commit at least that old. vendor batch tools ignore it, because their own script pulls upstream head.
     """
 
     name: str

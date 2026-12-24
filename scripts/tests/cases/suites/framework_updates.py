@@ -608,10 +608,11 @@ class FrameworkUpdates(unittest.TestCase):
             root = Path(folder)
             summary = updater.UpdateSummary()
             updater.process_source(tool, root, False, summary=summary, hooks=hooks)
-            pulls = [call[0] for call in run.calls if "pull" in call[0]]
-            self.assertEqual(len(pulls), 1)
-            self.assertIn("--rebase", pulls[0])
-            self.assertIn("--autostash", pulls[0])
+            rebases = [call[0] for call in run.calls if "rebase" in call[0]]
+            self.assertEqual(len(rebases), 1)
+            self.assertIn("--autostash", rebases[0])
+            self.assertIn("upstream", rebases[0])
+            self.assertFalse(any("pull" in call[0] for call in run.calls))
             self.assertEqual(summary.manual_rebuild, [])
             self.assertEqual(summary.source_build, ["avalon"])
 

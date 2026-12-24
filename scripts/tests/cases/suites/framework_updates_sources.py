@@ -21,6 +21,7 @@ from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks.llamacpp import rdna_release
 from scripts.download.frameworks.loom import updates as loom_updates
 from scripts.download.frameworks.shared import other_updates
+from scripts.download.frameworks.speech.asr import whispercpp
 from scripts.tests.shared.framework_update_fixtures import FakeJson, FakeResult, FakeRun
 from scripts.tests.shared.http_fixtures import http_response
 from scripts.tests.shared.paths import CasePaths
@@ -472,6 +473,122 @@ class FrameworkUpdateSources(unittest.TestCase):
             self.assertFalse(updater._needs_update(tool, fresh, asset, dest, exe))
             aged: updater.Release = {**fresh, "published_at": (now - timedelta(days=30)).isoformat()}
             self.assertTrue(updater._needs_update(tool, aged, asset, dest, exe))
+
+    def _aged_entries(self, aged_days: int = 30) -> list[dict]:
+        now = datetime.now(UTC)
+        return [
+            {"sha": "fresh-head", "commit": {"committer": {"date": (now - timedelta(days=1)).isoformat()}}},
+            {"sha": "aged-head", "commit": {"committer": {"date": (now - timedelta(days=aged_days)).isoformat()}}},
+        ]
+
+    def test_a_snapshot_adopts_the_aged_commit_not_the_fresh_head(self):
+        """branch-tracked cooldown: the snapshot target is the newest commit outside the window."""
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/aider-polyglot")
+        replaced: list[object] = []
+        hooks = updater.UpdateHooks(
+            get_json=FakeJson(self._aged_entries()), replace=lambda *args: replaced.append(args)
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            dest = root / "missing"
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertTrue(updater.process_snapshot(tool, dest, root, True, hooks=hooks))
+            self.assertIn("aged-head", output.getvalue())
+            self.assertEqual(replaced, [])
+            dest.mkdir()
+            (dest / "SOURCE.json").write_text(json.dumps({"commit": "aged-head"}), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(updater.process_snapshot(tool, dest, root, True, hooks=hooks))
+
+    def test_a_source_behind_upstream_pulls_then_lands_on_the_aged_commit(self):
+        """the pull fetches history, then the checkout settles on the commit outside the window."""
+        tool = cfg.ToolSpec("example/src", "", cfg.ReleaseType.SOURCE, repo="example/src")
+        run = FakeRun(
+            [
+                FakeResult(stdout="old\n"),
+                FakeResult(returncode=1),
+                FakeResult(stdout="0\n"),
+                FakeResult(stdout=""),
+                FakeResult(stdout=""),
+                FakeResult(stdout=""),
+            ]
+        )
+        hooks = updater.UpdateHooks(
+            get_json=FakeJson(self._aged_entries()), run=run, check_output=lambda *_args, **_kwargs: "aged-head\n"
+        )
+        summary = updater.UpdateSummary()
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            updater.process_source(tool, Path(folder), False, summary=summary, hooks=hooks)
+        checkouts = [call[0] for call in run.calls if "checkout" in call[0]]
+        self.assertEqual(len(checkouts), 1)
+        self.assertIn("aged-head", checkouts[0])
+        self.assertTrue(any("pull" in call[0] for call in run.calls))
+        self.assertTrue(summary.available)
+
+    def test_a_fresh_npm_latest_is_deferred(self):
+        """the registry time map gates the update the same way a release stamp does."""
+        fresh = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+        installed: list[object] = []
+
+        def get(url, **_kwargs):
+            if url.endswith("/latest"):
+                return FakeJsonResponse({"version": "1.0.0"})
+            return FakeJsonResponse({"time": {"1.0.0": fresh}})
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            manifest = root / "node_modules" / "@earendil-works" / "pi-coding-agent" / "package.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({"version": "0.84.1"}), encoding="utf-8")
+            hooks = updater.UpdateHooks(http_get=get, install_package=lambda dest, spec: installed.append((dest, spec)))
+            with contextlib.redirect_stdout(io.StringIO()):
+                needed = other_updates.process_js_package(self.pi_tool, root, check_only=False, hooks=hooks)
+        self.assertFalse(needed)
+        self.assertEqual(installed, [])
+
+    def test_a_fresh_desktop_feed_is_deferred_without_stopping_the_app(self):
+        """a feed inside the window records current and never reaches the running check."""
+        fresh = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+        feed = self.feed_yaml + f"releaseDate: '{fresh}'\n"
+        running_calls: list[Path] = []
+        tool = self._desktop_tool()
+        hooks = updater.UpdateHooks(
+            http_get=lambda _url, **_kwargs: FakeTextResponse(feed),
+            installed_version=lambda _tool, _dest: "0.2.1-rc.5",
+            app_running=lambda dest: running_calls.append(dest) or False,
+        )
+        summary = updater.UpdateSummary()
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            other_updates.process_desktop(tool, Path(folder), False, summary, hooks=hooks)
+        self.assertEqual(running_calls, [])
+        self.assertEqual(summary.current, [tool.name])
+        self.assertEqual(summary.available, [])
+
+    def test_a_fresh_patch_release_is_deferred(self):
+        """the patch set follows the release gate unless a build explicitly ensures it."""
+        fresh = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+        release: updater.Release = {
+            "tag_name": "v99",
+            "published_at": fresh,
+            "prerelease": False,
+            "assets": [{"name": "patches.tar.gz", "browser_download_url": "https://example.test/p.tar.gz"}],
+        }
+        asset: updater.Asset = {"name": "patches.tar.gz", "browser_download_url": "https://example.test/p.tar.gz"}
+        hooks = updater.UpdateHooks(get_release=lambda _tool: (release, asset), http_get=forbidden)
+        summary = updater.UpdateSummary()
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            rdna_release.process_tool(rdna_release.TOOL, Path(folder), Path(folder), False, summary, hooks=hooks)
+        self.assertEqual(summary.current, [rdna_release.TOOL.name])
+        self.assertEqual(summary.available, [])
+
+    def test_a_fresh_whisper_release_is_deferred(self):
+        """the native build waits out the window instead of compiling the newest tag."""
+        fresh = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+        payload = {"tag_name": "v1.0.0", "body": "", "published_at": fresh, "sha": "commit1"}
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/asr/whispercpp/vulkan-build")
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            needed = whispercpp.process(tool, Path(folder), Path(folder), False, get_json=FakeJson(payload))
+        self.assertFalse(needed)
 
     def test_the_gaiacpp_catalog_tracks_the_standalone_windows_zip(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/gaiacpp")

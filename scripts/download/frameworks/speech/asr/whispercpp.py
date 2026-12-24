@@ -9,26 +9,41 @@ import subprocess
 from collections.abc import Callable
 from importlib import import_module
 from pathlib import Path
+from typing import Any
 
 from scripts.benchmarks.shared.paths import dated_run
 from scripts.config import project_config as project_cfg
 from scripts.config.trash import archive_path
 from scripts.download.frameworks import github
-from scripts.download.frameworks.update_shared import UpdateError, replace_installation, staging_scope
+from scripts.download.frameworks.update_shared import (
+    UpdateError,
+    release_too_young,
+    replace_installation,
+    staging_scope,
+)
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 from scripts.download.frameworks.windows.native_build import run as run
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.platform import api as platform_api
 
 
-def _latest_source_tag(tool: ToolSpec, *, get_json=None) -> str:
+def _latest_release(tool: ToolSpec, *, get_json=None) -> dict[str, Any]:
+    """The newest upstream release payload, tag and publish stamp together."""
     fetch_json = github.get_json if get_json is None else get_json
-    release = fetch_json(f"{github.API}/repos/{tool.repo}/releases/latest")
+    return fetch_json(f"{github.API}/repos/{tool.repo}/releases/latest")
+
+
+def _source_tag(release: dict[str, Any]) -> str:
+    """The source tag a release names in its body, or its own tag when it names none."""
     linked = re.search(r"https://github\.com/ggml-org/whisper\.cpp/releases/tag/(b\d+)", release.get("body") or "")
     tag = linked.group(1) if linked else release["tag_name"]
     if not re.fullmatch(r"b\d+|v\d+\.\d+\.\d+", tag):
         raise UpdateError(f"Unexpected upstream source release tag: {tag}")
     return tag
+
+
+def _latest_source_tag(tool: ToolSpec, *, get_json=None) -> str:
+    return _source_tag(_latest_release(tool, get_json=get_json))
 
 
 def _install_is_current(marker: Path, commit: str, destination: Path, force: bool) -> bool:
@@ -127,14 +142,20 @@ def _retire_old_build_trees(
     return retired
 
 
-def process(tool: ToolSpec, destination: Path, temporary: Path, check_only: bool, force: bool = False) -> bool:
-    tag = _latest_source_tag(tool)
-    commit = github.get_json(f"{github.API}/repos/{tool.repo}/commits/{tag}")["sha"]
+def process(
+    tool: ToolSpec, destination: Path, temporary: Path, check_only: bool, force: bool = False, *, get_json=None
+) -> bool:
+    release = _latest_release(tool, get_json=get_json)
+    tag = _source_tag(release)
+    fetch_json = github.get_json if get_json is None else get_json
+    commit = fetch_json(f"{github.API}/repos/{tool.repo}/commits/{tag}")["sha"]
     marker = destination / ".build_manifest.json"
     current = _install_is_current(marker, commit, destination, force)
     print(f"[INFO] Whisper {tag}: {commit}; {'current' if current else 'update available'}", flush=True)
     if current or check_only:
         return not current
+    if not force and release_too_young(tool, str(release.get("published_at", ""))):
+        return False
     logs = _logs()
     source = _checked_out_source(tool, tag, commit, logs)
     _compile_and_install(tool, tag, commit, source, destination, temporary, logs)

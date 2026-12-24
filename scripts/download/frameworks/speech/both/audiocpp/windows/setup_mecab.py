@@ -21,8 +21,8 @@ WHEEL_SUFFIX = "-win_amd64.whl"
 ARCHIVE_LIMIT = 16 * 1024 * 1024
 
 
-def latest_wheel(package: str) -> tuple[str, str]:
-    """The current version and the Windows wheel that carries its native library."""
+def latest_wheel(package: str) -> tuple[str, str, str]:
+    """The current version, its Windows wheel URL and that wheel's upload stamp."""
     response = requests.get(PYPI.format(package=package), timeout=30)
     response.raise_for_status()
     data = response.json()
@@ -32,7 +32,7 @@ def latest_wheel(package: str) -> tuple[str, str]:
     wheels = [item for item in data["urls"] if str(item["filename"]).endswith(WHEEL_SUFFIX)]
     if not wheels:
         raise ValueError(f"{package} {version} publishes no Windows wheel")
-    return version, str(wheels[0]["url"])
+    return version, str(wheels[0]["url"]), str(wheels[0].get("upload_time") or "")
 
 
 def installed_version(root: Path) -> str | None:
@@ -75,7 +75,7 @@ def install(wheel_url: str, root: Path, version: str) -> None:
 
 def main() -> None:
     root = project_cfg.component("speech/both/audiocpp/additions/mecab").framework_dir
-    version, wheel = latest_wheel(PACKAGE)
+    version, wheel, _upload_time = latest_wheel(PACKAGE)
     install(wheel, root, version)
 
 
