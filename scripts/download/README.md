@@ -47,7 +47,7 @@ Exceptions, each deliberate:
 - Arbitrary CLI downloads take the revision the user typed, because that path exists to fetch exactly what was named on the command line. Silently substituting an older revision would download a different artifact than the one requested.
 - The toolchain self-update section and the python-upgrade scratch probe sync are not aged. The toolchain section updates the very binaries that perform updates, and the probe syncs a throwaway copy to test a future Python, so ageing either would distort the job it runs.
 - Non-Hub catalog URLs have no revision to age. Their recorded SHA256 pins the exact bytes instead, and a direct file URL carries no publication history to measure age against.
-- Deliberate-demand paths take head on purpose: the rdna patch `ensure()` a build calls, and a forced whisper build. A build that invokes either has already decided it needs the newest source now, so deferring would break the calling build.
+- Deliberate-demand paths take head on purpose: the rdna patch `ensure()` that RDNA build setup calls before compiling, and a forced whisper rebuild. Whoever invokes either has already opted into newest now, so deferring would break the calling build.
 - The vendor torch trio is filtered out of the ComfyUI pip step and provisioned by the vendor ROCm build, outside this updater. Letting pip install torch there would overwrite the vendor's pinned ROCm-matched build with a stock wheel.
 
 Speech checkpoint language counts/lists: [offline catalog](../config/notes/MODEL-LANGUAGES.md).
