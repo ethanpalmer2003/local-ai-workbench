@@ -25,6 +25,20 @@ exists.
 | `videogen` | [HF video generation arena](https://huggingface.co/spaces/ArtificialAnalysis/Video-Generation-Arena-Leaderboard) |
 | `embedding` | [HF MTEB leaderboard](https://huggingface.co/spaces/mteb/leaderboard). Low investment currently |
 
+## Multilingual LLM options
+
+MMMLU is the working indication of multilingual ability. Scores below are Google's Gemma 4
+card figures. The current practice default, Gemma 4 E4B, is a placeholder until a mid-tier
+pick replaces it. Every option fits 16 GB VRAM and 32 GB RAM at the listed quant.
+
+| Option | MMMLU | Size here | Note |
+| --- | --- | --- | --- |
+| Gemma 4 E4B IQ4_XS | 76.6% | 4.7 GB installed | Current practice default. Placeholder |
+| Gemma 4 12B IQ4_XS | 83.4% | 6.7 GB class (a 12B finetune is the installed chat default) | Mid-tier step up |
+| Gemma 4 26B A4B IQ2/IQ3 | 86.3% | MoE, 4B active. fits with offload | Best score per active parameter |
+| Gemma 4 31B IQ2 | 88.4% | Dense. tight KV in 16 GB | Highest score, least headroom |
+| Qwen4-35B-A3B IQ4_XS | Not published as text | Coding default, MoE offload | Check on the AA multilingual board instead |
+
 ## Secondary validation: downloads
 
 A high benchmark score alone is not enough. Some models are benchmaxxed: tuned for one
