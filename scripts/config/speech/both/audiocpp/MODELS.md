@@ -1,6 +1,6 @@
 # Audio models
 
-Model files live under `data/huggingface/models/audiocpp/`. The installed AudioCpp build
+Model files live under `data/speech/tts/audiocpp/`. The installed AudioCpp build
 registers every family listed in [server.json](server.json). Ids, download sizes and output
 modes are owned by the [model catalog](../../../models/catalog.json), and `server.json` loads the
 same entries.

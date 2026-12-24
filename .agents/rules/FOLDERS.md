@@ -10,7 +10,7 @@
 | --- | --- |
 | Install | `frameworks/` |
 | Environment | `.venv/` at the repo root, from `uv sync` |
-| Model | `data/huggingface/models/` |
+| Model | `data/<component>/` |
 | Download | `scripts/download/`: installers and their catalogs |
 | Editable config | `scripts/config/`. Model catalogs in `models/`, cross-component settings in `shared/`, shared guides in `notes/` |
 | Launcher | Component launchers live under `scripts/launchers/<component>/`. Shared helpers are grouped by purpose under `shared/`. Cross-backend readiness, diagnostics and GPU policy use `runtime/`. Role-wide plumbing stays at the launcher root. |
@@ -30,7 +30,7 @@ rebuildable except the local overlay and `trash/` .
 
 | Path | Holds |
 | --- | --- |
-| `data/` | Weights, video-gen media, SDKs, generated audio/image/video, local overlay. `data/huggingface/hub/` is the Hugging Face cache for benchmark datasets and transient tool downloads only. Installed model weights live under `data/huggingface/models/`. |
+| `data/` | Installed model roots in `data/<component>/`, video-gen media, SDKs, generated audio/image/video, local overlay. `data/huggingface/` is only the Hugging Face cache and transient download landing. |
 | `frameworks/` | Installed engines and build outputs. Nested git checkouts live inside it, each on its own branch. The exact checkout list is owned by the framework catalog, not restated here. |
 | `trash/` | Moved-out files. The only removal path for nonempty data |
 | `.venv/` | The interpreter |

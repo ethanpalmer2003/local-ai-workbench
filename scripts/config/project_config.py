@@ -87,7 +87,7 @@ GRAPHIFY_PYTHON = (
 )
 QMD_ENTRY = TOOL_QMD_DIR / "dist" / "cli" / "qmd.js"
 QMD_CACHE_HOME = DATA_DIR
-QMD_MODELS_DIR = DATA_DIR / "huggingface" / "models" / "qmd"
+QMD_MODELS_DIR = DATA_DIR / "qmd" / "models"
 GENERATED_LANGUAGE_MATRIX_PAGE = CONFIG_DIR / "notes" / "GENERATED-LANGUAGE-MATRIX.md"
 GENERATED_ASR_ENGINES_PAGE = SCRIPTS_DIR / "launchers" / "speech" / "asr" / "GENERATED-ASR-ENGINES.md"
 SDCPP_OUTPUT_DIR = OUTPUT_DIR / "images"
@@ -192,7 +192,9 @@ class ComponentPaths:
     def models_dir(self) -> Path:
         if self.models_in_state:
             return self.state_dir / self.models_in_state
-        return DATA_DIR / self.models_override if self.models_override else HF_MODELS_DIR / self.key
+        if self.models_override:
+            return DATA_DIR / self.models_override
+        return DATA_DIR / self.key
 
     @property
     def launcher_dir(self) -> Path:
@@ -255,25 +257,20 @@ COMPONENTS = {
 }
 COMPONENTS.update(
     {
-        "llamacpp": ComponentPaths(
-            "llamacpp", framework_override="llm/llamacpp", models_override="huggingface/models/llm"
-        ),
+        "llamacpp": ComponentPaths("llamacpp", framework_override="llm/llamacpp", models_override="llm"),
         "avalon": ComponentPaths(
-            "avalon",
-            framework_override="llm/avalon",
-            models_override="huggingface/models/llm/avalon",
-            mirrors=("frameworks", "models"),
+            "avalon", framework_override="llm/avalon", models_override="llm/avalon", mirrors=("frameworks", "models")
         ),
         "loom": ComponentPaths(
             "loom",
             framework_override="llm/loom",
-            models_override="huggingface/models/llm/loom",
+            models_override="llm/loom",
             mirrors=("download", "frameworks", "models"),
         ),
         "koboldcpp": ComponentPaths(
             "koboldcpp",
             framework_override="llm/koboldcpp",
-            models_override="huggingface/models/llm/chat_models",
+            models_override="llm/chat_models",
             mirrors=("config", "launchers", "tests", "benchmarks", "frameworks", "models"),
         ),
         "sdcpp": ComponentPaths("sdcpp", mirrors=("config", "launchers", "frameworks")),
@@ -284,18 +281,18 @@ COMPONENTS.update(
         ),
         "comfyui": ComponentPaths("comfyui", mirrors=("config", "frameworks", "state")),
         "videogen": ComponentPaths("videogen", models_override="videogen", mirrors=("models",)),
-        "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embedding", mirrors=("models",)),
+        "embeddings": ComponentPaths("embeddings", models_override="embedding", mirrors=("models",)),
         "benchmarks": ComponentPaths(
             "benchmarks", models_override="benchmarks", mirrors=("config", "frameworks", "models")
         ),
         "strata": ComponentPaths(
             "strata",
             framework_override="llm/strata",
-            models_override="huggingface/models/llm/strata",
+            models_override="llm/strata",
             mirrors=("config", "launchers", "tests", "frameworks", "models", "state"),
         ),
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
-        "qmd": ComponentPaths("qmd", mirrors=("models",)),
+        "qmd": ComponentPaths("qmd", models_override="qmd/models", mirrors=("models",)),
         "images": ComponentPaths("images", mirrors=("config",)),
         "speech/asr/llamacpp": ComponentPaths(
             "speech/asr/llamacpp",

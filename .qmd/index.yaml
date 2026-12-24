@@ -21,6 +21,6 @@ collections:
       "": Repository guides beside code for tuning, launchers, benchmarks and config
 models:
   # catalog embeddings/embeddinggemma-2-Q8_0, the same file the embeddings server and similarity check use
-  embed: data/huggingface/models/embedding/embeddinggemma-2-Q8_0-unsloth.gguf
-  generate: data/huggingface/models/qmd/hf_tobil_qmd-query-expansion-1.7B-q4_k_m.gguf
-  rerank: data/huggingface/models/qmd/hf_ggml-org_qwen3-reranker-0.6b-q8_0.gguf
+  embed: data/embedding/embeddinggemma-2-Q8_0-unsloth.gguf
+  generate: data/qmd/models/hf_tobil_qmd-query-expansion-1.7B-q4_k_m.gguf
+  rerank: data/qmd/models/hf_ggml-org_qwen3-reranker-0.6b-q8_0.gguf

@@ -369,7 +369,7 @@ class ModelCatalogTests(unittest.TestCase):
             "category": "llm-coding",
             "label": "llamacpp/mismatched-fixture",
             "filename": "one.gguf",
-            "destination": "huggingface/models/llm/two.gguf",
+            "destination": "llm/two.gguf",
         }
         with self.assertRaisesRegex(ValueError, "does not match its destination"):
             catalog.validate_entries([entry])

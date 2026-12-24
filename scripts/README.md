@@ -33,7 +33,7 @@
 
 ## Storage
 
-- `frameworks/<component>/`: third-party installations, grouped under `llm/` for language-model engines and `asr/` for speech recognition. `data/huggingface/models/<component>/`: weights.
+- `frameworks/<component>/`: third-party installations, grouped under `llm/` for language-model engines and `asr/` for speech recognition. `data/<component>/`: weights, derived from `project_config.COMPONENTS`.
 - `scripts/{config,launchers}/<component>/`: owned configuration/code. See [folder rules](../.agents/rules/FOLDERS.md) for shared and role-wide placement.
 - Shared OS boundary: [platform packages](shared/platform/README.md).
 - `scripts/shared/`: helpers a launcher, a benchmark and a test all call. A helper one role covers stays with that role.

@@ -16,7 +16,16 @@ from scripts.config import project_config as project_cfg
 from scripts.shared.io.paths import display_path
 
 DEFAULT_DEPTH = 4
-KNOWN_ROOTS = (project_cfg.HF_MODELS_DIR, project_cfg.FRAMEWORKS_DIR)
+KNOWN_ROOTS = (
+    *sorted(
+        {
+            project_cfg.component(key).models_dir
+            for key in project_cfg.COMPONENTS
+            if "models" in project_cfg.component(key).declared_mirrors
+        }
+    ),
+    project_cfg.FRAMEWORKS_DIR,
+)
 
 
 class FileLimitError(Exception):

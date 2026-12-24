@@ -125,10 +125,10 @@ class ResidencyCoordinator:
 
 def _ensure_native_catalog() -> Path:
     """Expose the existing sd.cpp folder through its required checkpoint category."""
-    root = project_cfg.HF_MODELS_DIR.resolve()
+    root = project_cfg.IMAGEGEN_MODELS_DIR.resolve()
     model = Path(base_cfg.SDCPP_MODELS[base_cfg.SDCPP_SERVICE.model]).resolve()
     if not model.is_relative_to(root):
-        raise ValueError("Native image catalog requires the configured model beneath HF_MODELS_DIR")
+        raise ValueError("Native image catalog requires the configured model beneath IMAGEGEN_MODELS_DIR")
     alias = root / "checkpoints"
     if not alias.exists():
         platform_api.ensure_directory_link(alias, model.parent)
