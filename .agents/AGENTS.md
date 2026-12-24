@@ -1,11 +1,10 @@
 # Agent instructions - this repository
 
-- First reply begins exactly: LOCAL_AGENTS_MD_LOADED
 - Read [workspace README](../README.md), [rules index](README.md), [scripts README](../scripts/README.md), and the relevant guide.
 
 ## Concise output
 - No greetings or compliments.
-- Number user-facing lists: body plain, summary `S`, questions `Q`, caveats `C`, each counting from 1 per section, so items name unambiguously ("Q1 yes"). Pointer tags `[#n]` name body items. Bullets belong inside documents, never replies.
+- Number user-facing lists: body plain, summary `S`, questions `Q`, caveats `C`, each counting from 1 per section, so items name unambiguously ("Q1 yes"). Pointer tags `[#n]` name body items. Bullets belong inside documents, never replies. A single sentence needs no number.
 - Short lines. State each essential detail once. Explain non-obvious behavior, required action. Lead with the answer, in the fewest words that carry it. Add a table only when comparing.
 - Targeted question, targeted answer: only what was asked. No background or adjacent topics.
 - Close each reply with compact `#### Summary` and, for a blocking choice or a proposal, `#### Questions`: label proposals, list options, mark the recommended one. Keep undone work out of body and summary. A failure names its cause.
