@@ -75,7 +75,7 @@ def process_tool(
     summary: shared.UpdateSummary | None,
     *,
     hooks: shared.UpdateHooks | None = None,
-    respect_cooldown: bool = True,
+    allow_fresh: bool = False,
 ) -> None:
     """Compare the installed patch set with the newest release, then install it unless this is a check."""
     release, _asset = shared.get_release(tool, hooks=hooks)
@@ -87,7 +87,7 @@ def process_tool(
         if summary is not None:
             summary.record(tool, "current")
         return
-    if respect_cooldown and shared.release_too_young(tool, release["published_at"]):
+    if not allow_fresh and shared.release_too_young(tool, release["published_at"]):
         if summary is not None:
             summary.record(tool, "current")
         return
@@ -100,6 +100,16 @@ def process_tool(
     print("[INFO] Status: UPDATED")
 
 
-def ensure(destination: Path, temporary: Path) -> None:
-    """Install the newest patch set where a build needs one, whatever the catalog reports or its cooldown says."""
-    process_tool(TOOL, destination, temporary, False, None, respect_cooldown=False)
+def ensure(
+    destination: Path, temporary: Path, *, allow_fresh: bool = False, hooks: shared.UpdateHooks | None = None
+) -> None:
+    """Install the newest aged patch set where a build needs one, ahead of whatever the catalog reports.
+
+    With nothing installed and the newest release inside the window, deferring leaves the build no patch set at all.
+    That case fails loud instead: rerun with the latest flag to take the fresh release.
+    """
+    process_tool(TOOL, destination, temporary, False, None, hooks=hooks, allow_fresh=allow_fresh)
+    if local_release(destination) is None:
+        raise shared.UpdateError(
+            "no aged rdna-boosts patch set is installed; rerun the build with --latest to take the newest release"
+        )

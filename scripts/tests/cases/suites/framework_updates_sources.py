@@ -564,8 +564,7 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(summary.current, [tool.name])
         self.assertEqual(summary.available, [])
 
-    def test_a_fresh_patch_release_is_deferred(self):
-        """the patch set follows the release gate unless a build explicitly ensures it."""
+    def _fresh_patch_hooks(self) -> updater.UpdateHooks:
         fresh = (datetime.now(UTC) - timedelta(days=1)).isoformat()
         release: updater.Release = {
             "tag_name": "v99",
@@ -574,12 +573,26 @@ class FrameworkUpdateSources(unittest.TestCase):
             "assets": [{"name": "patches.tar.gz", "browser_download_url": "https://example.test/p.tar.gz"}],
         }
         asset: updater.Asset = {"name": "patches.tar.gz", "browser_download_url": "https://example.test/p.tar.gz"}
-        hooks = updater.UpdateHooks(get_release=lambda _tool: (release, asset), http_get=forbidden)
+        return updater.UpdateHooks(get_release=lambda _tool: (release, asset), http_get=forbidden)
+
+    def test_a_fresh_patch_release_is_deferred(self):
+        """the patch set follows the release gate. only an explicit allow_fresh build passes it."""
         summary = updater.UpdateSummary()
         with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
-            rdna_release.process_tool(rdna_release.TOOL, Path(folder), Path(folder), False, summary, hooks=hooks)
+            rdna_release.process_tool(
+                rdna_release.TOOL, Path(folder), Path(folder), False, summary, hooks=self._fresh_patch_hooks()
+            )
         self.assertEqual(summary.current, [rdna_release.TOOL.name])
         self.assertEqual(summary.available, [])
+
+    def test_rdna_ensure_with_nothing_installed_fails_loud_when_deferred(self):
+        """a build with no aged patch set at all stops and names the latest flag, instead of building patchless."""
+        with (
+            CasePaths(__file__).temporary_directory() as folder,
+            contextlib.redirect_stdout(io.StringIO()),
+            self.assertRaisesRegex(updater.UpdateError, "--latest"),
+        ):
+            rdna_release.ensure(Path(folder) / "boosts", Path(folder), hooks=self._fresh_patch_hooks())
 
     def test_a_fresh_whisper_release_is_deferred(self):
         """the native build waits out the window instead of compiling the newest tag."""

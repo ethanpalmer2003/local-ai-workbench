@@ -143,7 +143,14 @@ def _retire_old_build_trees(
 
 
 def process(
-    tool: ToolSpec, destination: Path, temporary: Path, check_only: bool, force: bool = False, *, get_json=None
+    tool: ToolSpec,
+    destination: Path,
+    temporary: Path,
+    check_only: bool,
+    force: bool = False,
+    *,
+    get_json=None,
+    allow_fresh: bool = False,
 ) -> bool:
     release = _latest_release(tool, get_json=get_json)
     tag = _source_tag(release)
@@ -154,7 +161,7 @@ def process(
     print(f"[INFO] Whisper {tag}: {commit}; {'current' if current else 'update available'}", flush=True)
     if current or check_only:
         return not current
-    if not force and release_too_young(tool, str(release.get("published_at", ""))):
+    if not allow_fresh and release_too_young(tool, str(release.get("published_at", ""))):
         return False
     logs = _logs()
     source = _checked_out_source(tool, tag, commit, logs)
@@ -252,13 +259,23 @@ def _build_checkout(tool: ToolSpec, destination: Path, temporary: Path) -> None:
     _compile_and_install(tool, tag, checkout_head(source), source, destination, temporary, _logs())
 
 
+def _latest_builder(tool: ToolSpec, destination: Path, temporary: Path) -> None:
+    """Fetch and compile the newest release, ignoring the cooldown window."""
+    process(tool, destination, temporary, False, force=True, allow_fresh=True)
+
+
 def main(argv: list[str] | None = None, *, builder: Callable[[ToolSpec, Path, Path], None] = _build_checkout) -> int:
-    """Compile the newest Whisper checkout and install it, without checking upstream."""
+    """Compile the newest Whisper checkout and install it, without checking upstream unless --latest is given."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", action="store_true", help="compile the newest local checkout and install it")
+    parser.add_argument(
+        "--latest", action="store_true", help="fetch and compile the newest release, ignoring the cooldown window"
+    )
     args = parser.parse_args(argv)
     tool = build_tool()
-    if not args.build:
+    if args.latest:
+        builder = _latest_builder
+    elif not args.build:
         print(f"[INFO] {tool.name}: add --build to compile its newest checkout")
         return 0
     destination = project_cfg.framework_install_dir(tool.name)

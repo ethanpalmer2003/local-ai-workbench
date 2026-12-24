@@ -159,6 +159,33 @@ class BuildStatusTests(unittest.TestCase):
                 assert isinstance(environment, dict)
                 self.assertTrue(environment["PATH"].startswith(str(bin_dir)))
 
+    def test_latest_appends_the_flag_only_to_latest_flag_targets(self):
+        """--latest reaches fetching builds. checkouts built as-is keep their plain command."""
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            fetching = build_all.BuildTarget(
+                "fetching",
+                "Fetching",
+                (root,),
+                root / "binary.exe",
+                ("true",),
+                root,
+                commit=lambda: "abc",
+                latest_flag=True,
+            )
+            plain = build_all.BuildTarget(
+                "plain", "Plain", (root,), root / "binary.exe", ("true",), root, commit=lambda: "abc"
+            )
+            calls: list[list[str]] = []
+
+            def runner(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+                calls.append(command)
+                return subprocess.CompletedProcess(command, 0, "", "")
+
+            state = root / "builds.json"
+            self.assertEqual(build_all._run_builds([fetching, plain], state_path=state, runner=runner, latest=True), 0)
+            self.assertEqual(calls, [["true", "--latest"], ["true"]])
+
     def test_a_build_without_source_or_clone_is_refused(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)

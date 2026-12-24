@@ -54,6 +54,7 @@ class BuildTarget:
     deferred: bool = False
     commit: Callable[[], str | None] | None = None
     clones_source: bool = False
+    latest_flag: bool = False
 
     @property
     def name(self) -> str:
@@ -91,6 +92,7 @@ TARGETS = (
         (sys.executable, "-m", "scripts.download.frameworks.llamacpp.windows.rdna_build", "--build-llamacpp-rdna"),
         project_cfg.BASE_DIR,
         clones_source=True,
+        latest_flag=True,
     ),
     BuildTarget(
         "whisper",
@@ -101,6 +103,7 @@ TARGETS = (
         project_cfg.BASE_DIR,
         "compiles the newest source-b* checkout with the Vulkan SDK and Visual Studio tools",
         commit=_whisper_commit,
+        latest_flag=True,
     ),
 )
 
@@ -184,19 +187,25 @@ def _check(targets: list[BuildTarget]) -> None:
         )
 
 
-def _record(target: BuildTarget, commit: str, seconds: float, state_path: Path | None = None) -> None:
+def _record(
+    target: BuildTarget,
+    commit: str,
+    seconds: float,
+    state_path: Path | None = None,
+    command: tuple[str, ...] | None = None,
+) -> None:
     state = _state(state_path)
     state[target.key] = {
         "source_commit": commit,
         "built_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "seconds": round(seconds, 1),
-        "command": list(target.command),
+        "command": list(command or target.command),
     }
     _save_state(state, state_path)
 
 
-def _launch_detached(target: BuildTarget, command: str) -> None:
-    platform_api.launch_detached_build(target.name, command, list(target.command), target.cwd, project_cfg.BASE_DIR)
+def _launch_detached(target: BuildTarget, command: str, argv: list[str]) -> None:
+    platform_api.launch_detached_build(target.name, command, argv, target.cwd, project_cfg.BASE_DIR)
 
 
 def _build_env() -> dict[str, str]:
@@ -215,12 +224,14 @@ def _run_builds(
     *,
     state_path: Path | None = None,
     runner: Callable[..., object] = subprocess.run,
+    latest: bool = False,
 ) -> int:
     """Build each target where its source exists. Returns how many failed."""
     failed = 0
     rows: list[tuple[str, str, str]] = []
     for target in targets:
-        command = subprocess.list2cmdline(list(target.command))
+        argv = list(target.command) + (["--latest"] if latest and target.latest_flag else [])
+        command = subprocess.list2cmdline(argv)
         if dry_run:
             print(f"[INFO] {target.name}: {command}  (cwd {target.cwd})", flush=True)
             continue
@@ -234,14 +245,14 @@ def _run_builds(
             print(f"[SETUP] {target.name}: checkout missing; the build command creates it", flush=True)
         if not foreground:
             print(f"[BUILD] {target.name}: new terminal -> {command}", flush=True)
-            _launch_detached(target, command)
+            _launch_detached(target, command, argv)
             rows.append((target.name, "detached", "-"))
             continue
         print(f"\n=== {target.name} ===\n{command}", flush=True)
         started = time.perf_counter()
         env = _build_env()
         try:
-            runner(list(target.command), cwd=target.cwd, check=True, timeout=BUILD_LIMIT_SECONDS, env=env)
+            runner(argv, cwd=target.cwd, check=True, timeout=BUILD_LIMIT_SECONDS, env=env)
         except subprocess.TimeoutExpired:
             print(f"[FAIL] {target.name}: build still running after {BUILD_LIMIT_SECONDS} s; stopped it", flush=True)
             failed += 1
@@ -257,7 +268,7 @@ def _run_builds(
             print(f"[WARN] {target.name}: no checkout to record the build against", flush=True)
             rows.append((target.name, "ok, unrecorded", f"{seconds:.1f} s"))
             continue
-        _record(target, built_commit, seconds, state_path)
+        _record(target, built_commit, seconds, state_path, tuple(argv))
         rows.append((target.name, "ok", f"{seconds:.1f} s"))
     if not dry_run:
         print()
@@ -275,6 +286,9 @@ def main(argv: list[str] | None = None) -> int:
         "--detach", action="store_true", help="open one new terminal per build instead of timing it here"
     )
     parser.add_argument("--dry-run", action="store_true", help="print the resolved commands and stop")
+    parser.add_argument(
+        "--latest", action="store_true", help="let fetching builds take the newest source, ignoring the cooldown window"
+    )
     consent.flag(parser)
     args = parser.parse_args(argv)
     if args.check and args.build:
@@ -294,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not args.dry_run and not consent.ask("Framework build", BUILD_SECONDS * len(to_build), args.yes):
         return 1
-    return 1 if _run_builds(to_build, foreground=not args.detach, dry_run=args.dry_run) else 0
+    return 1 if _run_builds(to_build, foreground=not args.detach, dry_run=args.dry_run, latest=args.latest) else 0
 
 
 if __name__ == "__main__":

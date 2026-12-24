@@ -151,7 +151,12 @@ def _cherry_pick_refs(src_dir: Path, refs: list[str], label: str, skipped: list[
 
 
 def _setup_rdna_source(
-    src_dir: Path, explicit_patches: list[str] | None, extra_prs: list[ExtraPR], source: RdnaSourceConfig = RDNA_SOURCE
+    src_dir: Path,
+    explicit_patches: list[str] | None,
+    extra_prs: list[ExtraPR],
+    source: RdnaSourceConfig = RDNA_SOURCE,
+    *,
+    allow_fresh: bool = False,
 ) -> list[tuple[str, str]]:
     """the patch set comes from a release tarball, so a build records the tag it applied instead of.
 
@@ -162,7 +167,7 @@ def _setup_rdna_source(
 
     temporary = project_cfg.component("shared").cache_dir / "framework_updates"
     temporary.mkdir(parents=True, exist_ok=True)
-    rdna_release.ensure(boosts_dir, temporary)
+    rdna_release.ensure(boosts_dir, temporary, allow_fresh=allow_fresh)
 
     baseline_commit = _get_baseline_commit(boosts_dir)
 
@@ -330,6 +335,9 @@ def _add_arguments(parser: argparse.ArgumentParser | argparse._ArgumentGroup) ->
     parser.add_argument(
         "--jobs", "-j", type=int, default=BUILD_DEFAULTS.jobs, help="parallel build jobs (default: %(default)s)"
     )
+    parser.add_argument(
+        "--latest", action="store_true", help="take the newest rdna-boosts patch release, ignoring the cooldown window"
+    )
 
 
 def _build_state(src_dir: Path, args: argparse.Namespace) -> tuple[dict[str, object], list[str], list[ExtraPR]]:
@@ -387,7 +395,7 @@ def _run(args: argparse.Namespace) -> None:
 
     skipped: list[tuple[str, str]] = []
     if _wants_setup(args, src_dir, boosts_dir, state_file, extra_prs, current_state):
-        skipped = _setup_rdna_source(src_dir, explicit_patches or None, extra_prs)
+        skipped = _setup_rdna_source(src_dir, explicit_patches or None, extra_prs, allow_fresh=args.latest)
         if boosts_dir.exists():
             current_state["boosts_commit"] = _git_commit(boosts_dir, "HEAD")
             state_file.write_text(json.dumps(current_state))
