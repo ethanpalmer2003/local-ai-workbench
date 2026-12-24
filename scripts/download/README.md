@@ -29,4 +29,25 @@
   family is a hint. Swapping to a newer release by hand is `model_admin remove OLD --to NEW --apply --download` after the new label exists in the catalog.
 - Benchmark corpora: the tracked manifest in `config/benchmarks/language_corpus.json` pins the corpus revision and each clip's reference text `python -m scripts.download.benchmarks --download` fetches those clips into `data/benchmarks/corpora`. A changed manifest hash means new numbers are a new baseline.
 
+## Aged adoption
+
+Nothing installs inside its entry's `cooldown_days` window. The window value is owned by the entry type: `ToolSpec.cooldown_days` in [update_types.py](frameworks/update_types.py) for tools, `ModelDownload.cooldown_days` in [types.py](../config/models/types.py) for models, and the period handed to `--exclude-newer` in the `sync_python_env` bats for this repo's own environment. Tiers below name that variable, never a restated value.
+
+| Tier | Gets it | Set where |
+| --- | --- | --- |
+| Default window | Every tool and model without an explicit value | The type defaults named above |
+| Extended window | Niche single-vendor and ROCm/HRX-family tools: `loom/sdk`, `loom/serve`, `loom/tools`, `coding_agent/gaiacpp` | `cooldown_days` on the catalog entry |
+
+Models carry no extended entries today. the catalog loader accepts the same field per entry.
+
+How each kind ages: releases by publish stamp, branch and snapshot tools by landing on the newest commit outside the window, npm by registry publish time, PyPI wheels by upload time, the patch set and the whisper build by release stamp, models by aged Hub revision (a young pin defers. no ancestor is substituted), and vendor batch runs against a local mirror at the aged commit with aged pins for their pip step. A failed aged resolution defers the whole update. nothing installs half-aged.
+
+Exceptions, each deliberate:
+
+- Arbitrary CLI downloads take the revision the user typed.
+- The toolchain self-update section and the python-upgrade scratch probe sync are not aged.
+- Non-Hub catalog URLs have no revision to age. their recorded SHA256 is the gate.
+- Deliberate-demand paths take head on purpose: the rdna patch `ensure()` a build calls, and a forced whisper build.
+- The vendor torch trio is filtered out of the ComfyUI pip step and provisioned by the vendor ROCm build, outside this updater.
+
 Speech checkpoint language counts/lists: [offline catalog](../config/notes/MODEL-LANGUAGES.md).
