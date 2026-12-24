@@ -56,23 +56,57 @@ test('foreign model downloads are refused, repo download tool passes', () => {
 });
 
 test('a recursive shell scan of a heavy tree is refused', () => {
-  assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\frameworks\\llm\\llamacpp -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names frameworks/llm/llamacpp');
+  assert.equal(
+    unboundedScan('Get-ChildItem D:\\work\\repo\\frameworks\\llm\\llamacpp -Recurse -Filter *.gguf', WORKSPACE, HEAVY),
+    'it names frameworks/llm/llamacpp, a heavy scan tree',
+  );
   const refusal = scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem frameworks/llm/llamacpp -Recurse' } }, WORKSPACE, HEAVY);
   assert.equal(refusal.startsWith('Scan of a local heavy tree'), true);
   assert.match(refusal, /it names frameworks\/llm\/llamacpp/);
+  assert.match(refusal, /it names frameworks\/llm\/llamacpp, a heavy scan tree/);
   assert.match(refusal, /locate_files/);
   assert.match(refusal, /--help/);
 });
 
+test('a refusal names the matched scan tree or repeating folder', () => {
+  assert.equal(
+    unboundedScan('Get-ChildItem runs/state/opencode/temp/opencode/template_unzip -Recurse', WORKSPACE, HEAVY),
+    'it names runs/state/opencode/temp/opencode/template_unzip, inside the heavy scan tree runs/state/opencode',
+  );
+  assert.equal(
+    unboundedScan('Get-ChildItem scripts\\.venv -Recurse', WORKSPACE, HEAVY),
+    'it names scripts/.venv, whose folder .venv matches the heavy name .venv',
+  );
+  assert.equal(
+    unboundedScan('Get-ChildItem .venv-3d -Recurse', WORKSPACE, HEAVY),
+    'it names .venv-3d, whose folder .venv-3d matches the heavy name .venv',
+  );
+  assert.equal(
+    unboundedScan('Get-ChildItem child/node_modules -Recurse', WORKSPACE, HEAVY),
+    'it names child/node_modules, whose folder node_modules matches the heavy name node_modules',
+  );
+});
+
 test('a recursive scan rooted above the heavy trees is refused', () => {
-  assert.equal(unboundedScan('Get-ChildItem frameworks -Recurse', WORKSPACE, HEAVY), 'it names frameworks, whose root contains a local heavy tree');
-  assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo -Recurse', WORKSPACE, HEAVY), 'it names D:/work/repo, whose root contains the local heavy trees');
+  assert.equal(
+    unboundedScan('Get-ChildItem frameworks -Recurse', WORKSPACE, HEAVY),
+    'it names frameworks, which contains the heavy scan trees frameworks/llm/llamacpp, frameworks/comfyui',
+  );
+  assert.equal(
+    unboundedScan('Get-ChildItem graphify-out -Recurse', WORKSPACE, HEAVY),
+    'it names graphify-out, which contains the heavy scan tree graphify-out/cache',
+  );
+  assert.equal(
+    unboundedScan('Get-ChildItem D:\\work\\repo -Recurse', WORKSPACE, HEAVY),
+    `it names D:/work/repo, which contains the heavy scan trees ${HEAVY.scan.join(', ')}`,
+  );
   assert.equal(unboundedScan('Get-ChildItem scripts -Recurse', WORKSPACE, HEAVY), '');
 });
 
 test('a recursive flag with no root starts at the workspace root', () => {
-  assert.equal(unboundedScan('Get-ChildItem -Recurse', WORKSPACE, HEAVY), 'it names no folder, so it starts at the workspace root');
-  assert.equal(unboundedScan('Get-ChildItem -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names no folder, so it starts at the workspace root');
+  const reason = `it names no folder, so it starts at the workspace root, which contains the heavy scan trees ${HEAVY.scan.join(', ')}`;
+  assert.equal(unboundedScan('Get-ChildItem -Recurse', WORKSPACE, HEAVY), reason);
+  assert.equal(unboundedScan('Get-ChildItem -Recurse -Filter *.gguf', WORKSPACE, HEAVY), reason);
 });
 
 test('bounded sibling folders and source listings pass', () => {

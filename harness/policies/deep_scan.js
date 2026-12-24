@@ -95,16 +95,27 @@ function scanTrees(heavy) {
 /** Why a path names or contains a heavy scan tree, or '' when it is a safe subtree. */
 function scanReason(value, workspace, heavy) {
   const path = workspaceRelative(value, workspace);
+  const trees = scanTrees(heavy);
   if (!path) {
     const shown = String(value).replace(/\\/g, '/').replace(/\/+$/, '') || 'the workspace root';
-    return `it names ${shown}, whose root contains the local heavy trees`;
+    return `it names ${shown}, which contains the heavy scan trees ${trees.join(', ')}`;
   }
-  const trees = scanTrees(heavy);
-  if (trees.some((tree) => path === tree || path.startsWith(`${tree}/`))) return `it names ${path}`;
-  if (path.split('/').some((part) => REPEATING.some((name) => part === name || part.startsWith(`${name}-`)))) {
-    return `it names ${path}`;
+  const tree = trees
+    .filter((tree) => path === tree || path.startsWith(`${tree}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  if (tree === path) return `it names ${path}, a heavy scan tree`;
+  if (tree) return `it names ${path}, inside the heavy scan tree ${tree}`;
+  const parts = path.split('/');
+  const folder = parts.find((part) => REPEATING.some((name) => part === name || part.startsWith(`${name}-`)));
+  if (folder) {
+    const name = REPEATING.find((name) => folder === name || folder.startsWith(`${name}-`));
+    return `it names ${path}, whose folder ${folder} matches the heavy name ${name}`;
   }
-  if (trees.some((tree) => tree.startsWith(`${path}/`))) return `it names ${path}, whose root contains a local heavy tree`;
+  const contained = trees.filter((tree) => tree.startsWith(`${path}/`));
+  if (contained.length) {
+    const label = contained.length === 1 ? 'the heavy scan tree' : 'the heavy scan trees';
+    return `it names ${path}, which contains ${label} ${contained.join(', ')}`;
+  }
   return '';
 }
 
@@ -152,7 +163,8 @@ export function unboundedScan(command, workspace, heavy = heavyLists(workspace))
   if (named) return named;
   // - a recursive flag with no root at all starts at the working directory, which is the workspace root
   if (!hasNamedRoot(command)) {
-    return 'it names no folder, so it starts at the workspace root';
+    const trees = scanTrees(heavy).join(', ');
+    return `it names no folder, so it starts at the workspace root, which contains the heavy scan trees ${trees}`;
   }
   return '';
 }

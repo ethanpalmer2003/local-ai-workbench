@@ -32,6 +32,8 @@ readable with the read tool or `Select-String -Path`.
 
 ## What the denial says
 
+- The reason names the offending path or token and the blocklist entry that matched: the heavy scan tree
+  the path is inside or above, or the repeating folder segment such as `.venv` and its heavy name.
 - The reason names the replacement and the guides.
 - `python -m scripts.review.audit.locate_files SUFFIX` walks only the configured roots. It stops at
   a fixed depth (`--depth`, default 4) or at a whole-target file budget (`--max-files N`, with no
