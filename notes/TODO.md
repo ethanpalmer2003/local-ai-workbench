@@ -26,8 +26,6 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Deferred: prove the [OS access backstop](../.agents/rules/HARNESS.md) in a shell: one area for outside-repo paths and deep-scan trees, on Windows and Linux. ~2 h
 
-- [ ] Decide aged-revision pinning for model downloads: download at the newest repo commit at least 3 days old, else defer. [Model transfer](../scripts/download/models/transfer.py). ~1 h
-
 
 - [ ] Review pstack poteto-mode against our rules. Taken: unslop, technical-writing, no-comments, prove-it, laziness. Missing: playbooks, worker kickoff. [AGENTS.md](../.agents/AGENTS.md). ~30 min
 

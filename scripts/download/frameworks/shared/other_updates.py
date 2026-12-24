@@ -118,7 +118,7 @@ TOOLS = [
     ),
     *benchmark_tools(),
     ToolSpec(
-        "skills/pstack", "", ReleaseType.SNAPSHOT, repo="cursor/plugins", source_path="pstack/skills", group="review"
+        "shared/pstack", "", ReleaseType.SNAPSHOT, repo="cursor/plugins", source_path="pstack/skills", group="review"
     ),
     *pi_tools(),
     ToolSpec("coding_agent/littlecoder", "", ReleaseType.NPM, package="little-coder", in_use=False),

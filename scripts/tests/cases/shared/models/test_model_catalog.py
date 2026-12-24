@@ -4,6 +4,7 @@ import contextlib
 import hashlib
 import io
 import unittest
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -12,7 +13,7 @@ from scripts.config import project_config as project_cfg
 from scripts.download.models import cli_download, hub_transfer, transfer
 from scripts.download.models import download_catalog as download
 from scripts.download.models.http_transfer import download_verified
-from scripts.download.models.hub_sources import parse_url, require_downloadable
+from scripts.download.models.hub_sources import RevisionTooYoungError, aged_revision, parse_url, require_downloadable
 from scripts.tests.shared.http_fixtures import http_response
 from scripts.tests.shared.paths import CasePaths
 
@@ -151,11 +152,37 @@ class ModelCatalogTests(unittest.TestCase):
                 return str(cached)
 
             target = model.path_in(root)
-            download.download_model(model, data_dir=root, downloader=fetch)
+            aged = [SimpleNamespace(commit_id="a" * 40, created_at=datetime.now(UTC) - timedelta(days=30))]
+            download.download_model(model, data_dir=root, downloader=fetch, commits_for=lambda _r, _v: aged)
             self.assertEqual(target.read_bytes(), b"model")
             self.assertEqual(calls[0]["filename"], "nested/source.gguf")
-            self.assertEqual(calls[0]["revision"], "v1")
+            self.assertEqual(calls[0]["revision"], "a" * 40)
             self.assertEqual(calls[0]["local_dir"], str(transfer._staging_dir(model, target)))
+
+    def test_a_branch_revision_resolves_to_its_aged_commit(self):
+        now = datetime.now(UTC)
+        commits = [
+            SimpleNamespace(commit_id="f" * 40, created_at=now - timedelta(days=1)),
+            SimpleNamespace(commit_id="a" * 40, created_at=now - timedelta(days=30)),
+        ]
+        source = parse_url("https://huggingface.co/o/r/blob/main/model.gguf")
+        self.assertEqual(aged_revision(source, commits_for=lambda _r, _v: commits), "a" * 40)
+
+    def test_a_young_pin_defers_and_an_aged_pin_stays(self):
+        now = datetime.now(UTC)
+        source = parse_url(f"https://huggingface.co/o/r/blob/{'b' * 40}/model.gguf")
+        young = [SimpleNamespace(commit_id="b" * 40, created_at=now - timedelta(days=1))]
+        with self.assertRaises(RevisionTooYoungError):
+            aged_revision(source, commits_for=lambda _r, _v: young)
+        aged = [SimpleNamespace(commit_id="b" * 40, created_at=now - timedelta(days=30))]
+        self.assertEqual(aged_revision(source, commits_for=lambda _r, _v: aged), "b" * 40)
+
+    def test_a_branch_with_no_aged_commit_defers(self):
+        now = datetime.now(UTC)
+        commits = [SimpleNamespace(commit_id="f" * 40, created_at=now - timedelta(days=1))]
+        source = parse_url("https://huggingface.co/o/r/blob/main/model.gguf")
+        with self.assertRaises(RevisionTooYoungError):
+            aged_revision(source, commits_for=lambda _r, _v: commits)
 
     def test_existing_consumer_file_skips_hub_and_range_downloads(self):
         with CasePaths(__file__).temporary_directory() as folder:

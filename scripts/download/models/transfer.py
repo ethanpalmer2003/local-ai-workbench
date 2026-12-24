@@ -8,14 +8,15 @@ transfer sizes are unknown before the request, and a catalog or single repo is m
 
 import shutil
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 import huggingface_hub
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models.types import ModelDownload
-from scripts.download.models.hub_sources import parse_url, require_downloadable
+from scripts.download.models.hub_sources import aged_revision, parse_url, require_downloadable
 from scripts.shared.staleness import content_digest
 
 DOWNLOAD_SECONDS = 600
@@ -48,6 +49,7 @@ def _verify(path: Path, model: ModelDownload, expected: int | None = None) -> No
 class TransferOptions:
     destination: Path | None = None
     downloader: Callable[..., str | Path] | None = None
+    commits_for: Callable[[str, str], list[Any]] | None = None
 
 
 def _fetch(model: ModelDownload, expected: int | None, options: TransferOptions) -> Path:
@@ -57,11 +59,14 @@ def _fetch(model: ModelDownload, expected: int | None, options: TransferOptions)
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True, exist_ok=True)
     download_file = huggingface_hub.hf_hub_download if options.downloader is None else options.downloader
+    revision = aged_revision(
+        replace(source, cooldown_days=model.cooldown_days), commits_for=options.commits_for, token=project_cfg.HF_TOKEN
+    )
     downloaded = Path(
         download_file(
             repo_id=source.repo_id,
             filename=source.filename,
-            revision=source.revision,
+            revision=revision,
             token=project_cfg.HF_TOKEN,
             local_dir=str(staging),
         )
@@ -76,9 +81,10 @@ def fetch(
     *,
     destination: Path | None = None,
     downloader: Callable[..., str | Path] | None = None,
+    commits_for: Callable[[str, str], list[Any]] | None = None,
 ) -> Path:
     """Download into a clean staging folder and return the staged, verified file."""
-    return _fetch(model, expected, TransferOptions(destination, downloader))
+    return _fetch(model, expected, TransferOptions(destination, downloader, commits_for))
 
 
 def commit(part: Path, destination: Path) -> None:

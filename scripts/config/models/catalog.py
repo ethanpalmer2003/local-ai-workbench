@@ -121,6 +121,7 @@ def _entry(raw: dict[str, Any], labels: set[str], destinations: set[str]) -> Mod
         filename,
         category,
         str(speech_class) if speech_class else None,
+        int(raw.get("cooldown_days") or 3),
     )
 
 

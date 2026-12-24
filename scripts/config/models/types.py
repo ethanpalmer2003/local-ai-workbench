@@ -14,6 +14,7 @@ class ModelDownload:
     filename: Destination relative to the component's models_dir.
     category: Catalog category, including the specific llm and tts families.
     speech_class: Declared TTS capability: none, fast-multilingual or voice-design.
+    cooldown_days: Aged-revision window for Hub downloads. nothing younger lands.
     """
 
     group: str
@@ -26,6 +27,7 @@ class ModelDownload:
     filename: str | None = None
     category: str = ""
     speech_class: str | None = None
+    cooldown_days: int = 3
 
     def path_in(self, root: Path) -> Path:
         return root / self.destination

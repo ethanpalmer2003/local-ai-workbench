@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -48,7 +49,10 @@ def _model(
 ) -> ModelDownload:
     return cast(
         ModelDownload,
-        cast(object, SimpleNamespace(label=label, url=url, path=path or Path("missing.gguf"), sha256=sha256)),
+        cast(
+            object,
+            SimpleNamespace(label=label, url=url, path=path or Path("missing.gguf"), sha256=sha256, cooldown_days=3),
+        ),
     )
 
 
@@ -279,6 +283,9 @@ class UpdateModelsTests(unittest.TestCase):
 
 
 class TransferTests(unittest.TestCase):
+    def _aged_commits(self, _repo: str, _revision: str) -> list[SimpleNamespace]:
+        return [SimpleNamespace(commit_id="a" * 40, created_at=datetime.now(UTC) - timedelta(days=30))]
+
     def _staged_file(self, local_dir: str, filename: str) -> Path:
         staged = Path(local_dir) / filename
         staged.parent.mkdir(parents=True, exist_ok=True)
@@ -295,7 +302,7 @@ class TransferTests(unittest.TestCase):
             def fake_hub(**kwargs: Any) -> str:
                 return str(self._staged_file(kwargs["local_dir"], kwargs["filename"]))
 
-            staged = transfer.fetch(model, expected=5, downloader=fake_hub)
+            staged = transfer.fetch(model, expected=5, downloader=fake_hub, commits_for=self._aged_commits)
             self.assertEqual(staged.read_bytes(), b"fresh")
             self.assertFalse((staging / "stale.lock").exists())
 
@@ -307,7 +314,7 @@ class TransferTests(unittest.TestCase):
                 return str(self._staged_file(kwargs["local_dir"], kwargs["filename"]))
 
             with self.assertRaises(RuntimeError):
-                transfer.fetch(model, expected=99, downloader=fake_hub)
+                transfer.fetch(model, expected=99, downloader=fake_hub, commits_for=self._aged_commits)
 
     def test_fetch_rejects_a_digest_mismatch_before_it_can_be_moved(self) -> None:
         import hashlib
@@ -320,7 +327,7 @@ class TransferTests(unittest.TestCase):
                 return str(self._staged_file(kwargs["local_dir"], kwargs["filename"]))
 
             with self.assertRaisesRegex(RuntimeError, "SHA-256 mismatch"):
-                transfer.fetch(model, downloader=fake_hub)
+                transfer.fetch(model, downloader=fake_hub, commits_for=self._aged_commits)
             self.assertFalse(model.path.exists())
 
     def test_fetch_accepts_the_recorded_digest(self) -> None:
@@ -333,7 +340,7 @@ class TransferTests(unittest.TestCase):
             def fake_hub(**kwargs: Any) -> str:
                 return str(self._staged_file(kwargs["local_dir"], kwargs["filename"]))
 
-            staged = transfer.fetch(model, downloader=fake_hub)
+            staged = transfer.fetch(model, downloader=fake_hub, commits_for=self._aged_commits)
             self.assertEqual(staged.read_bytes(), b"fresh")
 
     def test_commit_moves_the_file_and_removes_the_staging_folder(self) -> None:

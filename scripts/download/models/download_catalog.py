@@ -2,6 +2,7 @@
 
 import argparse
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +11,7 @@ from scripts.config.models.catalog import MODELS as MODELS
 from scripts.config.models.types import ModelDownload as ModelDownload
 from scripts.download.models import transfer
 from scripts.download.models.http_transfer import download_verified
-from scripts.download.models.hub_sources import parse_url, require_downloadable
+from scripts.download.models.hub_sources import aged_revision, parse_url, require_downloadable
 from scripts.download.models.hub_transfer import download_ranges
 from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
@@ -26,6 +27,7 @@ def download_model(
     data_dir: Path | None = None,
     downloader: Callable[..., Any] | None = None,
     range_loader: Callable[..., Any] | None = None,
+    commits_for: Callable[[str, str], list[Any]] | None = None,
 ) -> None:
     target = model.path if data_dir is None else model.path_in(data_dir)
     if target.is_file() and target.stat().st_size > 0:
@@ -43,9 +45,14 @@ def download_model(
     print(f"[INFO] {model.label} -> {target}")
     if range_download:
         loader = download_ranges if range_loader is None else range_loader
-        loader(source, target, resume_file)
+        windowed = replace(source, cooldown_days=model.cooldown_days)
+        revision = aged_revision(windowed, commits_for=commits_for, token=project_cfg.HF_TOKEN)
+        aged = replace(source, revision=revision, cooldown_days=model.cooldown_days)
+        loader(aged, target, resume_file)
         return
-    transfer.download(model, options=transfer.TransferOptions(destination=target, downloader=downloader))
+    transfer.download(
+        model, options=transfer.TransferOptions(destination=target, downloader=downloader, commits_for=commits_for)
+    )
 
 
 def _verify(models: list[ModelDownload], *, data_dir: Path | None = None) -> int:
