@@ -3,6 +3,7 @@
 import contextlib
 import io
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,6 +12,28 @@ from scripts.download import popularity
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.models.hub_sources import parse_url
 from scripts.tests.shared.paths import CasePaths
+
+
+class _FakeResponse:
+    def __init__(self, payload: dict) -> None:
+        self.payload = payload
+
+    def raise_for_status(self) -> None:
+        return None
+
+    def json(self) -> dict:
+        return self.payload
+
+
+def _fake_http(url: str, **_kwargs: object) -> _FakeResponse:
+    """One canned payload per registry endpoint the popularity refresh reads."""
+    if "downloads/point" in url:
+        return _FakeResponse({"downloads": 42})
+    if "registry.npmjs.org" in url:
+        return _FakeResponse({"time": {"modified": "2024-06-01T00:00:00Z"}})
+    if "pypistats" in url:
+        return _FakeResponse({"data": {"last_month": 7}})
+    return _FakeResponse({"info": {"version": "1.0"}, "releases": {"1.0": [{"upload_time": "2024-03-01T00:00:00Z"}]}})
 
 
 class PopularityTests(unittest.TestCase):
@@ -22,31 +45,27 @@ class PopularityTests(unittest.TestCase):
             if repo == repos[2]:
                 raise RuntimeError("boom")
             stars = {repos[0]: 500, repos[1]: 5}.get(repo, 50)
-            return {"stargazers_count": stars, "forks_count": stars // 10}
+            pushed_year = {repos[0]: 2020, repos[1]: 2025}.get(repo, 2024)
+            return {
+                "stargazers_count": stars,
+                "forks_count": stars // 10,
+                "pushed_at": f"{pushed_year}-01-01T00:00:00Z",
+            }
 
         model_repos = sorted(
             {parse_url(m.url).repo_id for m in MODELS if m.url and m.url.startswith("https://huggingface.co/")}
         )
 
         def hf_info(repo: str) -> SimpleNamespace:
-            return SimpleNamespace(downloads=1000, likes=10, private=repo == model_repos[0], gated=False)
+            return SimpleNamespace(
+                downloads=1000,
+                likes=10,
+                private=repo == model_repos[0],
+                gated=False,
+                lastModified=datetime(2023, 1, 1, tzinfo=UTC),
+            )
 
-        class Response:
-            def __init__(self, payload: dict) -> None:
-                self.payload = payload
-
-            def raise_for_status(self) -> None:
-                return None
-
-            def json(self) -> dict:
-                return self.payload
-
-        def http_get(url: str, **_kwargs: object) -> Response:
-            if "npmjs" in url:
-                return Response({"downloads": 42})
-            return Response({"data": {"last_month": 7}})
-
-        return repos, github_get, hf_info, http_get
+        return repos, github_get, hf_info, _fake_http
 
     def test_refresh_caches_every_class_and_prints_private_separately(self):
         repos, github_get, hf_info, http_get = self._fakes()
@@ -62,6 +81,7 @@ class PopularityTests(unittest.TestCase):
             self.assertTrue(cache.is_file())
             by_repo = {row["repo"]: row for row in payload["frameworks"]}
             self.assertEqual(by_repo[repos[0]]["stars"], 500)
+            self.assertTrue(str(by_repo[repos[0]]["updated"]).startswith("2020"))
             self.assertEqual(by_repo[repos[2]].get("error"), "boom")
             packages = {(row["source"], row["name"]): row.get("monthly_downloads") for row in payload["packages"]}
             self.assertEqual(packages[("pypi", "requests")], 7)
@@ -71,10 +91,14 @@ class PopularityTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 popularity.print_rankings(payload)
         text = output.getvalue()
+        self.assertIn("updated", text)
         self.assertIn("framework repo", text)
         self.assertIn("Private or gated model repos", text)
         self.assertIn("[UNRANKABLE]", text)
         self.assertIn("[WARN] framework", text)
+        with contextlib.redirect_stdout(io.StringIO()) as oldest:
+            popularity.print_rankings(payload, oldest_first=True)
+        self.assertLess(oldest.getvalue().index(repos[0]), oldest.getvalue().index(repos[1]))
 
     def test_bands_split_quartiles_and_leave_small_sets_unbanded(self):
         self.assertEqual(

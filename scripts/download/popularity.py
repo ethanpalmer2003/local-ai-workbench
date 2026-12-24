@@ -62,6 +62,7 @@ def _framework_rows(get_json: Callable[..., Any]) -> tuple[list[dict[str, Any]],
                     "repo": repo,
                     "stars": int(payload.get("stargazers_count") or 0),
                     "forks": int(payload.get("forks_count") or 0),
+                    "updated": str(payload.get("pushed_at") or "") or None,
                     "tools": sorted(grouped[repo]),
                 }
             )
@@ -85,6 +86,7 @@ def _model_rows(info_for: Callable[[str], Any]) -> tuple[list[dict[str, Any]], l
     for repo in sorted(grouped):
         try:
             info = info_for(repo)
+            modified = getattr(info, "lastModified", None)
             rows.append(
                 {
                     "repo": repo,
@@ -92,6 +94,7 @@ def _model_rows(info_for: Callable[[str], Any]) -> tuple[list[dict[str, Any]], l
                     "likes": int(getattr(info, "likes", 0) or 0),
                     "private": bool(getattr(info, "private", False)),
                     "gated": bool(getattr(info, "gated", False)),
+                    "updated": str(modified) if modified else None,
                     "labels": sorted(grouped[repo]),
                 }
             )
@@ -112,21 +115,41 @@ def _package_rows(get: Callable[..., Any], direct: list[str] | None = None) -> l
     rows = []
     for source, name in sorted(wanted):
         try:
-            if source == "npm":
-                payload = get(f"https://api.npmjs.org/downloads/point/last-month/{quote(name, safe='')}", timeout=30)
-                payload.raise_for_status()
-                body = payload.json()
-                monthly = int(body.get("downloads") or 0) if isinstance(body, dict) else 0
-            else:
-                payload = get(f"https://pypistats.org/api/packages/{quote(name, safe='')}/recent", timeout=30)
-                payload.raise_for_status()
-                body = payload.json()
-                inner = body.get("data") if isinstance(body, dict) else None
-                monthly = int(inner.get("last_month") or 0) if isinstance(inner, dict) else 0
-            rows.append({"name": name, "source": source, "monthly_downloads": monthly})
+            monthly, updated = _package_metric(source, name, get)
+            rows.append({"name": name, "source": source, "monthly_downloads": monthly, "updated": updated})
         except Exception as error:
             rows.append({"name": name, "source": source, "error": str(error)})
     return rows
+
+
+def _package_metric(source: str, name: str, get: Callable[..., Any]) -> tuple[int, str | None]:
+    """Monthly downloads and latest release stamp for one registry package."""
+    quoted = quote(name, safe="")
+    if source == "npm":
+        payload = get(f"https://api.npmjs.org/downloads/point/last-month/{quoted}", timeout=30)
+        payload.raise_for_status()
+        body = payload.json()
+        monthly = int(body.get("downloads") or 0) if isinstance(body, dict) else 0
+        registry = get(f"https://registry.npmjs.org/{quoted}", timeout=30)
+        registry.raise_for_status()
+        document = registry.json()
+        times = document.get("time") if isinstance(document, dict) else None
+        modified = times.get("modified") if isinstance(times, dict) else None
+        return monthly, str(modified) if modified else None
+    payload = get(f"https://pypistats.org/api/packages/{quoted}/recent", timeout=30)
+    payload.raise_for_status()
+    body = payload.json()
+    inner = body.get("data") if isinstance(body, dict) else None
+    monthly = int(inner.get("last_month") or 0) if isinstance(inner, dict) else 0
+    document_response = get(f"https://pypi.org/pypi/{quoted}/json", timeout=30)
+    document_response.raise_for_status()
+    document = document_response.json()
+    if not isinstance(document, dict):
+        return monthly, None
+    version = str(document.get("info", {}).get("version") or "")
+    files = document.get("releases", {}).get(version) or []
+    stamps = [str(item.get("upload_time")) for item in files if isinstance(item, dict) and item.get("upload_time")]
+    return monthly, max(stamps) if stamps else None
 
 
 def refresh(
@@ -188,15 +211,35 @@ def _print_errors(rows: list[dict[str, Any]], label: str) -> None:
         print(f"[WARN] {label} {row.get('repo') or row.get('name')}: {row.get('error')}")
 
 
-def print_rankings(payload: dict[str, Any]) -> None:
+def _band_map(rows: list[dict[str, Any]]) -> dict[int, str]:
+    """Band per row identity, assigned by metric rank before any display reordering."""
+    bands = _bands(len(rows))
+    return {id(row): bands[i] for i, row in enumerate(rows)}
+
+
+def _display_order(rows: list[dict[str, Any]], oldest_first: bool) -> list[dict[str, Any]]:
+    """Metric order normally. stalest last-updated first when asked. Bands travel with their rows."""
+    if not oldest_first:
+        return rows
+    return sorted(rows, key=lambda row: (str(row.get("updated") or "9999"), str(row.get("repo") or row.get("name"))))
+
+
+def _updated(row: dict[str, Any]) -> str:
+    return str(row.get("updated") or "-")[:10]
+
+
+def print_rankings(payload: dict[str, Any], *, oldest_first: bool = False) -> None:
     """Ranked tables per class from one cached inventory. private models stay in their own section."""
     print(f"Popularity inventory updated {payload.get('updated_at', 'unknown')}")
     frameworks, bad = _ranked(payload.get("frameworks", []), "stars")
-    bands = _bands(len(frameworks))
+    band_of = _band_map(frameworks)
     print(
         render_table(
-            [[i + 1, row["repo"], row["stars"], bands[i]] for i, row in enumerate(frameworks)],
-            ("rank", "framework repo", "stars", "band"),
+            [
+                [i + 1, row["repo"], row["stars"], _updated(row), band_of[id(row)]]
+                for i, row in enumerate(_display_order(frameworks, oldest_first))
+            ],
+            ("rank", "framework repo", "stars", "updated", "band"),
         )
     )
     _print_errors(bad, "framework")
@@ -204,11 +247,14 @@ def print_rankings(payload: dict[str, Any]) -> None:
     public = [row for row in models if not row.get("private") and "error" not in row]
     private = [row for row in models if row.get("private")]
     public, bad = _ranked(public, "downloads")
-    bands = _bands(len(public))
+    band_of = _band_map(public)
     print(
         render_table(
-            [[i + 1, row["repo"], row["downloads"], row["likes"], bands[i]] for i, row in enumerate(public)],
-            ("rank", "model repo", "downloads", "likes", "band"),
+            [
+                [i + 1, row["repo"], row["downloads"], row["likes"], _updated(row), band_of[id(row)]]
+                for i, row in enumerate(_display_order(public, oldest_first))
+            ],
+            ("rank", "model repo", "downloads", "likes", "updated", "band"),
         )
     )
     if private:
@@ -220,20 +266,24 @@ def print_rankings(payload: dict[str, Any]) -> None:
                         row["repo"],
                         row.get("downloads", "-"),
                         row.get("likes", "-"),
+                        _updated(row),
                         "gated" if row.get("gated") else "private",
                     ]
-                    for row in private
+                    for row in _display_order(private, oldest_first)
                 ],
-                ("model repo", "downloads", "likes", "access"),
+                ("model repo", "downloads", "likes", "updated", "access"),
             )
         )
     _print_errors([row for row in models if "error" in row], "model")
     packages, bad = _ranked(payload.get("packages", []), "monthly_downloads")
-    bands = _bands(len(packages))
+    band_of = _band_map(packages)
     print(
         render_table(
-            [[i + 1, row["name"], row["source"], row["monthly_downloads"], bands[i]] for i, row in enumerate(packages)],
-            ("rank", "package", "source", "monthly downloads", "band"),
+            [
+                [i + 1, row["name"], row["source"], row["monthly_downloads"], _updated(row), band_of[id(row)]]
+                for i, row in enumerate(_display_order(packages, oldest_first))
+            ],
+            ("rank", "package", "source", "monthly downloads", "updated", "band"),
         )
     )
     _print_errors(bad, "package")
@@ -245,11 +295,12 @@ def main(argv: list[str] | None = None) -> int:
     """Print the cached rankings, refreshing first when asked or when no cache exists yet."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh", action="store_true", help="refetch every metric and rewrite the cache")
+    parser.add_argument("--oldest", action="store_true", help="list stalest last-updated first instead of by rank")
     args = parser.parse_args(argv)
     payload = refresh() if args.refresh else load()
     if payload is None:
         payload = refresh()
-    print_rankings(payload)
+    print_rankings(payload, oldest_first=args.oldest)
     return 0
 
 
