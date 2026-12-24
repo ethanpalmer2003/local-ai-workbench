@@ -42,11 +42,10 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
 
 ## Time
 
-- A shell timeout or a background start is not a kill. Expiry parks the child as a background job, and a hung
-  job never sends its completion notice. Agent-written scratch under `runs/temp/` therefore runs only through
-  the bounded runner `python -m scripts.tools.probe_runner --script <path> --deadline <seconds>`, which kills
-  the whole tree at the deadline and returns 124. Proven repo code and downloads keep their own timeouts and
-  need no wrapper.
+- A shell timeout or background start is not a kill. Expiry parks the child as a background job, and a hung
+  job never sends its completion notice. Agent-written scratch under `runs/temp/` runs through the bounded
+  runner `python -m scripts.tools.probe_runner --script <path> --deadline <seconds>`, which kills the tree
+  at the deadline and returns 124. Proven repo code and downloads need no wrapper.
 - The harness promotes a foreground call that runs too long to a background job, and the vendor page names its
   cap. Start anything known to run minutes in the background, through its bounded runner where it has one, and
   poll a state document, not a success-only condition.

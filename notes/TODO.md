@@ -19,9 +19,7 @@ Engines, models and tools already in the set that still need live measurement or
   and 128K. [Model memory](../scripts/config/notes/MODEL-MEMORY.md). ~1 h
 
 ## Watch for releases
-New releases of tracked families, screened when they land.
-
-- [ ] Watch the tracked model families for newer releases (Gemma, Mistral, Qwen, Inkling, Muse Glimmer). [Model families](../scripts/config/models/README.md). ~15 min
+Upstream releases to screen when they land. Model families are tracked in [NEW-MODELS](../scripts/config/models/NEW-MODELS.md).
 
 - [ ] If torchvulkan ComfyUI#18282 merges, trial `--vulkan` beside ROCm here: same workflows, time and VRAM. Source: https://github.com/Comfy-Org/ComfyUI/pull/18282 [ComfyUI](../scripts/config/comfyui/README.md). ~2 h
 

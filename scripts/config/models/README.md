@@ -1,10 +1,10 @@
 # Model catalog
 
-- Source of truth: [catalog.json](catalog.json) (version 1). One entry per model. Edit through `scripts.tools.maintenance.model_admin` or the JSON directly.
+- Source of truth: [catalog.json](catalog.json) (version 1). One entry per model. Edit through `scripts.tools.maintenance.model_admin` or the JSON directly. Looking for new models by category: [NEW-MODELS.md](NEW-MODELS.md).
 - Policy: track the latest release of each model at `main`. There is no fallback entry and no second copy of the same model kept at an older release. Having more than one model of a kind is the coverage. `model_admin digests` and `updates` report when `main` moved, and the answer is to take the new release, not to pin the old one.
 - Group ownership: the group names the component that covers the files and is derived from the label as its longest matching component prefix. Engine-specific speech components keep their models under their own group, including `speech/asr/llamacpp`, `speech/asr/audiocpp` and `speech/asr/whispercpp`. The llama.cpp speech component reuses the shared llama.cpp framework install. One installed copy per model: `model_sync` blocks the review gate on duplicate model content.
 - Fields: `category` (one of `llm-coding`, `llm-multilingual`, `llm-chat`, `llm-projector`, `asr`,
-  `tts`, `tts-multilingual`, `image`, `video`, `embedding`), `label` (canonical id whose prefix is
+  `tts`, `tts-multilingual`, `image`, `videogen`, `embedding`), `label` (canonical id whose prefix is
   the component owner), `filename`, `url`, `notes`, `sha256`, and `source_page`. For TTS weight
   files, add `speech_class` plus the profile floor. Keep `notes` empty unless it states a fact not covered by other fields. Voice modes stay with the framework or model metadata that declares them.
 - `packages.py` covers the multi-file packages shown as merged rows on the workbench Models page, plus LoRA modifiers and CPU-only helper assets shown in their own table. Package files are not repeated in the unmerged table.

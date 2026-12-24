@@ -17,7 +17,7 @@ from typing import Any, NamedTuple
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import framework_catalog
-from scripts.review.audit import workspace_totals as workspace_totals_module
+from scripts.review.audit.local import workspace_totals as workspace_totals_module
 from scripts.shared.file_sets import tracked_files
 from scripts.shared.json_values import object_value
 from scripts.shared.section_output import emit_capped

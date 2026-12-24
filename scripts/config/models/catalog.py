@@ -287,34 +287,33 @@ def remove_entry(label: str, *, catalog_path: Path | None = None, overlay: Path 
     return home
 
 
+def _update_entry(
+    label: str, changes: dict[str, Any], *, catalog_path: Path | None = None, overlay: Path | None = None
+) -> Path | None:
+    """Apply field changes to one entry in its owning file. Everything else about the entry stays put."""
+    home = entry_home(label, catalog_path=catalog_path, overlay=overlay)
+    if not home.is_file():
+        return None
+    entries = load_entries(home)
+    updated = [{**entry, **changes} if str(entry.get("label")) == label else entry for entry in entries]
+    if updated == entries:
+        return None
+    _save_entries(updated, home)
+    return home
+
+
 def rename_entry(
     old_label: str, new_label: str, *, catalog_path: Path | None = None, overlay: Path | None = None
 ) -> Path | None:
     """Rename one entry's label in its owning file. Destination and weights stay put."""
-    home = entry_home(old_label, catalog_path=catalog_path, overlay=overlay)
-    if not home.is_file():
-        return None
-    entries = load_entries(home)
-    renamed = [{**entry, "label": new_label} if str(entry.get("label")) == old_label else entry for entry in entries]
-    if renamed == entries:
-        return None
-    _save_entries(renamed, home)
-    return home
+    return _update_entry(old_label, {"label": new_label}, catalog_path=catalog_path, overlay=overlay)
 
 
 def set_entry_category(
     label: str, category: str, *, catalog_path: Path | None = None, overlay: Path | None = None
 ) -> Path | None:
     """Set one entry's category in its owning file. The label and destination stay put."""
-    home = entry_home(label, catalog_path=catalog_path, overlay=overlay)
-    if not home.is_file():
-        return None
-    entries = load_entries(home)
-    updated = [{**entry, "category": category} if str(entry.get("label")) == label else entry for entry in entries]
-    if updated == entries:
-        return None
-    _save_entries(updated, home)
-    return home
+    return _update_entry(label, {"category": category}, catalog_path=catalog_path, overlay=overlay)
 
 
 def validate_entries(entries: list[dict[str, Any]]) -> None:
