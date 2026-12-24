@@ -31,7 +31,10 @@
 
 ## Aged adoption
 
-Nothing installs inside its entry's `cooldown_days` window. The window value is owned by the entry type: `ToolSpec.cooldown_days` in [update_types.py](frameworks/update_types.py) for tools, `ModelDownload.cooldown_days` in [types.py](../config/models/types.py) for models, and the period handed to `--exclude-newer` in the `sync_python_env` bats for this repo's own environment. Tiers below name that variable, never a restated value.
+Nothing installs inside its entry's `cooldown_days` window. The window value is owned by the entry type:
+`ToolSpec.cooldown_days` in [update_types.py](frameworks/update_types.py) for tools, `ModelDownload.cooldown_days`
+in [types.py](../config/models/types.py) for models, and the period handed to `--exclude-newer` in the
+`sync_python_env` bats for this repo's own environment. Tiers below name that variable, never a restated value.
 
 | Tier | Gets it | Set where |
 | --- | --- | --- |
@@ -40,16 +43,24 @@ Nothing installs inside its entry's `cooldown_days` window. The window value is 
 
 Models carry no extended entries today. the catalog loader accepts the same field per entry.
 
-How each kind ages: releases by publish stamp, branch and snapshot tools by landing on the newest commit outside the window, npm by registry publish time, PyPI wheels by upload time, the patch set and the whisper build by release stamp, models by aged Hub revision (a young pin defers. no ancestor is substituted), and vendor batch runs against a local mirror at the aged commit with aged pins for their pip step. A failed aged resolution defers the whole update. nothing installs half-aged.
+How each kind ages: releases by publish stamp. Branch and snapshot tools land on the newest commit outside the
+window. npm ages by registry publish time and PyPI wheels by upload time. The patch set and the whisper build age
+by release stamp. Models age by Hub revision: a young pin defers, and no ancestor is substituted. Vendor batch
+runs go against a local mirror at the aged commit, with aged pins for their pip step. A failed aged resolution
+defers the whole update. nothing installs half-aged.
 
 Exceptions, each deliberate:
 
 - Arbitrary CLI downloads take the revision the user typed, because that path exists to fetch exactly what was named on the command line. Silently substituting an older revision would download a different artifact than the one requested.
-- The toolchain self-update section and the python-upgrade scratch probe sync are not aged. The toolchain section updates the very binaries that perform updates, and the probe syncs a throwaway copy to test a future Python, so ageing either would distort the job it runs.
+- The toolchain self-update section and the python-upgrade scratch probe sync are not aged. The toolchain section
+  updates the very binaries that perform updates. The probe syncs a throwaway copy to test a future Python, so
+  ageing either would distort the job it runs.
 - Non-Hub catalog URLs have no revision to age. Their recorded SHA256 pins the exact bytes instead, and a direct file URL carries no publication history to measure age against.
 - One override exists for demand-now builds: `allow_fresh`, exposed as `--latest` on the build entry points and off by default everywhere. The RDNA patch `ensure()` and the whisper build respect the window unless that flag is passed, so no build path bypasses ageing silently.
 - The vendor torch trio is filtered out of the ComfyUI pip step and provisioned by the vendor ROCm build, outside this updater. Letting pip install torch there would overwrite the vendor's pinned ROCm-matched build with a stock wheel.
 
-Popularity ranks: `python -m scripts.download.popularity --refresh` caches Hub downloads and likes (private separated), GitHub stars and registry monthly downloads to `runs/shared-state/shared/popularity.json`, then prints ranked tables with quartile bands. Raw metrics only. tiers are assigned by hand from the ranking.
+Popularity ranks: `python -m scripts.download.popularity --refresh` caches Hub downloads and likes (private
+separated), GitHub stars and registry monthly downloads to `runs/shared-state/shared/popularity.json`, then prints
+ranked tables with quartile bands. Raw metrics only. tiers are assigned by hand from the ranking.
 
 Speech checkpoint language counts/lists: [offline catalog](../config/notes/MODEL-LANGUAGES.md).

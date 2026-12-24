@@ -31,6 +31,7 @@ SUITE_REFERENCES: tuple[tuple[str, str], ...] = (
     ("scripts.tests.cases.suites.hrx_fixes", "FixStateTests"),
     ("scripts.tests.cases.suites.shared_contracts", "SharedContracts"),
     ("scripts.tests.cases.suites.popularity", "PopularityTests"),
+    ("scripts.tests.cases.suites.framework_updates_aged", "FrameworkUpdateAged"),
 )
 
 
