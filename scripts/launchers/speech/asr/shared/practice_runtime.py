@@ -16,7 +16,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
-from scripts.config.launcher_profiles import default_video_model
+from scripts.config.launcher_profiles import default_videogen_model
 from scripts.config.models import api as model_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
@@ -42,7 +42,7 @@ def _adapter_vram() -> tuple[float, float | None] | None:
     return snapshot.used_mb, snapshot.total_mb
 
 
-def _unet_video_model() -> model_cfg.ModelDownload | None:
+def _unet_videogen_model() -> model_cfg.ModelDownload | None:
     return model_cfg.first_by_filename_prefix("videogen", "unet/")
 
 
@@ -144,9 +144,9 @@ class PracticeRuntime:
         add("tts", lambda: gguf_estimate_mb(Path(practice_models.tts_spec()["path"]), 0, compute_mib=512.0))
         if has_image:
             add("image", lambda: file_estimate_mb(Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])))
-        video = _unet_video_model()
+        video = _unet_videogen_model()
         if video is not None:
-            add("video", lambda path=video.path: file_estimate_mb(path))
+            add("videogen", lambda path=video.path: file_estimate_mb(path))
         return estimates
 
     def build(self, *, audio_service: Callable[[bool], Service] | None = None):
@@ -171,9 +171,9 @@ class PracticeRuntime:
             models["image"] = base_cfg.SDCPP_SERVICE.model
         start_comfyui = getattr(self, "start_comfyui", None)
         if start_comfyui is not None:
-            services["video"] = Service(start_comfyui)
-            groups["video"] = "video"
-            models["video"] = default_video_model()
+            services["videogen"] = Service(start_comfyui)
+            groups["videogen"] = "videogen"
+            models["videogen"] = default_videogen_model()
         return ServiceLifecycle(
             services,
             groups,

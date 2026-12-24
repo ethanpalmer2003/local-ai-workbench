@@ -271,7 +271,7 @@ def _measured_vram_path() -> Path:
 
 
 def _measurement_framework(stage: str) -> str:
-    return {"llm": "llamacpp", "image": "sdcpp", "tts": "audiocpp", "asr": "audiocpp", "video": "comfyui"}.get(
+    return {"llm": "llamacpp", "image": "sdcpp", "tts": "audiocpp", "asr": "audiocpp", "videogen": "comfyui"}.get(
         stage, "unknown"
     )
 

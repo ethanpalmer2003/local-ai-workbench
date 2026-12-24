@@ -319,7 +319,7 @@ class WorkbenchServerTests(unittest.TestCase):
             )
             allowed_priority = requests.post(
                 base + "/api/speech-stage",
-                json={"order": ["video", "image", "asr", "tts", "llm"]},
+                json={"order": ["videogen", "image", "asr", "tts", "llm"]},
                 headers={"Cookie": "wb_token=test-token"},
                 timeout=2,
             )
@@ -344,7 +344,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(refused_load_combination.status_code, 401)
         self.assertEqual(refused_default.status_code, 401)
         self.assertEqual(stage_calls, [("preload", "tts")])
-        self.assertEqual(priority_calls, [["video", "image", "asr", "tts", "llm"]])
+        self.assertEqual(priority_calls, [["videogen", "image", "asr", "tts", "llm"]])
         self.assertEqual(combination_calls, ["llm_tts"])
         self.assertEqual(load_calls, ["llm_tts"])
         self.assertEqual(default_calls, [True])

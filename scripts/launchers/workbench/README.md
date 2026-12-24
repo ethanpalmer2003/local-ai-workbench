@@ -59,7 +59,7 @@ checkboxes for multistart, and per-service controls.
 | `/api/ui` | stage labels and models, combinations, launch commands, gateway links and UI routes |
 | `/api/speech-models` | hosted speech workspace model catalog (token-gated) |
 | `/api/speech-lifecycle` | hosted speech workspace stage snapshot (token-gated) |
-| `POST /api/speech-stage` | set one speech stage mode `{"stage": "tts", "mode": "preload"}` or eviction order `{"order": ["video", "image", "asr", "tts", "llm"]}` from evicted first to kept longest (token-gated) |
+| `POST /api/speech-stage` | set one speech stage mode `{"stage": "tts", "mode": "preload"}` or eviction order `{"order": ["videogen", "image", "asr", "tts", "llm"]}` from evicted first to kept longest (token-gated) |
 | `POST /api/speech-combination` | select one combination's model picks without loading stages: `{"combination": "llm_tts"}` (token-gated) |
 | `POST /api/speech-load-combination` | apply one combination's stage modes and preload its labeled stages: `{"combination": "llm_tts"}` (token-gated) |
 | `POST /api/speech-default` | reset model picks to the plain workbench defaults (token-gated) |

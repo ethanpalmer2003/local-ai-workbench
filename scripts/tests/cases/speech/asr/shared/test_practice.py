@@ -38,7 +38,7 @@ class _LifecycleStub:
 
 class _RuntimeStub:
     def __init__(self, groups: dict[str, str] | None = None):
-        selected = groups or {stage: stage for stage in ("asr", "tts", "llm", "image", "video")}
+        selected = groups or {stage: stage for stage in ("asr", "tts", "llm", "image", "videogen")}
         self.lifecycle = _LifecycleStub(selected)
         self.controls = SimpleNamespace(engine="engine")
         self.loads: list[str] = []
@@ -198,10 +198,10 @@ class PracticeTests(unittest.TestCase):
     def test_the_video_service_joins_the_lifecycle_only_when_supplied(self):
         runtime = _practice_runtime()
         plain = runtime.build(audio_service=_audio_service)
-        self.assertNotIn("video", plain.groups)
+        self.assertNotIn("videogen", plain.groups)
         runtime.start_comfyui = lambda: None
         with_comfyui = runtime.build(audio_service=_audio_service)
-        self.assertEqual(with_comfyui.groups["video"], "video")
+        self.assertEqual(with_comfyui.groups["videogen"], "videogen")
         self.assertIsNotNone(runtime.video_url())
         runtime.start_comfyui = None
         self.assertIsNone(runtime.video_url())
@@ -275,12 +275,12 @@ class PracticeTests(unittest.TestCase):
         finally:
             manager.close()
 
-    def test_video_stage_defaults_to_unloaded(self):
-        manager = ServiceLifecycle({"video": Service(lambda: None)}, {"video": "video"})
+    def test_videogen_stage_defaults_to_unloaded(self):
+        manager = ServiceLifecycle({"videogen": Service(lambda: None)}, {"videogen": "videogen"})
         try:
-            self.assertEqual(manager.modes["video"], "unloaded")
-            with self.assertRaisesRegex(RuntimeError, "VIDEO is unloaded"):
-                manager.ensure("video")
+            self.assertEqual(manager.modes["videogen"], "unloaded")
+            with self.assertRaisesRegex(RuntimeError, "VIDEOGEN is unloaded"):
+                manager.ensure("videogen")
         finally:
             manager.close()
 
@@ -418,10 +418,10 @@ class PracticeTests(unittest.TestCase):
                 "tts": "load_on_first",
                 "llm": "load_on_first",
                 "image": "evictable",
-                "video": "unloaded",
+                "videogen": "unloaded",
             },
         )
-        self.assertEqual(runtime.lifecycle.releases, ["asr", "tts", "llm", "image", "video"])
+        self.assertEqual(runtime.lifecycle.releases, ["asr", "tts", "llm", "image", "videogen"])
         self.assertEqual(runtime.loads, [])
         self.assertEqual(sessions.resets, [runtime.controls.engine])
         self.assertEqual(
@@ -439,17 +439,17 @@ class PracticeTests(unittest.TestCase):
         preload_runtime, preload_sessions = _RuntimeStub(), _SessionsStub()
         speech_stages.apply_combination(preload_runtime, "llm_tts_preload_image", preload_sessions)
         self.assertEqual(preload_runtime.lifecycle.modes["image"], "preload")
-        self.assertEqual(preload_runtime.lifecycle.releases, ["asr", "tts", "llm", "video"])
+        self.assertEqual(preload_runtime.lifecycle.releases, ["asr", "tts", "llm", "videogen"])
         self.assertEqual(preload_runtime.loads, ["image"])
         with self.assertRaisesRegex(ValueError, "Unknown combination"):
             speech_stages.apply_combination(runtime, "llm_tts_bogus", sessions)
 
-    def test_video_stage_loads_through_the_same_change_route(self):
+    def test_videogen_stage_loads_through_the_same_change_route(self):
         from scripts.launchers.speech.asr.shared.lifecycle_http import _change
 
         runtime, sessions = _RuntimeStub(), _SessionsStub()
-        _change("/workspace/lifecycle", {"stage": "video", "mode": "preload"}, runtime, sessions)
-        self.assertEqual(runtime.loads, ["video"])
+        _change("/workspace/lifecycle", {"stage": "videogen", "mode": "preload"}, runtime, sessions)
+        self.assertEqual(runtime.loads, ["videogen"])
 
     def test_practice_and_tests_have_one_html_without_duplicate_controls(self):
         from html.parser import HTMLParser

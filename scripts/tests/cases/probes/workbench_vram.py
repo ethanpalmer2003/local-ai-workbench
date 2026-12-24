@@ -315,7 +315,7 @@ def _stage_model_id(stage: str, selected: dict[str, Any]) -> str | None:
         engine = profile_cfg.AsrStartupEngine(str(value))
         label = model_cfg.label_for_path(asr_selector.model(engine))
         return package_for_member(label) or label if label else None
-    if stage == "video":
+    if stage == "videogen":
         video = model_cfg.first_by_filename_prefix("videogen", "unet/")
         if video is not None:
             return package_for_member(video.label) or video.label
@@ -344,7 +344,7 @@ def _stage_framework(stage: str, selected: dict[str, Any]) -> str:
     if stage == "asr":
         value = str(selected.get("asr") or "")
         return "audiocpp" if value.startswith("audiocpp") else value.split("-", 1)[0]
-    return {"llm": "llamacpp", "tts": "audiocpp", "asr": "audiocpp", "image": "sdcpp", "video": "comfyui"}.get(
+    return {"llm": "llamacpp", "tts": "audiocpp", "asr": "audiocpp", "image": "sdcpp", "videogen": "comfyui"}.get(
         stage, "unknown"
     )
 
@@ -658,7 +658,7 @@ def _measure_default_stage(
                 monitors.append(_start_monitor(stage_pid, run, f"default-{stage}", f"{stage}_load"))
         if stage == "image" and pid:
             settle = _wait_image_loaded(int(pid))
-        elif stage == "video":
+        elif stage == "videogen":
             settle = _wait_comfyui()
         else:
             settle = _wait_stable()

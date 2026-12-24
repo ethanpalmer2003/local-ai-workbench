@@ -111,14 +111,14 @@ class WorkbenchApiTests(unittest.TestCase):
     def test_ui_metadata_owns_stage_models_combinations_and_commands(self):
         ui = cast(dict[str, Any], api.ui_metadata())
         rows = {row["id"]: row for row in ui["stages"]}
-        self.assertEqual(rows["video"]["model"], profile_cfg.default_video_model())
-        self.assertEqual(rows["video"]["framework"], "comfyui")
+        self.assertEqual(rows["videogen"]["model"], profile_cfg.default_videogen_model())
+        self.assertEqual(rows["videogen"]["framework"], "comfyui")
         self.assertEqual(rows["image"]["model"], base_cfg.SDCPP_SERVICE.model)
         self.assertEqual(rows["image"]["framework"], "sdcpp")
         self.assertEqual(rows["image"]["service_id"], "sdcpp")
         self.assertEqual(ui["coding"]["framework"], "strata")
         self.assertEqual(ui["combinations"], list(speech_stages.COMBINATIONS))
-        self.assertEqual(rows["video"]["view"], "video")
+        self.assertEqual(rows["videogen"]["view"], "video")
         self.assertIn("bat/windows/browser/comfyui/launch_comfyui.bat", ui["commands"]["video"])
         self.assertEqual(ui["gateway_links"]["sdcpp"]["href"], "/gateway/sdcpp/v1/models")
         self.assertEqual(ui["gateway_links"]["audiocpp"]["href"], "/gateway/audiocpp/v1/models")

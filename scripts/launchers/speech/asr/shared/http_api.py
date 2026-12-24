@@ -97,7 +97,7 @@ def static_get(
             "workspace_pid": os.getpid() if on_demand else None,
             "stages": {
                 "image": {"runtime": "sd.cpp", "model": base_cfg.SDCPP_SERVICE.model},
-                "video": {"runtime": "ComfyUI", "model": profile_cfg.default_video_model()},
+                "videogen": {"runtime": "ComfyUI", "model": profile_cfg.default_videogen_model()},
             },
             "speakers": rows(),
             "default_speaker": default_speaker(),

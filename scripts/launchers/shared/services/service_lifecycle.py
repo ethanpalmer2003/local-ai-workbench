@@ -12,7 +12,8 @@ from scripts.launchers.shared.services.process import stop_owned
 
 MODES = ("preload", "load_on_first", "per_request", "evictable", "unloaded")
 PRIORITY_VALUES = (1, 2, 3, 4, 5)
-DEFAULT_PRIORITIES = {"asr": 3, "tts": 4, "llm": 5, "image": 2, "video": 1}
+STAGES = ("asr", "tts", "llm", "image", "videogen")
+DEFAULT_PRIORITIES = {"asr": 3, "tts": 4, "llm": 5, "image": 2, "videogen": 1}
 
 
 @dataclass
@@ -49,7 +50,7 @@ class ServiceLifecycle:
         self.active = 0
         self.active_stages = dict.fromkeys(groups, 0)
         self.states = dict.fromkeys(groups, "unloaded")
-        self.modes = {stage: "unloaded" if stage == "video" else "load_on_first" for stage in groups}
+        self.modes = {stage: "unloaded" if stage == "videogen" else "load_on_first" for stage in groups}
         self.priorities = {stage: DEFAULT_PRIORITIES.get(stage, 3) for stage in groups}
         self.requirements: dict[str, float] = {}
         self.requirement_sources: dict[str, str] = {}

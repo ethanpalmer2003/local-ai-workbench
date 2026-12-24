@@ -14,7 +14,7 @@ class WorkbenchVramProbeTests(unittest.TestCase):
                 "tts": {"mode": "preload"},
                 "llm": {"mode": "load_on_first"},
                 "image": {"mode": "evictable"},
-                "video": {"mode": "unloaded"},
+                "videogen": {"mode": "unloaded"},
             }
         }
         self.assertEqual(probe.active_stages(lifecycle), ["tts", "llm", "image"])

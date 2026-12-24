@@ -144,7 +144,7 @@ VIEW_COMMANDS: dict[str, tuple[str, ...]] = {
     "video": (SERVICE_BATS["comfyui"], SERVICE_BATS["sdcpp"]),
     "benchmarks": BENCHMARK_BATS,
 }
-STAGE_TITLES = {"asr": "ASR", "tts": "TTS", "llm": "LLM", "image": "Image", "video": "Video"}
+STAGE_TITLES = {"asr": "ASR", "tts": "TTS", "llm": "LLM", "image": "Image", "videogen": "Video"}
 SELECT_STAGES = frozenset({"asr", "tts", "llm"})
 GATEWAY_LINKS: dict[str, dict[str, str]] = {
     service_id: {"label": service_id, "href": endpoint.gateway}
@@ -650,8 +650,8 @@ def ui_metadata() -> dict[str, object]:
         }
         if stage == "image":
             row.update(model=base_cfg.SDCPP_SERVICE.model, framework="sdcpp", service_id="sdcpp", view="images")
-        elif stage == "video":
-            row.update(model=profile_cfg.default_video_model(), framework="comfyui", view="video")
+        elif stage == "videogen":
+            row.update(model=profile_cfg.default_videogen_model(), framework="comfyui", view="video")
         stage_rows.append(row)
     return {
         "stages": stage_rows,

@@ -47,7 +47,7 @@ PROFILE_REQUIREMENTS = {
     "coding": ProfileRequirements(SpeechClass.NONE, asr=False, agent=True),
     "tool": ProfileRequirements(SpeechClass.NONE, asr=True, agent=False),
     "image": ProfileRequirements(SpeechClass.NONE, asr=False, agent=False),
-    "video": ProfileRequirements(SpeechClass.NONE, asr=False, agent=False),
+    "videogen": ProfileRequirements(SpeechClass.NONE, asr=False, agent=False),
 }
 USAGE_PROFILES = ("standalone", "shared")
 
@@ -98,7 +98,7 @@ DEFAULT_TTS = local_overlay.setting("chat.tts.model", model_cfg.ModelId.SPEECH_T
 DEFAULT_ASR = AsrStartupEngine.COHERE
 
 
-def default_video_model() -> str:
+def default_videogen_model() -> str:
     """Short name of the videogen video model, for lifecycle reporting."""
     video = first_by_filename_prefix("videogen", "unet/")
     return video.label.split("/", 1)[-1] if video else "LTX 2.5"

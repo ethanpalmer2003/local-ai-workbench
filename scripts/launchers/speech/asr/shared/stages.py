@@ -13,9 +13,7 @@ from scripts.config.launcher_profiles import (
     DEFAULT_MULTILINGUAL_TTS,
     DEFAULT_TTS,
 )
-from scripts.launchers.shared.services.service_lifecycle import MODES, PRIORITY_VALUES
-
-STAGES = ("asr", "tts", "llm", "image", "video")
+from scripts.launchers.shared.services.service_lifecycle import MODES, PRIORITY_VALUES, STAGES
 
 COMBINATIONS = (
     "language_llm_tts_asr",
@@ -26,10 +24,10 @@ COMBINATIONS = (
     "llm_tts_evictable_image",
     "llm_evictable_tts",
     "llm_evictable_image",
-    "video",
+    "videogen",
 )
 
-_TOKENS = {"asr": "asr", "tts": "tts", "llm": "llm", "image": "image", "video": "video"}
+_TOKENS = {stage: stage for stage in STAGES}
 
 _MULTILINGUAL_PICKS = {"asr": DEFAULT_ASR.value, "tts": DEFAULT_MULTILINGUAL_TTS, "llm": DEFAULT_MULTILINGUAL_LLM}
 _PLAIN_PICKS = {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM}
@@ -112,7 +110,7 @@ def change(runtime, body, sessions):
     stage, mode = body.get("stage"), body.get("mode")
     if stage not in (*STAGES, "all") or mode not in MODES:
         raise ValueError(
-            "Choose an ASR, TTS, LLM, image or video stage and preload, load_on_first, "
+            "Choose an ASR, TTS, LLM, image or videogen stage and preload, load_on_first, "
             "per_request, evictable or unloaded mode"
         )
     stages = STAGES if stage == "all" else (stage,)
@@ -136,7 +134,7 @@ def change_priority(runtime, body):
     """Set one stage's eviction priority, then answer the lifecycle snapshot."""
     stage, priority = body.get("stage"), body.get("priority")
     if stage not in STAGES or not _available(runtime, (stage,)):
-        raise ValueError("Choose an ASR, TTS, LLM, image or video stage")
+        raise ValueError("Choose an ASR, TTS, LLM, image or videogen stage")
     if isinstance(priority, bool) or priority not in PRIORITY_VALUES:
         raise ValueError("Priority must be from 1 to 5")
     runtime.lifecycle.set_priority(stage, priority)

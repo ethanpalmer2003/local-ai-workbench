@@ -31,7 +31,7 @@ class EmittedKeyTests(unittest.TestCase):
 
     def test_backend_owned_literals_include_stage_model_values_and_combinations(self):
         owners = frontend_wiring._backend_owned_literals()
-        self.assertIn(profile_cfg.default_video_model(), owners)
+        self.assertIn(profile_cfg.default_videogen_model(), owners)
         self.assertIn("llm_tts_image", owners)
         self.assertIn("bat/windows/browser/comfyui/launch_comfyui.bat", owners)
         self.assertIn("/gateway/sdcpp/v1/models", owners)

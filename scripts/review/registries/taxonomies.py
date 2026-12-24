@@ -226,8 +226,8 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
         "Launcher stage": Taxonomy(
             "Launcher stage",
             "selection",
-            "scripts/launchers/speech/asr/shared/stages.py",
-            _declared_members("scripts/launchers/speech/asr/shared/stages.py", "STAGES"),
+            "scripts/launchers/shared/services/service_lifecycle.py",
+            _declared_members("scripts/launchers/shared/services/service_lifecycle.py", "STAGES"),
         ),
         "Practice language": Taxonomy(
             "Practice language",

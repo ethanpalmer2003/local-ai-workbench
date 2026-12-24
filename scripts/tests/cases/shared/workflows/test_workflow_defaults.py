@@ -61,7 +61,7 @@ class WorkflowDefaultsTests(unittest.TestCase):
         self.assertEqual(speech_cfg.ASR_SERVICE.engine, profile_cfg.DEFAULT_ASR)
         self.assertIn(base_cfg.SDCPP_SERVICE.model, base_cfg.SDCPP_MODELS)
         self.assertEqual(coding_clients.STRATA_SERVICE.model_name, coding_clients.DEFAULT_CODING_AGENT_MODEL)
-        self.assertTrue(profile_cfg.default_video_model().startswith("ltx-2.5"))
+        self.assertTrue(profile_cfg.default_videogen_model().startswith("ltx-2.5"))
 
     def test_derived_defaults_read_the_profile_rather_than_each_other(self):
         chat = replace(profile_cfg.LANGUAGE_PRACTICE, llm_model="elsewhere/chat")

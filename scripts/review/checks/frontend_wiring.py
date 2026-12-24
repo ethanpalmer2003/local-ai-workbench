@@ -286,7 +286,7 @@ def _metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
 def _backend_owned_literals() -> dict[str, str]:
     """Backend-owned data values the workbench UI must fetch over the API instead of copying."""
     owners: dict[str, str] = {}
-    _add_values(owners, (item for item in stages.COMBINATIONS if item != "video"), "stages.COMBINATIONS")
+    _add_values(owners, (item for item in stages.COMBINATIONS if item not in stages.STAGES), "stages.COMBINATIONS")
     owners.update(_metadata_literals(workbench_api.ui_metadata()))
     for commands in workbench_api.VIEW_COMMANDS.values():
         _add_values(owners, commands, "workbench view commands")
