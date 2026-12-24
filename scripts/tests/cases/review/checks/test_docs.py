@@ -6,6 +6,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.review.checks import docs, docs_duplicates
+from scripts.review.checks.prose import list_runs
 
 BASE = Path(project_cfg.BASE_DIR)
 
@@ -435,6 +436,26 @@ class PathSpanTests(unittest.TestCase):
     def test_a_placeholder_and_an_untracked_root_are_not_paths(self):
         text = "`scripts/tools/<group>.<module>` and `data/huggingface/models/x.gguf`."
         self.assertEqual(docs._path_span_issues("scripts/README.md", text), [])
+
+
+class ListRunTests(unittest.TestCase):
+    def test_a_run_over_the_limit_is_reported_once_at_its_start(self):
+        text = "# T\n\n" + "".join(f"- item {i}\n" for i in range(7))
+        issues = list_runs.issues("notes/fixture.md", text)
+        self.assertEqual(len(issues), 1)
+        self.assertIn("notes/fixture.md:3", issues[0])
+
+    def test_a_baselined_file_may_keep_but_not_grow_its_run(self):
+        text = "".join(f"- item {i}\n" for i in range(15))
+        self.assertEqual(list_runs.issues("scripts/download/frameworks/UPDATES.md", text), [])
+        longer = text + "- one more\n- past the baseline\n"
+        self.assertEqual(len(list_runs.issues("scripts/download/frameworks/UPDATES.md", longer)), 1)
+
+    def test_fences_and_headings_break_runs_and_generated_pages_are_exempt(self):
+        text = "- a\n- b\n- c\n\n```\n- not prose\n- also not prose\n```\n\n## Next\n\n- d\n- e\n- f\n"
+        self.assertEqual(list_runs.issues("notes/fixture.md", text), [])
+        generated = "".join(f"- item {i}\n" for i in range(9))
+        self.assertEqual(list_runs.issues("notes/GENERATED-FIXTURE.md", generated), [])
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ from urllib.parse import unquote
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.review.checks.docs_duplicates import duplicate_sentence_issues
+from scripts.review.checks.prose import list_runs
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.tools.docs_report import prose_words, skill_frontmatter_issues
 from scripts.shared import file_sets
@@ -621,6 +622,7 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
     issues.extend(_module_reference_issues(relative, text))
     issues.extend(_path_span_issues(relative, text))
     issues.extend(_policy_number_issues(relative, text))
+    issues.extend(list_runs.issues(relative, text))
     issues.extend(_generated_page_issues(relative, text))
     issues.extend(_table_issues(relative, text))
     issues.extend(_entry_issues(relative, text))
