@@ -27,7 +27,7 @@ CATEGORIES = (
     "tts",
     "tts-multilingual",
     "image",
-    "video",
+    "videogen",
     "embedding",
 )
 CHAT_CATEGORIES = ("llm-chat", "llm-multilingual")
@@ -176,6 +176,11 @@ def models_for(category: str) -> tuple[ModelDownload, ...]:
     )
 
 
+def first_by_filename_prefix(category: str, prefix: str) -> ModelDownload | None:
+    """First entry in a category whose recorded filename starts with prefix, e.g. a package's unet/ diffusion model."""
+    return next((model for model in models_for(category) if (model.filename or "").startswith(prefix)), None)
+
+
 def get(label: str) -> ModelDownload:
     key = str(label)
     for model in load_catalog():
@@ -294,6 +299,21 @@ def rename_entry(
     if renamed == entries:
         return None
     _save_entries(renamed, home)
+    return home
+
+
+def set_entry_category(
+    label: str, category: str, *, catalog_path: Path | None = None, overlay: Path | None = None
+) -> Path | None:
+    """Set one entry's category in its owning file. The label and destination stay put."""
+    home = entry_home(label, catalog_path=catalog_path, overlay=overlay)
+    if not home.is_file():
+        return None
+    entries = load_entries(home)
+    updated = [{**entry, "category": category} if str(entry.get("label")) == label else entry for entry in entries]
+    if updated == entries:
+        return None
+    _save_entries(updated, home)
     return home
 
 

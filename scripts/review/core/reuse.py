@@ -44,6 +44,7 @@ PYTHON_SECTIONS = frozenset(
         "skip policy",
         "general specific",
         "specific regressions",
+        "model lookups",
         "test coupling",
         "test duplicates",
         "import floors",

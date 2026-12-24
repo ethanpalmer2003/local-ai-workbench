@@ -45,6 +45,7 @@ AI_SECTIONS = frozenset(
         "timing contract",
         "general specific",
         "specific regressions",
+        "model lookups",
         "test coupling",
         "test duplicates",
         "uncited numbers",

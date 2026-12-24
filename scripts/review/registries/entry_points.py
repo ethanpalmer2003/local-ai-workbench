@@ -110,6 +110,7 @@ ALL: dict[str, str] = {
     "scripts.tools.maintenance.rewrite_imports": "act",
     "scripts.review.audit.windows.rocm_inventory": "report",
     "scripts.review.audit.specific_regressions": "check",
+    "scripts.review.audit.model_lookups": "check",
     "scripts.tools.reporting.sample_code": "generate",
     "scripts.tools.stage_runner": "act",
     "scripts.tools.maintenance.state_cleanup": "act",
@@ -150,7 +151,13 @@ def _discovered() -> list[str]:
                 tree = ast.parse(path.read_text(encoding="utf-8"))
             except (OSError, SyntaxError):
                 continue
-            if any(isinstance(node, ast.FunctionDef) and node.name == "main" for node in ast.walk(tree)):
+            has_main = any(isinstance(node, ast.FunctionDef) and node.name == "main" for node in ast.walk(tree))
+            assigns_main = any(
+                isinstance(node, ast.Assign)
+                and any(isinstance(target, ast.Name) and target.id == "main" for target in node.targets)
+                for node in tree.body
+            )
+            if has_main or assigns_main:
                 found.add(_dotted(path))
     return sorted(found)
 

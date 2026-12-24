@@ -5,13 +5,12 @@ locks one configured case in place. Prefer a broad check over the configured set
 gate fails on each matching assertion and names its test.
 """
 
-import argparse
 import ast
-from collections.abc import Callable
+from pathlib import Path
 from typing import NamedTuple
 
 from scripts.review.core.config import REVIEW
-from scripts.shared.section_output import emit_findings
+from scripts.shared.section_output import collect_findings, make_main
 
 CONFIG_MODULE_PREFIX = "scripts.config."
 CONFIG_MODULES = frozenset(
@@ -156,26 +155,19 @@ def _findings_for(relative: str, text: str) -> list[Finding]:
     return found
 
 
+def _describe(path: Path, text: str) -> list[str]:
+    relative = REVIEW.relative(REVIEW.source_root / path)
+    return [
+        f"{finding.relative}:{finding.line}: {finding.test} pins {finding.expression}"
+        for finding in _findings_for(relative, text)
+    ]
+
+
 def _scan() -> list[str]:
-    found: list[str] = []
-    for path in sorted(REVIEW.test_cases_root.rglob("*.py")):
-        if "__pycache__" in path.parts or path.name == "__init__.py":
-            continue
-        relative = path.relative_to(REVIEW.root).as_posix()
-        for finding in _findings_for(relative, path.read_text(encoding="utf-8-sig")):
-            found.append(f"{finding.relative}:{finding.line}: {finding.test} pins {finding.expression}")
-    return found
+    return collect_findings(REVIEW.python_sources([REVIEW.test_cases_root]), _describe)
 
 
-def main(argv: list[str] | None = None, *, scan: Callable[[], list[str]] | None = None) -> int:
-    argparse.ArgumentParser(description=__doc__).parse_args(argv)
-    found = _scan() if scan is None else scan()
-    emit_findings(found)
-    if found:
-        print(f"[FAIL] Specific regressions: {len(found)} finding(s); replace each literal pin with a general rule")
-        return 1
-    print("[OK] Specific regressions: 0 findings")
-    return 0
+main = make_main("Specific regressions", "replace each literal pin with a general rule", _scan)
 
 
 if __name__ == "__main__":

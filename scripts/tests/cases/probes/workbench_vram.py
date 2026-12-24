@@ -316,14 +316,7 @@ def _stage_model_id(stage: str, selected: dict[str, Any]) -> str | None:
         label = model_cfg.label_for_path(asr_selector.model(engine))
         return package_for_member(label) or label if label else None
     if stage == "video":
-        video = next(
-            (
-                row
-                for row in model_cfg.models_for("video")
-                if row.group == "videogen" and (row.filename or "").startswith("unet/")
-            ),
-            None,
-        )
+        video = model_cfg.first_by_filename_prefix("videogen", "unet/")
         if video is not None:
             return package_for_member(video.label) or video.label
     return None

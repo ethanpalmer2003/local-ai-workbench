@@ -97,14 +97,14 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertTrue(all("label" not in row and "role" not in row for row in rows))
         categories = {row["id"]: row["category"] for row in rows}
         self.assertEqual(categories["audiocpp"], ["asr", "tts"])
-        self.assertEqual(categories["sdcpp"], ["image", "video"])
-        self.assertEqual(categories["comfyui"], ["image", "video"])
+        self.assertEqual(categories["sdcpp"], ["image", "videogen"])
+        self.assertEqual(categories["comfyui"], ["image", "videogen"])
         self.assertTrue(all(set(row["category"]) <= set(CATEGORIES) for row in rows))
 
     def test_service_categories_reject_names_outside_the_model_catalog_vocabulary(self):
         from scripts.config.models.catalog import CATEGORIES
 
-        self.assertTrue({"asr", "tts", "image", "video"} <= set(CATEGORIES))
+        self.assertTrue({"asr", "tts", "image", "videogen"} <= set(CATEGORIES))
         with self.assertRaisesRegex(ValueError, "Unknown model catalog categories"):
             api.ServiceEndpoint(("speech",), 1234)
 

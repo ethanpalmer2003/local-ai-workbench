@@ -22,7 +22,7 @@ class ModelPackage:
 PACKAGES: tuple[ModelPackage, ...] = (
     ModelPackage(
         "videogen/ltx-2.5",
-        "video",
+        "videogen",
         (
             "videogen/ltx-2.5-22b-distilled-UD-Q4_K_XL",
             "videogen/gemma4-12b-with-proj-ltx-2.5-Q5_K_M",

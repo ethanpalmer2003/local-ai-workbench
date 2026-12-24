@@ -1,4 +1,4 @@
-"""Inspect, locate, add, rename, replace and safely retire model-catalog weights."""
+"""Inspect, locate, add, rename, recategorize, replace and safely retire model-catalog weights."""
 
 import argparse
 import json
@@ -584,6 +584,23 @@ def command_rename(
     return sync()
 
 
+def command_recategorize(
+    model: model_cfg.ModelDownload, category: str, apply: bool, *, seams: AdminSeams | None = None
+) -> int:
+    """One entry's category change: label, destination and weights stay put."""
+    active = _seams(seams)
+    print(f"[INFO] Recategorize {model.label}: {model.category or '(none)'} -> {category}")
+    if not apply:
+        print("\n[NEXT] --apply edits the owning catalog and regenerates ids; weights stay put")
+        return 0
+    _backup_lookup(active)(_home_lookup(active)(model.label), str(time.time_ns()))
+    catalog.set_entry_category(model.label, category, catalog_path=active.catalog_path)
+    _ids_writer(active)()
+    print(f"[OK] {model.label} is now category {category}; weight unchanged at {display_path(model.path)}")
+    sync = run_model_sync if active.run_model_sync is None else active.run_model_sync
+    return sync()
+
+
 def _command_add(args: argparse.Namespace) -> int:
     entry = {
         "category": args.category,
@@ -745,7 +762,7 @@ def _command_digests(apply: bool, *, seams: AdminSeams | None = None) -> int:
     return int(bool(mismatched))
 
 
-def _rename_or_replace(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int | None:
+def _label_verbs(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int | None:
     if args.command == "rename":
         old = _model_for(args.old)
         if old.label == args.new:
@@ -756,6 +773,8 @@ def _rename_or_replace(args: argparse.Namespace, parser: argparse.ArgumentParser
         if old.label == new.label:
             parser.error("old and new are the same catalog entry")
         return command_replace(old, new, args.apply, args.include_docs, args.include_tests, args.download)
+    if args.command == "recategorize":
+        return command_recategorize(_model_for(args.label), args.category, args.apply)
     return None
 
 
@@ -796,6 +815,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     rename.add_argument("--include-docs", action="store_true", help="Also rewrite maintained Markdown docs")
     rename.add_argument("--include-tests", action="store_true", help="Also rewrite maintained test fixtures")
+    recategorize = sub.add_parser("recategorize", help="Change one entry's catalog category. weights stay put")
+    recategorize.add_argument("label")
+    recategorize.add_argument("category", choices=catalog.CATEGORIES)
+    recategorize.add_argument("--apply", action="store_true", help="Edit the owning catalog and regenerate ids")
     replace = sub.add_parser("replace", help="Rewrite references and retire the old model")
     replace.add_argument("old")
     replace.add_argument("new")
@@ -834,7 +857,7 @@ def main(argv: list[str] | None = None) -> int:
         return _command_status(model)
     if args.command == "remove":
         return _dispatch_remove(args, parser)
-    renamed = _rename_or_replace(args, parser)
+    renamed = _label_verbs(args, parser)
     if renamed is not None:
         return renamed
     if args.command == "normalize":

@@ -427,6 +427,7 @@ def _late_sections(context: _GateContext, seams: GateSeams | None = None) -> lis
         Section("typescript", "\n=== TYPESCRIPT ===", typescript.main),
         Section("dead code", "\n=== DEAD CODE ===", lambda: _dead_code_run(context, seams)),
         Section("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
+        Section("model lookups", "\n=== MODEL LOOKUPS ===", ai_workspace.model_lookups_main),
         Section("test duplicates", "\n=== TEST DUPLICATES ===", ai_workspace.test_duplicates_main),
         Section("test coupling", "\n=== TEST COUPLING ===", ai_workspace.test_coupling_main),
         Section("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", ai_workspace.timing_contract),

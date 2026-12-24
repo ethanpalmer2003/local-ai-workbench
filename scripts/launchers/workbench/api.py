@@ -83,7 +83,7 @@ SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         gateway="/gateway/audiocpp/v1/models",
     ),
     "sdcpp": ServiceEndpoint(
-        ("image", "video"),
+        ("image", "videogen"),
         base_cfg.SDCPP_SERVICE.port,
         "sdcpp",
         base_cfg.SDCPP_SERVICE.internal_port,
@@ -91,7 +91,7 @@ SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         gateway="/gateway/sdcpp/v1/models",
     ),
     "comfyui": ServiceEndpoint(
-        ("image", "video"), base_cfg.COMFYUI_PORT, launch=COMFYUI_BAT, gateway="/gateway/comfyui/"
+        ("image", "videogen"), base_cfg.COMFYUI_PORT, launch=COMFYUI_BAT, gateway="/gateway/comfyui/"
     ),
     "koboldcpp": ServiceEndpoint(
         ("asr", "llm-chat", "tts"),

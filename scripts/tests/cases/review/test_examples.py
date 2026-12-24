@@ -26,6 +26,7 @@ CHECKS: dict[str, str | None] = {
     "option_sprawl": "option_sprawl",
     "visibility_audit": "visibility_audit",
     "duplicates": None,
+    "model_lookups": "model_lookups",
     "docs": "docs",
     "ruff": None,
     "basedpyright": None,

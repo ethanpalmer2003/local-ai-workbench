@@ -4,9 +4,10 @@ at or over this a section is named at the end of the run as a potential bottlene
 about 2.1 s on this box, the commit gate ceiling, so the floor keeps ordinary sections off the list
 """
 
+import argparse
 import re
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -138,6 +139,55 @@ def emit_findings(issues: Sequence[str]) -> None:
     """Print findings as one aligned table. Callers keep their own [FAIL]/[OK] summary line after it."""
     if issues:
         print(render_table(_finding_rows(issues), FINDING_COLUMNS))
+
+
+def collect_findings(
+    sources: Iterable[tuple[Path, str]],
+    describe: Callable[[Path, str], list[str]],
+    *,
+    skip: Callable[[Path], bool] | None = None,
+) -> list[str]:
+    """Run one per-file finder over (path, text) sources and flatten its findings, skipping as asked."""
+    found: list[str] = []
+    for path, text in sources:
+        if skip is not None and skip(path):
+            continue
+        found.extend(describe(path, text))
+    return found
+
+
+def make_main(label: str, fix: str, scan_fn: Callable[[], list[str]]) -> Callable[..., int]:
+    """Build a section entry point with the usual (argv, scan=) shape from its label, fix line and scan."""
+
+    def main(argv: list[str] | None = None, *, scan: Callable[[], list[str]] | None = None) -> int:
+        return section_main(argv, None, label, fix, scan_fn, scan=scan)
+
+    return main
+
+
+def section_main(
+    argv: list[str] | None,
+    description: str | None,
+    label: str,
+    fix: str,
+    scan_fn: Callable[[], list[str]],
+    *,
+    scan: Callable[[], list[str]] | None = None,
+) -> int:
+    """One gate section entry point: parse args, scan (or use the injected scan), print the verdict."""
+    argparse.ArgumentParser(description=description).parse_args(argv)
+    found = scan_fn() if scan is None else scan()
+    return finish_findings(found, label, fix)
+
+
+def finish_findings(issues: Sequence[str], label: str, fix: str) -> int:
+    """Emit findings and print the section verdict. 1 when anything was found, else 0."""
+    emit_findings(issues)
+    if issues:
+        print(f"[FAIL] {label}: {len(issues)} finding(s); {fix}")
+        return 1
+    print(f"[OK] {label}: 0 findings")
+    return 0
 
 
 RUN_STAMP = time.time_ns()

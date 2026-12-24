@@ -42,15 +42,8 @@ def _adapter_vram() -> tuple[float, float | None] | None:
     return snapshot.used_mb, snapshot.total_mb
 
 
-def _comfyui_video_model() -> model_cfg.ModelDownload | None:
-    return next(
-        (
-            row
-            for row in model_cfg.models_for("video")
-            if row.group == "videogen" and (row.filename or "").startswith("unet/")
-        ),
-        None,
-    )
+def _unet_video_model() -> model_cfg.ModelDownload | None:
+    return model_cfg.first_by_filename_prefix("videogen", "unet/")
 
 
 def _start_tts_proxy() -> subprocess.Popen[Any] | None:
@@ -151,7 +144,7 @@ class PracticeRuntime:
         add("tts", lambda: gguf_estimate_mb(Path(practice_models.tts_spec()["path"]), 0, compute_mib=512.0))
         if has_image:
             add("image", lambda: file_estimate_mb(Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])))
-        video = _comfyui_video_model()
+        video = _unet_video_model()
         if video is not None:
             add("video", lambda path=video.path: file_estimate_mb(path))
         return estimates

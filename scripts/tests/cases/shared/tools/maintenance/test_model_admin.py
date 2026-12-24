@@ -280,6 +280,18 @@ class ModelAdminTests(unittest.TestCase):
             self.assertTrue(ids_file.is_file())
             self.assertEqual(syncs, [True])
 
+    def test_recategorize_apply_changes_only_the_category(self):
+        model = model_admin._model_for("videogen/ltx-2.5-video-vae-bf16")
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            catalog_file, _ids_file, syncs, seams = _seam_catalog(root, [catalog.entry_dict(model)])
+            self.assertEqual(model_admin.command_recategorize(model, "image", apply=True, seams=seams), 0)
+            entries = catalog.load_entries(catalog_file)
+            self.assertEqual(entries[0]["label"], model.label)
+            self.assertEqual(entries[0]["category"], "image")
+            self.assertEqual(entries[0]["filename"], model.filename)
+            self.assertEqual(syncs, [True])
+
     def test_normalize_removes_stored_group_field(self):
         model = model_admin._model_for(self.qwen4)
         with CasePaths(__file__).temporary_directory() as folder:

@@ -9,6 +9,7 @@ from .catalog import IDS_PATH as IDS_PATH
 from .catalog import MODELS as MODELS
 from .catalog import destination as destination
 from .catalog import filename as filename
+from .catalog import first_by_filename_prefix as first_by_filename_prefix
 from .catalog import get as get
 from .catalog import label_for_path as label_for_path
 from .catalog import models_for as models_for

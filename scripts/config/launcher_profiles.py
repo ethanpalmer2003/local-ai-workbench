@@ -5,7 +5,7 @@ from enum import Enum
 
 from scripts.config import local_overlay
 from scripts.config.models import api as model_cfg
-from scripts.config.models.catalog import SpeechClass, models_for
+from scripts.config.models.catalog import SpeechClass, first_by_filename_prefix
 from scripts.config.speech.both.audiocpp import server as audio_server
 
 
@@ -100,10 +100,7 @@ DEFAULT_ASR = AsrStartupEngine.COHERE
 
 def default_video_model() -> str:
     """Short name of the videogen video model, for lifecycle reporting."""
-    video = next(
-        (row for row in models_for("video") if row.group == "videogen" and (row.filename or "").startswith("unet/")),
-        None,
-    )
+    video = first_by_filename_prefix("videogen", "unet/")
     return video.label.split("/", 1)[-1] if video else "LTX 2.5"
 
 

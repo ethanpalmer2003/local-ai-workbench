@@ -10,6 +10,7 @@ One mistake per check, its message template and the fix. The runner prefixes lin
 | option_sprawl | one option read or defaulted in more than one place | `is read in ... places: ...; keep one reader` | call the single owner, or keep one default |
 | visibility_audit | a public function with no production caller outside its module, or a private one called across modules | `make private` ... `make public` | rename the function and its references, or move the helper to the caller's owner |
 | duplicates | any block of duplicated logic | jscpd names the pair and block count | fold the block into one implementation |
+| model_lookups | an inline models_for lookup filtering on group or filename | `inline models_for lookup duplicates catalog helpers` | call `first_by_filename_prefix` or iterate `models_for` plainly |
 | docs | a guide past its word cap | `... words exceeds ...` | move the procedure to its owner |
 | ruff | an unsorted import block | ruff names the rule and the line | `ruff check --fix` |
 | basedpyright | an argument of the wrong type | basedpyright names the argument and its type | fix the annotation or the call |

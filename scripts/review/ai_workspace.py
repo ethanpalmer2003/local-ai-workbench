@@ -121,6 +121,10 @@ def specific_regressions_main() -> int:
     return _load("scripts.review.audit.specific_regressions").main([])
 
 
+def model_lookups_main() -> int:
+    return _load("scripts.review.audit.model_lookups").main([])
+
+
 def test_duplicates_main() -> int:
     return _load("scripts.review.audit.duplicate_tests").main([])
 
