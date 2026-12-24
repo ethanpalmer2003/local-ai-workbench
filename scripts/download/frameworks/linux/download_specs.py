@@ -39,6 +39,7 @@ OTHER = {
     "codecharta": r"^codecharta-visualization-linux-x64\.zip$",
     "omp_exe": "omp-linux-x64",
     "omp_asset": r"^omp-linux-x64$",
+    "goose_asset": r"^goose-x86_64-unknown-linux-gnu\.tar\.gz$",
     "deepseek_feed": "https://download.deepseek.com/dsh-desk/feeds/win-x64",
     "deepseek_deferred": "the desktop feed is Windows x64 only",
     "gaiacpp": r"^gaiacpp-linux-x64\.tar\.gz$",

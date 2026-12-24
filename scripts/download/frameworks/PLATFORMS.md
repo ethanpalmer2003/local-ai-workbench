@@ -43,6 +43,8 @@ LLM engine status and verdict:
 | ComfyUI ROCm | Windows and Linux, AMD | AMD | Media generation |
 | Avalon | Windows, AMD (HIP) or NVIDIA (CUDA) | RX 7800 XT HIP build | Parked on performance. The fork trails stable llama.cpp |
 | Pi, Little Coder, Nanocoder | any, CPU | none | Coding clients over HTTP |
+| Goose | Windows and Linux, CPU | none | Coding client over HTTP |
+| Oppi | any, CPU | none | Pi extension harness over HTTP |
 | oh-my-pi | Windows, CPU | none | Coding client over HTTP |
 | DeepSeek Harness | Windows app, CPU | none | Coding client over HTTP |
 | Benchmark harnesses, `club-rdna16` | any, CPU | none | Corpus and metrics only |

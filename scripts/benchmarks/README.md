@@ -5,7 +5,7 @@ Benchmark runners and their timing support live here, separate from correctness 
 - Cross-engine LLM benchmark: [inference_engines/](inference_engines/README.md). Runs one coding corpus across engines and reports native prefill, decode and TTFT.
 - [Comparison vectors](COMPARISON-VECTORS.md) own the dimensions a result may vary on: engine, build, backend, harness, model, quantization, vendor quantization, MoE offload and memory envelope.
 - [Coding engine ranking](CODING-ENGINE-RANKING.md) ranks the engines per coding model from measured task times, with each build's date and commit.
-- Coding agents: [coding_agent/](coding_agent/README.md) (`bat/windows/benchmarks/benchmark_coding_agent.bat`).
+- Coding agents: [coding_agent/](coding_agent/README.md) (`bat/windows/benchmarks/benchmark_coding_agent.bat`) and the external [Harness Leaderboard](https://huggingface.co/spaces/harness-hub/harness-leaderboard) comparing harnesses on the same model and weights by macro resolve rate and cost.
 - Injected-defect repair: [bug_hunt/](bug_hunt/README.md). A disposable copy, one hidden check and no git.
 
 ## Feature implementation

@@ -530,6 +530,17 @@ class FrameworkUpdateSources(unittest.TestCase):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/aider-polyglot")
         self.assertEqual(tool.release_type, cfg.ReleaseType.SNAPSHOT)
 
+    def test_active_harnesses_track_github_updates(self):
+        goose = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/goose")
+        self.assertEqual(
+            (goose.repo, goose.release_type, goose.in_use), ("aaif-goose/goose", cfg.ReleaseType.RELEASE, True)
+        )
+        self.assertTrue(goose.asset_pattern)
+        oppi = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/oppi")
+        self.assertEqual(
+            (oppi.repo, oppi.release_type, oppi.in_use), ("huggingface/oppi", cfg.ReleaseType.SNAPSHOT, True)
+        )
+
     def test_snapshot_check_only_does_not_download_or_replace(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/aider-polyglot")
         fetched = FakeJson({"sha": "new"})

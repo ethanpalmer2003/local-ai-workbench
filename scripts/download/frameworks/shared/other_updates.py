@@ -121,6 +121,16 @@ TOOLS = [
         "shared/pstack", "", ReleaseType.SNAPSHOT, repo="cursor/plugins", source_path="pstack/skills", group="review"
     ),
     *pi_tools(),
+    ToolSpec(
+        "coding_agent/goose",
+        project_cfg.exe_name("goose"),
+        ReleaseType.RELEASE,
+        repo="aaif-goose/goose",
+        asset_pattern=_SPEC["goose_asset"],
+        version_regex=r"(\d+\.\d+\.\d+)",
+        version_prefix="v",
+    ),
+    ToolSpec("coding_agent/oppi", "", ReleaseType.SNAPSHOT, repo="huggingface/oppi"),
     ToolSpec("coding_agent/littlecoder", "", ReleaseType.NPM, package="little-coder", in_use=False),
     ToolSpec("coding_agent/nanocoder", "", ReleaseType.NPM, package="@nanocollective/nanocoder", in_use=False),
     ToolSpec(

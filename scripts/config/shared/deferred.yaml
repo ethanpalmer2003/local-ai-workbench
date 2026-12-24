@@ -43,7 +43,7 @@
   kind: work
   cause:
     kind: unplanned
-    detail: Pi is the local client and Strata's harness runs Pi against its own API, so the other launchers and their benchmark arms are kept and not updated
+    detail: Pi is the local client and Strata's harness runs Pi against its own API, so these three launchers and their benchmark arms are kept and not updated. Goose and Oppi are active catalog entries
   revisit: another harness becomes the client again
   source: scripts/launchers/llamacpp/README.md
 - thing: Agent harness adapters other than OpenCode (Command Code, dsh bundles, Codex)

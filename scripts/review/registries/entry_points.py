@@ -108,6 +108,7 @@ ALL: dict[str, str] = {
     "scripts.tools.refresh_index": "act",
     "scripts.tools.maintenance.rename_path": "act",
     "scripts.tools.maintenance.rewrite_imports": "act",
+    "scripts.tools.maintenance.rewrite_model_paths": "act",
     "scripts.review.audit.windows.rocm_inventory": "report",
     "scripts.review.audit.specific_regressions": "check",
     "scripts.review.audit.model_lookups": "check",

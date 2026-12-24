@@ -245,6 +245,8 @@ COMPONENTS = {
         "speech/both/audiocpp/additions/mecab",
         "llamacpp",
         "coding_agent/pi",
+        "coding_agent/goose",
+        "coding_agent/oppi",
         "coding_agent/deepseek",
         "coding_agent/ohmypi",
         "coding_agent/littlecoder",
