@@ -23,6 +23,8 @@ New releases of tracked families, screened when they land.
 
 - [ ] Watch the tracked model families for newer releases (Gemma, Mistral, Qwen, Inkling, Muse Glimmer). [Model families](../scripts/config/models/README.md). ~15 min
 
+- [ ] If torchvulkan ComfyUI#18282 merges, trial `--vulkan` beside ROCm here: same workflows, time and VRAM. Source: https://github.com/Comfy-Org/ComfyUI/pull/18282 [ComfyUI](../scripts/config/comfyui/README.md). ~2 h
+
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
