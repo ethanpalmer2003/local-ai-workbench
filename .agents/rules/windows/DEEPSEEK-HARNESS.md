@@ -10,6 +10,9 @@ Generic shell and sandbox behavior: [harness](../HARNESS.md). This page keeps wh
   that account is empty, whatever model route the conversation uses. An OpenCode subscription cannot
   pay for it, and neither can `OPENCODE_ENABLE_EXA` or `opencode.json`, which configure the OpenCode
   CLI rather than this harness.
+
+## Searching goes through the Exa MCP instead
+
 - Searching goes through the Exa MCP instead: the profile bundle `%USERPROFILE%\.dsh\bundles\exa-mcp`
   mounts `https://mcp.exa.ai/mcp` and exposes `mcp__exa__web_search_exa` and
   `mcp__exa__web_fetch_exa` with no credential.

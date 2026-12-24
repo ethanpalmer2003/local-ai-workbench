@@ -5,9 +5,9 @@ One place for the names that differ between engines. Use these words the same wa
 | Term | What it is | Qwen4 | DeepSeek V4.1 / Hy4 |
 | --- | --- | --- | --- |
 | n-gram table (generic) | A lookup table keyed by token n-grams. PLE and Engram are two implementations. | Implemented as PLE | Implemented as Engram |
-| PLE, per-layer token embedding, `per_layer_token_embd` | Qwen4's n-gram table: a per-layer token lookup. Use this name when the engine-specific table matters. | Yes, 21.76 GB Q8_0 (about 20.3 GiB) | No |
-| Engram | Strata's name for the n-gram table in DeepSeek V4.1 and Hy4. It is 110-203 GB and stays on the SSD. | No | Yes |
-| n-gram speculative decoding | Draft tokens guessed from repeated n-grams in the request's own context. llama.cpp's `--spec-type ngram-*` family holds a fixed in-memory table, not model storage. | On in the llama.cpp `qwen4` profile. Strata Qwen4 has MTP only | No |
+| PLE, per-layer token embedding, `per_layer_token_embd` | Qwen4's n-gram table: a per-layer token lookup. Use for the engine-specific table. | Yes: 21.76 GB Q8_0 | No |
+| Engram | Strata's name for the n-gram table in DeepSeek V4.1 and Hy4. 110-203 GB, kept on the SSD. | No | Yes |
+| n-gram speculative decoding | Draft tokens guessed from repeated n-grams in context. llama.cpp's `--spec-type ngram-*` family holds a fixed in-memory table, not model storage. | On in llama.cpp `qwen4`. Strata Qwen4: MTP only | No |
 
 ## VRAM placement
 
@@ -17,6 +17,9 @@ One place for the names that differ between engines. Use these words the same wa
 - MoE: all KV cache plus attention and active expert weights.
 - CPU or disk reads cost time per token.
 - KV offload is a memory-only fallback.
+
+### Glimmer tests show it
+
 - Glimmer tests show it roughly halves decode ([tuning](../llamacpp/TUNING.md)).
 
 ## Qwen4
@@ -35,6 +38,9 @@ One place for the names that differ between engines. Use these words the same wa
     a CPU buffer). 20 expert layers stay on CPU.
   - The [memory planner](../../tools/reporting/model_memory.py) estimates 13.9 GB (13.0 GiB) of
     VRAM and 9.0 GB (8.4 GiB) of host RAM at 128K.
+
+### Estimate plus the 2.23
+
   - Estimate plus the 2.23 GiB MoE cache from the 32K `--moe-cache-fit` probe gives 15.21 GiB
     against the measured 15.29 GiB. The flag stays off because decode fell to 7.6 tok/s.
 - Strata: passes shard 2 as `--ple-gguf`. `--ple-io direct` reads rows from SSD, `mmap` maps the
@@ -50,6 +56,9 @@ One place for the names that differ between engines. Use these words the same wa
   the GGUF's single `nextn` head caps what a deeper draft can buy. Measured against depth 3,
   generation 47.9/44.1 against 37.8/38.0 tok/s, with depth 3 accepted less (33.5% against
   62.5%). Depth 2 stays.
+
+### Depth 1 against 2, two rounds
+
 - Depth 1 against 2, two rounds: generation 40.5/45.0 against 45.8/43.7 tok/s and rewrite
   44.4/44.6 against 47.7/46.1. Depth 2 leads the mean. Depth 1 accepts more per draft (0.99
   against 0.94 on rewrite, 0.66-0.84 against 0.57-0.62 on generation), inside this probe's spread.

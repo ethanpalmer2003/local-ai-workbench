@@ -67,6 +67,9 @@ folder, not under `/mnt/`.
 4. HRX prebuilt: the Ubuntu ROCm tarball downloads and unpacks, `llama-server --list-devices` lists
    HRX, the performance probe runs, and the runtime installs. See [HRX limits](../../scripts/config/llamacpp/windows/HRX.md).
 5. ComfyUI launches through `launch_comfyui.sh` on ROCm, with GPU detection and package sync.
+
+### One small native build
+
 6. One small native build against the system ROCm (`/opt/rocm`, or `AMD_ROCM_ROOT`): a Whisper
    Vulkan toolchain or an `rdna_build` configure.
 7. Process modes behave as on Windows: an independent launch outlives its launcher, a bound launch

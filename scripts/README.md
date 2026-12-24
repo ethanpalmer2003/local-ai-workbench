@@ -5,6 +5,9 @@
 - New machine: [onboarding](../notes/ONBOARDING.md). Pending work: [TODO](../notes/TODO.md).
 - Routine batch entry points: [bat/README.md](../bat/README.md).
 - Optional: `bat/windows/checks/review_refresh_capability_matrix.bat` rewrites the last-run table for the long opt-in checks. It is a reference view, not a required step.
+
+## Two browser pages exist
+
 - Two browser pages exist: the shared `/test/` page and the practice page. A manual tool or check becomes a control there, not a new entry point.
 
 | Task | Guide |
@@ -35,6 +38,9 @@
 - Shared OS boundary: [platform packages](shared/platform/README.md).
 - `scripts/shared/`: helpers a launcher, a benchmark and a test all call. A helper one role covers stays with that role.
 - `scripts/tests/{cases,ui}/<component>/`: test sources/assets. New results mirror cases under `runs/tests/`. Historical output stays in place.
+
+### scripts/benchmarks/<area>/
+
 - `scripts/benchmarks/<area>/`: performance runners and shared measurement support. New results go under `data/benchmarks/`. Historical test output stays in place.
 - `state/<component>/`: app state `{logs,cache,generated}/<component>/`: future runtime artifacts.
 - `bat/`: routine launchers only (index: [bat/README.md](../bat/README.md)). Use the project interpreter from the checkout root.

@@ -17,6 +17,9 @@ Limits:
 - A question outside the indexed repository costs one lookup and grounds nothing.
 - Writes, edits, shells and web search pass while the gate is armed.
 - Web search tools are never denied. They do not satisfy the code-index requirement.
+
+## The turn-steer cap means
+
 - The turn-steer cap means a stubborn answer eventually goes through.
 - The OpenCode adapter needs a retrieval tool of its own.
 - `graphify-mcp` serves the same `graphify-out/graph.json`, namespaced as `tools.graphify.*`.

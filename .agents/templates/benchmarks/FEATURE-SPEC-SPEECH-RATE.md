@@ -16,6 +16,9 @@ bands a synthesized sentence must fall inside to count as speech, as a dict with
 - Convert both items with `float()`.
 - Ignore every other entry (unknown scripts, non-list values, lists of any other length).
 - A missing or empty `speech_rate` mapping changes nothing.
+
+## Each call returns a
+
 - Each call returns a fresh dict, so mutating a returned band never changes later calls.
 
 Callers read `bands["latin"]` and `bands["cjk"]` as `(low, high)` pairs, for example in

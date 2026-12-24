@@ -5,15 +5,21 @@
 
 ## Concise output
 - No greetings or compliments.
-- Number user-facing lists. Body items are plain numbers. Summary items take an `S` prefix, questions a `Q` prefix, and caveats a `C` prefix. Each counts from 1 in its own section, so one item can be named unambiguously ("Q1 yes"). Pointer tags stay `[#n]` and always name a body item. Bullets are for notes inside a document, never for a reply.
+- Number user-facing lists: body plain, summary `S`, questions `Q`, caveats `C`, each counting from 1 per section, so items name unambiguously ("Q1 yes"). Pointer tags `[#n]` name body items. Bullets belong inside documents, never replies.
 - Short lines. State each essential detail once. Explain non-obvious behavior, required action. Lead with the answer, in the fewest words that carry it. Add a table only when comparing.
 - Targeted question, targeted answer: only what was asked. No background or adjacent topics.
 - Close each reply with compact `#### Summary` and, for a blocking choice or a proposal, `#### Questions`: label proposals, list options, mark the recommended one. Keep undone work out of body and summary. A failure names its cause.
+
+### Every reply ends finished
+
 - Every reply ends finished or unfinished, never silent. `Done:` opens the summary only when nothing remains. Undone, blocked or waiting work goes in `#### Questions` with the next step.
 - A section with nothing for the user is omitted, never filled.
 - Neutral register: no personality, no hedging, no courtesies, no framing a finding as a discussion. State what holds, what does not, next step.
-- Caveats are one `#### Caveats` block after the summary, items prefixed `C`, never prose in the body. Questions and caveats each end with a pointer `-> [#n]` to the body line carrying the detail, and that line ends with the same tag. Tags number from 1 per reply, in body order. A pointer that resolves to no tag is a defect.
+- Caveats are one `#### Caveats` block after the summary, prefixed `C`, never prose in the body. Each caveat ends with a pointer `-> [#n]` to its body line, which ends with the same tag. Tags count from 1 per reply in body order. An unresolved pointer is a defect.
 - Disposition: fix what needs no input before replying. `#### Caveats` holds only what is not fixable now, with its blocker. `#### Questions` holds only choices needing the user.
+
+### Use text-safe [OK], [WARN]
+
 - Use text-safe `[OK]`, `[WARN]`, `[FAIL]`, `->`. Bound searches and truncation.
 
 ## Clarify before acting
@@ -22,6 +28,9 @@
 - Current is not evidence. Name status-quo bias. Judge function and cost.
 - Prefer the plain form: write the simplest code that solves the problem. Immutability, generics, protocols or helpers nothing exercises are complexity, not quality.
 - Prefer a maintained dependency over a local substitute. Check installed dependencies and the standard library before hand-writing a traversal, and say why if you keep one.
+
+### When a problem needs
+
 - When a problem needs user judgment, put it in [TODO](../notes/TODO.md) with options and start the next item.
 
 ## Work and permissions
@@ -30,11 +39,17 @@
 - Never create or edit issues, pull requests or discussions outside this account.
 - Respect explicit test deferrals. A TODO or saved result never authorizes a live test.
 - Fix a defect in code already being touched, then and there. Record a larger unrelated fix as a TODO entry.
+
+### A failed step names
+
 - A failed step names its cause and the guard that prevents a repeat. A routine operation needing hand edits across layers is a failure, not a long task. Process failures: [failure modes](skills/custom/failure-modes/SKILL.md).
 - A convoluted repeatable command becomes a repo tool with test and README line. One-offs stay in `runs/temp/scratch`, then deleted.
 - A published artifact is downloaded, not rebuilt. Check the published pack for the tensor or quant before writing a converter.
 - A broken or blocked claim names its date and version or commit.
 - Each invocation uses its current tool policy. Earlier approval does not change later defaults.
+
+### Before native/GPU work or
+
 - Before native/GPU work or servers, state execution context via `scripts.shared.execution_context` and record it beside the evidence.
 - Before manual llama-server startup, check `launch_util.llama_server_running()`. Manage only own processes. Port policy: [shared launcher helpers](../scripts/launchers/shared/README.md).
 
@@ -44,6 +59,9 @@
 - [Folder rules](rules/FOLDERS.md) own typed bindings, naming and the move checklist. Preserve model identity and shared assets through a move.
 - Preserve nonempty data by moving it to `<repo>/trash` and verify each resolved path first. Regenerable artifacts owned by [state cleanup](../scripts/tools/maintenance/state_cleanup.py) are the only deletion exception. Empty files and directories may be deleted.
 - Preserve evidence a tracked decision cites and the newest run per capability case. Older unreferenced runs may move to trash.
+
+### Use uv. Interpreter and checks
+
 - Use uv. Interpreter and checks: [checks](rules/CHECKS.md). Secrets are in `data/.env`, Hugging Face data in `data/huggingface/`.
 - Codex under [.agents/rules/windows/CODEX-HARNESS.md](rules/windows/CODEX-HARNESS.md): a command refusal is a hard stop. Report what must be allowed.
 - Harness behavior: [.agents/rules/HARNESS.md](rules/HARNESS.md) covers what holds under any harness, and [DeepSeek](rules/windows/DEEPSEEK-HARNESS.md) and [Codex](rules/windows/CODEX-HARNESS.md) keep their own mechanics.

@@ -34,6 +34,9 @@ have, a missing test or a rule it should adopt are all fair findings.
 4. Do not write patches or diffs. Name the change. The light model applies it.
 5. Do not read past the listed files unless one of them proves the answer needs another. Name that file
    and why.
+
+### Do not report a
+
 6. Do not report a deliberate trade-off as a defect. A silent handler or a long function that is
    commented as intended is deliberate: say so, and mark any rule you propose that has no precedent here.
 

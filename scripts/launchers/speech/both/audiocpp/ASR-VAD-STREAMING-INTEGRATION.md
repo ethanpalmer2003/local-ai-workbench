@@ -9,6 +9,9 @@ covers the browser page loop, engine alternatives, gateway session and generated
 - Continuous 16 kHz PCM feeds Silero.
 - A 700 ms pause submits the transcript to Gemma, then Supertonic speaks the reply.
 - Recognition receives silence during generation/playback to avoid tutor self-transcription.
+
+## This is sequential conversation
+
 - This is sequential conversation, without voice interruption.
 - Uploads and manual text remain available.
 

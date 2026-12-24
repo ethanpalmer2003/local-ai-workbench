@@ -71,6 +71,9 @@ Protected evidence, run 1797813081770746700 in the same folder.
 - Process VRAM peak was 2,358.6 MiB load against 2,438.6 MiB request for AudioCpp, and 2,623.9 MiB
   load against 2,630.1 MiB request for llama.cpp.
 - The 0.1 s persistent process counter sampled startup, warmup and resident requests.
+
+## Protected evidence, run 1797814585382641900
+
 - Protected evidence, run 1797814585382641900 under
   `data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797814585382641900/artifacts/report.json`.
 

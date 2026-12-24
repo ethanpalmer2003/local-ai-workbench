@@ -21,6 +21,9 @@ Screens: [quantized memory](Q4-MEMORY.md), [full-precision memory](MEMORY.md),
 - Three-way image-to-video comparison, 2026-12-11:
   - Setup: ComfyUI / sd.cpp Vulkan / sd.cpp ROCm, one shared first frame, 640x352, 121 frames at
     24 fps, 8 steps, euler ancestral, strength 0.7.
+
+### Vulkan
+
   - Vulkan: median 140.0 s (138.99, 141.08). Process peak 13,785 MiB.
   - ComfyUI: median 124.7 s (106.6, 142.8), one constant prompt. Process peak 14,479 MiB.
   - Supersedes earlier 242.1 s median (fresh prompt per repetition, forced text-encoder reload).

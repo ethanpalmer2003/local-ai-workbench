@@ -17,11 +17,17 @@
 - A page is generated only when it derives from evidence. A list already in a data file is not reprinted.
 - An index page says so in its first line and names what it indexes. The values stay with their owners, so a reader never expects a second copy here.
 - A folder's hub (`README.md` or `AGENTS.md`) links every other document beside it, and the gate fails a sibling it omits.
+
+## A page that does
+
 - A page that does restate a data file's values names that file as the owner and is regenerated, never hand-edited, so a reader knows which copy wins.
 - Uppercase basenames except tool-required names such as `README.md`, `AGENTS.md` and `SKILL.md`.
 - Prefer the code: a name or comment that states the rule beats prose.
 - One owner per thing: see [AGENTS.md](../AGENTS.md).
 - Describe capability and the command, not instances: ids and counts stay in config.
+
+## Broad hubs describe a
+
 - Broad hubs describe a category and point at the owning file, for example the [model catalog](../../scripts/config/models/catalog.json)
   a component guide may name the engine it covers. Instances drift, categories do not.
 - A table that restates the tree (batches, tests, modules, generated pages) is generated into its own
@@ -30,9 +36,15 @@
 - Inline code may cite a repo path. The docs check resolves it from the repository root or the document's folder and fails a path that no longer exists. A citation cannot outlive the file it names.
 - A component with measured settings has a `TUNING.md` its README links instead of repeating.
 - `TODO.md` holds pending work. Completed evidence belongs in test status/results.
+
+## Test notes group by
+
 - Test notes group by component when they belong together.
 - Maintained Markdown covers current behavior, decisions and pending work only.
 - Download definitions stay in Python catalogs. Docs link them.
 - American English throughout: `scripts/review/checks/prose/spellings.py` reports every British variant with the American form.
 - Evidence is cited, not linked: untracked run output stays a plain path, so a clone has no dead links.
+
+## Links are relative with
+
 - Links are relative with forward slashes, angle-bracketed for a path with a space, and an anchor must name a real heading. List runs stop at the limit in `list_runs.py`. group under headings instead of extending one run.

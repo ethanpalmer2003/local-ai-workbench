@@ -5,6 +5,9 @@
 - Alternating, concurrent and paced checks pass.
 - Practice gateways integrate Gemma.
 - Acoustic interruption remains pending.
+
+## Speech uses AudioCpp, the
+
 - Speech uses AudioCpp, the selected TTS framework.
 - Framework comparisons are closed.
 - A loaded model consumes memory even when idle.

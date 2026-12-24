@@ -71,15 +71,21 @@ Revisit when model plus encoder exceeds the card.
   - Setup: `sd-master-9e2415c` ROCm 10.1.0 + Vulkan, `nova3d-q4`, 832x1216, 20 steps, seed 42,
     warmup + 2 measured.
   - Median time: ROCm 15.59 s, Vulkan 21.22 s.
-  - Backend process peak: ROCm 8,393 MiB both runs. Vulkan 5,725 vs 5,717 MiB.
-  - Adapter samples differ by poll timing (9,793/7,109 vs 5,643/6,595). Lower bounds only.
-  - Arms are bit-identical across repetitions.
-  - Backends differ by numerics, not quality. One ROCm-then-Vulkan order. Caches kept.
+  - Backend process peak: ROCm 8,393 MiB both runs. Vulkan 5,725 vs 5,717 MiB. Adapter samples differ by poll
+    timing (9,793/7,109 vs 5,643/6,595). Lower bounds only.
+  - Arms are bit-identical across repetitions. Backends differ by numerics, not quality. One ROCm-then-Vulkan
+    order. Caches kept.
   - Run `1797189198897436200` under
     `data/benchmarks/media_inputs/sdcpp/sdcpp_backend_compare/windows-16gb/unreviewed/2026-12-13/`.
+
+### Three-way image comparison
+
 - Three-way image comparison, 2026-12-11:
   - Setup: ComfyUI / sd.cpp ROCm / Vulkan, Nova3D Q4_K (832x1216, 20 steps, cfg 4.5, euler
     ancestral), warmup + 2 measured.
+
+### Median time
+
   - Median time: ROCm 15.5 s, Vulkan 21.4 s, ComfyUI 24.2 s.
   - Backend process peak VRAM: ROCm 8,393 MiB, Vulkan 5,717 MiB, ComfyUI 6,600 MiB.
   - Run `1797015420622074900` under

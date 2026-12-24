@@ -24,6 +24,9 @@ weights, configuration, launching and evidence beside its own guide.
 - Routine launchers: [bat/](bat/README.md)
 - Notes: [notes/](notes/)
 - Untracked: `data/`, `frameworks/` and `trash/`
+
+### Models and downloads
+
 - Models and downloads: [model catalog](scripts/config/models/catalog.json), [download guide](scripts/download/README.md)
 - Benchmarks, tuning and evidence: [benchmark guide](scripts/benchmarks/README.md)
 - Tests: [test guide](scripts/tests/README.md)

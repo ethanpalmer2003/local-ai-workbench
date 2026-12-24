@@ -10,6 +10,9 @@
 - Generated diffs contain copies for distribution.
 - Edit the canonical JavaScript, then regenerate both patches.
 - The Python serving proxy is local tooling, not in the PR.
+
+## The proxy patches Lite
+
 - The proxy patches Lite HTML at request time.
 - Exported diffs are separate patch artifacts, so no compiled UI directory is needed.
 - See the [audio delivery guide](../../speech/both/audiocpp/TTS-DELIVERY.md) for transport support,
@@ -34,6 +37,9 @@ patch. If Kobold is stopped, append `--source-file` with an unmodified Lite page
 - `--suite launchers --live kobold` checks the backend page and the proxy port, so a page that moved
   fails there instead of in a session.
 - Verify/rebase against the intended upstream revision before submitting.
+
+## These are reviewable patches
+
 - These are reviewable patches, not a submitted pull request.
 - Use `git apply --check` in a matching checkout.
 

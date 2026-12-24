@@ -18,6 +18,9 @@ bat/windows/browser/launch_workbench.bat
 - The default bind is loopback.
 - `--host 0.0.0.0` serves the LAN too.
 - Every workbench page, asset and data route requires the token on loopback and LAN.
+
+## Only public language-practice speech
+
 - Only public language-practice speech routes are exempt.
 - Without the token the root shows a blank page and prompts once. It then remembers the token in a
   cookie and localStorage.
@@ -78,6 +81,9 @@ Load and unload go to the service that covers the model:
   Per request, Evictable, or Unloaded.
 - Unloaded unloads and refuses requests, while Preload loads now and stays resident.
 - Load on first stays unloaded until a request needs it, then stays resident.
+
+### Per request loads for
+
 - Per request loads for one request and unloads after it.
 - Evictable loads on first request and stays resident until another stage needs room.
 - Video defaults to Unloaded.
@@ -121,6 +127,9 @@ service, without stopping the rest.
   response for normal requests.
 - Media settings stay in Model settings. A speaker selector links clone voices to private overlay
   descriptions and installed image LoRAs.
+
+### The Compare voices and
+
 - The Compare voices and models tab embeds `/test/?embed=comparison`. Model picks, combinations,
   reset, stage modes and load/unload live in the header instead. Model settings embeds only the
   speech settings control panel.

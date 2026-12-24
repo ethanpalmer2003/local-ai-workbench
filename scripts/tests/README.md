@@ -10,6 +10,9 @@
   classes one import hop from a Python change. Every push runs the scoped suite over its range,
   reusing classes green at commit, and on the periodic full push the pre-push hook also runs every
   class.
+
+## Explicit --all --push reuses
+
 - Explicit `--all --push` reuses green commit stamps and drops only classes a later commit reaches.
   A clean tree runs none. A branch without upstream keeps every class. A change with no Python
   module, or a comment or docstring edit, runs none.
@@ -22,6 +25,9 @@
   `requires_model_check`: skipped by default, run with `AI_MODEL_CHECKS=1`. The criterion is what a
   check asserts, never how long it takes. Only a download, framework update or machine change can
   break them. Behavior this repository covers stays in the default suite.
+
+## pytest-timeout gives every test
+
 - `pytest-timeout` gives every test a [60-second deadline](../../pyproject.toml), so a hung probe or
   socket fails that test. Skipped tests and reasons are written to `artifacts/unittest.txt`. The
   closing summary echoes each as a `[SUITE] skipped` line with the test's existing case category.
@@ -37,5 +43,8 @@
   Media-generation areas nest under `media_inputs/`. Engines shared by speech practice stay at the
   root. Historical results stay at their original paths.
 - Performance runners and new results live in [`scripts/benchmarks`](../benchmarks/README.md).
+
+## Native suites and their
+
 - Native suites and their arms are documented beside their modules under [cases/suites](cases/suites/README.md): launchers own user-facing start/stop, ports and proxy wiring, backends own direct engine and model probes. Both suites skip when sources, installed models and frameworks are unchanged since their last pass, refuse an occupied port instead of stopping a session, and write the same `results.json`/`report.json` shape.
 - Execution rules, evidence conventions and report/status categories are documented in [EXECUTION-AND-REPORTING.md](EXECUTION-AND-REPORTING.md).

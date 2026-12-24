@@ -11,6 +11,9 @@ This package contains cross-backend helpers grouped by job:
     request timing. Browser workspace lifecycle UI does not start models on page load.
   - A readiness wait takes the process the run started: its exit ends the wait at once, and a
     timeout is reported only while that process is still alive.
+
+## transport/
+
 - `transport/`: HTTP input, multipart uploads, streaming HTTP and the WebSocket
   worker. Keep correctness fixtures independent so shared implementation bugs
   remain detectable.
@@ -40,6 +43,9 @@ not import command definitions from test modules.
 - It asks the engine's own binary for its device list (`--list-devices`).
 - It matches the adapter named in [config/shared/hardware.py](../../config/shared/hardware.py).
 - It returns the id or index that engine takes.
+
+### A launch fails when
+
 - A launch fails when the adapter is missing.
 - An index of 0 is never the fallback, because that position may be the integrated adapter.
 - Check an engine before wiring it:

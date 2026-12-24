@@ -16,6 +16,9 @@ bat/windows/models/check_installed_models.bat
 - ASR: current Whisper Vulkan needs Visual Studio C++ Build Tools/CMake/Ninja/Vulkan SDK for explicit rebuild. Parakeet has CPU/Vulkan prebuilts.
 - External AudioCpp speech needs the separate eSpeak DLL/data under `audiocpp/additions/espeak-ng`. Native model formats differ between AudioCpp and Kobold.
 - ComfyUI uses mapped typed model folders and the config/workflow sync kept here. Strata keeps native registered paths and model/pack layout.
+
+## Personal inputs live in
+
 - Personal inputs live in the untracked local overlay ([layout](../scripts/config/notes/INPUTS.md)): clips, transcripts, cards and extra model entries. Downloads do not restore them, and custom voice variants cannot be recreated.
 - Client sessions/native state remain separate from installs. Preserve existing native preferences and required junctions/hard links.
 - Verify structure/import/types first. Actual GPU/model/UI checks require explicit scope and execution-context/session safety. [Entry guide](../scripts/README.md), [tests](../scripts/tests/README.md), [remaining blockers](TODO.md).

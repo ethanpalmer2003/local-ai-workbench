@@ -26,6 +26,9 @@ without an endpoint and keeps the copy for inspection. `--keep-sandbox` keeps th
   that, and warns when the answer is unknown.
 - Pass a larger `--context-window` when the server serves more.
 - The effective value is the smaller of the two.
+
+## On llama.cpp, qwen4 is
+
 - On llama.cpp, `qwen4` is the matching profile and defaults to `REPO_WORK` (128K)
   ([tuning](../../config/llamacpp/TUNING.md)).
 
@@ -70,6 +73,9 @@ without an endpoint and keeps the copy for inspection. `--keep-sandbox` keeps th
   Python.
 - They are fast and unrelated to the coding-LLM stack, so the heavy model keeps the machine.
 - A 58-second solve on the medium rung is the current calibration point.
+
+### Timing the hard rung
+
 - Timing the hard rung against it gauges headroom.
 
 To add a bug, choose a model-free behavior with a natural failure. Write the repro and the check.

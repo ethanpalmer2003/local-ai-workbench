@@ -18,6 +18,9 @@ Nemotron and the practice TTS model share one server.
 - Both release executables live directly in `frameworks/audiocpp/{vulkan,rocm}/`. Updater flattens vendor build folders. Older ROCm variants stay under `additions/rocm/`.
 - Brief tests: `python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case breeze2` and `--case supertonic` cover the remaining families. [Audio model setup](../../../../config/speech/both/audiocpp/MODELS.md). Default is one warmup and one measured short sentence per official backend.
 - Editable native modes/models/session options: `config/audiocpp/server.json`. Python service/playback selection: `AUDIOCPP_SERVICE`. Supertonic presets: `SUPERTONIC_TTS`. Request defaults: `AUDIOCPP_SPEECH`.
+
+## The server links eSpeak
+
 - The server links eSpeak NG and MeCab for its own frontends `AUDIOCPP_SPEECH` covers both paths and `AUDIOCPP_ESPEAK_LIBRARY`/`AUDIOCPP_ESPEAK_DATA`/`AUDIOCPP_MECAB_LIBRARY` carry them. Provision the pinned portable DLL/licenses with `python -m scripts.download.frameworks.speech.both.audiocpp.windows.setup_mecab`. It installs no Python package.
 - Standalone reads native JSON. Shared GPU and CPU speech configs derive in `runs/shared-state/generated/audiocpp/`. [Ownership](../../../../config/notes/DERIVED-OUTPUTS.md).
 
@@ -28,6 +31,9 @@ Nemotron and the practice TTS model share one server.
 - One [speech workspace](../../../speech/asr/PRACTICE-WORKSPACE.md) covers the page and the optional ASR, LLM and TTS stages. It relays every speech request through the AudioCpp proxy, which no longer serves a page of its own.
 - The page starts its practice view on the language-practice voice (Supertonic) and its test view on this proxy's model (Breeze). A last-used tone shows as a note, never as a filled-in default: Breeze's default instruction is empty.
 - Ming is selectable as a TTS model. Its playback rate is 44100 Hz and Instruction maps to native `instruct`.
+
+### Clone reference quality
+
 - Clone reference quality: `python -m scripts.review.voice_references` lists the chosen clip per voice and flags sound annotations, scene text, broken characters and missing clips. The audio itself lives in the local overlay.
 - HTTP PCM/WAV and SSE feed one decoder/player. SSE expects PCM delta events plus completion. Compressed audio falls back to complete decoding.
 - Select launcher default to clear saved transport overrides. Native model mode must support the requested response. Client streaming flags do not change loaded model mode.

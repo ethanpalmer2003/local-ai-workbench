@@ -98,6 +98,9 @@ external condition.
 - `notes/UPSTREAM-INDEX.md` holds upstream symptoms, and its states are its two section headings (`Fixed locally` and `No local fix`).
 - `scripts/config/shared/deferred.yaml` holds parked things, and its states are `DeferredKind` and `CauseKind`.
 - `scripts/config/shared/linux/linux_work.yaml` holds Linux work, in the same states as deferred.
+
+### scripts/config/shared/inference_engines.yaml holds engine st
+
 - `scripts/config/shared/inference_engines.yaml` holds engine standings, and its states are `EngineStatus`.
 
 ## The other three kinds
@@ -131,6 +134,9 @@ external condition.
   machine-readable copy would drift from the constant that enforces it, and the owners are already importable.
 - A page that does restate a data file's values names that file as the owner and is regenerated, never hand-edited. A
   page that merely explains the values is prose over the data, not a copy of it.
+
+### General before specific. Every
+
 - General before specific. Every helper, restriction, benchmark tool, and document should first be
   asked whether its mechanism applies across domains or only inside one. Mechanisms that name no
   domain live at the general owner (a role-shared folder, `scripts/shared/`, or a general guide),

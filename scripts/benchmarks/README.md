@@ -7,6 +7,9 @@ Benchmark runners and their timing support live here, separate from correctness 
 - [Coding engine ranking](CODING-ENGINE-RANKING.md) ranks the engines per coding model from measured task times, with each build's date and commit.
 - Coding agents: [coding_agent/](coding_agent/README.md) (`bat/windows/benchmarks/benchmark_coding_agent.bat`).
 - Injected-defect repair: [bug_hunt/](bug_hunt/README.md). A disposable copy, one hidden check and no git.
+
+## Feature implementation
+
 - Feature implementation: [feature_impl/](feature_impl/README.md). A feature removed, code-only or with its tests, graded by test counts and a hidden check. It shares the [exercise](exercise/sandbox.py) machinery with bug hunt.
 - Measured tables: [model comparisons](MODEL-COMPARISONS.md). Area guides: [ASR](speech/asr/README.md), [KoboldCpp](koboldcpp/README.md), [language practice](language/README.md), [llama.cpp](llamacpp/README.md) and [shared timing support](shared/README.md).
 - Language practice vs Lemonade (`bat/windows/benchmarks/benchmark_framework_compare.bat`): chat,
@@ -15,6 +18,9 @@ Benchmark runners and their timing support live here, separate from correctness 
 - Every long run records [provenance](shared/provenance.py) so a later run can tell what changed.
 - Long runners print a [PLAN] estimate from measured rates before starting and offer a mini mode at
   smoke settings, so cost and config errors surface in seconds.
+
+## The llama.cpp build sweep
+
 - The llama.cpp build sweep (`benchmark_llm_inference`) is retired and deleted.
 
 New runs go under `data/benchmarks` , inside a `YYYY-MM-DD` folder for their date. Media-generation areas
@@ -50,6 +56,9 @@ resource-counter scope. Never replace missing memory counters with file size.
    adapter includes serialization, decoding or saving.
 5. Record first output with `timing.mark("first_output")` for streaming. Total request
    duration alone does not measure interactive streaming latency.
+
+## Preserve record() including failures
+
 6. Preserve `record()` including failures. Clean up owned processes in `finally`
    or with the lifecycle context manager. Process ownership: [AGENTS](../../.agents/AGENTS.md).
 

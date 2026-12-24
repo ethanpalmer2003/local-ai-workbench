@@ -47,6 +47,9 @@ Source/inspector failures remain recorded.
 - Evidence retains framework commands, checkpoint hashes when recorded, context, timing phases and
   measured counters.
 - Missing RAM/VRAM stays unknown.
+
+## Weight-file size is not
+
 - Weight-file size is not runtime memory.
 - Path matches do not revalidate current weight hashes.
 

@@ -19,6 +19,9 @@
 - 256 tiles: lowest measured peak (5.45 GiB), about 10.1% slower.
 - Combined text CPU/512 tiles: 5.60 GiB peak. Lower median (4.92 GiB) than 256 tiles.
 - CPU text encoder bursts: 51-53% whole-machine CPU. Medians about 2.8-3.0% across cases.
+
+## CPU/tiling outputs differ from
+
 - CPU/tiling outputs differ from baseline. Combined image visually checked, no obvious seams. No formal quality score.
 - CPU-held weights use a managed 8 GiB budget, not a hard whole-adapter cap.
 - Disk I/O traces retained. Aggregate system activity includes other applications and is not an SSD benchmark.

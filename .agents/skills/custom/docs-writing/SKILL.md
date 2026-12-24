@@ -13,6 +13,9 @@ here restates a value that page covers.
 3. **Place it.** Use the role table for the home and the cap.
 4. **Write short and link.** Describe capability and the command, not instances. Cap sentences at 35 words and paragraphs or list items at 120. Never restate another document's sentence. Link the owner.
 5. **Verify.** `python -m scripts.review.checks.layout` and `python -m scripts.review.checks.docs`, then confirm no deleted file or module is still named.
+
+## Retire
+
 6. **Retire.** Nonempty obsolete files move to `<repo>/trash` with provenance.
 
 Report the outcome in the reply, not in a new document.

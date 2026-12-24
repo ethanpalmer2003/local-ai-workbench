@@ -20,6 +20,9 @@
   evidence to its arm.
 - A retest uses the same prompt contract and weights as the row it checks.
 - Loom passes when the AMD device opens, the server stays up and the cached model registers.
+
+### Serving a request is
+
 - Serving a request is the next check.
 - HRX passes when discovery sees a device.
 

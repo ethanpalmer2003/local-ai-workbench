@@ -5,9 +5,15 @@
 - Both variants remain updated: `bat/windows/update_frameworks.bat --only sdcpp`. The Windows ROCm zip omits the HIP maths libraries and kernels sd.cpp links, so the ROCm launch puts the shared runtime at `ROCM_SDK_BIN_DIR` on PATH behind the build folder. Check `sd-server.exe --version` after a reinstall.
 - Launch: `bat/windows/browser/launch_sdcpp.bat`. It opens sd.cpp's built-in web UI at `/`. Server/proxy code lives in `launchers/sdcpp/`.
 - Readiness owner: [processes.py](../../shared/processes.py). Current native route `/v1/models` rather than `/health`.
+
+## Native models, LoRAs, generation
+
 - Native models, LoRAs, generation defaults and proxy behavior remain in [launcher_base.py](../launcher_base.py) and [launcher_speech.py](../launcher_speech.py). Paths are `Path` internally and serialized at native boundaries.
 - Saving -> `SDCPP_SAVE_OUTPUTS` `SDCPP_OUTPUT_DIR` remains a Path. Saved images are WebP, organized by model and variant under `images/<model-key>/` (`nova3d`, `flux3klein/distilled`, `qwen21/turbo`). The Nova prompt wrapper and request defaults in the proxy apply to Nova only. FLUX/Qwen prompts pass through raw for now.
 - [Tuning](TUNING.md) covers what is in use and what stays unmeasured. Measured screens: [quantized checkpoint](QUANTIZED.md), [quantized memory](Q4-MEMORY.md), [full-precision memory](MEMORY.md).
 - Shared residency: CPU text encoder/512 VAE tiles through [shared GPU policy](../notes/SHARED-GPU.md). [Image swapping](../notes/IMAGE-ON-DEMAND.md) uses native management without normal server replacement.
 - Comparison modules: `scripts.benchmarks.media_inputs.sdcpp.sdcpp_backend_compare`, `sdcpp_memory_compare`. Opt-in, fresh/warmup/measured phases, identical seeds/prompts, sampled resources.
+
+## Prior single-order/backend screens do
+
 - Prior single-order/backend screens do not rank visual quality or predict current releases. Preserve failures, RAM guard and owned-session cleanup.

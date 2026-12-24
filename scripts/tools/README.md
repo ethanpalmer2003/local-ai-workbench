@@ -17,6 +17,9 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
   - `--apply` edits the owning catalog, regenerates `scripts/config/models/ids.py`, rewrites active
     runtime/config references (add `--include-docs`/`--include-tests` for maintained docs/tests),
     and moves weights to `<repo>/trash`, pruned after two days.
+
+### A component's native configs
+
   - A component's native configs are a manual boundary.
   - `strata_pack_admin.py` retires a Strata pack and rebuilds an MTP drafter (`mtp-check`,
     `refresh`).
@@ -27,6 +30,9 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
   path, dotted module name and import spelling in Markdown, Python, batch, YAML and JSON.
 - It ends with `[WARN]` for what it could not reach. A bare basename rewrites beside the moved file
   when unique. Import syntax belongs to `rewrite_imports.py`.
+
+### rewrite_imports.py is the one
+
 - `rewrite_imports.py` is the one owner of module-path rewriting. `rewrite_source` repoints imports and dotted names of one Python source. `rewrite_dotted` does the same for any text. The CLI applies explicit dotted mappings across a tree without moving a file.
 - `python_upgrade.py` asks uv whether the dependencies resolve for another interpreter `--install` proves the wheels in a scratch copy of the project.
 - `state_cleanup.py` prunes regenerable state with broad folder rules: everything under `runs/temp`
@@ -52,6 +58,9 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 - `default_stack.py` renders `GENERATED-DEFAULT-STACK.md` from `default_stack.yaml`.
 - `language_matrix.py` renders `GENERATED-LANGUAGE-MATRIX.md` from `model_languages.json`: declared support, every ASR and TTS checkpoint against practice languages, unknown left unknown. A tracked input lets the test fail on staleness, unlike the capability matrix, whose untracked evidence makes re-rendering a decision.
 - `asr_engines.py` renders the generated ASR engine inventory from the startup list, file profiles and coverage ledger.
+
+### yaml_table.py prints a YAML
+
 - `yaml_table.py` prints a YAML list of mappings as a table without a generated page: parked work, the local overlay, voice sources. `--columns` picks and orders keys, `--markdown` emits a GitHub table, and column order is the order the records introduce their keys.
 - `scripts.review.registries.codecharta` writes `runs/shared-state/generated/shared/codecharta/cc.json`
   for the CodeCharta app in `frameworks/benchmarks/codecharta`. The map is display only:
@@ -67,6 +76,9 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
   llama.cpp profiles, Strata configs and Loom cards that name it, with whether each referenced file
   exists. `python -m scripts.tools.reporting.model_support qwen4`. An empty answer means nothing is
   configured, not that an engine cannot run it.
+
+### gguf PATH checks a
+
 - `--gguf PATH` checks a GGUF's architecture against the installed llama.cpp build's
   `LLM_ARCH_NAMES`, and `--list` prints that list. `--fit PATH` prints the `n-cpu-moe` rows that leave
   `--vram-gb` minus `--headroom-gb` on the GPU.
@@ -80,10 +92,10 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 
 ## Runners
 
-- `probe_runner.py` runs a capability module under a hard wall-clock deadline and kills it when the budget passes (`ProbeTimeout`, exit 124), because inner timeouts bound one read only. Budgets are per category (smoke 90 s, probe 300 s, benchmark 900 s) from the table in the tool `--category` or `--deadline` overrides one run.
+- `probe_runner.py` runs a capability module under a wall-clock deadline, killed past budget (`ProbeTimeout`, exit 124): inner timeouts bound one read. Category budgets (smoke 90 s, probe 300 s, benchmark 900 s). `--category`/`--deadline` override one run.
 - `land.py` stages, commits through the scoped hooks, and pushes. `bat/windows/land.bat -m "message"` wraps it.
 - `push_schedule.py` covers the periodic whole-tree pre-push gate and suite window.
-- `refresh_index.py` rebuilds the code indexes: call graph inline, graphify detached behind a lock and skipped for a docs-only commit, each exit code reported. `--labels` names the graph communities from the folder taxonomy with no model, then regenerates the report and wiki. Costs: [code search](../../.agents/rules/CODE-SEARCH.md#keeping-the-indexes-current).
+- `refresh_index.py` rebuilds the code indexes: call graph inline, graphify detached behind a lock and skipped for a docs-only commit, exit codes reported. `--labels` names graph communities from the folder taxonomy, then regenerates the report and wiki. Costs: [code search](../../.agents/rules/CODE-SEARCH.md#keeping-the-indexes-current).
 - `stage_runner.py` runs long stages behind one progress bar. Each stage is a module command with
   an expected duration. `[PROGRESS] n/m` drives the count. A stage above its high mark is reported
   as slow. Wrap one command as `python -m scripts.tools.stage_runner MODULE [ARGS...] --stage-known KEY`. `--terminal` or `AI_VISIBLE_TERMINAL=1` opens a visible console.

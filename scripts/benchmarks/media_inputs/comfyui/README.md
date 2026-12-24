@@ -8,6 +8,9 @@
 - Both runners accept `--terminal` or `AI_VISIBLE_TERMINAL=1` to relaunch in a visible console window with the progress bar while the parent waits. The model downloaders use the same option.
 - Current/native workflow ownership: [ComfyUI configuration](../../../config/comfyui/README.md). Native server work is opt-in. Reuse/refuse sessions according to the [test rules](../../../tests/README.md).
 - Inputs, seeds, frame counts, typed model paths and prompt-cache behavior must match. Record loading/startup separately from generation/decoding.
+
+## Shared timing records startup
+
 - Shared timing records startup and workflow totals. Model loading may occur inside nodes/offloading. Its separate duration stays unknown. First workflow is marked loading-plus-workflow. These totals never qualify as resident inference rankings.
 
 ## Workflow comparison and simplification

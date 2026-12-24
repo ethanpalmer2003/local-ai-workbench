@@ -11,5 +11,8 @@
 - `STRATA_SERVICE` covers launcher selection/port/timeouts. [native configuration](../../config/strata/README.md).
 - Pi covers prompts/tools/extensions/sessions under `runs/framework-state/coding_agent/pi/agent`. Provider route is added beside llama.cpp. Credentials come from environment, not source literals.
 - A reused backend remains running. A task-owned backend stops with Pi, including failed startup. Occupied ports are refused.
+
+## New launcher logs
+
 - New launcher logs: `runs/shared-state/logs/strata/`. Native desktop/engine state remains app-managed.
 - [Strata tuning](../../config/strata/TUNING.md), [comparisons](../../benchmarks/coding_agent/README.md).

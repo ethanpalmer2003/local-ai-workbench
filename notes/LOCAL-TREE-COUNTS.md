@@ -111,5 +111,8 @@ sccache and Triton caches, and the retired fallback build. `frameworks/asr/whisp
 - Privacy rules belong to publishing and never to local scanning.
 - The guard and its ancestor matching are owned by
   [the deep-scan guide](../.agents/rules/DEEP-SCAN-GUARD.md).
+
+### Whisper now trashes superseded
+
 - Whisper now trashes superseded source and build trees after a successful install, and state
   cleanup prunes stale framework compiler caches on its cache schedule.

@@ -445,11 +445,9 @@ class ListRunTests(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         self.assertIn("notes/fixture.md:3", issues[0])
 
-    def test_a_baselined_file_may_keep_but_not_grow_its_run(self):
+    def test_no_file_keeps_a_baseline_over_the_limit(self):
         text = "".join(f"- item {i}\n" for i in range(15))
-        self.assertEqual(list_runs.issues("scripts/download/frameworks/UPDATES.md", text), [])
-        longer = text + "- one more\n- past the baseline\n"
-        self.assertEqual(len(list_runs.issues("scripts/download/frameworks/UPDATES.md", longer)), 1)
+        self.assertEqual(len(list_runs.issues("scripts/download/frameworks/UPDATES.md", text)), 1)
 
     def test_fences_and_headings_break_runs_and_generated_pages_are_exempt(self):
         text = "- a\n- b\n- c\n\n```\n- not prose\n- also not prose\n```\n\n## Next\n\n- d\n- e\n- f\n"

@@ -13,6 +13,9 @@
 - Native model APIs handle ordinary swaps. Servers/proxies remain running. Only an unresponsive owned sd.cpp control API can require restart. Busy work is not canceled.
 - Public/native ports: Kobold 5001/5002, AudioCpp 8888/8889, sd.cpp 1234/1235. Use the public endpoints for coordination. Direct native calls bypass it.
 - Model-management bodies pass through without remapping or schema changes. One in-process coordinator covers switching.
+
+## Launcher exit stops owned
+
 - Launcher exit stops owned servers. Preserve unrelated existing sessions.
 
 ## Configuration ownership

@@ -41,6 +41,9 @@ new rule.
   sentence-case headings and the tab-indent rule stay prose.
 - [x] `no-comments`: already applied by [comments.py](checks/style/comments.py). The skill is a review
   workflow, not a new rule.
+
+### [x] benchmark-checklist
+
 - [x] `benchmark-checklist`: mostly covered with documented deviations. The timing contract,
   [kind_audit](audit/kind_audit.py), [minimality_audit](audit/minimality_audit.py),
   [uncited_numbers](audit/uncited_numbers.py) and `RequestSummary` median, minimum, maximum and

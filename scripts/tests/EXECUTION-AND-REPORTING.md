@@ -23,6 +23,9 @@ report/status categories for the tests here.
 - Record warmup/startup separately, identical inputs/settings, order, sample count, reasoning, seeds, model hashes, execution context, failures and cleanup.
 - Shared GPU monitor saves baseline/process/stage samples when available. Sampled peaks are lower bounds, missing counters are null/unavailable.
 - Benchmark default reasoning: low. Normal launch/live smoke: medium. Older xhigh/mixed runs do not establish a medium ranking.
+
+### Model-performance tasks use English/code
+
 - Model-performance tasks use English/code. Unicode fixtures remain valid correctness tests. Language-practice ASR has its own explicitly requested multilingual scope.
 - Repository review reports folder item counts and source line counts for Python, Markdown, browser scripts, styles and markup. Its Python function audit excludes tests and uses limits of depth 4 and 100 code lines/function. A size finding is distinct from a type failure.
 

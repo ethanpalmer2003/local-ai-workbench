@@ -18,6 +18,9 @@ and chat controller. Hiding controls changes no model lifecycle or measurements.
 - Header controls also select a combination, Load combination and Reset to default.
 - Selecting a combination loads nothing.
 - Load combination applies its modes and preloads stages labeled preload.
+
+## Earlier stages unload first
+
 - Earlier stages unload first, defaulting to Video, Image, ASR, TTS, LLM.
 - Video defaults to Unloaded.
 - Evictable stays resident until another load needs VRAM, then unloads.
@@ -27,6 +30,9 @@ and chat controller. Hiding controls changes no model lifecycle or measurements.
 - Workbench-served pages hide residency spans and the lifecycle note.
 - The full stack test toggles choose active TTS and LLM.
 - The Image button cycles Off, User and LLM for normal requests.
+
+## Image mode and stage
+
 - Image mode and stage availability gate image requests.
 - Generate video needs Video not Unloaded.
 

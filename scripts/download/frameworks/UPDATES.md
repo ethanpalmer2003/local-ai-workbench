@@ -6,11 +6,14 @@
 <repo>/bat/windows/update_frameworks.bat --only asr
 ```
 
-- Policy: install the latest aged release of every engine (see [aged adoption](../README.md#aged-adoption)). The one retained fallback is the llama.cpp stable release build, installed as `vulkan-stable` and refreshed from the latest stable tag's linked nightly build. An engine that ships releases slowly keeps none, and its previous install is only a trash rollback. [Build selection](../../config/llamacpp/BUILDS.md) covers the fallback.
+- Policy: install the latest aged release of every engine (see [aged adoption](../README.md#aged-adoption)). The retained fallback is the llama.cpp stable build as `vulkan-stable`, refreshed from the latest stable tag's nightly. Slow-shipping engines keep none. the previous install is only a trash rollback. [Build selection](../../config/llamacpp/BUILDS.md) covers the fallback.
 - Entry: [update_frameworks.py](update_frameworks.py). [framework_catalog.py](framework_catalog.py) composes catalogs and handlers. Shared download, verification and replacement logic lives in [update_shared.py](update_shared.py). [update_types.py](update_types.py) covers catalog types.
 - Categories: `llamacpp` -> [llamacpp/updates.py](llamacpp/updates.py) `speech` -> [speech/both/audiocpp/updates.py](speech/both/audiocpp/updates.py) `other` -> [shared/other_updates.py](shared/other_updates.py). ASR entries live in [speech/asr/updates.py](speech/asr/updates.py). Component keys resolve install paths through `framework_install_dir()`.
 - Check selected active entries first, print categories/status, then apply. `--category` and `--only KEY` combine `--only` includes children. Disabled entries remain skipped. Omit `--check-only` to install/update.
 - After the catalog passes, a `=== TOOLCHAINS ===` section checks npm, bun, uv and pip themselves against their registries and updates only the ones behind. It is skipped for `--only` and `--category` runs. Logic: [toolchains.py](toolchains.py).
+
+## Output is one aligned
+
 - Output is one aligned table per category, one row per component: `tool`, then the kind that
   updates it, its status and any version detail. Kinds, ordered in [update_types.py](update_types.py):
   git fast-forward, github release, npm package, app installer, vendor script, git snapshot, git
@@ -20,11 +23,17 @@
 - Every GitHub API call goes through [github.py](github.py), which reads `GITHUB_TOKEN` from `data/.env`. Without it, checks share GitHub's anonymous 60 requests/hour limit and start failing as `rate limit exceeded`.
 - Detailed logs: `runs/shared-state/logs/shared/framework_updates/`. Native/backend work requires the documented execution context.
 - Status detail: `source missing` means the checkout is absent and will be cloned `git fast-forward + build` and `git snapshot + build` mean the source is current but the binary is stale until it is compiled. `local build` is a build-only entry.
+
+## Local version reads are
+
 - Local version reads are cached by executable size, mtime and version pattern. A ComfyUI custom-node drift check runs four lookups at once.
 - Verify advertised archive SHA256 before replacement. Preserve previous installs in trash. Before applying, stop processes using selected update targets (including child processes). If shutdown fails, block all updates. Unrelated services are left running.
 - Date-based packages track release timestamp and asset name. Installers run only where the entry declares it: the Electron coding-agent apps, each installed silently and the resulting version re-read. A running app is stopped first. Strata is not checked here: update it in its own app.
 - Source entries: `SOURCE UPDATE AVAILABLE; BUILD REQUIRED` (clean checkout, recompile required), `UPSTREAM CHANGED; MANUAL MERGE/REBUILD REQUIRED` (local patches first), or a replayed local commit where `rebase_local` is set.
 - `bat/windows/update_frameworks.bat` no longer builds. It reports the source kind plus `+ build` and points at `bat/windows/build_frameworks.bat`. The build itself belongs to [build_frameworks](build_frameworks.py). [Builds](#builds) covers the commands.
+
+## A source that must
+
 - A source that must be compiled reports its source kind plus `+ build`, whatever its repository kind. Entries: [UPDATES-COMPONENTS.md](UPDATES-COMPONENTS.md#routes-that-never-update-here).
 
 Per-component specifics are in [UPDATES-COMPONENTS.md](UPDATES-COMPONENTS.md), including the review tools.

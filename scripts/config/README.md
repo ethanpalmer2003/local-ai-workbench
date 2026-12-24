@@ -26,6 +26,9 @@ python -m scripts.config.sync_configs --only comfyui --apply
 - Personal inputs are not in the repo: [local inputs](notes/INPUTS.md). Every default's owner and override: [defaults map](notes/DEFAULTS.md).
 - [Generated files](notes/DERIVED-OUTPUTS.md) records startup derivations and required native copies.
 - Historical configs/results are evidence, never editable defaults. Credentials stay out of Git/reports.
+
+## Layout/docs guards, the full review and their commands
+
 - Layout/docs guards, the full review and their commands: [checks](../../.agents/rules/CHECKS.md).
 
 - Model registry: edit [models/catalog.json](models/catalog.json). The [models package](models/README.md) covers identity and layout. Import the package API. `models/ids.py` is generated. Storage group, category and runtime candidates are separate. Runtime candidates do not prove tested compatibility.

@@ -27,6 +27,9 @@ Informational audits that never join the commit or push gate. Their findings are
 - `bat/windows/checks/review_codecharta.bat`: regenerates the CodeCharta architecture map.
 - `bat/windows/checks/review_refresh_capability_matrix.bat`: regenerates the capability matrix reference view from run evidence.
 - `python -m scripts.benchmarks.audit_timing`: benchmark timing-contract inventory, printed rather than gated.
+
+### python -m scripts.review.tools.engineering_balance
+
 - `python -m scripts.review.tools.engineering_balance`: over/under-engineering candidates with pros and cons.
 - `python -m scripts.review.audit.windows.external_assets`: external paths.
 - `scripts.review.tools`: atomic_writes, payload_boundaries, wrapper_audit.
@@ -40,7 +43,7 @@ server-args reports are on-demand actions.
 | Command | Covers |
 | --- | --- |
 | `python -m scripts.review --commit` | hook stage: layout, docs, model references, model sync, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types` defers to push. `dead code`, `inventory` and `advisories` run on the periodic full push |
-| ... `--push` | hook stage: scoped checks over the unpushed range on every push, reusing commit greens. The whole-tree full run also runs when the push schedule is due |
+| ... `--push` | hook stage: scoped checks over the unpushed range on every push, reusing commit greens. The whole-tree run also runs when due |
 | `... --prune` | installed packages nothing imports or declares, with the uninstall command |
 | `scripts/review/windows/check_repo.bat` | the full push-stage gate from a normal terminal |
 | `scripts/review/windows/format_py.bat` | applies `ruff format` |

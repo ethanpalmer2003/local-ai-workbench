@@ -13,6 +13,9 @@
 - Use normal `-m` checkpoint loading. The prior commented diffusion-only example was misleading for this file.
 - Companion `clip_l.safetensors`, `clip_g.safetensors`, `xlVAEC_c91.safetensors`: not required for the tested bundled path. Retained as optional overrides.
 - Q4 catalog destination follows the file moved into `sdcpp/`. Separate components are optional restore entries. Original Q4 download provenance remains unrecorded. No guessed URL added.
+
+### Earlier failure cause cannot
+
 - Earlier failure cause cannot be established from available logs. Current bundled loading/generation is verified. No claim that one particular old runtime bug was fixed.
 
 ## Verification
@@ -22,6 +25,9 @@
 - Full-screen controls: seed 42, CPU RNG, 8 configured threads, CFG 4, CLIP skip 2, direct convolution on, no LoRAs or CPU offload.
 - Median image API time: 27.34 s. Sampled measured VRAM: median 5.36 GiB / peak 8.59 GiB. Peak server RAM: 0.23 GiB.
 - Native weights: 2678.64 MB on GPU (encoders 585.42, diffusion 1933.54, VAE 159.68).
+
+### Not a fresh paired
+
 - Not a fresh paired FP16 quality/speed comparison. Quantization changes generated details. LoRA, img2img and other resolutions remain untested.
 - GPU capture: 100 ms. CPU/RAM/process-I/O/system-disk traces retained. Whole-adapter VRAM includes other allocations.
 - Execution: outside the sandbox, nonadministrator token. RAM/deadline guards and owned-server cleanup used.

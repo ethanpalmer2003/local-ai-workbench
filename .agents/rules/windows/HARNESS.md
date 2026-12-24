@@ -26,6 +26,9 @@ and [failures](../../skills/custom/failure-modes/SKILL.md) records what happens 
 - A long run piped through `Select-Object -Last N` prints nothing until it exits, so progress looks stalled.
   Send it to a log and tail the log.
 - PowerShell uses absolute forward-slash paths and a working directory.
+
+### Run Git from PowerShell
+
 - Run Git from PowerShell. Git Bash is `C:/Program Files/Git/bin/bash.exe`, since plain `bash` hits WindowsApps.
 
 ## Windows files

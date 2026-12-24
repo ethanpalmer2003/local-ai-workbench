@@ -62,6 +62,9 @@ description: Use when a step fails and could repeat, or when recording a missing
 - `conversation` lives in reply text no hook reads.
 - `overlay history` belongs to untracked publish tooling and private history, and `external
   artifact` depends on a remote pack.
+
+### A row moves to
+
 - A row moves to `Guarded` when a deterministic guard lands, linked to the file that holds it.
 
 | Symptom | Root cause | Replacement | Why no check |

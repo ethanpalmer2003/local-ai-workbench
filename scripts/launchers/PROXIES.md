@@ -18,6 +18,9 @@
   binds `0.0.0.0`).
 - Lite keeps its settings and saved story in one IndexedDB database per origin, so another URL
   starts with defaults. Use the address the launcher opens, `http://localhost:5001`.
+
+## KoboldCpp is the exception to the port order
+
 - KoboldCpp is the exception to the port order: its server always serves its own page on the port it listens on, so the proxy takes the port above. The page on 5002 is API-only in practice: bound to `127.0.0.1`, unpatched, with its own storage.
 - Backends keep their own settings. The pair of ports lives on the owning `*_SERVICE` entry in [launcher_base.py](../config/launcher_base.py) or [launcher_speech.py](../config/launcher_speech.py).
 - A stack launcher (`python -m scripts.launchers.<stack>`) supervises until stopped: its process

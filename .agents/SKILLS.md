@@ -5,6 +5,9 @@
 - Not loaded by harnesses without a skill loader. Codex is not installed here and shows no loader.
 - This file sits beside `skills/` rather than inside it, so the skills root holds only skill folders.
 - Put outcomes in the skill: a trigger, a decision order, and a link to its owner doc.
+
+## Always-on rules live in
+
 - Always-on rules live in `.agents/rules/` and `.agents/AGENTS.md`. OpenCode loads them through `.opencode/opencode.jsonc` `instructions`.
 
 | Skill | Trigger |

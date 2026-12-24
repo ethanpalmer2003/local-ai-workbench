@@ -6,6 +6,9 @@
 - All pair with Gemma E4B in llama.cpp or Kobold and AudioCpp Supertonic TTS.
 - Each runtime uses its compatible Nemotron 3.5 Q8 conversion.
 - GGUF files are not interchangeable by assumption.
+
+## No streaming option silently
+
 - No streaming option silently falls back to offline decoding.
 
 | Engine option | Settings | Transport |

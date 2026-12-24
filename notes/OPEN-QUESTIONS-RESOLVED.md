@@ -9,5 +9,8 @@ Agreed work lives in [TODO](TODO.md).
 - **Framework-reported values.** Read live: catalog labels key lookups and a model detail reads its packaged spec. Tracked pages render without weights.
 - **Non-Python change selection.** `.bat`, JSON, document and `pyproject.toml` edits select no test class. The [suite guide](../scripts/tests/README.md) and push run own that guarantee.
 - **What gets a batch file.** A `.bat` exists for a person-started run: it prepares the venv, pauses and returns the exit code. Agents call `python -m` directly.
+
+## One kind of staleness or two
+
 - **One kind of staleness or two.** Each validation stage records per-file manifests and prints changed inputs when stale. AST hashing stays unadopted until cost evidence appears.
 - **Public evidence for measured claims.** Only the default coding stack justifies its evidence in the generated default stack page. Everything else stays local-only and reopens per claim.

@@ -18,5 +18,8 @@
 - Native AudioCpp JSON covers model modes/session defaults. Python covers service selection, proxy/playback defaults and explicit shared overrides.
 - ComfyUI sync changes owned files and applies the Gemma4 tokenizer patch. Removed managed workflows are retired, missing source aborts. Preview/apply: `python -m scripts.config.sync_configs`.
 - Strata relocates its profile folders into `runs/framework-state/strata/` with junctions ([locations](../strata/README.md)).
+
+## Generated configs may contain
+
 - Generated configs may contain local credentials. Keep them outside Git and shared reports.
 - Preserve saved historical configs/logs. Future paths derive from the canonical component map.

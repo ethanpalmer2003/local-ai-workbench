@@ -31,6 +31,9 @@
 - Rewrite correctness remeasured 2026-12-10 at 32768 depth (run `1796965613593464400`): all three
   correct. Rewrite decode current 39.7 tok/s (0.70 acceptance), legacy 52.7 (0.76), mtp-only 59.1
   (0.90).
+
+## The earlier all-fail grading
+
 - The earlier all-fail grading was continuation into the next reference file, fixed by a Rewritten
   function header, a stop at the next file header, and repetition-tolerant grading. A 130k rerun
   needs `--timeout 1200` and a slice of at most 130600 tokens.
