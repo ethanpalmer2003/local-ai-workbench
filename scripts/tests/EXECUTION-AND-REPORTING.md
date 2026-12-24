@@ -18,6 +18,9 @@ report/status categories for the tests here.
 - Extend shared fixtures/contracts before duplicating setup. Keep imports inert and scenario assertions local. A regression failure never enables live inference automatically. Owner: [fixture guide](shared/FIXTURES.md).
 - Benchmark ranking rules live with the [benchmark lifecycle](../benchmarks/README.md). Only completed resident requests qualify for standardized rankings. Cold probes are diagnostics.
 
+
+### Respect explicit deferrals. A
+
 - Respect explicit deferrals. A guide or saved result never authorizes inference, package changes, persistent services or a long run.
 - Use approved normal-token execution for native benchmarks. Record sandbox and admin flags separately. Reuse matching healthy services. Never stop unrelated sessions.
 - Record warmup/startup separately, identical inputs/settings, order, sample count, reasoning, seeds, model hashes, execution context, failures and cleanup.

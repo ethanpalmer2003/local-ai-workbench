@@ -41,6 +41,9 @@ protocols and task-owned cleanup. Runners that alternate arm order call
 `scripts.shared.alternation.measured_order` , which rotates the starting arm each round. Fixed-order runners
 stay fixed.
 
+
+### The model inventory can
+
 The [model inventory](../download/models/METADATA.md) can index existing reports
 as measured metadata, separately from declared capabilities and published quality.
 Record exact checkpoint, runtime/device/settings, corpus, execution context and

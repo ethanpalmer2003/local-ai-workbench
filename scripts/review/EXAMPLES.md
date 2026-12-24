@@ -1,8 +1,6 @@
 # What each check catches
 
-One mistake per check, its message template and the fix. Templates come from the checker's format string.
-The runner prefixes each line with `[FAIL]`. A row naming a tool instead of quoting a template leaves its
-message in that tool.
+One mistake per check, its message template and the fix. The runner prefixes lines with `[FAIL]`.
 
 | Check | Mistake | Prints | Fix |
 | --- | --- | --- | --- |
@@ -22,6 +20,11 @@ message in that tool.
 | type_casts | a `typing.cast` call outside the tests tree | `Type casts` | narrow with `isinstance`, a callable check or a validated boundary object |
 | json_boundaries | parsed JSON read as a container before an `isinstance` check | `JSON boundaries` | narrow the parsed payload with `isinstance` or validate it at the boundary |
 | typescript | a checkJs or Pi extension type error, or a banned cast, `any` or `console.log` in TS | `TypeScript:` | run `update_frameworks --only benchmarks/typescript`, then fix the type or JSDoc |
+
+## Style, prose and dead-code checks
+
+| Check | Mistake | Prints | Fix |
+| --- | --- | --- | --- |
 | line_length | a wrappable line over 120 characters | `characters (` | wrap prose and code. Templates and long tokens are exempt |
 | inventory_code | an inline `# noqa`, or a folder over 20 direct files | `Inline suppression: ...` | move it into `pyproject.toml`, or split the folder |
 | typography | an em dash or curly quote in shipped text | `em-dash` | use a comma or a plain hyphen |

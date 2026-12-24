@@ -43,4 +43,7 @@ A library cannot know this repository's vocabulary, so these read the tree direc
 | a verbosity rule | vale 3.27 with `Voices`, `AiTells`, `Readability` | Measured: 3,551 alerts untuned, dominated by `Readability.Polysyllables` (2,033) and document scores on technical prose, plus `Voices.ColonReveal` (143) and `AiTells.FilePath` (138), which are this repository's deliberate style. Tuned to the style's own rules with a vocab for product names: 11 alerts over 141 documents. Ten were wording that is literal here (`elevate` as privilege, `this page` in a sentence rather than a link). One real hit, `robust` in a dated leaderboard snapshot. Vale is a 10.6 MB binary outside uv and syncs styles from GitHub, so the check would need its own download path for a one-in-141 yield. |
 | `comments.py` | vale `Comments` style | It checks comment shapes across the languages Vale extracts comments from, narrower than `comments.py`, which bans Python comments outright. |
 
+
+### An adoption is worth
+
 An adoption is worth it when the library replaces policy, not when it replaces twenty lines beside it.

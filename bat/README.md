@@ -9,6 +9,9 @@ path, working directory, title, pause and exit code. The layout check fails a ba
 work. Placement and naming: [folder rules](../.agents/rules/FOLDERS.md). Entry points are split by target:
 `bat/windows/` holds `.bat` files and `bat/linux/` holds the matching `.sh` mirrors.
 
+
+## _root.bat covers the one
+
 [_root.bat](windows/_root.bat) covers the one other shared step. It resolves the checkout from its
 own folder. It stops with the path named when that folder holds no `pyproject.toml`. It leaves the
 caller at the root with `REPO_ROOT` set. The batches the runner cannot host call it directly instead of repeating

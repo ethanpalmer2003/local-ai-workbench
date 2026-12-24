@@ -23,6 +23,8 @@ the rest.
 Fast deterministic checks join the gate as blockers. Slow or model-judged audits stay optional review, listed
 in the [periodic audits](TOOLS.md#periodic-audits).
 
+## Tools and reports
+
 The gate runs the repository's own checks and four external tools: `ruff` (lint and formatting),
 `basedpyright` (Python types), `deptry` (package audit) and `typescript` (`checkJs` over the workbench
 UI and Pi extensions). What each repository check catches is in the

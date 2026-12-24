@@ -10,6 +10,9 @@
 | [KoboldCpp Lite](koboldcpp/kobold_lite.py) | 5001 | 5002 | Serves the installed Lite page patched at request time: streaming audio, tone tags, external transcription and the no-model endpoint seed |
 | [llama.cpp](llamacpp/llamacpp_proxy.py) | 9931 | 9932 | Lazy model: answers `/health` and `/v1/models` from configuration, loads on the first real request, unloads after idle so the VRAM comes back |
 
+
+## llama.cpp needs a proxy
+
 - llama.cpp needs a proxy only for that lazy lifecycle and for answering discovery before a model exists. Its native API already streams, so run the server directly when the model should stay resident.
 - A client points at the public port, never the backend. KoboldCpp's Text to Speech panel, with the OpenAI-compatible server chosen, takes `http://127.0.0.1:8888/v1/audio/speech`. That address serves a standalone AudioCpp server and the proxy alike, and through the proxy an unknown `model` or `voice` becomes the configured pair.
 - Remote and mobile clients never point at 8888: a phone resolving loopback points at itself. Open the patched Lite page at `http://<lan-ip>:5001`, its speech requests post to the same origin, and the Lite server relays them to `127.0.0.1:8888`. The phone needs the same LAN and a firewall rule for the Lite port, never for 8888.

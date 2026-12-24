@@ -47,6 +47,11 @@ checkboxes for multistart, and per-service controls.
 | `/api/output-image-info?path=...` | one output image row plus its stored generation metadata |
 | `/api/output-image?path=...` | the contained output image file itself |
 | `POST /api/generate-image` | forward generation to the proxy and save under my-images |
+
+### POST /api/image-file-info | metadata
+
+| Route | Answer |
+| --- | --- |
 | `POST /api/image-file-info` | metadata read from one uploaded image file |
 | `/api/logs` | recent files under the log and generated roots |
 | `/api/log-tail?path=...&lines=...` | bounded tail of one allowlisted file |

@@ -29,6 +29,9 @@ Two files:
 - `ast_map.json` holds every maintained Python file's public functions with their signature, span and whether
   they carry a docstring, so a reader can judge the shape without opening a file first.
 
+
+### Only the newest two bundles stay
+
 - Only the newest two bundles stay: a bundle describes one tree, so the current review and the one it replaced are the whole history. `HANDOFF_KEEP` covers the number, and writing a third moves the oldest to trash. A bundle holding a file the builder did not write is kept.
 
 - The similarity block warns when the screen no longer describes the tree.

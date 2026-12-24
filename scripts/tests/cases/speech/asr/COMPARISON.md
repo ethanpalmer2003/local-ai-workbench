@@ -25,6 +25,9 @@ Preview does not start native code. The default engine set is every configured r
 Qwen3-ASR is measured once per framework, and llama.cpp keeps serving it. Cohere has a saved check on two
 synthetic English clips, three repeats each. This does not establish multilingual or noisy quality.
 
+
+## engines selects a subset
+
 `--engines` selects a subset and `--budget` bounds the whole inference sequence. The default corpus is saved
 synthetic English Kokoro audio from the retained comparison runs the Kokoro TTS arm produced before it was
 parked. `--corpus` accepts the shared JSON manifest. Inputs are prepared before timing. Response transfer and
@@ -38,6 +41,9 @@ The [coverage ledger](../../../../benchmarks/speech/asr/coverage.py) explicitly 
 including missing resident adapters and unsupported alternatives. New file profiles automatically
 appear as unreviewed. Do not interpret a coverage entry as a completed test. Real microphone pacing,
 first-partial latency and multilingual/noisy accuracy remain separate checks.
+
+
+## Gemma audio uses the
 
 [Gemma audio](../../../../benchmarks/speech/asr/gemma_audio_compare.py) uses the same lifecycle with the llama.cpp
 runtime. This is not a complete quality or speed ranking.
@@ -58,6 +64,9 @@ bounded subsets. This verifies persistent operation, not quality or reliable com
   0.333 s screen.
 - Protected evidence, run 1797812824435866700 under
   `data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797812824435866700/artifacts/report.json`.
+
+
+### Default check, same day
 
 Default check, same day and clips. Cohere Transcribe 2.0 on AudioCpp (the ASR default) against
 llama.cpp Qwen3-ASR 1.7B: Cohere p50 0.122 s against Qwen p50 0.140 s. Cohere matched Qwen on en-0

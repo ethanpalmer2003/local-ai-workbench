@@ -48,6 +48,9 @@ hook into a fresh clone.
    `~/.local/bin` shim points at, `graphify` updates as a uv tool, and the two DSH bundles through
    [plugin_manager](windows/DEEPSEEK-HARNESS.md).
 
+
+### The dsh Graphify bundle
+
 The dsh Graphify bundle needs the plugin cloned (`QuantumKuba/dsh-graphify-plugin`) and then
 `npm install --omit=dev`: a tarball or link install cannot import `@deepseek-ai/schemastery`. Its graph sits in
 `graphify-out/` at the root, the canonical path its MCP server requires and `.gitignore` keeps untracked. A

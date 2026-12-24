@@ -65,6 +65,9 @@ update. nothing installs half-aged.
 
 Exceptions, each deliberate:
 
+
+### Arbitrary CLI downloads take
+
 - Arbitrary CLI downloads take the revision the user typed, because that path exists to fetch exactly what was named on the command line. Silently substituting an older revision would download a different artifact than the one requested.
 - The toolchain self-update section and the python-upgrade scratch probe sync are not aged. The toolchain section
   updates the very binaries that perform updates. The probe syncs a throwaway copy to test a future Python, so

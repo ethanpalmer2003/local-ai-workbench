@@ -11,6 +11,9 @@ AudioCpp Vulkan/Nemotron was fastest among the tested stateful streaming-file pa
 complete model/runtime configurations, with different weights, quantization implementations and thread
 policies.
 
+
+## Each sample starts a
+
 Each sample starts a fresh CLI and loads weights. An initial one-clip screen preceded the repeated run.
 OS/shader caches were not cleared. These results do not establish resident-model latency, fully cold startup,
 first-partial latency, paced real-time behavior or RAM/VRAM peaks. Existing servers were not restarted. No

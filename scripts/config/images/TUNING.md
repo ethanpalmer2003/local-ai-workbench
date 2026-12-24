@@ -28,6 +28,9 @@ vram: total adapter dedicated, ~1 sample/s (baseline ~2.0 GiB)
 | Nova3D Q4 | Vulkan | 7.3 / 4.19 / 4.85 | 8.1 / 3.55 / 4.20 | +10.0% / -15.3% / -13.4% | not measured | not measured |
 | Nova3D Q4 | ROCm | 7.7 / 4.17 / 5.41 | 7.3 / 4.09 / 4.69 | -4.9% / -1.9% / -13.3% | not measured | not measured |
 
+
+### Across rows, ROCm full
+
 Across rows, ROCm full is faster for FLUX 3 (15.9%) and level for Qwen. Peaks run 49.5% and
 57.6% higher. Nova3D reverses: ROCm full is 5.3% slower, peak 11.5% higher.
 Offloaded, ROCm peaks stay +13.3/+7.1/+11.7%.

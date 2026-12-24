@@ -26,6 +26,9 @@ Raw metadata and sourced summaries include languages/locales/dialects, tasks,
 architecture, context, expert counts, quantization hints, tensor statistics,
 sample rates, voices and capabilities where available.
 
+
+## Unknown is not unsupported
+
 Unknown is not unsupported. LLM text languages do not establish ASR coverage.
 Conflicting claims remain separate. Publisher claims do not establish accuracy.
 Directory sidecars are marked as potentially ambiguous.

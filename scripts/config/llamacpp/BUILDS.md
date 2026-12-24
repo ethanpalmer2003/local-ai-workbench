@@ -14,6 +14,9 @@ about the commit. Tuning lives in [TUNING.md](TUNING.md). Symptoms: [upstream](.
 | ROCm b1373, b1375 | Same abort with `ROCm error: unspecified launch failure`, `current device: -1` | Same escape hatch. B1372 tolerated the iGPU. | |
 | ROCm b13142 (2026-12-09) | Clean with the Ryzen iGPU visible and no `HIP_VISIBLE_DEVICES`: Gemma-4 E4B loads at 512 context and generates | No escape hatch on this tag | |
 
+
+## Selection
+
 Selection: the rolling `vulkan` build is the default. `LLAMACPP_CODING_BUILD` and `LLAMACPP_EMBEDDINGS_BUILD`
 override it per use. The version banner is not the selector, so name a build by its build number and commit.
 
@@ -35,4 +38,3 @@ report is
 [ggml-org/llama.cpp#12836](https://github.com/ggml-org/llama.cpp/issues/12836) with
 [#17912](https://github.com/ggml-org/llama.cpp/pull/17912) closing it: a `-b` > `-ub` assert, not this silent
 access violation.
-
