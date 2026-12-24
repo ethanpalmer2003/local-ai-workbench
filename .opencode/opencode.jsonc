@@ -4,6 +4,9 @@
   "permissions": [
     { "action": "external_directory", "resource": "*", "effect": "deny" }
   ],
+  "compaction": {
+    "buffer": "50%"
+  },
   "plugins": [
     {
       "package": "github:atvari-eu/opencode-decisions",

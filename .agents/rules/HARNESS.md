@@ -32,6 +32,13 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
 - Proving either variant is deferred work in [TODO](../../notes/TODO.md). Nothing here changes the
   current prompts or guards.
 
+## Context and compaction
+
+- Non-local LLMs compact at half their context window: automatic compaction starts when a session reaches
+  50% of the model's total available window, which is 500k tokens on a 1M-token model. Local LLMs follow
+  their memory and context budget instead. OpenCode applies this in
+  [opencode.jsonc](../../.opencode/opencode.jsonc).
+
 ## Shell
 
 - Use a scratch script or the edit tool instead of multi-line code through a shell command. Shell quoting and
