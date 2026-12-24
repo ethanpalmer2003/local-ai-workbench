@@ -8,20 +8,20 @@ local_ai:
     loras: lora
     latent_upscale_models: latent_upscale_models
 sdxl:
-    base_path: "{AI_ROOT}/data/huggingface/models/sdcpp"
+    base_path: "{AI_ROOT}/data/imagegen"
     diffusion_models: .
     clip: nova3d
     vae: nova3d
     loras: lora
 flux3:
-    base_path: "{AI_ROOT}/data/huggingface/models/sdcpp"
+    base_path: "{AI_ROOT}/data/imagegen"
     diffusion_models: .
     unet: .
     clip: .
     text_encoders: .
     vae: .
 qwen21:
-    base_path: "{AI_ROOT}/data/huggingface/models/sdcpp"
+    base_path: "{AI_ROOT}/data/imagegen"
     diffusion_models: .
     unet: .
     clip: .

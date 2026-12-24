@@ -59,7 +59,7 @@ state. Trash is the only removal path for nonempty data.
 ### Historical results keep their
 
 - Historical results keep their paths `CasePaths` mirrors sources without empty parallel folders.
-- Exceptions are explicit in `COMPONENTS`: shared llama.cpp/Kobold installs, native app casing, videogen typed storage. Preserve portable data, junctions, shared weights and vendor archive internals.
+- Exceptions are explicit in `COMPONENTS`: shared llama.cpp/Kobold installs, native app casing, imagegen and videogen typed storage. Preserve portable data, junctions, shared weights and vendor archive internals.
 
 ## Moves
 

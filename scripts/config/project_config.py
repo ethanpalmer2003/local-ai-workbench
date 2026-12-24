@@ -258,15 +258,26 @@ COMPONENTS.update(
         "llamacpp": ComponentPaths(
             "llamacpp", framework_override="llm/llamacpp", models_override="huggingface/models/llm"
         ),
-        "avalon": ComponentPaths("avalon", framework_override="llm/avalon", mirrors=("frameworks", "models")),
-        "loom": ComponentPaths("loom", framework_override="llm/loom", mirrors=("download", "frameworks", "models")),
+        "avalon": ComponentPaths(
+            "avalon",
+            framework_override="llm/avalon",
+            models_override="huggingface/models/llm/avalon",
+            mirrors=("frameworks", "models"),
+        ),
+        "loom": ComponentPaths(
+            "loom",
+            framework_override="llm/loom",
+            models_override="huggingface/models/llm/loom",
+            mirrors=("download", "frameworks", "models"),
+        ),
         "koboldcpp": ComponentPaths(
             "koboldcpp",
             framework_override="llm/koboldcpp",
             models_override="huggingface/models/llm/chat_models",
             mirrors=("config", "launchers", "tests", "benchmarks", "frameworks", "models"),
         ),
-        "sdcpp": ComponentPaths("sdcpp", mirrors=("config", "launchers", "frameworks", "models")),
+        "sdcpp": ComponentPaths("sdcpp", mirrors=("config", "launchers", "frameworks")),
+        "imagegen": ComponentPaths("imagegen", models_override="imagegen", mirrors=("models",)),
         "workbench": ComponentPaths("workbench", mirrors=("launchers",)),
         "lemonade_server": ComponentPaths(
             "lemonade_server", framework_override="llm/lemonade_server", mirrors=("frameworks",)
@@ -280,6 +291,7 @@ COMPONENTS.update(
         "strata": ComponentPaths(
             "strata",
             framework_override="llm/strata",
+            models_override="huggingface/models/llm/strata",
             mirrors=("config", "launchers", "tests", "frameworks", "models", "state"),
         ),
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
@@ -361,7 +373,7 @@ LLMS_CODING_MODELS_DIR = LLMS_MODELS_DIR / "coding_models"
 LLMS_MULTILINGUAL_MODELS_DIR = LLMS_MODELS_DIR / "multilingual_models"
 
 SDCPP_FRAMEWORK_DIR = component("sdcpp").framework_dir
-SDCPP_MODELS_DIR = component("sdcpp").models_dir
+IMAGEGEN_MODELS_DIR = component("imagegen").models_dir
 SDCPP_ROCM_DIR = SDCPP_FRAMEWORK_DIR / "rocm"
 SDCPP_VULKAN_DIR = SDCPP_FRAMEWORK_DIR / "vulkan"
 ROCM_DIST_DIR = platform_api.rocm_dist_dir(DATA_DIR)

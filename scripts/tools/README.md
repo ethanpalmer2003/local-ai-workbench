@@ -12,7 +12,7 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 - `framework_admin.py` lists a component's updater tools, models, source, installs and mentions, then previews or applies removal.
 - `model_admin.py` resolves a catalog model to every reference and source mention. A dry run is the
   default:
-  - `rename OLD NEW` rewrites references, regenerates ids. weights stay put.
+  - `rename OLD NEW` and `promote LABEL` rewrite catalog files and ids. weights stay put.
   - `remove --to NEW` replaces references. `remove --delete-only --strip-references`
     deletes standalone label/path lines and reports the rest.
   - `--apply` edits the catalog, regenerates `ids.py`, rewrites runtime/config references

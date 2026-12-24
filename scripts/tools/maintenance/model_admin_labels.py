@@ -265,6 +265,36 @@ def command_rename(
     return sync()
 
 
+def command_promote(model: model_cfg.ModelDownload, apply: bool, *, seams: AdminSeams | None = None) -> int:
+    """Move one overlay entry into the tracked catalog. The weight file stays where it is."""
+    active = _seams(seams)
+    overlay = catalog.overlay_path()
+    overlay_entries = catalog.load_entries(overlay) if overlay.is_file() else []
+    entry = next((item for item in overlay_entries if str(item.get("label")) == model.label), None)
+    if entry is None:
+        print(f"[FAIL] not in the local overlay: {model.label}")
+        return 1
+    catalog_path = active.catalog_path or catalog.CATALOG_PATH
+    if any(str(item.get("label")) == model.label for item in catalog.load_entries(catalog_path)):
+        print(f"[FAIL] already in the tracked catalog: {model.label}")
+        return 1
+    print(f"[INFO] Promote {model.label} from the overlay to the tracked catalog")
+    if not apply:
+        print("\n[NEXT] --apply moves the entry and regenerates ids; the weight stays put")
+        return 0
+    backup = _backup_lookup(active)
+    stamp = str(time.time_ns())
+    backup(overlay, stamp)
+    backup(catalog_path, stamp)
+    catalog.save_catalog([item for item in overlay_entries if item is not entry], overlay)
+    tracked = catalog.load_entries(catalog_path)
+    catalog.save_catalog([*tracked, entry], catalog_path)
+    _ids_writer(active)()
+    print(f"[OK] Promoted {model.label}; weight unchanged at {display_path(model.path)}")
+    sync = run_model_sync if active.run_model_sync is None else active.run_model_sync
+    return sync()
+
+
 def command_recategorize(
     model: model_cfg.ModelDownload, category: str, apply: bool, *, seams: AdminSeams | None = None
 ) -> int:

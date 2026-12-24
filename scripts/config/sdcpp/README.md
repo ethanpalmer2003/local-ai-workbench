@@ -1,6 +1,6 @@
 # sd.cpp
 
-- `SDCPP_SERVICE` selects build and model. The current pairing and its evidence are in `TUNING.md`. One-launch overrides: `--build rocm|vulkan`, `--model-profile nova3d-q4|flux3-klein-q4|qwen-image-2-1-turbo-q4`. The Flux/Qwen profiles load a GGUF denoiser (`--diffusion-model`) with separate `--llm`, `--vae` and, for Qwen editing, `--llm_vision` projector files from the catalog.
+- `SDCPP_SERVICE` selects build and model. The current pairing and its evidence are in `TUNING.md`. One-launch overrides: `--build rocm|vulkan`, `--model-profile nova3d-q4|flux3-klein-q4|qwen-image-2-1-turbo-q4|krea-2-turbo-q4|kromoss-q4`. The Flux, Qwen, Krea 2 and Kromoss profiles load a GGUF denoiser (`--diffusion-model`) with separate `--llm`, `--vae` and, where needed, `--llm_vision` or `--tokenizer` files from `data/imagegen`.
 - Canonical installs: `frameworks/sdcpp/{rocm,vulkan}`. DLLs stay with the selected build. Do not inject the unrelated SDK directory.
 - Both variants remain updated: `bat/windows/update_frameworks.bat --only sdcpp`. The Windows ROCm zip omits the HIP maths libraries and kernels sd.cpp links, so the ROCm launch puts the shared runtime at `ROCM_SDK_BIN_DIR` on PATH behind the build folder. Check `sd-server.exe --version` after a reinstall.
 - Launch: `bat/windows/browser/launch_sdcpp.bat`. It opens sd.cpp's built-in web UI at `/`. Server/proxy code lives in `launchers/sdcpp/`.

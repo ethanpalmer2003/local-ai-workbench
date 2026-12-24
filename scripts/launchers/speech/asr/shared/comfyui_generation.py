@@ -26,16 +26,16 @@ from scripts.shared.io import atomic
 DEFAULT_WORKFLOW = project_cfg.SCRIPTS_DIR / "config/comfyui/video_ltx2_5_i2v_default.json"
 SUBMIT_TIMEOUT = 30
 POLL_TIMEOUT = 900
-NOVA_UNET = model_cfg.path(model_cfg.ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K.value).name
-SDXL_CLIP_L = model_cfg.path(model_cfg.ModelId.SDCPP_CLIP_L.value).name
-SDXL_CLIP_G = model_cfg.path(model_cfg.ModelId.SDCPP_CLIP_G.value).name
-SDXL_VAE = model_cfg.path(model_cfg.ModelId.SDCPP_XLVAEC_C91.value).name
-FLUX3_UNET = model_cfg.path("sdcpp/flux-3-image-klein-UD-Q4_K_XL").name
-FLUX3_CLIP = model_cfg.path("sdcpp/qwen3vl-4b-UD-Q4_K_XL").name
-FLUX2_VAE = model_cfg.path("sdcpp/flux2-vae").name
-QWEN21_UNET = model_cfg.path("sdcpp/qwen-image-2.1-turbo-Q4_K_M").name
-QWEN21_CLIP = model_cfg.path("sdcpp/qwen3vl-8b-UD-Q4_K_XL").name
-QWEN21_VAE = model_cfg.path("sdcpp/qwen-image-2.1-vae").name
+NOVA_UNET = model_cfg.path(model_cfg.ModelId.IMAGEGEN_NOVA3DCGXL_ILV90_Q4_K.value).name
+SDXL_CLIP_L = model_cfg.path(model_cfg.ModelId.IMAGEGEN_CLIP_L.value).name
+SDXL_CLIP_G = model_cfg.path(model_cfg.ModelId.IMAGEGEN_CLIP_G.value).name
+SDXL_VAE = model_cfg.path(model_cfg.ModelId.IMAGEGEN_XLVAEC_C91.value).name
+FLUX3_UNET = model_cfg.path("imagegen/flux-3-image-klein-UD-Q4_K_XL").name
+FLUX3_CLIP = model_cfg.path("imagegen/qwen3vl-4b-UD-Q4_K_XL").name
+FLUX2_VAE = model_cfg.path("imagegen/flux2-vae").name
+QWEN21_UNET = model_cfg.path("imagegen/qwen-image-2.1-turbo-Q4_K_M").name
+QWEN21_CLIP = model_cfg.path("imagegen/qwen3vl-8b-UD-Q4_K_XL").name
+QWEN21_VAE = model_cfg.path("imagegen/qwen-image-2.1-vae").name
 
 
 def _video_graph(request: dict[str, Any]) -> dict[str, Any]:

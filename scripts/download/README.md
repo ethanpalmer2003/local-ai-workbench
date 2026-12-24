@@ -32,8 +32,9 @@
 
 - Audit compares configured/runtime/catalog paths with installed files. The review gate runs it as a blocker. Missing, unreferenced, duplicate or unavailable entries fail. Unreferenced does not mean safe to delete. Shared/app-managed weights and missing optional models require interpretation.
 - `python -m scripts.download.models.download_catalog --verify` hashes every installed entry that records a digest and reports one that no longer matches it. Nothing is downloaded or moved. A bulk transfer is already checked when it lands, so this is the question a file installed earlier cannot answer. `--group`/`--model` narrow the sweep.
-- LLM weights share `models/llm/{coding_models,multilingual_models,chat_models}`. Runtime/model IDs stay stable. Gemma audio projectors stay beside their main weights.
-- Videogen weights remain in `data/videogen`. Strata keeps its native pack/model layout. These are declared mappings.
+- LLM weights share `models/llm/{coding_models,multilingual_models,chat_models}`. avalon, loom and strata live under `models/llm/` too. Runtime/model IDs stay stable. Gemma audio projectors stay beside their main weights.
+- Imagegen weights live in `data/imagegen`. videogen weights live in `data/videogen`. Strata keeps its native pack/model layout under `llm/strata`. These are declared mappings.
+- `python -m scripts.download.models.quant_audit --high-only` lists installed models above 4-bit quant from GGUF metadata or safetensors dtype, excluding fixed-precision auxiliaries such as LoRAs and VAEs.
 
 ## Benchmarks
 

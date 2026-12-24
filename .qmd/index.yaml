@@ -22,5 +22,5 @@ collections:
 models:
   # catalog embeddings/embeddinggemma-2-Q8_0, the same file the embeddings server and similarity check use
   embed: data/huggingface/models/embedding/embeddinggemma-2-Q8_0-unsloth.gguf
-  generate: hf:tobil/qmd-query-expansion-1.7B-gguf/qmd-query-expansion-1.7B-q4_k_m.gguf
-  rerank: hf:ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF/qwen3-reranker-0.6b-q8_0.gguf
+  generate: data/huggingface/models/qmd/hf_tobil_qmd-query-expansion-1.7B-q4_k_m.gguf
+  rerank: data/huggingface/models/qmd/hf_ggml-org_qwen3-reranker-0.6b-q8_0.gguf

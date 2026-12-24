@@ -23,6 +23,7 @@ from scripts.shared.tables import render_table
 from scripts.tools.maintenance.model_admin_labels import (
     _print_changes,
     _rewrite_files,
+    command_promote,
     command_recategorize,
     command_rename,
     command_replace,
@@ -525,6 +526,8 @@ def _label_verbs(args: argparse.Namespace, parser: argparse.ArgumentParser) -> i
         return command_replace(old, new, args.apply, args.include_docs, args.include_tests, args.download)
     if args.command == "recategorize":
         return command_recategorize(_model_for(args.label), args.category, args.apply)
+    if args.command == "promote":
+        return command_promote(_model_for(args.label), args.apply)
     return None
 
 
@@ -565,6 +568,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     rename.add_argument("--include-docs", action="store_true", help="Also rewrite maintained Markdown docs")
     rename.add_argument("--include-tests", action="store_true", help="Also rewrite maintained test fixtures")
+    promote = sub.add_parser("promote", help="Move one overlay entry to the tracked catalog. weights stay put")
+    promote.add_argument("label")
+    promote.add_argument("--apply", action="store_true", help="Move the entry and regenerate ids")
     recategorize = sub.add_parser("recategorize", help="Change one entry's catalog category. weights stay put")
     recategorize.add_argument("label")
     recategorize.add_argument("category", choices=catalog.CATEGORIES)

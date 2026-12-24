@@ -105,6 +105,10 @@ def runtime_references() -> list[ModelReference]:
         ModelReference(speech_cfg.PARAKEETCPP_ASR.vad_model, "PARAKEETCPP_ASR.vad_model"),
     ]
     references += [ModelReference(Path(path), f"SDCPP_MODELS[{name}]") for name, path in base_cfg.SDCPP_MODELS.items()]
+    for name, args in base_cfg.SDCPP_MODEL_ARGS.items():
+        for key in ("diffusion-model", "llm", "llm_vision", "vae", "tokenizer"):
+            if key in args:
+                references.append(ModelReference(Path(str(args[key])), f"SDCPP_MODEL_ARGS[{name}].{key}"))
     references += [
         ModelReference(model_cfg.path(profile.model), f"LLAMACPP_PROFILES[{name}]")
         for name, profile in LLAMACPP_PROFILES.items()
@@ -153,14 +157,24 @@ def strata_references() -> list[ModelReference]:
 
 def installed_model_files(roots: Mapping[str, Path]) -> set[Path]:
     """Canonical installed-weight scan shared by audit and metadata analysis."""
-    return {
-        path.resolve()
-        for root in roots.values()
-        for path in root.rglob("*")
-        if path.is_file()
-        and path.suffix.lower() in MODEL_SUFFIXES
-        and not EXCLUDED_PARTS.intersection(path.relative_to(root).parts)
-    }
+    component_roots = {project_cfg.component(key).models_dir.resolve() for key in project_cfg.COMPONENTS}
+    installed: set[Path] = set()
+    for root in roots.values():
+        resolved_root = root.resolve()
+        nested = [
+            candidate
+            for candidate in component_roots
+            if candidate != resolved_root and candidate.is_relative_to(resolved_root)
+        ]
+        for path in root.rglob("*"):
+            if (
+                path.is_file()
+                and path.suffix.lower() in MODEL_SUFFIXES
+                and not EXCLUDED_PARTS.intersection(path.relative_to(root).parts)
+                and not any(path.resolve().is_relative_to(candidate) for candidate in nested)
+            ):
+                installed.add(path.resolve())
+    return installed
 
 
 def _duplicate_model_files(paths: Iterable[Path]) -> list[list[str]]:

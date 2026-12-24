@@ -202,30 +202,63 @@ SDCPP_SERVICE = SdcppStartupRequestServiceSettings(
 SDCPP_BUILDS = {"rocm": project_cfg.SDCPP_ROCM_DIR, "vulkan": project_cfg.SDCPP_VULKAN_DIR}
 COMFYUI_PORT = 8188
 
-SDCPP_PROFILES = {
-    "nova3d-q4": (str(model_path(ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K)), "nova3d"),
-    "flux3-klein-q4": (str(model_path("sdcpp/flux-3-image-klein-UD-Q4_K_XL")), "flux3klein/distilled"),
-    "qwen-image-2-1-turbo-q4": (str(model_path("sdcpp/qwen-image-2.1-turbo-Q4_K_M")), "qwen21/turbo"),
-}
-SDCPP_MODELS = {name: path for name, (path, _key) in SDCPP_PROFILES.items()}
-SDCPP_MODEL_KEYS = {name: key for name, (_path, key) in SDCPP_PROFILES.items()}
-SDCPP_MODEL_ARGS = {
-    "flux3-klein-q4": {
-        "diffusion-model": str(model_path("sdcpp/flux-3-image-klein-UD-Q4_K_XL")),
-        "llm": str(model_path("sdcpp/qwen3vl-4b-UD-Q4_K_XL")),
-        "vae": str(model_path("sdcpp/flux2-vae")),
-    },
-    "qwen-image-2-1-turbo-q4": {
-        "diffusion-model": str(model_path("sdcpp/qwen-image-2.1-turbo-Q4_K_M")),
-        "llm": str(model_path("sdcpp/qwen3vl-8b-UD-Q4_K_XL")),
-        "llm_vision": str(model_path("sdcpp/qwen3vl-8b-mmproj-q8_0")),
-        "vae": str(model_path("sdcpp/qwen-image-2.1-vae")),
-        "sigmas": "qwen-image-2.1-turbo",
-        "steps": 8,
-        "cfg-scale": 1.0,
-    },
-}
-SDCPP_LORA_DIR = project_cfg.SDCPP_MODELS_DIR / "lora"
+_SDCPP_RECORDS = (
+    ("nova3d-q4", str(model_path(ModelId.IMAGEGEN_NOVA3DCGXL_ILV90_Q4_K)), "nova3d", {}),
+    (
+        "flux3-klein-q4",
+        str(model_path("imagegen/flux-3-image-klein-UD-Q4_K_XL")),
+        "flux3klein/distilled",
+        {
+            "diffusion-model": str(model_path("imagegen/flux-3-image-klein-UD-Q4_K_XL")),
+            "llm": str(model_path("imagegen/qwen3vl-4b-UD-Q4_K_XL")),
+            "vae": str(model_path("imagegen/flux2-vae")),
+        },
+    ),
+    (
+        "qwen-image-2-1-turbo-q4",
+        str(model_path("imagegen/qwen-image-2.1-turbo-Q4_K_M")),
+        "qwen21/turbo",
+        {
+            "diffusion-model": str(model_path("imagegen/qwen-image-2.1-turbo-Q4_K_M")),
+            "llm": str(model_path("imagegen/qwen3vl-8b-UD-Q4_K_XL")),
+            "llm_vision": str(model_path("imagegen/qwen3vl-8b-mmproj-q8_0")),
+            "vae": str(model_path("imagegen/qwen-image-2.1-vae")),
+            "sigmas": "qwen-image-2.1-turbo",
+            "steps": 8,
+            "cfg-scale": 1.0,
+        },
+    ),
+    (
+        "krea-2-turbo-q4",
+        str(model_path("imagegen/krea-2-turbo-q4-k-m")),
+        "krea2/turbo",
+        {
+            "diffusion-model": str(model_path("imagegen/krea-2-turbo-q4-k-m")),
+            "llm": str(model_path("imagegen/qwen3vl-4b-UD-Q4_K_XL")),
+            "vae": str(model_path("imagegen/wan-2-1-vae")),
+            "steps": 8,
+            "cfg-scale": 1.0,
+        },
+    ),
+    (
+        "kromoss-q4",
+        str(model_path("imagegen/kromoss-q4-k-m")),
+        "moss/kromoss",
+        {
+            "diffusion-model": str(model_path("imagegen/kromoss-q4-k-m")),
+            "llm": str(model_path("imagegen/qwen3-5-9b-q4-k-m")),
+            "vae": str(model_path("imagegen/flux2-vae-small")),
+            "tokenizer": str(model_path("imagegen/moss-tokenizer-qwen3-5")),
+            "steps": 8,
+            "cfg-scale": 1.0,
+        },
+    ),
+)
+SDCPP_PROFILES = {name: (path, key) for name, path, key, _args in _SDCPP_RECORDS}
+SDCPP_MODELS = {name: path for name, path, _key, _args in _SDCPP_RECORDS}
+SDCPP_MODEL_KEYS = {name: key for name, _path, key, _args in _SDCPP_RECORDS}
+SDCPP_MODEL_ARGS = {name: args for name, _path, _key, args in _SDCPP_RECORDS if args}
+SDCPP_LORA_DIR = project_cfg.IMAGEGEN_MODELS_DIR / "lora"
 
 SDCPP_SERVER_ARGS: dict[str, object] = {
     "m": SDCPP_MODELS[str(SDCPP_SERVICE.model)],

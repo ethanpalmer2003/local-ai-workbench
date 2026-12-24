@@ -37,6 +37,7 @@ OWNERS = frozenset(
 ALLOWED = frozenset(
     {
         ".pre-commit-config.yaml",
+        ".qmd/index.yaml",
         "harness/policies/deep_scan.js",
         "harness/policies/heavy_trees.json",
         "pyproject.toml",

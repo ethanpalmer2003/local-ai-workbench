@@ -176,12 +176,12 @@ class WorkbenchModelTests(unittest.TestCase):
     def test_nova_package_estimate_covers_all_model_files(self):
         from scripts.config.models.packages import PACKAGES, package_for_member
 
-        package = next(item for item in PACKAGES if item.id == "sdcpp/nova3d-xl")
+        package = next(item for item in PACKAGES if item.id == "imagegen/nova3d-xl")
         self.assertEqual(package.vram_ignore, ())
         self.assertEqual(len(package.members), 4)
-        self.assertEqual(package_for_member("sdcpp/nova3DCGXL_ilV90_q4_K"), "sdcpp/nova3d-xl")
-        self.assertEqual(package_for_member("sdcpp/flux-3-image-klein-UD-Q4_K_XL"), "sdcpp/flux3-klein")
-        self.assertEqual(package_for_member("sdcpp/qwen-image-2.1-turbo-Q4_K_M"), "sdcpp/qwen-image-2-1")
+        self.assertEqual(package_for_member("imagegen/nova3DCGXL_ilV90_q4_K"), "imagegen/nova3d-xl")
+        self.assertEqual(package_for_member("imagegen/flux-3-image-klein-UD-Q4_K_XL"), "imagegen/flux3-klein")
+        self.assertEqual(package_for_member("imagegen/qwen-image-2.1-turbo-Q4_K_M"), "imagegen/qwen-image-2-1")
 
     def test_qwen4_kv_cache_counts_full_attention_layers_only(self):
         from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib
