@@ -19,6 +19,13 @@ export const SCRIPT_REASON =
 const LONG_LIMIT =
   LONG_MS >= 60_000 ? `${LONG_MS / 60_000} minute${LONG_MS === 60_000 ? '' : 's'}` : `${LONG_MS / 1000} seconds`;
 
+export const BOUNDED_REASON =
+  'Unbounded scratch run refused: a shell timeout or a background start does not kill the child, it parks it, ' +
+  'and a hung job never sends its completion notice, so agent-written code can loop unseen forever. Run scratch ' +
+  'under the bounded runner, which kills the whole tree at its deadline and returns 124: ' +
+  '`uv run --no-sync python -m scripts.tools.probe_runner --script <path> --deadline 90`. For a wait over ' +
+  `${LONG_MS / 60_000} minutes pass background: true to that same bounded command, so the deadline notice still arrives.`;
+
 export const LONG_REASON =
   `Long command refused: a command asked for more than ${LONG_LIMIT} of wall clock without a repository runner. ` +
   'Start it as `python -m scripts.<owner>` or a `bat/` entry point, which own progress, timeouts and a log, and ' +
@@ -41,6 +48,14 @@ export function probeRefusal({ tool, input }, workspace) {
   for (const match of command.matchAll(RUNS_PYTHON)) {
     const target = match[1] ?? match[2] ?? match[3] ?? '';
     if (target && outsideScript(workspace, target)) return `${SCRIPT_REASON} (it ran ${target})`;
+    // - agent-written scratch is unproven code: a direct run has no killing deadline, and neither a shell
+    //   timeout nor background:true supplies one, so the bounded runner is the only door
+    const normalized = target.replace(/\\/g, '/').toLowerCase();
+    const tempTree = ['runs', 'temp'].join('/');
+    const inTempTree = normalized.startsWith(`${tempTree}/`) || normalized.includes(`/${tempTree}/`);
+    if (normalized && inTempTree && !command.includes('probe_runner')) {
+      return `${BOUNDED_REASON} (it ran ${target} directly)`;
+    }
   }
   const timeout = Number(args.timeout ?? 0);
   // - a detached service is expected to outlive the call; a foreground wait is not

@@ -15,7 +15,7 @@ import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
 import { modelOpsRefusal } from './model_ops.js';
 import { outputPipeRefusal } from './output_pipes.js';
 import { firstRefusal } from './refusal_chain.js';
-import { LONG_MS, LONG_REASON, outsideScript, probeRefusal } from './probe_scripts.js';
+import { BOUNDED_REASON, LONG_MS, LONG_REASON, outsideScript, probeRefusal } from './probe_scripts.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
 import { REMINDER_TEXT, ResponseCheck, ResponseChecks } from './response_check.js';
 import { thirdPartyWriteRefusal } from './third_party_write.js';
@@ -308,6 +308,20 @@ test('a foreground command past the wall-clock limit needs a repository runner',
   assert.equal(probeRefusal(shell('python -m pytest scripts/tests/cases/review', LONG_MS + 1), WORKSPACE), '');
   assert.equal(probeRefusal(shell('git commit -m message', LONG_MS + 1), WORKSPACE), '');
   assert.equal(probeRefusal({ tool: 'shell', input: { command: 'python scripts/probe.py', timeout: LONG_MS, background: true } }, WORKSPACE), '');
+});
+
+test('a scratch script run directly is refused foreground or background, the bounded runner passes', () => {
+  const shell = (command, extra = {}) => ({ tool: 'shell', input: { command, timeout: 110_000, ...extra } });
+  assert.match(BOUNDED_REASON, /probe_runner/);
+  assert.notEqual(probeRefusal(shell('uv run --no-sync python runs/temp/scratch/split_runs.py'), WORKSPACE), '');
+  assert.notEqual(probeRefusal(shell('python runs/temp/scratch/split_runs.py', { background: true }), WORKSPACE), '');
+  assert.notEqual(probeRefusal(shell('python runs\\temp\\scratch\\split_runs.py'), WORKSPACE), '');
+  assert.equal(
+    probeRefusal(shell('uv run --no-sync python -m scripts.tools.probe_runner --script runs/temp/scratch/split_runs.py --deadline 90', { background: true }), WORKSPACE),
+    '',
+  );
+  assert.equal(probeRefusal(shell('python scripts/tools/probe_runner.py --help'), WORKSPACE), '');
+  assert.equal(probeRefusal({ tool: 'read', input: { path: 'runs/temp/scratch/split_runs.py' } }, WORKSPACE), '');
 });
 
 test('a code question arms the gate and an index lookup disarms it', () => {

@@ -92,7 +92,7 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 
 ## Runners
 
-- `probe_runner.py` runs a capability module under a wall-clock deadline, killed past budget (`ProbeTimeout`, exit 124): inner timeouts bound one read. Category budgets (smoke 90 s, probe 300 s, benchmark 900 s). `--category`/`--deadline` override one run.
+- `probe_runner.py` runs a module, or one scratch `.py` via `--script PATH`, under a deadline killed past budget (exit 124). Budgets: smoke 90 s, probe 300 s, benchmark 900 s. `--category`/`--deadline` override. Arguments after `--` pass through.
 - `land.py` stages, commits through the scoped hooks, and pushes. `bat/windows/land.bat -m "message"` wraps it.
 - `push_schedule.py` covers the periodic whole-tree pre-push gate and suite window.
 - `refresh_index.py` rebuilds the code indexes: call graph inline, graphify detached behind a lock and skipped for a docs-only commit, exit codes reported. `--labels` names graph communities from the folder taxonomy, then regenerates the report and wiki. Costs: [code search](../../.agents/rules/CODE-SEARCH.md#keeping-the-indexes-current).

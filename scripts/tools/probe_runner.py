@@ -39,7 +39,10 @@ def _run(command: list[str], seconds: float) -> int:
     try:
         return process.wait(timeout=seconds)
     except subprocess.TimeoutExpired:
-        launch_util.stop_process(process, command[2] if len(command) > 2 else command[0], timeout=30)
+        label = (
+            command[2] if len(command) > 2 and command[1] == "-m" else command[1] if len(command) > 1 else command[0]
+        )
+        launch_util.stop_process(process, label, timeout=30)
         print(
             f"[FAIL] ProbeTimeout: {' '.join(command[:3])} exceeded its {seconds:.0f} s deadline after "
             f"{time.perf_counter() - started:.0f} s",
@@ -48,20 +51,31 @@ def _run(command: list[str], seconds: float) -> int:
         return TIMEOUT_STATUS
 
 
-def _run_module(module: str, seconds: float) -> int:
-    return _run([sys.executable, "-m", module], seconds)
+def _command(module: str | None, script: str | None, extra: list[str]) -> list[str]:
+    """The command one bounded run executes: a capability module, or one scratch script file."""
+    if script:
+        return [sys.executable, script, *extra]
+    return [sys.executable, "-m", module or "", *extra]
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("module", help="module to run, for example scripts.benchmarks.llamacpp.benchmark_ngram")
+    parser.add_argument(
+        "module", nargs="?", help="module to run, for example scripts.benchmarks.llamacpp.benchmark_ngram"
+    )
+    parser.add_argument("--script", help="run this .py file instead of a module (agent-written scratch code)")
     parser.add_argument("--category", choices=tuple(CATEGORY_SECONDS), help="override the module's category")
     parser.add_argument("--deadline", type=float, help="whole-run budget in seconds, overriding the category")
+    parser.add_argument("extra", nargs=argparse.REMAINDER, help="arguments after --, passed to the target")
     args = parser.parse_args(argv)
-    category = args.category or _category_for(args.module)
+    if bool(args.module) == bool(args.script):
+        parser.error("give exactly one of a module or --script")
+    extra = args.extra[1:] if args.extra[:1] == ["--"] else args.extra
+    target = args.script or args.module or ""
+    category = args.category or ("smoke" if args.script else _category_for(target))
     seconds = args.deadline if args.deadline is not None else CATEGORY_SECONDS[category]
-    print(f"[budget] {args.module} category={category} deadline={seconds:.0f}s", flush=True)
-    return _run_module(args.module, seconds)
+    print(f"[budget] {target} category={category} deadline={seconds:.0f}s", flush=True)
+    return _run(_command(args.module, args.script, extra), seconds)
 
 
 if __name__ == "__main__":
