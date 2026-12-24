@@ -45,9 +45,11 @@ Models carry no extended entries today. the catalog loader accepts the same fiel
 
 How each kind ages: releases by publish stamp. Branch and snapshot tools land on the newest commit outside the
 window. npm ages by registry publish time and PyPI wheels by upload time. The patch set and the whisper build age
-by release stamp. Models age by Hub revision: a young pin defers, and no ancestor is substituted. Vendor batch
-runs go against a local mirror at the aged commit, with aged pins for their pip step. A failed aged resolution
-defers the whole update. nothing installs half-aged.
+by release stamp.
+
+Models age by Hub revision: a young pin defers, and no ancestor is substituted. Vendor batch runs go against a
+local mirror at the aged commit, with aged pins for their pip step. A failed aged resolution defers the whole
+update. nothing installs half-aged.
 
 Exceptions, each deliberate:
 
