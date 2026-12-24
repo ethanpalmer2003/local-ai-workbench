@@ -197,7 +197,8 @@ def _civitai_model_row(
     try:
         body = _civitai_body(get, f"https://civitai.com/api/v1/models/{model_id}", headers)
         stats = _civitai_stats(body)
-        versions = body.get("modelVersions") if isinstance(body.get("modelVersions"), list) else []
+        raw_versions = body.get("modelVersions")
+        versions: list[Any] = raw_versions if isinstance(raw_versions, list) else []
         stamps = [str(v.get("updatedAt")) for v in versions if isinstance(v, dict) and v.get("updatedAt")]
         downloads, ratings = _civitai_counts(stats)
         return {

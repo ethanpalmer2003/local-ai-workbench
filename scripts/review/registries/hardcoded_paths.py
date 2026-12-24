@@ -42,6 +42,7 @@ ALLOWED = frozenset(
         "pyproject.toml",
         "scripts/config/comfyui/extra_model_paths.yaml",
         "scripts/config/models/model_languages.json",
+        "scripts/config/speech/both/audiocpp/server.json",
         "scripts/config/strata/strata.json",
         "scripts/review/registries/jscpd_report.py",
     }
