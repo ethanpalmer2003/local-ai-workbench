@@ -14,7 +14,7 @@ uv run --no-sync python -m scripts.benchmarks.feature_impl.runner --case speech-
 uv run --no-sync python -m scripts.benchmarks.feature_impl.runner --case speech-rate --mode tests-removed --base-url http://127.0.0.1:18501/v1 --model qwen4-35b-a3b --yes
 ```
 
-`--base-url` names an already running OpenAI-compatible server. The runner starts and stops nothing.
+`--base-url` points at an already running OpenAI-compatible server. The runner starts and stops nothing.
 `--context-window` defaults to `contexts.REPO_WORK` (128K) and refuses a lower value, as in bug hunt.
 
 ## The two modes

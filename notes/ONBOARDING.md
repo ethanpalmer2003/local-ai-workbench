@@ -1,7 +1,7 @@
 # New-machine setup
 
 - Workspace root: the checkout root (`AI_ROOT` below). Interpreter/environment: `.venv`, managed with uv. Dependencies: declared in [pyproject.toml](../pyproject.toml), resolved in `uv.lock`. [sync_python_env.bat](../bat/windows/models/sync_python_env.bat) runs `uv sync --frozen --group dev` against that venv. Package installs require approval.
-- CPU torch/torchaudio use the PyTorch CPU index. Native framework packages and model downloads are separate from Python dependencies.
+- Native framework packages and model downloads are separate from Python dependencies.
 - Secrets: `data/.env`. HF home: `data/huggingface`. Never copy credentials into source/docs.
 - Canonical component/native-layout map: [project_config.py](../scripts/config/project_config.py). [configuration ownership](../scripts/config/README.md).
 

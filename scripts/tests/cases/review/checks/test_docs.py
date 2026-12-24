@@ -354,6 +354,30 @@ class HubSiblingTests(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         self.assertIn("SIBLING.md", issues[0])
 
+    def test_a_sentence_duplicated_across_files_is_reported(self):
+        folder = self._folder()
+        first, second = folder / "FIRST.md", folder / "SECOND.md"
+        sentence = "The quick brown fox jumps over the lazy dog repeatedly.\n"
+        first.write_text(f"# First\n\n{sentence}", encoding="utf-8")
+        second.write_text(f"# Second\n\n{sentence}", encoding="utf-8")
+        try:
+            issues = docs._duplicate_sentence_issues([first, second])
+        finally:
+            self._clean(first, second)
+        self.assertEqual(len(issues), 1)
+        self.assertIn("sentence duplicates", issues[0])
+
+    def test_a_sentence_repeated_inside_one_file_is_left_alone(self):
+        folder = self._folder()
+        only, other = folder / "FIRST.md", folder / "SECOND.md"
+        sentence = "The quick brown fox jumps over the lazy dog repeatedly.\n"
+        only.write_text(f"# First\n\n{sentence}\n{sentence}", encoding="utf-8")
+        other.write_text("# Second\n\nSomething entirely different lives here now.\n", encoding="utf-8")
+        try:
+            self.assertEqual(docs._duplicate_sentence_issues([only, other]), [])
+        finally:
+            self._clean(only, other)
+
     def test_a_folder_without_a_hub_is_left_to_its_parent(self):
         folder = self._folder()
         first, second = folder / "FIRST.md", folder / "SECOND.md"
