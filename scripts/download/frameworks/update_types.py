@@ -25,12 +25,14 @@ class ReleaseType(str, Enum):
     PATCHES = "patches"
     DESKTOP = "desktop"
     PYPI = "pypi"
+    UV_TOOL = "uv-tool"
 
 
 UPDATE_KINDS = (
     "git fast-forward",
     "github release",
     "npm package",
+    "uv tool",
     "app installer",
     "vendor script",
     "git snapshot",
@@ -45,6 +47,7 @@ KIND_OF_RELEASE = {
     ReleaseType.PRERELEASE: "github release",
     ReleaseType.DATE: "github release",
     ReleaseType.NPM: "npm package",
+    ReleaseType.UV_TOOL: "uv tool",
     ReleaseType.DESKTOP: "app installer",
     ReleaseType.BAT: "vendor script",
     ReleaseType.SNAPSHOT: "git snapshot",
@@ -85,6 +88,8 @@ class ToolSpec:
     deferred_reason: str | None = None
     marker_version: bool = False
     package: str | None = None
+    extras: tuple[str, ...] = ()
+    python: str = ""
     branch: str = "main"
     install_subdir: str = ""
     manual_merge: bool = False

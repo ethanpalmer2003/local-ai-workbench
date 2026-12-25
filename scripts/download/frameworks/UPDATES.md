@@ -16,7 +16,7 @@
 
 - Output is one aligned table per category, one row per component: `tool`, then the kind that
   updates it, its status and any version detail. Kinds, ordered in [update_types.py](update_types.py):
-  git fast-forward, github release, npm package, app installer, vendor script, git snapshot, git
+  git fast-forward, github release, npm package, uv tool, app installer, vendor script, git snapshot, git
   fast-forward + build, git snapshot + build, pip wheel, local build.
 - A component spanning two kinds is expanded, not repeated, and a count line under each table totals
   its statuses.

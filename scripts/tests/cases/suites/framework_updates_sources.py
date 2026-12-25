@@ -595,6 +595,12 @@ class FrameworkUpdateSources(unittest.TestCase):
             ("anomalyco/opencode", cfg.ReleaseType.DESKTOP, "opencode-cli.version", 3),
         )
         self.assertIn("--silent", opencode.installer_args)
+        uv_tools = {tool.name for tool in cfg.TOOLS if tool.release_type == cfg.ReleaseType.UV_TOOL}
+        self.assertEqual(uv_tools, {"tools/codebase-memory-mcp", "tools/graphifyy", "tools/open-webui"})
+        graphify = next(tool for tool in cfg.TOOLS if tool.name == "tools/graphifyy")
+        self.assertEqual(
+            (graphify.package, graphify.extras, graphify.cooldown_days), ("graphifyy", ("mcp", "openai"), 3)
+        )
 
     def test_snapshot_check_only_does_not_download_or_replace(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/aider-polyglot")

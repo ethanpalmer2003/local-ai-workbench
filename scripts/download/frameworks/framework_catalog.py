@@ -34,6 +34,7 @@ update_shared.MANAGED_HANDLERS.update(
         ReleaseType.BAT: other_updates.process_tool,
         ReleaseType.DESKTOP: other_updates.process_tool,
         ReleaseType.PATCHES: rdna_release.process_tool,
+        ReleaseType.UV_TOOL: other_updates.process_uv_tool,
     }
 )
 update_shared.MANAGED_HANDLERS[ReleaseType.NATIVE_BUILD] = asr_updates.process_whisper

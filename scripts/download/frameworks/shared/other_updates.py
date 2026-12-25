@@ -42,6 +42,7 @@ __all__ = [
     "process_desktop",
     "process_js_package",
     "process_tool",
+    "process_uv_tool",
     "pull_checkout",
     "stop_app",
 ]
@@ -151,6 +152,23 @@ TOOLS = [
         asset_pattern=_SPEC["codex_asset"],
         version_regex=r"(\d+\.\d+\.\d+(?:-alpha\.\d+(?:\.\d+)?)?)",
         version_prefix="rust-v",
+    ),
+    ToolSpec(
+        "tools/codebase-memory-mcp",
+        project_cfg.exe_name("codebase-memory-mcp"),
+        ReleaseType.UV_TOOL,
+        package="codebase-memory-mcp",
+        python="3.14",
+    ),
+    ToolSpec(
+        "tools/graphifyy",
+        project_cfg.exe_name("graphify-mcp"),
+        ReleaseType.UV_TOOL,
+        package="graphifyy",
+        extras=("mcp", "openai"),
+    ),
+    ToolSpec(
+        "tools/open-webui", project_cfg.exe_name("open-webui"), ReleaseType.UV_TOOL, package="open-webui", python="3.11"
     ),
     ToolSpec("coding_agent/littlecoder", "", ReleaseType.NPM, package="little-coder", in_use=False),
     ToolSpec("coding_agent/nanocoder", "", ReleaseType.NPM, package="@nanocollective/nanocoder", in_use=False),
@@ -300,6 +318,93 @@ def install_codex(
         shared.replace_installation(output, destination)
     else:
         shared.replace_installation(output, destination, frameworks_dir=frameworks_dir, base_dir=base_dir)
+
+
+def _uv_tool_versions(output: str) -> dict[str, str]:
+    versions: dict[str, str] = {}
+    for line in output.splitlines():
+        parts = line.strip().split()
+        if len(parts) >= 2 and not parts[0].startswith("-") and parts[1].startswith("v"):
+            versions[parts[0]] = parts[1][1:]
+    return versions
+
+
+def _pypi_release(package: str, get: Callable[..., Any]) -> tuple[str, str]:
+    response = get(f"https://pypi.org/pypi/{package}/json", timeout=30)
+    response.raise_for_status()
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise shared.UpdateError(f"{package}: PyPI returned a non-object response")
+    info = payload.get("info")
+    releases = payload.get("releases")
+    latest = str(info.get("version") or "") if isinstance(info, dict) else ""
+    if not latest:
+        raise shared.UpdateError(f"{package}: PyPI response has no version")
+    stamp = ""
+    files = releases.get(latest) if isinstance(releases, dict) else None
+    if isinstance(files, list):
+        for item in files:
+            if isinstance(item, dict):
+                stamp = str(item.get("upload_time_iso_8601") or item.get("upload_time") or "")
+                if stamp:
+                    break
+    return latest, stamp
+
+
+def _uv_tool_update_command(tool: ToolSpec, uv: str, local: str | None) -> list[str]:
+    spec = f"{tool.package}[{','.join(tool.extras)}]" if tool.extras else tool.package
+    command = [uv, "tool", "upgrade", tool.package] if local else [uv, "tool", "install", spec]
+    cutoff = (datetime.now(UTC) - timedelta(days=tool.cooldown_days)).isoformat().replace("+00:00", "Z")
+    command += ["--exclude-newer", cutoff]
+    if tool.python:
+        command += ["--python", tool.python]
+    return command
+
+
+def process_uv_tool(
+    tool: ToolSpec,
+    destination: Path,
+    temporary: Path,
+    check_only: bool,
+    summary: shared.UpdateSummary | None,
+    *,
+    runner: Callable[..., Any] | None = None,
+    get: Callable[..., Any] | None = None,
+) -> None:
+    """Check and update one uv tool from PyPI after its release cooldown."""
+    del destination, temporary
+    if not tool.package:
+        raise shared.UpdateError(f"{tool.name}: missing package")
+    uv = shutil.which("uv") or "uv"
+    run = subprocess.run if runner is None else runner
+    fetch = requests.get if get is None else get
+    listed = run([uv, "tool", "list"], capture_output=True, text=True, check=False, timeout=60)
+    local = _uv_tool_versions(str(listed.stdout or "")).get(tool.package)
+    latest, stamp = _pypi_release(tool.package, fetch)
+    print(render_fields((("Local version", local or "NOT INSTALLED"), ("Latest version", latest))))
+    if local and local == latest:
+        print("[INFO] Status: UP TO DATE")
+        if summary is not None:
+            summary.record(tool, "current")
+        return
+    if shared.release_too_young(tool, stamp):
+        if summary is not None:
+            summary.record(tool, "current")
+        return
+    print("[INFO] Status: UPDATE AVAILABLE")
+    if summary is not None:
+        summary.record(tool, "available")
+    if check_only:
+        return
+    command = _uv_tool_update_command(tool, uv, local)
+    print(f"[INFO] Status: UPDATING {tool.package}")
+    result = run(command, capture_output=True, text=True, check=False, timeout=600)
+    output = f"{result.stdout or ''}{result.stderr or ''}".strip()
+    if output:
+        print("\n".join(output.splitlines()[-8:]))
+    if result.returncode:
+        raise shared.UpdateError(f"{tool.name}: uv tool update exited {result.returncode}")
+    print(f"[INFO] Status: UPDATED {tool.package} -> {latest}")
 
 
 def process_js_package(

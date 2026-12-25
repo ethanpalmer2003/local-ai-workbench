@@ -70,7 +70,7 @@ Isolated venvs under `runs/state/tools/uv/tools`.
 | graphifyy | v0.9.112 | daily, [code search](../../.agents/rules/CODE-SEARCH.md) |
 | open-webui | v0.14.3 | trial, workbench link |
 
-Install pinned: `uv tool install --python 3.11 <name>@<version>`. Remove: `uv tool uninstall <name>`.
+Install/remove: `uv tool install/uninstall <name>`. Updates: `update_frameworks --only tools`.
 
 ## Owners
 

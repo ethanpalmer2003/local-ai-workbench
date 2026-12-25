@@ -296,6 +296,7 @@ COMPONENTS.update(
             mirrors=("config", "launchers", "tests", "frameworks", "models", "state"),
         ),
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
+        "tools": ComponentPaths("tools", mirrors=("state",)),
         "qmd": ComponentPaths("qmd", models_override="qmd/models", mirrors=("models",)),
         "images": ComponentPaths("images", mirrors=("config",)),
         "speech/asr/llamacpp": ComponentPaths(

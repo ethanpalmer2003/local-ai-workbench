@@ -93,6 +93,43 @@ class FrameworkUpdateAged(unittest.TestCase):
         self.assertTrue(any("pull" in call[0] for call in run.calls))
         self.assertTrue(summary.available)
 
+    def _process_uv_tool(self, version: str, age: timedelta, results: list[FakeResult]):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "tools/graphifyy")
+        stamp = (datetime.now(UTC) - age).isoformat()
+        payload = {"info": {"version": version}, "releases": {version: [{"upload_time_iso_8601": stamp}]}}
+        run = FakeRun(results)
+        summary = updater.UpdateSummary()
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            other_updates.process_uv_tool(
+                tool,
+                Path(folder),
+                Path(folder),
+                False,
+                summary,
+                runner=run,
+                get=lambda *_args, **_kwargs: FakeJsonResponse(payload),
+            )
+        return tool, run, summary
+
+    def test_a_fresh_uv_tool_release_is_deferred(self):
+        tool, run, summary = self._process_uv_tool(
+            "0.9.133", timedelta(days=1), [FakeResult(stdout="graphifyy v0.9.112\n- graphify\n")]
+        )
+        self.assertEqual(len(run.calls), 1)
+        self.assertEqual(summary.available, [])
+        self.assertTrue(summary.current[0].startswith(tool.name))
+
+    def test_an_aged_uv_tool_release_upgrades_with_the_cutoff(self):
+        tool, run, summary = self._process_uv_tool(
+            "0.9.132",
+            timedelta(days=30),
+            [FakeResult(stdout="graphifyy v0.9.112\n- graphify\n"), FakeResult(stdout="Updated graphifyy")],
+        )
+        self.assertEqual(summary.available, [updater.tool_label(tool)])
+        command = run.calls[1][0]
+        self.assertEqual(command[1:5], ["tool", "upgrade", "graphifyy", "--exclude-newer"])
+        self.assertIn("tool", command[0])
+
     def test_a_fresh_npm_latest_is_deferred(self):
         """the registry time map gates the update the same way a release stamp does."""
         fresh = (datetime.now(UTC) - timedelta(days=1)).isoformat()
