@@ -8,6 +8,11 @@ Benchmark runners and their timing support live here, separate from correctness 
 - Coding agents: [coding_agent/](coding_agent/README.md) (`bat/windows/benchmarks/benchmark_coding_agent.bat`) and the external [Harness Leaderboard](https://huggingface.co/spaces/harness-hub/harness-leaderboard) comparing harnesses on the same model and weights by macro resolve rate and cost.
 - Injected-defect repair: [bug_hunt/](bug_hunt/README.md). A disposable copy, one hidden check and no git.
 
+## External model leaderboards
+
+- Model capability: [Artificial Analysis open-weight LLMs](https://artificialanalysis.ai/leaderboards/models?weights=open) ranks open-weight models across intelligence and size, showing the gap between high, mid and low ranges.
+- Local fit: [TelperionAI capabilities index](https://huggingface.co/spaces/TelperionAI/capabilities-index) maps capability against realistic local memory and hardware fit for finding mid-range and low-range models that match a PC spec.
+
 ## Feature implementation
 
 - Feature implementation: [feature_impl/](feature_impl/README.md). A feature removed, code-only or with its tests, graded by test counts and a hidden check. It shares the [exercise](exercise/sandbox.py) machinery with bug hunt.
