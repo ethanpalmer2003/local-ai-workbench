@@ -40,6 +40,7 @@ update_shared.MANAGED_HANDLERS[ReleaseType.NATIVE_BUILD] = asr_updates.process_w
 update_shared.MANAGED_HANDLERS[ReleaseType.PYPI] = audiocpp_updates.process_pypi
 update_shared.INSTALLERS["speech/both/audiocpp/additions/espeak-ng"] = audiocpp_espeak.extract_espeak
 update_shared.INSTALLERS["koboldcpp"] = other_updates.install_koboldcpp
+update_shared.INSTALLERS["coding_agent/codex"] = other_updates.install_codex
 update_shared.RELEASE_INSTALLERS[ReleaseType.SDK] = loom_updates.install_sdk
 update_shared.SOURCE_PATCH_WRITER = llamacpp_updates.snapshot_source_patches
 update_shared.SOURCE_DIRTY_CHECK = llamacpp_updates.source_dirty

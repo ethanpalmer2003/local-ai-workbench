@@ -19,6 +19,16 @@ def _show_error(message: str) -> None:
         ctypes.windll.user32.MessageBoxW(0, message, "OpenCode launcher", 0x10)
 
 
+def opencode_executable(local_app_data: Path | None = None) -> Path:
+    """The managed catalog install when present, otherwise the legacy per-user app."""
+    managed = project_cfg.component("coding_agent/opencode").framework_dir / project_cfg.exe_name("opencode-desktop")
+    if managed.is_file():
+        return managed
+    local = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    root = local if local_app_data is None else local_app_data
+    return root / "Programs" / "ai.opencode.desktop" / project_cfg.exe_name("opencode-desktop")
+
+
 def _launch_environment() -> dict[str, str]:
     """The OpenCode environment, keeping app state separate from shared tooling and model data."""
     env = os.environ.copy()
@@ -64,8 +74,7 @@ def main(argv: list[str] | None = None) -> int:
         project_cfg.QMD_MODELS_DIR,
     ):
         folder.mkdir(parents=True, exist_ok=True)
-    local_app_data = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    exe = Path(local_app_data) / "Programs" / "ai.opencode.desktop" / "opencode-desktop.exe"
+    exe = opencode_executable()
     if not exe.is_file():
         _show_error(f"OpenCode executable not found: {exe}")
         return 1

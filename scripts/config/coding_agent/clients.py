@@ -84,9 +84,13 @@ class CodexStartupRequestClientSettings:
     """CODEX_HOME under the coding-agent state tree, with hooks and provider config generated there."""
 
     home: Path = project_cfg.component("coding_agent/codex").state_dir / "home"
+    framework_dir: Path = project_cfg.component("coding_agent/codex").framework_dir
 
     @property
     def exe(self) -> Path:
+        managed = self.framework_dir / project_cfg.exe_name("codex")
+        if managed.is_file():
+            return managed
         found = platform_api.codex_cli()
         if found is None:
             raise FileNotFoundError("Codex CLI not found; set CODEX_CLI or install Codex")

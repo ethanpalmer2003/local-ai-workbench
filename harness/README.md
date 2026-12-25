@@ -66,7 +66,8 @@ start imports it. An edit reaches the next start, not the running one.
 ```
 
 The hook shapes follow the V2 plugin docs. OpenCode Desktop and CLI share the server, so one adapter covers both
-clients. The loaded plugin refuses a live scan and a live script write. The retrieval
+clients. After a policy or adapter edit, run `opencode-cli.exe reload` to load it without restarting. The loaded plugin
+refuses a live scan and a live script write. The retrieval
 gate needs an index tool: the graphify MCP server serves the same `graphify-out/graph.json` the dsh plugin uses,
 namespaced as `tools.graphify.*`. Code Mode reaches it through one `execute` call, so the adapter allows `execute` and
 checks each nested call, which still fires the hook. The machine's `opencode.json(c)` carries both entries:

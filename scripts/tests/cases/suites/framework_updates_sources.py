@@ -232,6 +232,49 @@ class FrameworkUpdateSources(unittest.TestCase):
             (dest / "resources" / "app" / "package.json").unlink()
             self.assertIsNone(other_updates.installed_desktop_version(tool, dest))
 
+    def test_desktop_version_file_and_custom_installer_args(self):
+        tool = cfg.ToolSpec(
+            "coding_agent/demo",
+            "Demo.exe",
+            cfg.ReleaseType.DESKTOP,
+            feed="https://example.test/feed",
+            version_file="version.txt",
+            installer_args=("--silent", "--dir", "{dest}"),
+        )
+        installer = Path("C:/cache/installer.exe")
+        run = FakeRun([FakeResult(returncode=0)])
+        hooks = updater.UpdateHooks(
+            http_get=lambda _url, **_kwargs: FakeTextResponse(self.feed_yaml),
+            download_installer=lambda _tool, _details: installer,
+            installed_version=lambda _tool, _dest: "0.2.2-rc.1",
+            run=run,
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            dest = Path(folder)
+            (dest / "version.txt").write_text("0.2.1\n", encoding="utf-8")
+            self.assertEqual(other_updates.installed_desktop_version(tool, dest), "0.2.1")
+            with contextlib.redirect_stdout(io.StringIO()):
+                other_updates.install_desktop(tool, dest, "0.2.2-rc.1", hooks=hooks)
+        self.assertEqual(run.calls[0][0], [str(installer), "--silent", "--dir", str(dest)])
+
+    def test_codex_installer_copies_the_direct_executable(self):
+        asset: updater.Asset = {
+            "name": "codex-x86_64-pc-windows-msvc.exe",
+            "browser_download_url": "https://example.test/codex.exe",
+        }
+        replaced: list[tuple[Path, Path]] = []
+        hooks = updater.UpdateHooks(
+            http_get=lambda *_args, **_kwargs: http_response(b"codex-binary"),
+            replace=lambda staged, destination: replaced.append((staged, destination)),
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            destination = root / "codex"
+            other_updates.install_codex(asset, destination, root, "codex.exe", hooks=hooks)
+            self.assertEqual(len(replaced), 1)
+            self.assertEqual((replaced[0][0] / "codex.exe").read_bytes(), b"codex-binary")
+            self.assertEqual(replaced[0][1], destination)
+
     def test_catalog_covers_installed_frameworks(self):
         """Strata and Command Code update inside their own apps, so this updater deliberately has no entry."""
         if not project_cfg.FRAMEWORKS_DIR.is_dir():
@@ -540,6 +583,18 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(
             (oppi.repo, oppi.release_type, oppi.in_use), ("huggingface/oppi", cfg.ReleaseType.SNAPSHOT, True)
         )
+        codex = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/codex")
+        self.assertEqual(
+            (codex.repo, codex.release_type, codex.version_prefix, codex.cooldown_days),
+            ("openai/codex", cfg.ReleaseType.RELEASE, "rust-v", 3),
+        )
+        self.assertTrue(codex.asset_pattern)
+        opencode = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/opencode")
+        self.assertEqual(
+            (opencode.repo, opencode.release_type, opencode.version_file, opencode.cooldown_days),
+            ("anomalyco/opencode", cfg.ReleaseType.DESKTOP, "opencode-cli.version", 3),
+        )
+        self.assertIn("--silent", opencode.installer_args)
 
     def test_snapshot_check_only_does_not_download_or_replace(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/aider-polyglot")

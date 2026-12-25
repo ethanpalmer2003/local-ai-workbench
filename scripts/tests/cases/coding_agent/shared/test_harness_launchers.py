@@ -62,7 +62,7 @@ class HarnessLauncherTests(unittest.TestCase):
     def test_codex_nonlocal_deepseek_configures_open_code_go_and_guard_hooks(self):
         with CasePaths(__file__).temporary_directory() as folder:
             home = Path(folder) / "codex"
-            client = replace(agent_settings.CODEX_CLIENT, home=home)
+            client = replace(agent_settings.CODEX_CLIENT, home=home, framework_dir=Path(folder) / "framework")
             with mock.patch.dict(os.environ, {"CODEX_CLI": "codex"}):
                 command, env = coding_clients.prepare_codex(
                     agent_settings.NONLOCAL_CODING_AGENT_MODEL,
@@ -86,6 +86,15 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertIn("--host", action["command"])
             self.assertIn("codex", action["command"])
             self.assertIn("harness/guards/event_guard.mjs", action["command"].replace("\\", "/"))
+
+    def test_codex_prefers_the_managed_catalog_executable(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            framework = Path(folder) / "framework"
+            framework.mkdir()
+            managed = framework / project_cfg.exe_name("codex")
+            managed.write_bytes(b"exe")
+            client = replace(agent_settings.CODEX_CLIENT, home=Path(folder) / "home", framework_dir=framework)
+            self.assertEqual(client.exe, managed)
 
     def test_oppi_local_command_uses_pi_runtime_and_oppi_extension(self):
         with CasePaths(__file__).temporary_directory() as folder:

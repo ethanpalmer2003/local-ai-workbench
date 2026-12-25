@@ -32,6 +32,7 @@ __all__ = [
     "checkout_drift",
     "download_feed_installer",
     "feed_details",
+    "install_codex",
     "install_desktop",
     "install_koboldcpp",
     "installed_desktop_version",
@@ -131,6 +132,26 @@ TOOLS = [
         version_prefix="v",
     ),
     ToolSpec("coding_agent/oppi", "", ReleaseType.SNAPSHOT, repo="huggingface/oppi"),
+    ToolSpec(
+        "coding_agent/opencode",
+        project_cfg.exe_name("opencode-desktop"),
+        ReleaseType.DESKTOP,
+        repo="anomalyco/opencode",
+        asset_pattern=_SPEC["opencode_asset"],
+        version_file="opencode-cli.version",
+        installer_args=("--silent", "--dir", "{dest}"),
+        in_use=_SPEC["opencode_in_use"],
+        deferred_reason=_SPEC["opencode_deferred"],
+    ),
+    ToolSpec(
+        "coding_agent/codex",
+        project_cfg.exe_name("codex"),
+        ReleaseType.RELEASE,
+        repo="openai/codex",
+        asset_pattern=_SPEC["codex_asset"],
+        version_regex=r"(\d+\.\d+\.\d+(?:-alpha\.\d+(?:\.\d+)?)?)",
+        version_prefix="rust-v",
+    ),
     ToolSpec("coding_agent/littlecoder", "", ReleaseType.NPM, package="little-coder", in_use=False),
     ToolSpec("coding_agent/nanocoder", "", ReleaseType.NPM, package="@nanocollective/nanocoder", in_use=False),
     ToolSpec(
@@ -240,6 +261,45 @@ def install_koboldcpp(
         shared.replace_installation(staged, destination, frameworks_dir=root, base_dir=base)
     else:
         replace(staged, destination)
+
+
+def install_codex(
+    asset: shared.Asset,
+    destination: Path,
+    temporary: Path,
+    exe_name: str,
+    *,
+    hooks: shared.UpdateHooks | None = None,
+    frameworks_dir: Path | None = None,
+    base_dir: Path | None = None,
+) -> None:
+    """Install the Codex CLI from its direct executable or archive asset."""
+    downloaded = shared.download_asset(asset, temporary, hooks=hooks)
+    staged = shared.staging_directory(temporary, prefix="codex-")
+    output = staged / "install"
+    output.mkdir()
+    if any(downloaded.name.endswith(suffix) for suffix in (".zip", ".tar.gz", ".tar.bz2", ".tar.xz", ".tar")):
+        unpacked = staged / "unpacked"
+        unpacked.mkdir()
+        shutil.unpack_archive(str(downloaded), str(unpacked))
+        candidates = [
+            path
+            for path in unpacked.rglob("*")
+            if path.is_file() and (path.name == exe_name or path.name.startswith("codex-"))
+        ]
+        if not candidates:
+            raise shared.UpdateError(f"Downloaded release is missing {exe_name}")
+        source = max(candidates, key=lambda path: path.stat().st_size)
+        shutil.copy2(source, output / exe_name)
+    else:
+        shutil.copy(downloaded, output / exe_name)
+    platform_api.make_executable(output / exe_name)
+    if hooks is not None and hooks.replace is not None:
+        hooks.replace(output, destination)
+    elif frameworks_dir is None and base_dir is None:
+        shared.replace_installation(output, destination)
+    else:
+        shared.replace_installation(output, destination, frameworks_dir=frameworks_dir, base_dir=base_dir)
 
 
 def process_js_package(
@@ -829,6 +889,9 @@ def installed_desktop_version(tool: ToolSpec, dest_dir: Path, *, hooks: shared.U
     executable carries instead of
     launching the app.
     """
+    if tool.version_file:
+        version_path = dest_dir / tool.version_file
+        return version_path.read_text(encoding="utf-8").strip() or None if version_path.is_file() else None
     manifest = dest_dir / "resources" / "app" / "package.json"
     if manifest.is_file():
         payload = json.loads(manifest.read_text(encoding="utf-8"))
@@ -923,7 +986,9 @@ def install_desktop(tool: ToolSpec, dest_dir: Path, version: str, *, hooks: shar
         _release, asset = shared.get_release(tool, hooks=hooks)
         installer = shared.download_asset(asset, project_cfg.component("shared").cache_dir / "desktop", hooks=hooks)
     print(f"[INFO] Status: INSTALLING {version}")
-    shared.command_runner(hooks)([str(installer), "/S", f"/D={dest_dir}"], check=True, timeout=1800)
+    arguments = tool.installer_args or ("/S", "/D={dest}")
+    command = [str(installer), *(argument.format(dest=dest_dir) for argument in arguments)]
+    shared.command_runner(hooks)(command, check=True, timeout=1800)
     installed_fn = (
         installed_desktop_version if hooks is None or hooks.installed_version is None else hooks.installed_version
     )

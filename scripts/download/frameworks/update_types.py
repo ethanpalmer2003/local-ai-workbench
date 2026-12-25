@@ -100,3 +100,5 @@ class ToolSpec:
     group: str = ""
     tracked_checkouts: str = ""
     cooldown_days: int = 3
+    version_file: str = ""
+    installer_args: tuple[str, ...] = ()

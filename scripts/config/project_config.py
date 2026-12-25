@@ -247,6 +247,7 @@ COMPONENTS = {
         "coding_agent/pi",
         "coding_agent/goose",
         "coding_agent/oppi",
+        "coding_agent/opencode",
         "coding_agent/codex",
         "coding_agent/deepseek",
         "coding_agent/ohmypi",
