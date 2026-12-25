@@ -9,6 +9,7 @@
 | Pi packages/extensions/environment | [coding_agent/pi/](coding_agent/pi/README.md) |
 | AudioCpp native model/session options | [audiocpp/server.json](speech/both/audiocpp/server.json) |
 | Framework update coverage | [framework_catalog.py](../download/frameworks/framework_catalog.py) |
+| Documented version and source pins | [PINS.md](../../notes/PINS.md) |
 | ComfyUI paths/workflows/node | [comfyui/](comfyui/README.md) |
 | Device tuning decisions | `TUNING.md` per component: [comfyui](comfyui/TUNING.md), [sdcpp](sdcpp/TUNING.md), [llamacpp](llamacpp/TUNING.md), [strata](strata/TUNING.md), [images](images/TUNING.md) |
 

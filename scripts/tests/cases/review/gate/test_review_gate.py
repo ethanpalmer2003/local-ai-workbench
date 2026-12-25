@@ -71,6 +71,7 @@ class GateScopeTests(unittest.TestCase):
                 "model references",
                 "model sync",
                 "message durability",
+                "version pins",
                 "overlay access",
                 "unslop",
                 "technical writing",

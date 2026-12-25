@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from scripts.review.audit import cohesion_audit, general_specific_audit, import_floors, inventory_code
 from scripts.review.audit.windows import yaml_style
-from scripts.review.checks import docs, dynamic_imports, layout, overlay_access
+from scripts.review.checks import docs, dynamic_imports, layout, overlay_access, version_pins
 from scripts.review.checks.prose import spellings
 from scripts.review.checks.style import line_length
 from scripts.review.registries import hardcoded_paths, taxonomies
@@ -56,6 +56,12 @@ def _exemption_families() -> list[ExceptionFamily]:
             "Dynamic imports allowed",
             "scripts/review/checks/dynamic_imports.py",
             len(dynamic_imports.ALLOWED),
+        ),
+        ExceptionFamily(
+            "exemption",
+            "Documented version pins",
+            "scripts/review/checks/version_pins.py",
+            len(version_pins.documented_pins()),
         ),
         ExceptionFamily(
             "exemption",

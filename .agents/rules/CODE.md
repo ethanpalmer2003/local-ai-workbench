@@ -2,7 +2,7 @@
 
 - Direct flow. A helper carries reused behavior, a class carries state or policy.
 - One way per job: keep one implementation and entry point. Replace the owner and migrate callers in the same change, with no parallel helper, writer or schema. [one-way audit](../../scripts/review/tools/one_way.py) gates both.
-- A file opens with its constants and helpers in order of use, and ends with its entry function and the `__main__` guard.
+- A file opens with constants and helpers in order of use and ends with its entry function and `__main__` guard.
 - One wait, one probe, one timer: [wait.py](../../scripts/shared/wait.py) covers `wait_ready` and `http_ready`, [timing.py](../../scripts/shared/timing.py) covers `timed`. A different question gets its own name.
 - A name is explained once, in its owner's docstring. An import says why this module needs it, never what it does.
 
@@ -20,7 +20,7 @@
 
 - Preserve external keys, flags and IDs. Fix a contract where it is defined.
 - Suppressions live in `pyproject.toml`. Inline `# noqa` is rejected. restructure and narrow the glob.
-- HTTP: `requests` is the client, probes included `httpx` for HTTP/2 or async. `urllib.request` is legacy and shrinks as files are touched. One way per job: static imports, with `dynamic_imports.py` refusing an unlisted loader. Uv and `uv.lock` are the only package manager and resolution.
+- HTTP: `requests` is the client, probes included `httpx` for HTTP/2 or async. `urllib.request` is legacy and shrinks as files are touched. `dynamic_imports.py` refuses unlisted loaders. Uv and `uv.lock` are the only package manager and resolution.
 - Shared path/model/proxy defaults live in configuration. Orchestration switches stay local.
 - General and specific code stay apart, in modules and inside functions alike. A shared mechanism
   (lifecycle, transport, generation plumbing, a benchmark runner) lives at the general owner and
@@ -47,7 +47,7 @@
 ## Imports and paths
 
 - Import heavy or optional dependencies where they are used. Keep python-dotenv optional.
-- Dependencies stay as new as every dependent allows: read `dist-info`, re-lock with uv, delete pins nothing imports.
+- Dependencies stay as new as every dependent allows: read `dist-info`, re-lock with uv, delete pins nothing imports. Exact pins need a reason in [PINS](../../notes/PINS.md).
 - Import `project_cfg` from `config/project_config.py` and launcher settings module-qualified from their owner: `base_cfg` from `config/launcher_base.py`, `profile_cfg` from `config/launcher_profiles.py`, `speech_cfg` from `config/launcher_speech.py`.
 - Derive paths from canonical roots, create directories explicitly, and write generated image bytes to the target file.
 

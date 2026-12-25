@@ -21,6 +21,7 @@ from scripts.review.checks import (
     skip_policy,
     type_casts,
     typescript,
+    version_pins,
 )
 from scripts.review.checks.prose import prose_economy, spellings, technical_writing, typography, unslop
 from scripts.review.checks.style import (
@@ -413,6 +414,7 @@ def _late_sections(context: _GateContext, seams: GateSeams | None = None) -> lis
         Section("prose economy", "\n=== PROSE ECONOMY ===", lambda: prose_economy.main([])),
         Section("uncited numbers", "\n=== UNCITED NUMBERS ===", ai_workspace.uncited_numbers_main),
         Section("message durability", "\n=== MESSAGE DURABILITY ===", ai_workspace.message_durability_main),
+        Section("version pins", "\n=== VERSION PINS ===", lambda: version_pins.main([])),
         Section("skip policy", "\n=== SKIP POLICY ===", lambda: skip_policy.main(python_paths)),
         Section("import floors", "\n=== IMPORT FLOORS ===", ai_workspace.import_floors_main),
         Section("general specific", "\n=== GENERAL-SPECIFIC AUDIT ===", ai_workspace.general_specific_audit_main),

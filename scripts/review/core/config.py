@@ -50,6 +50,7 @@ AI_SECTIONS = frozenset(
         "test duplicates",
         "uncited numbers",
         "message durability",
+        "version pins",
     }
 )
 

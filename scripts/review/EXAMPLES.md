@@ -1,6 +1,6 @@
 # What each check catches
 
-One mistake per check, its message template and the fix. The runner prefixes lines with `[FAIL]`.
+One mistake per check, its message template and fix. Lines start with `[FAIL]`.
 
 | Check | Mistake | Prints | Fix |
 | --- | --- | --- | --- |
@@ -8,7 +8,7 @@ One mistake per check, its message template and the fix. The runner prefixes lin
 | owned_tokens | a second module spells a literal one module covers | `... appears in ...; owner is ...` | call the helper that covers it, such as `consent.take(args)` |
 | one_way | renamed copy or same-verb writers for one private store | `share one AST shape` ... `keep one writer` | keep one owner |
 | option_sprawl | one option read or defaulted in more than one place | `is read in ... places: ...; keep one reader` | call the single owner, or keep one default |
-| visibility_audit | a public function with no production caller outside its module, or a private one called across modules | `make private` ... `make public` | rename the function and its references, or move the helper to the caller's owner |
+| visibility_audit | a public function without a caller, or a private one called across modules | `make private` ... `make public` | make it private or public, or move the helper |
 | duplicates | any block of duplicated logic | jscpd names the pair and block count | fold the block into one implementation |
 | model_lookups | an inline models_for lookup filtering on group or filename | `inline models_for lookup duplicates catalog helpers` | call `first_by_filename_prefix` or iterate `models_for` plainly |
 | docs | a guide past its word cap | `... words exceeds ...` | move the procedure to its owner |
@@ -20,7 +20,7 @@ One mistake per check, its message template and the fix. The runner prefixes lin
 | bare_any | a parameter or return annotated exactly `Any` | `: Any` | name the real type, or `object` for an opaque value |
 | type_casts | a `typing.cast` call outside the tests tree | `Type casts` | narrow with `isinstance`, a callable check or a validated boundary object |
 | json_boundaries | parsed JSON read as a container before an `isinstance` check | `JSON boundaries` | narrow the parsed payload with `isinstance` or validate it at the boundary |
-| typescript | a checkJs or Pi extension type error, or a banned cast, `any` or `console.log` in TS | `TypeScript:` | run `update_frameworks --only benchmarks/typescript`, then fix the type or JSDoc |
+| typescript | a checkJs or Pi extension type error, or a banned cast, `any` or `console.log` in TS | `TypeScript:` | update the TypeScript tool, then fix the type or JSDoc |
 
 ## Style, prose and dead-code checks
 
@@ -38,6 +38,7 @@ One mistake per check, its message template and the fix. The runner prefixes lin
 | prose_economy | a long sentence, paragraph, line or duplicate prose | `sentence has ... words, limit` ... `has` ... `wrap the prose` | split or merge the prose into one owner |
 | commit_message | a long or sloppy commit message | `subject has ... characters, limit` ... `body has` ... `unslop rule` | shorten the message or rewrite the flagged line |
 | skip_policy | a skip without an explicit non-empty reason | `needs a non-empty skip reason` | give each skip a reason |
+| version_pins | an exact pin with no documented reason | `has no reason in` | add a reason to [PINS](../../notes/PINS.md) or drop the pin |
 | message_durability | a stale blocker reference or restated push window | `Message durability: ... finding(s)` | point to the owner or derive it |
 | spellings | a British spelling | `... -> ...` | use the American form |
 | dead_code | a function nothing references | vulture names the definition, its line and the confidence | delete it |
@@ -46,5 +47,5 @@ One mistake per check, its message template and the fix. The runner prefixes lin
 | overlay_access | a module resolves the overlay path itself | `... Call local_overlay instead` | call `local_overlay` |
 | similarity | a renamed copy of a function | names the pair, the score and the function names | fold both into one owner |
 
-Each check runs alone, for example `python -m scripts.review.checks.layout`. A new check adds a row here. The
-case module checks the row and its template.
+Run a check alone: `python -m scripts.review.checks.layout`. A new check adds a row here. The
+case module checks it.
