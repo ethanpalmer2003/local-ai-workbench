@@ -319,3 +319,94 @@ def prepare_codex(
     if api_key:
         env[api_key_env] = api_key
     return [str(selected.exe)], env
+
+
+def _freehand_guard_command() -> str:
+    runtime = Path(_runtime_for_hooks()).as_posix()
+    script = (project_cfg.HARNESS_DIR / "guards" / "freehand_guard.mjs").as_posix()
+    return _command_text([runtime, script])
+
+
+def _write_freehand_hooks(data: dict[str, Any]) -> None:
+    hooks = data.get("hooks")
+    if not isinstance(hooks, dict):
+        hooks = {}
+        data["hooks"] = hooks
+    pre = hooks.get("pre_bash")
+    if isinstance(pre, dict):
+        pre = [pre]
+    elif not isinstance(pre, list):
+        pre = []
+    command = _freehand_guard_command()
+    kept = [
+        item
+        for item in pre
+        if not (
+            isinstance(item, dict)
+            and isinstance(item.get("command"), str)
+            and "harness/guards/freehand_guard.mjs" in item["command"].replace("\\", "/")
+        )
+    ]
+    hooks["pre_bash"] = [*kept, {"command": command, "timeout_s": 15}]
+
+
+def write_freehand_config(
+    model: str,
+    base_url: str,
+    api_key_env: str,
+    *,
+    client: coding_clients.FreehandStartupRequestClientSettings | None = None,
+) -> Path:
+    """Write FreeHand's isolated config with the nonlocal route, trusted folder and pre-bash guard hook."""
+    selected = coding_clients.FREEHAND_CLIENT if client is None else client
+    selected.home.mkdir(parents=True, exist_ok=True)
+    path = selected.home / "config.json"
+    data: dict[str, Any] = {}
+    if path.is_file():
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(loaded, dict):
+            raise ValueError("Expected a JSON object")
+        data = loaded
+    data.update(
+        {"provider": "openai-chat", "model": model, "api_base": base_url, "api_key_env": api_key_env, "auth": "api_key"}
+    )
+    policy = data.get("shell_environment_policy")
+    if isinstance(policy, dict):
+        policy.setdefault("ignore_default_excludes", False)
+    else:
+        data["shell_environment_policy"] = {"ignore_default_excludes": False}
+    projects = data.get("projects")
+    if not isinstance(projects, dict):
+        projects = {}
+        data["projects"] = projects
+    projects[str(project_cfg.BASE_DIR.resolve())] = "trusted"
+    _write_freehand_hooks(data)
+    atomic.write_text(path, json.dumps(data, indent=2) + "\n")
+    return path
+
+
+def prepare_freehand(
+    model: str,
+    base_url: str,
+    api_key_env: str,
+    *,
+    api_key: str | None = None,
+    client: coding_clients.FreehandStartupRequestClientSettings | None = None,
+) -> LaunchResult:
+    """Isolated FREEHAND_HOME with provider config and pre-bash guard hook, plus app launch environment."""
+    selected = coding_clients.FREEHAND_CLIENT if client is None else client
+    write_freehand_config(model, base_url, api_key_env, client=selected)
+    root = selected.home.parent
+    for folder in (root / "appdata", root / "localappdata", selected.home / "state" / "guards"):
+        folder.mkdir(parents=True, exist_ok=True)
+    env = _hook_environment(os.environ.copy())
+    env.update(
+        {
+            "FREEHAND_HOME": str(selected.home),
+            "APPDATA": str(root / "appdata"),
+            "LOCALAPPDATA": str(root / "localappdata"),
+        }
+    )
+    if api_key:
+        env[api_key_env] = api_key
+    return [str(selected.exe)], env

@@ -5,7 +5,7 @@ the harness discards and the scan guard refuses to walk.
 
 ## Active harness
 
-This host runs OpenCode, Pi, Oppi, Goose and Codex with the shared blockers. OpenChamber is removed.
+This host runs OpenCode, Pi, Oppi, Goose, Codex and FreeHand with the shared blockers. OpenChamber is removed.
 Command Code and dsh are kept from earlier wiring without updates here.
 [COVERAGE.md](COVERAGE.md) lists what each adapter imports,
 [deferred.yaml](../scripts/config/shared/deferred.yaml) records what stays parked, and
@@ -41,6 +41,10 @@ JSON, restores per-session state from `--state-dir`, and prints the host's block
   unattended automation.
 - Both command hooks register `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop`. The retrieval
   gate is marked visible only when the graphify server is present.
+- FreeHand's user-only `pre_bash` hook runs [guards/freehand_guard.mjs](guards/freehand_guard.mjs) before each
+  bash command, returning the refusal chain's reason with a non-zero exit. FreeHand has no prompt or context
+  hook, so the retrieval gate and response reminder are not wired, and bash redirection into ignored trees is
+  not seen by the write-tool-only third-party guard.
 
 ## dsh adapters
 

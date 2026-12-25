@@ -90,6 +90,7 @@ class FrameworkUpdateAged(unittest.TestCase):
         checkouts = [call[0] for call in run.calls if "checkout" in call[0]]
         self.assertEqual(len(checkouts), 1)
         self.assertIn("aged-head", checkouts[0])
+        self.assertIn("-B", checkouts[0])
         self.assertTrue(any("pull" in call[0] for call in run.calls))
         self.assertTrue(summary.available)
 

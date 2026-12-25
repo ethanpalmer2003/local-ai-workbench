@@ -50,7 +50,7 @@
   kind: work
   cause:
     kind: unplanned
-    detail: OpenCode, Pi, Oppi, Goose and Codex are the active harnesses, so the Command Code adapter, the dsh overlay copy and their notes stay in place without updates
+    detail: OpenCode, Pi, Oppi, Goose, Codex and FreeHand are the active harnesses, so the Command Code adapter, the dsh overlay copy and their notes stay in place without updates
   revisit: another harness becomes active here
   source: harness/README.md
 - thing: ASR test execution and Kobold coverage

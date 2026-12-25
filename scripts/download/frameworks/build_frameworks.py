@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.config.coding_agent import clients as agent_settings
 from scripts.download.frameworks.speech.asr import whispercpp
 from scripts.shared import consent
 from scripts.shared.platform import api as platform_api
@@ -104,6 +105,16 @@ TARGETS = (
         "compiles the newest source-b* checkout with the Vulkan SDK and Visual Studio tools",
         commit=_whisper_commit,
         latest_flag=True,
+    ),
+    BuildTarget(
+        "freehand",
+        "FreeHand",
+        (agent_settings.FREEHAND_CLIENT.framework_dir,),
+        agent_settings.FREEHAND_CLIENT.exe,
+        (sys.executable, "-m", "scripts.download.frameworks.coding_agent.freehand.build", "--build"),
+        project_cfg.BASE_DIR,
+        "builds the Electron desktop app and bundled CLI from the source checkout",
+        deferred=True,
     ),
 )
 

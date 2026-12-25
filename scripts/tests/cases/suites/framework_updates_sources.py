@@ -606,6 +606,11 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(
             (paseo.package, paseo.release_type, paseo.in_use), ("@getpaseo/cli", cfg.ReleaseType.NPM, True)
         )
+        freehand = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/freehand")
+        self.assertEqual(
+            (freehand.repo, freehand.branch, freehand.release_type, freehand.rebuild_required, freehand.in_use),
+            ("microsoft/FreeHand", "main", cfg.ReleaseType.SOURCE, True, True),
+        )
         self.assertIn("--silent", opencode.installer_args)
         uv_tools = {tool.name for tool in cfg.TOOLS if tool.release_type == cfg.ReleaseType.UV_TOOL}
         self.assertEqual(uv_tools, {"tools/codebase-memory-mcp", "tools/graphifyy", "tools/open-webui"})
@@ -666,6 +671,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "llamacpp/additions/hrx/rocm-systems",
                 "llamacpp/source",
                 "avalon",
+                "coding_agent/freehand",
             ],
         )
         self.assertEqual(

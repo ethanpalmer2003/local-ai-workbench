@@ -19,9 +19,10 @@ from scripts.tests.shared.paths import CasePaths
 class FrameworkBuilds(unittest.TestCase):
     def test_build_command_targets_are_the_sources_compiled_by_hand(self):
         targets = build_all._targets()
-        self.assertEqual([target.name for target in targets], ["avalon", "hrx", "rdna", "whisper"])
+        self.assertEqual([target.name for target in targets], ["avalon", "hrx", "rdna", "whisper", "freehand"])
         self.assertEqual(targets[0].build_command[:2], ("cmake", "--build"))
         self.assertIn("scripts.download.frameworks.speech.asr.whispercpp", targets[3].build_command)
+        self.assertIn("scripts.download.frameworks.coding_agent.freehand.build", targets[4].build_command)
 
     def test_a_plain_build_skips_the_deferred_arms(self):
         """a deferred build still runs when it is named."""

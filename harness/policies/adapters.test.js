@@ -1,6 +1,7 @@
 /** Checks the dsh adapters register the shared policies and answer with their decisions. */
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -8,6 +9,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { processEvent } from '../guards/event_guard.mjs';
+import { preBash } from '../guards/freehand_guard.mjs';
 import { HostGuard, translateCall } from '../guards/host_guard.js';
 import { heavyLists } from '../policies/deep_scan.js';
 import { DENY_REASON } from '../policies/retrieval_gate.js';
@@ -261,6 +263,41 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
   await context({ sessionID: 'ses_steer', system });
   assert.equal(system.length, 3);
   assert.match(system[2].text, /Retrieval gate/);
+});
+
+test('FreeHand pre_bash hooks refuse through the shared refusal chain', () => {
+  assert.match(
+    preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'Get-ChildItem data -Recurse' }),
+    /Scan of a local heavy tree/,
+  );
+  assert.match(
+    preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item notes/TODO.md' }),
+    /File deletion refused/,
+  );
+  assert.match(
+    preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'python -m scripts.review --all' }),
+    /hook-only/,
+  );
+  assert.match(
+    preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'git commit -m x && pytest tests.py' }),
+    /chained/,
+  );
+  assert.equal(preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'git status' }), '');
+  assert.equal(preBash({ event: 'post_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item notes/TODO.md' }), '');
+  const script = fileURLToPath(new URL('../guards/freehand_guard.mjs', import.meta.url));
+  const refused = spawnSync(process.execPath, [script], {
+    input: JSON.stringify({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item notes/TODO.md' }),
+    encoding: 'utf8',
+  });
+  assert.equal(refused.status, 1);
+  assert.equal(refused.stdout, '');
+  assert.match(refused.stderr, /File deletion refused/);
+  const allowed = spawnSync(process.execPath, [script], {
+    input: JSON.stringify({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'git status' }),
+    encoding: 'utf8',
+  });
+  assert.equal(allowed.status, 0);
+  assert.equal(allowed.stderr, '');
 });
 
 test('Pi, Oppi, Goose and Codex tool names translate into the shared vocabulary', () => {

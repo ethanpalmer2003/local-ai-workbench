@@ -822,8 +822,8 @@ def _clone_source(
     )
     if target and _head_commit(dest_dir, hooks=hooks) != target:
         command = ["git", "-c", f"safe.directory={dest_dir.as_posix()}", "-C", str(dest_dir)]
-        run([*command, "fetch", "--quiet", "--depth", "1", "origin", target], check=True)
-        run([*command, "checkout", "--quiet", target], check=True)
+        run([*command, "fetch", "--quiet", "--unshallow", "origin", tool.branch], check=True)
+        run([*command, "checkout", "--quiet", "-B", tool.branch, target], check=True)
     print("[INFO] Status: SOURCE INSTALLED (not compiled)")
     return _head_commit(dest_dir, hooks=hooks)
 
@@ -868,10 +868,10 @@ def _pull(command: list[str], branch: str, options: tuple[str, ...] = (), *, hoo
     _git_or_raise(command, ["pull", "--quiet", *options, "origin", branch], hooks=hooks)
 
 
-def _checkout_target(command: list[str], target: str, *, hooks: UpdateHooks | None = None) -> None:
-    """Land on the aged commit after a pull to branch head fetched its history."""
+def _checkout_target(command: list[str], branch: str, target: str, *, hooks: UpdateHooks | None = None) -> None:
+    """Land the branch on the aged commit after a pull to branch head fetched its history."""
     if target:
-        _git_or_raise(command, ["checkout", "--quiet", target], hooks=hooks)
+        _git_or_raise(command, ["checkout", "--quiet", "-B", branch, target], hooks=hooks)
 
 
 SUBMODULE_NOISE = "multiple configurations found for 'submodule."
@@ -900,7 +900,7 @@ def _fast_forward(
         report_source_build(tool, summary)
         if not check_only:
             _pull(command, tool.branch, ("--ff-only",), hooks=hooks)
-            _checkout_target(command, target, hooks=hooks)
+            _checkout_target(command, tool.branch, target, hooks=hooks)
             print("[INFO] Status: SOURCE UPDATED; BUILD REQUIRED")
         return
     if summary is not None:
@@ -908,7 +908,7 @@ def _fast_forward(
     print("[INFO] Status: UPDATE AVAILABLE")
     if not check_only:
         _pull(command, tool.branch, ("--ff-only",), hooks=hooks)
-        _checkout_target(command, target, hooks=hooks)
+        _checkout_target(command, tool.branch, target, hooks=hooks)
         print("[INFO] Status: UPDATED")
 
 

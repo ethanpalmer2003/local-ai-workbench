@@ -246,6 +246,7 @@ COMPONENTS = {
         "llamacpp",
         "coding_agent/pi",
         "coding_agent/goose",
+        "coding_agent/freehand",
         "coding_agent/paseo",
         "coding_agent/oppi",
         "coding_agent/opencode",

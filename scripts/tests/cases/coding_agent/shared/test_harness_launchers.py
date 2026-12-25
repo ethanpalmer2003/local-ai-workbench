@@ -143,6 +143,63 @@ class HarnessLauncherTests(unittest.TestCase):
             paseo_provider.main(["unknown"])
         self.assertEqual(error.exception.code, 2)
 
+    def test_freehand_config_writes_route_hooks_and_isolated_state(self):
+        route = agent_settings.NONLOCAL_CODING_AGENT
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            client = replace(
+                agent_settings.FREEHAND_CLIENT,
+                home=root / "freehand" / "home",
+                framework_dir=root / "freehand" / "framework",
+            )
+            command, env = coding_clients.prepare_freehand(
+                route.model, route.provider.base_url, route.provider.key_env, api_key="or_test", client=client
+            )
+            self.assertEqual(command, [str(client.exe)])
+            self.assertEqual(env["FREEHAND_HOME"], str(client.home))
+            self.assertEqual(env["APPDATA"], str(client.home.parent / "appdata"))
+            self.assertEqual(env["LOCALAPPDATA"], str(client.home.parent / "localappdata"))
+            self.assertEqual(env["OPENROUTER_API_KEY"], "or_test")
+            config = json.loads((client.home / "config.json").read_text(encoding="utf-8"))
+            self.assertEqual(config["provider"], "openai-chat")
+            self.assertEqual(config["model"], "deepseek/deepseek-v4.1-flash-1214")
+            self.assertEqual(config["api_base"], "https://openrouter.ai/api/v1")
+            self.assertEqual(config["api_key_env"], "OPENROUTER_API_KEY")
+            self.assertEqual(config["auth"], "api_key")
+            self.assertFalse(config["shell_environment_policy"]["ignore_default_excludes"])
+            self.assertEqual(config["projects"][str(project_cfg.BASE_DIR)], "trusted")
+            hook = config["hooks"]["pre_bash"][-1]
+            self.assertIn("harness/guards/freehand_guard.mjs", hook["command"].replace("\\", "/"))
+            self.assertEqual(hook["timeout_s"], 15)
+
+    def test_freehand_config_preserves_existing_settings_and_hook_entries(self):
+        route = agent_settings.NONLOCAL_CODING_AGENT
+        with CasePaths(__file__).temporary_directory() as folder:
+            client = replace(
+                agent_settings.FREEHAND_CLIENT, home=Path(folder) / "home", framework_dir=Path(folder) / "framework"
+            )
+            client.home.mkdir(parents=True)
+            existing = {
+                "theme": "dark",
+                "hooks": {
+                    "pre_bash": [
+                        {"command": "echo user hook", "timeout_s": 5},
+                        {"command": "node C:/AI/harness/guards/freehand_guard.mjs"},
+                    ],
+                    "post_turn": ["echo done"],
+                },
+            }
+            (client.home / "config.json").write_text(json.dumps(existing), encoding="utf-8")
+            coding_clients.prepare_freehand(
+                route.model, route.provider.base_url, route.provider.key_env, api_key="or_test", client=client
+            )
+            config = json.loads((client.home / "config.json").read_text(encoding="utf-8"))
+            self.assertEqual(config["theme"], "dark")
+            pre = config["hooks"]["pre_bash"]
+            self.assertEqual(len(pre), 2)
+            self.assertEqual(pre[0]["command"], "echo user hook")
+            self.assertEqual(config["hooks"]["post_turn"], ["echo done"])
+
     def test_oppi_local_command_uses_pi_runtime_and_oppi_extension(self):
         with CasePaths(__file__).temporary_directory() as folder:
             client = replace(agent_settings.OPPI_CLIENT, agent_dir=Path(folder) / "agent")

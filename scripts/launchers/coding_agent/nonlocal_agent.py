@@ -1,7 +1,7 @@
 """Launch a coding harness against the configured nonlocal coding agent route.
 
 Goose and Codex receive an isolated workspace state home with provider config and the shared
-guard hooks. OpenCode uses its existing desktop launcher.
+guard hooks. OpenCode and FreeHand use their desktop launchers.
 """
 
 import argparse
@@ -10,7 +10,7 @@ import subprocess
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import coding_clients
-from scripts.launchers.coding_agent import opencode
+from scripts.launchers.coding_agent import freehand, opencode
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--harness",
-        choices=("goose", "codex", "opencode"),
+        choices=("goose", "codex", "opencode", "freehand"),
         required=True,
         help=f"Harness to run against {route.label} through {route.provider.label}.",
     )
@@ -29,6 +29,10 @@ def main(argv: list[str] | None = None) -> int:
         if client_args:
             parser.error("OpenCode launcher takes no extra arguments")
         return opencode.main([], extra_env={route.provider.key_env: route.api_key()})
+    if args.harness == "freehand":
+        if client_args:
+            parser.error("FreeHand launcher takes no extra arguments")
+        return freehand.main([], extra_env={route.provider.key_env: route.api_key()})
     key = route.api_key()
     if args.harness == "goose":
         command, env = coding_clients.prepare_goose(

@@ -104,6 +104,26 @@ GOOSE_CLIENT = GooseStartupRequestClientSettings()
 CODEX_CLIENT = CodexStartupRequestClientSettings()
 
 
+@dataclass
+class FreehandStartupRequestClientSettings:
+    """FREEHAND_HOME under the coding-agent state tree, with config and guard hooks generated there."""
+
+    home: Path = project_cfg.component("coding_agent/freehand").state_dir / "home"
+    framework_dir: Path = project_cfg.component("coding_agent/freehand").framework_dir
+
+    @property
+    def app_dir(self) -> Path:
+        folder = "win-unpacked" if platform_api.EXECUTABLE_SUFFIX == ".exe" else "linux-unpacked"
+        return self.framework_dir / "desktop" / "dist" / folder
+
+    @property
+    def exe(self) -> Path:
+        return self.app_dir / project_cfg.exe_name("Freehand")
+
+
+FREEHAND_CLIENT = FreehandStartupRequestClientSettings()
+
+
 @dataclass(frozen=True)
 class NonlocalProviderSettings:
     """One OpenAI-compatible nonlocal provider."""
