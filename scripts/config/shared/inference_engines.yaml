@@ -53,20 +53,14 @@
   source: scripts/download/frameworks/shared/other_updates.py
 - engine: Loom
   repo: ROCm/hrx-system
-  status: broken
+  status: working
   backends: RDNA 3 on Windows
   os: [windows, linux]
   gpu: [amd, nvidia]
-  as_of: 2026-12-10, 0.3.0
+  as_of: 2026-12-25, 0.3.0
   evidence: >-
-    2026-12-10 retest after the full framework update left every Loom row up to date on 0.3.0.
-    loom-run --list_devices=amdgpu is empty while =vulkan lists two and =task lists task://.
-    amdf-info sees rdna://1 (RX 7800 XT, gfx1102, Activation: OK) with 0 queue families, so
-    loom-serve on rdna://1 dies NOT_FOUND before answering. Separately the cached Qwen2.5 0.5B
-    registration fails LOWERING/045 (select-templates target_mismatch) on task and vulkan in
-    under 0.5 s, so package and server work and the port lowering is its own fault.
-  cause: two faults - AMDF publishes no queue families for rdna://1, and the cached port fails template lowering on every target
-  revisit: file both faults upstream and retest after a Loom update
+    2026-12-25 retest passed on 0.3.0: amdf-info enumerated the RDNA device, loom-serve stayed up,
+    and the cached Qwen2.5 0.5B model registered ready in 1.4 s.
   note: console scripts need PYTHONPATH at the Loom SDK folder, and loom-fetch needs the Hub cache set
 - engine: HRX
   repo: ROCm/hrx-system

@@ -489,6 +489,7 @@ def get_local_version(tool: cfg.ToolSpec, exe: Path, *, hooks: UpdateHooks | Non
 
 def download_asset(asset: Asset, tmp_dir: Path, *, hooks: UpdateHooks | None = None) -> Path:
     dest_file = tmp_dir / asset["name"]
+    tmp_dir.mkdir(parents=True, exist_ok=True)
     get = requests.get if hooks is None or hooks.http_get is None else hooks.http_get
     resp = get(asset["browser_download_url"], stream=True, timeout=60)
     resp.raise_for_status()

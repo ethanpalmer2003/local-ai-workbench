@@ -262,6 +262,9 @@ COMPONENTS = {
 COMPONENTS.update(
     {
         "llamacpp": ComponentPaths("llamacpp", framework_override="llm/llamacpp", models_override="llm"),
+        "shared": ComponentPaths(
+            "shared", mirrors=("benchmarks", "config", "download", "frameworks", "launchers", "state", "tests")
+        ),
         "avalon": ComponentPaths(
             "avalon", framework_override="llm/avalon", models_override="llm/avalon", mirrors=("frameworks", "models")
         ),

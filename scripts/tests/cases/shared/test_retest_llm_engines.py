@@ -11,10 +11,12 @@ from scripts.benchmarks.inference_engines import retest_llm_engines as retest
 
 class RetestSelectionTests(unittest.TestCase):
     def test_broken_is_the_default_set(self):
-        self.assertEqual([row.key for row in retest._selected("broken")], ["hrx", "loom"])
+        self.assertEqual([row.key for row in retest._selected("broken")], ["hrx"])
 
     def test_working_set_covers_every_working_engine(self):
-        self.assertEqual([row.key for row in retest._selected("working")], ["llamacpp", "strata", "lemonade-kobold"])
+        self.assertEqual(
+            [row.key for row in retest._selected("working")], ["llamacpp", "strata", "lemonade-kobold", "loom"]
+        )
 
     def test_all_keeps_the_roster_order(self):
         self.assertEqual([row.key for row in retest._selected("all")], [row.key for row in retest.RETESTS])

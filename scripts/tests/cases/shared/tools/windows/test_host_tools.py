@@ -24,6 +24,9 @@ class HostToolsTests(unittest.TestCase):
         self.assertEqual(tools.msvc_root.name, tools.msvc_version)
         self.assertEqual(rdna_build.BUILD_DEFAULTS.rocm_path, str(project_cfg.ROCM_DIST_DIR))
 
+    def test_the_hrx_probe_root_uses_the_canonical_component(self):
+        self.assertEqual(probe.HRX_ROOT, project_cfg.component("llamacpp").framework_dir / "additions/hrx")
+
     def test_the_visual_studio_environment_refuses_off_windows(self):
         with self.assertRaisesRegex(native_build.updater.UpdateError, "Windows-only"):
             native_build.visual_studio_environment(target="linux")

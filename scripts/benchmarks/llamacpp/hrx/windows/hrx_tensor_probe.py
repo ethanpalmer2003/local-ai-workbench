@@ -21,7 +21,7 @@ from scripts.launchers import launch_util
 from scripts.shared import consent
 from scripts.shared.platform.windows import paths as windows_paths
 
-HRX_ROOT = project_cfg.FRAMEWORKS_DIR / "llamacpp/additions/hrx"
+HRX_ROOT = project_cfg.component("llamacpp").framework_dir / "additions/hrx"
 LLAMA_SOURCE = HRX_ROOT / "llama.cpp"
 RUNTIME_BIN = project_cfg.TEST_OUTPUT_DIR / "probes/hrx_backend/verified/20261010-codebook-dispatch/temp/bin"
 MODEL = model_cfg.path("llamacpp/Qwen4-35B-A3B-UD-IQ4_XS")

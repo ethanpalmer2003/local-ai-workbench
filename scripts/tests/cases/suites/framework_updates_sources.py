@@ -92,6 +92,14 @@ class FrameworkUpdateSources(unittest.TestCase):
             self.assertEqual(summary.manual_rebuild, ["avalon"])
             self.assertEqual(summary.source_build, [])
 
+    def test_download_asset_creates_a_missing_cache_directory(self):
+        asset: updater.Asset = {"name": "app.exe", "browser_download_url": "https://example.test/app.exe"}
+        hooks = updater.UpdateHooks(http_get=lambda *_args, **_kwargs: http_response(b"installer"))
+        with CasePaths(__file__).temporary_directory() as folder:
+            target = Path(folder) / "cache" / "desktop"
+            downloaded = updater.download_asset(asset, target, hooks=hooks)
+            self.assertEqual(downloaded.read_bytes(), b"installer")
+
     def test_closed_desktop_app_is_queued_for_a_silent_install(self):
         tool = self._desktop_tool()
         urls: list[str] = []

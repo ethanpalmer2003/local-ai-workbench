@@ -15,7 +15,7 @@
 
 ### 2026-11-27
 
-- 2026-11-27: the four saved patches each failed against `3e71ba3ff` and were removed with their manifests. The three source checkouts (2.35 GiB) and snapshots went to trash. Fates: `iq2-iq3-s-decode-unfused` rejected (chunked-prefill regression), `iq2-iq3-s-unfused-normal-output` superseded by #200/#175, `latest-loom-q4-bounds` patched a moved kernel-corpus hunk, `msvc-test-lambdas` patched the removed test file. Survivors: local-only git bundles ([local-work](../../../download/frameworks/llamacpp/hrx/local-work/README.md)), the verified pointer, and this page's revisions.
+- 2026-11-27: all four saved patches failed against `3e71ba3ff` and were removed with their manifests. checkouts and snapshots went to trash. Survivors: [local-work bundles](../../../download/frameworks/llamacpp/hrx/local-work/README.md), the verified pointer and this page's revisions.
 - 2026-11-21 merge and build: all three checkouts moved cleanly to llama.cpp `3e71ba3ff`, HRX `b6ad3f37e` and rocm-systems `6ac2f27c18`. ROCr needs `Clang_DIR`/`LLVM_DIR` from `data/windows/ROCm/therock-dist-windows-gfx110X-all-10.2.0a20260927/lib/llvm/lib/cmake`. HRX needs `AMDF_BUILD`, `IREE_ROCM_PATH` and the current venv's Python, which `hrx/windows/build.py` passes. Llama.cpp needs `hrx_DIR`, `loomc_DIR` and [packages.cmake](../../../download/frameworks/llamacpp/hrx/packages.cmake), for sibling test targets.
 - 2026-11-21 latest stack: llama.cpp `llama-server`, `llama-cli` and `test-backend-ops` now build
   against `hrx-system` `b6ad3f37e`.
@@ -32,7 +32,7 @@
 - 2026-12-03: all three registered fixes fail `git apply --check` against the current `hrx-graph-develop-v2` head `bef403952`, and their markers are absent there, so they are still needed but need porting. The four retired patches stay retired. HRX stays out of routine updates until a build-applied fix set lands cleanly.
 - 2026-12-10: sources updated (hrx-system `e405e153`, rocm-systems `928cad34`, llama.cpp `bef4039`). The full build completes with the four registry fixes. Discovery on the new candidate still finds `amdgpu: 0` and `rdna: 0` devices (`task: 1`). Nothing installed. Win32, not AppContainer, not elevated.
 - 2026-12-10: AMD-Ecosystem/llama.cpp publishes Linux nightly tarballs (about 870 MB, flat, bundled ROCm libraries). Linux adoption uses the prebuilt tarball, not the Windows source chain.
-- Local fixes live in [fixes](../../../download/frameworks/llamacpp/hrx/fixes/fixes.json): `python -m scripts.download.frameworks.llamacpp.hrx.fixes` reports `applied`, `needed` or `drifted` per fix, and `--apply` reapplies them.
+- 2026-12-25: update kept local patches on `llama.cpp`, found `hrx-system` current, and left `rocm-systems` for manual merge. Retest could not stage build outputs because `build/` trees are absent. rebuild on Windows before validation.
 
 ## Diagnosis retained
 
@@ -42,7 +42,7 @@
 
 ## Maintenance
 
-- [Merge/build/validate/install/restore commands](../../../download/frameworks/UPDATES.md#hrx).
+- [Merge/build/validate/install/restore commands](../../../download/frameworks/UPDATES.md#hrx). Local fixes: [fix registry](../../../download/frameworks/llamacpp/hrx/fixes/fixes.json). `python -m scripts.download.frameworks.llamacpp.hrx.fixes` reports `applied`, `needed` or `drifted`, and `--apply` reapplies them.
 - Saved local work: the [fix registry](../../../download/frameworks/llamacpp/hrx/fixes/fixes.json), the verified pointer in `runs/framework-state/llamacpp/hrx`, the local-only commits as git bundles in [the framework's local-work folder](../../../download/frameworks/llamacpp/hrx/local-work/README.md), and the `codex/*` branches.
 - Modified checkouts/local commits require reviewed merges. New builds need explicit scope and long-run approval. Preserve the working runtime on failure. The build defaults to upstream alone `--with-fixes` opts into the registry. `build_frameworks --only hrx --build` builds the current source. The direct `hrx.build --merge --install` also updates it first.
 - Upstream availability differs from this custom Windows install. Check support before treating a release as interchangeable.

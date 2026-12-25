@@ -13,7 +13,7 @@
 ## Retesting
 
 - The [broken retest](../../../bat/windows/benchmarks/retest_broken_llm_engines.bat) is the default:
-  Loom and HRX only.
+  engine rows marked `broken` in the roster.
 - The [working retest](../../../bat/windows/benchmarks/retest_working_llm_engines.bat) re-runs a short
   arm for each working engine.
 - Both record a report under `data/benchmarks/inference_engines/retest/` and leave the engine's own
