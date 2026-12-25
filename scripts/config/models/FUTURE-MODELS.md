@@ -18,5 +18,5 @@ billions. Future numbered releases are expected near the same split until a mode
 - Gemma 4 E4B uses effective-parameter naming: 4.5B effective, 8B with embeddings.
 - Muse Glimmer 1.5 30B is 29.6B total including its ~1.8B vision encoder, with a 27.9B text decoder.
 - The Qwen4 Flash/Lite/Air name and size are not confirmed. Qwen3.8-Flash-Next also carries a 4B MTP head in some totals.
-- Ling-3.3 Air is expected, not released. Ling-3.3 Flash is 560B total with 25B active.
+- Ling-3.3 Air is expected, not released.
 - NemoChonk Nano is the preview name for Mistral 5 Nano.
