@@ -21,6 +21,8 @@ Engines, models and tools already in the set that still need live measurement or
 ## Watch for releases
 Upstream releases to screen when they land. Model families are tracked in [NEW-MODELS](../scripts/config/models/NEW-MODELS.md).
 
+- [ ] Wait for Radiance source to return or move. Its Codeberg repository is 404. Then update its roster link and test the Linux route. [Engines](../scripts/config/shared/inference_engines.yaml). ~15 min
+
 - [ ] Trial NemoChonk Nano 95B-A7B when out of preview or Strata supports it, in a quant fitting 32 GB RAM and 16 GB VRAM. [New models](../scripts/config/models/NEW-MODELS.md). ~1 h
 
 - [ ] If torchvulkan ComfyUI#18282 merges, trial `--vulkan` beside ROCm here: same workflows, time and VRAM. Source: https://github.com/Comfy-Org/ComfyUI/pull/18282 [ComfyUI](../scripts/config/comfyui/README.md). ~2 h
