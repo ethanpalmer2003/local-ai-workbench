@@ -66,7 +66,7 @@
 - Harness behavior: [.agents/rules/HARNESS.md](rules/HARNESS.md) covers what holds under any harness, and [DeepSeek](rules/windows/DEEPSEEK-HARNESS.md) and [Codex](rules/windows/CODEX-HARNESS.md) keep their own mechanics.
 
 ## Guides and checks
-- One owner per procedure, implementation or document. Every other mention links to it. Budgets and the review list: [notes conventions](rules/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](../notes/GROUPINGS-INDEX.md).
+- One owner per procedure, implementation, fact or document. Every other mention links to it, including defaults, current picks and counts, even in tables. Budgets and the review list: [notes conventions](rules/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](../notes/GROUPINGS-INDEX.md).
 - One way per job: one canonical implementation and entry point. A second helper, writer or schema is a defect. [code](rules/CODE.md), [audit](../scripts/review/tools/one_way.py).
 - Less is more in documentation: duplicated or stale-unread information costs more than it saves.
 - Run the structure and docs checks plus allowed import/type checks after structural edits. Commands and levels are in [checks](rules/CHECKS.md). Live, slow or paid checks are opt-in. Model-free checks are the default.

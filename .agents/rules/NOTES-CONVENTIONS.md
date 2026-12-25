@@ -24,7 +24,7 @@
 - Uppercase basenames except tool-required names such as `README.md`, `AGENTS.md` and `SKILL.md`.
 - Prefer the code: a name or comment that states the rule beats prose.
 - One owner per thing: see [AGENTS.md](../AGENTS.md).
-- Describe capability and the command, not instances: ids and counts stay in config.
+- Describe capability and the command, not instances: defaults, current model picks, ids, paths and counts stay in their config or code owner. Tables and list items count too.
 
 ## Broad hubs describe a
 
