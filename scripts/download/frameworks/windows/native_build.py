@@ -46,7 +46,7 @@ def visual_studio_environment(
     folder.mkdir(parents=True, exist_ok=True)
     script = folder / "build-environment.cmd"
     script.write_text(f'@echo off\ncall "{vcvars}" x64 >nul\nif errorlevel 1 exit /b 1\nset\n', encoding="utf-8")
-    output = check(["cmd.exe", "/d", "/c", str(script)], text=True, timeout=60)
+    output = check(["cmd.exe", "/d", "/c", str(script)], text=True, timeout=180)
     return dict(line.split("=", 1) for line in output.splitlines() if "=" in line and not line.startswith("="))
 
 

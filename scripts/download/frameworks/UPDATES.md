@@ -54,18 +54,17 @@ python -m scripts.download.frameworks.build_frameworks --check
 
 ## HRX
 
-The three HRX repositories update like any source row: a clean checkout fast-forwards, reports
-`BUILD REQUIRED` , and never applies the local fix registry. The registry is separate and deferred
-`hrx/windows/build.py` builds upstream alone unless `--with-fixes` is passed.
+The three HRX repositories update like any source row: checkouts fast-forward and report
+`BUILD REQUIRED` . Registry fixes revert before updates. builds apply applicable fixes and warn on drift.
 
 ```text
 python -m scripts.download.frameworks.llamacpp.hrx.windows.build --merge --install
 python -m scripts.download.frameworks.llamacpp.hrx.windows.build --merge --install --with-fixes
 ```
 
-- Source update: clean checkouts fast-forward. Dirty/local commits require review/merge. Preserve patches under `runs/framework-state/llamacpp/hrx/source-patches/`.
-- ROCr blit bitcode needs the registry's `rocm-device-lib-path` fix. Therock clang misses gfx1170-class libraries by automatic search.
-- Build: merge/build/validate/install with rollback. Omit `--install` for a staged candidate. `--validate-only` reuses build output. `--with-fixes` applies the registry. Default tests upstream alone. Runtime checks are live work.
+- Source update: fast-forward. registry fixes revert first. Other edits need review/merge. patches stay under `runs/framework-state/llamacpp/hrx/source-patches/`.
+- ROCr bitcode needs `rocm-device-lib-path`. therock clang misses gfx1170 libraries automatically.
+- Build: merge/build/validate/install with rollback. Omit `--install` for staging. `--validate-only` reuses output. Builds apply applicable fixes. drifted ones warn. Runtime checks are live work.
 - Restore checkpoints with `scripts.download.frameworks.llamacpp.hrx.prepare`. [evidence/limits](../../config/llamacpp/windows/HRX.md).
 - AMD ROCm nightly index: https://nightly.repo.amd.com/rocm/core/tarball/ . No automatic SDK install.
 

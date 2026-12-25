@@ -172,9 +172,12 @@ def _configure_llamacpp(cmake: str, paths: RunPaths) -> None:
             str(HRX_ROOT / "build" / "llamacpp"),
             f"-DPython3_EXECUTABLE={sys.executable}",
             f"-DCMAKE_PREFIX_PATH={staged}",
-            f"-DCMAKE_PROJECT_INCLUDE={Path(__file__).with_name('packages.cmake')}",
+            f"-DCMAKE_PROJECT_INCLUDE={Path(__file__).resolve().parent.parent / 'packages.cmake'}",
             f"-Dhrx_DIR={staged / 'lib' / 'cmake' / 'hrx'}",
             f"-Dloomc_DIR={staged / 'lib' / 'cmake' / 'loomc'}",
+            f"-DGGML_HRX_LOOM_LINK={HRX_ROOT / 'build/hrx/loom/src/loom/tools/loom-link/Release/loom-link.exe'}",
+            f"-DGGML_HRX_LOOM_FORMAT={HRX_ROOT / 'build/hrx/loom/src/loom/tools/loom-format/Release/loom-format.exe'}",
+            "-DGGML_HRX=ON",
             "-DLLAMA_BUILD_UI=OFF",
             "-DLLAMA_USE_PREBUILT_UI=OFF",
         ],
@@ -196,6 +199,7 @@ def _configure(cmake: str, paths: RunPaths) -> None:
             "-DLOOM_TARGET_VM=ON",
             "-DLOOM_TARGET_ARCH_VM=ON",
             "-DAMDF_BUILD=ON",
+            f"-DCMAKE_INSTALL_PREFIX={HRX_ROOT / 'install' / 'hrx'}",
             f"-DIREE_ROCM_PATH={project_cfg.ROCM_SDK_BIN_DIR.parent}",
             f"-DPython3_EXECUTABLE={sys.executable}",
         ],
@@ -265,8 +269,8 @@ def _build(paths: RunPaths, jobs: int) -> None:
     Current upstream's descriptor generators consume this file without a reliable VS build-order edge.
     """
     _ensure_wkmi()
-    if fixes.ensure(required_only=True):
-        raise RuntimeError("A required HRX fix could not be applied; see the messages above")
+    if fixes.ensure():
+        raise RuntimeError("An HRX fix from the registry could not be applied; see the messages above")
     for name in ("rocr", "hrx", "llamacpp"):
         directory = HRX_ROOT / "build" / name
         if message := _stale_cache_message(directory):
@@ -322,7 +326,10 @@ def _build(paths: RunPaths, jobs: int) -> None:
 
 def _merge_sources(paths: RunPaths) -> None:
     for tool in hrx_tools():
-        source = project_cfg.FRAMEWORKS_DIR / tool.name
+        source = project_cfg.framework_install_dir(tool.name)
+        repository = fixes.repository_for(source)
+        if repository is not None and fixes.revert(repository):
+            raise RuntimeError(f"Could not revert local registry fixes before merging {source}")
         command = ["git", "-C", str(source)]
         status = subprocess.check_output([*command, "status", "--porcelain"], text=True).strip()
         if status:
@@ -482,7 +489,7 @@ def main() -> None:
     parser.add_argument(
         "--with-fixes",
         action="store_true",
-        help="Apply the local HRX fix registry after merging. Default builds upstream alone.",
+        help="Apply the local HRX fix registry after merging. every build applies applicable registry fixes.",
     )
     parser.add_argument("--install", action="store_true", help="Run full correctness checks and install with rollback")
     parser.add_argument("--jobs", type=int, default=8)

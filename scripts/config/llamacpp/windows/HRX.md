@@ -32,7 +32,7 @@
 - 2026-12-03: all three registered fixes fail `git apply --check` against the current `hrx-graph-develop-v2` head `bef403952`, and their markers are absent there, so they are still needed but need porting. The four retired patches stay retired. HRX stays out of routine updates until a build-applied fix set lands cleanly.
 - 2026-12-10: sources updated (hrx-system `e405e153`, rocm-systems `928cad34`, llama.cpp `bef4039`). The full build completes with the four registry fixes. Discovery on the new candidate still finds `amdgpu: 0` and `rdna: 0` devices (`task: 1`). Nothing installed. Win32, not AppContainer, not elevated.
 - 2026-12-10: AMD-Ecosystem/llama.cpp publishes Linux nightly tarballs (about 870 MB, flat, bundled ROCm libraries). Linux adoption uses the prebuilt tarball, not the Windows source chain.
-- 2026-12-25: update kept local patches on `llama.cpp`, found `hrx-system` current, and left `rocm-systems` for manual merge. Retest could not stage build outputs because `build/` trees are absent. rebuild on Windows before validation.
+- 2026-12-25: sources fast-forwarded to hrx-system `ca2bea57`, rocm-systems `94e599ace0`, llama.cpp `bef4039`. Patches apply on demand at build. no build or retest ran.
 
 ## Diagnosis retained
 
@@ -42,9 +42,9 @@
 
 ## Maintenance
 
-- [Merge/build/validate/install/restore commands](../../../download/frameworks/UPDATES.md#hrx). Local fixes: [fix registry](../../../download/frameworks/llamacpp/hrx/fixes/fixes.json). `python -m scripts.download.frameworks.llamacpp.hrx.fixes` reports `applied`, `needed` or `drifted`, and `--apply` reapplies them.
+- [Merge/build/validate/install/restore commands](../../../download/frameworks/UPDATES.md#hrx). Local fixes: [fix registry](../../../download/frameworks/llamacpp/hrx/fixes/fixes.json). `python -m scripts.download.frameworks.llamacpp.hrx.fixes` reports state. `--apply` applies them, `--revert` removes them before an update.
 - Saved local work: the [fix registry](../../../download/frameworks/llamacpp/hrx/fixes/fixes.json), the verified pointer in `runs/framework-state/llamacpp/hrx`, the local-only commits as git bundles in [the framework's local-work folder](../../../download/frameworks/llamacpp/hrx/local-work/README.md), and the `codex/*` branches.
-- Modified checkouts/local commits require reviewed merges. New builds need explicit scope and long-run approval. Preserve the working runtime on failure. The build defaults to upstream alone `--with-fixes` opts into the registry. `build_frameworks --only hrx --build` builds the current source. The direct `hrx.build --merge --install` also updates it first.
+- Updates revert applied registry patches and fast-forward checkouts clean. patches and compilation run only at build. `build_frameworks --only hrx --build` applies applicable fixes. New builds need scope approval. preserve the working runtime on failure.
 - Upstream availability differs from this custom Windows install. Check support before treating a release as interchangeable.
 - [Pending work](../../../../notes/TODO.md).
 

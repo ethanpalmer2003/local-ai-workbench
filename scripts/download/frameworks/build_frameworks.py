@@ -81,7 +81,7 @@ TARGETS = (
         HRX_ROOT / "runtime" / project_cfg.exe_name("llama-server"),
         (sys.executable, "-m", "scripts.download.frameworks.llamacpp.hrx.windows.build", "--install"),
         project_cfg.BASE_DIR,
-        "builds the current checkouts without merging or applying the patch registry",
+        "applies applicable registry fixes and builds the current checkouts",
         deferred=True,
     ),
     BuildTarget(

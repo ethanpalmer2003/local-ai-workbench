@@ -8,10 +8,31 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks.llamacpp import rdna_release
+from scripts.download.frameworks.llamacpp.hrx import fixes as hrx_fixes
+from scripts.download.frameworks.llamacpp.hrx.tools import hrx_tools
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 from scripts.shared.platform import api as platform_api
 
 _SPEC = platform_api.target_module("scripts.download.frameworks", "download_specs").LLAMACPP
+
+
+def _revert_registry_fixes(
+    tool: ToolSpec, directory: Path, command: list[str], check_only: bool, hooks: shared.UpdateHooks | None
+) -> str | None:
+    """Revert applied registry patches, or report whether a check-only update can revert them."""
+    repository = hrx_fixes.repository_for(directory)
+    if repository is None:
+        return None
+    if check_only:
+        if not hrx_fixes.reverse_ready(repository):
+            return None
+        print(f"[INFO] {tool.name}: registry fixes will be reverted before source update")
+        return ""
+    if hrx_fixes.revert(repository) != 0:
+        return None
+    run = shared.command_runner(hooks)
+    dirty = run([*command, "status", "--porcelain"], capture_output=True, text=True, check=True)
+    return str(dirty.stdout)
 
 
 def source_dirty(
@@ -23,15 +44,22 @@ def source_dirty(
     summary: shared.UpdateSummary | None,
     *,
     hooks: shared.UpdateHooks | None = None,
-) -> bool:
+) -> bool | None:
+    """HRX checkouts may carry registry patches. revert them so source updates stay current."""
     if not tool.name.startswith("llamacpp/additions/hrx/"):
-        return False
+        return None
     command = ["git", "-c", f"safe.directory={directory.as_posix()}", "-C", str(directory)]
     dirty = shared.command_runner(hooks)(
         [*command, "status", "--porcelain"], capture_output=True, text=True, check=True
     )
-    if not dirty.stdout.strip():
+    dirty_text = str(dirty.stdout)
+    if not dirty_text.strip():
         return False
+    reverted = _revert_registry_fixes(tool, directory, command, check_only, hooks)
+    if reverted is not None:
+        dirty_text = reverted
+        if not dirty_text.strip():
+            return False
     if local == latest:
         if summary is not None:
             summary.record(tool, "current", "local patches retained")
@@ -41,7 +69,7 @@ def source_dirty(
         if summary is not None:
             summary.patch_sources.append((tool, directory, latest))
         if not check_only:
-            folder = shared.snapshot_source_patches(tool, directory, local, latest, dirty.stdout, hooks=hooks)
+            folder = shared.snapshot_source_patches(tool, directory, local, latest, dirty_text, hooks=hooks)
             print(f"[INFO] Patch snapshot: {folder}")
     return True
 
@@ -82,31 +110,6 @@ def stable_release(tool: ToolSpec, hooks: shared.UpdateHooks | None = None) -> t
         "prerelease": stable["prerelease"],
     }
     return release, asset
-
-
-def hrx_tools() -> tuple[ToolSpec, ...]:
-    """a source update is incomplete until the tree is compiled, so the kind is the build."""
-    return (
-        ToolSpec(
-            "llamacpp/additions/hrx/llama.cpp",
-            "",
-            ReleaseType.SOURCE,
-            repo="AMD-Ecosystem/llama.cpp",
-            branch="hrx-graph-develop-v2",
-            rebuild_required=True,
-        ),
-        ToolSpec(
-            "llamacpp/additions/hrx/hrx-system", "", ReleaseType.SOURCE, repo="ROCm/hrx-system", rebuild_required=True
-        ),
-        ToolSpec(
-            "llamacpp/additions/hrx/rocm-systems",
-            "",
-            ReleaseType.SOURCE,
-            repo="ROCm/rocm-systems",
-            branch="develop",
-            rebuild_required=True,
-        ),
-    )
 
 
 def rdna_tools() -> tuple[ToolSpec, ...]:

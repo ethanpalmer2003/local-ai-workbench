@@ -16,7 +16,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import update_shared as updater
-from scripts.download.frameworks.framework_catalog import hrx_tools
+from scripts.download.frameworks.llamacpp.hrx.tools import hrx_tools
 
 FIXES_DIR = Path(__file__).with_name("fixes")
 RECORDS_PATH = FIXES_DIR / "fixes.json"
@@ -52,7 +52,7 @@ class FixEnvironment:
 def _roots() -> dict[str, Path]:
     """The three checkouts a fix can touch."""
 
-    return {tool.name.rsplit("/", 1)[-1]: project_cfg.FRAMEWORKS_DIR / tool.name for tool in hrx_tools()}
+    return {tool.name.rsplit("/", 1)[-1]: project_cfg.framework_install_dir(tool.name) for tool in hrx_tools()}
 
 
 def _records() -> tuple[Fix, ...]:
@@ -81,6 +81,16 @@ def _environment(root_map: Mapping[str, Path] | None = None, git: GitRunner = _g
     return FixEnvironment(_roots() if root_map is None else root_map, git)
 
 
+def repository_for(directory: Path, *, root_map: Mapping[str, Path] | None = None) -> str | None:
+    """The registry checkout name for a framework directory, when it is one of the HRX roots."""
+    roots = _roots() if root_map is None else root_map
+    resolved = directory.resolve()
+    for name, root in roots.items():
+        if root.resolve() == resolved:
+            return name
+    return None
+
+
 def _state(fix: Fix, env: FixEnvironment | None = None) -> FixState:
     """`applied` by marker, else `needed` when the patch applies, else `drifted`."""
     resolved = _environment() if env is None else env
@@ -103,6 +113,46 @@ def _apply(fix: Fix, env: FixEnvironment | None = None) -> None:
     result = resolved.git(root, "apply", str(fix.patch))
     if result.returncode != 0:
         raise updater.UpdateError(f"Fix {fix.identity} failed to apply: {result.stderr.strip()}")
+
+
+def _applied(repository: str, resolved: FixEnvironment, records: Sequence[Fix]) -> list[Fix]:
+    return [fix for fix in records if fix.repository == repository and _state(fix, resolved) is FixState.APPLIED]
+
+
+def reverse_ready(
+    repository: str, *, fix_records: Sequence[Fix] | None = None, env: FixEnvironment | None = None
+) -> bool:
+    """True when every applied registry patch for a checkout can be reverted cleanly."""
+    resolved = _environment() if env is None else env
+    root = resolved.roots.get(repository)
+    records = _records() if fix_records is None else fix_records
+    if root is None:
+        return False
+    applied = _applied(repository, resolved, records)
+    if not applied:
+        return False
+    return all(resolved.git(root, "apply", "-R", "--check", str(fix.patch)).returncode == 0 for fix in applied)
+
+
+def revert(repository: str, *, fix_records: Sequence[Fix] | None = None, env: FixEnvironment | None = None) -> int:
+    """Revert applied registry patches before a source update. Return the count that failed."""
+    resolved = _environment() if env is None else env
+    root = resolved.roots.get(repository)
+    records = _records() if fix_records is None else fix_records
+    if root is None:
+        print(f"[WARN] fix registry has no checkout named {repository}")
+        return 1
+    failures = 0
+    for fix in reversed(list(records)):
+        if fix.repository != repository or _state(fix, resolved) is not FixState.APPLIED:
+            continue
+        result = resolved.git(root, "apply", "-R", str(fix.patch))
+        if result.returncode:
+            print(f"[WARN] fix {fix.identity}: could not revert for source update: {result.stderr.strip()}")
+            failures += 1
+        else:
+            print(f"[INFO] fix {fix.identity}: reverted for source update")
+    return failures
 
 
 def ensure(
@@ -147,9 +197,13 @@ def table(env: FixEnvironment | None = None) -> list[tuple[str, str, str, str]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="reapply every fix that is still needed")
+    parser.add_argument("--revert", action="store_true", help="reverse applied fixes for a clean source update")
     args = parser.parse_args()
     for identity, repository, current, reason in table():
         print(f"[INFO] {identity}\t{repository}\t{current}\t{reason}")
+    if args.revert:
+        repositories = sorted({fix.repository for fix in _records()})
+        return 1 if sum(revert(repository) for repository in repositories) else 0
     if not args.apply:
         return 0
     return 1 if ensure() else 0

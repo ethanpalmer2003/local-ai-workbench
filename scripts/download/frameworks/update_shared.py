@@ -934,6 +934,23 @@ def _fast_forward(
         print("[INFO] Status: UPDATED")
 
 
+def _dirty_result(
+    tool: cfg.ToolSpec,
+    dest_dir: Path,
+    local: str,
+    latest: str,
+    check_only: bool,
+    summary: UpdateSummary | None,
+    hooks: UpdateHooks | None,
+) -> tuple[bool, bool]:
+    """Whether a registered dirty check blocks, and whether it handled the checkout check."""
+    dirty_check = SOURCE_DIRTY_CHECK if hooks is None or hooks.source_dirty is None else hooks.source_dirty
+    if dirty_check is None:
+        return False, False
+    result = dirty_check(tool, dest_dir, local, latest, check_only, summary, hooks=hooks)
+    return result is True, result is False
+
+
 def _apply_behind(
     tool: cfg.ToolSpec,
     command: list[str],
@@ -944,6 +961,7 @@ def _apply_behind(
     *,
     hooks: UpdateHooks | None = None,
     target: str = "",
+    dirty_checked: bool = False,
 ) -> None:
     """Report, and where it is safe, move a checkout that is behind upstream."""
     if tool.rebase_local:
@@ -955,7 +973,7 @@ def _apply_behind(
     if tool.manual_merge or ahead:
         report_rebuild(tool, summary)
         return
-    if source_tree_dirty(command, hooks=hooks):
+    if not dirty_checked and source_tree_dirty(command, hooks=hooks):
         report_local_changes(tool, summary)
         return
     _fast_forward(tool, command, summary, check_only, hooks=hooks, target=target)
@@ -986,8 +1004,8 @@ def process_source(
     run = command_runner(hooks)
     local = run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
     print(render_fields((("Local commit", local.stdout.strip()), ("Upstream commit", latest))))
-    dirty_check = SOURCE_DIRTY_CHECK if hooks is None or hooks.source_dirty is None else hooks.source_dirty
-    if dirty_check and dirty_check(tool, dest_dir, local.stdout.strip(), latest, check_only, summary, hooks=hooks):
+    blocked, dirty_checked = _dirty_result(tool, dest_dir, local.stdout.strip(), latest, check_only, summary, hooks)
+    if blocked:
         return local.stdout.strip()
     if target is None:
         if summary is not None:
@@ -1001,7 +1019,9 @@ def process_source(
         print("[INFO] Status: SOURCE UP TO DATE")
     elif contains.returncode in (1, 128):
         ahead = _checkout_ahead(tool, command, dest_dir, hooks=hooks)
-        _apply_behind(tool, command, dest_dir, summary, check_only, ahead, hooks=hooks, target=target)
+        _apply_behind(
+            tool, command, dest_dir, summary, check_only, ahead, hooks=hooks, target=target, dirty_checked=dirty_checked
+        )
     else:
         raise UpdateError(contains.stderr.decode("utf-8", errors="replace"))
     return _head_commit(dest_dir, hooks=hooks)

@@ -34,7 +34,7 @@ def _build_operator_probe(paths: RunPaths) -> Path:
     source = (probe.LLAMA_SOURCE / "tests/test-backend-ops.cpp").read_text(encoding="utf-8")
     start = source.index("static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {")
     end = source.index("    return test_cases;", start) + len("    return test_cases;\n}")
-    replacement = Path(__file__).with_name("hrx_affected_ops.inc").read_text(encoding="utf-8")
+    replacement = (project_cfg.TEST_CASES_DIR / "llamacpp/hrx/hrx_affected_ops.inc").read_text(encoding="utf-8")
     patched = paths.temp / "affected-ops.cpp"
     patched.write_text(source[:start] + replacement + source[end:], encoding="utf-8")
     directory = probe.HRX_ROOT / "build/llamacpp/tests"

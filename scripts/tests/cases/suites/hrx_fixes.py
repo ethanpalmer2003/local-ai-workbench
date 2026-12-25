@@ -4,6 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.download.frameworks.llamacpp.hrx import fixes
 from scripts.tests.shared.paths import CasePaths
 
@@ -59,6 +60,40 @@ class FixStateTests(unittest.TestCase):
             record, root = self.record(Path(folder))
             env = fixes.FixEnvironment({"llama.cpp": root}, FakeGit([1]))
             self.assertEqual(fixes.ensure(fix_records=(record,), env=env), 0)
+
+    def test_fix_roots_use_the_configured_component_paths(self):
+        roots = fixes._roots()
+        self.assertEqual(
+            roots["rocm-systems"], project_cfg.framework_install_dir("llamacpp/additions/hrx/rocm-systems")
+        )
+        self.assertEqual(roots["llama.cpp"], project_cfg.framework_install_dir("llamacpp/additions/hrx/llama.cpp"))
+
+    def test_repository_for_maps_a_configured_checkout(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder) / "llama.cpp"
+            root.mkdir()
+            self.assertEqual(fixes.repository_for(root, root_map={"llama.cpp": root}), "llama.cpp")
+            self.assertIsNone(fixes.repository_for(Path(folder), root_map={"llama.cpp": root}))
+
+    def test_reverse_ready_checks_reverse_apply_for_applied_fixes(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            record, root = self.record(Path(folder))
+            (root / "file.txt").write_text("fixed\n", encoding="utf-8")
+            env = fixes.FixEnvironment({"llama.cpp": root}, FakeGit([0]))
+            self.assertTrue(fixes.reverse_ready("llama.cpp", fix_records=(record,), env=env))
+            env = fixes.FixEnvironment({"llama.cpp": root}, FakeGit([1]))
+            self.assertFalse(fixes.reverse_ready("llama.cpp", fix_records=(record,), env=env))
+
+    def test_revert_reverses_applied_registry_fixes(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            record, root = self.record(Path(folder))
+            (root / "file.txt").write_text("fixed\n", encoding="utf-8")
+            git = FakeGit([0])
+            env = fixes.FixEnvironment({"llama.cpp": root}, git)
+            self.assertEqual(fixes.revert("llama.cpp", fix_records=(record,), env=env), 0)
+            self.assertEqual(git.calls[-1], (root, ("apply", "-R", str(record.patch))))
+            failed = fixes.FixEnvironment({"llama.cpp": root}, FakeGit([1]))
+            self.assertEqual(fixes.revert("llama.cpp", fix_records=(record,), env=failed), 1)
 
     def test_every_registered_fix_names_an_existing_patch_and_marker(self):
         records = fixes._records()
