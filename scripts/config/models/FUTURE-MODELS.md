@@ -3,8 +3,9 @@
 Current reference checkpoint for each tracked family and midrange candidate, with its parameter split in
 billions. Main counts non-n-gram parameters loaded in RAM and VRAM. N-gram is a separate table. Future
 numbered releases are expected near the same split until a model card says otherwise. The quant column is
-the largest common GGUF quant whose main weights fit 32 GB RAM + 16 GB VRAM (48 GB before KV and OS overhead).
-At 124-125B, 4-bit main weights are about 62 GB, so only IQ2/Q2 fits. NemoChonk 95B fits IQ3 or Q2, not Q4.
+the largest common GGUF quant whose main weights fit resident in 32 GB RAM + 16 GB VRAM (48 GB before KV and
+OS overhead). SSD expert offload can run larger quants at slower decode. Only NemoChonk Nano has a queued
+trial. The other midrange rows are context only, not planned tests.
 
 | Expected release | Reference checkpoint | Main | Active | Non-active | N-gram | Quant for 48 GB |
 | --- | --- | --- | --- | --- | --- | --- |
