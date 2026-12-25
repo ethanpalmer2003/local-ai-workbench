@@ -1,6 +1,6 @@
 # Downloads and model audit
 
-- Models: [catalog](../config/models/__init__.py), [metadata analyzer](models/METADATA.md). Frameworks: [catalog](frameworks/framework_catalog.py), [update guide](frameworks/UPDATES.md).
+- Models: [catalog](../config/models/__init__.py), [metadata analyzer](models/METADATA.md). Frameworks: [catalog](frameworks/framework_catalog.py), [update guide](frameworks/UPDATES.md), [manual updates](../../notes/MANUAL-UPDATES.md).
 - Canonical component/path owner: `project_config.COMPONENTS`. Model destinations derive through `model_destination()`.
 
 ```text

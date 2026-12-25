@@ -71,7 +71,7 @@ class HarnessLauncherTests(unittest.TestCase):
                     api_key="oc_sk_test",
                     client=client,
                 )
-            self.assertEqual(command, ["codex", "--dangerously-bypass-hook-trust"])
+            self.assertEqual(command, ["codex"])
             self.assertEqual(env["CODEX_HOME"], str(home))
             self.assertEqual(env["OPENCODE_API_KEY"], "oc_sk_test")
             config = (home / "config.toml").read_text(encoding="utf-8")

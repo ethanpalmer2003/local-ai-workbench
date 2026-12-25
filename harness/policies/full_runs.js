@@ -9,6 +9,9 @@ import { commandText } from './shell_command.js';
 // - one check module may run by itself; the whole gate and suite stay on the hooks
 const FULL_RUN = /(?<![\w.-])scripts\.(?:review|tests\.run|tests\.validate)(?![\w.])/;
 const FULL_BATCH = /\b(?:check_repo|test_full)\.bat\b/i;
+// - types are long and hook-owned: commit covers the scoped gate, push runs basedpyright
+const TYPE_RUN =
+  /(?:^|[;&|(]\s*)(?:uv run(?:\s+--no-sync)?\s+)?(?:(?:\S*[\\/])?basedpyright(?:\.exe)?\b|python[0-9.]*\s+-m\s+basedpyright\b)/i;
 // - the same modules named as imports: a temp script importing one bypasses its own entry point,
 //   so scratch writes and runs are content-checked too
 const CHECK_IMPORT =
@@ -25,6 +28,10 @@ export const REASON =
   'hook runs the touched sections), and push for the scoped range plus the periodic full run when the ' +
   'schedule in scripts/tools/push_schedule.py says it is due. Run one check module or one pytest file ' +
   'while iterating. Broad pytest (a directory, several files, or no target) is refused the same way.';
+
+export const TYPE_REASON =
+  'Basedpyright is hook-run: do not invoke it by hand. Commit for the scoped gate and push for the ' +
+  'type check over the changed modules.';
 
 /** Targets of one pytest invocation in a command segment, or null when the segment runs no pytest. */
 function pytestTargets(segment) {
@@ -76,6 +83,7 @@ export function fullRunRefusal({ tool, input }, workspace = '', readFile = (file
     }
   }
   if (FULL_RUN.test(command) || FULL_BATCH.test(command)) return REASON;
+  if (TYPE_RUN.test(command)) return TYPE_REASON;
   if (/(?:-m\s+unittest|^\s*unittest)\b[^;|&]*\bdiscover\b/.test(command)) return REASON;
   for (const segment of command.split(/&&|;|\|\||\|/)) {
     const targets = pytestTargets(segment);

@@ -36,8 +36,9 @@ JSON, restores per-session state from `--state-dir`, and prints the host's block
   Pi extension, so `tool_call`, `tool_result`, `input` and `context` events share one in-process guard.
 - Goose and Codex receive generated hook files under their isolated state homes:
   `<GOOSE_PATH_ROOT>/.agents/plugins/project-guards/` and `$CODEX_HOME/hooks.json`.
-  `scripts.launchers.coding_clients` writes both plus their provider configs. Codex hooks launch with
-  `--dangerously-bypass-hook-trust` because the generated config is repository-owned.
+  `scripts.launchers.coding_clients` writes both plus their provider configs. Codex reviews and trusts
+  the generated hooks once through `/hooks`. Pass `--dangerously-bypass-hook-trust` after `--` only for
+  unattended automation.
 - Both command hooks register `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop`. The retrieval
   gate is marked visible only when the graphify server is present.
 

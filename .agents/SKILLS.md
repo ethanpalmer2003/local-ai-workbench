@@ -2,7 +2,7 @@
 
 - Format: one `skills/{third-party,custom}/<name>/SKILL.md` per skill, YAML frontmatter `name` + `description`, then the body. The description is the trigger: it is the only part loaded before a harness decides to read the body. Vendored skills live under `third-party/`. Our skills live under `custom/`.
 - Loaded by: OpenCode and DeepSeek Harness, from project `.agents/skills` and global `~/.agents/skills`. DeepSeek also ranks `.dsh/skills` and custom dirs.
-- Not loaded by harnesses without a skill loader. Codex is not installed here and shows no loader.
+- Harnesses without a skill loader use `AGENTS.md` for repository instructions.
 - This file sits beside `skills/` rather than inside it, so the skills root holds only skill folders.
 - Put outcomes in the skill: a trigger, a decision order, and a link to its owner doc.
 

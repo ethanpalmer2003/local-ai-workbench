@@ -310,4 +310,4 @@ def prepare_codex(
     env["CODEX_HOME"] = str(home)
     if api_key:
         env[api_key_env] = api_key
-    return [str(selected.exe), "--dangerously-bypass-hook-trust"], env
+    return [str(selected.exe)], env

@@ -8,7 +8,7 @@
 ## Commands
 
 - `python -m scripts.review.checks.layout` checks structure `.docs` documents `.comments` rejects every Python comment except a first-line shebang `.expression` rejects a condition nesting operators three levels deep.
-- `basedpyright --level error` catches type/name contracts. Syntax compilation alone is not enough. Run from `<repo>` with the project environment and a normal-token invocation, or dependency discovery reports false missing imports.
+- `basedpyright --level error` catches type/name contracts and is hook-run. Commit runs the scoped gate and push runs types over changed modules. Do not invoke basedpyright by hand, and do not substitute syntax compilation.
 - `python -m scripts.review` runs the content gate at a hook stage only. `local state` runs at commit, the environment sections at the periodic full push, and `--local` runs both by hand. Commit instead: the hook runs the touched sections scoped. `scripts/review/windows/check_repo.bat` runs the full push-stage content gate.
 - An import smoke check starts no suite, model, GPU or service.
 

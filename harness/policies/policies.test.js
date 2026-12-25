@@ -199,6 +199,10 @@ test('full gate and suite commands are refused, single checks allowed', () => {
   assert.notEqual(fullRunRefusal(shell('scripts/review/windows/check_repo.bat')), '');
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs notes/TODO.md')), '');
+  assert.notEqual(fullRunRefusal(shell('uv run --no-sync basedpyright --level error scripts/x.py')), '');
+  assert.notEqual(fullRunRefusal(shell('basedpyright --level error')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m basedpyright scripts/x.py')), '');
+  assert.equal(fullRunRefusal(shell('git grep basedpyright scripts')), '');
   assert.equal(fullRunRefusal(shell('python -m scripts.review.audit.package_markers')), '');
   assert.equal(fullRunRefusal(shell('python -m scripts.review.audit.package_audit')), '');
   assert.equal(fullRunRefusal(shell('python -m scripts.review.output_lines')), '');

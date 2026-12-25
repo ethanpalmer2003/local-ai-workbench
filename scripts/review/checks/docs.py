@@ -746,7 +746,7 @@ def main(argv: list[str] | None = None) -> int:
     if len(duplicates) > MAX_REPORTED:
         saved = save_findings([f"{source} -> {target}" for source, target in duplicates])
         print(
-            f"[WARN] {len(duplicates) - MAX_REPORTED} more duplicate pointer(s) not shown; "
+            f"[INFO] {len(duplicates) - MAX_REPORTED} more duplicate pointer(s) not shown; "
             f"full list of {len(duplicates)}: {display_path(saved)}"
         )
     near = _near_cap_documents(files)

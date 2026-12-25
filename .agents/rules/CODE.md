@@ -58,4 +58,4 @@
 
 ## Checks
 
-- Run the allowed type/import/path checks and the focused regressions. Do not broaden a passing check without a reason, and respect test deferrals.
+- Run allowed import/path checks and focused regressions. Hooks run types. Do not broaden a passing check without reason or skip test deferrals.
