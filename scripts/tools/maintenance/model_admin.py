@@ -21,12 +21,12 @@ from scripts.shared.section_output import emit_capped, emit_findings
 from scripts.shared.staleness import content_digest
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance.model_admin_labels import (
-    _print_changes,
-    _rewrite_files,
     command_promote,
     command_recategorize,
     command_rename,
     command_replace,
+    print_changes,
+    rewrite_files,
 )
 from scripts.tools.maintenance.model_admin_support import (
     AdminSeams,
@@ -162,7 +162,7 @@ def _strip_references(
     """
     active = _seams(seams)
     needles = {model.label, model.path.name, model.destination}
-    rewrite = _rewrite_files if active.rewrite_files is None else active.rewrite_files
+    rewrite = rewrite_files if active.rewrite_files is None else active.rewrite_files
     catalog_path = catalog.CATALOG_PATH if active.catalog_path is None else active.catalog_path
 
     def standalone(line: str) -> bool:
@@ -213,7 +213,7 @@ def _removal_plan(
     read_refs = references if active.references is None else active.references
     read_mentions = _mentions if active.mentions is None else active.mentions
     list_files = _installed_files if active.installed_files is None else active.installed_files
-    rewrite = _rewrite_files if active.rewrite_files is None else active.rewrite_files
+    rewrite = rewrite_files if active.rewrite_files is None else active.rewrite_files
     refs, _ = read_refs(model)
     found = read_mentions(model)
     blockers = _blocker_lines(model, refs, found)
@@ -331,7 +331,7 @@ def _command_remove(
     blockers, changed, files = _removal_plan(model, strip, include_docs, include_tests, retirement, seams=active)
     evidence_runs = _planned_evidence(model, seams=active)
     if strip:
-        _print_changes(changed)
+        print_changes(changed)
     print(f"[INFO] Remove {model.label}")
     if files:
         print(render_table([[_trash_target(file, "<run>")] for file in files], ("move",)))

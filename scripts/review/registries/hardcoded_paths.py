@@ -39,6 +39,7 @@ ALLOWED = frozenset(
         ".pre-commit-config.yaml",
         ".qmd/index.yaml",
         "harness/policies/deep_scan.js",
+        "harness/policies/delete_guard.js",
         "harness/policies/heavy_trees.json",
         "pyproject.toml",
         "scripts/config/comfyui/extra_model_paths.yaml",
@@ -72,6 +73,7 @@ TEST_SUBJECTS = frozenset(
         "scripts/tests/cases/shared/tools/maintenance/test_rename_path.py",
         "scripts/tests/cases/suites/framework_updates.py",
         "scripts/tests/cases/suites/framework_updates_sources.py",
+        "scripts/tests/cases/suites/framework_update_archives.py",
     }
 )
 EVIDENCE_PREFIXES = ("scripts/tests/notes/",)

@@ -32,9 +32,9 @@ readable with the read tool or `Select-String -Path`.
 
 ## What the denial says
 
-- The reason names the offending path or token and the blocklist entry that matched: the heavy scan tree
-  the path is inside or above, or the repeating folder segment such as `.venv` and its heavy name. When
-  the named folder contains heavy trees, it includes a listing that prunes them:
+- The reason names the offending path or token and the blocklist entry that matched. That entry is the
+  heavy scan tree the path is inside or above, or the repeating folder segment such as `.venv` and its
+  heavy name. When the named folder contains heavy trees, it includes a listing that prunes them:
   `rg --files <folder> -g '!**/<tree>/**'`.
 - The reason names the replacement and the guides.
 - `python -m scripts.review.audit.locate_files SUFFIX` walks only the configured roots. It stops at

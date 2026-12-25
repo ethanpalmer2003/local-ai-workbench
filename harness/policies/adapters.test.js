@@ -13,7 +13,7 @@ import { preBash } from '../guards/freehand_guard.mjs';
 import { HostGuard, translateCall } from '../guards/host_guard.js';
 import { heavyLists } from '../policies/deep_scan.js';
 import { DENY_REASON } from '../policies/retrieval_gate.js';
-import { canonicalTool } from '../policies/tool_vocabulary.js';
+import { canonicalTool } from '../policies/support/tool_vocabulary.js';
 import { POWERSHELL_COMMAND_TOOL, POWERSHELL_TOOL } from '../windows/tool_names.js';
 import * as autoRag from '../auto-rag/index.js';
 import commandcodeGuards from '../commandcode/guards/index.js';

@@ -277,7 +277,7 @@ def _file_pins(path: Path, relative: str) -> list[Pin]:
     return []
 
 
-def tracked_pins(root: Path | None = None, tools_dir: Path | None = None) -> list[Pin]:
+def _tracked_pins(root: Path | None = None, tools_dir: Path | None = None) -> list[Pin]:
     """Every exact pin in tracked config plus local uv tool receipts."""
     base = project_cfg.BASE_DIR if root is None else root
     receipts = project_cfg.TOOL_UV_TOOLS_DIR if tools_dir is None else tools_dir
@@ -316,7 +316,7 @@ def documented_pins(path: Path | None = None) -> list[PinEntry]:
     return entries
 
 
-def pin_issues(pins: list[Pin], entries: list[PinEntry]) -> list[str]:
+def _pin_issues(pins: list[Pin], entries: list[PinEntry]) -> list[str]:
     """Findings for undocumented pins, empty reasons, duplicates and stale rows."""
     issues: list[str] = []
     reasons: dict[tuple[str, str], str] = {}
@@ -341,16 +341,16 @@ def pin_issues(pins: list[Pin], entries: list[PinEntry]) -> list[str]:
     return issues
 
 
-def scan() -> list[str]:
+def _scan() -> list[str]:
     """Every current pin and documentation finding."""
-    return pin_issues(tracked_pins(), documented_pins())
+    return _pin_issues(_tracked_pins(), documented_pins())
 
 
 def main(argv: list[str] | None = None) -> int:
     argparse.ArgumentParser(description=__doc__).parse_args(argv)
-    pins = tracked_pins()
+    pins = _tracked_pins()
     entries = documented_pins()
-    found = pin_issues(pins, entries)
+    found = _pin_issues(pins, entries)
     if found:
         emit_capped(found, MAX_REPORTED)
         print(f"[FAIL] Version pins: {len(found)} finding(s); document each reason in {PINS_DOC.as_posix()}")

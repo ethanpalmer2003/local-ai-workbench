@@ -13,7 +13,7 @@ from scripts.config import project_config as project_cfg
 from scripts.shared.io import atomic
 from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
-from scripts.tools.maintenance.rename_path import _parse_moves
+from scripts.tools.maintenance.rename_path import parse_moves
 
 TEXT_SUFFIXES = frozenset(
     {
@@ -37,9 +37,9 @@ TEXT_SUFFIXES = frozenset(
 DEFAULT_ROOTS = ("scripts/config",)
 
 
-def parse_pairs(values: list[str]) -> list[tuple[str, str]]:
+def _parse_pairs(values: list[str]) -> list[tuple[str, str]]:
     """OLD=NEW repo-relative prefixes, longest old prefix first."""
-    return sorted(_parse_moves(values).items(), key=lambda pair: -len(pair[0]))
+    return sorted(parse_moves(values).items(), key=lambda pair: -len(pair[0]))
 
 
 def _replacements(pairs: list[tuple[str, str]]) -> list[tuple[re.Pattern[str], str]]:
@@ -52,7 +52,7 @@ def _replacements(pairs: list[tuple[str, str]]) -> list[tuple[re.Pattern[str], s
     return replacements
 
 
-def rewrite_text(text: str, pairs: list[tuple[str, str]]) -> str:
+def _rewrite_text(text: str, pairs: list[tuple[str, str]]) -> str:
     """Replace every data-path prefix in one text, keeping path boundaries intact."""
     for pattern, replacement in _replacements(pairs):
         text = pattern.sub(lambda _match, value=replacement: value, text)
@@ -71,15 +71,15 @@ def _candidate_files(roots: list[Path]) -> list[Path]:
     return sorted(set(files))
 
 
-def plan_changes(values: list[str], roots: list[str]) -> list[tuple[Path, str, str]]:
+def _plan_changes(values: list[str], roots: list[str]) -> list[tuple[Path, str, str]]:
     """Files whose text changes, with their original and rewritten content."""
-    pairs = parse_pairs(values)
+    pairs = _parse_pairs(values)
     base = project_cfg.BASE_DIR
     selected = [base / root for root in (roots or DEFAULT_ROOTS)]
     changed: list[tuple[Path, str, str]] = []
     for path in _candidate_files(selected):
         text = path.read_text(encoding="utf-8")
-        updated = rewrite_text(text, pairs)
+        updated = _rewrite_text(text, pairs)
         if updated != text:
             changed.append((path, text, updated))
     return changed
@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", action="append", help="file or folder to scan. default scripts/config")
     parser.add_argument("--apply", action="store_true", help="write the rewritten files")
     args = parser.parse_args(argv)
-    changed = plan_changes(args.moves, args.root or [])
+    changed = _plan_changes(args.moves, args.root or [])
     if not changed:
         print("[OK] no config file spells the old path")
         return 0

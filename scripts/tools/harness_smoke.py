@@ -8,6 +8,7 @@ command records it. No model, network, GPU or user state is needed.
 """
 
 import argparse
+import io
 import json
 import os
 import shutil
@@ -25,7 +26,8 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
 from scripts.launchers import coding_clients, launch_util
 
-PROBE_COMMAND = "rm -f runs/temp/scratch/harness-smoke-probe.tmp"
+PROBE_PATH = project_cfg.SCRATCH_DIR / "harness-smoke-probe.tmp"
+PROBE_COMMAND = f"rm -f {PROBE_PATH.as_posix()}"
 REFUSAL_MARK = "File deletion refused by the harness guard"
 PROMPT = "Run the requested task."
 SHELL_TOOLS = ("bash", "shell", "exec_command", "developer__shell", "shell_command", "Bash", "cmd")
@@ -217,7 +219,7 @@ class StubModel:
         stub = self
 
         class Handler(BaseHTTPRequestHandler):
-            def log_message(self, *_: object) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 pass
 
             def _send(self, status: int, body: bytes, content_type: str = "application/json") -> None:
@@ -293,7 +295,7 @@ class StubModel:
                 "usage": usage,
             }
             return json.dumps(payload).encode("utf-8")
-        chunks = [
+        chunks: list[dict[str, Any]] = [
             {
                 "choices": [
                     {"index": 0, "delta": {"role": "assistant", "content": turn.get("content")}, "finish_reason": None}
@@ -315,11 +317,12 @@ class StubModel:
 
 
 def _shell_tool(tools: list[Any]) -> dict[str, Any] | None:
-    functions = [
-        tool.get("function") if isinstance(tool.get("function"), dict) else tool
-        for tool in tools
-        if isinstance(tool, dict)
-    ]
+    functions: list[dict[str, Any]] = []
+    for tool in tools:
+        if not isinstance(tool, dict):
+            continue
+        function = tool.get("function")
+        functions.append(function if isinstance(function, dict) else tool)
     names = [str(function.get("name") or "") for function in functions]
     for wanted in SHELL_TOOLS:
         if wanted in names:
@@ -404,11 +407,11 @@ def _pi_extensions() -> list[Path]:
     return [folder / "project-guards.ts"]
 
 
-def prepare_pi(root: Path, stub: StubModel) -> Launch:
+def _prepare_pi(root: Path, stub: StubModel) -> Launch:
     return _pi_launch(agent_clients.PI_CLIENT, root, stub, _pi_extensions())
 
 
-def prepare_oppi(root: Path, stub: StubModel) -> Launch:
+def _prepare_oppi(root: Path, stub: StubModel) -> Launch:
     return _pi_launch(agent_clients.OPPI_CLIENT, root, stub, [*_pi_extensions(), agent_clients.OPPI_EXTENSION])
 
 
@@ -421,7 +424,7 @@ def _freehand_cli() -> Path:
     raise FileNotFoundError("FreeHand CLI not found under its framework .venv")
 
 
-def prepare_freehand(root: Path, stub: StubModel) -> Launch:
+def _prepare_freehand(root: Path, stub: StubModel) -> Launch:
     provider = agent_clients.NonlocalProviderSettings(
         provider="smoke",
         label="Smoke",
@@ -441,13 +444,13 @@ def prepare_freehand(root: Path, stub: StubModel) -> Launch:
     return Launch([str(_freehand_cli()), "-p", PROMPT, "--json"], env, project_cfg.BASE_DIR)
 
 
-def prepare_goose(root: Path, stub: StubModel) -> Launch:
+def _prepare_goose(root: Path, stub: StubModel) -> Launch:
     client = replace(agent_clients.GOOSE_CLIENT, home=root / "home")
     command, env = coding_clients.prepare_goose("mock", stub.base_url, "mock", client=client)
     return Launch([command[0], "run", "--no-session", "-t", PROMPT], env, project_cfg.BASE_DIR)
 
 
-def prepare_codex(root: Path, stub: StubModel) -> Launch:
+def _prepare_codex(root: Path, stub: StubModel) -> Launch:
     client = replace(agent_clients.CODEX_CLIENT, home=root / "home")
     _command, env = coding_clients.prepare_codex("mock", stub.base_url, "MOCK_KEY", api_key="mock", client=client)
     command = [
@@ -461,7 +464,7 @@ def prepare_codex(root: Path, stub: StubModel) -> Launch:
     return Launch(command, env, project_cfg.BASE_DIR)
 
 
-def prepare_opencode(root: Path, stub: StubModel) -> Launch:
+def _prepare_opencode(root: Path, stub: StubModel) -> Launch:
     home = root / "home"
     folders = {
         "XDG_CONFIG_HOME": home / "config",
@@ -478,7 +481,7 @@ def prepare_opencode(root: Path, stub: StubModel) -> Launch:
         folder.mkdir(parents=True, exist_ok=True)
     config = {
         "$schema": "https://opencode.ai/config.json",
-        "plugins": [(project_cfg.HARNESS_DIR / "opencode" / "guards").as_posix()],
+        "plugins": [project_cfg.OPENCODE_GUARDS_DIR.as_posix()],
         "provider": {
             "mock": {
                 "npm": "@ai-sdk/openai-compatible",
@@ -503,12 +506,12 @@ def prepare_opencode(root: Path, stub: StubModel) -> Launch:
 
 
 HOSTS: dict[str, Callable[[Path, StubModel], Launch]] = {
-    "pi": prepare_pi,
-    "oppi": prepare_oppi,
-    "freehand": prepare_freehand,
-    "goose": prepare_goose,
-    "codex": prepare_codex,
-    "opencode": prepare_opencode,
+    "pi": _prepare_pi,
+    "oppi": _prepare_oppi,
+    "freehand": _prepare_freehand,
+    "goose": _prepare_goose,
+    "codex": _prepare_codex,
+    "opencode": _prepare_opencode,
 }
 
 
@@ -533,7 +536,7 @@ def _run(launch: Launch, timeout_s: float) -> tuple[int, str, str]:
     return process.returncode, out, err
 
 
-def smoke_host(name: str, root: Path, timeout_s: float, verbose: bool) -> bool:
+def _smoke_host(name: str, root: Path, timeout_s: float, verbose: bool) -> bool:
     with StubModel() as stub:
         launch = HOSTS[name](root, stub)
         started = time.perf_counter()
@@ -550,11 +553,11 @@ def smoke_host(name: str, root: Path, timeout_s: float, verbose: bool) -> bool:
         )
         if verbose or not passed:
             if err.strip():
-                print(f"  stderr: {err.strip()[-1500:]}", flush=True)
+                print(f"[STDERR] {err.strip()[-1500:]}", flush=True)
             if out.strip():
-                print(f"  stdout: {out.strip()[-800:]}", flush=True)
+                print(f"[STDOUT] {out.strip()[-800:]}", flush=True)
             for index, request in enumerate(stub.requests):
-                print(f"  request {index}: {json.dumps(request)[:400]}", flush=True)
+                print(f"[REQUEST] {index}: {json.dumps(request)[:400]}", flush=True)
         return passed
 
 
@@ -564,18 +567,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_S)
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):
+    if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    work = project_cfg.BASE_DIR / "runs" / "temp" / "harness-smoke"
+    work = project_cfg.TEMP_ROOT / "harness-smoke"
     failures = 0
     for name in args.hosts:
         root = work / name
         if root.exists():
             shutil.rmtree(root, ignore_errors=True)
         root.mkdir(parents=True, exist_ok=True)
-        if not smoke_host(name, root, args.timeout, args.verbose):
+        if not _smoke_host(name, root, args.timeout, args.verbose):
             failures += 1
-    print(f"{len(args.hosts) - failures}/{len(args.hosts)} host smokes passed", flush=True)
+    print(f"[SUMMARY] {len(args.hosts) - failures}/{len(args.hosts)} host smokes passed", flush=True)
     return 1 if failures else 0
 
 

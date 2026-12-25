@@ -10,6 +10,7 @@ Windows status codes a server actually returns. Anything else prints as its hex 
 """
 
 import contextlib
+import ctypes
 import json
 import os
 import shutil
@@ -47,6 +48,13 @@ from scripts.shared.processes import process_start_time as process_start_time
 from scripts.shared.processes import ready_url as ready_url
 from scripts.shared.processes import sweep_escaped_children as sweep_escaped_children
 from scripts.shared.wait import backend_unavailable, http_ready, wait_ready
+
+
+def show_error(message: str, title: str) -> None:
+    """Print an error and show it in a message box when the OS provides one."""
+    print(message)
+    with contextlib.suppress(Exception):
+        ctypes.windll.user32.MessageBoxW(0, message, title, 0x10)
 
 
 def _set_console_title(title: str) -> None:

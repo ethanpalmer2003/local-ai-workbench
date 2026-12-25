@@ -1,7 +1,7 @@
 /** Harness-agnostic policy: never write into ignored local trees that hold third-party code. */
 
 import { heavyLists, heavyPath, workspaceRelative } from './deep_scan.js';
-import { isWrite } from './tool_vocabulary.js';
+import { isWrite } from './support/tool_vocabulary.js';
 
 // - owned local scratch and private overlay config are the only ignored paths an agent edits directly;
 //   installed engines, packages, caches, datasets and weights stay read-only to the write tools

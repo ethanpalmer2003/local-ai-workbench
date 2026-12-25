@@ -28,7 +28,7 @@ def _provider_command(harness: str, *args: str) -> list[str]:
     return [str(project_cfg.VENV_PYTHON), "-m", module, harness, *args]
 
 
-def provider_overrides() -> dict[str, dict[str, object]]:
+def _provider_overrides() -> dict[str, dict[str, object]]:
     """Paseo provider entries that keep the repository wrappers and isolated homes."""
     pythonpath = {"PYTHONPATH": str(project_cfg.BASE_DIR)}
     route = agent_settings.NONLOCAL_CODING_AGENT
@@ -61,7 +61,7 @@ def _object_section(parent: dict[str, object], name: str) -> dict[str, object]:
     return section
 
 
-def write_config(home: Path | None = None) -> Path:
+def _write_config(home: Path | None = None) -> Path:
     """Merge provider overrides, relay opt-in and the web UI into the local Paseo config."""
     root = PASEO_HOME if home is None else home
     root.mkdir(parents=True, exist_ok=True)
@@ -80,12 +80,12 @@ def write_config(home: Path | None = None) -> Path:
         _object_section(features, name).setdefault("enabled", False)
     _object_section(features, "webUi").setdefault("enabled", True)
     providers = _object_section(_object_section(data, "agents"), "providers")
-    providers.update(provider_overrides())
+    providers.update(_provider_overrides())
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
     return path
 
 
-def paseo_command(args: list[str], home: Path | None = None) -> list[str]:
+def _paseo_command(args: list[str], home: Path | None = None) -> list[str]:
     node = shutil.which("node")
     if not node:
         raise RuntimeError("Node.js not found on PATH; Paseo needs Node 22 or newer")
@@ -94,7 +94,7 @@ def paseo_command(args: list[str], home: Path | None = None) -> list[str]:
     return [node, str(PASEO_BIN), "--home", str(PASEO_HOME if home is None else home), *args]
 
 
-def daemon_environment() -> dict[str, str]:
+def _daemon_environment() -> dict[str, str]:
     """Keep the repository modules importable for Paseo provider diagnostics and launches."""
     env = os.environ.copy()
     base = str(project_cfg.BASE_DIR)
@@ -103,25 +103,25 @@ def daemon_environment() -> dict[str, str]:
     return env
 
 
-def parse_args(argv: list[str] | None = None) -> list[str]:
+def _parse_args(argv: list[str] | None = None) -> list[str]:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paseo_args", nargs=argparse.REMAINDER, help="Paseo CLI arguments. defaults to daemon start")
     return parser.parse_args(argv).paseo_args
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = parse_args(sys.argv[1:] if argv is None else argv)
-    write_config()
-    env = daemon_environment()
+    args = _parse_args(sys.argv[1:] if argv is None else argv)
+    _write_config()
+    env = _daemon_environment()
     if args:
-        command = paseo_command(args)
+        command = _paseo_command(args)
         return subprocess.run(command, cwd=project_cfg.BASE_DIR, env=env, check=False).returncode
     started = subprocess.run(
-        paseo_command(["daemon", "start"]), cwd=project_cfg.BASE_DIR, env=env, check=False
+        _paseo_command(["daemon", "start"]), cwd=project_cfg.BASE_DIR, env=env, check=False
     ).returncode
     if started:
         return started
-    return subprocess.run(paseo_command(["daemon", "pair"]), cwd=project_cfg.BASE_DIR, env=env, check=False).returncode
+    return subprocess.run(_paseo_command(["daemon", "pair"]), cwd=project_cfg.BASE_DIR, env=env, check=False).returncode
 
 
 if __name__ == "__main__":

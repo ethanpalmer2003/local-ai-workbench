@@ -83,7 +83,7 @@ class PopularityTests(unittest.TestCase):
         repos, github_get, hf_info, http_get, civitai_get = self._fakes()
         with CasePaths(__file__).temporary_directory() as folder:
             cache = Path(folder) / "popularity.json"
-            payload = popularity.refresh(
+            payload = popularity._refresh(
                 github_get=github_get,
                 hf_info=hf_info,
                 http_get=http_get,
@@ -113,7 +113,7 @@ class PopularityTests(unittest.TestCase):
             self.assertEqual(ranked["downloads"], 5000)
             self.assertEqual(ranked["downloads_recent"], 1000)
             with contextlib.redirect_stdout(io.StringIO()) as output:
-                popularity.print_rankings(payload)
+                popularity._print_rankings(payload)
         text = output.getvalue()
         self.assertIn("updated", text)
         self.assertIn("framework repo", text)
@@ -122,7 +122,7 @@ class PopularityTests(unittest.TestCase):
         self.assertIn("[UNRANKABLE]", text)
         self.assertIn("[WARN] framework", text)
         with contextlib.redirect_stdout(io.StringIO()) as oldest:
-            popularity.print_rankings(payload, oldest_first=True)
+            popularity._print_rankings(payload, oldest_first=True)
         self.assertLess(oldest.getvalue().index(repos[0]), oldest.getvalue().index(repos[1]))
 
     def test_civitai_rows_record_access_and_thumbs(self):

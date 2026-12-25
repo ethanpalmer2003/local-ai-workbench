@@ -24,7 +24,7 @@ ROLE_RULES = (
 )
 
 
-def _document_role(relative: str) -> str | None:
+def document_role(relative: str) -> str | None:
     """The role a document's home and basename give it, or None when it matches no known kind."""
     for role, pattern in ROLE_RULES:
         if re.fullmatch(pattern, relative):
@@ -32,7 +32,7 @@ def _document_role(relative: str) -> str | None:
     return None
 
 
-def _table_issues(relative: str, text: str) -> list[str]:
+def table_issues(relative: str, text: str) -> list[str]:
     """A Markdown table row has as many cells as its header, so a merged row cannot hide an entry.
 
     Two rows written on one line render as one unreadable row and the second entry disappears from the
@@ -82,9 +82,9 @@ def _table_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
-def _section_issues(relative: str, text: str) -> list[str]:
+def section_issues(relative: str, text: str) -> list[str]:
     """One heading carries a bounded stretch of prose, so a long section splits under subheadings."""
-    if relative in UNCAPPED or GENERATED_NAME.search(relative) or _document_role(relative) == "running list":
+    if relative in UNCAPPED or GENERATED_NAME.search(relative) or document_role(relative) == "running list":
         return []
     issues: list[str] = []
     title = "preamble"

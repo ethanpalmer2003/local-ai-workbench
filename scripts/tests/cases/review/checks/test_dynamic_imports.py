@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.checks import dynamic_imports
+from scripts.review.checks.style import dynamic_imports
 from scripts.tests.shared.paths import CasePaths
 
 

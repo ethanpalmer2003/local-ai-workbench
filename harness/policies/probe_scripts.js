@@ -1,8 +1,8 @@
 /** Harness-agnostic policy: probe scripts live in the repository, and a long wait belongs to a runner. */
 
-import { commandText } from './shell_command.js';
-import { isWrite } from './tool_vocabulary.js';
-import { inWorkspace } from './workspace.js';
+import { commandText } from './support/shell_command.js';
+import { isWrite } from './support/tool_vocabulary.js';
+import { inWorkspace } from './support/workspace.js';
 
 // - the longest wait a person can still read as interactive work; anything past it is a runner's job
 export const LONG_MS = 120_000;

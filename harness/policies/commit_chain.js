@@ -1,6 +1,6 @@
 /** Harness-agnostic policy: a commit runs alone, so its exit code and its place in the sequence stay visible. */
 
-import { commandText } from './shell_command.js';
+import { commandText } from './support/shell_command.js';
 
 const COMMIT = /\bgit\s+commit\b/i;
 const CHAIN = /&&|;|\|\||\|/;

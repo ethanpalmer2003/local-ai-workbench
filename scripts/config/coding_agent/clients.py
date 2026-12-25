@@ -152,7 +152,8 @@ class NonlocalProviderSettings:
         if value:
             return value
         missing = " or ".join(self.key_envs)
-        raise RuntimeError(f"{self.label} API key missing: set {missing} in data/.env for nonlocal harnesses")
+        location = project_cfg.ENV_FILE.relative_to(project_cfg.BASE_DIR).as_posix()
+        raise RuntimeError(f"{self.label} API key missing: set {missing} in {location} for nonlocal harnesses")
 
     def goose_headers(self) -> dict[str, str]:
         headers = {"User-Agent": "goose"}

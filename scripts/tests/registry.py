@@ -19,6 +19,7 @@ SUITE_REFERENCES: tuple[tuple[str, str], ...] = (
     ("scripts.tests.cases.suites.framework_update_additions", "FrameworkUpdateAdditions"),
     ("scripts.tests.cases.suites.framework_updates", "FrameworkUpdates"),
     ("scripts.tests.cases.suites.framework_updates_sources", "FrameworkUpdateSources"),
+    ("scripts.tests.cases.suites.framework_update_archives", "FrameworkUpdateArchives"),
     ("scripts.tests.cases.suites.framework_builds", "FrameworkBuilds"),
     ("scripts.tests.cases.suites.framework_builds", "BuildStatusTests"),
     ("scripts.tests.cases.suites.frameworks_smoke", "DefaultPaths"),

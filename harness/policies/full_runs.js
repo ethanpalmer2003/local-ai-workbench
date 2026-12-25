@@ -3,8 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 
-import { commandText } from './shell_command.js';
-import { isWrite } from './tool_vocabulary.js';
+import { commandText } from './support/shell_command.js';
+import { isWrite } from './support/tool_vocabulary.js';
 
 // - one check module may run by itself; the whole gate and suite stay on the hooks
 const FULL_RUN = /(?<![\w.-])scripts\.(?:review|tests\.run|tests\.validate)(?![\w.])/;

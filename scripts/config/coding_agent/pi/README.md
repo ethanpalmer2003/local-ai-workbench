@@ -16,10 +16,10 @@
 ```
 
 - Check/preview before applying. Package synchronization can install/remove dependencies and needs approval. Preserve personal settings/sessions and credentials.
-- Write containment and permission hooks are owned here. Pi runs with the Windows user's permissions.
+- Write containment and permission hooks are owned here. Pi runs as the Windows user.
   Extensions plus OS permissions enforce access. [protected-paths.ts](extensions/protected-paths.ts)
-  restricts write and edit tools to `<repo>`. [permission-gate.ts](extensions/permission-gate.ts)
-  prompts for destructive or broad-privilege commands and blocks them non-interactively.
+  restricts write and edit to `<repo>`. [permission-gate.ts](extensions/permission-gate.ts)
+  prompts for destructive or broad commands and blocks them non-interactively.
   [project-guards.ts](extensions/project-guards.ts) loads the shared refusal chain, retrieval gate and
   response reminder from [harness/guards](../../../../harness/guards/host_guard.js). Oppi loads this same
   extension beside its own extension.

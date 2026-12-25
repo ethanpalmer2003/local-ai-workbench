@@ -1,6 +1,6 @@
 /** Harness-agnostic policy: no multi-line Python through a shell, and no unbounded self-written compute. */
 
-import { commandText } from './shell_command.js';
+import { commandText } from './support/shell_command.js';
 
 // - `python -c` with a newline or a quote in its program is the shape that breaks: the shell rewrites the
 //   quoting, a heredoc arrives mangled, and the failure looks like a bug in the code being tested

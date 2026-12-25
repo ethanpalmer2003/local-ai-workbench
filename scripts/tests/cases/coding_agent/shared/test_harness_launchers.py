@@ -157,7 +157,7 @@ class HarnessLauncherTests(unittest.TestCase):
                 json.dumps({"daemon": {"relay": {"enabled": False}}, "features": {"dictation": {"enabled": True}}}),
                 encoding="utf-8",
             )
-            data = json.loads(paseo.write_config(home).read_text(encoding="utf-8"))
+            data = json.loads(paseo._write_config(home).read_text(encoding="utf-8"))
             self.assertFalse(data["daemon"]["relay"]["enabled"])
             self.assertTrue(data["features"]["dictation"]["enabled"])
             self.assertFalse(data["features"]["voiceMode"]["enabled"])
@@ -173,7 +173,7 @@ class HarnessLauncherTests(unittest.TestCase):
 
     def test_paseo_provider_wrapper_rejects_unknown_harness(self):
         with self.assertRaises(ValueError):
-            paseo_provider.provider_command("unknown", [])
+            paseo_provider._provider_command("unknown", [])
         with self.assertRaises(SystemExit) as error:
             paseo_provider.main(["unknown"])
         self.assertEqual(error.exception.code, 2)
@@ -275,7 +275,7 @@ class HarnessLauncherTests(unittest.TestCase):
                 '  "provider": {"mock": {"name": "Mock"}},\n}\n',
                 encoding="utf-8",
             )
-            path = opencode.write_provider_config(root=root)
+            path = opencode._write_provider_config(root=root)
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(data["plugins"], ["C:/AI/harness/opencode/guards"])
             self.assertEqual(data["provider"]["mock"]["name"], "Mock")

@@ -3,8 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 
-import { commandText } from './shell_command.js';
-import { isWrite } from './tool_vocabulary.js';
+import { commandText } from './support/shell_command.js';
+import { isWrite } from './support/tool_vocabulary.js';
 
 // - what an ad-hoc stack script reaches for, and what a stack's own launcher already owns
 const LAUNCHER_CALL = /launch_util|launch_module|scripts\.launchers|resolve_env/;

@@ -20,7 +20,7 @@ def _npm_cli() -> tuple[str, Path]:
     return node, npm
 
 
-def build(
+def _build(
     source: Path | None = None, *, runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run
 ) -> Path:
     """Sync the source environment, install desktop dependencies and build the unpacked Electron app."""
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--build", action="store_true", help="build the unpacked desktop app and bundled CLI")
     args = parser.parse_args(argv)
     if args.build:
-        build()
+        _build()
     return 0
 
 

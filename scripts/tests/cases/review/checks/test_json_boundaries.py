@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review.checks import json_boundaries
+from scripts.review.checks.style import json_boundaries
 
 
 def sample(source: str) -> Path:

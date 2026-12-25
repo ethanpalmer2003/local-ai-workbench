@@ -81,8 +81,8 @@ Porting rules from pstack: [PSTACK.md](PSTACK.md). Running the review in another
 - `checks/prose/technical_writing.py` rejects deterministic technical-writing mistakes: missing or
   extra level-one Markdown headings, clipped forms, and vague effort and speed words.
 
-`checks/type_casts.py` rejects `typing.cast` outside the tests tree, while inline type ignores are already
-comments. `checks/json_boundaries.py` rejects indexing, mapping reads or iteration on parsed JSON before an
+`checks/style/type_casts.py` rejects `typing.cast` outside the tests tree, while inline type ignores are already
+comments. `checks/style/json_boundaries.py` rejects indexing, mapping reads or iteration on parsed JSON before an
 `isinstance` check. [json_values.py](../shared/json_values.py) holds the runtime validators for new boundary
 code. `checks/typescript.py` runs `tsc` over `tsconfig.json` and rejects TypeScript casts, explicit `any` and
 `console.log` . The model-free suite runs from the commit and push hooks. Document organization:

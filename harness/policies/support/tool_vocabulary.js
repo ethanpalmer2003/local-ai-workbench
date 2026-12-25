@@ -1,6 +1,6 @@
 /** Canonical tool vocabulary shared by the adapters and policies. */
 
-import { WINDOWS_SHELL_TOOLS } from '../windows/tool_names.js';
+import { WINDOWS_SHELL_TOOLS } from '../../windows/tool_names.js';
 
 export const SHELL = 'shell';
 export const WRITE = 'write';

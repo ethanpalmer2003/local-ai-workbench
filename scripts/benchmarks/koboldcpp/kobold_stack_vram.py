@@ -311,7 +311,7 @@ def _finish(
         "Kobold context."
     )
     evidence = resource_evidence(
-        vram=monitor.summary(),
+        vram=dict(monitor.summary()),
         host=report["resources"],
         context=report.get("execution_context"),
         limits=[report["limits"]],

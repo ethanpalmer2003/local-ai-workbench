@@ -1,7 +1,7 @@
 /** Harness-agnostic policy: raw file deletion is refused in favor of trash or pruned temp files. */
 
-import { commandText } from './shell_command.js';
-import { isDelete, isWrite } from './tool_vocabulary.js';
+import { commandText } from './support/shell_command.js';
+import { isDelete, isWrite } from './support/tool_vocabulary.js';
 
 export const REASON =
   'File deletion refused by the harness guard because a raw delete loses bytes that may still matter. ' +

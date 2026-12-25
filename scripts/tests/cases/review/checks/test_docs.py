@@ -78,7 +78,7 @@ class RoleTests(unittest.TestCase):
         }
         for relative, role in cases.items():
             with self.subTest(relative=relative):
-                self.assertEqual(docs._document_role(relative), role)
+                self.assertEqual(docs.document_role(relative), role)
 
     def test_a_running_list_beside_a_component_is_reported(self):
         issues = docs._role_issues([BASE / "scripts/config/TODO.md"])

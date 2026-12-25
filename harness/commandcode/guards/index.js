@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { heavyLists } from '../../policies/deep_scan.js';
 import { firstRefusal } from '../../policies/refusal_chain.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
-import { canonicalCall, isShell } from '../../policies/tool_vocabulary.js';
+import { canonicalCall, isShell } from '../../policies/support/tool_vocabulary.js';
 
 // - three folders above this adapter (harness/commandcode/guards), which is the checkout the guards protect
 const WORKSPACE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');

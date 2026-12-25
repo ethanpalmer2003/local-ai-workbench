@@ -1,6 +1,6 @@
 /** Harness-agnostic policy: a blocking job wait is not how a launcher reaches ready. */
 
-import { commandText } from './shell_command.js';
+import { commandText } from './support/shell_command.js';
 
 // - a supervising launcher blocks until shutdown, so waiting on its job never observes readiness
 const WAIT = /\bWait-Job\b|\bReceive-Job\b[^;|&]*\s-Wait\b/i;

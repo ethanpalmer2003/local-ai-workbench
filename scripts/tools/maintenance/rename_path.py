@@ -47,7 +47,7 @@ UNSCANNED_SUFFIXES = frozenset({".html", ".css", ".txt", ".ini", ".cfg", ".toml"
 UNSCANNED_PRUNE = {"data", "frameworks", "trash", "graphify-out", "runs", ".qmd", "__pycache__", ".venv"}
 
 
-def _parse_moves(values: list[str]) -> dict[str, str]:
+def parse_moves(values: list[str]) -> dict[str, str]:
     """Repo-relative OLD=NEW pairs, refusing anything that escapes the workspace.
 
     a drive letter is absolute on Windows even though
@@ -570,7 +570,7 @@ def main(argv: list[str] | None = None, *, root: Path | None = None) -> int:
     consent.flag(parser)
     args = parser.parse_args(argv)
     try:
-        moves = _parse_moves(args.move)
+        moves = parse_moves(args.move)
         collapses = _parse_collapses(args.collapse)
     except ValueError as error:
         parser.error(str(error))

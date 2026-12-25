@@ -148,7 +148,7 @@ def revert(repository: str, *, fix_records: Sequence[Fix] | None = None, env: Fi
             continue
         result = resolved.git(root, "apply", "-R", str(fix.patch))
         if result.returncode:
-            print(f"[WARN] fix {fix.identity}: could not revert for source update: {result.stderr.strip()}")
+            print(f"[WARN] fix={fix.identity}: could not revert for source update: {result.stderr.strip()}")
             failures += 1
         else:
             print(f"[INFO] fix {fix.identity}: reverted for source update")

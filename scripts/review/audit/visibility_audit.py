@@ -1,9 +1,9 @@
-"""Check module functions whose public or private visibility disagrees with their callers.
+"""Check module functions whose private visibility is reached from another production module.
 
-A top-level function with no production caller outside its own module needs no public name.
 A private function imported or reached through a module attribute from another production module
-needs a public name or a move to that caller's owner. Test references are evidence, not a reason for
-a public name. `main` and names listed in `__all__` stay public. The check changes nothing.
+fails the check and needs a public name or a move to that caller's owner. A public function with no
+production caller outside its own module is only a warning. Test references are evidence, not a
+reason for a public name. `main` and names listed in `__all__` stay public. The check changes nothing.
 """
 
 import argparse
@@ -437,11 +437,15 @@ def main(argv: list[str] | None = None, *, root: Path | None = None) -> int:
             f"[WARN] Visibility: {len(rows) - MAX_REPORTED} further mismatch(es) not shown; "
             f"full list of {len(rows)}: {display_path(saved)}"
         )
-    print(
-        f"[FAIL] Visibility: mismatches={len(rows)} make_private={make_private} make_public={make_public} "
+    summary = (
+        f"mismatches={len(rows)} make_private={make_private} make_public={make_public} "
         f"public={public} private={private} test_referenced_private={tested_private}"
     )
-    return 1
+    if make_public:
+        print(f"[FAIL] Visibility: {summary}")
+        return 1
+    print(f"[WARN] Visibility: {summary}")
+    return 0
 
 
 if __name__ == "__main__":

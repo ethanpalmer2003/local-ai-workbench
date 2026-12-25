@@ -355,8 +355,11 @@ def _pypi_release(package: str, get: Callable[..., Any]) -> tuple[str, str]:
 
 
 def _uv_tool_update_command(tool: ToolSpec, uv: str, local: str | None) -> list[str]:
-    spec = f"{tool.package}[{','.join(tool.extras)}]" if tool.extras else tool.package
-    command = [uv, "tool", "upgrade", tool.package] if local else [uv, "tool", "install", spec]
+    package = tool.package
+    if not package:
+        raise shared.UpdateError(f"{tool.name}: missing package")
+    spec = f"{package}[{','.join(tool.extras)}]" if tool.extras else package
+    command = [uv, "tool", "upgrade", package] if local else [uv, "tool", "install", spec]
     cutoff = (datetime.now(UTC) - timedelta(days=tool.cooldown_days)).isoformat().replace("+00:00", "Z")
     command += ["--exclude-newer", cutoff]
     if tool.python:
@@ -777,7 +780,7 @@ def _update_vendor_nodes(
             except subprocess.SubprocessError:
                 print(f"[INFO] Status: {name} pull failed; update it manually")
         elif node.exists():
-            print(f"[!] {name} exists but is not a git checkout - skipping, update it manually.")
+            print(f"[WARN] {name}: not a git checkout, skipping")
         else:
             print(f"[*] Installing {name}...")
             _install_vendor_node(name, url, folder, hooks=hooks, cooldown_days=cooldown_days)

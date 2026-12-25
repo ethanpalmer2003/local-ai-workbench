@@ -31,7 +31,7 @@ remember to look. The second needs a reader, and the move beside each question i
 | Is a link dead, a page over budget, or a pointer repeated? | `=== DOCUMENTATION ===` |
 | Does a model id, path or alias no longer resolve? | `=== MODEL REFERENCE DRIFT ===` |
 | Does every outbound HTTP call carry a timeout? | `=== NETWORK TIMEOUTS ===` |
-| Is a module loaded by a name the source hides? | `=== DYNAMIC IMPORTS ===` in [dynamic_imports.py](../../../../scripts/review/checks/dynamic_imports.py) |
+| Is a module loaded by a name the source hides? | `=== DYNAMIC IMPORTS ===` in [dynamic_imports.py](../../../../scripts/review/checks/style/dynamic_imports.py) |
 | Is an assignment hidden in a comprehension? | `=== WALRUS OPERATOR ===` in [walrus.py](../../../../scripts/review/checks/style/walrus.py) |
 | Does anything outside the overlay resolve a local input path? | `=== OVERLAY ACCESS ===` |
 | Do front-end ids, asset paths and injected keys still match? | `=== FRONT-END WIRING ===` |

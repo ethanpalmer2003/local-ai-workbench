@@ -110,7 +110,7 @@ def prepare_nanocoder(
     ], env
 
 
-def graphify_server() -> dict[str, Any] | None:
+def _graphify_server() -> dict[str, Any] | None:
     """The repository graphify MCP server when its interpreter and graph exist."""
     graph = project_cfg.GRAPHIFY_OUT_DIR / "graph.json"
     if not project_cfg.GRAPHIFY_PYTHON.is_file() or not graph.is_file():
@@ -138,7 +138,7 @@ def _command_text(parts: list[str]) -> str:
 
 
 def _guard_command(host: str, workspace: Path, state_dir: Path) -> str:
-    script = project_cfg.HARNESS_DIR / "guards" / "event_guard.mjs"
+    script = project_cfg.EVENT_GUARD
     return _command_text(
         [
             Path(_runtime_for_hooks()).as_posix(),
@@ -150,7 +150,7 @@ def _guard_command(host: str, workspace: Path, state_dir: Path) -> str:
             "--state-dir",
             state_dir.as_posix(),
             "--retrieval-visible",
-            "true" if graphify_server() is not None else "false",
+            "true" if _graphify_server() is not None else "false",
         ]
     )
 
@@ -219,7 +219,7 @@ def _write_goose_plugin(home: Path, workspace: Path) -> None:
     plugin = home / ".agents" / "plugins" / "project-guards"
     hooks = plugin / "hooks"
     hooks.mkdir(parents=True, exist_ok=True)
-    state_dir = home / "state" / "guards"
+    state_dir = home / project_cfg.GUARD_STATE_RELATIVE
     state_dir.mkdir(parents=True, exist_ok=True)
     command = _guard_command("goose", workspace, state_dir)
     events = ("UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop")
@@ -248,7 +248,7 @@ def prepare_goose(
     selected = coding_clients.GOOSE_CLIENT if client is None else client
     home = selected.home
     home.mkdir(parents=True, exist_ok=True)
-    graphify = graphify_server()
+    graphify = _graphify_server()
     _write_goose_config(home, model, graphify)
     _write_goose_plugin(home, project_cfg.BASE_DIR)
     host, base_path = _host_for_url(base_url)
@@ -296,7 +296,7 @@ def prepare_codex(
     selected = coding_clients.CODEX_CLIENT if client is None else client
     home = selected.home
     home.mkdir(parents=True, exist_ok=True)
-    state_dir = home / "state" / "guards"
+    state_dir = home / project_cfg.GUARD_STATE_RELATIVE
     state_dir.mkdir(parents=True, exist_ok=True)
     config_lines = [
         f"model = {_toml_string(model)}",
@@ -308,7 +308,7 @@ def prepare_codex(
         f"env_key = {_toml_string(api_key_env)}",
         'wire_api = "responses"',
     ]
-    graphify = graphify_server()
+    graphify = _graphify_server()
     if graphify is not None:
         args = ", ".join(_toml_string(item) for item in graphify["args"])
         config_lines += [
@@ -332,7 +332,7 @@ def prepare_codex(
 
 def _freehand_guard_command() -> str:
     runtime = Path(_runtime_for_hooks()).as_posix()
-    script = (project_cfg.HARNESS_DIR / "guards" / "freehand_guard.mjs").as_posix()
+    script = project_cfg.FREEHAND_GUARD.as_posix()
     return _command_text([runtime, script])
 
 
@@ -394,12 +394,14 @@ def _freehand_connection(
         while cid in connections:
             cid = f"{provider.provider}-{suffix}"
             suffix += 1
-    profile = connections.get(cid) if isinstance(connections.get(cid), dict) else {}
-    existing_config = profile.get("config") if isinstance(profile.get("config"), dict) else {}
-    profile = dict(profile)
-    profile["name"] = provider.label
-    profile["config"] = {**existing_config, **route}
-    connections[cid] = profile
+    stored = connections.get(cid)
+    profile = stored if isinstance(stored, dict) else {}
+    stored_config = profile.get("config")
+    existing_config = stored_config if isinstance(stored_config, dict) else {}
+    updated = dict(profile)
+    updated["name"] = provider.label
+    updated["config"] = {**existing_config, **route}
+    connections[cid] = updated
     return cid, route
 
 
@@ -490,7 +492,7 @@ def prepare_freehand(
     provider_list = tuple(providers)
     write_freehand_config(provider, providers=provider_list, client=selected)
     root = selected.home.parent
-    for folder in (root / "appdata", root / "localappdata", selected.home / "state" / "guards"):
+    for folder in (root / "appdata", root / "localappdata", selected.home / project_cfg.GUARD_STATE_RELATIVE):
         folder.mkdir(parents=True, exist_ok=True)
     env = _hook_environment(os.environ.copy())
     env.update(

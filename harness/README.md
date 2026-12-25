@@ -20,7 +20,7 @@ Command Code and dsh are kept from earlier wiring without updates here.
 [output_pipes.js](policies/output_pipes.js), [probe_scripts.js](policies/probe_scripts.js),
 [response_check.js](policies/response_check.js), [retrieval_gate.js](policies/retrieval_gate.js) and
 [third_party_write.js](policies/third_party_write.js).
-[policies/tool_vocabulary.js](policies/tool_vocabulary.js) maps host tool names to the canonical categories
+[policies/tool_vocabulary.js](policies/support/tool_vocabulary.js) maps host tool names to the canonical categories
 the policies read. Each takes tool name and input, reads no harness API, and returns
 a reason string or a boolean, so an adapter only translates that answer into its host's denial. Behavior:
 [deep scan](../.agents/rules/DEEP-SCAN-GUARD.md), [retrieval gate](../.agents/rules/AUTO-RAG.md),

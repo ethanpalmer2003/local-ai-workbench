@@ -4,7 +4,7 @@ import { firstRefusal } from '../policies/refusal_chain.js';
 import { heavyLists } from '../policies/deep_scan.js';
 import { DENY_REASON, RetrievalGate } from '../policies/retrieval_gate.js';
 import { ResponseCheck } from '../policies/response_check.js';
-import { canonicalCall } from '../policies/tool_vocabulary.js';
+import { canonicalCall } from '../policies/support/tool_vocabulary.js';
 
 const PATCH_TARGET = /^\*\*\* (?:Add|Update|Delete) File: (.+)$/m;
 

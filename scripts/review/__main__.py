@@ -13,25 +13,19 @@ from scripts.config import project_config as project_cfg
 from scripts.review import ai_workspace, environment_checks, output_lines
 from scripts.review.audit import docstrings, option_sprawl, package_audit, package_markers
 from scripts.review.audit.windows import yaml_style
-from scripts.review.checks import (
-    dead_code,
-    dynamic_imports,
-    json_boundaries,
-    network_timeouts,
-    skip_policy,
-    type_casts,
-    typescript,
-    version_pins,
-)
+from scripts.review.checks import dead_code, network_timeouts, skip_policy, typescript, version_pins
 from scripts.review.checks.prose import prose_economy, spellings, technical_writing, typography, unslop
 from scripts.review.checks.style import (
     annotations,
     bare_any,
     comments,
+    dynamic_imports,
     expression,
+    json_boundaries,
     line_length,
     nested_calls,
     semicolons,
+    type_casts,
     walrus,
 )
 from scripts.review.core.config import REVIEW, ReviewConfig

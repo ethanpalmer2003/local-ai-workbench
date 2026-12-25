@@ -3,8 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { commandText } from './shell_command.js';
-import { isSearch } from './tool_vocabulary.js';
+import { commandText } from './support/shell_command.js';
+import { isSearch } from './support/tool_vocabulary.js';
 
 const HEAVY = JSON.parse(readFileSync(new URL('./heavy_trees.json', import.meta.url), 'utf8'));
 

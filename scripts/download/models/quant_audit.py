@@ -62,13 +62,13 @@ SAFETENSORS_DTYPES = {"BF16": "BF16", "F16": "FP16", "F32": "FP32", "F8_E4M3": "
 AUXILIARY_WORDS = ("lora", "vae", "mmproj", "upscaler", "tokenizer", "silero-vad")
 
 
-def is_auxiliary(model: model_cfg.ModelDownload) -> bool:
+def _is_auxiliary(model: model_cfg.ModelDownload) -> bool:
     """Weights that ship at a fixed precision, such as LoRAs, VAEs, projectors and VADs."""
     text = f"{model.label} {model.destination}".lower()
     return any(word in text for word in AUXILIARY_WORDS)
 
 
-def quant_bits(quant: str | None) -> int | None:
+def _quant_bits(quant: str | None) -> int | None:
     """Approximate weight bits per parameter for one quant label, or None when unknown."""
     if not quant:
         return None
@@ -86,13 +86,13 @@ def quant_bits(quant: str | None) -> int | None:
     return None
 
 
-def filename_quant(name: str) -> str | None:
+def _filename_quant(name: str) -> str | None:
     """Quant token carried in a filename or label."""
     match = QUANT_TOKEN.search(name)
     return match.group(1).upper() if match else None
 
 
-def gguf_quant(path: Path) -> str | None:
+def _gguf_quant(path: Path) -> str | None:
     """Quantization from GGUF general.file_type metadata when readable."""
     try:
         file_type = read_metadata(path).get("general.file_type")
@@ -101,7 +101,7 @@ def gguf_quant(path: Path) -> str | None:
     return FILE_TYPE_QUANTS.get(file_type) if isinstance(file_type, int) else None
 
 
-def safetensors_quant(path: Path) -> str | None:
+def _safetensors_quant(path: Path) -> str | None:
     """Dominant tensor dtype from a safetensors header when the filename has no quant token."""
     try:
         with path.open("rb") as handle:
@@ -119,31 +119,31 @@ def safetensors_quant(path: Path) -> str | None:
     return SAFETENSORS_DTYPES.get(dtypes.most_common(1)[0][0])
 
 
-def detect_quant(model: model_cfg.ModelDownload) -> str | None:
+def _detect_quant(model: model_cfg.ModelDownload) -> str | None:
     """Best quant label for one model: file metadata first, then filename, then tensor dtype."""
-    name_quant = filename_quant(model.path.name) or filename_quant(model.label)
+    name_quant = _filename_quant(model.path.name) or _filename_quant(model.label)
     if model.path.suffix.lower() == ".gguf":
-        return gguf_quant(model.path) or name_quant
+        return _gguf_quant(model.path) or name_quant
     if name_quant:
         return name_quant
     if model.path.suffix.lower() == ".safetensors":
-        return safetensors_quant(model.path)
+        return _safetensors_quant(model.path)
     return None
 
 
-def audit_rows(models: tuple[model_cfg.ModelDownload, ...], include_missing: bool) -> list[tuple[str, ...]]:
+def _audit_rows(models: tuple[model_cfg.ModelDownload, ...], include_missing: bool) -> list[tuple[str, ...]]:
     """One audit row per model with status, quant, bits, size and suggestion."""
     rows: list[tuple[str, str, str, str, str, str, str]] = []
     for model in models:
         installed = model.path.is_file()
         if not installed and not include_missing:
             continue
-        quant = detect_quant(model) if installed else None
-        bits = quant_bits(quant)
+        quant = _detect_quant(model) if installed else None
+        bits = _quant_bits(quant)
         size = f"{model.path.stat().st_size / 1e9:.2f}" if installed else "-"
         if bits is None:
             status = "unknown"
-        elif bits > 4 and is_auxiliary(model):
+        elif bits > 4 and _is_auxiliary(model):
             status = "aux"
         elif bits > 4:
             status = "HIGH"
@@ -173,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
         models = tuple(
             model for model in models if model.label == args.group or model.label.startswith(args.group + "/")
         )
-    rows = audit_rows(models, args.all)
+    rows = _audit_rows(models, args.all)
     if args.high_only:
         rows = [row for row in rows if row[0] == "HIGH"]
     header = ("status", "label", "category", "quant", "bits", "size_GB", "note")

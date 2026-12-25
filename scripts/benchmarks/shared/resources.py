@@ -4,7 +4,7 @@ import json
 import os
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, TypedDict
@@ -20,13 +20,6 @@ VRAM_CAVEATS = [
     for line in (project_cfg.REPORT_TEMPLATES_DIR / "VRAM-CAVEATS.md").read_text(encoding="utf-8").splitlines()
     if line.startswith("- ")
 ]
-
-
-class BackendEvidence(TypedDict):
-    """One watched backend: whether its pids were identified, and what each one used."""
-
-    status: str
-    processes: list[dict[str, Any]]
 
 
 class ResourceEvidence(TypedDict):
@@ -54,16 +47,16 @@ def snapshot_dict(pid: int | None = None) -> dict[str, Any] | None:
 
 def resource_evidence(
     *,
-    vram: dict[str, Any] | None = None,
-    host: dict[str, Any] | None = None,
+    vram: Mapping[str, Any] | None = None,
+    host: Mapping[str, Any] | None = None,
     context: dict[str, Any] | None = None,
     limits: list[str] | None = None,
 ) -> ResourceEvidence:
     """Build one resources document that carries VRAM and host CPU/RAM/SSD evidence."""
     return {
         "execution_context": context,
-        "vram": {} if vram is None else vram,
-        "host": {} if host is None else host,
+        "vram": {} if vram is None else dict(vram),
+        "host": {} if host is None else dict(host),
         "limits": list(limits or []),
     }
 
@@ -209,7 +202,7 @@ class BenchmarkResources:
             for _, monitor, _ in processes:
                 monitor.__exit__()
         host = self._write_host_logs()
-        vram = {
+        vram: dict[str, Any] = {
             "baseline": self.baseline,
             "adapter": self.adapter.summary(),
             "backends": {

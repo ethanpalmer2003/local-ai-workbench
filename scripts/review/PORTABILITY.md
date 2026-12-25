@@ -37,7 +37,7 @@ same constant names would let the checks find files.
 
 The generic gate keeps [unslop.py](checks/prose/unslop.py), [typography.py](checks/prose/typography.py),
 [semicolons.py](checks/style/semicolons.py), [annotations.py](checks/style/annotations.py), [bare_any.py](checks/style/bare_any.py),
-[type_casts.py](checks/type_casts.py), [json_boundaries.py](checks/json_boundaries.py),
+[type_casts.py](checks/style/type_casts.py), [json_boundaries.py](checks/style/json_boundaries.py),
 [comments.py](checks/style/comments.py), [line_length.py](checks/style/line_length.py) and the Python AST checks.
 They read the maintained set and their own arguments. They still expect the `scripts/`, `notes/`,
 `.agents/` and `bat/` tree names through the maintained set.

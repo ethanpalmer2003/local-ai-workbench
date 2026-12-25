@@ -1,8 +1,6 @@
 """Launch OpenCode Desktop with its state rooted under C:\\AI."""
 
 import argparse
-import contextlib
-import ctypes
 import json
 import os
 import re
@@ -11,7 +9,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
-from scripts.launchers import coding_clients
+from scripts.launchers import coding_clients, launch_util
 from scripts.shared.io import atomic
 
 ROOT = project_cfg.OPENCODE_RUNTIME_DIR
@@ -19,13 +17,7 @@ TOOLS = project_cfg.TOOL_RUNTIME_DIR
 BUILTIN_PROVIDERS = {"openrouter", "opencode-go"}
 
 
-def _show_error(message: str) -> None:
-    print(message)
-    with contextlib.suppress(Exception):
-        ctypes.windll.user32.MessageBoxW(0, message, "OpenCode launcher", 0x10)
-
-
-def opencode_executable(local_app_data: Path | None = None) -> Path:
+def _opencode_executable(local_app_data: Path | None = None) -> Path:
     """The managed catalog install when present, otherwise the legacy per-user app."""
     managed = project_cfg.component("coding_agent/opencode").framework_dir / project_cfg.exe_name("opencode-desktop")
     if managed.is_file():
@@ -49,7 +41,7 @@ def _strip_jsonc(text: str) -> str:
     )
 
 
-def write_provider_config(root: Path | None = None) -> Path:
+def _write_provider_config(root: Path | None = None) -> Path:
     """Merge custom nonlocal providers and the active default model into OpenCode's config."""
     base = ROOT if root is None else root
     path = base / "config" / "opencode" / "opencode.jsonc"
@@ -127,10 +119,10 @@ def main(argv: list[str] | None = None, *, extra_env: dict[str, str] | None = No
         project_cfg.QMD_MODELS_DIR,
     ):
         folder.mkdir(parents=True, exist_ok=True)
-    write_provider_config()
-    exe = opencode_executable()
+    _write_provider_config()
+    exe = _opencode_executable()
     if not exe.is_file():
-        _show_error(f"OpenCode executable not found: {exe}")
+        launch_util.show_error(f"OpenCode executable not found: {exe}", "OpenCode launcher")
         return 1
     subprocess.Popen([str(exe)], cwd=str(exe.parent), env=launch_environment(extra_env), close_fds=True)
     return 0

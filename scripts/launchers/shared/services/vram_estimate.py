@@ -79,7 +79,7 @@ def kv_cache_mib_for_layout(
     return (full + sliding + mla + indexer) * bytes_per_elem / MIB + layout.recurrent_state_mib
 
 
-def quant_weight_bytes(params_billions: float, bits_per_weight: float) -> int:
+def _quant_weight_bytes(params_billions: float, bits_per_weight: float) -> int:
     """Approximate GGUF weight bytes from parameter billions and quant bits per weight."""
     return round(params_billions * 1_000_000_000 * bits_per_weight / 8)
 
@@ -89,7 +89,7 @@ def largest_fitting_quant(main_params_b: float, kv_bytes: float, budget_bytes: f
     chosen: tuple[str, int] | None = None
     ordered = sorted(QUANT_BITS_PER_WEIGHT.items(), key=lambda item: item[1])
     for name, bits in ordered:
-        weight_bytes = quant_weight_bytes(main_params_b, bits)
+        weight_bytes = _quant_weight_bytes(main_params_b, bits)
         if weight_bytes + kv_bytes <= budget_bytes:
             chosen = (name, weight_bytes)
     return chosen

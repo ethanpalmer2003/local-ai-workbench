@@ -1,19 +1,11 @@
 """Launch FreeHand Desktop with its state, provider route and guard hook rooted under C:\\AI."""
 
 import argparse
-import contextlib
-import ctypes
 import subprocess
 
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
-from scripts.launchers import coding_clients
-
-
-def _show_error(message: str) -> None:
-    print(message)
-    with contextlib.suppress(Exception):
-        ctypes.windll.user32.MessageBoxW(0, message, "FreeHand launcher", 0x10)
+from scripts.launchers import coding_clients, launch_util
 
 
 def main(argv: list[str] | None = None, *, extra_env: dict[str, str] | None = None) -> int:
@@ -31,9 +23,10 @@ def main(argv: list[str] | None = None, *, extra_env: dict[str, str] | None = No
     env[route.provider.key_env] = key
     exe = agent_settings.FREEHAND_CLIENT.exe
     if not exe.is_file():
-        _show_error(
+        launch_util.show_error(
             f"FreeHand Desktop is not built at {exe}. "
-            "Build it with: bat/windows/build_frameworks.bat --build --only freehand"
+            "Build it with: bat/windows/build_frameworks.bat --build --only freehand",
+            "FreeHand launcher",
         )
         return 1
     subprocess.Popen(command, cwd=str(project_cfg.BASE_DIR), env=env, close_fds=True)

@@ -28,7 +28,7 @@ Benchmark runners and their timing support live here, separate from correctness 
 ## Resource records
 
 Every benchmark or probe run that records VRAM also records full RAM, CPU and SSD usage in one
-`artifacts/resources.json` document with `vram` and `host` sections, raw samples stay under `logs/`,
+`artifacts/resources.json` document with `vram` and `host` sections. Raw samples stay under `logs/`,
 and canonical measurement records carry a `resources` snapshot. `BenchmarkResources` and the shared
 resource sampler own this.
 

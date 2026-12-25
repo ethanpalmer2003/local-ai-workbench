@@ -9,12 +9,21 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.review.checks.prose import commit_message, typography
 from scripts.review.tools import commit_privacy, ensure_hooks, format_staged
 from scripts.shared import file_sets
+from scripts.shared.cli import safe_console
 
 HARNESS_TESTS = ("harness/policies/policies.test.js", "harness/policies/adapters.test.js")
-EXCLUDED_PREFIXES = ("data/", "frameworks/", "trash/", "state/", "runs/tests/", "runs/benchmarks/")
+EXCLUDED_PREFIXES = (
+    "data/",
+    "frameworks/",
+    "trash/",
+    "state/",
+    f"{project_cfg.TEST_OUTPUT_DIR.relative_to(project_cfg.BASE_DIR).as_posix()}/",
+    f"{project_cfg.BENCHMARK_OUTPUT_DIR.relative_to(project_cfg.BASE_DIR).as_posix()}/",
+)
 
 
 @dataclass(frozen=True)
@@ -116,6 +125,7 @@ def _pre_push_checks() -> tuple[Check, ...]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    safe_console()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("fast", "message", "pre-push"))
     parser.add_argument("message_file", nargs="?")

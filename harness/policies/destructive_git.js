@@ -1,6 +1,6 @@
 /** Harness-agnostic policy: a destructive git command over uncommitted work is refused. */
 
-import { commandText } from './shell_command.js';
+import { commandText } from './support/shell_command.js';
 
 // - the three ways a working-tree edit is thrown away without a stash or a commit first. `git checkout`
 //   without a path is a branch switch or a flag, which keeps local edits, so the path form is what matches

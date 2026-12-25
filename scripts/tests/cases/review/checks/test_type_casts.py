@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review.checks import type_casts
+from scripts.review.checks.style import type_casts
 
 
 def sample(source: str) -> Path:

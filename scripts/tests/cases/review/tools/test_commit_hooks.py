@@ -7,13 +7,14 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from scripts.config import project_config as project_cfg
 from scripts.review.tools import commit_hooks
 
 
 class CommitHookGroupTests(unittest.TestCase):
     def test_success_prints_one_line_and_hides_check_output(self):
         def noisy():
-            print("individual detail")
+            print("[DETAIL] individual detail")
             return 0
 
         buffer = io.StringIO()
@@ -29,7 +30,7 @@ class CommitHookGroupTests(unittest.TestCase):
 
         def failing():
             calls.append("failing")
-            print("specific failure detail")
+            print("[DETAIL] specific failure detail")
             return 2
 
         def later():
@@ -47,17 +48,18 @@ class CommitHookGroupTests(unittest.TestCase):
         self.assertEqual(status, 2)
         self.assertEqual(calls, ["failing"])
         self.assertEqual(
-            buffer.getvalue().splitlines(), ["[FAIL] fast commit checks: failing", "specific failure detail"]
+            buffer.getvalue().splitlines(), ["[FAIL] fast commit checks: failing", "[DETAIL] specific failure detail"]
         )
 
     def test_staged_text_files_skip_excluded_and_missing_paths(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "note.md").write_text("text", encoding="utf-8")
-            (root / "data").mkdir()
-            (root / "data" / "note.md").write_text("text", encoding="utf-8")
+            data_dir = project_cfg.DATA_DIR.name
+            (root / data_dir).mkdir()
+            (root / data_dir / "note.md").write_text("text", encoding="utf-8")
             with contextlib.chdir(root):
-                selected = commit_hooks._selected_text_files(["note.md", "data/note.md", "missing.md"])
+                selected = commit_hooks._selected_text_files(["note.md", f"{data_dir}/note.md", "missing.md"])
             self.assertEqual(selected, ["note.md"])
 
     def test_report_failure_hides_success_and_prints_failure_output(self):

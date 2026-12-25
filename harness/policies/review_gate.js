@@ -1,6 +1,6 @@
 /** Harness-agnostic: manual review-gate runs belong to commit hooks, not agent shells. */
 
-import { commandText } from './shell_command.js';
+import { commandText } from './support/shell_command.js';
 
 export const REVIEW_REFUSAL =
   'Manual review-gate run refused: scripts.review checks and the review gate are hook-only pre-commit work. ' +

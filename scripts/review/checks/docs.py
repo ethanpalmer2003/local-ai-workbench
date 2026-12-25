@@ -18,9 +18,9 @@ from scripts.review.checks.docs_tables import (
     GENERATED_NAME,
     HEADING_LINE,
     UNCAPPED,
-    _document_role,
-    _section_issues,
-    _table_issues,
+    document_role,
+    section_issues,
+    table_issues,
 )
 from scripts.review.checks.prose import list_runs
 from scripts.review.core.reuse import MAX_REPORTED
@@ -111,7 +111,7 @@ def _cached_text(path: Path) -> str:
     return file_sets.read_text(path, encoding="utf-8-sig", errors="replace")
 
 
-def _cap_table_issues() -> list[str]:
+def _captable_issues() -> list[str]:
     """The caps the docs state must match the tiers the gate uses."""
     owner = ".agents/rules/NOTES-CONVENTIONS.md"
     rules = _cached_text(project_cfg.AGENTS_RULES_DIR / "NOTES-CONVENTIONS.md")
@@ -130,9 +130,9 @@ def _cap_table_issues() -> list[str]:
 
 def _markdown_budget(relative: str) -> int | None:
     """One of three caps by role, or None for a list, which is deliberately uncapped."""
-    if relative in UNCAPPED or _document_role(relative) == "running list":
+    if relative in UNCAPPED or document_role(relative) == "running list":
         return None
-    return WORD_TIERS[ROLE_TIERS.get(_document_role(relative) or "", "medium")]
+    return WORD_TIERS[ROLE_TIERS.get(document_role(relative) or "", "medium")]
 
 
 def _markdown_name_issues(path: Path) -> list[str]:
@@ -172,7 +172,7 @@ def _role_issues(files: list[Path]) -> list[str]:
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         issues.extend(_role_placement_issues(path, relative))
-        if _document_role(relative) is None:
+        if document_role(relative) is None:
             issues.append(f"{relative}: no document role; add the kind to ROLE_RULES or move the document")
     return issues
 
@@ -180,7 +180,7 @@ def _role_issues(files: list[Path]) -> list[str]:
 def _print_role_counts(files: list[Path]) -> int:
     """How many maintained documents each role holds, unclassified last."""
     counts = Counter(
-        _document_role(path.relative_to(project_cfg.BASE_DIR).as_posix()) or "unclassified"
+        document_role(path.relative_to(project_cfg.BASE_DIR).as_posix()) or "unclassified"
         for path in files
         if path.suffix == ".md"
     )
@@ -582,10 +582,10 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
     issues.extend(_policy_number_issues(relative, text))
     issues.extend(list_runs.issues(relative, text))
     issues.extend(_generated_page_issues(relative, text))
-    issues.extend(_table_issues(relative, text))
-    issues.extend(_section_issues(relative, text))
+    issues.extend(table_issues(relative, text))
+    issues.extend(section_issues(relative, text))
     issues.extend(_entry_issues(relative, text))
-    if _document_role(relative) == "running list":
+    if document_role(relative) == "running list":
         issues.extend(_running_list_issues(relative, text))
     return issues
 
@@ -728,7 +728,7 @@ def main(argv: list[str] | None = None) -> int:
         _root_document_issues()
         + _role_issues(files)
         + _model_name_issues(files)
-        + _cap_table_issues()
+        + _captable_issues()
         + _guard_reference_issues()
         + _hub_sibling_issues(files)
         + duplicate_sentence_issues(files)

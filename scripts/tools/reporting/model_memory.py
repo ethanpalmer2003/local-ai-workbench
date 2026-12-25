@@ -23,7 +23,7 @@ from scripts.shared.tables import render_table
 
 GB = 1_000_000_000
 GIB = 1024**3
-FUTURE_MODELS = project_cfg.CONFIG_DIR / "models" / "future_models.json"
+FUTURE_MODELS = project_cfg.FUTURE_MODELS_PATH
 
 
 def _row(label: str, amount: int) -> list[str]:

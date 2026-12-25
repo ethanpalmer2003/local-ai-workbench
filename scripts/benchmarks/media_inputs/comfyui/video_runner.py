@@ -320,7 +320,7 @@ async def run_repeats(
         finally:
             stop_resource_watcher(resource_stop, resource_thread)
             vram = monitor.summary()
-            resources = resource_evidence(vram=vram, host=summarize_resources(resource_samples))
+            resources = resource_evidence(vram=dict(vram), host=summarize_resources(resource_samples))
             (paths.logs / f"{clip_label}-resources.json").write_text(
                 json.dumps(resource_samples, indent=2) + "\n", encoding="utf-8"
             )

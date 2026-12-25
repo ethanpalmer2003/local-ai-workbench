@@ -1,7 +1,7 @@
 /** Harness-agnostic policy: model catalog edits and weight moves go through model_admin. */
 
-import { commandText } from './shell_command.js';
-import { isWrite } from './tool_vocabulary.js';
+import { commandText } from './support/shell_command.js';
+import { isWrite } from './support/tool_vocabulary.js';
 
 export const REASON =
   'Manual model edit refused: the catalog, generated ids and weights are owned by model_admin, which ' +

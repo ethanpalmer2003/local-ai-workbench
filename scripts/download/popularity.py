@@ -283,7 +283,7 @@ def _package_metric(source: str, name: str, get: Callable[..., Any]) -> tuple[in
     return monthly, max(stamps) if stamps else None
 
 
-def refresh(
+def _refresh(
     *,
     github_get: Callable[..., Any] | None = None,
     hf_info: Callable[[str], Any] | None = None,
@@ -320,7 +320,7 @@ def refresh(
     return payload
 
 
-def load() -> dict[str, Any] | None:
+def _load() -> dict[str, Any] | None:
     """The cached inventory, or None when no refresh has run yet."""
     if not CACHE_PATH.is_file():
         return None
@@ -372,9 +372,9 @@ def _updated(row: dict[str, Any]) -> str:
     return str(row.get("updated") or "-")[:10]
 
 
-def print_rankings(payload: dict[str, Any], *, oldest_first: bool = False) -> None:
+def _print_rankings(payload: dict[str, Any], *, oldest_first: bool = False) -> None:
     """Ranked tables per class from one cached inventory. private models stay in their own section."""
-    print(f"Popularity inventory updated {payload.get('updated_at', 'unknown')}")
+    print(f"[INFO] Popularity inventory updated {payload.get('updated_at', 'unknown')}")
     frameworks, bad = _ranked(payload.get("frameworks", []), "stars")
     band_of = _band_map(frameworks)
     print(
@@ -430,7 +430,7 @@ def print_rankings(payload: dict[str, Any], *, oldest_first: bool = False) -> No
         )
     )
     if private:
-        print("Private or gated model repos (not banded):")
+        print("[INFO] Private or gated model repos (not banded):")
         print(
             render_table(
                 [
@@ -490,10 +490,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--refresh", action="store_true", help="refetch every metric and rewrite the cache")
     parser.add_argument("--oldest", action="store_true", help="list stalest last-updated first instead of by rank")
     args = parser.parse_args(argv)
-    payload = refresh() if args.refresh else load()
+    payload = _refresh() if args.refresh else _load()
     if payload is None:
-        payload = refresh()
-    print_rankings(payload, oldest_first=args.oldest)
+        payload = _refresh()
+    _print_rankings(payload, oldest_first=args.oldest)
     return 0
 
 

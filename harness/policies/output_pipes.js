@@ -1,6 +1,6 @@
 /** Harness-agnostic policy: a long run must write its output to a log, not a tail pipe. */
 
-import { commandText } from './shell_command.js';
+import { commandText } from './support/shell_command.js';
 
 // - `Select-Object -Last` must read every line before it prints one, so a run piped into it shows
 //   nothing until it exits and a crash loses the tail that explains it

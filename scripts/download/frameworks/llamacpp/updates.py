@@ -26,7 +26,7 @@ def _revert_registry_fixes(
     if check_only:
         if not hrx_fixes.reverse_ready(repository):
             return None
-        print(f"[INFO] {tool.name}: registry fixes will be reverted before source update")
+        print(f"[INFO] {tool.name}: registry fixes revert before source update")
         return ""
     if hrx_fixes.revert(repository) != 0:
         return None

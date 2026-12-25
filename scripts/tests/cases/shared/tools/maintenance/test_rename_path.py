@@ -12,16 +12,16 @@ from scripts.tools.maintenance import rename_path
 
 class MoveParsingTests(unittest.TestCase):
     def test_a_move_pairs_two_repo_relative_paths(self):
-        self.assertEqual(rename_path._parse_moves(["notes/OLD.md=notes/NEW.md"]), {"notes/OLD.md": "notes/NEW.md"})
+        self.assertEqual(rename_path.parse_moves(["notes/OLD.md=notes/NEW.md"]), {"notes/OLD.md": "notes/NEW.md"})
 
     def test_a_move_cannot_escape_the_workspace(self):
         for value in ("../outside.md=notes/NEW.md", "notes/OLD.md=D:/work/elsewhere.md"):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "inside the workspace"):
-                rename_path._parse_moves([value])
+                rename_path.parse_moves([value])
 
     def test_conflicting_targets_for_one_source_are_refused(self):
         with self.assertRaisesRegex(ValueError, "Conflicting mappings"):
-            rename_path._parse_moves(["notes/OLD.md=notes/A.md", "notes/OLD.md=notes/B.md"])
+            rename_path.parse_moves(["notes/OLD.md=notes/A.md", "notes/OLD.md=notes/B.md"])
 
     def test_a_file_keeps_its_basename_and_path_spellings(self):
         forms = dict(rename_path._reference_forms("notes/LABELS.md", "notes/GROUPINGS-INDEX.md"))

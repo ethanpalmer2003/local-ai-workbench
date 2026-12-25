@@ -66,14 +66,14 @@ class VersionPinTests(unittest.TestCase):
     def test_documented_entries_require_a_reason_and_a_live_pin(self):
         pin = version_pins.Pin("pyproject.toml", "requests==2.32.3")
         reason = version_pins.PinEntry("pyproject.toml", "requests==2.32.3", "Server compatibility holds here.")
-        self.assertEqual(version_pins.pin_issues([pin], [reason]), [])
-        missing = version_pins.pin_issues([pin], [])
+        self.assertEqual(version_pins._pin_issues([pin], [reason]), [])
+        missing = version_pins._pin_issues([pin], [])
         self.assertTrue(any("has no reason" in issue for issue in missing), missing)
-        empty = version_pins.pin_issues([pin], [version_pins.PinEntry(reason.where, reason.pin, " ")])
+        empty = version_pins._pin_issues([pin], [version_pins.PinEntry(reason.where, reason.pin, " ")])
         self.assertTrue(any("empty reason" in issue for issue in empty), empty)
-        stale = version_pins.pin_issues([], [reason])
+        stale = version_pins._pin_issues([], [reason])
         self.assertTrue(any("matches no current pin" in issue for issue in stale), stale)
-        duplicate = version_pins.pin_issues([pin], [reason, reason])
+        duplicate = version_pins._pin_issues([pin], [reason, reason])
         self.assertTrue(any("duplicate reason rows" in issue for issue in duplicate), duplicate)
 
     def test_the_document_parser_reads_reason_rows(self):
@@ -91,7 +91,7 @@ class VersionPinTests(unittest.TestCase):
 
     @fixture_processes()
     def test_the_repository_pins_have_documented_reasons(self):
-        self.assertEqual(version_pins.scan(), [])
+        self.assertEqual(version_pins._scan(), [])
 
 
 if __name__ == "__main__":

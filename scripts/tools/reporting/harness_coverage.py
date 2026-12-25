@@ -17,6 +17,7 @@ BASE_DIR = project_cfg.BASE_DIR
 HARNESS_DIR = BASE_DIR / "harness"
 POLICY_DIR = HARNESS_DIR / "policies"
 PAGE = HARNESS_DIR / "COVERAGE.md"
+PI_GUARDS = project_cfg.PI_GUARDS_EXTENSION.relative_to(BASE_DIR).as_posix()
 ACTIVE = "OpenCode, Pi, Oppi, Goose, Codex and FreeHand"
 CAPABILITIES = ("shell", "file_tools", "search", "prompt", "after_tool", "turn", "context", "index_visibility")
 ALL_CAPABILITIES = frozenset(CAPABILITIES)
@@ -40,16 +41,8 @@ POLICY_BRANCHES: dict[str, tuple[frozenset[str], ...]] = {
 }
 HARNESSES: dict[str, tuple[str, list[str], frozenset[str]]] = {
     "OpenCode": ("active", ["harness/opencode/guards/index.js"], ALL_CAPABILITIES),
-    "Pi": (
-        "active",
-        ["scripts/config/coding_agent/pi/extensions/project-guards.ts", "harness/guards/host_guard.js"],
-        ALL_CAPABILITIES,
-    ),
-    "Oppi": (
-        "active",
-        ["scripts/config/coding_agent/pi/extensions/project-guards.ts", "harness/guards/host_guard.js"],
-        ALL_CAPABILITIES,
-    ),
+    "Pi": ("active", [PI_GUARDS, "harness/guards/host_guard.js"], ALL_CAPABILITIES),
+    "Oppi": ("active", [PI_GUARDS, "harness/guards/host_guard.js"], ALL_CAPABILITIES),
     "Goose": (
         "active",
         ["harness/guards/event_guard.mjs", "harness/guards/host_guard.js"],
@@ -72,7 +65,7 @@ IMPORT = re.compile(r"""(?:from\s+|import\s*\(\s*)['"]([^'"]+)['"]""")
 
 
 def _policy_names() -> list[str]:
-    return sorted(path.stem for path in POLICY_DIR.glob("*.js") if not path.stem.endswith(".test"))
+    return sorted(path.stem for path in POLICY_DIR.rglob("*.js") if not path.stem.endswith(".test"))
 
 
 def _imports(adapters: list[str]) -> set[str]:

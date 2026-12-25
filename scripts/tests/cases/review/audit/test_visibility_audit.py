@@ -68,6 +68,7 @@ class VisibilityAuditTests(unittest.TestCase):
         self.assertNotIn("exported", text)
         self.assertIn("public=5 private=2", text)
         self.assertIn("make_private=1 make_public=1", text)
+        self.assertIn("[FAIL] Visibility:", text)
 
     def test_reexports_and_dynamic_loaders_count_as_production_callers(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -107,6 +108,18 @@ class VisibilityAuditTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("mismatches=0", text)
         self.assertNotIn("plugin", text)
+
+    def test_public_without_callers_is_a_warning_not_a_failure(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            _write_tree(
+                root, {"scripts/pkg/a.py": '"""A."""\n\n\ndef unused():\n    return 1\n\n\ndef main():\n    return 0\n'}
+            )
+            code, text = _run(root, [])
+        self.assertEqual(code, 0)
+        self.assertIn("[WARN] Visibility:", text)
+        self.assertIn("unused", text)
+        self.assertIn("make_private=1 make_public=0", text)
 
     def test_path_filter_narrows_rows_and_missing_path_fails(self):
         with CasePaths(__file__).temporary_directory() as folder:

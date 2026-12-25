@@ -26,7 +26,7 @@ from scripts.tools.maintenance.model_admin_support import (
 )
 
 
-def _rewrite_files(include_docs: bool, include_tests: bool = False) -> list[Path]:
+def rewrite_files(include_docs: bool, include_tests: bool = False) -> list[Path]:
     files = set(model_sync.source_files())
     if include_tests:
         files.update(project_cfg.TEST_CASES_DIR.rglob("*.py"))
@@ -89,7 +89,7 @@ def _replacement_changes(
     seams: AdminSeams | None = None,
 ) -> list[tuple[Path, str]]:
     active = _seams(seams)
-    rewrite = _rewrite_files if active.rewrite_files is None else active.rewrite_files
+    rewrite = rewrite_files if active.rewrite_files is None else active.rewrite_files
     pairs = _replacement_pairs(old, new)
     changed: list[tuple[Path, str]] = []
     for file in rewrite(include_docs, include_tests):
@@ -102,7 +102,7 @@ def _replacement_changes(
     return changed
 
 
-def _print_changes(changed: list[tuple[Path, str]]) -> None:
+def print_changes(changed: list[tuple[Path, str]]) -> None:
     print("\n[INFO] Files to update:")
     if changed:
         print(render_table([[display_path(file)] for file, _ in changed], ("file",)))
@@ -152,7 +152,7 @@ def _planned_changes(
         print("[INFO] Update the native Strata model/mmproj paths manually first; nothing was changed.")
         return None
     changed = _replacement_changes(old, new, include_docs, include_tests, seams=active)
-    _print_changes(changed)
+    print_changes(changed)
     return changed
 
 
@@ -278,7 +278,7 @@ def command_promote(model: model_cfg.ModelDownload, apply: bool, *, seams: Admin
     if any(str(item.get("label")) == model.label for item in catalog.load_entries(catalog_path)):
         print(f"[FAIL] already in the tracked catalog: {model.label}")
         return 1
-    print(f"[INFO] Promote {model.label} from the overlay to the tracked catalog")
+    print(f"[INFO] Promote {model.label} from overlay to catalog")
     if not apply:
         print("\n[NEXT] --apply moves the entry and regenerates ids; the weight stays put")
         return 0

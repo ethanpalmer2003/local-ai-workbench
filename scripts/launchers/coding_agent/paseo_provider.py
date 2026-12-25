@@ -12,7 +12,7 @@ from scripts.launchers.coding_agent import opencode
 HARNESSES = ("goose", "codex", "opencode")
 
 
-def provider_command(harness: str, client_args: list[str]) -> tuple[list[str], dict[str, str]]:
+def _provider_command(harness: str, client_args: list[str]) -> tuple[list[str], dict[str, str]]:
     route = agent_settings.NONLOCAL_CODING_AGENT
     if harness == "goose":
         command, env = coding_clients.prepare_goose(
@@ -44,7 +44,7 @@ def provider_command(harness: str, client_args: list[str]) -> tuple[list[str], d
     raise ValueError(f"Unknown Paseo provider: {harness}")
 
 
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("harness", choices=HARNESSES)
     parser.add_argument("client_args", nargs=argparse.REMAINDER)
@@ -52,8 +52,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = parse_args(argv)
-    command, env = provider_command(args.harness, args.client_args)
+    args = _parse_args(argv)
+    command, env = _provider_command(args.harness, args.client_args)
     return subprocess.run(command, env=env, check=False).returncode
 
 

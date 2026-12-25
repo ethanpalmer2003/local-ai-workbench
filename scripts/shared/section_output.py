@@ -160,12 +160,12 @@ def make_main(label: str, fix: str, scan_fn: Callable[[], list[str]]) -> Callabl
     """Build a section entry point with the usual (argv, scan=) shape from its label, fix line and scan."""
 
     def main(argv: list[str] | None = None, *, scan: Callable[[], list[str]] | None = None) -> int:
-        return section_main(argv, None, label, fix, scan_fn, scan=scan)
+        return _section_main(argv, None, label, fix, scan_fn, scan=scan)
 
     return main
 
 
-def section_main(
+def _section_main(
     argv: list[str] | None,
     description: str | None,
     label: str,
@@ -177,10 +177,10 @@ def section_main(
     """One gate section entry point: parse args, scan (or use the injected scan), print the verdict."""
     argparse.ArgumentParser(description=description).parse_args(argv)
     found = scan_fn() if scan is None else scan()
-    return finish_findings(found, label, fix)
+    return _finish_findings(found, label, fix)
 
 
-def finish_findings(issues: Sequence[str], label: str, fix: str) -> int:
+def _finish_findings(issues: Sequence[str], label: str, fix: str) -> int:
     """Emit findings and print the section verdict. 1 when anything was found, else 0."""
     emit_findings(issues)
     if issues:
