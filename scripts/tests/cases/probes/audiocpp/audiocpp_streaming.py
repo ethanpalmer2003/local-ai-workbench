@@ -16,7 +16,7 @@ import requests
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.backends import _backend_sessions
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
-from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.shared.resources import BenchmarkResources
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.runtime.service_identity import _audio_identity
 from scripts.shared.alternation import measured_order
@@ -193,7 +193,7 @@ def _tts_models(run: RunPaths) -> list[provenance.ModelIdentity]:
 
 
 def _start_lifecycle(
-    args: argparse.Namespace, run: RunPaths, memory: BenchmarkVram, setup_seconds: float
+    args: argparse.Namespace, run: RunPaths, memory: BenchmarkResources, setup_seconds: float
 ) -> BenchmarkLifecycle:
     memory.stage = "warmup"
     lifecycle = BenchmarkLifecycle(_audio_identity)
@@ -224,7 +224,7 @@ class _SweepContext:
     args: argparse.Namespace
     run: RunPaths
     lifecycle: BenchmarkLifecycle
-    memory: BenchmarkVram
+    memory: BenchmarkResources
     profiles: dict[str, dict[str, object]]
     deadline: float
     unsupported: set[str]
@@ -281,7 +281,7 @@ def _sweep(
     args: argparse.Namespace,
     run: RunPaths,
     lifecycle: BenchmarkLifecycle,
-    memory: BenchmarkVram,
+    memory: BenchmarkResources,
     deadline: float,
 ) -> SweepResult:
     """Alternate profile order to reduce warm-cache and temperature bias."""
@@ -315,7 +315,7 @@ def _summary(profiles: dict[str, dict[str, object]], results: list[dict[str, Any
     return summary
 
 
-def run_comparison(args: argparse.Namespace, run: RunPaths, memory: BenchmarkVram, setup_seconds: float) -> None:
+def run_comparison(args: argparse.Namespace, run: RunPaths, memory: BenchmarkResources, setup_seconds: float) -> None:
     started = time.perf_counter()
     deadline = started + args.budget_seconds
     _fetch_server_models(run)

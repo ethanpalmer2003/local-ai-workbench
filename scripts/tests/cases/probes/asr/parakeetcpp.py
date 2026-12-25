@@ -11,7 +11,7 @@ from typing import Any
 
 from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.shared.resources import BenchmarkResources
 from scripts.benchmarks.speech.asr.corpus import prepare_corpus
 from scripts.benchmarks.speech.asr.metrics import word_errors
 from scripts.config import launcher_speech as speech_cfg
@@ -26,7 +26,7 @@ from scripts.tests.shared.paths import CasePaths, RunPaths
 def invoke(command: list[str], env: dict[str, str], paths: RunPaths, deadline: float, context) -> dict[str, Any]:
     traces: list[dict[str, Any]] = []
     stop = threading.Event()
-    with (paths.logs / "stderr.log").open("wb") as log, BenchmarkVram(paths, context) as memory:
+    with (paths.logs / "stderr.log").open("wb") as log, BenchmarkResources(paths, context) as memory:
         started = time.monotonic()
         process = subprocess.Popen(command, cwd=project_cfg.BASE_DIR, env=env, stdout=subprocess.PIPE, stderr=log)
         launch_util.assign_process_to_job(process.pid)

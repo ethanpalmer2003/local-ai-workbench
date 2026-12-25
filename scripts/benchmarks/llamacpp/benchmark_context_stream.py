@@ -21,7 +21,7 @@ from scripts.benchmarks.llamacpp.trial import await_http, post_json, stop_server
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, Outcome, RunPaths
-from scripts.benchmarks.shared.vram import VRAM_CAVEATS, snapshot_dict
+from scripts.benchmarks.shared.resources import VRAM_CAVEATS, snapshot_dict
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES

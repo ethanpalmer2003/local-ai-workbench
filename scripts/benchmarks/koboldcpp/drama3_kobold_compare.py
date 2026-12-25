@@ -15,6 +15,7 @@ from scripts.benchmarks.koboldcpp.kobold_helpers import kobold_reply, split_text
 from scripts.benchmarks.shared import backends
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from scripts.benchmarks.shared.resources import resource_evidence, write_resource_evidence
 from scripts.benchmarks.speech.asr import audiocpp_drama3_offload as drama3_offload
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
@@ -91,34 +92,29 @@ class DramaMemoryMonitor(GpuMemoryMonitor):
 
 def _save(run: RunPaths, report: dict[str, Any]) -> None:
     (run.artifacts / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    resources = {
-        "execution_context": report["execution_context"],
-        "cases": [
-            {
-                "condition": item["condition"],
-                "cpu_expert_layers": item["cpu_expert_layers"],
-                "process_id": item.get("process_id"),
-                "execution_context": item.get("execution_context"),
-                "baseline": item.get("baseline"),
-                "memory": item.get("memory"),
-                "resources": item.get("resources"),
-            }
-            for item in report["results"]
-        ],
-    }
-    (run.artifacts / "vram.json").write_text(json.dumps(resources, indent=2) + "\n", encoding="utf-8")
-    resource_rows = {
-        "execution_context": report["execution_context"],
-        "cases": [
-            {
-                "condition": item["condition"],
-                "cpu_expert_layers": item["cpu_expert_layers"],
-                "resources": item.get("resources"),
-            }
-            for item in report["results"]
-        ],
-    }
-    (run.artifacts / "resources.json").write_text(json.dumps(resource_rows, indent=2) + "\n", encoding="utf-8")
+    vram_cases = [
+        {
+            "condition": item["condition"],
+            "cpu_expert_layers": item["cpu_expert_layers"],
+            "process_id": item.get("process_id"),
+            "execution_context": item.get("execution_context"),
+            "baseline": item.get("baseline"),
+            "memory": item.get("memory"),
+        }
+        for item in report["results"]
+    ]
+    host_cases = [
+        {
+            "condition": item["condition"],
+            "cpu_expert_layers": item["cpu_expert_layers"],
+            "resources": item.get("resources"),
+        }
+        for item in report["results"]
+    ]
+    evidence = resource_evidence(
+        vram={"cases": vram_cases}, host={"cases": host_cases}, context=report["execution_context"]
+    )
+    write_resource_evidence(run, evidence)
     lines = [
         "# Drama 3 solo versus resident chat model",
         "",

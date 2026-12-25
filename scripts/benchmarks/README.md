@@ -27,9 +27,10 @@ Benchmark runners and their timing support live here, separate from correctness 
 
 ## Resource records
 
-Every benchmark or probe run that records VRAM also records full RAM, CPU and SSD usage:
-`artifacts/resources.json` holds the summary, raw samples stay under `logs/`, and canonical VRAM
-records carry a `resources` snapshot. `BenchmarkVram` and the shared resource sampler own this.
+Every benchmark or probe run that records VRAM also records full RAM, CPU and SSD usage in one
+`artifacts/resources.json` document with `vram` and `host` sections, raw samples stay under `logs/`,
+and canonical measurement records carry a `resources` snapshot. `BenchmarkResources` and the shared
+resource sampler own this.
 
 ## The llama.cpp build sweep
 

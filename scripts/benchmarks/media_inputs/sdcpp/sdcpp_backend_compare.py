@@ -22,7 +22,7 @@ from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.shared.resources import BenchmarkResources
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
@@ -201,7 +201,7 @@ def run_server_arm(
     started = time.perf_counter()
     with (
         (output.logs / "server.log").open("wb") as log,
-        BenchmarkVram(output, context, fast_adapter_sampling=fast_adapter_sampling) as vram,
+        BenchmarkResources(output, context, fast_adapter_sampling=fast_adapter_sampling) as vram,
     ):
         process = subprocess.Popen(command, cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT)
         watcher = threading.Thread(
@@ -236,11 +236,12 @@ def run_server_arm(
 
 
 def _record_generation(output: RunPaths, record: tuple[str, str, str], *, store_path: Path | None = None) -> None:
-    path = output.artifacts / "vram.json"
+    path = output.artifacts / "resources.json"
     if not path.is_file():
         return
     payload = object_value(json.loads(path.read_text(encoding="utf-8")), str(path))
-    backends = object_value(payload.get("backends", {}), f"{path}: backends")
+    vram = object_value(payload.get("vram", {}), f"{path}: vram")
+    backends = object_value(vram.get("backends", {}), f"{path}: vram.backends")
     processes: list[dict[str, Any]] = []
     for backend_row in backends.values():
         if not isinstance(backend_row, dict):
@@ -256,10 +257,10 @@ def _record_generation(output: RunPaths, record: tuple[str, str, str], *, store_
     if not peaks:
         return
     samples = max((int(process.get("samples", 0)) for process in processes), default=0)
-    adapter = payload.get("adapter")
+    adapter = vram.get("adapter")
     adapter_peak = adapter.get("peak_total_used_mb") if isinstance(adapter, dict) else None
     gpu_source = adapter.get("source") if isinstance(adapter, dict) else None
-    resources = payload.get("resources")
+    resources = payload.get("host")
     record_vram_measurement(
         record[0],
         record[1],
@@ -292,16 +293,16 @@ def run_cli_arm(
     name: str,
     output: RunPaths,
     context: dict[str, Any],
-    warmup: Callable[[int, Path, BenchmarkVram], dict[str, Any]],
-    measured: Callable[[int, Path, BenchmarkVram], dict[str, Any]],
+    warmup: Callable[[int, Path, BenchmarkResources], dict[str, Any]],
+    measured: Callable[[int, Path, BenchmarkResources], dict[str, Any]],
     warmup_budget_seconds: float | None = None,
-    vram_factory: Callable[..., Any] | None = None,
+    resource_factory: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
     """One one-shot CLI arm: a fresh process per repetition, model load included every time."""
     result: dict[str, Any] = {"build": name, "samples": [], "status": "running"}
     started = time.perf_counter()
-    vram_cls = BenchmarkVram if vram_factory is None else vram_factory
-    with vram_cls(output, context) as vram:
+    resource_cls = BenchmarkResources if resource_factory is None else resource_factory
+    with resource_cls(output, context) as vram:
         try:
             lifecycle = BenchmarkLifecycle(lambda: f"sd-cli:{name}")
             lifecycle.adopt_prepared(0.0)

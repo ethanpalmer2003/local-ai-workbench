@@ -21,7 +21,7 @@ from typing import Any
 import requests
 
 from scripts.benchmarks.shared import provenance as shared_provenance
-from scripts.benchmarks.shared.vram import VRAM_CAVEATS, _process_evidence, snapshot_dict
+from scripts.benchmarks.shared.resources import VRAM_CAVEATS, _process_evidence, resource_evidence, snapshot_dict
 from scripts.benchmarks.speech.asr.audiocpp_runtime import BUILDS, SERVER_BACKENDS, provenance, wait_for_health
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
@@ -481,6 +481,13 @@ def _write_tables(run: RunPaths, result: dict[str, Any]) -> Path:
     report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     _write_samples_csv(run, result)
     _write_summary_csv(run, result)
+    evidence = resource_evidence(
+        vram={backend: summary["vram"] for backend, summary in result["results"].items()},
+        host={backend: summary["resources"] for backend, summary in result["results"].items()},
+        context=result.get("execution_context"),
+        limits=[result["limitations"]],
+    )
+    (run.artifacts / "resources.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     return report
 
 

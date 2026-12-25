@@ -20,6 +20,7 @@ from tqdm import tqdm
 from scripts.benchmarks.shared.benchmark import workflow_timing
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.benchmarks.shared.reporting import write_results
+from scripts.benchmarks.shared.resources import resource_evidence
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
@@ -319,15 +320,13 @@ async def run_repeats(
         finally:
             stop_resource_watcher(resource_stop, resource_thread)
             vram = monitor.summary()
-            resources = summarize_resources(resource_samples)
+            resources = resource_evidence(vram=vram, host=summarize_resources(resource_samples))
             (paths.logs / f"{clip_label}-resources.json").write_text(
                 json.dumps(resource_samples, indent=2) + "\n", encoding="utf-8"
             )
             (paths.artifacts / f"{clip_label}-resources.json").write_text(
                 json.dumps(resources, indent=2) + "\n", encoding="utf-8"
             )
-            (paths.artifacts / f"{clip_label}-vram.json").write_text(json.dumps(vram, indent=2), encoding="utf-8")
-        result["vram"] = vram
         result["resources"] = resources
         results.append({**metadata, **result, "startup_seconds": startup_seconds, "repeat": repeat + 1})
         write_results(paths, results)

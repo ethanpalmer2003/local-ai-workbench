@@ -54,7 +54,7 @@ class BackendSessions(unittest.TestCase):
     def _seams(self, *, starter=None, kill=None, free=None, is_listening=None, probing=None):
         return backends.SessionSeams(
             native_context=lambda _label: {},
-            vram=lambda _run, _context: _Monitor(None, None),
+            resources=lambda _run, _context: _Monitor(None, None),
             probing=probing or (lambda *_args, **_kwargs: False),
             is_listening=is_listening,
             starter=starter,
@@ -105,7 +105,7 @@ class BackendSessions(unittest.TestCase):
         kills: list[int] = []
         seams = backends.SessionSeams(
             native_context=lambda _label: {},
-            vram=lambda _run, _context: monitor,
+            resources=lambda _run, _context: monitor,
             listening_ids=lambda _port: [42],
             probing=lambda *_args, **_kwargs: True,
             starter=lambda *args: starts.append(args),
@@ -125,7 +125,9 @@ class BackendSessions(unittest.TestCase):
             raise RuntimeError("sandbox")
 
         seams = backends.SessionSeams(
-            native_context=refuse, vram=lambda *args: monitors.append(args), starter=lambda *args: starts.append(args)
+            native_context=refuse,
+            resources=lambda *args: monitors.append(args),
+            starter=lambda *args: starts.append(args),
         )
         with (
             self.assertRaisesRegex(RuntimeError, "sandbox"),
@@ -148,7 +150,7 @@ class BackendSessions(unittest.TestCase):
 
         seams = backends.SessionSeams(
             native_context=lambda _label: {},
-            vram=lambda _run, _context: _Monitor(None, None),
+            resources=lambda _run, _context: _Monitor(None, None),
             listening_ids=lambda _port: [42],
             probing=lambda *_args, **_kwargs: next(probes),
             starter=starter,

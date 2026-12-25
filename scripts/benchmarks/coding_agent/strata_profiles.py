@@ -20,7 +20,7 @@ from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import print_range_findings, report_run
-from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.shared.resources import BenchmarkResources
 from scripts.config import benchmark_ranges
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.strata import connections
@@ -149,7 +149,7 @@ def _run_arm(
     process_started = launch_util.process_start_time(process.pid)
     guard = MemoryGuard(process, deadline, output.logs / "ram.jsonl")
     try:
-        with guard, BenchmarkVram(output, context) as vram:
+        with guard, BenchmarkResources(output, context) as vram:
             wait_ready(
                 lambda: strata_pi.ready_model(connection) is not None,
                 min(deadline - time.monotonic(), args.startup_timeout),

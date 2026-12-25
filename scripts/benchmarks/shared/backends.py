@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from scripts.benchmarks.shared.paths import RunPaths
-from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.shared.resources import BenchmarkResources
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
@@ -130,7 +130,7 @@ def start(
 @dataclass(frozen=True)
 class SessionSeams:
     native_context: Callable[[str], dict[str, Any]] | None = None
-    vram: Callable[..., Any] | None = None
+    resources: Callable[..., Any] | None = None
     listening_ids: Callable[[int], list[int]] | None = None
     probing: Callable[..., bool] | None = None
     starter: Callable[..., None] | None = None
@@ -146,7 +146,7 @@ def _backend_sessions(
 ):
     active = SessionSeams() if seams is None else seams
     read_context = require_native_execution if active.native_context is None else active.native_context
-    monitor_factory = BenchmarkVram if active.vram is None else active.vram
+    monitor_factory = BenchmarkResources if active.resources is None else active.resources
     listening_ids = launch_util.listening_process_ids if active.listening_ids is None else active.listening_ids
     context = dict(read_context("Live backend benchmark"))
     with monitor_factory(run, context) as memory, owned_backend_sessions(run, backends, start_missing, seams=active):

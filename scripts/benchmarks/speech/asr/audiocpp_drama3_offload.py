@@ -21,7 +21,7 @@ from scripts.benchmarks.shared.audio_reader import AudioReader
 from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
-from scripts.benchmarks.shared.vram import snapshot_dict
+from scripts.benchmarks.shared.resources import snapshot_dict
 from scripts.benchmarks.speech.asr.audiocpp_runtime import BUILDS, SERVER_BACKENDS, health, provenance, wait_for_health
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg

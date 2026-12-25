@@ -19,7 +19,7 @@ from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.shared.resources import BenchmarkResources
 from scripts.benchmarks.speech.asr.corpus import prepare_corpus
 from scripts.benchmarks.speech.asr.metrics import word_errors
 from scripts.config import launcher_base as base_cfg
@@ -51,7 +51,7 @@ def _run_arm(
     traces, stop = [], threading.Event()
     base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "TEMP": str(base_cfg.LAUNCH.temp_dir), "TMP": str(base_cfg.LAUNCH.temp_dir)}
-    with (paths.logs / "server.log").open("wb") as log, BenchmarkVram(paths, context) as memory:
+    with (paths.logs / "server.log").open("wb") as log, BenchmarkResources(paths, context) as memory:
         process = subprocess.Popen(command, cwd=project_cfg.BASE_DIR, env=env, stdout=log, stderr=subprocess.STDOUT)
         launch_util.assign_process_to_job(process.pid)
         watcher = None

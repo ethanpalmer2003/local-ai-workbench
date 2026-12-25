@@ -6,6 +6,7 @@ import os
 import threading
 import time
 
+from scripts.benchmarks.shared.resources import resource_evidence
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.launchers.runtime.resources import start_resource_watcher, summarize_resources
 from scripts.shared.timing import timed
@@ -35,10 +36,11 @@ def main() -> None:
         resource_stop.set()
         resource_thread.join(timeout=5)
     summary = monitor.summary()
-    resources = summarize_resources(resource_samples)
-    (paths.artifacts / "vram.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    (paths.artifacts / "resources.json").write_text(json.dumps(resources, indent=2), encoding="utf-8")
-    (paths.logs / "resources.json").write_text(json.dumps(resource_samples, indent=2), encoding="utf-8")
+    host = summarize_resources(resource_samples)
+    (paths.artifacts / "resources.json").write_text(
+        json.dumps(resource_evidence(vram={"adapter": summary}, host=host), indent=2) + "\n", encoding="utf-8"
+    )
+    (paths.logs / "resources.json").write_text(json.dumps(resource_samples, indent=2) + "\n", encoding="utf-8")
     paths.write_report(
         {
             "name": "Read-only shared GPU monitor validation",
@@ -46,7 +48,7 @@ def main() -> None:
             "status": summary["status"],
             "pid": args.pid,
             "total_seconds": time.monotonic() - started,
-            "resources": resources,
+            "resources": host,
             "reasoning": "OS counters only; target-process allocation can be null without an active GPU workload.",
         }
     )

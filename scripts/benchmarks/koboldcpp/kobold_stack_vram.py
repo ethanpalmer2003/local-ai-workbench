@@ -23,6 +23,7 @@ from scripts.benchmarks.shared import backends, provenance
 from scripts.benchmarks.shared import preflight as preflight_check
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from scripts.benchmarks.shared.resources import resource_evidence, write_resource_evidence
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as model_cfg
@@ -268,7 +269,6 @@ def _measure_sequence(
                 _generate("image", paths, combo + "-serial")
             monitor.stage = combo + "_after"
             time.sleep(6)
-            (paths.artifacts / "vram.json").write_text(json.dumps(monitor.summary(), indent=2), encoding="utf-8")
         if report.get("guard_abort") or any(row.get("abort") for rows in resource_samples.values() for row in rows):
             raise RuntimeError("Benchmark resource guard triggered; inspect resource traces")
         report["status"] = "passed"
@@ -310,8 +310,13 @@ def _finish(
         "Sampled dedicated allocation can miss transient peaks; process counters can overlap. Short prompts do not fill "
         "Kobold context."
     )
-    (paths.artifacts / "vram.json").write_text(json.dumps(monitor.summary(), indent=2), encoding="utf-8")
-    (paths.artifacts / "resources.json").write_text(json.dumps(report["resources"], indent=2), encoding="utf-8")
+    evidence = resource_evidence(
+        vram=monitor.summary(),
+        host=report["resources"],
+        context=report.get("execution_context"),
+        limits=[report["limits"]],
+    )
+    write_resource_evidence(paths, evidence)
     paths.write_report(report)
     print(
         json.dumps({key: report.get(key) for key in ("status", "error", "guards", "total_seconds", "remaining_ports")}),

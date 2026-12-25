@@ -30,7 +30,7 @@ from scripts.benchmarks.coding_agent.shared.polyglot_tasks import load_tasks
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT, report_run
-from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.shared.resources import BenchmarkResources
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
@@ -295,7 +295,7 @@ def _run_round_tasks(
     results: list[Result],
     metadata: list[dict[str, Any]],
     relay: BenchmarkRelay,
-    memory: BenchmarkVram,
+    memory: BenchmarkResources,
     repeat: int,
     hooks: _MatrixHooks,
 ) -> None:
@@ -334,7 +334,7 @@ def _run_backend_round(
     hooks: _MatrixHooks,
 ) -> None:
     endpoint_factory = backend_endpoint if hooks.endpoint is None else hooks.endpoint
-    memory_factory = BenchmarkVram if hooks.memory is None else hooks.memory
+    memory_factory = BenchmarkResources if hooks.memory is None else hooks.memory
     identity = endpoint_identity if hooks.identity is None else hooks.identity
     warmup_fn = warmup if hooks.warmup is None else hooks.warmup
     relay_factory = BenchmarkRelay if hooks.relay is None else hooks.relay
@@ -357,7 +357,7 @@ def _run_backend_round(
             "effective_context": endpoint.context_window,
             "request_settings": settings,
             "max_output_tokens": endpoint.max_tokens,
-            "vram_report": str(backend_output.artifacts / "vram.json"),
+            "resources_report": str(backend_output.artifacts / "resources.json"),
             **endpoint.metadata,
         }
         metadata.append(entry)

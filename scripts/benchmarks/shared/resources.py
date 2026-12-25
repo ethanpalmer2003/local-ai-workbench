@@ -1,4 +1,4 @@
-"""Automatic VRAM and host-resource evidence for live benchmark backend sessions."""
+"""Automatic resource evidence for live benchmark backend sessions."""
 
 import json
 import os
@@ -29,14 +29,12 @@ class BackendEvidence(TypedDict):
     processes: list[dict[str, Any]]
 
 
-class VramEvidence(TypedDict):
-    """The `vram.json` document: adapter summary, baselines, per-backend rows and the limits."""
+class ResourceEvidence(TypedDict):
+    """The unified `resources.json` document: VRAM, host CPU/RAM/SSD evidence and limits."""
 
-    execution_context: dict[str, Any]
-    baseline: dict[str, Any] | None
-    adapter: MonitorSummary
-    backends: dict[str, BackendEvidence]
-    resources: dict[str, Any]
+    execution_context: dict[str, Any] | None
+    vram: dict[str, Any]
+    host: dict[str, Any]
     limits: list[str]
 
 
@@ -54,6 +52,31 @@ def snapshot_dict(pid: int | None = None) -> dict[str, Any] | None:
     return None if snapshot is None else asdict(snapshot)
 
 
+def resource_evidence(
+    *,
+    vram: dict[str, Any] | None = None,
+    host: dict[str, Any] | None = None,
+    context: dict[str, Any] | None = None,
+    limits: list[str] | None = None,
+) -> ResourceEvidence:
+    """Build one resources document that carries VRAM and host CPU/RAM/SSD evidence."""
+    return {
+        "execution_context": context,
+        "vram": {} if vram is None else vram,
+        "host": {} if host is None else host,
+        "limits": list(limits or []),
+    }
+
+
+def write_resource_evidence(run: RunPaths, evidence: ResourceEvidence, *, filename: str = "resources.json") -> None:
+    """Write one unified resources artifact and refresh a report that points at it."""
+    target = run.artifacts / filename
+    target.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+    report = run.artifacts / "report.json"
+    if filename == "resources.json" and report.exists():
+        run.write_report(json.loads(report.read_text(encoding="utf-8")))
+
+
 def _process_evidence(
     monitor: GpuMemoryMonitor,
     baseline: dict[str, Any] | None,
@@ -69,7 +92,7 @@ SnapshotProvider = Callable[..., Any]
 MonitorFactory = Callable[..., Any]
 
 
-class BenchmarkVram:
+class BenchmarkResources:
     def __init__(
         self,
         run: RunPaths,
@@ -97,7 +120,7 @@ class BenchmarkVram:
         self._resource_samples: dict[str, dict[int, list[dict[str, Any]]]] = {}
         self._resource_threads: dict[str, list[tuple[int, threading.Thread]]] = {}
 
-    def __enter__(self) -> "BenchmarkVram":
+    def __enter__(self) -> "BenchmarkResources":
         snapshot = self._snapshot()
         self.baseline = None if snapshot is None else asdict(snapshot)
         self.adapter.__enter__()
@@ -154,7 +177,7 @@ class BenchmarkVram:
             )
             self._resource_threads[name].append((pid, thread))
 
-    def _resource_summary(self) -> dict[str, Any]:
+    def _host_summary(self) -> dict[str, Any]:
         return {
             "runner": summarize_resources(self._runner_resource_samples),
             "backends": {
@@ -163,13 +186,13 @@ class BenchmarkVram:
             },
         }
 
-    def _write_resources(self) -> dict[str, Any]:
+    def _write_host_logs(self) -> dict[str, Any]:
         self._runner_resource_stop.set()
         if self._runner_resource_thread is not None:
             self._runner_resource_thread.join(timeout=5)
         for name in list(self._resource_stops):
             self._halt_resource_watchers(name)
-        resource_summary = self._resource_summary()
+        host = self._host_summary()
         (self.run.logs / "resources-runner.json").write_text(
             json.dumps(self._runner_resource_samples, indent=2) + "\n", encoding="utf-8"
         )
@@ -178,19 +201,15 @@ class BenchmarkVram:
                 (self.run.logs / f"resources-{name}-{pid}.json").write_text(
                     json.dumps(rows, indent=2) + "\n", encoding="utf-8"
                 )
-        (self.run.artifacts / "resources.json").write_text(
-            json.dumps(resource_summary, indent=2) + "\n", encoding="utf-8"
-        )
-        return resource_summary
+        return host
 
     def __exit__(self, *_args: object) -> None:
         self.adapter.__exit__()
         for processes in self.processes.values():
             for _, monitor, _ in processes:
                 monitor.__exit__()
-        resource_summary = self._write_resources()
-        summary: VramEvidence = {
-            "execution_context": self.context,
+        host = self._write_host_logs()
+        vram = {
             "baseline": self.baseline,
             "adapter": self.adapter.summary(),
             "backends": {
@@ -202,16 +221,15 @@ class BenchmarkVram:
                 }
                 for name, processes in self.processes.items()
             },
-            "resources": resource_summary,
-            "limits": list(VRAM_CAVEATS),
         }
-        (self.run.artifacts / "vram.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        evidence = resource_evidence(vram=vram, host=host, context=self.context, limits=list(VRAM_CAVEATS))
+        write_resource_evidence(self.run, evidence)
         peaks = {
             name: max(
                 (p["peak_process_used_mb"] for p in backend["processes"] if p.get("peak_process_used_mb") is not None),
                 default=None,
             )
-            for name, backend in summary["backends"].items()
+            for name, backend in vram["backends"].items()
         }
         peak_line = (
             ", ".join(
@@ -221,16 +239,11 @@ class BenchmarkVram:
             or "unavailable"
         )
         lines = [
-            "# VRAM",
+            "# Resources",
             "",
             f"- Backend process peak VRAM: {peak_line}.",
-            "- Adapter totals, baseline, ready state, stage peaks and usage distribution: [vram.json](vram.json).",
-            "- Full RAM, CPU and SSD resource summary: [resources.json](resources.json); raw traces: "
-            "../logs/resources-*.json.",
-            f"- Raw samples: ../logs/vram-*.jsonl. {VRAM_CAVEATS[0]}",
+            "- Full VRAM, RAM, CPU and SSD evidence: [resources.json](resources.json).",
+            f"- Raw samples: ../logs/vram-*.jsonl and ../logs/resources-*.json. {VRAM_CAVEATS[0]}",
         ]
-        (self.run.artifacts / "vram.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        report = self.run.artifacts / "report.json"
-        if report.exists():
-            self.run.write_report(json.loads(report.read_text(encoding="utf-8")))
-        print(f"[VRAM] {self.run.artifacts / 'vram.json'}", flush=True)
+        (self.run.artifacts / "resources.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"[RESOURCES] {self.run.artifacts / 'resources.json'}", flush=True)

@@ -22,6 +22,7 @@ the command-hook bridge. dsh has three bundles.
 | refusal chain | yes | yes | yes | yes | yes | yes | no |
 | response check | yes | yes | yes | yes | yes | no | no |
 | retrieval gate | yes | yes | yes | yes | yes | yes | yes |
+| review gate | no | no | no | no | no | no | no |
 | shell command | no | no | no | no | no | no | no |
 | third party write | no | no | no | no | no | no | no |
 | workspace | no | no | no | no | no | no | no |

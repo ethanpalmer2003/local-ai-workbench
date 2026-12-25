@@ -20,7 +20,7 @@ from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.benchmarks.shared.vram import VRAM_CAVEATS, BenchmarkVram
+from scripts.benchmarks.shared.resources import VRAM_CAVEATS, BenchmarkResources
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
@@ -177,7 +177,7 @@ def run_arm(arm: str, paths: RunPaths, context: dict[str, Any], count: int, dead
     env["PATH"] = str(Path(cmd[0]).parent) + os.pathsep + env.get("PATH", "")
     samples, stop = [], threading.Event()
     started = time.perf_counter()
-    with (paths.logs / "server.log").open("wb") as log, BenchmarkVram(paths, context) as memory:
+    with (paths.logs / "server.log").open("wb") as log, BenchmarkResources(paths, context) as memory:
         process = subprocess.Popen(cmd, cwd=project_cfg.BASE_DIR, env=env, stdout=log, stderr=subprocess.STDOUT)
         launch_util.assign_process_to_job(process.pid)
         watcher = None
@@ -238,7 +238,8 @@ def write_summary(run: RunPaths) -> None:
         if result["status"] != "completed":
             continue
         ram = result["resources"]["phases"]["measured"]["process_rss_bytes"]["maximum"] / 2**30
-        memory = json.loads((path.parent / "vram.json").read_text(encoding="utf-8"))
+        payload = json.loads((path.parent / "resources.json").read_text(encoding="utf-8"))
+        memory = payload["vram"]
         peak = memory["adapter"]["stage_peaks"].get("measured", {}).get("total_used_mb")
         peak_text = f"{peak / 1024:.2f}" if peak is not None else "unavailable"
         rows.append(f"| {arm} | {result['median_seconds']:.3f} | {peak_text} | {ram:.2f} |")

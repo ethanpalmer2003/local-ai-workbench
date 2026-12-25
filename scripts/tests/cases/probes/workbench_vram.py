@@ -20,6 +20,7 @@ from typing import Any, TypedDict
 
 import requests
 
+from scripts.benchmarks.shared.resources import resource_evidence
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
@@ -820,11 +821,25 @@ def main() -> int:
         report["status"] = "completed" if success else "failed"
         report["total_seconds"] = round(time.perf_counter() - started, 2)
         report["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-        resources = {
+        vram = {
+            "combinations": {
+                str(row.get("combination")): {
+                    "adapter": row.get("adapter_summary"),
+                    "processes": row.get("process_summaries"),
+                }
+                for row in report["combinations"]
+            },
+            "defaults": {
+                str(row.get("stage")): {"adapter": row.get("adapter_summary"), "process": row.get("process_summary")}
+                for row in report["defaults"]
+            },
+        }
+        host = {
             "combinations": {str(row.get("combination")): row.get("resources") for row in report["combinations"]},
             "defaults": {str(row.get("stage")): row.get("resources") for row in report["defaults"]},
         }
-        (run.artifacts / "resources.json").write_text(json.dumps(resources, indent=2) + "\n", encoding="utf-8")
+        evidence = resource_evidence(vram=vram, host=host, context=report["execution_context"])
+        (run.artifacts / "resources.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
         run.write_report(report)
         print(f"[OUTPUT] {run.root}", flush=True)
     return 0 if success else 1

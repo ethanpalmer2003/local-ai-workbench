@@ -15,7 +15,7 @@ import requests
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle, RequestTiming
 from scripts.benchmarks.shared.resident_http import ResidentHttp
-from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.shared.resources import BenchmarkResources
 from scripts.benchmarks.speech.asr.corpus import prepare_corpus
 from scripts.benchmarks.speech.asr.requests import multipart
 from scripts.config import launcher_profiles as profile_cfg
@@ -252,7 +252,7 @@ def main():
     }
     print(f"[OUTPUT] {run.root}", flush=True)
     try:
-        with BenchmarkVram(run, context) as memory:
+        with BenchmarkResources(run, context) as memory:
             payload = multipart(Path(clip["file"]).read_bytes(), model="benchmark-asr")
             exercise(run, server, payload, report, memory)
     except Exception as error:

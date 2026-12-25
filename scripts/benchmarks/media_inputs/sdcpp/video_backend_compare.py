@@ -14,7 +14,7 @@ from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as backe
 from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import RunPaths
-from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.benchmarks.shared.resources import BenchmarkResources
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patch_image, workflow
 from scripts.config.models import api as models
@@ -121,7 +121,7 @@ def _cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: fl
     so its probe budget is honestly larger
     """
 
-    def run_once(seed: int, path: Path, vram: BenchmarkVram) -> dict[str, Any]:
+    def run_once(seed: int, path: Path, vram: BenchmarkResources) -> dict[str, Any]:
         directory, command, env = _sdcli_command(build, seed, path, frame)
         start = time.perf_counter()
         with (output.logs / f"{build}-{seed}.log").open("wb") as log:

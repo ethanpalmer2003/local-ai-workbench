@@ -9,13 +9,17 @@ from typing import Any
 def write_resource_reports(
     report: dict[str, Any], watchers: Iterable[Any], samples: dict[str, Any], memory: Any, paths: Any
 ) -> None:
-    """Join resource watchers and write the shared sample and VRAM reports."""
+    """Join resource watchers and write unified VRAM and host resource reports."""
+    from scripts.benchmarks.shared.resources import resource_evidence
+
     for watcher in watchers:
         watcher.join(timeout=3)
     report["resources"] = {name: _summarize(rows) for name, rows in samples.items()}
     (paths.logs / "resources.json").write_text(json.dumps(samples, indent=2) + "\n")
-    (paths.artifacts / "resources.json").write_text(json.dumps(report["resources"], indent=2) + "\n")
-    (paths.artifacts / "vram.json").write_text(json.dumps(memory.summary(), indent=2) + "\n")
+    evidence = resource_evidence(
+        vram={"adapter": memory.summary()}, host=report["resources"], context=report.get("execution_context")
+    )
+    (paths.artifacts / "resources.json").write_text(json.dumps(evidence, indent=2) + "\n")
 
 
 def _summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:

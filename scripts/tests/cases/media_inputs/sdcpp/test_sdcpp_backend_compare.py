@@ -29,8 +29,17 @@ class SdcppBackendCompareTests(unittest.TestCase):
             output = RunPaths(Path(folder) / "run" / "comfyui")
             output.create()
             store = Path(folder) / "measurements.json"
-            (output.artifacts / "vram.json").write_text(
-                json.dumps({"backends": {"gpu": {"processes": [{"peak_process_used_mb": 123.0, "samples": 4}]}}}),
+            host = {"runner": {"whole_run": {"process_rss_bytes": {"maximum": 4096}}}}
+            (output.artifacts / "resources.json").write_text(
+                json.dumps(
+                    {
+                        "vram": {
+                            "adapter": {"source": "test counter"},
+                            "backends": {"gpu": {"processes": [{"peak_process_used_mb": 123.0, "samples": 4}]}},
+                        },
+                        "host": host,
+                    }
+                ),
                 encoding="utf-8",
             )
             compare._record_generation(output, ("z/model", "comfyui", "rocm"), store_path=store)
@@ -41,6 +50,7 @@ class SdcppBackendCompareTests(unittest.TestCase):
         self.assertEqual(rows[0]["process_peak_mb"], 123.0)
         self.assertEqual(rows[0]["request_peak_mb"], 123.0)
         self.assertEqual(rows[0]["samples"], 4)
+        self.assertEqual(rows[0]["resources"], host)
         self.assertEqual(rows[0]["source"], str(output.root.parent / "artifacts" / "report.json"))
         self.assertEqual(rows[0]["source_kind"], "image_backend_compare")
 
@@ -71,7 +81,7 @@ class WarmupBudgetTests(unittest.TestCase):
                 lambda seed, path, vram: {"seconds": 999.0},
                 measured,
                 warmup_budget_seconds=10.0,
-                vram_factory=lambda *_args: _FakeVram(),
+                resource_factory=lambda *_args: _FakeVram(),
             )
         self.assertEqual(measured_calls, [])
         self.assertEqual(result["status"], "failed")
