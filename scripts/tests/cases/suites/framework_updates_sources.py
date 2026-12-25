@@ -602,6 +602,10 @@ class FrameworkUpdateSources(unittest.TestCase):
             (opencode.repo, opencode.release_type, opencode.version_file, opencode.cooldown_days),
             ("anomalyco/opencode", cfg.ReleaseType.DESKTOP, "opencode-cli.version", 3),
         )
+        paseo = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/paseo")
+        self.assertEqual(
+            (paseo.package, paseo.release_type, paseo.in_use), ("@getpaseo/cli", cfg.ReleaseType.NPM, True)
+        )
         self.assertIn("--silent", opencode.installer_args)
         uv_tools = {tool.name for tool in cfg.TOOLS if tool.release_type == cfg.ReleaseType.UV_TOOL}
         self.assertEqual(uv_tools, {"tools/codebase-memory-mcp", "tools/graphifyy", "tools/open-webui"})

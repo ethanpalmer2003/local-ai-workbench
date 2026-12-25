@@ -132,6 +132,7 @@ TOOLS = [
         version_regex=r"(\d+\.\d+\.\d+)",
         version_prefix="v",
     ),
+    ToolSpec("coding_agent/paseo", "", ReleaseType.NPM, package="@getpaseo/cli"),
     ToolSpec("coding_agent/oppi", "", ReleaseType.SNAPSHOT, repo="huggingface/oppi"),
     ToolSpec(
         "coding_agent/opencode",

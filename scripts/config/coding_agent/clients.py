@@ -9,6 +9,7 @@ harness model picker, alongside the DeepSeek routes. `default_context_window` is
 context size from the config contexts module, the `ctx-size` active `LLAMACPP_PROFILES` entries launch with.
 """
 
+import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -102,10 +103,21 @@ GOOSE_CLIENT = GooseStartupRequestClientSettings()
 CODEX_CLIENT = CodexStartupRequestClientSettings()
 
 NONLOCAL_CODING_AGENT_MODEL = "deepseek-v4.1-flash"
+NONLOCAL_CODING_AGENT_LABEL = "DeepSeek V4.1 Flash"
 NONLOCAL_CODING_AGENT_PROVIDER = "opencode-go"
 NONLOCAL_CODING_AGENT_BASE_URL = "https://opencode.ai/inference/go/openai/v1"
 NONLOCAL_CODING_AGENT_KEY_ENV = "OPENCODE_API_KEY"
 NONLOCAL_CODING_AGENT_KEY_FALLBACK = "OPENCODE_KEY"
+
+
+def nonlocal_api_key() -> str:
+    """The OpenCode Go key used by nonlocal coding harnesses."""
+    value = os.environ.get(NONLOCAL_CODING_AGENT_KEY_ENV) or os.environ.get(NONLOCAL_CODING_AGENT_KEY_FALLBACK)
+    if not value:
+        raise RuntimeError(
+            "OpenCode Go API key missing: set OPENCODE_API_KEY or OPENCODE_KEY in data/.env for nonlocal harnesses"
+        )
+    return value
 
 
 def _strata_profile() -> tuple[Path, str]:

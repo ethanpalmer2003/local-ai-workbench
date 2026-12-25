@@ -29,7 +29,7 @@ def opencode_executable(local_app_data: Path | None = None) -> Path:
     return root / "Programs" / "ai.opencode.desktop" / project_cfg.exe_name("opencode-desktop")
 
 
-def _launch_environment() -> dict[str, str]:
+def launch_environment() -> dict[str, str]:
     """The OpenCode environment, keeping app state separate from shared tooling and model data."""
     env = os.environ.copy()
     env.update(
@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     if not exe.is_file():
         _show_error(f"OpenCode executable not found: {exe}")
         return 1
-    subprocess.Popen([str(exe)], cwd=str(exe.parent), env=_launch_environment(), close_fds=True)
+    subprocess.Popen([str(exe)], cwd=str(exe.parent), env=launch_environment(), close_fds=True)
     return 0
 
 

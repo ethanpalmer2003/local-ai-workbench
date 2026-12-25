@@ -12,6 +12,7 @@ import yaml
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import coding_clients
+from scripts.launchers.coding_agent import paseo, paseo_provider
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.tests.shared.paths import CasePaths
 
@@ -95,6 +96,33 @@ class HarnessLauncherTests(unittest.TestCase):
             managed.write_bytes(b"exe")
             client = replace(agent_settings.CODEX_CLIENT, home=Path(folder) / "home", framework_dir=framework)
             self.assertEqual(client.exe, managed)
+
+    def test_paseo_config_routes_providers_and_preserves_explicit_settings(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            home = Path(folder) / "paseo"
+            home.mkdir()
+            (home / "config.json").write_text(
+                json.dumps({"daemon": {"relay": {"enabled": False}}, "features": {"dictation": {"enabled": True}}}),
+                encoding="utf-8",
+            )
+            data = json.loads(paseo.write_config(home).read_text(encoding="utf-8"))
+            self.assertFalse(data["daemon"]["relay"]["enabled"])
+            self.assertTrue(data["features"]["dictation"]["enabled"])
+            self.assertFalse(data["features"]["voiceMode"]["enabled"])
+            providers = data["agents"]["providers"]
+            self.assertIn("paseo_provider", " ".join(providers["goose"]["command"]))
+            self.assertEqual(providers["goose"]["models"][0]["id"], "openai/deepseek-v4.1-flash")
+            self.assertEqual(providers["codex"]["models"][0]["id"], "deepseek-v4.1-flash")
+            self.assertEqual(providers["opencode"]["models"][0]["id"], "opencode-go/deepseek-v4.1-flash")
+            self.assertEqual(providers["goose"]["env"]["GOOSE_PATH_ROOT"], str(agent_settings.GOOSE_CLIENT.home))
+            self.assertFalse(providers["pi"]["enabled"])
+
+    def test_paseo_provider_wrapper_rejects_unknown_harness(self):
+        with self.assertRaises(ValueError):
+            paseo_provider.provider_command("unknown", [])
+        with self.assertRaises(SystemExit) as error:
+            paseo_provider.main(["unknown"])
+        self.assertEqual(error.exception.code, 2)
 
     def test_oppi_local_command_uses_pi_runtime_and_oppi_extension(self):
         with CasePaths(__file__).temporary_directory() as folder:

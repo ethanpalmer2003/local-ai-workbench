@@ -1,7 +1,13 @@
 # Coding-agent launchers
 
+## Launchers
+
 - Local Qwen4: `bat/windows/launch_strata_pi_agent.bat --client pi|oppi|goose` runs against Strata Qwen4 (default `pi`), and `bat/windows/launch_llamacpp_pi_agent.bat --client pi|oppi|goose` runs against literal llama.cpp `qwen4`.
 - Nonlocal DeepSeek V4.1 Flash: `bat/windows/launch_nonlocal_agent.bat --harness goose|codex|opencode` uses OpenCode Go through the tracked provider config. Goose and Codex keep isolated state under `runs/framework-state/coding_agent/`. Codex asks for one-time hook trust through `/hooks`. OpenCode uses its existing desktop launcher, stored sign-in and `.opencode/opencode.jsonc` default model.
 - OpenCode desktop: run `<repo>/python -m scripts.launchers.coding_agent.opencode` or point the desktop shortcut at that command. MCP servers in the live OpenCode config use the shared tool paths and the QMD data cache.
+- Paseo remote harness: `bat/windows/launch_paseo.bat` starts the PC daemon with relay enabled and Goose, Codex and OpenCode routed through the repository provider wrappers. Run `bat/windows/launch_paseo.bat pair` for the Android pairing QR or link. `status` and other Paseo CLI arguments pass through.
+
+## Updates and guards
+
 - OpenCode Desktop and Codex CLI update through `update_frameworks` with the 3-day cooldown. Launchers prefer the managed copies under `frameworks/coding_agent/`.
 - Shared blockers and hook wiring: [harness guide](../../../harness/README.md). Leaderboard views for both default routes: [benchmarks](../../benchmarks/coding_agent/README.md).

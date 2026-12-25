@@ -5,24 +5,12 @@ guard hooks. OpenCode uses its existing desktop launcher and stored OpenCode Go 
 """
 
 import argparse
-import os
 import subprocess
 
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import coding_clients
 from scripts.launchers.coding_agent import opencode
-
-
-def _api_key() -> str:
-    value = os.environ.get(agent_settings.NONLOCAL_CODING_AGENT_KEY_ENV) or os.environ.get(
-        agent_settings.NONLOCAL_CODING_AGENT_KEY_FALLBACK
-    )
-    if not value:
-        raise RuntimeError(
-            "OpenCode Go API key missing: set OPENCODE_API_KEY or OPENCODE_KEY in data/.env for nonlocal harnesses"
-        )
-    return value
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -40,7 +28,7 @@ def main(argv: list[str] | None = None) -> int:
         if client_args:
             parser.error("OpenCode launcher takes no extra arguments")
         return opencode.main([])
-    key = _api_key()
+    key = agent_settings.nonlocal_api_key()
     if args.harness == "goose":
         command, env = coding_clients.prepare_goose(
             agent_settings.NONLOCAL_CODING_AGENT_MODEL,

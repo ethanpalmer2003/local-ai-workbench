@@ -139,6 +139,7 @@ ROOT_BATCHES = frozenset(
         "launch_llamacpp_pi_agent.bat",
         "launch_strata_pi_agent.bat",
         "launch_nonlocal_agent.bat",
+        "launch_paseo.bat",
     }
 )
 
