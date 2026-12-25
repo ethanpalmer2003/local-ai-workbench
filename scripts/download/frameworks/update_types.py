@@ -94,7 +94,6 @@ class ToolSpec:
     install_subdir: str = ""
     manual_merge: bool = False
     rebuild_required: bool = False
-    rebase_local: bool = False
     feed: str = ""
     channel: str = "latest"
     build_command: tuple[str, ...] = ()

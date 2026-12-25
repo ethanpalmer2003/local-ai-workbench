@@ -115,7 +115,6 @@ TOOLS = [
         ReleaseType.SOURCE,
         repo="freriadoc/Avalon",
         rebuild_required=True,
-        rebase_local=True,
         build_command=("cmake", "--build", "build", "--target", "llama-server"),
     ),
     *benchmark_tools(),

@@ -29,7 +29,7 @@
 ### 2026-12-03 triage of that blocker
 
 - 2026-12-03 triage of that blocker: not the GPU and not ROCr visibility. HIP's own `hipInfo` lists the RX 7800 XT (`gfx1101`) and the iGPU on this host, while `hrx-info` still reports `amdgpu: 0 devices`, so the gap is in the HRX Windows runtime path. Upstream Windows validation is roadmap, not done ([llama.cpp discussion #27219](https://github.com/ggml-org/llama.cpp/discussions/27219), 2026-10-29).
-- 2026-12-03: all three registered fixes fail `git apply --check` against the current `hrx-graph-develop-v2` head `bef403952`, and their markers are absent there, so they are still needed but need porting. The four retired patches stay retired. HRX stays out of routine updates until a build-applied fix set lands cleanly.
+- 2026-12-03: all three registered fixes fail `git apply --check` against the current `hrx-graph-develop-v2` head `bef403952`, and their markers are absent there, so they are still needed but need porting. The four retired patches stay retired. HRX was kept out of routine updates until a build-applied fix set landed.
 - 2026-12-10: sources updated (hrx-system `e405e153`, rocm-systems `928cad34`, llama.cpp `bef4039`). The full build completes with the four registry fixes. Discovery on the new candidate still finds `amdgpu: 0` and `rdna: 0` devices (`task: 1`). Nothing installed. Win32, not AppContainer, not elevated.
 - 2026-12-10: AMD-Ecosystem/llama.cpp publishes Linux nightly tarballs (about 870 MB, flat, bundled ROCm libraries). Linux adoption uses the prebuilt tarball, not the Windows source chain.
 - 2026-12-25: sources fast-forwarded to hrx-system `ca2bea57`, rocm-systems `94e599ace0`, llama.cpp `bef4039`. Patches apply on demand at build. no build or retest ran.

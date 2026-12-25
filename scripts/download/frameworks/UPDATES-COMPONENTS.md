@@ -16,7 +16,7 @@ there. What each family targets, and what this machine ran, is the [platform mat
 | Pi | Single package manifest. Applying may install/remove enabled packages/extensions |
 | Paseo | `@getpaseo/cli` in `frameworks/coding_agent/paseo`. [Launcher](../../launchers/coding_agent/README.md) |
 | Strata | Not checked here at all: the app updates its own engine, control and desktop bundle. Update it inside Strata |
-| Avalon | Deferred, not merely unused: llama.cpp fork (`freriadoc/Avalon`) cloned and compiled by hand with cmake, and its `deferred_reason` explains why the screen was dropped. Its one local commit duplicated upstream #33 (`close()` on Linux only in `ggml/src/ggml-cuda/moe-cache.cu`) and was dropped on 2026-12-10 when the rebase conflicted. Any future local commit replays on pull. A dirty tree still reports a merge. Configure by hand with cmake against the therock dist `rdna_build` uses (amdclang compilers, `GGML_HIP=ON`, `GGML_HIP_NO_VMM=ON`, `GPU_TARGETS=gfx1101`, Release). A pulled commit is reported as still needing a build, which `bat/windows/build_frameworks.bat --build --only avalon --yes` runs |
+| Avalon | Deferred, not merely unused: llama.cpp fork (`freriadoc/Avalon`) cloned and compiled by hand with cmake, and its `deferred_reason` explains why the screen was dropped. Its one local commit duplicated upstream #33 (`close()` on Linux only in `ggml/src/ggml-cuda/moe-cache.cu`) and was dropped on 2026-12-10 when the rebase conflicted. Local commits or a dirty tree report a manual merge and block the pull. updates fast-forward only clean sources. Configure by hand with cmake against the therock dist `rdna_build` uses (amdclang compilers, `GGML_HIP=ON`, `GGML_HIP_NO_VMM=ON`, `GPU_TARGETS=gfx1101`, Release). A pulled commit is reported as still needing a build, which `bat/windows/build_frameworks.bat --build --only avalon --yes` runs |
 | DeepSeek Harness | Electron app tracking its nightly feed (`download.deepseek.com/dsh-desk`). Compared by the executable's own version and installed silently when the app is closed |
 | ComfyUI | Delegated updater, run attached so its exit code becomes this run's result. Owned config sync is separate |
 | Model servers | `frameworks/llm/` groups the language-model engines. KoboldCpp installs from GitHub, unpacking its release once into its install folder so starts run `koboldcpp-launcher` without temp extraction. Lemonade Server uses its own launcher and runner, while LocalAI and Text generation WebUI are not installed. None has a catalog row, so [inference_engines.yaml](../../config/shared/inference_engines.yaml) records why the uninstalled two wait |
@@ -44,9 +44,5 @@ Three catalog rows are review utilities rather than engines. They install under
 
 ## Routes that never update here
 
-Only a compile is left. These entries are `in_use=False` , so no routine run fetches them and a merge lands
-only when the tree is built. Every other catalog entry updates from its own release.
-
-| Cause | Entries |
-| --- | --- |
-| A compile completes it (`git fast-forward + build`) | three HRX checkouts, `llamacpp/source`, `avalon` |
+`llamacpp/source` is `in_use=False` , so no routine run fetches it. the RDNA build checks out the patch
+release baseline and applies patches only when built. Every other catalog entry updates from its own release.

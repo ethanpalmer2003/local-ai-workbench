@@ -882,28 +882,6 @@ def without_submodule_noise(text: str) -> str:
     return "\n".join(line for line in text.splitlines() if SUBMODULE_NOISE not in line)
 
 
-def _replay_local_commit(
-    tool: cfg.ToolSpec,
-    command: list[str],
-    summary: UpdateSummary | None,
-    check_only: bool,
-    *,
-    hooks: UpdateHooks | None = None,
-    target: str = "",
-) -> None:
-    """Our own patch commit is replayed on top of upstream, so it stays one known change."""
-    print("[INFO] Status: UPDATE AVAILABLE; LOCAL COMMIT REPLAYED ON PULL")
-    if summary is not None:
-        summary.record(tool, "source_build" if tool.rebuild_required else "available", actionable=True)
-    if not check_only:
-        if target:
-            _git_or_raise(command, ["fetch", "--quiet", "origin", tool.branch], hooks=hooks)
-            _git_or_raise(command, ["rebase", "--autostash", target], hooks=hooks)
-        else:
-            _pull(command, tool.branch, ("--rebase", "--autostash"), hooks=hooks)
-        print("[INFO] Status: SOURCE UPDATED; REBUILD REQUIRED")
-
-
 def _fast_forward(
     tool: cfg.ToolSpec,
     command: list[str],
@@ -964,12 +942,6 @@ def _apply_behind(
     dirty_checked: bool = False,
 ) -> None:
     """Report, and where it is safe, move a checkout that is behind upstream."""
-    if tool.rebase_local:
-        if source_tree_dirty(command, hooks=hooks):
-            report_local_changes(tool, summary)
-        else:
-            _replay_local_commit(tool, command, summary, check_only, hooks=hooks, target=target)
-        return
     if tool.manual_merge or ahead:
         report_rebuild(tool, summary)
         return

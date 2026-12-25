@@ -516,7 +516,7 @@ def main() -> None:
             if fixes.ensure():
                 raise RuntimeError("A required HRX fix could not be applied; see the messages above")
         else:
-            print("[INFO] local HRX fixes are deferred; building upstream alone", flush=True)
+            print("[INFO] local HRX fixes apply during the build", flush=True)
     if not args.validate_only:
         _build(paths, args.jobs)
     candidate = _stage_candidate(paths)

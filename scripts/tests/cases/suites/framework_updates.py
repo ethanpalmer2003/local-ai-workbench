@@ -738,30 +738,19 @@ class FrameworkUpdates(unittest.TestCase):
             self.assertEqual(summary.manual_rebuild, ["avalon"])
             self.assertEqual(summary.source_build, [])
 
-    def test_local_commit_ahead_of_upstream_is_replayed_instead_of_reported(self):
+    def test_local_commit_ahead_of_upstream_blocks_the_pull(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "avalon")
         response = FakeJson({"sha": "upstream"})
-        run = FakeRun(
-            [
-                FakeResult(stdout="base\n"),
-                FakeResult(returncode=1),
-                FakeResult(stdout="1\n", returncode=0),
-                FakeResult(stdout=""),
-                FakeResult(),
-            ]
-        )
+        run = FakeRun([FakeResult(stdout="base\n"), FakeResult(returncode=1), FakeResult(stdout="1\n", returncode=0)])
         hooks = updater.UpdateHooks(get_json=response, run=run, check_output=lambda *_args, **_kwargs: "base\n")
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             summary = updater.UpdateSummary()
             updater.process_source(tool, root, False, summary=summary, hooks=hooks)
-            rebases = [call[0] for call in run.calls if "rebase" in call[0]]
-            self.assertEqual(len(rebases), 1)
-            self.assertIn("--autostash", rebases[0])
-            self.assertIn("upstream", rebases[0])
             self.assertFalse(any("pull" in call[0] for call in run.calls))
-            self.assertEqual(summary.manual_rebuild, [])
-            self.assertEqual(summary.source_build, ["avalon"])
+            self.assertFalse(any("rebase" in call[0] for call in run.calls))
+            self.assertEqual(summary.manual_rebuild, ["avalon"])
+            self.assertEqual(summary.source_build, [])
 
     feed_yaml = (
         "version: 0.2.2-rc.1\n"
