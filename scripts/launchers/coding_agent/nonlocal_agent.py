@@ -1,7 +1,7 @@
-"""Launch a coding harness against nonlocal DeepSeek V4.1 Flash through OpenCode Go.
+"""Launch a coding harness against the configured nonlocal coding agent route.
 
 Goose and Codex receive an isolated workspace state home with provider config and the shared
-guard hooks. OpenCode uses its existing desktop launcher and stored OpenCode Go sign-in.
+guard hooks. OpenCode uses its existing desktop launcher.
 """
 
 import argparse
@@ -14,12 +14,13 @@ from scripts.launchers.coding_agent import opencode
 
 
 def main(argv: list[str] | None = None) -> int:
+    route = agent_settings.NONLOCAL_CODING_AGENT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--harness",
         choices=("goose", "codex", "opencode"),
         required=True,
-        help="Harness to run against nonlocal DeepSeek V4.1 Flash.",
+        help=f"Harness to run against {route.label} through {route.provider.label}.",
     )
     parser.add_argument("client_args", nargs=argparse.REMAINDER, help="Client options after --.")
     args = parser.parse_args(argv)
@@ -27,21 +28,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.harness == "opencode":
         if client_args:
             parser.error("OpenCode launcher takes no extra arguments")
-        return opencode.main([])
-    key = agent_settings.nonlocal_api_key()
+        return opencode.main([], extra_env={route.provider.key_env: route.api_key()})
+    key = route.api_key()
     if args.harness == "goose":
         command, env = coding_clients.prepare_goose(
-            agent_settings.NONLOCAL_CODING_AGENT_MODEL,
-            agent_settings.NONLOCAL_CODING_AGENT_BASE_URL,
+            route.model,
+            route.provider.base_url,
             key,
+            headers=route.provider.goose_headers(),
             client=agent_settings.GOOSE_CLIENT,
         )
     else:
         command, env = coding_clients.prepare_codex(
-            agent_settings.NONLOCAL_CODING_AGENT_MODEL,
-            agent_settings.NONLOCAL_CODING_AGENT_BASE_URL,
-            agent_settings.NONLOCAL_CODING_AGENT_KEY_ENV,
+            route.model,
+            route.provider.base_url,
+            route.provider.key_env,
             api_key=key,
+            provider=route.provider.provider,
+            provider_name=route.provider.label,
             client=agent_settings.CODEX_CLIENT,
         )
     subprocess.run([*command, *client_args], cwd=project_cfg.BASE_DIR, env=env, check=True)

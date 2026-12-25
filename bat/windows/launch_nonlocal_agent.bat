@@ -1,5 +1,5 @@
 @echo off
-rem Nonlocal harness launcher over OpenCode Go DeepSeek V4.1 Flash.
+rem Nonlocal harness launcher over the configured provider and model.
 rem Examples:
 rem   launch_nonlocal_agent.bat --harness goose
 rem   launch_nonlocal_agent.bat --harness codex

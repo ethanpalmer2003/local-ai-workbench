@@ -45,44 +45,59 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertIn("harness/guards/event_guard.mjs", action["command"].replace("\\", "/"))
             self.assertTrue((home / ".agents/plugins/project-guards/plugin.json").is_file())
 
-    def test_goose_nonlocal_deepseek_splits_open_code_go_origin_and_path(self):
+    def test_goose_nonlocal_route_uses_openrouter_without_session_header(self):
+        route = agent_settings.NONLOCAL_CODING_AGENT
+        self.assertEqual(route.provider.provider, "openrouter")
+        self.assertEqual(route.model, "deepseek/deepseek-v4.1-flash-1214")
         with CasePaths(__file__).temporary_directory() as folder:
             home = Path(folder) / "goose"
             client = agent_settings.GooseStartupRequestClientSettings(home=home, exe=Path("goose"))
             command, env = coding_clients.prepare_goose(
-                agent_settings.NONLOCAL_CODING_AGENT_MODEL,
-                agent_settings.NONLOCAL_CODING_AGENT_BASE_URL,
-                "oc_sk_test",
-                client=client,
+                route.model, route.provider.base_url, "or_test", headers=route.provider.goose_headers(), client=client
             )
             self.assertEqual(command, ["goose", "session"])
-            self.assertEqual(env["GOOSE_MODEL"], "deepseek-v4.1-flash")
-            self.assertEqual(env["OPENAI_HOST"], "https://opencode.ai")
-            self.assertEqual(env["OPENAI_BASE_PATH"], "inference/go/openai/v1/chat/completions")
+            self.assertEqual(env["GOOSE_MODEL"], "deepseek/deepseek-v4.1-flash-1214")
+            self.assertEqual(env["OPENAI_HOST"], "https://openrouter.ai")
+            self.assertEqual(env["OPENAI_BASE_PATH"], "api/v1/chat/completions")
             headers = env["OPENAI_CUSTOM_HEADERS"]
-            self.assertIn("x-opencode-session=", headers)
             self.assertIn("User-Agent=goose", headers)
+            self.assertNotIn("x-opencode-session", headers)
 
-    def test_codex_nonlocal_deepseek_configures_open_code_go_and_guard_hooks(self):
+    def test_opencode_go_route_adds_a_session_header(self):
+        provider = agent_settings.NONLOCAL_PROVIDERS["opencode-go"]
+        headers = provider.goose_headers()
+        self.assertIn("x-opencode-session", headers)
+        self.assertEqual(headers["User-Agent"], "goose")
+        self.assertEqual(provider.provider, "opencode-go")
+
+    def test_nonlocal_route_reads_the_key_fallback_name(self):
+        route = agent_settings.NONLOCAL_CODING_AGENT
+        with mock.patch.dict(os.environ, {"OPENROUTER_KEY": "or_fallback"}, clear=True):
+            self.assertEqual(route.api_key(), "or_fallback")
+
+    def test_codex_nonlocal_route_configures_openrouter_and_guard_hooks(self):
+        route = agent_settings.NONLOCAL_CODING_AGENT
         with CasePaths(__file__).temporary_directory() as folder:
             home = Path(folder) / "codex"
             client = replace(agent_settings.CODEX_CLIENT, home=home, framework_dir=Path(folder) / "framework")
             with mock.patch.dict(os.environ, {"CODEX_CLI": "codex"}):
                 command, env = coding_clients.prepare_codex(
-                    agent_settings.NONLOCAL_CODING_AGENT_MODEL,
-                    agent_settings.NONLOCAL_CODING_AGENT_BASE_URL,
-                    agent_settings.NONLOCAL_CODING_AGENT_KEY_ENV,
-                    api_key="oc_sk_test",
+                    route.model,
+                    route.provider.base_url,
+                    route.provider.key_env,
+                    api_key="or_test",
+                    provider=route.provider.provider,
+                    provider_name=route.provider.label,
                     client=client,
                 )
             self.assertEqual(command, ["codex"])
             self.assertEqual(env["CODEX_HOME"], str(home))
-            self.assertEqual(env["OPENCODE_API_KEY"], "oc_sk_test")
+            self.assertEqual(env["OPENROUTER_API_KEY"], "or_test")
             config = (home / "config.toml").read_text(encoding="utf-8")
-            self.assertIn('model = "deepseek-v4.1-flash"', config)
-            self.assertIn('model_provider = "opencode-go"', config)
-            self.assertIn('base_url = "https://opencode.ai/inference/go/openai/v1"', config)
-            self.assertIn('env_key = "OPENCODE_API_KEY"', config)
+            self.assertIn('model = "deepseek/deepseek-v4.1-flash-1214"', config)
+            self.assertIn('model_provider = "openrouter"', config)
+            self.assertIn('base_url = "https://openrouter.ai/api/v1"', config)
+            self.assertIn('env_key = "OPENROUTER_API_KEY"', config)
             self.assertIn('wire_api = "responses"', config)
             hooks = json.loads((home / "hooks.json").read_text(encoding="utf-8"))
             self.assertEqual(set(hooks["hooks"]), {"UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"})
@@ -114,9 +129,9 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertFalse(data["features"]["voiceMode"]["enabled"])
             providers = data["agents"]["providers"]
             self.assertIn("paseo_provider", " ".join(providers["goose"]["command"]))
-            self.assertEqual(providers["goose"]["models"][0]["id"], "openai/deepseek-v4.1-flash")
-            self.assertEqual(providers["codex"]["models"][0]["id"], "deepseek-v4.1-flash")
-            self.assertEqual(providers["opencode"]["models"][0]["id"], "opencode-go/deepseek-v4.1-flash")
+            self.assertEqual(providers["goose"]["models"][0]["id"], "openai/deepseek/deepseek-v4.1-flash-1214")
+            self.assertEqual(providers["codex"]["models"][0]["id"], "deepseek/deepseek-v4.1-flash-1214")
+            self.assertEqual(providers["opencode"]["models"][0]["id"], "openrouter/deepseek/deepseek-v4.1-flash-1214")
             self.assertEqual(providers["goose"]["env"]["GOOSE_PATH_ROOT"], str(agent_settings.GOOSE_CLIENT.home))
             self.assertFalse(providers["pi"]["enabled"])
 

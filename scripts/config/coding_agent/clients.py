@@ -11,6 +11,7 @@ context size from the config contexts module, the `ctx-size` active `LLAMACPP_PR
 
 import os
 import shutil
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -102,22 +103,73 @@ GOOSE_CLIENT = GooseStartupRequestClientSettings()
 
 CODEX_CLIENT = CodexStartupRequestClientSettings()
 
-NONLOCAL_CODING_AGENT_MODEL = "deepseek-v4.1-flash"
-NONLOCAL_CODING_AGENT_LABEL = "DeepSeek V4.1 Flash"
-NONLOCAL_CODING_AGENT_PROVIDER = "opencode-go"
-NONLOCAL_CODING_AGENT_BASE_URL = "https://opencode.ai/inference/go/openai/v1"
-NONLOCAL_CODING_AGENT_KEY_ENV = "OPENCODE_API_KEY"
-NONLOCAL_CODING_AGENT_KEY_FALLBACK = "OPENCODE_KEY"
+
+@dataclass(frozen=True)
+class NonlocalProviderSettings:
+    """One OpenAI-compatible nonlocal provider."""
+
+    provider: str
+    label: str
+    base_url: str
+    key_envs: tuple[str, ...]
+    session_header: str | None = None
+
+    @property
+    def key_env(self) -> str:
+        return self.key_envs[0]
+
+    def api_key(self) -> str:
+        for name in self.key_envs:
+            value = os.environ.get(name)
+            if value:
+                return value
+        missing = " or ".join(self.key_envs)
+        raise RuntimeError(f"{self.label} API key missing: set {missing} in data/.env for nonlocal harnesses")
+
+    def goose_headers(self) -> dict[str, str]:
+        headers = {"User-Agent": "goose"}
+        if self.session_header:
+            headers[self.session_header] = str(uuid.uuid4())
+        return headers
 
 
-def nonlocal_api_key() -> str:
-    """The OpenCode Go key used by nonlocal coding harnesses."""
-    value = os.environ.get(NONLOCAL_CODING_AGENT_KEY_ENV) or os.environ.get(NONLOCAL_CODING_AGENT_KEY_FALLBACK)
-    if not value:
-        raise RuntimeError(
-            "OpenCode Go API key missing: set OPENCODE_API_KEY or OPENCODE_KEY in data/.env for nonlocal harnesses"
-        )
-    return value
+@dataclass(frozen=True)
+class NonlocalRouteSettings:
+    """The selected nonlocal provider, model and display label."""
+
+    provider: NonlocalProviderSettings
+    model: str
+    label: str
+
+    @property
+    def opencode_model(self) -> str:
+        return f"{self.provider.provider}/{self.model}"
+
+    def api_key(self) -> str:
+        return self.provider.api_key()
+
+
+NONLOCAL_PROVIDERS = {
+    "openrouter": NonlocalProviderSettings(
+        provider="openrouter",
+        label="OpenRouter",
+        base_url="https://openrouter.ai/api/v1",
+        key_envs=("OPENROUTER_API_KEY", "OPENROUTER_KEY"),
+    ),
+    "opencode-go": NonlocalProviderSettings(
+        provider="opencode-go",
+        label="OpenCode Go",
+        base_url="https://opencode.ai/inference/go/openai/v1",
+        key_envs=("OPENCODE_API_KEY", "OPENCODE_KEY"),
+        session_header="x-opencode-session",
+    ),
+}
+NONLOCAL_PROVIDER = "openrouter"
+NONLOCAL_MODEL = "deepseek/deepseek-v4.1-flash-1214"
+NONLOCAL_LABEL = "DeepSeek V4.1 Flash"
+NONLOCAL_CODING_AGENT = NonlocalRouteSettings(
+    provider=NONLOCAL_PROVIDERS[NONLOCAL_PROVIDER], model=NONLOCAL_MODEL, label=NONLOCAL_LABEL
+)
 
 
 def _strata_profile() -> tuple[Path, str]:

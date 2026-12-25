@@ -13,11 +13,13 @@ HARNESSES = ("goose", "codex", "opencode")
 
 
 def provider_command(harness: str, client_args: list[str]) -> tuple[list[str], dict[str, str]]:
+    route = agent_settings.NONLOCAL_CODING_AGENT
     if harness == "goose":
         command, env = coding_clients.prepare_goose(
-            agent_settings.NONLOCAL_CODING_AGENT_MODEL,
-            agent_settings.NONLOCAL_CODING_AGENT_BASE_URL,
-            agent_settings.nonlocal_api_key(),
+            route.model,
+            route.provider.base_url,
+            route.api_key(),
+            headers=route.provider.goose_headers(),
             client=agent_settings.GOOSE_CLIENT,
         )
         if client_args == ["acp", "--version"]:
@@ -25,16 +27,20 @@ def provider_command(harness: str, client_args: list[str]) -> tuple[list[str], d
         return [command[0], *client_args], env
     if harness == "codex":
         command, env = coding_clients.prepare_codex(
-            agent_settings.NONLOCAL_CODING_AGENT_MODEL,
-            agent_settings.NONLOCAL_CODING_AGENT_BASE_URL,
-            agent_settings.NONLOCAL_CODING_AGENT_KEY_ENV,
-            api_key=agent_settings.nonlocal_api_key(),
+            route.model,
+            route.provider.base_url,
+            route.provider.key_env,
+            api_key=route.api_key(),
+            provider=route.provider.provider,
+            provider_name=route.provider.label,
             client=agent_settings.CODEX_CLIENT,
         )
         return [*command, *client_args], env
     if harness == "opencode":
         exe = project_cfg.component("coding_agent/opencode").framework_dir / project_cfg.exe_name("opencode-cli")
-        return [str(exe), *client_args], opencode.launch_environment()
+        env = opencode.launch_environment()
+        env[route.provider.key_env] = route.api_key()
+        return [str(exe), *client_args], env
     raise ValueError(f"Unknown Paseo provider: {harness}")
 
 

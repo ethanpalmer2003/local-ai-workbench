@@ -12,6 +12,7 @@ environment names and the overlay layout live in [inputs](INPUTS.md) . The overl
 | AudioCpp native models and session options | [audiocpp/server.json](../speech/both/audiocpp/server.json) | none |
 | Strata profile | [strata/](../strata/README.md) | none |
 | Model identity, sources, restore selection | [models/catalog.json](../models/catalog.json) | `models.overlay.yaml` |
+| Nonlocal coding-agent provider and model | `NONLOCAL_CODING_AGENT` in [coding_agent/clients.py](../coding_agent/clients.py) | none |
 | ComfyUI paths and workflows | [comfyui/](../comfyui/README.md) | `video.prompt`, `video.negative` |
 | Roots, component keys | [project_config.py](../project_config.py) | none |
 | JS runtime and installs | Bun, npm fallback on failure ([npm.py](../../download/frameworks/js_installs.py), `runtime_cmd` in [clients.py](../coding_agent/clients.py)) | none |

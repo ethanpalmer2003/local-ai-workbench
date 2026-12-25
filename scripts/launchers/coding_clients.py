@@ -1,7 +1,6 @@
 import json
 import os
 import shutil
-import uuid
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -232,6 +231,7 @@ def prepare_goose(
     base_url: str,
     api_key: str,
     *,
+    headers: dict[str, str] | None = None,
     context_window: int | None = None,
     client: coding_clients.GooseStartupRequestClientSettings | None = None,
 ) -> LaunchResult:
@@ -243,6 +243,9 @@ def prepare_goose(
     _write_goose_config(home, model, graphify)
     _write_goose_plugin(home, project_cfg.BASE_DIR)
     host, base_path = _host_for_url(base_url)
+    custom_headers = {"User-Agent": "goose"}
+    if headers:
+        custom_headers.update(headers)
     env = _hook_environment(os.environ.copy())
     env.update(
         {
@@ -252,7 +255,7 @@ def prepare_goose(
             "OPENAI_HOST": host,
             "OPENAI_BASE_PATH": base_path,
             "OPENAI_API_KEY": api_key or "noop",
-            "OPENAI_CUSTOM_HEADERS": f"x-opencode-session={uuid.uuid4()},User-Agent=goose",
+            "OPENAI_CUSTOM_HEADERS": ",".join(f"{name}={value}" for name, value in custom_headers.items()),
             "GOOSE_DISABLE_SESSION_NAMING": "1",
             "GOOSE_MODE": "auto",
             "AGENT": "goose",
@@ -273,11 +276,14 @@ def prepare_codex(
     api_key_env: str,
     *,
     api_key: str | None = None,
-    provider: str = coding_clients.NONLOCAL_CODING_AGENT_PROVIDER,
-    provider_name: str = "OpenCode Go",
+    provider: str | None = None,
+    provider_name: str | None = None,
     client: coding_clients.CodexStartupRequestClientSettings | None = None,
 ) -> LaunchResult:
     """Isolated CODEX_HOME with the provider config and lifecycle guard hooks."""
+    route = coding_clients.NONLOCAL_CODING_AGENT.provider
+    provider = route.provider if provider is None else provider
+    provider_name = route.label if provider_name is None else provider_name
     selected = coding_clients.CODEX_CLIENT if client is None else client
     home = selected.home
     home.mkdir(parents=True, exist_ok=True)

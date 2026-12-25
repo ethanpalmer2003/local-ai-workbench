@@ -31,12 +31,12 @@ def _provider_command(harness: str, *args: str) -> list[str]:
 def provider_overrides() -> dict[str, dict[str, object]]:
     """Paseo provider entries that keep the repository wrappers and isolated homes."""
     pythonpath = {"PYTHONPATH": str(project_cfg.BASE_DIR)}
-    model = agent_settings.NONLOCAL_CODING_AGENT_MODEL
-    label = agent_settings.NONLOCAL_CODING_AGENT_LABEL
+    route = agent_settings.NONLOCAL_CODING_AGENT
+    model = route.model
+    label = route.label
     deepseek = [{"id": model, "label": label, "isDefault": True}]
     goose_models = [{"id": f"openai/{model}", "label": label, "isDefault": True}]
-    opencode_id = f"{agent_settings.NONLOCAL_CODING_AGENT_PROVIDER}/{model}"
-    opencode_models = [{"id": opencode_id, "label": label, "isDefault": True}]
+    opencode_models = [{"id": route.opencode_model, "label": label, "isDefault": True}]
     return {
         "goose": {
             "command": _provider_command("goose", "acp"),
