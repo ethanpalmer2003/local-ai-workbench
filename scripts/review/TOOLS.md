@@ -43,6 +43,7 @@ server-args reports are on-demand actions.
 | Command | Covers |
 | --- | --- |
 | `python -m scripts.review --commit` | hook stage: layout, docs, model references, model sync, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types` defers to push. `dead code`, `inventory` and `advisories` run on the periodic full push |
+| `python -m scripts.review.tools.commit_hooks` | grouped commit hooks |
 | ... `--push` | hook stage: scoped checks over the unpushed range on every push, reusing commit greens. The whole-tree run also runs when due |
 | `... --prune` | installed packages nothing imports or declares, with the uninstall command |
 | `scripts/review/windows/check_repo.bat` | the full push-stage gate from a normal terminal |

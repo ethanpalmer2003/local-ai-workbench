@@ -13,7 +13,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 
-HOOK_TYPES = ("pre-commit", "prepare-commit-msg", "commit-msg", "pre-push", "post-commit")
+HOOK_TYPES = ("pre-commit", "commit-msg", "pre-push", "post-commit")
 
 
 def _missing_hooks(existing: Collection[str]) -> list[str]:

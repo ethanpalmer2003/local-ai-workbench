@@ -4,69 +4,43 @@
 # range, reusing greens from commit. The pre-push hook also runs the whole-tree full gate and suite
 # when the push schedule is due. `local state` joins every commit, the environment sections join the
 # due push, and `--local` runs both by hand.
-# fail_fast stops a failing gate before the slower suite hooks in the same stage.
+# Fast checks run as one grouped hook, and hook output stays hidden on success, so a passing commit
+# prints one line per hook. Individual check or test output appears only when a check fails.
+# fail_fast stops a failing step before the slower hooks in the same stage.
 fail_fast: true
 repos:
   - repo: local
     hooks:
-      # fresh clones install each hook type once, by hand if nothing else does: this hook runs
-      #   first at pre-commit and installs whichever configured types are missing, before git
-      #   reaches their stages
-      - id: ensure-hooks
-        name: ensure hook types installed
-        entry: uv run --no-sync python -m scripts.review.tools.ensure_hooks
+      # fresh clones install each hook type once, by hand if nothing else does: this grouped hook
+      #   runs first at pre-commit and installs whichever configured types are missing, before git
+      #   reaches their stages. It also runs the staged fixer, punctuation and harness policy tests
+      - id: fast-checks
+        name: fast commit checks
+        entry: uv run --no-sync python -m scripts.review.tools.commit_hooks fast
         language: system
         stages: [pre-commit]
         pass_filenames: false
         always_run: true
-        verbose: true
-      # git runs pre-commit, then prepare-commit-msg, then commit-msg. A -m message is not in
-      #   .git/COMMIT_EDITMSG during pre-commit, so the message checks sit at prepare-commit-msg
-      #   and commit-msg, and the gate and suite sit at commit-msg after them: a bad subject or
-      #   a leak fails in milliseconds, before the gate or suite start. Only the cheap fixer,
-      #   punctuation and harness hooks stay at pre-commit. pass_filenames hands the message
-      #   stages their message file.
-      - id: commit-privacy
-        name: commit message privacy
-        entry: uv run --no-sync python -m scripts.review.tools.commit_privacy
+      # git runs pre-commit, then commit-msg. A -m message is not in .git/COMMIT_EDITMSG during
+      #   pre-commit, so the grouped message checks sit at commit-msg before the gate and suite:
+      #   a bad subject or leak fails in milliseconds before either starts. pass_filenames hands
+      #   the message stage its message file.
+      - id: commit-message-checks
+        name: commit message checks
+        entry: uv run --no-sync python -m scripts.review.tools.commit_hooks message
         language: system
-        stages: [prepare-commit-msg, commit-msg]
+        stages: [commit-msg]
         pass_filenames: true
         always_run: true
-        verbose: true
-      - id: commit-message
-        name: commit message prose
-        entry: uv run --no-sync python -m scripts.review.checks.prose.commit_message
-        language: system
-        stages: [prepare-commit-msg, commit-msg]
-        pass_filenames: true
-        always_run: true
-        verbose: true
-      # one fixer pass over the staged set, re-staged in place: the commit then records exactly
-      #   what the gate and suite in this same hook run validated, with no abort-and-restage loop
-      - id: ruff-fix
-        name: fix staged files
-        entry: uv run --no-sync python -m scripts.review.tools.format_staged
-        language: system
-        pass_filenames: false
-        files: (\.pyi?|\.md)$
-      - id: ascii-punctuation
-        name: ASCII punctuation only
-        entry: uv run --no-sync python -m scripts.review.checks.prose.typography
-        language: system
-        pass_filenames: true
-        types: [text]
-        exclude: ^(data|frameworks|trash|state|runs/tests|runs/benchmarks)/
       # the harness guards are the only thing standing between an agent and a manual full run, so
-      #   their own tests run on every commit and push instead of by hand
+      #   their own tests also run on every push instead of by hand
       - id: harness-policy-tests
         name: harness policy tests
-        entry: node --test harness/policies/policies.test.js harness/policies/adapters.test.js
+        entry: uv run --no-sync python -m scripts.review.tools.commit_hooks harness
         language: system
+        stages: [pre-push]
         pass_filenames: false
         always_run: true
-        verbose: true
-        stages: [pre-commit, pre-push]
       # the commit level checks what the change reaches, at commit-msg after the message hooks:
       #   a refused message never starts the gate or suite. Every push rechecks its range,
       #   reusing commit greens
@@ -76,7 +50,6 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-        verbose: true
         stages: [commit-msg]
       # the suite always starts: a `.py` deletion must run every class, and the staged list
       #   omits deletions, so a files filter would skip exactly that case
@@ -86,7 +59,6 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-        verbose: true
         stages: [commit-msg]
       # pre-push also runs every section and every class when the periodic full-run schedule is due.
       # One process runs the gate first, then the suite only if the gate passes.
@@ -96,7 +68,6 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-        verbose: true
         stages: [pre-push]
       # The code and embedding indexes are snapshots and nothing watches the tree, so the commit that moves code
       # is what refreshes them. A docs-only commit rebuilds the call graph and skips graphify.
@@ -106,7 +77,6 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-        verbose: true
         stages: [post-commit]
       # temp entries are regenerable state and share one age rule, so a commit clears the old ones
       - id: prune-temp
@@ -115,5 +85,4 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-        verbose: true
         stages: [post-commit]
