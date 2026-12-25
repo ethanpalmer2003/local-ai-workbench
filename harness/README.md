@@ -14,7 +14,7 @@ Command Code, dsh and Codex are kept but deferred: no adapter of theirs is updat
 ## Shared policies
 
 [policies/](policies) holds the harness-agnostic decisions: [commit_chain.js](policies/commit_chain.js),
-[deep_scan.js](policies/deep_scan.js), [destructive_git.js](policies/destructive_git.js),
+[deep_scan.js](policies/deep_scan.js), [delete_guard.js](policies/delete_guard.js), [destructive_git.js](policies/destructive_git.js),
 [full_runs.js](policies/full_runs.js), [inline_python.js](policies/inline_python.js),
 [job_wait.js](policies/job_wait.js), [launcher_scripts.js](policies/launcher_scripts.js),
 [output_pipes.js](policies/output_pipes.js), [probe_scripts.js](policies/probe_scripts.js),

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { heavyLists, scanRefusal, unboundedScan } from './deep_scan.js';
 import { commitChainRefusal } from './commit_chain.js';
+import { deleteGuardRefusal } from './delete_guard.js';
 import { destructiveGitRefusal } from './destructive_git.js';
 import { fullRunRefusal } from './full_runs.js';
 import { inlinePythonRefusal, selfWrittenComputeRefusal } from './inline_python.js';
@@ -255,6 +256,7 @@ test('every census module can run by itself except the full gate', () => {
 test('the shared chain returns the first refusal a call earns', () => {
   const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   assert.match(firstRefusal(shell('git commit -m x; git push'), WORKSPACE, HEAVY), /commit chained/);
+  assert.match(firstRefusal(shell('Remove-Item notes/TODO.md'), WORKSPACE, HEAVY), /File deletion refused/);
   assert.equal(firstRefusal(shell('git status'), WORKSPACE, HEAVY), '');
   assert.match(
     firstRefusal({ tool: 'write', input: { path: 'frameworks/llama/source/x.cpp' } }, WORKSPACE, HEAVY),
@@ -322,6 +324,46 @@ test('a destructive git command is refused, and a read-only one is not', () => {
   assert.equal(destructiveGitRefusal(shell('git status --short')), '');
   assert.equal(destructiveGitRefusal(shell('git log --oneline -1')), '');
   assert.equal(destructiveGitRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+});
+
+test('raw deletion is refused with trash and temp alternatives', () => {
+  const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
+  for (const command of [
+    'Remove-Item notes/old.md',
+    'rm -rf runs/temp/scratch/old',
+    'cmd /c del C:\\AI\\notes\\old.md',
+    ['power', 'shell -Command "Remove-Item notes/old.md"'].join(''),
+    'Get-ChildItem x | Remove-Item',
+    'python -c "import os; os.remove(\'x\')"',
+    'python -c "import shutil; shutil.rmtree(\'x\')"',
+    'node -e "require(\'fs\').rmSync(\'x\')"',
+    '[System.IO.File]::Delete(\'x\')',
+    'git rm notes/old.md',
+    'find . -name x -delete',
+    'robocopy source target /MIR',
+  ]) {
+    const refusal = deleteGuardRefusal(shell(command));
+    assert.match(refusal, /File deletion refused/);
+    assert.match(refusal, /trash\/YYYY-MM-DD/);
+    assert.match(refusal, /runs\/temp\/scratch/);
+    assert.match(refusal, /state_cleanup/);
+  }
+  assert.match(
+    deleteGuardRefusal({ tool: 'apply_patch', input: { content: '*** Delete File: notes/old.md\n' } }),
+    /File deletion refused/,
+  );
+  for (const call of [
+    shell('Move-Item notes/old.md trash/2026-12-25/old.md'),
+    shell('New-Item runs/temp/scratch/tmp.json'),
+    shell('python -m scripts.tools.maintenance.state_cleanup --temp'),
+    shell('echo "rm notes/old.md"'),
+    shell('git commit -m "remove old file"'),
+    shell('git rm --cached notes/old.md'),
+    { tool: 'write', input: { path: 'notes/TODO.md', content: 'rm something\n' } },
+    { tool: 'read', input: { path: 'notes/TODO.md' } },
+  ]) {
+    assert.equal(deleteGuardRefusal(call), '', JSON.stringify(call));
+  }
 });
 
 test('a commit runs alone: work chained around it is refused', () => {

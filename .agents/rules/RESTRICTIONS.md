@@ -27,6 +27,7 @@ have to find it in three trees. The whole list prints: `python -m scripts.review
 | A handoff bundle needs a clean, current recorded full validation | the builder names the failed or stale stage and writes no bundle | [handoff](../../scripts/review/tools/handoff.py) |
 | Live, slow and paid checks are opt-in. A TODO entry or a saved result never authorizes one | the agent contract | [checks](CHECKS.md) |
 | A model is changed, moved or removed through `model_admin`, which edits the owning catalog, regenerates `ids.py`, rewrites references and trashes the weights | the agent contract, plus the catalog test | [tools](../../scripts/tools/README.md) |
+| Raw file deletion is refused at the harness and redirected to trash or pruned temp files | `delete_guard.js` in the shared refusal chain | [harness](../../harness/README.md) |
 | Nothing installs inside its entry's `cooldown_days` window | the updater and model-download gates defer or land on aged targets | [aged adoption](../../scripts/download/README.md#aged-adoption) |
 
 Two of these are harness-level rather than repository-level: the profile plugin and the file sandbox. They travel

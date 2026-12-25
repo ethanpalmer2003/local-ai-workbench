@@ -133,6 +133,10 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
     before('shell_command', { command: 'Get-ChildItem', args: ['data', '-Recurse'] }).additionalContext,
     /Scan of a local heavy tree/,
   );
+  assert.match(
+    before('shell_command', { command: 'Remove-Item notes/TODO.md' }).additionalContext,
+    /File deletion refused/,
+  );
 
   assert.match(
     before('write_file', { file_path: OUTSIDE, content: 'import launch_module' }).additionalContext,
@@ -196,6 +200,10 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
   await assert.rejects(
     async () => before({ tool: 'shell', input: { command: 'Get-ChildItem data -Recurse' }, sessionID }),
     /Scan of a local heavy tree/,
+  );
+  await assert.rejects(
+    async () => before({ tool: 'shell', input: { command: 'Remove-Item notes/TODO.md' }, sessionID }),
+    /File deletion refused/,
   );
   await assert.rejects(
     async () => before({ tool: 'write', input: { path: OUTSIDE, content: 'import launch_module' }, sessionID }),

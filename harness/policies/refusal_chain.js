@@ -1,6 +1,7 @@
 /** Harness-agnostic: the one refusal chain every adapter runs, in the one precedence order. */
 
 import { commitChainRefusal } from './commit_chain.js';
+import { deleteGuardRefusal } from './delete_guard.js';
 import { scanRefusal } from './deep_scan.js';
 import { destructiveGitRefusal } from './destructive_git.js';
 import { fullRunRefusal } from './full_runs.js';
@@ -19,6 +20,7 @@ export function firstRefusal(call, workspace, heavy) {
     thirdPartyWriteRefusal(call, workspace, heavy) ||
     launcherRefusal(call, workspace) ||
     modelOpsRefusal(call) ||
+    deleteGuardRefusal(call) ||
     outputPipeRefusal(call) ||
     probeRefusal(call, workspace) ||
     fullRunRefusal(call, workspace) ||

@@ -9,6 +9,7 @@ the policy. dsh has three bundles.
 | --- | --- | --- | --- | --- |
 | commit chain | no | no | no | no |
 | deep scan | yes | yes | yes | no |
+| delete guard | no | no | no | no |
 | destructive git | no | no | no | no |
 | full runs | no | no | no | no |
 | inline python | no | no | no | no |
