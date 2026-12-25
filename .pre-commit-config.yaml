@@ -32,15 +32,6 @@ repos:
         stages: [commit-msg]
         pass_filenames: true
         always_run: true
-      # the harness guards are the only thing standing between an agent and a manual full run, so
-      #   their own tests also run on every push instead of by hand
-      - id: harness-policy-tests
-        name: harness policy tests
-        entry: uv run --no-sync python -m scripts.review.tools.commit_hooks harness
-        language: system
-        stages: [pre-push]
-        pass_filenames: false
-        always_run: true
       # the commit level checks what the change reaches, at commit-msg after the message hooks:
       #   a refused message never starts the gate or suite. Every push rechecks its range,
       #   reusing commit greens
@@ -60,15 +51,17 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [commit-msg]
-      # pre-push also runs every section and every class when the periodic full-run schedule is due.
-      # One process runs the gate first, then the suite only if the gate passes.
+      # pre-push runs the harness policy tests and the review gate and suite as one group.
+      #   The harness guards are the only thing standing between an agent and a manual full run, so
+      #   their tests also run on every push. One process runs the harness tests first, then the
+      #   gate and suite, showing individual output only when a check fails.
       - id: push-checks
-        name: review gate and suite (periodic full)
-        entry: uv run --no-sync python -m scripts.review --push --with-suite
+        name: pre-push checks
+        entry: uv run --no-sync python -m scripts.review.tools.commit_hooks pre-push
         language: system
+        stages: [pre-push]
         pass_filenames: false
         always_run: true
-        stages: [pre-push]
       # The code and embedding indexes are snapshots and nothing watches the tree, so the commit that moves code
       # is what refreshes them. A docs-only commit rebuilds the call graph and skips graphify.
       - id: refresh-indexes

@@ -4,6 +4,7 @@ import argparse
 import contextlib
 import io
 import subprocess
+import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,22 +47,33 @@ def _run_group(label: str, checks: Sequence[Check]) -> int:
     return 0
 
 
+def _report_failure(result: subprocess.CompletedProcess[str]) -> None:
+    """Print a failed command's captured output, and nothing for a passing command."""
+    if not result.returncode:
+        return
+    if result.stdout:
+        print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
+    if result.stderr:
+        print(result.stderr, end="" if result.stderr.endswith("\n") else "\n")
+
+
+def _captured_command(command: Sequence[str]) -> int:
+    """Run a command, printing its output only when it fails."""
+    result = subprocess.run(
+        list(command), capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+    )
+    _report_failure(result)
+    return result.returncode
+
+
 def _harness_tests() -> int:
     """Run the Node policy tests, showing test detail only when they fail."""
-    result = subprocess.run(
-        ["node", "--test", *HARNESS_TESTS],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
-    if result.returncode:
-        if result.stdout:
-            print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
-        if result.stderr:
-            print(result.stderr, end="" if result.stderr.endswith("\n") else "\n")
-    return result.returncode
+    return _captured_command(("node", "--test", *HARNESS_TESTS))
+
+
+def _push_checks() -> int:
+    """Run the unscoped review gate and suite behind the push hook."""
+    return _captured_command((sys.executable, "-m", "scripts.review", "--push", "--with-suite"))
 
 
 def _selected_text_files(paths: Sequence[str]) -> list[str]:
@@ -99,16 +111,20 @@ def _message_checks(message_file: str | None) -> tuple[Check, ...]:
     )
 
 
+def _pre_push_checks() -> tuple[Check, ...]:
+    return (Check("harness policy tests", _harness_tests), Check("review gate and suite", _push_checks))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("fast", "message", "harness"))
+    parser.add_argument("mode", choices=("fast", "message", "pre-push"))
     parser.add_argument("message_file", nargs="?")
     args = parser.parse_args(argv)
     if args.mode == "fast":
         return _run_group("fast commit checks", _fast_checks())
     if args.mode == "message":
         return _run_group("commit message checks", _message_checks(args.message_file))
-    return _run_group("harness policy tests", (Check("harness policy tests", _harness_tests),))
+    return _run_group("pre-push checks", _pre_push_checks())
 
 
 if __name__ == "__main__":

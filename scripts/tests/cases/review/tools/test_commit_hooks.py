@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -58,6 +59,23 @@ class CommitHookGroupTests(unittest.TestCase):
             with contextlib.chdir(root):
                 selected = commit_hooks._selected_text_files(["note.md", "data/note.md", "missing.md"])
             self.assertEqual(selected, ["note.md"])
+
+    def test_report_failure_hides_success_and_prints_failure_output(self):
+        successful = subprocess.CompletedProcess([], 0, stdout="hidden\n", stderr="")
+        quiet = io.StringIO()
+        with contextlib.redirect_stdout(quiet):
+            commit_hooks._report_failure(successful)
+        self.assertEqual(quiet.getvalue(), "")
+
+        failing = subprocess.CompletedProcess([], 3, stdout="detail\n", stderr="")
+        noisy = io.StringIO()
+        with contextlib.redirect_stdout(noisy):
+            commit_hooks._report_failure(failing)
+        self.assertEqual(noisy.getvalue(), "detail\n")
+
+    def test_pre_push_checks_run_harness_then_review(self):
+        names = [check.name for check in commit_hooks._pre_push_checks()]
+        self.assertEqual(names, ["harness policy tests", "review gate and suite"])
 
 
 if __name__ == "__main__":
