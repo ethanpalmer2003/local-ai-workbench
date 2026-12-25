@@ -1,6 +1,6 @@
 """One vocabulary for the text files the review checks read. A new suffix is added here.
 
-the pinned corpus quotes third-party transcript text verbatim,
+the language corpus quotes third-party transcript text verbatim,
 so its references are data, not our prose
 """
 

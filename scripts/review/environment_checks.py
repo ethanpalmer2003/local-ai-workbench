@@ -36,6 +36,8 @@ def spell_check(paths: list[str] | None = None) -> int:
     """
     checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("codespell")
     targets = [path for path in paths if file_sets.is_text(path)] if paths else _spell_targets()
+    corpus = project_cfg.LANGUAGE_CORPUS_MANIFEST.relative_to(project_cfg.BASE_DIR).as_posix()
+    targets = [path for path in targets if path.replace("\\", "/") != corpus]
     status = 0
     for start in range(0, len(targets), 80):
         result = subprocess.run(

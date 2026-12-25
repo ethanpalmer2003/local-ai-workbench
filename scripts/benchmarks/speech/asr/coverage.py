@@ -61,7 +61,7 @@ PROFILES = {
         "resident-validated",
         "Cohere Transcribe 2.0 Q8; FLEURS screen and resident medians ahead of Qwen1.7B, 2026-12-09",
         "Offline completed-turn. Multilingual",
-        "Shared Silero practice turns. Full pinned corpus measured",
+        "Shared Silero practice turns. Full language corpus measured",
     ),
     "audiocpp-qwen3": (
         "resident_compare",

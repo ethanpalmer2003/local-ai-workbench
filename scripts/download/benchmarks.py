@@ -1,9 +1,8 @@
-"""Download the pinned corpus clips that the language comparison speaks and hears.
+"""Download the corpus clips that the language comparison speaks and hears.
 
-The tracked corpus manifest records the corpus
-revision, the split, each selected clip member and its reference text. This module fetches the
-pinned archives and extracts only those clips, so a run never depends on a moving corpus.
-the pinned archives are a few hundred megabytes, so fetching them is minutes
+The tracked corpus manifest records the corpus revision, the split, each selected clip member
+and its reference text. This module fetches the archives and extracts only those clips.
+the archives are a few hundred megabytes, so fetching them is minutes
 """
 
 import argparse
@@ -67,7 +66,7 @@ class ArchiveRecord(TypedDict):
 
 
 class DownloadRecord(TypedDict):
-    """What the fetcher writes to `download.json`: the pinned revision and every clip digest."""
+    """What the fetcher writes to `download.json`: the revision and every clip digest."""
 
     corpus: str
     revision: str
@@ -98,7 +97,7 @@ def manifest_sha256(path: Path | None = None) -> str:
 
 
 def corpus_root(manifest: Manifest | None = None) -> Path:
-    """Where this corpus revision's audio lives. The revision keeps old runs reproducible."""
+    """Where this corpus revision's audio lives."""
     value = manifest or spec()
     name = str(value.get("corpus_name") or value["corpus"]).lower()
     return project_cfg.component("benchmarks").models_dir / "corpora" / name / str(value["revision"])
@@ -148,7 +147,7 @@ def _extract(archive: Path, wanted: dict[str, Path]) -> None:
 
 
 def _lfs_hashes(manifest: Manifest) -> dict[str, str]:
-    """Upstream SHA-256 for each archive, straight from the pinned dataset revision."""
+    """Upstream SHA-256 for each archive, straight from the manifest's dataset revision."""
 
     info = huggingface_hub.HfApi(token=project_cfg.HF_TOKEN).dataset_info(
         str(manifest["corpus"]), revision=str(manifest["revision"]), files_metadata=True

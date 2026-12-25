@@ -1,4 +1,4 @@
-"""The pinned multilingual corpus a language run speaks and hears.
+"""The multilingual corpus a language run speaks and hears.
 
 The audio itself is downloaded (`scripts.download.benchmarks`). This module turns the
 tracked manifest plus the downloaded clips into run artifacts and the provenance a long run

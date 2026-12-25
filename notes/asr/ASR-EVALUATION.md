@@ -26,7 +26,7 @@ learner accents or multilingual accuracy.
 | Qwen3-ASR 0.6B / speech.cpp | Keep: fast multilingual completed-turn option. Quality versus Nemotron ungraded. |
 | Parakeet v3 0.6B | Keep: fast multilingual European-language comparator. Current practice path decodes completed VAD segments. |
 | Gemma E4B audio | Lower priority: shares chat weights but is slow on the short screen. No incremental adapter. The 512-token budget stays: it loops on a short utterance rather than the 30 s stress clip, so that clip is recorded as failed instead of extending the limit. |
-| Qwen3-ASR 1.7B | Conversation practice and TTS reference transcription: best multilingual accuracy on the pinned corpus. |
+| Qwen3-ASR 1.7B | Conversation practice and TTS reference transcription: best multilingual accuracy on the language corpus. |
 
 Promote alternatives only after matched learner recordings compare accuracy,
 latency and resources. Separate CPU/GPU, loading, first partial and final text

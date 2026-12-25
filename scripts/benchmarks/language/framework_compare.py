@@ -571,7 +571,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--legs", nargs="+", choices=LEGS, default=list(LEGS), help="legs to measure")
     parser.add_argument("--tokens", type=int, default=64, help="maximum reply tokens per chat request")
     parser.add_argument("--requests", type=int, default=2, help="measured chat requests per backend")
-    parser.add_argument("--clips", type=int, default=80, help="recognition clips from the pinned corpus")
+    parser.add_argument("--clips", type=int, default=80, help="recognition clips from the language corpus")
     args = parser.parse_args(argv)
     context = require_native_execution("Language practice comparison")
     paths = BenchmarkPaths(source=__file__).new_run()
@@ -592,7 +592,7 @@ def main(argv: list[str] | None = None) -> int:
         "category": "model-free wiring; live native run",
         "status": _status(results, options),
         "reasoning": "One stack at a time on the same weights. Chat streams, speech synthesizes one sentence per "
-        "language, recognition scores the pinned corpus clips by pooled word and character error rate.",
+        "language, recognition scores the language corpus clips by pooled word and character error rate.",
         "provenance": provenance.block(
             subject="language practice versus Lemonade",
             config={

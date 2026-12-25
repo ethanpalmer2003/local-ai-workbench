@@ -39,7 +39,7 @@
 ## Benchmarks
 
 - Downloaded benchmark tools stay in `frameworks/benchmarks`. Owned runners stay in `scripts/benchmarks/`.
-- Benchmark corpora: the tracked manifest in `config/benchmarks/language_corpus.json` pins the corpus revision and each clip's reference text `python -m scripts.download.benchmarks --download` fetches those clips into `data/benchmarks/corpora`. A changed manifest hash means new numbers are a new baseline.
+- Benchmark corpora: the tracked manifest in `config/benchmarks/language_corpus.json` selects each clip and its reference text, tracking upstream `main`. `python -m scripts.download.benchmarks --download` fetches those clips into `data/benchmarks/corpora`. A changed manifest hash means new numbers are a new baseline.
 
 
 ## Aged adoption

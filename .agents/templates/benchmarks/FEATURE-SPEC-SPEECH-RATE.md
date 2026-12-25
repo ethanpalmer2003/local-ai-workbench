@@ -2,7 +2,7 @@
 
 Implement the `speech_rate` feature in `scripts/benchmarks/language/language_corpus.py`.
 
-The module already loads the pinned corpus manifest through `fleurs.spec()` (from
+The module already loads the corpus manifest through `fleurs.spec()` (from
 `scripts.download.benchmarks`). Add a `speech_rate()` function there returning the characters-per-second
 bands a synthesized sentence must fall inside to count as speech, as a dict with exactly two keys:
 

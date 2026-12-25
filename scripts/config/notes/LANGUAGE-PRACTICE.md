@@ -2,7 +2,7 @@
 
 - Chat: Gemma 4 E4B IQ4_XS. Default ASR: AudioCpp Cohere Transcribe 2.0 (`audiocpp-cohere2`) for the practice page and shared transcription gateway. Default TTS: Supertonic 3, voice `F1`, no cloning. These follow the `LANGUAGE_PRACTICE` profile in [launcher_profiles.py](../launcher_profiles.py), `ASR_SERVICE` in [launcher_speech.py](../launcher_speech.py) and the AudioCpp model defaults in [server.json](../speech/both/audiocpp/server.json).
 - Why llama.cpp serves Qwen3-ASR: it answers one request 1.8x faster, and AudioCpp is the only one of the two that emits text before the utterance ends.
-- Language lists put the target languages first (`en`, `es`, `fr`, `ja`, `de`) and keep the model's own order after them. The pinned corpus covers the first four. German has only live synthesis checks.
+- Language lists put the target languages first (`en`, `es`, `fr`, `ja`, `de`) and keep the model's own order after them. The language corpus covers the first four. German has only live synthesis checks.
 - Canonical commands, implementations and limits: [ASR guide](../../launchers/speech/asr/README.md).
 - Shared weights: Gemma main/projector under `models/llm/multilingual_models`. ASR-specific weights under `models/asr/<framework>`. AudioCpp weights under `models/audiocpp`.
 

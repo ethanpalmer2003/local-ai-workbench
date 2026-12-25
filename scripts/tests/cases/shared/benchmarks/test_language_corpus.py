@@ -1,4 +1,4 @@
-"""Pinned corpus manifest, extraction and identity. No network and no native work."""
+"""Tracked corpus manifest, extraction and identity. No network and no native work."""
 
 import hashlib
 import io
@@ -26,9 +26,9 @@ def archive(directory: Path, members: dict[str, bytes]) -> Path:
 
 
 class CorpusManifestTests(unittest.TestCase):
-    def test_manifest_pins_a_revision_and_twenty_distinct_clips_per_language(self):
+    def test_manifest_tracks_main_and_has_twenty_distinct_clips_per_language(self):
         spec = fleurs.spec()
-        self.assertRegex(spec["revision"], r"^[0-9a-f]{40}$")
+        self.assertEqual(spec["revision"], "main")
         self.assertEqual(spec["split"], "test")
         languages = [clip["language"] for clip in spec["clips"]]
         for code in LANGUAGES:
@@ -61,7 +61,7 @@ class CorpusManifestTests(unittest.TestCase):
     def test_identity_carries_the_revision_and_manifest_hash_the_report_records(self):
         identity = language_corpus.identity()
         self.assertEqual(identity["corpus"], "google/fleurs")
-        self.assertRegex(identity["revision"], r"^[0-9a-f]{40}$")
+        self.assertEqual(identity["revision"], "main")
         self.assertRegex(identity["manifest_sha256"], r"^[0-9a-f]{64}$")
         self.assertEqual(identity["clips"], 80)
 
@@ -84,7 +84,7 @@ class ExtractionTests(unittest.TestCase):
                 fleurs._extract(source, {"test/zzz.wav": root / "zzz.wav"})
             self.assertIn("test/zzz.wav", str(raised.exception))
 
-    def test_a_clip_lives_under_its_language_inside_the_revision_folder(self):
+    def test_a_clip_lives_under_its_language_inside_the_corpus_folder(self):
         clip: fleurs.ClipLocation = {"config": "ja_jp", "member": "test/123.wav"}
         self.assertEqual(fleurs.clip_path(clip, Path("root")), Path("root/ja_jp/123.wav"))
 

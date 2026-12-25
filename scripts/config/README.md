@@ -42,7 +42,7 @@ python -m scripts.config.sync_configs --only comfyui --apply
 - [Language practice](notes/LANGUAGE-PRACTICE.md)
 - [Speech model languages](notes/MODEL-LANGUAGES.md)
 - [Shared GPU policy](notes/SHARED-GPU.md)
-- [Benchmark corpus](benchmarks/README.md): clips a language run speaks and hears, pinned by revision.
+- [Benchmark corpus](benchmarks/README.md): clips a language run speaks and hears, tracked at upstream `main`.
 
 ## Workflow defaults
 
