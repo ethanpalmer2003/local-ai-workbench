@@ -1,7 +1,9 @@
 # Future models to watch
 
 Current reference checkpoint for each tracked family and midrange candidate, with its parameter split in
-billions. Future numbered releases are expected near the same split until a model card says otherwise.
+billions. Main counts non-n-gram parameters loaded in RAM and VRAM. N-gram is a separate table. Future
+numbered releases are expected near the same split until a model card says otherwise. On a 32 GB RAM,
+16 GB VRAM box, a 124-125B main model needs SSD expert offload even at 4-bit.
 
 | Expected release | Reference checkpoint | Main | Active | Non-active | N-gram |
 | --- | --- | --- | --- | --- | --- |
