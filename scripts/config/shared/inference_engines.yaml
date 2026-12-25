@@ -1,7 +1,7 @@
 # Every LLM inference engine this host knows about, one record each, so membership and status have one
 # owner. Statuses: `working` serves here, `broken` is a fault in a moving engine or its device layer,
-# `untested` has a route this host has not run,
-# `trial` is queued and not installed, and `parked` measured behind what is selected. A parked, broken
+# `untested` has a route or queued trial this host has not installed or run, and `parked` measured behind
+# what is selected. A parked, broken
 # engine also states `cause` and `revisit`. `os` lists the operating systems with a known
 # route, as metadata only. `gpu` lists supported GPU vendors the same way. Neither is ever a cause.
 # `repo` names the public GitHub source used by popularity ranks.
@@ -162,7 +162,7 @@
   revisit: hipfire publishes a Qwen4-35B-A3B artifact or runs the Unsloth GGUF, or a gemma4 artifact appears
 - engine: RustingStrata
   repo: RustingStudio/RustingStrata
-  status: trial
+  status: untested
   backends: Vulkan
   os: [windows, linux]
   gpu: [amd, nvidia, cpu]
@@ -175,7 +175,7 @@
   source: https://github.com/RustingStudio/RustingStrata/blob/main/docs/AMD.md
 - engine: LexiEngine
   repo: W61k3r/LexiSuite-Releases
-  status: trial
+  status: untested
   backends: Vulkan, CUDA, CPU
   os: [linux]
   gpu: [amd, nvidia, cpu]

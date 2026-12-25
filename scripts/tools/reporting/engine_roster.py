@@ -17,7 +17,6 @@ ORDER = (
     engines.EngineStatus.PARKED,
     engines.EngineStatus.BROKEN,
     engines.EngineStatus.UNTESTED,
-    engines.EngineStatus.TRIAL,
 )
 
 

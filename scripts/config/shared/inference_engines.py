@@ -19,12 +19,11 @@ PARKED = frozenset({"broken", "parked"})
 
 
 class EngineStatus(str, Enum):
-    """Where an engine stands: serving here, faulted, untested, queued, or measured behind."""
+    """Where an engine stands: serving here, faulted, untested or queued, or measured behind."""
 
     WORKING = "working"
     BROKEN = "broken"
     UNTESTED = "untested"
-    TRIAL = "trial"
     PARKED = "parked"
 
 

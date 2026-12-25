@@ -19,7 +19,7 @@ updates npm, bun, uv and pip in its toolchains section. `--only` and `--category
 | Strata app and engine | Update inside Strata. Recheck profile junctions with `manage_strata_profile.bat --fix` after a full installer. [Strata configuration](../scripts/config/strata/README.md) |
 | Strata packs and native configs | `strata_pack_admin` and edits to `strata.json` stay manual. [Tools](../scripts/tools/README.md) |
 | Lemonade Server | Uses its own launcher and runner, with no catalog row. Update through Lemonade. [Inference engines](../scripts/config/shared/inference_engines.yaml) |
-| Optional engines | Uninstalled trials and parked engines have no catalog row. [Inference engines](../scripts/config/shared/inference_engines.yaml) |
+| Optional engines | Untested and parked engines have no catalog row. [Inference engines](../scripts/config/shared/inference_engines.yaml) |
 | OpenCode plugin config | The plugin reference in [.opencode/opencode.jsonc](../.opencode/opencode.jsonc) is edited here. |
 | Harness plugins | DSH bundles use `plugin_manager`. [DSH](../.agents/rules/windows/DEEPSEEK-HARNESS.md) |
 | Host tools | Git, the Node runtime, Visual Studio Build Tools and the Vulkan SDK follow their own installers. |

@@ -5,8 +5,8 @@
 
 - Statuses are `working` (serves here), `parked` (measured behind what is selected), `broken` (a
   fault in a moving engine or its device layer) and `blocked` (the GPU vendor or the OS excludes it).
-- Other statuses are `untested` (a route exists but this host has not run it on a GPU) and `trial`
-  (queued, not installed).
+- Other status is `untested` (a route exists or a trial is queued, but this host has not installed or
+  run it on a GPU).
 - A broken status names the date and version of its last failing run.
 - A passing retest then moves the row instead of leaving a claim that reads as current.
 

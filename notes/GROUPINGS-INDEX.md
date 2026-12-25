@@ -52,7 +52,7 @@ The families fall into three scopes. Each family answers one question, and its o
 
 | Family | Decides | Owner |
 | --- | --- | --- |
-| Engine status | Where an engine stands here: serving, faulted, untested, queued, or measured behind | `EngineStatus` in [inference_engines.py](../scripts/config/shared/inference_engines.py). The records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
+| Engine status | Where an engine stands here: serving, faulted, untested or queued, or measured behind | `EngineStatus` in [inference_engines.py](../scripts/config/shared/inference_engines.py). The records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
 | Workflow profile | Which speech, inference and media parts a framework must provide | `PROFILE_REQUIREMENTS` in [launcher_profiles.py](../scripts/config/launcher_profiles.py) |
 | Delivery mode | How text arrives at a speech client: incremental, per segment, or once | [speech_delivery.py](../scripts/config/shared/speech_delivery.py) |
 

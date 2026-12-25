@@ -20,9 +20,9 @@ Facts come from `inference_engines.yaml`. Owning guides hold builds and flags.
 | TabbyAPI (ExLlamaV3) | untested |  | ExLlamaV3 | linux | amd+nvidia | needs a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF |  | measured during Linux validation |
 | Strata EXL3 fork (nasone32) | untested | 2026-12-08, amd-exl3-community | HIP, Linux | linux | amd | The fork measures on Linux ROCm and states that CUDA, Windows, Metal and SYCL are not validated for its EXL3 additions. gfx1101 is a compile target and the 16 GB offload path names the RX 7800 XT |  | measured during Linux validation |
 | radiance | untested | 2026-12-08, 2.7.0 | HIP, Linux | linux | amd | Builds on Linux, and its Docker route needs a Linux amdgpu host. The docs publish no Windows or WSL route. RDNA3 gfx110x is supported through libr3d |  | measured during Linux validation |
+| RustingStrata | untested |  | Vulkan | windows+linux | amd+nvidia+cpu | not installed. A Rust engine on Vulkan that needs a Vulkan 1.3 driver with subgroup size 32, or fixed 64, and reports device-coherent memory, cooperative matrix and conditional rendering |  |  |
+| LexiEngine | untested |  | Vulkan, CUDA, CPU | linux | amd+nvidia+cpu | not installed. Publishes RX 7900 XTX speeds on Ubuntu and ships as a USB image or a Linux/WSL install, so a Windows comparison needs WSL2 with GPU passthrough |  |  |
 | Text generation WebUI | untested |  |  | windows+linux | amd+nvidia+cpu | not installed. A portable Windows zip exists but nothing schedules installing or running it |  | a model server is installed and exercised |
-| RustingStrata | trial |  | Vulkan | windows+linux | amd+nvidia+cpu | not installed. A Rust engine on Vulkan that needs a Vulkan 1.3 driver with subgroup size 32, or fixed 64, and reports device-coherent memory, cooperative matrix and conditional rendering |  |  |
-| LexiEngine | trial |  | Vulkan, CUDA, CPU | linux | amd+nvidia+cpu | not installed. Publishes RX 7900 XTX speeds on Ubuntu and ships as a USB image or a Linux/WSL install, so a Windows comparison needs WSL2 with GPU passthrough |  |  |
 
-4 working · 3 parked · 2 broken · 7 untested · 2 trial. 18 engines.
+4 working · 3 parked · 2 broken · 9 untested. 18 engines.
 A parked or broken row states why and what would change it. An untested row states its route.
