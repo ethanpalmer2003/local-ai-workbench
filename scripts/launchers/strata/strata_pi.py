@@ -16,7 +16,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
 from scripts.config.shared import contexts
 from scripts.config.strata import connections as strata_connections
-from scripts.launchers import launch_util
+from scripts.launchers import coding_clients, launch_util
 from scripts.launchers.llamacpp.llamacpp_coding import prepare_pi_env
 from scripts.launchers.runtime import gpu_selection
 from scripts.shared.execution_context import execution_context
@@ -160,9 +160,15 @@ def wait_for_model(connection: strata_connections.StrataConnection, process: sub
 
 
 def _pi_command(
-    connection: strata_connections.StrataConnection, model: dict[str, Any], *, agent_dir: Path | None = None
+    connection: strata_connections.StrataConnection,
+    model: dict[str, Any],
+    *,
+    agent_dir: Path | None = None,
+    client: agent_clients.SharedStartupRequestCodingClientSettings | None = None,
 ) -> list[str]:
-    directory = agent_clients.PI_CLIENT.agent_dir if agent_dir is None else agent_dir
+    selected = agent_clients.PI_CLIENT if client is None else client
+    directory = selected.agent_dir if agent_dir is None else agent_dir
+    directory.mkdir(parents=True, exist_ok=True)
     path = directory / "models.json"
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     if not isinstance(data, dict):
@@ -187,9 +193,9 @@ def _pi_command(
     }
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
     return [
-        agent_clients.PI_CLIENT.runtime_cmd,
-        str(agent_clients.PI_CLIENT.entry),
-        *agent_clients.PI_CLIENT.cli_args,
+        selected.runtime_cmd,
+        str(selected.entry),
+        *selected.cli_args,
         "--provider",
         "strata",
         "--model",
@@ -208,6 +214,9 @@ class MainSeams:
     wait_for_model: Callable[[strata_connections.StrataConnection, subprocess.Popen[Any]], dict[str, Any]] | None = None
     prepare_pi_env: Callable[[], dict[str, str]] | None = None
     pi_command: Callable[[strata_connections.StrataConnection, dict[str, Any]], list[str]] | None = None
+    client_command: (
+        Callable[[str, strata_connections.StrataConnection, dict[str, Any]], tuple[list[str], dict[str, str]]] | None
+    ) = None
     run_client: Callable[..., Any] | None = None
     kill: Callable[..., Any] | None = None
     report_exit: Callable[..., Any] | None = None
@@ -217,13 +226,19 @@ def main(argv: list[str] | None = None, *, seams: MainSeams | None = None) -> No
     active = MainSeams() if seams is None else seams
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--client",
+        choices=("pi", "oppi", "goose"),
+        default="pi",
+        help="Coding harness to run after the Strata model is ready.",
+    )
+    parser.add_argument(
         "--config", type=Path, help="Saved Strata model configuration (default: tracked Strata profile)"
     )
     parser.add_argument(
         "--context", type=int, help="Override --max-context in the selected config without a second JSON"
     )
     parser.add_argument("--no-start", action="store_true", help="Require an already running Strata backend")
-    parser.add_argument("client_args", nargs=argparse.REMAINDER, help="Pi options after --")
+    parser.add_argument("client_args", nargs=argparse.REMAINDER, help="Client options after --")
     args = parser.parse_args(argv)
     read_context = execution_context if active.context is None else active.context
     load_connections = strata_connections.saved_connections if active.saved is None else active.saved
@@ -266,12 +281,24 @@ def main(argv: list[str] | None = None, *, seams: MainSeams | None = None) -> No
             model = wait(connection, process)
         else:
             print(f"[strata_pi] Reusing {connection.base_url}", flush=True)
-        env = pi_env()
-        env["STRATA_API_KEY"] = (
-            connection.api_key if connection.api_key and connection.api_key.lower() != "none" else "noop"
-        )
+        api_key = connection.api_key if connection.api_key and connection.api_key.lower() != "none" else "noop"
+        if active.client_command is not None:
+            command, env = active.client_command(args.client, connection, model)
+        elif args.client == "pi":
+            env = pi_env()
+            env["STRATA_API_KEY"] = api_key
+            command = command_for(connection, model)
+        elif args.client == "oppi":
+            env = prepare_pi_env(agent_clients.OPPI_CLIENT)
+            env["STRATA_API_KEY"] = api_key
+            command = _pi_command(connection, model, client=agent_clients.OPPI_CLIENT)
+        else:
+            context = int(model.get("meta", {}).get("n_ctx") or contexts.REPO_WORK)
+            command, env = coding_clients.prepare_goose(
+                model["id"], connection.base_url, api_key, context_window=context
+            )
         client_args = args.client_args[1:] if args.client_args[:1] == ["--"] else args.client_args
-        run_client([*command_for(connection, model), *client_args], cwd=project_cfg.BASE_DIR, env=env, check=True)
+        run_client([*command, *client_args], cwd=project_cfg.BASE_DIR, env=env, check=True)
     finally:
         if process is not None:
             kill(process.pid, ports=connection.port)

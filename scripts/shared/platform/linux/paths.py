@@ -4,11 +4,14 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
+from scripts.shared.platform.executables import configured_or_path
+
 __all__ = [
     "EXE_SUFFIX",
     "HSA_RUNTIME_NAME",
     "ROCM_PROGRAM_ROOT",
     "VENV_BIN_NAME",
+    "codex_cli",
     "ensure_directory_link",
     "hrx_runtime_environment",
     "rocm_program_root",
@@ -51,3 +54,8 @@ def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None
 def ensure_directory_link(alias: Path, target: Path) -> None:
     """Create a Linux directory symlink at alias pointing at target."""
     alias.symlink_to(target, target_is_directory=True)
+
+
+def codex_cli(env: Mapping[str, str] | None = None) -> Path | None:
+    """The Codex CLI executable from an explicit override or PATH."""
+    return configured_or_path(env, "CODEX_CLI", "codex")

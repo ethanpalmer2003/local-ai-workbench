@@ -1,11 +1,14 @@
 import json
 import os
+import shutil
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 
 from scripts.config import launcher_base as base_cfg
+from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.shared import contexts
 from scripts.launchers.llamacpp import llamacpp
@@ -104,3 +107,207 @@ def prepare_nanocoder(
         "--model",
         provider["models"][0]["id"],
     ], env
+
+
+def graphify_server() -> dict[str, Any] | None:
+    """The repository graphify MCP server when its interpreter and graph exist."""
+    graph = project_cfg.GRAPHIFY_OUT_DIR / "graph.json"
+    if not project_cfg.GRAPHIFY_PYTHON.is_file() or not graph.is_file():
+        return None
+    return {"command": project_cfg.GRAPHIFY_PYTHON.as_posix(), "args": ["-m", "graphify.serve", graph.as_posix()]}
+
+
+def _runtime_for_hooks() -> str:
+    found = shutil.which("node")
+    if found:
+        return found
+    return coding_clients.PI_CLIENT.runtime_cmd
+
+
+def _command_text(parts: list[str]) -> str:
+    return " ".join('"' + part.replace('"', '\\"') + '"' for part in parts)
+
+
+def _guard_command(host: str, workspace: Path, state_dir: Path) -> str:
+    script = project_cfg.HARNESS_DIR / "guards" / "event_guard.mjs"
+    return _command_text(
+        [
+            _runtime_for_hooks(),
+            script.as_posix(),
+            "--host",
+            host,
+            "--workspace",
+            workspace.as_posix(),
+            "--state-dir",
+            state_dir.as_posix(),
+            "--retrieval-visible",
+            "true" if graphify_server() is not None else "false",
+        ]
+    )
+
+
+def _hook_environment(env: dict[str, str]) -> dict[str, str]:
+    base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("TEMP", "TMP", "TMPDIR"):
+        env[name] = str(base_cfg.LAUNCH.temp_dir)
+    extra = os.pathsep.join(
+        part for part in (str(project_cfg.VENV_PYTHON.parent), str(project_cfg.TOOL_BIN_DIR)) if part
+    )
+    env["PATH"] = extra + os.pathsep + env.get("PATH", "")
+    env["AI_PROJECT_ROOT"] = str(project_cfg.BASE_DIR)
+    return env
+
+
+def _host_for_url(base_url: str) -> tuple[str, str]:
+    parsed = urlsplit(base_url)
+    host = f"{parsed.scheme}://{parsed.netloc}"
+    path = parsed.path.strip("/")
+    if path.endswith("chat/completions"):
+        return host, path
+    return host, f"{path}/chat/completions" if path else "v1/chat/completions"
+
+
+def _write_goose_config(home: Path, model: str, graphify: dict[str, Any] | None) -> None:
+    path = home / "config" / "config.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data: dict[str, Any] = {}
+    if path.is_file():
+        loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            data = loaded
+    data["active_provider"] = "openai"
+    providers = data.setdefault("providers", {})
+    if not isinstance(providers, dict):
+        providers = {}
+        data["providers"] = providers
+    providers["openai"] = {"enabled": True, "model": model, "configured": True}
+    if graphify is not None:
+        extensions = data.setdefault("extensions", {})
+        if not isinstance(extensions, dict):
+            extensions = {}
+            data["extensions"] = extensions
+        extensions["graphify"] = {
+            "type": "stdio",
+            "name": "graphify",
+            "enabled": True,
+            "cmd": graphify["command"],
+            "args": graphify["args"],
+            "timeout": 60,
+            "env_keys": [],
+            "envs": {},
+        }
+    atomic.write_text(path, yaml.safe_dump(data, sort_keys=False))
+
+
+def _goose_hook_rule(command: str, event: str) -> list[dict[str, Any]]:
+    action: dict[str, Any] = {"type": "command", "command": command, "timeout": 30}
+    if event == "PreToolUse":
+        action["on_failure"] = "block"
+    return [{"hooks": [action]}]
+
+
+def _write_goose_plugin(home: Path, workspace: Path) -> None:
+    plugin = home / ".agents" / "plugins" / "project-guards"
+    hooks = plugin / "hooks"
+    hooks.mkdir(parents=True, exist_ok=True)
+    state_dir = home / "state" / "guards"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    command = _guard_command("goose", workspace, state_dir)
+    events = ("UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop")
+    manifest = {
+        "name": "project-guards",
+        "version": "0.1.0",
+        "description": "Repository refusal chain and retrieval guard hooks",
+    }
+    atomic.write_text(plugin / "plugin.json", json.dumps(manifest, indent=2) + "\n")
+    atomic.write_text(
+        hooks / "hooks.json",
+        json.dumps({"hooks": {event: _goose_hook_rule(command, event) for event in events}}, indent=2) + "\n",
+    )
+
+
+def prepare_goose(
+    model: str,
+    base_url: str,
+    api_key: str,
+    *,
+    context_window: int | None = None,
+    client: coding_clients.GooseStartupRequestClientSettings | None = None,
+) -> LaunchResult:
+    """State, provider and guard plugin for one goose session against an OpenAI-compatible route."""
+    selected = coding_clients.GOOSE_CLIENT if client is None else client
+    home = selected.home
+    home.mkdir(parents=True, exist_ok=True)
+    graphify = graphify_server()
+    _write_goose_config(home, model, graphify)
+    _write_goose_plugin(home, project_cfg.BASE_DIR)
+    host, base_path = _host_for_url(base_url)
+    env = _hook_environment(os.environ.copy())
+    env.update(
+        {
+            "GOOSE_PATH_ROOT": str(home),
+            "GOOSE_PROVIDER": "openai",
+            "GOOSE_MODEL": model,
+            "OPENAI_HOST": host,
+            "OPENAI_BASE_PATH": base_path,
+            "OPENAI_API_KEY": api_key or "noop",
+            "GOOSE_DISABLE_SESSION_NAMING": "1",
+            "GOOSE_MODE": "auto",
+            "AGENT": "goose",
+        }
+    )
+    if context_window:
+        env["GOOSE_CONTEXT_LIMIT"] = str(context_window)
+    return [str(selected.exe), "session"], env
+
+
+def _toml_string(value: str) -> str:
+    return json.dumps(value)
+
+
+def prepare_codex(
+    model: str,
+    base_url: str,
+    api_key_env: str,
+    *,
+    api_key: str | None = None,
+    provider: str = coding_clients.NONLOCAL_CODING_AGENT_PROVIDER,
+    provider_name: str = "OpenCode Go",
+    client: coding_clients.CodexStartupRequestClientSettings | None = None,
+) -> LaunchResult:
+    """Isolated CODEX_HOME with the provider config and lifecycle guard hooks."""
+    selected = coding_clients.CODEX_CLIENT if client is None else client
+    home = selected.home
+    home.mkdir(parents=True, exist_ok=True)
+    state_dir = home / "state" / "guards"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    config_lines = [
+        f"model = {_toml_string(model)}",
+        f"model_provider = {_toml_string(provider)}",
+        "",
+        f"[model_providers.{provider}]",
+        f"name = {_toml_string(provider_name)}",
+        f"base_url = {_toml_string(base_url)}",
+        f"env_key = {_toml_string(api_key_env)}",
+        'wire_api = "responses"',
+    ]
+    graphify = graphify_server()
+    if graphify is not None:
+        args = ", ".join(_toml_string(item) for item in graphify["args"])
+        config_lines += [
+            "",
+            "[mcp_servers.graphify]",
+            f"command = {_toml_string(graphify['command'])}",
+            f"args = [{args}]",
+        ]
+    atomic.write_text(home / "config.toml", "\n".join(config_lines) + "\n")
+    command = _guard_command("codex", project_cfg.BASE_DIR, state_dir)
+    events = ("UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop")
+    handler = {"type": "command", "command": command, "commandWindows": command, "timeout": 30}
+    hooks = {"hooks": {event: [{"hooks": [handler]}] for event in events}}
+    atomic.write_text(home / "hooks.json", json.dumps(hooks, indent=2) + "\n")
+    env = _hook_environment(os.environ.copy())
+    env["CODEX_HOME"] = str(home)
+    if api_key:
+        env[api_key_env] = api_key
+    return [str(selected.exe), "--dangerously-bypass-hook-trust"], env

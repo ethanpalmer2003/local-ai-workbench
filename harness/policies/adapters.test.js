@@ -1,10 +1,15 @@
 /** Checks the dsh adapters register the shared policies and answer with their decisions. */
 
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { processEvent } from '../guards/event_guard.mjs';
+import { HostGuard, translateCall } from '../guards/host_guard.js';
+import { heavyLists } from '../policies/deep_scan.js';
 import { DENY_REASON } from '../policies/retrieval_gate.js';
 import { POWERSHELL_COMMAND_TOOL, POWERSHELL_TOOL } from '../windows/tool_names.js';
 import * as autoRag from '../auto-rag/index.js';
@@ -17,6 +22,7 @@ import * as launcher from '../guard-launcher-scripts/index.js';
 //   than spelling this machine's path; `outside` is a sibling of the checkout, whatever the host path is
 const WORKSPACE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUTSIDE = join(WORKSPACE, '..', 'scratch', 'start.py');
+const HEAVY = heavyLists(WORKSPACE);
 
 /** A dsh context stand-in that records hooks and returns the guard function. */
 function fakeContext() {
@@ -255,4 +261,126 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
   await context({ sessionID: 'ses_steer', system });
   assert.equal(system.length, 3);
   assert.match(system[2].text, /Retrieval gate/);
+});
+
+test('Pi, Oppi, Goose and Codex tool names translate into the shared vocabulary', () => {
+  assert.deepEqual(translateCall('pi', 'bg_run', { command: 'ls' }), { tool: 'shell', input: { command: 'ls' } });
+  assert.deepEqual(translateCall('oppi', 'write', { path: 'x.py', content: 'x' }), {
+    tool: 'write',
+    input: { path: 'x.py', content: 'x' },
+  });
+  assert.deepEqual(translateCall('goose', 'tree', { path: 'scripts' }), {
+    tool: 'list',
+    input: { path: 'scripts' },
+  });
+  assert.deepEqual(translateCall('codex', 'Bash', { command: 'git status' }), {
+    tool: 'shell',
+    input: { command: 'git status' },
+  });
+  const patch = translateCall('codex', 'apply_patch', {
+    command: '*** Begin Patch\n*** Delete File: notes/TODO.md\n*** End Patch',
+  });
+  assert.equal(patch.tool, 'write');
+  assert.equal(patch.input.path, 'notes/TODO.md');
+  assert.match(patch.input.patch, /Delete File/);
+});
+
+test('the shared host guard runs refusals, the retrieval gate and the reminder for Pi and Oppi', () => {
+  const guard = new HostGuard({ host: 'pi', workspace: WORKSPACE, heavy: HEAVY });
+  assert.match(
+    guard.beforeTool('write', { path: OUTSIDE, content: 'import launch_module' }, true),
+    /Ad-hoc stack script refused/,
+  );
+  assert.match(guard.beforeTool('bash', { command: 'Remove-Item notes/TODO.md' }, true), /File deletion refused/);
+  guard.arm('where is the caller of launch_module');
+  assert.equal(guard.beforeTool('read', { path: 'README.md' }, true), '');
+  assert.equal(guard.beforeTool('grep', { pattern: 'x', path: 'scripts' }, true), DENY_REASON);
+  assert.equal(guard.beforeTool('grep', { pattern: 'x', path: 'scripts' }, false), '');
+  assert.match(guard.reminder(), /Response self-check/);
+  assert.equal(guard.reminder(), '');
+  guard.afterTool('cbm_search', {}, { isError: false, content: ['hit'] });
+  assert.equal(guard.beforeTool('grep', { pattern: 'x', path: 'scripts' }, true), '');
+  guard.arm('explain the architecture');
+  assert.match(guard.steer(), /Retrieval gate/);
+  assert.match(guard.steer(), /Retrieval gate/);
+  assert.equal(guard.steer(), '');
+});
+
+test('Goose and Codex command hooks share the guards and persist state per session', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'harness-guard-'));
+  try {
+    const options = { host: 'goose', workspace: WORKSPACE, stateDir: folder, retrievalVisible: true };
+    assert.equal(
+      processEvent({ event: 'UserPromptSubmit', session_id: 'g1', message: 'where is the caller' }, options),
+      '',
+    );
+    assert.match(
+      processEvent(
+        { event: 'PreToolUse', session_id: 'g1', tool_name: 'shell', tool_input: { command: 'Remove-Item notes/TODO.md' } },
+        options,
+      ),
+      /File deletion refused/,
+    );
+    assert.match(
+      processEvent(
+        { event: 'PreToolUse', session_id: 'g1', tool_name: 'shell', tool_input: { command: 'Get-ChildItem data -Recurse' } },
+        options,
+      ),
+      /Scan of a local heavy tree/,
+    );
+    assert.match(
+      processEvent({ event: 'PreToolUse', session_id: 'g1', tool_name: 'tree', tool_input: { path: 'scripts' } }, options),
+      /Retrieval gate/,
+    );
+    assert.equal(
+      processEvent(
+        {
+          event: 'PostToolUse',
+          session_id: 'g1',
+          tool_name: 'graphify__query_graph',
+          tool_input: {},
+          tool_output: { content: [{ type: 'text', text: 'hit' }], isError: false },
+        },
+        options,
+      ),
+      '',
+    );
+    assert.equal(
+      processEvent(
+        { event: 'PreToolUse', session_id: 'g1', tool_name: 'shell', tool_input: { command: 'git status' } },
+        options,
+      ),
+      '',
+    );
+    const codex = { host: 'codex', workspace: WORKSPACE, stateDir: folder, retrievalVisible: true };
+    assert.match(
+      processEvent({ hook_event_name: 'UserPromptSubmit', session_id: 'c1', prompt: 'where is the caller' }, codex),
+      /Response self-check/,
+    );
+    assert.match(
+      processEvent(
+        { hook_event_name: 'PreToolUse', session_id: 'c1', tool_name: 'Bash', tool_input: { command: 'Remove-Item notes/TODO.md' } },
+        codex,
+      ),
+      /File deletion refused/,
+    );
+    assert.match(
+      processEvent(
+        {
+          hook_event_name: 'PreToolUse',
+          session_id: 'c1',
+          tool_name: 'apply_patch',
+          tool_input: { command: '*** Begin Patch\n*** Delete File: notes/TODO.md\n*** End Patch' },
+        },
+        codex,
+      ),
+      /File deletion refused/,
+    );
+    assert.match(
+      processEvent({ hook_event_name: 'Stop', session_id: 'c1' }, codex),
+      /Retrieval gate/,
+    );
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

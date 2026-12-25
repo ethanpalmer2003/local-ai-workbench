@@ -12,10 +12,15 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.config.coding_agent.pi import packages as pi_packages
+from scripts.config.shared import contexts
 from scripts.launchers import coding_clients
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 from scripts.shared.io import atomic
 from scripts.shared.platform import api as platform_api
+
+type LocalClientSettings = (
+    agent_settings.SharedStartupRequestCodingClientSettings | agent_settings.GooseStartupRequestClientSettings
+)
 
 
 def _previous_agent_dir(
@@ -90,6 +95,7 @@ def _export_env(
     client: agent_settings.SharedStartupRequestCodingClientSettings, agent_dir: Path, env: dict[str, str]
 ) -> dict[str, str]:
     env["PI_CODING_AGENT_DIR"] = str(agent_dir)
+    env["AI_PROJECT_ROOT"] = str(project_cfg.BASE_DIR)
     env.update(pi_packages.environment(client.packages, env))
     if client is agent_settings.LITTLECODER_CLIENT:
         env["LITTLE_CODER_MODELS_FILE"] = str(agent_dir / "models.json")
@@ -150,11 +156,37 @@ def pi_command(
     return [client.runtime_cmd, str(client.entry), *client.cli_args, "--provider", "llamacpp", "--model", conf.alias]
 
 
+def _prepare_local_client(
+    selected: str,
+    conf: llamacpp.LlamaConfig,
+    client: agent_settings.SharedStartupRequestCodingClientSettings,
+    goose: agent_settings.GooseStartupRequestClientSettings,
+) -> tuple[list[str] | None, dict[str, str] | None]:
+    if selected == "ohmypi":
+        return coding_clients.prepare_ohmypi(conf, client=client)
+    if selected == "nanocoder":
+        return coding_clients.prepare_nanocoder(conf, client=client)
+    if selected == "goose":
+        settings = {**conf.get_ini(), **conf.profile.extra_args}
+        context_window = int(settings.get("ctx-size", str(contexts.REPO_WORK)))
+        command, env = coding_clients.prepare_goose(
+            conf.alias,
+            coding_clients.model_provider(conf)["baseUrl"],
+            base_cfg.LLAMACPP_API_KEY_NOOP,
+            context_window=context_window,
+            client=goose,
+        )
+        return command, env
+    if selected == "none":
+        return None, None
+    return None, prepare_pi_env(client)
+
+
 def main(
     default_client: str = "pi",
     *,
     argv: list[str] | None = None,
-    clients: Mapping[str, agent_settings.SharedStartupRequestCodingClientSettings] | None = None,
+    clients: Mapping[str, LocalClientSettings] | None = None,
     launch_fn: Callable[..., Any] | None = None,
     run_cmd: Callable[..., Any] | None = None,
     service: base_cfg.LlamacppStartupServiceSettings | None = None,
@@ -167,7 +199,7 @@ def main(
     parser = argparse.ArgumentParser(description="Launch llama-server + coding client")
     parser.add_argument(
         "--client",
-        choices=("little-coder", "pi", "ohmypi", "nanocoder", "none"),
+        choices=("little-coder", "pi", "oppi", "goose", "ohmypi", "nanocoder", "none"),
         default=default_client,
         help="Client to run after llama-server is up (none = server only).",
     )
@@ -186,21 +218,26 @@ def main(
     available_clients = (
         {
             "little-coder": agent_settings.LITTLECODER_CLIENT,
+            "pi": agent_settings.PI_CLIENT,
+            "oppi": agent_settings.OPPI_CLIENT,
+            "goose": agent_settings.GOOSE_CLIENT,
             "ohmypi": agent_settings.OHMYPI_CLIENT,
             "nanocoder": agent_settings.NANOCODER_CLIENT,
         }
         if clients is None
         else clients
     )
-    client = available_clients.get(args.client, agent_settings.PI_CLIENT)
+    chosen = available_clients.get(args.client, agent_settings.PI_CLIENT)
+    client = (
+        chosen
+        if isinstance(chosen, agent_settings.SharedStartupRequestCodingClientSettings)
+        else agent_settings.PI_CLIENT
+    )
+    goose = (
+        chosen if isinstance(chosen, agent_settings.GooseStartupRequestClientSettings) else agent_settings.GOOSE_CLIENT
+    )
     selected = base_cfg.LLAMACPP_SERVICE if service is None else service
-    cmd = None
-    if args.client == "ohmypi":
-        cmd, env = coding_clients.prepare_ohmypi(conf, client=client)
-    elif args.client == "nanocoder":
-        cmd, env = coding_clients.prepare_nanocoder(conf, client=client)
-    else:
-        env = prepare_pi_env(client) if args.client != "none" else None
+    cmd, env = _prepare_local_client(args.client, conf, client, goose)
 
     if selected.mode == base_cfg.ServiceMode.PROXY:
         if llamacpp_proxy.running():
@@ -213,15 +250,16 @@ def main(
         launch = llamacpp.launch if launch_fn is None else launch_fn
         launch(conf=conf)
 
-    if args.client == "none":
+    if env is None:
         print("\n[pi] --client none: server left running.")
         return
 
     model = conf.alias
-    print(f"[INFO] {tag} state: {client.agent_dir}")
+    state = goose.home if args.client == "goose" else client.agent_dir
+    print(f"[INFO] {tag} state: {state}")
     print(f"[INFO] {tag} client model ID: {model}")
     if cmd is None:
-        if args.client == "pi":
+        if args.client in ("pi", "oppi"):
             cmd = pi_command(conf, client)
         else:
             agents_md = project_cfg.AGENTS_DIR / "AGENTS.md"

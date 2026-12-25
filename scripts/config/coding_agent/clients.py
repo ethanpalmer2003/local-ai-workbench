@@ -18,6 +18,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent.pi import packages as pi_packages
 from scripts.config.launcher_base import LLAMACPP_API_KEY_ENV
 from scripts.config.shared import contexts
+from scripts.shared.platform import api as platform_api
 
 
 def _runtime_command() -> str:
@@ -58,6 +59,49 @@ PI_CLIENT = SharedStartupRequestCodingClientSettings(
     additional_tools=tuple(pi_packages.manifest()["default_tools"]),
     cli_args=pi_packages.cli_args(),
 )
+
+OPPI_EXTENSION = project_cfg.component("coding_agent/oppi").framework_dir / "extension" / "oppi.ts"
+
+OPPI_CLIENT = SharedStartupRequestCodingClientSettings(
+    entry=PI_CLIENT.entry,
+    agent_dir=project_cfg.component("coding_agent/oppi").state_dir / "agent",
+    packages=PI_CLIENT.packages,
+    additional_tools=PI_CLIENT.additional_tools,
+    cli_args=(*pi_packages.cli_args(), "--extension", str(OPPI_EXTENSION)),
+)
+
+
+@dataclass
+class GooseStartupRequestClientSettings:
+    """Isolated goose state root and the installed executable."""
+
+    home: Path = project_cfg.component("coding_agent/goose").state_dir
+    exe: Path = project_cfg.component("coding_agent/goose").framework_dir / project_cfg.exe_name("goose")
+
+
+@dataclass
+class CodexStartupRequestClientSettings:
+    """CODEX_HOME under the coding-agent state tree, with hooks and provider config generated there."""
+
+    home: Path = project_cfg.component("coding_agent/codex").state_dir / "home"
+
+    @property
+    def exe(self) -> Path:
+        found = platform_api.codex_cli()
+        if found is None:
+            raise FileNotFoundError("Codex CLI not found; set CODEX_CLI or install Codex")
+        return found
+
+
+GOOSE_CLIENT = GooseStartupRequestClientSettings()
+
+CODEX_CLIENT = CodexStartupRequestClientSettings()
+
+NONLOCAL_CODING_AGENT_MODEL = "deepseek-v4.1-flash"
+NONLOCAL_CODING_AGENT_PROVIDER = "opencode-go"
+NONLOCAL_CODING_AGENT_BASE_URL = "https://opencode.ai/inference/go/openai/v1"
+NONLOCAL_CODING_AGENT_KEY_ENV = "OPENCODE_API_KEY"
+NONLOCAL_CODING_AGENT_KEY_FALLBACK = "OPENCODE_KEY"
 
 
 def _strata_profile() -> tuple[Path, str]:

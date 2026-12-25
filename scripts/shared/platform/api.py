@@ -51,6 +51,11 @@ def ensure_directory_link(alias: Path, target: Path) -> None:
     return _paths.ensure_directory_link(alias, target)
 
 
+def codex_cli(env: Mapping[str, str] | None = None) -> Path | None:
+    """Locate the Codex CLI executable on this target."""
+    return _paths.codex_cli(env)
+
+
 def windows_tool_paths() -> windows_paths.WindowsToolPaths:
     """Return the native build tool bindings for the Windows target."""
     return windows_paths.tool_paths()
@@ -225,6 +230,7 @@ __all__ = [
     "batch_shell_prefix",
     "binary_lookup_command",
     "build_tool_bin_dir",
+    "codex_cli",
     "current_target",
     "ensure_directory_link",
     "executable_version_command",

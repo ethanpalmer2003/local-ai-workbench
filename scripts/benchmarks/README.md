@@ -12,6 +12,7 @@ Benchmark runners and their timing support live here, separate from correctness 
 
 - Model capability: [Artificial Analysis open-weight LLMs](https://artificialanalysis.ai/leaderboards/models?weights=open) ranks open-weight models across intelligence and size, showing the gap between high, mid and low ranges.
 - Local fit: [TelperionAI capabilities index](https://huggingface.co/spaces/TelperionAI/capabilities-index) maps capability against realistic local memory and hardware fit for finding mid-range and low-range models that match a PC spec.
+- Harness comparison: [local Qwen4](https://huggingface.co/spaces/harness-hub/harness-leaderboard?model=qwen4-35b-a3b-fp8&effort=high&x=cost&y=terminal-bench-2.1&weight=50) and [nonlocal DeepSeek V4.1 Flash](https://huggingface.co/spaces/harness-hub/harness-leaderboard?model=deepseek-v4.1-flash&effort=high&x=cost&y=terminal-bench-2.1&weight=50) on the Harness Leaderboard filter one model at high effort, plotting cost against Terminal-Bench 2.1.
 
 ## Feature implementation
 

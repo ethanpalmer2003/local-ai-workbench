@@ -5,10 +5,10 @@ the harness discards and the scan guard refuses to walk.
 
 ## Active harness
 
-This host runs OpenCode through the OpenCode adapter, and the blockers are built for it. OpenChamber is removed.
-Command Code, dsh and Codex are kept but deferred: no adapter of theirs is updated here.
+This host runs OpenCode, Pi, Oppi, Goose and Codex with the shared blockers. OpenChamber is removed.
+Command Code and dsh are kept from earlier wiring without updates here.
 [COVERAGE.md](COVERAGE.md) lists what each adapter imports,
-[deferred.yaml](../scripts/config/shared/deferred.yaml) records why, and
+[deferred.yaml](../scripts/config/shared/deferred.yaml) records what stays parked, and
 `python -m scripts.tools.reporting.harness_coverage` regenerates it.
 
 ## Shared policies
@@ -24,6 +24,22 @@ Each takes tool name and input, reads no harness API, and returns
 a reason string or a boolean, so an adapter only translates that answer into its host's denial. Behavior:
 [deep scan](../.agents/rules/DEEP-SCAN-GUARD.md), [retrieval gate](../.agents/rules/AUTO-RAG.md),
 [launcher script](guard-launcher-scripts/DETAIL.md).
+
+## Shared host guard and command-hook hosts
+
+[guards/host_guard.js](guards/host_guard.js) runs the refusal chain, retrieval gate and response reminder for
+non-OpenCode hosts and translates Pi/Oppi, Goose and Codex tool names into the shared vocabulary.
+[guards/event_guard.mjs](guards/event_guard.mjs) bridges that guard to command hooks: each event reads stdin
+JSON, restores per-session state from `--state-dir`, and prints the host's block or context response.
+
+- Pi and Oppi load [project-guards.ts](../scripts/config/coding_agent/pi/extensions/project-guards.ts) as a
+  Pi extension, so `tool_call`, `tool_result`, `input` and `context` events share one in-process guard.
+- Goose and Codex receive generated hook files under their isolated state homes:
+  `<GOOSE_PATH_ROOT>/.agents/plugins/project-guards/` and `$CODEX_HOME/hooks.json`.
+  `scripts.launchers.coding_clients` writes both plus their provider configs. Codex hooks launch with
+  `--dangerously-bypass-hook-trust` because the generated config is repository-owned.
+- Both command hooks register `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop`. The retrieval
+  gate is marked visible only when the graphify server is present.
 
 ## dsh adapters
 

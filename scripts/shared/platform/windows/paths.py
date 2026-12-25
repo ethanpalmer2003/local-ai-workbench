@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from scripts.shared.platform.executables import configured_or_path
+
 __all__ = [
     "EXE_SUFFIX",
     "HSA_RUNTIME_NAME",
@@ -19,6 +21,7 @@ __all__ = [
     "WINDOWS_KITS_PATH",
     "WINDOWS_SDK_VERSION",
     "WindowsToolPaths",
+    "codex_cli",
     "ensure_directory_link",
     "hrx_runtime_environment",
     "rocm_program_root",
@@ -85,6 +88,19 @@ def ensure_directory_link(alias: Path, target: Path) -> None:
     subprocess.run(
         ["cmd.exe", "/d", "/c", "mklink", "/J", str(alias), str(target)], check=True, capture_output=True, text=True
     )
+
+
+def codex_cli(env: Mapping[str, str] | None = None) -> Path | None:
+    """The Codex CLI executable from an explicit override, PATH, or the app install."""
+    direct = configured_or_path(env, "CODEX_CLI", "codex")
+    if direct:
+        return direct
+    values = os.environ if env is None else env
+    local = Path(values.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    candidates = sorted(
+        (local / "OpenAI" / "Codex" / "bin").glob("*/codex.exe"), key=lambda path: path.stat().st_mtime, reverse=True
+    )
+    return candidates[0] if candidates else None
 
 
 def tool_paths(env: Mapping[str, str] | None = None) -> WindowsToolPaths:

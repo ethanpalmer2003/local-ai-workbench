@@ -1,4 +1,6 @@
-# OpenCode launcher
+# Coding-agent launchers
 
-- Run `<repo>/python -m scripts.launchers.coding_agent.opencode` or point the desktop shortcut at that command.
-- MCP servers in the live OpenCode config use the shared tool paths and the QMD data cache.
+- Local Qwen4: `bat/windows/launch_strata_pi_agent.bat --client pi|oppi|goose` runs against Strata Qwen4 (default `pi`), and `bat/windows/launch_llamacpp_pi_agent.bat --client pi|oppi|goose` runs against literal llama.cpp `qwen4`.
+- Nonlocal DeepSeek V4.1 Flash: `bat/windows/launch_nonlocal_agent.bat --harness goose|codex|opencode` uses OpenCode Go through the tracked provider config. Goose and Codex keep isolated state under `runs/framework-state/coding_agent/`. OpenCode uses its existing desktop launcher, stored sign-in and `.opencode/opencode.jsonc` default model.
+- OpenCode desktop: run `<repo>/python -m scripts.launchers.coding_agent.opencode` or point the desktop shortcut at that command. MCP servers in the live OpenCode config use the shared tool paths and the QMD data cache.
+- Shared blockers and hook wiring: [harness guide](../../../harness/README.md). Leaderboard views for both default routes: [benchmarks](../../benchmarks/coding_agent/README.md).

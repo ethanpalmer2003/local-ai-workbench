@@ -39,19 +39,19 @@
     detail: both lost to the plain Vulkan default on the 27B pair, and their checkouts and builds are archived to trash
   revisit: a patch set rebased on the current llama.cpp wins a paired screen
   source: scripts/config/llamacpp/BUILDS.md
-- thing: Coding harnesses other than Pi (little-coder, ohmypi, nanocoder)
+- thing: Deferred local clients (little-coder, ohmypi, nanocoder)
   kind: work
   cause:
     kind: unplanned
-    detail: Pi is the local client and Strata's harness runs Pi against its own API, so these three launchers and their benchmark arms are kept and not updated. Goose and Oppi are active catalog entries
-  revisit: another harness becomes the client again
+    detail: Pi, Oppi and Goose are the active local clients against Qwen4, so these three launchers and their benchmark arms are kept and not updated
+  revisit: another client becomes active again
   source: scripts/launchers/llamacpp/README.md
-- thing: Agent harness adapters other than OpenCode (Command Code, dsh bundles, Codex)
+- thing: Legacy harness adapters (Command Code, dsh bundles)
   kind: work
   cause:
     kind: unplanned
-    detail: OpenCode through the OpenCode adapter is this host's harness, so the other policy adapters, the dsh overlay copy and their notes stay in place without updates
-  revisit: another agent harness becomes the daily one
+    detail: OpenCode, Pi, Oppi, Goose and Codex are the active harnesses, so the Command Code adapter, the dsh overlay copy and their notes stay in place without updates
+  revisit: another harness becomes active here
   source: harness/README.md
 - thing: ASR test execution and Kobold coverage
   kind: work

@@ -20,6 +20,9 @@
   Extensions plus OS permissions enforce access. [protected-paths.ts](extensions/protected-paths.ts)
   restricts write and edit tools to `<repo>`. [permission-gate.ts](extensions/permission-gate.ts)
   prompts for destructive or broad-privilege commands and blocks them non-interactively.
+  [project-guards.ts](extensions/project-guards.ts) loads the shared refusal chain, retrieval gate and
+  response reminder from [harness/guards](../../../../harness/guards/host_guard.js). Oppi loads this same
+  extension beside its own extension.
 - The launcher deploys extensions to the client's canonical `agent_dir/extensions`, discovered through
   `PI_CODING_AGENT_DIR`. A root `.pi` is unused.
 - Bash can still write outside the workspace through other commands, so a dedicated Windows user with
