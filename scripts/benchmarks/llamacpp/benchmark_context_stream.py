@@ -30,6 +30,7 @@ from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
+from scripts.launchers.runtime.resources import start_process_resources, stop_resource_watcher, summarize_resources
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 
@@ -288,6 +289,9 @@ def _benchmark_build(
     )
     monitor = GpuMemoryMonitor(process.pid, run.logs / f"vram-{build}.jsonl")
     monitor.stage = "startup"
+    resource_stop, resource_samples, resource_thread = start_process_resources(
+        process, process.pid, lambda: monitor.stage
+    )
     result: dict[str, Any] = {
         "command": command,
         "baseline": baseline,
@@ -317,8 +321,13 @@ def _benchmark_build(
             _collect_requests(build, args, run, monitor, prompts, result, deadline, lifecycle)
             result["benchmark"] = lifecycle.record()
     finally:
+        stop_resource_watcher(resource_stop, resource_thread)
         stop_server(process)
         result["vram"] = monitor.summary()
+        result["resources"] = summarize_resources(resource_samples)
+        (run.logs / f"resources-{build}.json").write_text(
+            json.dumps(resource_samples, indent=2) + "\n", encoding="utf-8"
+        )
     result["median_decode_tokens_per_second"] = statistics.median(
         r["timings"]["predicted_per_second"] for r in result["requests"]
     )

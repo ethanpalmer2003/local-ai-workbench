@@ -101,11 +101,24 @@ def _save(run: RunPaths, report: dict[str, Any]) -> None:
                 "execution_context": item.get("execution_context"),
                 "baseline": item.get("baseline"),
                 "memory": item.get("memory"),
+                "resources": item.get("resources"),
             }
             for item in report["results"]
         ],
     }
     (run.artifacts / "vram.json").write_text(json.dumps(resources, indent=2) + "\n", encoding="utf-8")
+    resource_rows = {
+        "execution_context": report["execution_context"],
+        "cases": [
+            {
+                "condition": item["condition"],
+                "cpu_expert_layers": item["cpu_expert_layers"],
+                "resources": item.get("resources"),
+            }
+            for item in report["results"]
+        ],
+    }
+    (run.artifacts / "resources.json").write_text(json.dumps(resource_rows, indent=2) + "\n", encoding="utf-8")
     lines = [
         "# Drama 3 solo versus resident chat model",
         "",

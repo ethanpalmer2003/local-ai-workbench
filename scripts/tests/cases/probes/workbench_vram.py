@@ -9,6 +9,8 @@ service ports are refused, and every stage is unloaded before the hosted runtime
 
 import argparse
 import base64
+import json
+import os
 import secrets
 import subprocess
 import threading
@@ -26,6 +28,7 @@ from scripts.config.models import api as model_cfg
 from scripts.config.models.packages import package_for_member
 from scripts.launchers import launch_util
 from scripts.launchers.runtime import gpu_memory
+from scripts.launchers.runtime.resources import start_process_resources, stop_resource_watcher, summarize_resources
 from scripts.launchers.shared.services import framework_identity, native
 from scripts.launchers.shared.services.vram_estimate import _summary_peak_mb, record_vram_measurement
 from scripts.launchers.shared.transport.multipart import audio_upload
@@ -175,6 +178,31 @@ def _start_monitor(pid: int, run: RunPaths, name: str, stage: str) -> gpu_memory
     monitor.stage = stage
     monitor.__enter__()
     return monitor
+
+
+def _start_run_resources(phase) -> tuple[threading.Event, list[dict[str, Any]], Any]:
+    """Start full RAM, CPU and SSD sampling for one workbench stage run."""
+    return start_process_resources(None, os.getpid(), phase)
+
+
+def _finish_run_resources(
+    run: RunPaths, name: str, stop: threading.Event, samples: list[dict[str, Any]], thread: Any
+) -> dict[str, Any]:
+    """Stop sampling, keep raw samples in logs and return the summarized resource report."""
+    stop_resource_watcher(stop, thread)
+    (run.logs / f"{name}-resources.json").write_text(json.dumps(samples, indent=2) + "\n", encoding="utf-8")
+    return summarize_resources(samples)
+
+
+def _start_adapter_and_resources(
+    run: RunPaths, label: str
+) -> tuple[gpu_memory.GpuMemoryMonitor, threading.Event, list[dict[str, Any]], Any]:
+    """Start adapter VRAM and host resource sampling for one workbench measurement."""
+    adapter = gpu_memory.GpuMemoryMonitor(None, run.logs / f"{label}-adapter-vram.jsonl", fast_adapter=True)
+    adapter.stage = "baseline"
+    adapter.__enter__()
+    stop, samples, thread = _start_run_resources(lambda: adapter.stage)
+    return adapter, stop, samples, thread
 
 
 def _preload_stage(
@@ -355,6 +383,7 @@ def _record_generation(
     pids: dict[str, int | None],
     selected: dict[str, Any],
     run: RunPaths,
+    resources: dict[str, Any] | None = None,
 ) -> None:
     if "llm_request" not in result or "image_request" not in result:
         return
@@ -377,6 +406,7 @@ def _record_generation(
             request_peak_mb=request_peak,
             source=source,
             source_kind="workbench_vram_combination",
+            resources=resources,
             framework_version=_framework_version(framework) or "",
         )
 
@@ -499,9 +529,7 @@ def _measure_combination(
     combination: str, args: argparse.Namespace, session: requests.Session, base: str, run: RunPaths
 ) -> dict[str, Any]:
     _await_workbench(session, base, time.monotonic() + 30)
-    adapter = gpu_memory.GpuMemoryMonitor(None, run.logs / f"{combination}-adapter-vram.jsonl", fast_adapter=True)
-    adapter.stage = "baseline"
-    adapter.__enter__()
+    adapter, resource_stop, resource_samples, resource_thread = _start_adapter_and_resources(run, combination)
     monitors: list[gpu_memory.GpuMemoryMonitor] = []
     pids: dict[str, int | None] = {}
     result: dict[str, Any] = {
@@ -552,7 +580,9 @@ def _measure_combination(
             result["llm_request"] = chat
             result["image_request"] = _send_image(session, base, chat["reply"], adapter, monitors, pids)
             result["stages_after_requests"] = _api(session, "GET", base, "/api/speech-lifecycle")["stages"]
-            _record_generation(result, monitors, pids, result["selected"] or {}, run)
+            _record_generation(
+                result, monitors, pids, result["selected"] or {}, run, summarize_resources(list(resource_samples))
+            )
         elif args.workload == "auto":
             result["workload_note"] = "Only load measurement ran for this combination"
     except Exception as error:
@@ -568,6 +598,7 @@ def _measure_combination(
             monitor = next((item for item in monitors if item.pid == pid), None)
             if monitor is not None:
                 result["process_summaries"][stage] = monitor.summary()
+        result["resources"] = _finish_run_resources(run, combination, resource_stop, resource_samples, resource_thread)
         for key in ("baseline_adapter", "run"):
             result[key] = result[key] if key != "run" else str(result[key].root)
     return result
@@ -595,7 +626,10 @@ def _default_workload(
 
 
 def _record_default_generation(
-    result: dict[str, Any], monitor: gpu_memory.GpuMemoryMonitor | None, run: RunPaths
+    result: dict[str, Any],
+    monitor: gpu_memory.GpuMemoryMonitor | None,
+    run: RunPaths,
+    resources: dict[str, Any] | None = None,
 ) -> None:
     if monitor is None or not result["model_id"]:
         return
@@ -614,6 +648,7 @@ def _record_default_generation(
         request_peak_mb=request_peak,
         source=str(run.root / "artifacts" / "report.json"),
         source_kind="workbench_vram_default",
+        resources=resources,
         framework_version=_framework_version(str(result["framework"])) or "",
     )
     result["generation"] = {
@@ -633,9 +668,7 @@ def _measure_default_stage(
     selected: dict[str, Any],
     audio: bytes,
 ) -> tuple[dict[str, Any], bytes]:
-    adapter = gpu_memory.GpuMemoryMonitor(None, run.logs / f"default-{stage}-adapter-vram.jsonl", fast_adapter=True)
-    adapter.stage = "baseline"
-    adapter.__enter__()
+    adapter, resource_stop, resource_samples, resource_thread = _start_adapter_and_resources(run, f"default-{stage}")
     monitors: list[gpu_memory.GpuMemoryMonitor] = []
     pids: dict[str, int | None] = {}
     result: dict[str, Any] = {
@@ -673,7 +706,7 @@ def _measure_default_stage(
         request, audio = _default_workload(stage, args, session, base, adapter, monitors, pids, audio)
         result[f"{stage}_request"] = request
         monitor = next((item for item in monitors if item.pid == pids.get(stage)), monitors[0] if monitors else None)
-        _record_default_generation(result, monitor, run)
+        _record_default_generation(result, monitor, run, summarize_resources(list(resource_samples)))
     except Exception as error:
         result["error"] = f"{type(error).__name__}: {error}"
         raise
@@ -687,6 +720,9 @@ def _measure_default_stage(
             monitor = next((item for item in monitors if item.pid == pid), None)
             if monitor is not None:
                 result["process_summary"] = monitor.summary()
+        result["resources"] = _finish_run_resources(
+            run, f"default-{stage}", resource_stop, resource_samples, resource_thread
+        )
     return result, audio
 
 
@@ -784,6 +820,11 @@ def main() -> int:
         report["status"] = "completed" if success else "failed"
         report["total_seconds"] = round(time.perf_counter() - started, 2)
         report["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        resources = {
+            "combinations": {str(row.get("combination")): row.get("resources") for row in report["combinations"]},
+            "defaults": {str(row.get("stage")): row.get("resources") for row in report["defaults"]},
+        }
+        (run.artifacts / "resources.json").write_text(json.dumps(resources, indent=2) + "\n", encoding="utf-8")
         run.write_report(report)
         print(f"[OUTPUT] {run.root}", flush=True)
     return 0 if success else 1

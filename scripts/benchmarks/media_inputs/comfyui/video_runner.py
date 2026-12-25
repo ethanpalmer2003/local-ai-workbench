@@ -24,6 +24,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.runtime import gpu_memory
+from scripts.launchers.runtime.resources import start_process_resources, stop_resource_watcher, summarize_resources
 from scripts.shared.platform import api as platform_api
 from scripts.shared.wait import wait_ready
 
@@ -305,6 +306,9 @@ async def run_repeats(
         monitor = gpu_memory.GpuMemoryMonitor(
             process.pid, paths.logs / f"{clip_label}-vram.jsonl", enabled=not args.no_vram_monitor
         )
+        resource_stop, resource_samples, resource_thread = start_process_resources(
+            process, process.pid, lambda monitor=monitor: monitor.stage
+        )
         try:
             with monitor:
                 with workflow_timing() as timing:
@@ -313,9 +317,18 @@ async def run_repeats(
                 if repeat == 0:
                     result["model_load_and_first_workflow_seconds"] = timing["workflow_seconds"]
         finally:
+            stop_resource_watcher(resource_stop, resource_thread)
             vram = monitor.summary()
+            resources = summarize_resources(resource_samples)
+            (paths.logs / f"{clip_label}-resources.json").write_text(
+                json.dumps(resource_samples, indent=2) + "\n", encoding="utf-8"
+            )
+            (paths.artifacts / f"{clip_label}-resources.json").write_text(
+                json.dumps(resources, indent=2) + "\n", encoding="utf-8"
+            )
             (paths.artifacts / f"{clip_label}-vram.json").write_text(json.dumps(vram, indent=2), encoding="utf-8")
         result["vram"] = vram
+        result["resources"] = resources
         results.append({**metadata, **result, "startup_seconds": startup_seconds, "repeat": repeat + 1})
         write_results(paths, results)
         peak_mb = vram["peak_process_used_mb"]

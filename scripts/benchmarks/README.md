@@ -25,6 +25,12 @@ Benchmark runners and their timing support live here, separate from correctness 
 - Long runners print a [PLAN] estimate from measured rates before starting and offer a mini mode at
   smoke settings, so cost and config errors surface in seconds.
 
+## Resource records
+
+Every benchmark or probe run that records VRAM also records full RAM, CPU and SSD usage:
+`artifacts/resources.json` holds the summary, raw samples stay under `logs/`, and canonical VRAM
+records carry a `resources` snapshot. `BenchmarkVram` and the shared resource sampler own this.
+
 ## The llama.cpp build sweep
 
 - The llama.cpp build sweep (`benchmark_llm_inference`) is retired and deleted.

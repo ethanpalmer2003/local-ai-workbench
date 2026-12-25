@@ -31,6 +31,16 @@ class _Gpu:
         return dict(self.summary_value)
 
 
+def _sampled_target() -> tuple[object, MagicMock, MagicMock]:
+    process, target, stop = running_process(pid=123), MagicMock(), MagicMock()
+    stop.is_set.side_effect = [False, True]
+    target.cpu_times.return_value = SimpleNamespace(user=1, system=0)
+    target.io_counters.return_value = SimpleNamespace(read_bytes=0, write_bytes=0)
+    target.memory_info.return_value = SimpleNamespace(rss=100, vms=200)
+    target.oneshot.return_value.__enter__.return_value = target
+    return process, target, stop
+
+
 def _sampler(
     target: object,
     *,
@@ -41,11 +51,14 @@ def _sampler(
     return resources._SamplerSources(
         cpu_count=(lambda: 16) if cpu_count is None else cpu_count,
         process=(lambda _pid: target) if process is None else process,
-        cpu_percent=lambda: 30,
+        cpu_percent=lambda *_args, **_kwargs: 30,
         virtual_memory=(
-            (lambda: SimpleNamespace(available=2**29, percent=98)) if virtual_memory is None else virtual_memory
+            (lambda: SimpleNamespace(total=64 * 2**30, available=2**29, percent=98))
+            if virtual_memory is None
+            else virtual_memory
         ),
         disk_io_counters=lambda: None,
+        disk_usage=lambda _path: SimpleNamespace(total=2 * 2**30, used=2**30, free=2**30, percent=50),
         no_such_process=psutil.NoSuchProcess,
         error=psutil.Error,
     )
@@ -96,14 +109,10 @@ class ResourceTests(unittest.TestCase):
         self.assertEqual(samples, [])
 
     def test_low_free_ram_never_aborts_the_owned_process(self):
-        process, target, stop = running_process(pid=123), MagicMock(), MagicMock()
-        stop.is_set.side_effect = [False, True]
-        target.cpu_times.return_value = SimpleNamespace(user=1, system=0)
-        target.io_counters.return_value = SimpleNamespace(read_bytes=0, write_bytes=0)
-        target.memory_info.return_value = SimpleNamespace(rss=100)
+        process, target, stop = _sampled_target()
         samples: list[dict[str, object]] = []
         kills: list[int] = []
-        fake = _sampler(target, virtual_memory=lambda: SimpleNamespace(available=2**29, percent=99))
+        fake = _sampler(target, virtual_memory=lambda: SimpleNamespace(total=64 * 2**30, available=2**29, percent=99))
         resources.watch_resources(process, stop, samples, time.monotonic() + 60, sampler=fake, kill=kills.append)
         self.assertEqual(kills, [])
         self.assertNotIn("abort", samples[0])
@@ -130,6 +139,36 @@ class ResourceTests(unittest.TestCase):
         self.assertEqual(result["system_disk_read_bytes_delta"], 0)
         self.assertIsNone(result["process_io_read_bytes_delta"])
         self.assertIsNone(result["process_rss_bytes"]["maximum"])
+
+    def test_snapshot_records_ram_cpu_and_ssd(self):
+        target = MagicMock()
+        target.memory_info.return_value = SimpleNamespace(rss=4096, vms=8192)
+        snapshot = resources.resource_snapshot(Path("unused"), sampler=_sampler(target))
+        self.assertEqual(snapshot["ram"]["total_gib"], 64)
+        self.assertEqual(snapshot["ram"]["available_gib"], 0.5)
+        self.assertEqual(snapshot["ram"]["percent"], 98)
+        self.assertEqual(snapshot["cpu"]["logical_cpus"], 16)
+        self.assertEqual(snapshot["cpu"]["percent"], 30)
+        self.assertEqual(snapshot["ssd"]["free_gib"], 1)
+        self.assertEqual(snapshot["ssd"]["used_gib"], 1)
+        self.assertEqual(snapshot["ssd"]["percent"], 50)
+        self.assertEqual(snapshot["process"]["rss_bytes"], 4096)
+
+    def test_watcher_records_ram_and_ssd_capacity(self):
+        process, target, stop = _sampled_target()
+        samples: list[dict[str, object]] = []
+        resources.watch_resources(
+            process, stop, samples, time.monotonic() + 60, sampler=_sampler(target), kill=lambda _pid: None
+        )
+        sample = samples[0]
+        self.assertEqual(sample["system_ram_total_gib"], 64)
+        self.assertEqual(sample["available_gib"], 0.5)
+        self.assertEqual(sample["disk_free_gib"], 1)
+        self.assertEqual(sample["process_rss_bytes"], 100)
+        summary = resources.summarize_resources(samples)["whole_run"]
+        self.assertEqual(summary["available_gib"]["minimum"], 0.5)
+        self.assertEqual(summary["disk_free_gib"]["median"], 1)
+        self.assertEqual(summary["process_rss_bytes"]["maximum"], 100)
 
     def test_the_deadline_stops_only_the_owned_process_and_does_not_invent_cpu_sample(self):
         process, target = running_process(pid=123), MagicMock()

@@ -1,6 +1,9 @@
-"""Automatic VRAM evidence for live benchmark backend sessions."""
+"""Automatic VRAM and host-resource evidence for live benchmark backend sessions."""
 
 import json
+import os
+import threading
+import time
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
@@ -9,6 +12,7 @@ from typing import Any, TypedDict
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor, MonitorSummary, get_gpu_memory_snapshot
+from scripts.launchers.runtime.resources import start_resource_watcher, summarize_resources
 
 MEMORY_SOURCE = "Windows dedicated-memory counters; per-process allocations and whole-adapter usage are distinct"
 VRAM_CAVEATS = [
@@ -32,6 +36,7 @@ class VramEvidence(TypedDict):
     baseline: dict[str, Any] | None
     adapter: MonitorSummary
     backends: dict[str, BackendEvidence]
+    resources: dict[str, Any]
     limits: list[str]
 
 
@@ -73,20 +78,38 @@ class BenchmarkVram:
         *,
         snapshot_provider: SnapshotProvider | None = None,
         monitor_factory: MonitorFactory | None = None,
+        resource_watcher: Callable[..., Any] | None = None,
     ) -> None:
         self.run = run
         self.context = context
         self._snapshot = get_gpu_memory_snapshot if snapshot_provider is None else snapshot_provider
         self._monitor = GpuMemoryMonitor if monitor_factory is None else monitor_factory
+        self._start_watcher = start_resource_watcher if resource_watcher is None else resource_watcher
         self.adapter = self._monitor(None, run.logs / "vram-adapter.jsonl", fast_adapter=fast_adapter_sampling)
         self.adapter.stage = "startup"
         self.processes: dict[str, list[tuple[int, GpuMemoryMonitor, object]]] = {}
         self.baseline: dict[str, Any] | None = None
+        self._resource_started = time.monotonic()
+        self._runner_resource_stop = threading.Event()
+        self._runner_resource_samples: list[dict[str, Any]] = []
+        self._runner_resource_thread: threading.Thread | None = None
+        self._resource_stops: dict[str, threading.Event] = {}
+        self._resource_samples: dict[str, dict[int, list[dict[str, Any]]]] = {}
+        self._resource_threads: dict[str, list[tuple[int, threading.Thread]]] = {}
 
     def __enter__(self) -> "BenchmarkVram":
         snapshot = self._snapshot()
         self.baseline = None if snapshot is None else asdict(snapshot)
         self.adapter.__enter__()
+        self._runner_resource_thread = self._start_watcher(
+            None,
+            os.getpid(),
+            self._runner_resource_stop,
+            self._runner_resource_samples,
+            float("inf"),
+            lambda: self.stage,
+            self._resource_started,
+        )
         return self
 
     @property
@@ -100,23 +123,72 @@ class BenchmarkVram:
             for _, monitor, _ in processes:
                 monitor.stage = value
 
+    def _halt_resource_watchers(self, name: str) -> None:
+        stop = self._resource_stops.pop(name, None)
+        if stop is not None:
+            stop.set()
+        for _pid, thread in self._resource_threads.pop(name, []):
+            thread.join(timeout=5)
+
     def watch_backend(self, name: str, pids: list[int]) -> None:
         """watching the same backend again replaces its monitors, which must not keep sampling."""
         for _pid, monitor, _snapshot in self.processes.pop(name, []):
             monitor.__exit__()
+        self._halt_resource_watchers(name)
+        self._resource_samples.pop(name, None)
         self.processes[name] = []
+        stop = threading.Event()
+        self._resource_stops[name] = stop
+        self._resource_samples[name] = {}
+        self._resource_threads[name] = []
         for pid in pids:
             snapshot = self._snapshot(pid)
             monitor = self._monitor(pid, self.run.logs / f"vram-{name}-{pid}.jsonl")
             monitor.stage = "ready"
             self.processes[name].append((pid, monitor, None if snapshot is None else asdict(snapshot)))
             monitor.__enter__()
+            samples: list[dict[str, Any]] = []
+            self._resource_samples[name][pid] = samples
+            thread = self._start_watcher(
+                None, pid, stop, samples, float("inf"), lambda: self.stage, self._resource_started
+            )
+            self._resource_threads[name].append((pid, thread))
+
+    def _resource_summary(self) -> dict[str, Any]:
+        return {
+            "runner": summarize_resources(self._runner_resource_samples),
+            "backends": {
+                name: {str(pid): summarize_resources(rows) for pid, rows in pids.items()}
+                for name, pids in self._resource_samples.items()
+            },
+        }
+
+    def _write_resources(self) -> dict[str, Any]:
+        self._runner_resource_stop.set()
+        if self._runner_resource_thread is not None:
+            self._runner_resource_thread.join(timeout=5)
+        for name in list(self._resource_stops):
+            self._halt_resource_watchers(name)
+        resource_summary = self._resource_summary()
+        (self.run.logs / "resources-runner.json").write_text(
+            json.dumps(self._runner_resource_samples, indent=2) + "\n", encoding="utf-8"
+        )
+        for name, pids in self._resource_samples.items():
+            for pid, rows in pids.items():
+                (self.run.logs / f"resources-{name}-{pid}.json").write_text(
+                    json.dumps(rows, indent=2) + "\n", encoding="utf-8"
+                )
+        (self.run.artifacts / "resources.json").write_text(
+            json.dumps(resource_summary, indent=2) + "\n", encoding="utf-8"
+        )
+        return resource_summary
 
     def __exit__(self, *_args: object) -> None:
         self.adapter.__exit__()
         for processes in self.processes.values():
             for _, monitor, _ in processes:
                 monitor.__exit__()
+        resource_summary = self._write_resources()
         summary: VramEvidence = {
             "execution_context": self.context,
             "baseline": self.baseline,
@@ -130,6 +202,7 @@ class BenchmarkVram:
                 }
                 for name, processes in self.processes.items()
             },
+            "resources": resource_summary,
             "limits": list(VRAM_CAVEATS),
         }
         (self.run.artifacts / "vram.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
@@ -152,6 +225,8 @@ class BenchmarkVram:
             "",
             f"- Backend process peak VRAM: {peak_line}.",
             "- Adapter totals, baseline, ready state, stage peaks and usage distribution: [vram.json](vram.json).",
+            "- Full RAM, CPU and SSD resource summary: [resources.json](resources.json); raw traces: "
+            "../logs/resources-*.json.",
             f"- Raw samples: ../logs/vram-*.jsonl. {VRAM_CAVEATS[0]}",
         ]
         (self.run.artifacts / "vram.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

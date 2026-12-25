@@ -130,8 +130,11 @@ class RunPaths:
     def write_report(self, payload: dict[str, Any]) -> None:
         """default=str: a report may carry a Path from a caller's settings. The text is the record."""
         vram = (self.artifacts / "vram.json").exists()
+        resources = (self.artifacts / "resources.json").exists()
         if vram:
             payload.setdefault("vram_file", "vram.json")
+        if resources:
+            payload.setdefault("resources_file", "resources.json")
         if self.root.parent.name in Outcome:
             payload.setdefault("outcome", self.root.parent.name)
         seconds = payload.get("total_seconds")
@@ -147,7 +150,8 @@ class RunPaths:
             f"Reasoning: {payload.get('reasoning', 'unknown (not recorded)')}\n\n"
             f"Elapsed: {elapsed}.\n\n"
             "Detailed results and timings are in this artifacts folder; server/tool logs are in ../logs/.\n"
-            + ("\n- [VRAM baseline, process usage and sampled peaks](vram.json).\n" if vram else ""),
+            + ("\n- [VRAM baseline, process usage and sampled peaks](vram.json).\n" if vram else "")
+            + ("\n- [Full RAM, CPU and SSD resource usage](resources.json).\n" if resources else ""),
             encoding="utf-8",
         )
 

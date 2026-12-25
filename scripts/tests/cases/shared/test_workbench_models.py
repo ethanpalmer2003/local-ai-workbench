@@ -47,6 +47,7 @@ class WorkbenchModelTests(unittest.TestCase):
                 "source": "test gpu counter",
                 "stage_peaks": {"request": {"process_used_mb": 200.0}},
             }
+            resources = {"ram": {"available_gib": 4.0}, "cpu": {"logical_cpus": 8}, "ssd": {"free_gib": 100.0}}
             vram_estimate.record_vram_measurement(
                 "z/model",
                 "sdcpp",
@@ -59,6 +60,7 @@ class WorkbenchModelTests(unittest.TestCase):
                 source="generate-run",
                 source_kind="probe",
                 execution_context={"platform": "test-platform"},
+                resources=resources,
                 path=path,
             )
             vram_estimate.record_vram_measurement("z/model", "comfyui", "image", process_peak_mb=300.0, path=path)
@@ -73,9 +75,13 @@ class WorkbenchModelTests(unittest.TestCase):
             self.assertEqual(rows["sdcpp"]["source_kind"], "probe")
             self.assertEqual(rows["sdcpp"]["execution_context"], {"platform": "test-platform"})
             self.assertEqual(rows["sdcpp"]["summary"], summary)
+            self.assertEqual(rows["sdcpp"]["resources"], resources)
             self.assertEqual(rows["comfyui"]["build"], "rocm")
             self.assertEqual(rows["comfyui"]["load_peak_mb"], None)
             self.assertEqual(rows["comfyui"]["process_peak_mb"], 300.0)
+            self.assertEqual(
+                set(rows["comfyui"]["resources"]), {"captured_at", "ram", "cpu", "ssd", "process", "limits"}
+            )
             self.assertEqual(vram_estimate.read_measured_vram(path=path), {"z/model": 300.0})
 
     def test_legacy_measurement_file_reads_as_load_records(self):

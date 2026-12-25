@@ -311,6 +311,7 @@ def _finish(
         "Kobold context."
     )
     (paths.artifacts / "vram.json").write_text(json.dumps(monitor.summary(), indent=2), encoding="utf-8")
+    (paths.artifacts / "resources.json").write_text(json.dumps(report["resources"], indent=2), encoding="utf-8")
     paths.write_report(report)
     print(
         json.dumps({key: report.get(key) for key in ("status", "error", "guards", "total_seconds", "remaining_ports")}),

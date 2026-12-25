@@ -21,6 +21,7 @@ from scripts.config.llamacpp.profiles import ALL_LLAMACPP_PROFILES
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
+from scripts.launchers.runtime.resources import start_process_resources, stop_resource_watcher, summarize_resources
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.timing import timed
@@ -172,36 +173,46 @@ def _run_profile(
     ):
         monitor = GpuMemoryMonitor(process.pid, target.logs / f"vram-{build_name or 'active'}-{profile_name}.jsonl")
         monitor.stage = "startup"
-        with monitor:
-            await_http(base_url, process, startup_timeout)
-            startup_seconds = time.perf_counter() - startup_started
-            lifecycle = BenchmarkLifecycle(lambda: f"{process.pid}:{profile_name}" if process.poll() is None else "")
-            lifecycle.adopt_prepared(startup_seconds)
-            filler = _build_filler(ctx_fill)
-            for label, prompt in prompts.items():
-                full_prompt = filler + prompt
-                monitor.stage = f"warmup-{label}"
-                warmup_started = time.perf_counter()
-                cold: list[Sample] = []
-                lifecycle.warmup(
-                    lambda cold=cold, full_prompt=full_prompt: cold.append(
-                        _completion_request(base_url, full_prompt, warmup_tokens, request_timeout, False)
-                    )
+        resource_stop, resource_samples, resource_thread = start_process_resources(
+            process, process.pid, lambda: monitor.stage
+        )
+        try:
+            with monitor:
+                await_http(base_url, process, startup_timeout)
+                startup_seconds = time.perf_counter() - startup_started
+                lifecycle = BenchmarkLifecycle(
+                    lambda: f"{process.pid}:{profile_name}" if process.poll() is None else ""
                 )
-                prefill[label] = cold[0]
-                warmup_seconds[label] = time.perf_counter() - warmup_started
-                monitor.stage = f"resident-{label}"
-                resident[label] = snapshot_dict(process.pid)
-                results[label] = []
-                for index in range(repeats):
-                    monitor.stage = f"request-{label}-{index + 1}"
-                    sample, _ = lifecycle.measure(
-                        lambda full_prompt=full_prompt: _completion_request(
-                            base_url, full_prompt, max_tokens, request_timeout, True
+                lifecycle.adopt_prepared(startup_seconds)
+                filler = _build_filler(ctx_fill)
+                for label, prompt in prompts.items():
+                    full_prompt = filler + prompt
+                    monitor.stage = f"warmup-{label}"
+                    warmup_started = time.perf_counter()
+                    cold: list[Sample] = []
+                    lifecycle.warmup(
+                        lambda cold=cold, full_prompt=full_prompt: cold.append(
+                            _completion_request(base_url, full_prompt, warmup_tokens, request_timeout, False)
                         )
                     )
-                    results[label].append(sample)
-
+                    prefill[label] = cold[0]
+                    warmup_seconds[label] = time.perf_counter() - warmup_started
+                    monitor.stage = f"resident-{label}"
+                    resident[label] = snapshot_dict(process.pid)
+                    results[label] = []
+                    for index in range(repeats):
+                        monitor.stage = f"request-{label}-{index + 1}"
+                        sample, _ = lifecycle.measure(
+                            lambda full_prompt=full_prompt: _completion_request(
+                                base_url, full_prompt, max_tokens, request_timeout, True
+                            )
+                        )
+                        results[label].append(sample)
+        finally:
+            stop_resource_watcher(resource_stop, resource_thread)
+    resources = summarize_resources(resource_samples)
+    resource_name = f"resources-{build_name or 'active'}-{profile_name}.json"
+    (target.logs / resource_name).write_text(json.dumps(resource_samples, indent=2) + "\n", encoding="utf-8")
     metrics = {
         "benchmark": lifecycle.record(),
         **monitor.summary(),
@@ -212,6 +223,7 @@ def _run_profile(
         "command": command,
         "trace": str(monitor.log_path),
         "execution_context": context,
+        "resources": resources,
         "request_samples": {name: [asdict(sample) for sample in samples] for name, samples in results.items()},
         "prefill_samples": {name: asdict(sample) for name, sample in prefill.items()},
         "limitations": "Sampled dedicated-memory counters; peaks may be missed. Per-process allocations can exceed adapter "

@@ -14,6 +14,7 @@ def write_resource_reports(
         watcher.join(timeout=3)
     report["resources"] = {name: _summarize(rows) for name, rows in samples.items()}
     (paths.logs / "resources.json").write_text(json.dumps(samples, indent=2) + "\n")
+    (paths.artifacts / "resources.json").write_text(json.dumps(report["resources"], indent=2) + "\n")
     (paths.artifacts / "vram.json").write_text(json.dumps(memory.summary(), indent=2) + "\n")
 
 

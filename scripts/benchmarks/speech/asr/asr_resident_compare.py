@@ -234,6 +234,7 @@ def _record_vram(name: str, model: Path, result: dict[str, Any], run: RunPaths, 
     if model_id is None or not framework:
         return
     gpu = resources.get("gpu")
+    cpu_ram = resources.get("cpu_ram")
     record_vram_measurement(
         model_id,
         framework,
@@ -246,6 +247,7 @@ def _record_vram(name: str, model: Path, result: dict[str, Any], run: RunPaths, 
         source=str(run.root / "artifacts" / "report.json"),
         source_kind="asr_resident_compare",
         execution_context=context,
+        resources=cpu_ram if isinstance(cpu_ram, dict) else None,
         framework_version=framework_identity.framework_version(framework) or "",
     )
 

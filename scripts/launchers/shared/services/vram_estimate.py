@@ -11,6 +11,7 @@ from typing import Any
 from scripts.config import project_config as project_cfg
 from scripts.config.models.gguf_metadata import inspect_metadata, read_metadata
 from scripts.config.shared import contexts
+from scripts.launchers.runtime.resources import resource_snapshot
 from scripts.launchers.shared.services import framework_identity
 
 MIB = 1024 * 1024
@@ -363,6 +364,7 @@ def _empty_record() -> Record:
         "framework_version": None,
         "execution_context": None,
         "summary": None,
+        "resources": None,
         "updated": None,
     }
 
@@ -545,6 +547,7 @@ def record_vram_measurement(
     source: str = "",
     source_kind: str = "",
     execution_context: dict[str, Any] | None = None,
+    resources: dict[str, Any] | None = None,
     path: Path | None = None,
     build: str = "",
     framework_version: str = "",
@@ -560,6 +563,8 @@ def record_vram_measurement(
         samples = summary.get("samples") if samples is None else samples
         poll_pause_s = summary.get("poll_pause_s") if poll_pause_s is None else poll_pause_s
         gpu_source = summary.get("source") if gpu_source is None else gpu_source
+    if resources is None:
+        resources = resource_snapshot()
     records = _read_records(path)
     entry = _entry_for(records, model_id, selected_framework, selected_build, stage)
     entry.update(
@@ -576,6 +581,7 @@ def record_vram_measurement(
         framework_version=selected_version,
         execution_context=execution_context,
         summary=summary,
+        resources=resources,
         updated=_timestamp(),
     )
     _write_records(path, records)

@@ -259,6 +259,7 @@ def _record_generation(output: RunPaths, record: tuple[str, str, str], *, store_
     adapter = payload.get("adapter")
     adapter_peak = adapter.get("peak_total_used_mb") if isinstance(adapter, dict) else None
     gpu_source = adapter.get("source") if isinstance(adapter, dict) else None
+    resources = payload.get("resources")
     record_vram_measurement(
         record[0],
         record[1],
@@ -270,6 +271,7 @@ def _record_generation(output: RunPaths, record: tuple[str, str, str], *, store_
         gpu_source=str(gpu_source) if gpu_source else None,
         source=str(output.root.parent / "artifacts" / "report.json"),
         source_kind="image_backend_compare",
+        resources=resources if isinstance(resources, dict) else None,
         build=record[2],
         path=store_path,
     )

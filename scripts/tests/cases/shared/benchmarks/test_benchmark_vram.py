@@ -29,6 +29,15 @@ class _Monitor:
         return dict(self.result)
 
 
+class _WatcherThread:
+    def join(self, timeout: float | None = None) -> None:
+        del timeout
+
+
+def _fake_watcher(*_args: object, **_kwargs: object) -> _WatcherThread:
+    return _WatcherThread()
+
+
 class BenchmarkVramTests(unittest.TestCase):
     def test_stage_process_and_failure_evidence_are_saved(self):
         snapshot = GpuMemorySnapshot(2000, 16000, 500)
@@ -46,7 +55,11 @@ class BenchmarkVramTests(unittest.TestCase):
             with (
                 self.assertRaisesRegex(ValueError, "generation failed"),
                 vram.BenchmarkVram(
-                    run, {"test": "mocked"}, snapshot_provider=lambda *_args: snapshot, monitor_factory=make_monitor
+                    run,
+                    {"test": "mocked"},
+                    snapshot_provider=lambda *_args: snapshot,
+                    monitor_factory=make_monitor,
+                    resource_watcher=_fake_watcher,
                 ) as memory,
             ):
                 memory.watch_backend("audio", [42])
@@ -57,7 +70,12 @@ class BenchmarkVramTests(unittest.TestCase):
             self.assertEqual(saved["baseline"]["used_mb"], 2000)
             self.assertEqual(saved["backends"]["audio"]["processes"][0]["resident"]["process_used_mb"], 500)
             self.assertEqual(saved["backends"]["audio"]["processes"][0]["pid"], 42)
-            self.assertEqual(json.loads((run.artifacts / "report.json").read_text())["vram_file"], "vram.json")
+            self.assertIn("resources", saved)
+            self.assertEqual(set(saved["resources"]), {"runner", "backends"})
+            self.assertTrue((run.artifacts / "resources.json").exists())
+            report = json.loads((run.artifacts / "report.json").read_text())
+            self.assertEqual(report["vram_file"], "vram.json")
+            self.assertEqual(report["resources_file"], "resources.json")
             self.assertEqual([monitor.exited for monitor in monitors], [1, 1])
 
     def test_low_free_vram_still_records_without_refusing(self):
@@ -68,7 +86,11 @@ class BenchmarkVramTests(unittest.TestCase):
             run = RunPaths(Path(folder))
             run.create()
             with vram.BenchmarkVram(
-                run, {}, snapshot_provider=lambda *_args: snapshot, monitor_factory=lambda *_args, **_kwargs: monitor
+                run,
+                {},
+                snapshot_provider=lambda *_args: snapshot,
+                monitor_factory=lambda *_args, **_kwargs: monitor,
+                resource_watcher=_fake_watcher,
             ):
                 pass
             saved = json.loads((run.artifacts / "vram.json").read_text())
@@ -82,7 +104,11 @@ class BenchmarkVramTests(unittest.TestCase):
             run = RunPaths(Path(folder))
             run.create()
             with vram.BenchmarkVram(
-                run, {}, snapshot_provider=lambda *_args: None, monitor_factory=lambda *_args, **_kwargs: monitor
+                run,
+                {},
+                snapshot_provider=lambda *_args: None,
+                monitor_factory=lambda *_args, **_kwargs: monitor,
+                resource_watcher=_fake_watcher,
             ) as memory:
                 memory.watch_backend("audio", [])
             saved = json.loads((run.artifacts / "vram.json").read_text())

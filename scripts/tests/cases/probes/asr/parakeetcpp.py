@@ -48,8 +48,9 @@ def invoke(command: list[str], env: dict[str, str], paths: RunPaths, deadline: f
                 launch_util.kill_process_tree(process.pid)
             process.wait(timeout=10)
             watcher.join(timeout=5)
-            (paths.artifacts / "resources.json").write_text(
-                json.dumps(summarize_resources(traces), indent=2), encoding="utf-8"
+            (paths.logs / "resources-cli.json").write_text(json.dumps(traces, indent=2) + "\n", encoding="utf-8")
+            (paths.artifacts / "resources-cli.json").write_text(
+                json.dumps(summarize_resources(traces), indent=2) + "\n", encoding="utf-8"
             )
 
 

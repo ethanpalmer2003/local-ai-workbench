@@ -32,6 +32,7 @@ from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartController, reload_proxy_configuration
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
+from scripts.launchers.runtime.resources import start_process_resources, stop_resource_watcher, summarize_resources
 from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 from scripts.launchers.speech.both.audiocpp.audiocpp_proxy import transform
 from scripts.launchers.speech.both.audiocpp.tts_proxy import run_tts_json_proxy
@@ -235,6 +236,9 @@ def run_case(
         result["process_id"] = process.pid
         monitor = monitor or GpuMemoryMonitor(process.pid, run.logs / f"vram-{label}.jsonl")
         monitor.pid = process.pid
+        resource_stop, resource_samples, resource_thread = start_process_resources(
+            process, process.pid, lambda: monitor.stage
+        )
         watchdog = threading.Timer(240, lambda: launch_util.kill_process_tree(process.pid))
         watchdog.start()
         try:
@@ -255,8 +259,13 @@ def run_case(
             print(result["error"], flush=True)
         finally:
             watchdog.cancel()
+            stop_resource_watcher(resource_stop, resource_thread)
             launch_util.stop_process(process, f"audiocpp {label}", timeout=20)
             result["memory"] = monitor.summary()
+            result["resources"] = summarize_resources(resource_samples)
+            (run.logs / f"resources-{label}.json").write_text(
+                json.dumps(resource_samples, indent=2) + "\n", encoding="utf-8"
+            )
     return result
 
 
