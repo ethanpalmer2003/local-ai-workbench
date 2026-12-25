@@ -19,6 +19,7 @@ import { firstRefusal } from './refusal_chain.js';
 import { BOUNDED_REASON, LONG_MS, LONG_REASON, outsideScript, probeRefusal } from './probe_scripts.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
 import { REMINDER_TEXT, ResponseCheck, ResponseChecks } from './response_check.js';
+import { reviewGateRefusal } from './review_gate.js';
 import { thirdPartyWriteRefusal } from './third_party_write.js';
 import { POWERSHELL_TOOL } from '../windows/tool_names.js';
 
@@ -46,6 +47,28 @@ test('manual model catalog edits and weight moves are refused', () => {
   assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Remove-Item data/huggingface/models/x.gguf' } }).startsWith('Manual model edit'), true);
   assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'python -m scripts.tools.maintenance.model_admin remove x --delete-only --purge --apply' } }), '');
   assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'python -m scripts.tools.maintenance.rename_path --move a=b --apply --yes' } }), '');
+});
+
+test('manual review-gate runs are refused while commit and locate_files pass', () => {
+  for (const command of [
+    'python -m scripts.review.checks.docs',
+    'uv run --no-sync python -m scripts.review.checks.layout',
+    'python -m scripts.review --local',
+    'python scripts/review/checks/layout.py',
+  ]) {
+    assert.match(
+      reviewGateRefusal({ tool: POWERSHELL_TOOL, input: { command } }),
+      /Manual review-gate run refused/,
+    );
+  }
+  assert.equal(reviewGateRefusal({ tool: POWERSHELL_TOOL, input: { command: 'git commit -m "x"' } }), '');
+  assert.equal(
+    reviewGateRefusal({
+      tool: POWERSHELL_TOOL,
+      input: { command: 'python -m scripts.review.audit.locate_files --suffix .gguf' },
+    }),
+    '',
+  );
 });
 
 test('foreign model downloads are refused, repo download tool passes', () => {
