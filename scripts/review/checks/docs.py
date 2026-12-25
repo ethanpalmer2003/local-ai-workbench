@@ -111,7 +111,7 @@ def _cached_text(path: Path) -> str:
     return file_sets.read_text(path, encoding="utf-8-sig", errors="replace")
 
 
-def _captable_issues() -> list[str]:
+def _cap_table_issues() -> list[str]:
     """The caps the docs state must match the tiers the gate uses."""
     owner = ".agents/rules/NOTES-CONVENTIONS.md"
     rules = _cached_text(project_cfg.AGENTS_RULES_DIR / "NOTES-CONVENTIONS.md")
@@ -728,7 +728,7 @@ def main(argv: list[str] | None = None) -> int:
         _root_document_issues()
         + _role_issues(files)
         + _model_name_issues(files)
-        + _captable_issues()
+        + _cap_table_issues()
         + _guard_reference_issues()
         + _hub_sibling_issues(files)
         + duplicate_sentence_issues(files)
