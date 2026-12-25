@@ -32,7 +32,6 @@ NemoChonk Nano has a queued trial. The other midrange rows are context only, not
 ## Upcoming video models
 
 Video memory depends on resolution and clip length, so these stay outside the KV-cache estimator.
-LTX 2.5 is the current local video model.
 
 | Expected release | Model | Reference | Status |
 | --- | --- | --- | --- |
