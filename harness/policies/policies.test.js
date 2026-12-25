@@ -1,7 +1,9 @@
 /** Checks the shared guard policies without a harness, a model or a service. */
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -10,12 +12,13 @@ import { commitChainRefusal } from './commit_chain.js';
 import { deleteGuardRefusal } from './delete_guard.js';
 import { destructiveGitRefusal } from './destructive_git.js';
 import { fullRunRefusal } from './full_runs.js';
+import { harnessSmokeRefusal } from './harness_smoke.js';
 import { inlinePythonRefusal, selfWrittenComputeRefusal } from './inline_python.js';
 import { jobWaitRefusal } from './job_wait.js';
 import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
 import { modelOpsRefusal } from './model_ops.js';
 import { outputPipeRefusal } from './output_pipes.js';
-import { firstRefusal } from './refusal_chain.js';
+import { firstRefusal } from './support/refusal_chain.js';
 import { BOUNDED_REASON, LONG_MS, LONG_REASON, outsideScript, probeRefusal } from './probe_scripts.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
 import { REMINDER_TEXT, ResponseCheck, ResponseChecks } from './response_check.js';
@@ -593,4 +596,27 @@ test('a long run piped into a tail is refused, a short one is fine', () => {
   assert.equal(outputPipeRefusal(shortRun), '');
   const logged = { tool: POWERSHELL_TOOL, input: { command: 'graphify label D:/work/repo *> runs/temp/scratch/label.log' } };
   assert.equal(outputPipeRefusal(logged), '');
+});
+
+test('the harness smoke is schedule-gated after a recent run', () => {
+  const root = mkdtempSync(join(tmpdir(), 'harness-smoke-policy-'));
+  const shared = join(root, 'runs', 'shared-state', 'shared');
+  try {
+    mkdirSync(shared, { recursive: true });
+    const state = join(shared, 'harness-smoke.json');
+    const fullRun = join(shared, 'full-run.json');
+    const shell = (command) => ({ tool: 'shell', input: { command } });
+    const smoke = shell('python -m scripts.tools.harness_smoke');
+    assert.equal(harnessSmokeRefusal(smoke, root, 100_000), '');
+    writeFileSync(state, JSON.stringify({ last_run_at: 100_000, last_run_pushes: 0 }));
+    writeFileSync(fullRun, JSON.stringify({ total_pushes: 0 }));
+    assert.match(harnessSmokeRefusal(smoke, root, 100_001), /schedule-gated/);
+    assert.match(harnessSmokeRefusal(shell('python scripts/tools/harness_smoke.py'), root, 100_001), /schedule-gated/);
+    assert.equal(harnessSmokeRefusal(shell('python -m scripts.tools.harness_coverage'), root, 100_001), '');
+    assert.equal(harnessSmokeRefusal(smoke, root, 100_000 + 24 * 60 * 60), '');
+    writeFileSync(fullRun, JSON.stringify({ total_pushes: 20 }));
+    assert.equal(harnessSmokeRefusal(smoke, root, 100_002), '');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

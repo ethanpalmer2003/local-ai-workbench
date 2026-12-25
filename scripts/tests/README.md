@@ -30,7 +30,7 @@
 
 - `pytest-timeout` gives every test a [60-second deadline](../../pyproject.toml), so a hung probe or
   socket fails that test. Skipped tests and reasons are written to `artifacts/unittest.txt`. The
-  closing summary echoes each as a `[SUITE] skipped` line with the test's existing case category.
+  closing summary groups skipped tests by reason, with the count and owning case categories.
 - New test output mirrors source through `CasePaths`, and the first folder under `cases/` decides
   the lifetime. Probes write under `runs/tests/probes/<case>/<outcome>/<YYYY-MM-DD>/<run>/{logs,artifacts,temp}`
   and their evidence is permanent, because a live native check is expensive to repeat and its last

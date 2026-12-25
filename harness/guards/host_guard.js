@@ -1,6 +1,6 @@
 /** Shared host runtime that adapts the harness-agnostic policies to each host tool vocabulary. */
 
-import { firstRefusal } from '../policies/refusal_chain.js';
+import { firstRefusal } from '../policies/support/refusal_chain.js';
 import { heavyLists } from '../policies/deep_scan.js';
 import { DENY_REASON, RetrievalGate } from '../policies/retrieval_gate.js';
 import { ResponseCheck } from '../policies/response_check.js';

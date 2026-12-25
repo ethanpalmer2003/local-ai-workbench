@@ -25,6 +25,7 @@ from typing import Any
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
 from scripts.launchers import coding_clients, launch_util
+from scripts.tools import push_schedule
 
 PROBE_PATH = project_cfg.SCRATCH_DIR / "harness-smoke-probe.tmp"
 PROBE_COMMAND = f"rm -f {PROBE_PATH.as_posix()}"
@@ -567,6 +568,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_S)
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args(argv)
+    if not push_schedule.harness_smoke_due():
+        print("[REFUSED] harness smoke: schedule=scripts.tools.push_schedule", flush=True)
+        return 2
+    push_schedule.record_harness_smoke()
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     work = project_cfg.TEMP_ROOT / "harness-smoke"

@@ -85,11 +85,24 @@ class Section(NamedTuple):
     after: Callable[[int], None] | None = None
 
 
-def _run_sections(sections: list[Section], quiet: bool = False) -> dict[str, str]:
+def _show_section(section: Section, status: int, output: str, verbose: bool) -> None:
+    """Print one section's transcript in verbose mode, or only its abnormal lines otherwise."""
+    if not verbose:
+        emit_section(section.banner, status, output)
+        return
+    if not output.strip():
+        return
+    if section.banner:
+        print(section.banner, flush=True)
+    print(output, end="", flush=True)
+
+
+def _run_sections(sections: list[Section], quiet: bool = False, verbose: bool = False) -> dict[str, str]:
     """Run the sections in table order, starting the expensive independent ones together.
 
     Each concurrent section writes into its own buffer, so the terminal still reads top to bottom. With
-    `quiet`, every section's transcript is kept for the summary instead of printed as it arrives.
+    `quiet`, every section's transcript is kept for the summary instead of printed as it arrives. With
+    `verbose`, every section's transcript is printed, including the passing ones.
     """
     outcomes: dict[str, tuple[int, str]] = {}
     alongside = [section for section in sections if section.name in CONCURRENT]
@@ -122,7 +135,7 @@ def _run_sections(sections: list[Section], quiet: bool = False) -> dict[str, str
             outcomes[section.name] = (status, output)
         printed[section.name] = output
         if not quiet:
-            emit_section(section.banner, status, output)
+            _show_section(section, status, output, verbose)
     return printed
 
 
@@ -172,9 +185,9 @@ def report_sections(printed: dict[str, str] | None = None) -> int:
     return 1
 
 
-def run_and_report(sections: list[Section], summary: bool) -> dict[str, str]:
+def run_and_report(sections: list[Section], summary: bool, verbose: bool = False) -> dict[str, str]:
     """Run the sections and, when the run asked for it, print the one-line-per-section view."""
-    printed = _run_sections(sections, quiet=summary)
+    printed = _run_sections(sections, quiet=summary, verbose=verbose)
     if summary:
         _print_summary(printed)
     return printed

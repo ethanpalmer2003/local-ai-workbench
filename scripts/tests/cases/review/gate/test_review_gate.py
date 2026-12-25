@@ -20,7 +20,7 @@ def _touched_with_sections(gate, changed, *, pushing: bool = False):
     printed = StringIO()
     captured: list[list[Any]] = []
     seams = gate.GateSeams(
-        run_and_report=lambda sections, _summary: captured.append(sections) or {},
+        run_and_report=lambda sections, _summary, _verbose: captured.append(sections) or {},
         write_timings=lambda: Path("log"),
         report_sections=lambda _printed: 0,
     )
@@ -126,7 +126,7 @@ class GateScopeTests(unittest.TestCase):
             return 0
 
         seams = gate.GateSeams(
-            run_and_report=lambda sections, _summary: captured.append(sections) or {},
+            run_and_report=lambda sections, _summary, _verbose: captured.append(sections) or {},
             write_timings=lambda: Path("log"),
             report_sections=lambda _printed: 0,
             dead_code_scoped=scan,
@@ -136,7 +136,7 @@ class GateScopeTests(unittest.TestCase):
                 [],
                 pushing=True,
                 changed=["scripts/gone.py", "scripts/live.py"],
-                report=lambda sections, _summary: captured.append(sections) or {},
+                report=lambda sections, _summary, _verbose: captured.append(sections) or {},
                 package_summary=lambda: {},
                 prune=lambda: None,
                 timings=lambda: Path("log"),
@@ -686,7 +686,7 @@ class GateScopeTests(unittest.TestCase):
         inventory_calls: list[tuple[object, list[str] | None]] = []
         privacy_calls: list[list[str]] = []
 
-        def run_and_report(sections, _summary):
+        def run_and_report(sections, _summary, _verbose):
             captured["sections"] = sections
             return {}
 

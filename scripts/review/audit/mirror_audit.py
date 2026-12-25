@@ -295,12 +295,12 @@ def _rows(components: Mapping[str, project_cfg.ComponentPaths], base: Path) -> l
 
 
 def _print(rows: list[MirrorRow], findings: list[MirrorFinding]) -> None:
+    if not findings:
+        print(f"[OK] Mirror audit: {len(rows)} component(s), no inconsistencies")
+        return
     headers = ("component", *PURPOSE_ROOTS)
     print(render_table([list(_row_text(row)) for row in rows], headers))
     print()
-    if not findings:
-        print("[INFO] Mirror audit: no inconsistencies found.")
-        return
     print(
         render_table(
             [[item.kind, item.detail, ", ".join(item.paths) or "-"] for item in findings], ("kind", "detail", "paths")

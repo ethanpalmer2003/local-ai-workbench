@@ -17,14 +17,15 @@ Command Code and dsh are kept from earlier wiring without updates here.
 [deep_scan.js](policies/deep_scan.js), [delete_guard.js](policies/delete_guard.js), [destructive_git.js](policies/destructive_git.js),
 [full_runs.js](policies/full_runs.js), [inline_python.js](policies/inline_python.js),
 [job_wait.js](policies/job_wait.js), [launcher_scripts.js](policies/launcher_scripts.js),
-[output_pipes.js](policies/output_pipes.js), [probe_scripts.js](policies/probe_scripts.js),
-[response_check.js](policies/response_check.js), [retrieval_gate.js](policies/retrieval_gate.js) and
-[third_party_write.js](policies/third_party_write.js).
-[policies/tool_vocabulary.js](policies/support/tool_vocabulary.js) maps host tool names to the canonical categories
-the policies read. Each takes tool name and input, reads no harness API, and returns
-a reason string or a boolean, so an adapter only translates that answer into its host's denial. Behavior:
-[deep scan](../.agents/rules/DEEP-SCAN-GUARD.md), [retrieval gate](../.agents/rules/AUTO-RAG.md),
-[launcher script](guard-launcher-scripts/DETAIL.md).
+[harness_smoke.js](policies/harness_smoke.js), [output_pipes.js](policies/output_pipes.js),
+[probe_scripts.js](policies/probe_scripts.js), [response_check.js](policies/response_check.js),
+[retrieval_gate.js](policies/retrieval_gate.js) and [third_party_write.js](policies/third_party_write.js).
+[policies/support/tool_vocabulary.js](policies/support/tool_vocabulary.js) maps host tool names to the canonical
+categories the policies read, and the other shared support modules live beside it. Each policy takes tool name and
+input, reads no harness API, and returns a reason string or a boolean, so an adapter only translates that answer
+into its host's denial. Behavior: [deep scan](../.agents/rules/DEEP-SCAN-GUARD.md),
+[retrieval gate](../.agents/rules/AUTO-RAG.md), [launcher script](guard-launcher-scripts/DETAIL.md).
+The smoke follows the periodic window in `scripts/tools/push_schedule.py`.
 
 ## Shared host guard and command-hook hosts
 
@@ -123,8 +124,10 @@ The retrieval gate needs a visible index tool. The same graphify server is regis
 adapter checks. It starts no harness, model or service.
 
 The end-to-end smoke is `python -m scripts.tools.harness_smoke` (`--hosts pi oppi goose codex opencode freehand`
-narrows it). It launches each real host with a temporary config and a local scripted stub, then checks the guard
-refused the stub's tool call. No model or network is used. the full run takes about a minute.
+narrows it). It is schedule-gated by `scripts/tools/push_schedule.py`.
+
+It launches each real host with a temporary config and a local scripted stub, then checks the guard refused the
+stub's tool call. No model or network is used. The full run takes about a minute.
 
 Machine-specific routes, ports and account settings stay in the profile's own `cordis.patch.yml`, not here. That
 profile is versioned separately in `overlay/`, a private repository this one ignores. Its README carries the two

@@ -297,7 +297,7 @@ def _run_classes(invocation: _Invocation, kept: tuple[type[unittest.TestCase], .
             status = frameworks_smoke.main(extra_classes=kept, reason=reason)
     finally:
         sys.argv = saved
-    if status == 0:
+    if status == 0 and "--verbose" not in invocation.arguments:
         for line in buffer.getvalue().splitlines():
             if line.startswith("[SUITE]"):
                 print(line, flush=True)

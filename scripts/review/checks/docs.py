@@ -740,18 +740,19 @@ def main(argv: list[str] | None = None) -> int:
         issues += _markdown_name_issues(path)
         issues += _markdown_issues(path, text)
     emit_capped(issues, MAX_REPORTED)
-    duplicates = list(_pointer_stats(files)["duplicates"])
-    if duplicates:
-        print(render_table([list(pair) for pair in duplicates[:MAX_REPORTED]], ("source", "target")))
-    if len(duplicates) > MAX_REPORTED:
-        saved = save_findings([f"{source} -> {target}" for source, target in duplicates])
-        print(
-            f"[INFO] {len(duplicates) - MAX_REPORTED} more duplicate pointer(s) not shown; "
-            f"full list of {len(duplicates)}: {display_path(saved)}"
-        )
-    near = _near_cap_documents(files)
-    if near:
-        print(f"[WARN] {len(near)} document(s) at {NEAR_CAP_PERCENT}% or more of their word cap; run --words")
+    if issues:
+        duplicates = list(_pointer_stats(files)["duplicates"])
+        if duplicates:
+            print(render_table([list(pair) for pair in duplicates[:MAX_REPORTED]], ("source", "target")))
+        if len(duplicates) > MAX_REPORTED:
+            saved = save_findings([f"{source} -> {target}" for source, target in duplicates])
+            print(
+                f"[INFO] {len(duplicates) - MAX_REPORTED} more duplicate pointer(s) not shown; "
+                f"full list of {len(duplicates)}: {display_path(saved)}"
+            )
+        near = _near_cap_documents(files)
+        if near:
+            print(f"[WARN] {len(near)} document(s) at {NEAR_CAP_PERCENT}% or more of their word cap; run --words")
     print(f"[{'FAIL' if issues else 'OK'}] Docs: {len(files)} files, {len(issues)} issues")
     return int(bool(issues))
 

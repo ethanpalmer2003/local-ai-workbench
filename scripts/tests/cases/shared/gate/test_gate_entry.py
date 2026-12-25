@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -163,6 +164,23 @@ class PushScheduleTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertTrue(push_schedule.hook_due("full review gate", now=3600.0, schedule=due))
         self.assertIn(f"due at push {push_schedule.FULL_RUN_PUSHES}/{push_schedule.FULL_RUN_PUSHES}", output.getvalue())
+
+    def test_harness_smoke_runs_once_per_window(self):
+        with TemporaryDirectory() as folder:
+            state = Path(folder) / "harness-smoke.json"
+            pushes = Path(folder) / "full-run.json"
+            pushes.write_text(json.dumps({"total_pushes": 5}), encoding="utf-8")
+            self.assertTrue(push_schedule.harness_smoke_due(now=1000.0, state_file=state, push_file=pushes))
+            push_schedule.record_harness_smoke(now=1000.0, state_file=state, push_file=pushes)
+            self.assertFalse(push_schedule.harness_smoke_due(now=1001.0, state_file=state, push_file=pushes))
+            pushes.write_text(json.dumps({"total_pushes": 25}), encoding="utf-8")
+            self.assertTrue(push_schedule.harness_smoke_due(now=1002.0, state_file=state, push_file=pushes))
+            pushes.write_text(json.dumps({"total_pushes": 5}), encoding="utf-8")
+            self.assertTrue(
+                push_schedule.harness_smoke_due(
+                    now=1000.0 + push_schedule.FULL_RUN_SECONDS, state_file=state, push_file=pushes
+                )
+            )
 
 
 if __name__ == "__main__":

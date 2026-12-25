@@ -28,6 +28,7 @@ POLICY_BRANCHES: dict[str, tuple[frozenset[str], ...]] = {
     "delete_guard": (frozenset({"shell"}), frozenset({"file_tools"})),
     "destructive_git": (frozenset({"shell"}),),
     "full_runs": (frozenset({"shell"}), frozenset({"file_tools"})),
+    "harness_smoke": (frozenset({"shell"}),),
     "inline_python": (frozenset({"shell"}),),
     "job_wait": (frozenset({"shell"}),),
     "launcher_scripts": (frozenset({"shell"}), frozenset({"file_tools"})),

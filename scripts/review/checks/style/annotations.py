@@ -428,7 +428,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[OK] Defaults: {sum(census.values())} in {len(census)} categories")
         return 0
     over = findings(targets)
-    if over:
+    failed = [item for item in over if item.score > MAX_SCORE or item.depth > MAX_DEPTH]
+    if failed:
         print(
             render_table(
                 [
@@ -438,14 +439,13 @@ def main(argv: list[str] | None = None) -> int:
                 ("level", "annotation"),
             )
         )
-    if len(over) > MAX_REPORTED:
-        saved = save_findings([str(item) for item in over])
-        print(
-            f"[WARN] {len(over) - MAX_REPORTED} further annotations not shown; full list of {len(over)}: "
-            f"{display_path(saved)}"
-        )
+        if len(over) > MAX_REPORTED:
+            saved = save_findings([str(item) for item in over])
+            print(
+                f"[WARN] {len(over) - MAX_REPORTED} further annotations not shown; full list of {len(over)}: "
+                f"{display_path(saved)}"
+            )
     stale, defaults = _report_stale_and_defaults(targets)
-    failed = [item for item in over if item.score > MAX_SCORE or item.depth > MAX_DEPTH]
     print(
         f"[{'FAIL' if failed or stale or defaults else 'OK'}] Annotations: watch={len(over)} "
         f"over={len(failed)} stale_imports={len(stale)} computed_defaults={len(defaults)}"

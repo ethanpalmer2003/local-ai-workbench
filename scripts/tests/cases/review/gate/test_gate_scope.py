@@ -12,7 +12,7 @@ def _run(argv: list[str], pushing: bool = False, *, config: ReviewConfig | None 
     """Section names a gate run selects, and whether it pruned afterwards."""
     captured: dict[str, object] = {}
 
-    def record(sections: list[gate.Section], _summary: bool) -> dict[str, str] | None:
+    def record(sections: list[gate.Section], _summary: bool, _verbose: bool = False) -> dict[str, str] | None:
         captured["n"] = [section.name for section in sections]
         return None
 

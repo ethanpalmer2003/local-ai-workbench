@@ -62,12 +62,17 @@ def run_totals(collected: int, failed: int, outcomes: list[tuple[str, str, str]]
 
 
 def skipped_lines(outcomes: list[tuple[str, str, str]]) -> list[str]:
-    """One categorized summary line per skipped test, sorted by test id."""
-    rows = sorted((test_id, detail) for status, test_id, detail in outcomes if status == "skipped")
-    return [
-        f"[SUITE] skipped {test_category(test_id)} {test_id}: {detail.strip().removeprefix('Skipped: ')}"
-        for test_id, detail in rows
-    ]
+    """One summary line per distinct skip reason, with its count and owning categories."""
+    groups: dict[str, list[str]] = {}
+    for status, test_id, detail in outcomes:
+        if status == "skipped":
+            reason = detail.strip().removeprefix("Skipped: ")
+            groups.setdefault(reason, []).append(test_id)
+    lines = []
+    for reason, test_ids in sorted(groups.items()):
+        categories = ", ".join(sorted({test_category(test_id) for test_id in test_ids}))
+        lines.append(f"[SUITE] skipped {len(test_ids)} ({categories}): {reason}")
+    return lines
 
 
 def slow_classes(

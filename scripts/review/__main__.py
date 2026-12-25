@@ -509,7 +509,7 @@ def _touched_gate(
     chosen = [section for section in _all_sections(context, active) if section.name in selected]
     runner = run_and_report if active.run_and_report is None else active.run_and_report
     with file_sets.cached():
-        printed = runner(chosen, _flag(argv, "--summary"))
+        printed = runner(chosen, _flag(argv, "--summary"), _flag(argv, "--verbose"))
     _report_timings(active.write_timings)
     reporter = report_sections if active.report_sections is None else active.report_sections
     return reporter(printed)
@@ -580,6 +580,7 @@ def _full_gate(
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-format-check", action="store_true", help="skip the ruff format comparison")
     parser.add_argument("--summary", action="store_true", help="one line per section instead of the transcript")
+    parser.add_argument("--verbose", action="store_true", help="print every section transcript, including passing ones")
     parser.add_argument("--prune", action="store_true", help="list installed packages nothing imports or declares")
     parser.add_argument("--remove", action="store_true", help="with --prune: uninstall those leftovers")
     parser.add_argument(
@@ -626,7 +627,7 @@ def _full_gate(
     if only_sections is not None:
         sections = [section for section in sections if section.name in only_sections]
     reporter = run_and_report if report is None else report
-    printed = reporter(_without_reused(sections, reuse), args.summary)
+    printed = reporter(_without_reused(sections, reuse), args.summary, args.verbose)
     timings_writer = active.write_timings if timings is None else timings
     _report_timings(timings_writer)
     if args.local or args.all or pushing:

@@ -254,18 +254,16 @@ class RunTotals(unittest.TestCase):
         outcomes = [("passed", "a", ""), ("failure", "b", ""), ("error", "c", "")]
         self.assertEqual(run_totals(3, 2, outcomes), {"tests": 3, "passed": 1, "skipped": 0, "failed": 2})
 
-    def test_skipped_lines_name_each_skipped_test_category_and_reason(self):
+    def test_skipped_lines_group_each_reason_with_its_count_and_categories(self):
         outcomes = [
             ("passed", "a", ""),
             ("skipped", "scripts/tests/cases/shared/models/test_x.py::Case::test_x", "Skipped: reason here"),
             ("skipped", "scripts/tests/cases/suites/frameworks_smoke.py::Case::test_y", "Skipped: other reason"),
+            ("skipped", "scripts/tests/cases/suites/frameworks_smoke.py::Case::test_z", "Skipped: reason here"),
         ]
         self.assertEqual(
             skipped_lines(outcomes),
-            [
-                "[SUITE] skipped shared scripts/tests/cases/shared/models/test_x.py::Case::test_x: reason here",
-                "[SUITE] skipped suites scripts/tests/cases/suites/frameworks_smoke.py::Case::test_y: other reason",
-            ],
+            ["[SUITE] skipped 1 (suites): other reason", "[SUITE] skipped 2 (shared, suites): reason here"],
         )
 
 
@@ -341,6 +339,9 @@ def main(extra_classes: tuple[type[unittest.TestCase], ...] = (), reason: str = 
     )
     parser.add_argument("--ini-set", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument("--all", action="store_true", help="run every test class, not just the ones the change reaches")
+    parser.add_argument(
+        "--verbose", action="store_true", help="print every pytest line, captured logs and skip details"
+    )
     parser.add_argument("--worker", choices=live_frameworks.WORKER_TARGETS, help=argparse.SUPPRESS)
     consent.flag(parser)
     args = parser.parse_args()
@@ -364,7 +365,7 @@ def main(extra_classes: tuple[type[unittest.TestCase], ...] = (), reason: str = 
     )
     report.save(output)
     log_path = output.logs / f"regression_{time.time_ns()}.log"
-    return _run_regressions(classes, output, report, log_path, native_suite, args.live, args.only)
+    return _run_regressions(classes, output, report, log_path, native_suite, args.live, args.only, args.verbose)
 
 
 def _node_ids(classes: tuple[type[unittest.TestCase], ...]) -> list[str]:
@@ -385,6 +386,7 @@ def _run_regressions(
     native_suite: str | None,
     live: str | None,
     only: list[str],
+    verbose: bool = False,
 ) -> int:
     """Run the registered classes through pytest, inside the model-free process guards.
 
@@ -397,6 +399,10 @@ def _run_regressions(
 
     started = time.perf_counter()
     runner = _PytestRun()
+    pytest_args = ["-q"]
+    if verbose:
+        pytest_args += ["-s", "-rs"]
+    pytest_args += ["--no-header", "--tb=short", "-p", "no:cacheprovider", *_node_ids(classes)]
     console_out, console_err = sys.stdout, sys.stderr
     with log_path.open("w", encoding="utf-8") as log:
         tee_out, tee_err = _Tee(console_out, log), _Tee(console_err, log)
@@ -406,10 +412,7 @@ def _run_regressions(
             contextlib.redirect_stderr(tee_err),
             launch_util._forbid_process_actions(),
         ):
-            code = pytest.main(
-                ["-q", "-s", "-rs", "--no-header", "--tb=short", "-p", "no:cacheprovider", *_node_ids(classes)],
-                plugins=[runner],
-            )
+            code = pytest.main(pytest_args, plugins=[runner])
     (output.artifacts / "timings.json").write_text(json.dumps(runner.seconds, indent=2), encoding="utf-8")
     summary_lines: list[str] = []
     for status, test_id, detail in runner.outcomes:
@@ -444,11 +447,12 @@ def _run_regressions(
     for line in skipped_lines(runner.outcomes):
         print(line)
     slow = slow_classes(runner.seconds)
-    if slow:
+    if slow and (code or verbose):
         print("[SUITE] slow: " + ", ".join(f"{name} {secs:.1f}s" for name, secs in slow))
-    print(f"[OUTPUT] {output.artifacts}")
-    print(f"[LOG] regression details: {log_path}")
-    print(f"[LOG] failure details: {output.artifacts / 'unittest.txt'}")
+    if code or verbose:
+        print(f"[OUTPUT] {output.artifacts}")
+        print(f"[LOG] regression details: {log_path}")
+        print(f"[LOG] failure details: {output.artifacts / 'unittest.txt'}")
     if code:
         return 1
     if native_suite:

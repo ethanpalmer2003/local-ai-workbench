@@ -86,6 +86,7 @@ def _begin_push(now: float | None = None, *, state_file: Path | None = None, hea
         )
     pushes += 1
     fast_pushes += 1
+    total_pushes = _saved_count(state.get("total_pushes")) + 1
     if started is None:
         started = current
     anchor = last if last is not None else started
@@ -100,6 +101,7 @@ def _begin_push(now: float | None = None, *, state_file: Path | None = None, hea
             "head": head,
             "pushes": pushes,
             "fast_pushes": fast_pushes,
+            "total_pushes": total_pushes,
             "last_full_at": last,
             "last_fast_at": last_fast,
             "last_full_commit": last_commit,
@@ -109,6 +111,43 @@ def _begin_push(now: float | None = None, *, state_file: Path | None = None, hea
         },
     )
     return PushSchedule(due, pushes, last, head, last_commit, fast_due, fast_pushes)
+
+
+SMOKE_STATE_NAME = "harness-smoke.json"
+
+
+def _smoke_state_path() -> Path:
+    return project_cfg.SHARED_STATE_DIR / SMOKE_STATE_NAME
+
+
+def _total_pushes(state_file: Path | None = None) -> int:
+    state = _read(_state_path() if state_file is None else state_file)
+    return _saved_count(state.get("total_pushes"))
+
+
+def harness_smoke_due(
+    now: float | None = None, *, state_file: Path | None = None, push_file: Path | None = None
+) -> bool:
+    """Whether the model-free harness smoke may run: 24h or 20 pushes since its last run."""
+    current = time.time() if now is None else now
+    state = _read(_smoke_state_path() if state_file is None else state_file)
+    last = _saved_time(state.get("last_run_at"))
+    if last is None:
+        return True
+    elapsed = current - last
+    pushes = _total_pushes(push_file) - _saved_count(state.get("last_run_pushes"))
+    return elapsed >= FULL_RUN_SECONDS or pushes >= FULL_RUN_PUSHES
+
+
+def record_harness_smoke(
+    now: float | None = None, *, state_file: Path | None = None, push_file: Path | None = None
+) -> None:
+    """Record one harness smoke run against the current push count."""
+    path = _smoke_state_path() if state_file is None else state_file
+    current = time.time() if now is None else now
+    path.parent.mkdir(parents=True, exist_ok=True)
+    state = {"last_run_at": current, "last_run_pushes": _total_pushes(push_file)}
+    atomic.write_text(path, json.dumps(state, indent=1) + "\n")
 
 
 def last_full_commit(*, state_file: Path | None = None) -> str | None:

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { heavyLists } from '../../policies/deep_scan.js';
-import { firstRefusal } from '../../policies/refusal_chain.js';
+import { firstRefusal } from '../../policies/support/refusal_chain.js';
 import { ResponseChecks } from '../../policies/response_check.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
 import { canonicalCall } from '../../policies/support/tool_vocabulary.js';

@@ -29,6 +29,7 @@ some branches are wired. `no` means none are. Support modules without a blocker 
 | delete guard | shell & file_tools | yes | yes | yes | yes | yes | partial | yes | no |
 | destructive git | shell | yes | yes | yes | yes | yes | yes | yes | no |
 | full runs | shell & file_tools | yes | yes | yes | yes | yes | partial | yes | no |
+| harness smoke | shell | yes | yes | yes | yes | yes | yes | yes | no |
 | inline python | shell | yes | yes | yes | yes | yes | yes | yes | no |
 | job wait | shell | yes | yes | yes | yes | yes | yes | yes | no |
 | launcher scripts | shell & file_tools | yes | yes | yes | yes | yes | partial | yes | yes |

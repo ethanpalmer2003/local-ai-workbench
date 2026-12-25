@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { heavyLists } from '../policies/deep_scan.js';
-import { firstRefusal } from '../policies/refusal_chain.js';
+import { firstRefusal } from '../policies/support/refusal_chain.js';
 
 const WORKSPACE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HEAVY = heavyLists(WORKSPACE);
