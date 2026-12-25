@@ -4,7 +4,7 @@ Index only: one line per checked area. Run artifacts hold the measurements behin
 
 - TTS framework selection is AudioCpp. Piper, Sherpa and Kobold embedded TTS stay alternatives, and further comparisons are closed. Sherpa ASR stays in scope.
 
-- Language recognition defaults to Qwen3-ASR 1.7B via llama.cpp. Whisper Vulkan is the measured faster alternate. Report (output/shared/framework_compare/unreviewed/1794123067862277200/artifacts/report.json).
+- Language recognition selection follows the [defaults map](../../config/notes/DEFAULTS.md). Whisper Vulkan is the measured faster alternate. Report (output/shared/framework_compare/unreviewed/1794123067862277200/artifacts/report.json).
 
 - Four-arm comparison on 80 clips: KoboldCpp starts fastest but streams coarser chunks, so chunk rate is not comparable. Qwen3-ASR ranks first on all languages. Report (output/shared/framework_compare/unreviewed/1794123067862277200/artifacts/report.json).
 

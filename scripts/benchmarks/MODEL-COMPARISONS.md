@@ -3,21 +3,21 @@
 - llama.cpp profile runner: `scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles`. Strata runner: `scripts.benchmarks.coding_agent.strata_profiles`.
 - One coding corpus across engines: `scripts.benchmarks.inference_engines.benchmark_coding_engines` runs cold and warm requests per task and reports cold prefill, warm prefill, decode, TTFT and draft acceptance from each server's own timings. `--engine llamacpp` starts a profile `--engine endpoint` dials any OpenAI-compatible server ([scope](inference_engines/README.md)).
 - The cross-engine build sweep was retired and deleted. Hipfire is untested on Windows and TabbyAPI has no route.
-- Current default profile: `qwen4`.
+- Active default profiles and context settings live in the [defaults map](../config/notes/DEFAULTS.md).
 
 - Native workload: live/opt-in. Refuse conflicting sessions, warm up, alternate order and separate startup/model loading from measurements.
 - [Comparison vectors](COMPARISON-VECTORS.md) name every dimension a result may vary on, including quantization, vendor quantization, weight layout and the memory envelope. One comparison holds all but one fixed. The per-model engine ranking and its dated builds live in [coding engine ranking](CODING-ENGINE-RANKING.md).
 - Match hashes, tokenizer, context, sampling, KV, FA, speculation, reasoning, token limits.
-- Build comparisons run on the configured default model, so only the build changes: Breeze 2 for
-  AudioCpp and `qwen4` for llama.cpp coding builds. The llama.cpp coding builds are the ROCm builds
-  taken from Lemonade's release assets. Lemonade's own server is a separate language-practice
-  framework measured with Gemma.
+- Build comparisons run on the configured default models, so only the build changes. The
+  [defaults map](../config/notes/DEFAULTS.md) lists the selections. The llama.cpp coding builds are the
+  ROCm builds taken from Lemonade's release assets. Lemonade's own server is a separate
+  language-practice framework measured with Gemma.
 - A non-default model such as Ming gets one check on the default build, never across every build.
 
 ## Short-context evidence cannot establish
 
 - Short-context evidence cannot establish filled-context performance. Reused prompts/cache conditions must be explicit.
-- Current Strata default is `qwen4` at 128K ([tuning](../config/strata/TUNING.md)).
+- Strata's configured profile and context settings are owned by [tuning](../config/strata/TUNING.md).
 - Qwen4-35B-A3B UD-IQ3_XXS, 2026-12-03:
   - Setup: llama.cpp `qwen4` with `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`
     and `--no-jinja`. The GGUF chat template fails jinja parsing.

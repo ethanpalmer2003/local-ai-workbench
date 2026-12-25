@@ -6,7 +6,7 @@ environment names and the overlay layout live in [inputs](INPUTS.md) . The overl
 | Default | Repository owner | Overlay override |
 | --- | --- | --- |
 | Ports, modes, enable flags, timeouts | [launcher_base.py](../launcher_base.py) and [launcher_speech.py](../launcher_speech.py) | none |
-| Chat LLM, chat TTS model/instruction | `KOBOLD_CHAT` in [launcher_profiles.py](../launcher_profiles.py) | `chat.llm`, `chat.tts.model`, `chat.tts.instruction` |
+| Chat LLM, chat TTS model/instruction, video model | `KOBOLD_CHAT` and `default_videogen_model` in [launcher_profiles.py](../launcher_profiles.py) | `chat.llm`, `chat.tts.model`, `chat.tts.instruction` |
 | Default speaker and default voice | [speaker_profiles.py](../speaker_profiles.py) and [local_overlay.py](../local_overlay.py) | `speakers.yaml` `default` |
 | Image prompt, negative, sampler, size, seed, LoRAs | `SDCPP_PROXY_PROMPT` and `SDCPP_REQUEST_DEFAULTS` in [launcher_speech.py](../launcher_speech.py) | `image.prompt`, `image.prefix`, `image.suffix`, `image.loras` |
 | AudioCpp native models and session options | [audiocpp/server.json](../speech/both/audiocpp/server.json) | none |

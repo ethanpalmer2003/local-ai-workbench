@@ -66,11 +66,11 @@ bounded subsets. This verifies persistent operation, not quality or reliable com
   `data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797812824435866700/artifacts/report.json`.
 
 
-### Default check, same day
+### Selected-arm check, same day
 
-Default check, same day and clips. Cohere Transcribe 2.0 on AudioCpp (the ASR default) against
+Selected-arm check, same day and clips. Cohere Transcribe 2.0 on AudioCpp against
 llama.cpp Qwen3-ASR 1.7B: Cohere p50 0.122 s against Qwen p50 0.140 s. Cohere matched Qwen on en-0
-(WER 0.176 both) and beat it on en-1 (WER 0.0 against 0.063). The default holds on speed and accuracy.
+(WER 0.176 both) and beat it on en-1 (WER 0.0 against 0.063). The selected arm holds on speed and accuracy.
 Protected evidence, run 1797813081770746700 in the same folder.
 
 - Cohere Transcribe 2.0, same day and FLEURS clips: llama.cpp b13559 (Q8_0 model plus Q8_0 audio

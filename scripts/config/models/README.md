@@ -45,12 +45,12 @@ still runs `replace` warns when the new model is not installed.
 ## Model families to track
 
 Track the local LLM families in one place. The catalog covers installed weights and the profiles own runtime
-settings.
+settings. Active defaults live in the [defaults map](../notes/DEFAULTS.md).
 
 | Family | Current local model | Status | Watch |
 | --- | --- | --- | --- |
-| Gemma | `llamacpp/gemma-4-E4B-it-IQ4_XS` (`llamacpp/gemma-4-E4B` package) | Installed. Default multilingual model | Newer Gemma releases |
+| Gemma | `llamacpp/gemma-4-E4B-it-IQ4_XS` (`llamacpp/gemma-4-E4B` package) | Installed. Multilingual model | Newer Gemma releases |
 | Mistral | None tracked | Not installed. No catalog entry | Newer Mistral releases |
-| Qwen | `llamacpp/Qwen4-35B-A3B-UD-IQ4_XS` (`qwen4`) | Default on llama.cpp and Strata | Newer Qwen releases through `updates` |
+| Qwen | `llamacpp/Qwen4-35B-A3B-UD-IQ4_XS` (`qwen4`) | Installed. Coding model on llama.cpp and Strata | Newer Qwen releases through `updates` |
 | Inkling | Inkling 2 Mini | Not working on this machine. No catalog entry | Newer Inkling release or compatible runtime |
 | Muse Glimmer | `llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS` (`glimmer`) | Installed. Initial screen passed. Full coding screen pending | Newer Muse Glimmer releases |

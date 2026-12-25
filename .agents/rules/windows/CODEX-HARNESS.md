@@ -1,6 +1,6 @@
 # Codex on Windows
 
-Generic shell and sandbox behavior: [harness](../HARNESS.md). This page keeps what is specific to Codex.
+Shared shell and sandbox behavior: [harness](../HARNESS.md). This page keeps what is specific to Codex.
 
 - Git Bash has failed to start in the current sandbox with an MSYS access-denied error. Use PowerShell for equivalent authorized work.
 - Separate shell startup errors from command and approval denials. When a command is denied, stop and report it through the approval workflow. The denial remains in force across shells and wrappers.

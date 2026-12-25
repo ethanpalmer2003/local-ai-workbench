@@ -30,7 +30,7 @@ Three catalog rows are review utilities rather than engines. They install under
 | --- | --- | --- |
 | `benchmarks/jscpd` | Target-specific release archive | `bat/windows/checks/review_jscpd.bat` (`.sh` mirror on Linux) |
 | `benchmarks/codecharta` | Target-specific release archive | `bat/windows/checks/review_codecharta.bat` (`.sh` mirror on Linux) |
-| `benchmarks/typescript` | npm package `typescript` | `python -m scripts.review.checks.typescript` |
+| `benchmarks/typescript` | npm package `typescript` | [TypeScript review check](../../review/checks/typescript.py) |
 
 - `jscpd_report` covers the ignore list, the 80-token floor and the report path. It turns jscpd's
   non-zero exit into a summary, because finding clones is the report rather than a failure.

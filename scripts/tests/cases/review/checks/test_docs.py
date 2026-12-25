@@ -368,6 +368,29 @@ class HubSiblingTests(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         self.assertIn("sentence duplicates", issues[0])
 
+    def test_a_table_cell_sentence_duplicated_across_files_is_reported(self):
+        folder = self._folder()
+        first, second = folder / "FIRST.md", folder / "SECOND.md"
+        sentence = "The quick brown fox jumps over the lazy dog repeatedly."
+        first.write_text(f"# First\n\n| Rule |\n| --- |\n| {sentence} |\n", encoding="utf-8")
+        second.write_text(f"# Second\n\n- {sentence}\n", encoding="utf-8")
+        try:
+            issues = docs_duplicates.duplicate_sentence_issues([first, second])
+        finally:
+            self._clean(first, second)
+        self.assertEqual(len(issues), 1)
+        self.assertIn("sentence duplicates", issues[0])
+
+    def test_different_inline_code_values_are_not_duplicates(self):
+        folder = self._folder()
+        first, second = folder / "FIRST.md", folder / "SECOND.md"
+        first.write_text("# First\n\nThe configured command runs `first-value` in the launcher.\n", encoding="utf-8")
+        second.write_text("# Second\n\nThe configured command runs `second-value` in the launcher.\n", encoding="utf-8")
+        try:
+            self.assertEqual(docs_duplicates.duplicate_sentence_issues([first, second]), [])
+        finally:
+            self._clean(first, second)
+
     def test_a_sentence_repeated_inside_one_file_is_left_alone(self):
         folder = self._folder()
         only, other = folder / "FIRST.md", folder / "SECOND.md"

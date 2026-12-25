@@ -7,17 +7,31 @@ from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets
 
 MD_LINK_TEXT = re.compile(r"\[([^\]]*)\]\([^)]*\)")
-INLINE_CODE = re.compile(r"`[^`]*`")
+INLINE_CODE = re.compile(r"`([^`]*)`")
 NON_WORD = re.compile(r"[^a-z0-9 ]+")
 LIST_ENTRY = re.compile(r"^(?:[-*+]|\d+[.)])\s+(.*)$")
-DUPLICATE_MIN_WORDS = 8
+DUPLICATE_MIN_WORDS = 5
 
 
 def _normalized_sentence(sentence: str) -> str:
-    """One sentence as plain words, so copies compare equal despite link and code styling."""
+    """One sentence as plain words, so copies compare equal despite link styling. code keeps its value."""
     text = MD_LINK_TEXT.sub(r"\1", sentence)
-    text = INLINE_CODE.sub(" code ", text)
+    text = INLINE_CODE.sub(r"\1", text)
     return " ".join(NON_WORD.sub(" ", text.lower()).split())
+
+
+def _line_units(stripped: str) -> list[str]:
+    """The sentences a prose line, list entry or table row states, one cell at a time."""
+    if stripped.startswith("|"):
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if all(set(cell) <= {"-", ":", " "} for cell in cells if cell):
+            return []
+        return [part for cell in cells for part in _split_sentences(cell)]
+    return _split_sentences(LIST_ENTRY.sub(r"\1", stripped))
+
+
+def _split_sentences(text: str) -> list[str]:
+    return re.split(r"(?<=[.!?])\s+", text)
 
 
 def duplicate_sentence_issues(files: list[Path]) -> list[str]:
@@ -35,9 +49,9 @@ def duplicate_sentence_issues(files: list[Path]) -> list[str]:
                 in_fence = not in_fence
                 continue
             stripped = line.lstrip()
-            if in_fence or stripped.startswith(("#", "|")):
+            if in_fence or stripped.startswith("#"):
                 continue
-            for part in re.split(r"(?<=[.!?])\s+", LIST_ENTRY.sub(r"\1", stripped)):
+            for part in _line_units(stripped):
                 normalized = _normalized_sentence(part)
                 if len(normalized.split()) < DUPLICATE_MIN_WORDS:
                     continue

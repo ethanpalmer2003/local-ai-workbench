@@ -6,15 +6,6 @@ Facts and rules that hold on the Windows 11 host. The vendor pages own their own
 [the harness page](../HARNESS.md). Each rule is stated once, [restrictions](../RESTRICTIONS.md) indexes it,
 and [failures](../../skills/custom/failure-modes/SKILL.md) records what happens when it is missed.
 
-## Denials and the sandbox
-
-- A policy denial is not a bug: escalate that exact operation once, then report it. A retry, wrapper or
-  second shell never fixes it, and the denial stays in force.
-- The sandbox is per invocation. `python -m scripts.shared.execution_context` names it. Under
-  `workspace-write` or AppContainer a piped child process, a loopback socket or a `0700` temp directory can fail
-  while the same work succeeds outside. Say which context a result came from. A socket failure inside the sandbox
-  proves nothing about whether the service is down.
-
 ## Shell
 
 - No multi-line Python through `pwsh -Command`, and no `python -c` carrying quotes, braces or newlines: heredocs

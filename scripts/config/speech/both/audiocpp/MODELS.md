@@ -7,7 +7,7 @@ same entries.
 
 | Family | Use |
 | --- | --- |
-| `supertonic` | Practice default. 31 languages, preset voices `M1`-`M5`/`F1`-`F5`, no cloning, streaming. One self-contained GGUF. |
+| `supertonic` | 31 languages, preset voices `M1`-`M5`/`F1`-`F5`, no cloning, streaming. One self-contained GGUF. |
 | `breeze_tts` | Two selectable rows: `Breeze TTS 2: voices` clones a reference voice, and `Breeze TTS 2: voice design` follows the instruction. Streaming. |
 | `fish_drama3` | Heavy, CPU-expert offload. Streaming. Selectable and untested: no arm runs it. |
 | `kokoro_tts` | One multilingual package kept selectable and untested. The compact, Q4 and `.pth` conversions are dropped. |
@@ -19,9 +19,9 @@ Every selectable TTS row carries `coverage`: `tested` names a model a live arm s
 Supertonic and Drama play at 44100 Hz. Lemonade cannot load audio.cpp GGUFs: its own catalog
 serves `kokoro-v1` plus MOSS TTS entries, so Supertonic stays on AudioCpp and KoboldCpp.
 
-Supertonic voices: `M1`, `M2`, `M3`, `M4`, `M5`, `F1`, `F2`, `F3`, `F4`, `F5`. `F1` is
-the practice default. Change the `supertonic` `default_request_options` voice in
-[server.json](server.json), then restart the speech server. The launcher reads that value.
+Supertonic voices: `M1`, `M2`, `M3`, `M4`, `M5`, `F1`, `F2`, `F3`, `F4`, `F5`. The practice
+voice is stored in the `supertonic` `default_request_options` field of [server.json](server.json).
+restart the speech server after changing it. The launcher reads that value.
 
 KoboldCpp 1.124.2 serves the same GGUF natively through `--ttsmodel`. It ports a subset of
 the audio.cpp families, so files are interchangeable and options are not. Its speech

@@ -42,7 +42,7 @@ server-args reports are on-demand actions.
 
 | Command | Covers |
 | --- | --- |
-| `python -m scripts.review --commit` | hook stage: layout, docs, model references, model sync, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types` defers to push. `dead code`, `inventory` and `advisories` run on the periodic full push |
+| `python -m scripts.review --commit` | hook stage: layout, docs, model references, model sync, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types` defers to push. Periodic full-push sections: [checks](../../.agents/rules/CHECKS.md#full-gate-and-suite) |
 | `python -m scripts.review.tools.commit_hooks` | grouped git hooks |
 | ... `--push` | hook stage: scoped checks over the unpushed range on every push, reusing commit greens. The whole-tree run also runs when due |
 | `... --prune` | installed packages nothing imports or declares, with the uninstall command |

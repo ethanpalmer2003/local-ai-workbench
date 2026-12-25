@@ -27,8 +27,9 @@ instead of copying counts into Markdown:
   is not counted as one.
 - Unverified counts stay marked unverified rather than filled in by inference.
 
-Practice defaults to Supertonic 3, which lists 31 languages and ten preset voices. The
-language follows the request text, so no per-language frontend assets are installed.
+Practice TTS selection and voice follow the [defaults map](DEFAULTS.md). language coverage lives in
+[model_languages.json](../models/model_languages.json). The language follows the request text, so no
+per-language frontend assets are installed.
 Kokoro remains a comparison option: practice exposes only its English/Spanish/French
 voices, and Kobold's conversion
 is verified only for English. Upstream Kokoro coverage does not prove every installed

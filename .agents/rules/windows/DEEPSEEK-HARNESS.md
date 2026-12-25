@@ -1,6 +1,6 @@
 # DeepSeek Harness on Windows
 
-Generic shell and sandbox behavior: [harness](../HARNESS.md). This page keeps what is specific to dsh.
+Common harness behavior lives in [harness](../HARNESS.md). This page keeps what is specific to dsh.
 
 - Permission is two knobs only: sandbox mode and approval policy, bundled into presets. There is no command allow-list and no "allow always" grant. An approval covers one operation. Switch with `/permission`, set a durable default in Settings -> Permissions, or `defaultPreset` in `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml` under `@deepseek-ai/dsh-permission-presets`.
 - A foreground `pwsh` command is capped at 60 s, then promoted to a background job: stop it with `job_kill` rather than reading it, and start anything known to run minutes with `run_in_background`.

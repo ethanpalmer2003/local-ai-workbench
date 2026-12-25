@@ -4,16 +4,15 @@
 
 - [Silero automatic ASR turns](ASR-VAD.md): Nemotron/TTS server plus a tiny CPU VAD helper. Saved-file launcher and streaming integration API. The browser loop and gateway session: [streaming integration](ASR-VAD-STREAMING-INTEGRATION.md).
 
-AudioCpp is the default practice TTS runtime. Prioritize natural multilingual
+AudioCpp serves the practice TTS runtime. Prioritize natural multilingual
 speech and latency. Listening checks are separate.
-The practice model is Supertonic 3: one self-contained GGUF with 31 listed languages
-and preset voices `M1`-`M5`/`F1`-`F5`, named by `LANGUAGE_PRACTICE.tts_model` and
-configured in `config/audiocpp/server.json`. Kokoro is parked: its packages stay installed but
-nothing selects them.
+The practice model and voice come from `LANGUAGE_PRACTICE.tts_model` and the
+[AudioCpp server config](../../../../config/speech/both/audiocpp/server.json). [language notes](../../../../config/notes/MODEL-LANGUAGES.md)
+cover their coverage. Kokoro is parked: its packages stay installed but nothing selects them.
 
 Nemotron and the practice TTS model share one server.
 
-- Full stack test: the workbench Tests row (Full stack test tab). Header toggles control active TTS, LLM and Image for normal requests, while ASR is input only. Image and video settings live in Model settings. Video defaults to Unloaded. The workspace serves the page. Native Vulkan is default `--build` follows launcher config.
+- Full stack test: the workbench Tests row (Full stack test tab). Header toggles control active TTS, LLM and Image for normal requests, while ASR is input only. Image and video settings live in Model settings. Video starts in its lifecycle default mode. see the [practice workspace](../../../speech/asr/PRACTICE-WORKSPACE.md). The workspace serves the page. Native Vulkan is default `--build` follows launcher config.
 - ROCm: updater `--only audiocpp/rocm`. Installs under `frameworks/audiocpp/rocm/`. Compare with Vulkan using `python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare`. [test status](../../../../tests/notes/STATUS-INDEX.md).
 - Both release executables live directly in `frameworks/audiocpp/{vulkan,rocm}/`. Updater flattens vendor build folders. Older ROCm variants stay under `additions/rocm/`.
 - Brief tests: `python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case breeze2` and `--case supertonic` cover the remaining families. [Audio model setup](../../../../config/speech/both/audiocpp/MODELS.md). Default is one warmup and one measured short sentence per official backend.
@@ -29,7 +28,7 @@ Nemotron and the practice TTS model share one server.
 - [Diagnostic page](../../../../tests/ui/speech.html) and Kobold Lite share [pcm_audio.js](../../../shared/browser/pcm_audio.js), with independent overrides.
 - Page initialization reads `/proxy/config`. Generation remains disabled if this fails. After Python edits, restart the proxy and refresh defaults.
 - One [speech workspace](../../../speech/asr/PRACTICE-WORKSPACE.md) covers the page and the optional ASR, LLM and TTS stages. It relays every speech request through the AudioCpp proxy, which no longer serves a page of its own.
-- The page starts its practice view on the language-practice voice (Supertonic) and its test view on this proxy's model (Breeze). A last-used tone shows as a note, never as a filled-in default: Breeze's default instruction is empty.
+- The page starts its practice and test views on the configured practice and test models. A last-used tone shows as a note, never as a filled-in default.
 - Ming is selectable as a TTS model. Its playback rate is 44100 Hz and Instruction maps to native `instruct`.
 
 ### Clone reference quality
