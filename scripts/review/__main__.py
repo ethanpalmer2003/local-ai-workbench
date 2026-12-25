@@ -748,9 +748,10 @@ def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> i
     active = EntrySeams() if seams is None else seams
     if active.suite is not None:
         return active.suite()
-    return subprocess.run(
-        [sys.executable, "-m", "scripts.tests.run", "--push"], cwd=project_cfg.BASE_DIR, check=False
-    ).returncode
+    command = [sys.executable, "-m", "scripts.tests.run", "--push"]
+    if "--verbose" in arguments:
+        command.append("--verbose")
+    return subprocess.run(command, cwd=project_cfg.BASE_DIR, check=False).returncode
 
 
 if __name__ == "__main__":
