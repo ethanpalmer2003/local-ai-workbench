@@ -127,6 +127,7 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertFalse(data["daemon"]["relay"]["enabled"])
             self.assertTrue(data["features"]["dictation"]["enabled"])
             self.assertFalse(data["features"]["voiceMode"]["enabled"])
+            self.assertTrue(data["features"]["webUi"]["enabled"])
             providers = data["agents"]["providers"]
             self.assertIn("paseo_provider", " ".join(providers["goose"]["command"]))
             self.assertEqual(providers["goose"]["models"][0]["id"], "openai/deepseek/deepseek-v4.1-flash-1214")

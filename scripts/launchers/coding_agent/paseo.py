@@ -53,8 +53,16 @@ def provider_overrides() -> dict[str, dict[str, object]]:
     }
 
 
+def _object_section(parent: dict[str, object], name: str) -> dict[str, object]:
+    section = parent.setdefault(name, {})
+    if not isinstance(section, dict):
+        section = {}
+        parent[name] = section
+    return section
+
+
 def write_config(home: Path | None = None) -> Path:
-    """Merge provider overrides and relay opt-in into the local Paseo config."""
+    """Merge provider overrides, relay opt-in and the web UI into the local Paseo config."""
     root = PASEO_HOME if home is None else home
     root.mkdir(parents=True, exist_ok=True)
     path = root / "config.json"
@@ -65,33 +73,13 @@ def write_config(home: Path | None = None) -> Path:
             data = loaded
     data.setdefault("$schema", "https://paseo.sh/schemas/paseo.config.v1.json")
     data.setdefault("version", 1)
-    daemon = data.setdefault("daemon", {})
-    if not isinstance(daemon, dict):
-        daemon = {}
-        data["daemon"] = daemon
-    relay = daemon.setdefault("relay", {})
-    if not isinstance(relay, dict):
-        relay = {}
-        daemon["relay"] = relay
-    relay.setdefault("enabled", True)
-    features = data.setdefault("features", {})
-    if not isinstance(features, dict):
-        features = {}
-        data["features"] = features
+    daemon = _object_section(data, "daemon")
+    _object_section(daemon, "relay").setdefault("enabled", True)
+    features = _object_section(data, "features")
     for name in ("dictation", "voiceMode"):
-        section = features.setdefault(name, {})
-        if not isinstance(section, dict):
-            section = {}
-            features[name] = section
-        section.setdefault("enabled", False)
-    agents = data.setdefault("agents", {})
-    if not isinstance(agents, dict):
-        agents = {}
-        data["agents"] = agents
-    providers = agents.setdefault("providers", {})
-    if not isinstance(providers, dict):
-        providers = {}
-        agents["providers"] = providers
+        _object_section(features, name).setdefault("enabled", False)
+    _object_section(features, "webUi").setdefault("enabled", True)
+    providers = _object_section(_object_section(data, "agents"), "providers")
     providers.update(provider_overrides())
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
     return path
