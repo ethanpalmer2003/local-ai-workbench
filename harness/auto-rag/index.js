@@ -60,7 +60,7 @@ export function apply(ctx, config = {}) {
     return next();
   });
 
-  // - while retrieval is outstanding, deny everything but the index tools
+  // - while retrieval is outstanding, deny gated code searches until an index lookup succeeds
   ctx.on('tools/pre-execute', async (exec, next) => {
     const gate = gates.for(exec.agent);
     if (!gate.blocked(exec.name, exec.arguments)) return next();

@@ -64,7 +64,7 @@ test('the launcher adapter refuses an ad-hoc stack script', () => {
   assert.equal(guard(owned), undefined);
 });
 
-test('the retrieval adapter denies ordinary tools until a lookup succeeds', async () => {
+test('the retrieval adapter denies ordinary searches until a lookup succeeds', async () => {
   const { ctx, handlers } = fakeContext();
   autoRag.apply(ctx);
   const agent = {};
@@ -75,7 +75,8 @@ test('the retrieval adapter denies ordinary tools until a lookup succeeds', asyn
   const call = (name) => handlers.get('tools/pre-execute')({ agent, name, arguments: {} }, () => 'next');
 
   await step('where is the caller of launch_module');
-  assert.deepEqual(await call('read'), { kind: 'deny', reason: DENY_REASON });
+  assert.equal(await call('read'), 'next');
+  assert.deepEqual(await call('glob'), { kind: 'deny', reason: DENY_REASON });
   assert.equal(await call('web_search_exa'), 'next');
   assert.equal(await call('write'), 'next');
 
@@ -84,10 +85,10 @@ test('the retrieval adapter denies ordinary tools until a lookup succeeds', asyn
     { isError: false, content: ['hit'] },
     () => 'next',
   );
-  assert.equal(await call('read'), 'next');
+  assert.equal(await call('glob'), 'next');
 
   await step('plain chat');
-  assert.equal(await call('read'), 'next');
+  assert.equal(await call('glob'), 'next');
 });
 
 test('a direct answer is steered back to the index at most twice', async () => {
@@ -151,19 +152,21 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
     /Progress-hiding pipe/,
   );
 
-  // - a typed code question arms the gate and an ordinary tool is refused until the index is consulted
+  // - a typed code question arms the gate and a search is refused until the index is consulted
   hooks.transformInput({ text: 'where is the caller of launch_module' });
-  assert.equal(before('read_file', { file_path: 'README.md' }).additionalContext, DENY_REASON);
+  assert.equal(before('read_file', { file_path: 'README.md' }), undefined);
+  assert.equal(before('grep', { pattern: 'x', path: 'scripts' }).additionalContext, DENY_REASON);
   assert.equal(before('web_search', { query: 'launch_module' }), undefined);
   assert.equal(before('write_file', { file_path: 'README.md', content: 'x' }), undefined);
 
   hooks.afterToolCall({ toolName: 'graphify_query', input: {}, result: [{ type: 'text', text: 'hit' }], isError: false });
-  assert.equal(before('read_file', { file_path: 'README.md' }), undefined);
+  assert.equal(before('grep', { pattern: 'x', path: 'scripts' }), undefined);
 
   // - a headless run never reaches transformInput, so its first turn arms the gate from the message it carries
   const state = { messages: [{ role: 'user', content: [{ type: 'text', text: 'where is launch_module used' }] }] };
   assert.equal(hooks.onTurnStart({ state, turnNumber: 1 }), state);
-  assert.equal(before('read_file', { file_path: 'README.md' }).additionalContext, DENY_REASON);
+  assert.equal(before('read_file', { file_path: 'README.md' }), undefined);
+  assert.equal(before('grep', { pattern: 'x', path: 'scripts' }).additionalContext, DENY_REASON);
   hooks.afterToolCall({ toolName: 'graphify_query', input: {}, result: [{ type: 'text', text: 'hit' }], isError: false });
 
   // - a direct answer is steered back to the index twice, then the cap lets the run end
@@ -228,13 +231,20 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
   );
 
   await prompt({ sessionID, prompt: { text: 'where is the caller of launch_module' } });
-  await assert.rejects(async () => before({ tool: 'read', input: { path: 'README.md' }, sessionID }), /Retrieval gate/);
+  await before({ tool: 'read', input: { path: 'README.md' }, sessionID });
+  await assert.rejects(
+    async () => before({ tool: 'glob', input: { pattern: '*.py', path: 'scripts' }, sessionID }),
+    /Retrieval gate/,
+  );
   await before({ tool: 'web_search_exa', input: { query: 'launch_module' }, sessionID });
-  await assert.rejects(async () => before({ tool: 'read', input: { path: 'README.md' }, sessionID }), /Retrieval gate/);
+  await assert.rejects(
+    async () => before({ tool: 'grep', input: { pattern: 'x', path: 'scripts' }, sessionID }),
+    /Retrieval gate/,
+  );
   // - Code Mode carries the index call inside one execute, so that call stays allowed
   await before({ tool: 'execute', input: { code: 'return await tools.graphify.graph_stats()' }, sessionID });
   await after({ sessionID, tool: 'cbm_search', status: 'completed', input: {}, result: { content: 'hit' } });
-  await before({ tool: 'read', input: { path: 'README.md' }, sessionID });
+  await before({ tool: 'grep', input: { pattern: 'x', path: 'scripts' }, sessionID });
 
   const system = [];
   await prompt({ sessionID: 'ses_steer', prompt: { text: 'explain the architecture' } });

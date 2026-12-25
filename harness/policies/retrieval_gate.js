@@ -1,4 +1,4 @@
-/** Harness-agnostic policy: a code question must consult the code index before searching or reading. */
+/** Harness-agnostic policy: a code question must consult the code index before searching. */
 
 // - model-facing names that count as index retrieval (CBM tools, graphify tools, MCP resource reads,
 //   and namespaced MCP equivalents)
@@ -20,9 +20,8 @@ export const DEFAULT_WEB_SEARCH = [
   String.raw`^get_search_content$`,
 ];
 
-// - search and inspection tools wait for the index; writes, edits and shells stay available
+// - search tools wait for the index; direct reads, writes, edits and shells stay available
 export const DEFAULT_GATED = [
-  String.raw`^read(?:_file|_many_files)?$`,
   String.raw`^(?:grep|glob|find|find_files|list|list_files)$`,
   String.raw`search`,
 ];
@@ -35,7 +34,7 @@ export const VERB =
 export const DENY_REASON =
   'Retrieval gate: this looks like a code/architecture question, so consult the code index first ' +
   'with a cbm_* or graphify tool (for example cbm_search, cbm_trace, or query_graph). ' +
-  'Search and file-reading tools unlock after one successful index lookup; writes and edits stay open.';
+  'Search tools unlock after one successful index lookup; direct reads, writes and edits stay open.';
 
 export const STEER_TEXT =
   'Retrieval gate: answer this code question from the index. Call one cbm_* or graphify tool ' +
@@ -101,12 +100,12 @@ export class RetrievalGate {
     return this.webSearchPatterns.some((pattern) => pattern.test(name));
   }
 
-  /** Whether a tool name is a search or file-reading tool the gate holds back. */
+  /** Whether a tool name is a search tool the gate holds back. */
   gated(name) {
     return !this.isWebSearch(name) && this.gatedPatterns.some((pattern) => pattern.test(name));
   }
 
-  /** Whether the gate refuses this call; writes, edits, shells and web search always pass. */
+  /** Whether the gate refuses this call; direct reads, writes, edits, shells and web search always pass. */
   blocked(name, args) {
     if (this.allowedNames.has(name)) return false;
     if (this.required !== true || this.satisfied === true) return false;

@@ -423,10 +423,12 @@ test('a scratch script run directly is refused foreground or background, the bou
   assert.equal(probeRefusal({ tool: 'read', input: { path: 'runs/temp/scratch/split_runs.py' } }, WORKSPACE), '');
 });
 
-test('a code question arms the gate and an index lookup disarms it', () => {
+test('a code question arms the gate for searches and an index lookup disarms it', () => {
   const gate = new RetrievalGate();
   gate.arm('where is the caller of launch_module');
-  assert.equal(gate.blocked('read', {}), true);
+  assert.equal(gate.blocked('read', {}), false);
+  assert.equal(gate.blocked('read_file', {}), false);
+  assert.equal(gate.blocked('read_many_files', {}), false);
   assert.equal(gate.blocked('glob', {}), true);
   assert.equal(gate.blocked('grep', {}), true);
   assert.equal(gate.blocked('write', {}), false);
@@ -434,7 +436,7 @@ test('a code question arms the gate and an index lookup disarms it', () => {
   assert.equal(gate.blocked('shell', {}), false);
   assert.equal(gate.blocked('cbm_search', {}), false);
   gate.satisfy('cbm_search', {}, { isError: false, content: ['hit'] });
-  assert.equal(gate.blocked('read', {}), false);
+  assert.equal(gate.blocked('glob', {}), false);
 });
 
 test('web search is never gated and does not satisfy the code index gate', () => {
@@ -456,14 +458,14 @@ test('web search is never gated and does not satisfy the code index gate', () =>
     assert.equal(gate.blocked(name, {}), false, name);
     assert.equal(gate.isRetrieval(name, {}), false, name);
   }
-  assert.equal(gate.blocked('read', {}), true);
+  assert.equal(gate.blocked('glob', {}), true);
 });
 
 test('a failed lookup does not disarm the gate and seeks stay capped', () => {
   const gate = new RetrievalGate({ maxSteers: 2 });
   gate.arm('explain the architecture of the launcher');
   gate.satisfy('cbm_search', {}, { isError: true, content: ['error'] });
-  assert.equal(gate.blocked('read', {}), true);
+  assert.equal(gate.blocked('glob', {}), true);
   assert.equal(gate.steerText(), STEER_TEXT);
   assert.equal(gate.steerText(), STEER_TEXT);
   assert.equal(gate.steerText(), '');
@@ -473,12 +475,12 @@ test('a failed lookup does not disarm the gate and seeks stay capped', () => {
 test('plain discussion, an allow entry and a new prompt reset the gate', () => {
   const gate = new RetrievalGate({ allow: ['cbm_search'] });
   gate.arm('hello there');
-  assert.equal(gate.blocked('read', {}), false);
+  assert.equal(gate.blocked('glob', {}), false);
   gate.arm('find the bug in this file');
   assert.equal(gate.isRetrieval('cbm_search', {}), false);
   assert.equal(gate.blocked('cbm_search', {}), false);
   gate.arm('hello again');
-  assert.equal(gate.blocked('read', {}), false);
+  assert.equal(gate.blocked('glob', {}), false);
 });
 
 test('the denial names the index tools and the steers share one state', () => {

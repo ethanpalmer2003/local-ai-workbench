@@ -30,7 +30,7 @@ a reason string or a boolean, so an adapter only translates that answer into its
 dsh is deferred, so these bundles and the [overlay](overlay) copy are kept as they are and not updated.
 
 1. [guard-deep-scan](guard-deep-scan/index.js) refuses a recursive shell scan, `glob` or `grep` inside or above a measured heavy tree.
-2. [auto-rag](auto-rag/index.js) requires one code-index lookup before ordinary tools, then steers a direct answer
+2. [auto-rag](auto-rag/index.js) requires one code-index lookup before code searches, then steers a direct answer
    back to the index at most twice.
 3. [guard-launcher-scripts](guard-launcher-scripts/index.js) refuses an ad-hoc script that starts or stops a stack.
 

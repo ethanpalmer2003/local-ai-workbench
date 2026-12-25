@@ -5,7 +5,7 @@ The `auto-rag` profile bundle forces code questions through the index first. Beh
 [opencode/guards](../../harness/opencode/guards/index.js) adapt it. This page is only the readable account.
 
 1. A fresh user message arms the gate when it uses code/architecture/debug/test wording (a code verb is required, so a bare filename mention in plain discussion does not arm it).
-2. While armed, code search and reading tools are denied until one of the index tools runs: CBM (`cbm_*`), graphify graph tools, MCP resource reads or a RAG skill load. Writes, edits, shells and web search tools stay available. Web search never counts as index retrieval, so it does not unlock code reads. One successful lookup disarms the gate.
+2. While armed, code search tools are denied until one of the index tools runs: CBM (`cbm_*`), graphify graph tools, MCP resource reads or a RAG skill load. Direct reads, writes, edits, shells and web search tools stay available. Web search never counts as index retrieval, so it does not unlock searches. One successful lookup disarms the gate.
 3. A direct answer with no lookup is steered back to the index at `agent/turn-stopping`, at most twice per turn (`maxSteers`).
 4. The gate fails open: if no retrieval tool is visible (index plugin down), everything is allowed.
 5. Each new user message re-arms. State is per agent, so subagents are gated independently.
@@ -15,7 +15,7 @@ Limits:
 - A lookup can succeed with useless results and still disarm the gate.
 - The gate compels retrieval, not good use of it.
 - A question outside the indexed repository costs one lookup and grounds nothing.
-- Writes, edits, shells and web search pass while the gate is armed.
+- Direct reads, writes, edits, shells and web search pass while the gate is armed.
 - Web search tools are never denied. They do not satisfy the code-index requirement.
 
 ## The turn-steer cap means
@@ -38,7 +38,7 @@ retrieval-visibility check.
 - A wrong or partial result shapes the answer before the model has read anything.
 - The extra MCP call per armed turn costs the same either way.
 
-- Denying only a per-question subset (read for a caller question, grep for a definition question)
+- Denying only some searches (grep for a definition question, glob for a trace)
   drops the forced index step for most questions.
 - That is exactly what this gate exists to keep.
 - The measured weakness is the trigger rather than the mechanism: `VERB` is broad enough that
