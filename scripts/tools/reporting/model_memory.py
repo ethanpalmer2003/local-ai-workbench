@@ -60,7 +60,7 @@ def _future_rows(path: Path, context: int) -> tuple[float, list[list[str]]]:
         active = float(raw["active_params_b"])
         ngram = float(raw.get("ngram_params_b", 0.0))
         layout = AttentionLayout(**raw["attention"])
-        kv_bytes = kv_cache_mib_for_layout(layout, context, 1.0) * MIB
+        kv_bytes = kv_cache_mib_for_layout(layout, context) * MIB
         quant = largest_fitting_quant(main, kv_bytes, budget)
         rows.append(
             [
@@ -92,7 +92,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--table-gb", type=float, help="side-table size in decimal GB when it is not installed")
     parser.add_argument("--main-gb", type=float, help="scale the reference layout to this main-shard decimal GB size")
     parser.add_argument("--context", type=int, default=contexts.REPO_WORK, help="context tokens for KV cache")
-    parser.add_argument("--kv-bytes", type=float, default=1.0, help="KV bytes per element (1.0 = q8_0)")
+    parser.add_argument("--kv-bytes", type=float, default=34 / 32, help="KV bytes per element (1.0625 = q8_0)")
     parser.add_argument("--n-cpu-moe", type=int, default=0, help="first N expert layers kept in host RAM")
     parser.add_argument("--table-placement", choices=TABLE_PLACEMENTS, default="ssd", help="where the side table lives")
     return parser

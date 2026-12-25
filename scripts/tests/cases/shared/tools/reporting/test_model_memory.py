@@ -92,7 +92,7 @@ class ModelMemoryTests(unittest.TestCase):
         self.assertEqual(plan.cpu_expert_bytes, 0)
         self.assertEqual(plan.ssd_bytes, total)
         self.assertEqual(plan.ram_bytes, round(vram_estimate.PLAN_HOST_MIB * MIB))
-        self.assertEqual(plan.kv_bytes, round(0.25 * MIB))
+        self.assertEqual(plan.kv_bytes, round(0.25 * MIB * vram_estimate.Q8_0_BYTES_PER_ELEMENT))
         self.assertEqual(plan.active_weight_bytes, total)
 
     def test_moe_model_moves_first_cpu_expert_layers_to_ram(self):
@@ -163,8 +163,19 @@ class ModelMemoryTests(unittest.TestCase):
             mla_kv_rank=512,
             mla_rope_len=64,
         )
-        self.assertEqual(vram_estimate.kv_cache_mib_for_layout(layout, 131072), 1823.0)
+        self.assertEqual(vram_estimate.kv_cache_mib_for_layout(layout, 131072), 1936.9375)
         self.assertEqual(vram_estimate.largest_fitting_quant(125, 0, 40_000_000_000)[0], "IQ2_XS")
+
+    def test_qwen4_layout_matches_the_saved_128k_cache_breakdown(self):
+        layout = vram_estimate.AttentionLayout(
+            full_layers=10,
+            full_kv_heads=2,
+            full_head_dim=256,
+            indexer_layers=10,
+            indexer_head_dim=256,
+            recurrent_state_mib=68.13,
+        )
+        self.assertEqual(vram_estimate.kv_cache_mib_for_layout(layout, 131072), 1768.13)
 
     def test_future_table_uses_the_configured_resident_budget(self):
         budget, rows = model_memory._future_rows(model_memory.FUTURE_MODELS, 131072)

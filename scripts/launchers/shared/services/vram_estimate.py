@@ -19,6 +19,7 @@ PLAN_COMPUTE_MIB = 512.0
 PLAN_RUNTIME_MIB = 256.0
 PLAN_HOST_MIB = 256.0
 TABLE_PLACEMENTS = ("ssd", "ram", "vram")
+Q8_0_BYTES_PER_ELEMENT = 34 / 32
 QUANT_BITS_PER_WEIGHT: dict[str, float] = {
     "IQ2_XXS": 2.06,
     "IQ2_XS": 2.31,
@@ -55,10 +56,15 @@ class AttentionLayout:
     mla_layers: int = 0
     mla_kv_rank: int = 0
     mla_rope_len: int = 0
+    indexer_layers: int = 0
+    indexer_head_dim: int = 0
+    recurrent_state_mib: float = 0.0
 
 
-def kv_cache_mib_for_layout(layout: AttentionLayout, context: int, bytes_per_elem: float = 1.0) -> float:
-    """KV cache MiB from explicit full, sliding-window and MLA attention layers."""
+def kv_cache_mib_for_layout(
+    layout: AttentionLayout, context: int, bytes_per_elem: float = Q8_0_BYTES_PER_ELEMENT
+) -> float:
+    """KV cache MiB from explicit full, sliding-window, MLA, indexer and recurrent state."""
     full = context * layout.full_layers * layout.full_kv_heads * 2 * layout.full_head_dim
     sliding = (
         min(context, layout.sliding_window)
@@ -68,7 +74,8 @@ def kv_cache_mib_for_layout(layout: AttentionLayout, context: int, bytes_per_ele
         * layout.sliding_head_dim
     )
     mla = context * layout.mla_layers * (layout.mla_kv_rank + layout.mla_rope_len)
-    return (full + sliding + mla) * bytes_per_elem / MIB
+    indexer = context * layout.indexer_layers * layout.indexer_head_dim
+    return (full + sliding + mla + indexer) * bytes_per_elem / MIB + layout.recurrent_state_mib
 
 
 def quant_weight_bytes(params_billions: float, bits_per_weight: float) -> int:
@@ -139,7 +146,11 @@ def gguf_estimate_mb(
 
 
 def gguf_cpu_moe_estimate_mb(
-    path: Path, ctx: int, n_cpu_moe: int, kv_bytes_per_elem: float = 1.0, compute_mib: float = COMPUTE_ALLOWANCE_MIB
+    path: Path,
+    ctx: int,
+    n_cpu_moe: int,
+    kv_bytes_per_elem: float = Q8_0_BYTES_PER_ELEMENT,
+    compute_mib: float = COMPUTE_ALLOWANCE_MIB,
 ) -> float:
     """GGUF weights minus the first n_cpu_moe expert layers on CPU, plus KV and compute."""
     if not path.is_file():
@@ -249,7 +260,7 @@ def plan_model_memory(
     layout: ModelLayout,
     *,
     context: int,
-    kv_bytes_per_elem: float = 1.0,
+    kv_bytes_per_elem: float = Q8_0_BYTES_PER_ELEMENT,
     n_cpu_moe: int = 0,
     table_bytes: int = 0,
     table_placement: str = "ssd",
@@ -309,9 +320,9 @@ def model_vram_estimate_mb(category: str, path: Path) -> float | None:
         return None
     try:
         if category in ("llm-chat", "llm-multilingual"):
-            value = gguf_estimate_mb(path, contexts.PRACTICE, kv_bytes_per_elem=1.0)
+            value = gguf_estimate_mb(path, contexts.PRACTICE, kv_bytes_per_elem=Q8_0_BYTES_PER_ELEMENT)
         elif category == "llm-coding":
-            value = gguf_estimate_mb(path, contexts.REPO_WORK, kv_bytes_per_elem=1.0)
+            value = gguf_estimate_mb(path, contexts.REPO_WORK, kv_bytes_per_elem=Q8_0_BYTES_PER_ELEMENT)
         elif category == "embedding":
             value = gguf_estimate_mb(path, 4096, kv_bytes_per_elem=2.0)
         elif category in ("asr", "tts", "tts-multilingual"):

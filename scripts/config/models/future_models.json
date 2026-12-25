@@ -64,7 +64,10 @@
       "attention": {
         "full_layers": 10,
         "full_kv_heads": 2,
-        "full_head_dim": 256
+        "full_head_dim": 256,
+        "indexer_layers": 10,
+        "indexer_head_dim": 256,
+        "recurrent_state_mib": 68.13
       }
     },
     {
@@ -116,7 +119,9 @@
       "attention": {
         "full_layers": 12,
         "full_kv_heads": 2,
-        "full_head_dim": 256
+        "full_head_dim": 256,
+        "indexer_layers": 12,
+        "indexer_head_dim": 256
       }
     },
     {
