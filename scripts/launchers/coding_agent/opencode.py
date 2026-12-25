@@ -3,14 +3,20 @@
 import argparse
 import contextlib
 import ctypes
+import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.config.coding_agent import clients as agent_settings
+from scripts.launchers import coding_clients
+from scripts.shared.io import atomic
 
 ROOT = project_cfg.OPENCODE_RUNTIME_DIR
 TOOLS = project_cfg.TOOL_RUNTIME_DIR
+BUILTIN_PROVIDERS = {"openrouter", "opencode-go"}
 
 
 def _show_error(message: str) -> None:
@@ -29,9 +35,54 @@ def opencode_executable(local_app_data: Path | None = None) -> Path:
     return root / "Programs" / "ai.opencode.desktop" / project_cfg.exe_name("opencode-desktop")
 
 
+JSONC_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*.*?\*/', re.DOTALL)
+JSONC_TEXT = re.compile(r'"(?:\\.|[^"\\])*"|[^"]+')
+TRAILING_COMMA = re.compile(r",(\s*[}\]])")
+
+
+def _strip_jsonc(text: str) -> str:
+    """Drop JSONC comments and trailing commas outside string literals."""
+    without_comments = JSONC_TOKEN.sub(lambda match: match.group(0) if match.group(0).startswith('"') else "", text)
+    return JSONC_TEXT.sub(
+        lambda match: match.group(0) if match.group(0).startswith('"') else TRAILING_COMMA.sub(r"\1", match.group(0)),
+        without_comments,
+    )
+
+
+def write_provider_config(root: Path | None = None) -> Path:
+    """Merge custom nonlocal providers and the active default model into OpenCode's config."""
+    base = ROOT if root is None else root
+    path = base / "config" / "opencode" / "opencode.jsonc"
+    data: dict[str, object] = {}
+    if path.is_file():
+        loaded = json.loads(_strip_jsonc(path.read_text(encoding="utf-8")))
+        if not isinstance(loaded, dict):
+            raise ValueError("Expected an OpenCode config JSON object")
+        data = loaded
+    providers = data.get("provider")
+    if not isinstance(providers, dict):
+        providers = {}
+        data["provider"] = providers
+    for provider in agent_settings.NONLOCAL_PROVIDERS.values():
+        if provider.provider in BUILTIN_PROVIDERS:
+            continue
+        providers[provider.provider] = {
+            "npm": "@ai-sdk/openai-compatible",
+            "name": provider.label,
+            "env": list(provider.key_envs),
+            "options": {"baseURL": provider.base_url, "apiKey": f"{{env:{provider.key_env}}}"},
+            "models": {provider.model: {"name": provider.model_label}},
+        }
+    data["model"] = agent_settings.NONLOCAL_CODING_AGENT.opencode_model
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic.write_text(path, json.dumps(data, indent=2) + "\n")
+    return path
+
+
 def launch_environment(extra: dict[str, str] | None = None) -> dict[str, str]:
     """The OpenCode environment, keeping app state separate from shared tooling and model data."""
     env = os.environ.copy()
+    env.update(coding_clients.nonlocal_provider_env())
     if extra:
         env.update(extra)
     env.update(
@@ -76,6 +127,7 @@ def main(argv: list[str] | None = None, *, extra_env: dict[str, str] | None = No
         project_cfg.QMD_MODELS_DIR,
     ):
         folder.mkdir(parents=True, exist_ok=True)
+    write_provider_config()
     exe = opencode_executable()
     if not exe.is_file():
         _show_error(f"OpenCode executable not found: {exe}")

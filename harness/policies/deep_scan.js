@@ -14,7 +14,17 @@ export const REPEATING = HEAVY.repeating;
 // - measured heavy trees only: the counts and the report command live in .agents/rules/DEEP-SCAN-GUARD.md
 export const SCAN_TREES = HEAVY.scan;
 
-const RECURSIVE = /-rec(?:urse)?\b|--recurse|--recursive|-r\s+\S+\s+\.|\bfind\s+[^\s]+\s+-name|\bdu\s+-a/i;
+const RECURSIVE = /-rec(?:urse)?\b|--recurse|--recursive|--dereference-recursive|-r\s+\S+\s+\.|\bfind\s+[^\s]+\s+-name|\bdu\s+-a/i;
+
+// - a grep-family command is recursive with a short flag cluster containing r or R (-r, -rli, -rn), and findstr with /s
+const GREP_RECURSIVE = /\b(?:grep|egrep|fgrep)\b[^|;&]*?\s-[A-Za-z]*[rR][A-Za-z]*\b|\bfindstr\b[^|;&]*\s\/s\b/i;
+const GREP_TOOLS = new Set(['grep', 'egrep', 'fgrep', 'findstr']);
+const GREP_VALUE_OPTIONS = new Set([
+  '-e', '-f', '-m', '-A', '-B', '-C', '-d', '-D', '--regexp', '--file', '--max-count',
+  '--after-context', '--before-context', '--context', '--include', '--exclude', '--exclude-dir',
+  '--exclude-from', '--label', '--binary-files', '--devices', '--directories',
+]);
+const GREP_PATTERN_OPTIONS = new Set(['-e', '-f', '--regexp', '--file']);
 // - a call that names its root with one of these is bounded by that root, whatever the spelling
 const PATH_FLAG = /-path\b|-literalpath\b|--path\b/i;
 
@@ -147,12 +157,38 @@ function unquoted(command) {
   return command.replace(/"[^"]*"/g, '""').replace(/'[^']*'/g, "''");
 }
 
+/** The root arguments of a grep-family command, after its pattern and option values. */
+function grepRoots(tokens, head) {
+  const findstr = head === 'findstr';
+  const isFlag = (token) => token.startsWith('-') || (findstr && /^\/[a-z]/i.test(token));
+  let patternGiven = false;
+  const roots = [];
+  for (let index = 1; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (isFlag(token)) {
+      if (GREP_VALUE_OPTIONS.has(token)) {
+        if (GREP_PATTERN_OPTIONS.has(token)) patternGiven = true;
+        index += 1;
+      } else if (/^-(?:e|f).+/.test(token) || /^--(?:regexp|file)=/.test(token)) {
+        patternGiven = true;
+      }
+      continue;
+    }
+    roots.push(token);
+  }
+  // - without -e or -f the first positional is the pattern, not a root
+  if (!patternGiven) roots.shift();
+  return roots;
+}
+
 /** Whether a command names its scan root, including a bare folder name after a PowerShell listing verb. */
 function hasNamedRoot(command) {
   const text = unquoted(command);
-  if (PATH_FLAG.test(text) || /[\\/]/.test(command)) return true;
   const tokens = command.trim().split(/\s+/).map((token) => token.replace(/^["']|["']$/g, ''));
-  if (!['get-childitem', 'gci', 'ls', 'dir', 'select-string'].includes(String(tokens[0]).toLowerCase())) {
+  const head = String(tokens[0]).toLowerCase();
+  if (GREP_TOOLS.has(head)) return grepRoots(tokens, head).length > 0;
+  if (PATH_FLAG.test(text) || /[\\/]/.test(command)) return true;
+  if (!['get-childitem', 'gci', 'ls', 'dir', 'select-string'].includes(head)) {
     return false;
   }
   const valueFlags = new Set(['-filter', '-include', '-exclude', '-depth', '-pattern', '-attributes', '-encoding']);
@@ -181,7 +217,7 @@ function heavyWord(command, workspace, heavy) {
 /** The reason and exclusion suggestion for a recursive shell command, or an empty pair when bounded. */
 function commandScan(command, workspace, heavy) {
   const text = unquoted(command);
-  if (!RECURSIVE.test(text)) return { reason: '', suggestion: '' };
+  if (!RECURSIVE.test(text) && !GREP_RECURSIVE.test(text)) return { reason: '', suggestion: '' };
   const named = heavyWord(command, workspace, heavy);
   if (named) {
     return {

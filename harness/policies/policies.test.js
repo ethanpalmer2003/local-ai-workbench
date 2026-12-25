@@ -168,6 +168,43 @@ test('bounded sibling folders and source listings pass', () => {
   assert.equal(unboundedScan('Get-ChildItem "D:\\work\\repo\\docs" -Recurse', WORKSPACE, HEAVY), '');
 });
 
+test('a grep-family recursive short flag is refused', () => {
+  const root = `it names no folder, so it starts at the workspace root, which contains the heavy scan trees ${HEAVY.scan.join(', ')}`;
+  assert.equal(
+    unboundedScan('grep -rli qwen .', WORKSPACE, HEAVY),
+    `it names ., which contains the heavy scan trees ${HEAVY.scan.join(', ')}`,
+  );
+  assert.equal(
+    unboundedScan('grep -rIil --exclude-dir=.venv -e qwen notes data', WORKSPACE, HEAVY),
+    'it names data, which contains the heavy scan trees data/huggingface, data/windows',
+  );
+  assert.equal(
+    unboundedScan('grep -rn qwen frameworks/llm/llamacpp', WORKSPACE, HEAVY),
+    'it names frameworks/llm/llamacpp, a heavy scan tree',
+  );
+  assert.equal(
+    unboundedScan('grep -R qwen frameworks', WORKSPACE, HEAVY),
+    'it names frameworks, which contains the heavy scan trees frameworks/llm/llamacpp, frameworks/comfyui',
+  );
+  assert.equal(
+    unboundedScan('grep --dereference-recursive qwen data', WORKSPACE, HEAVY),
+    'it names data, which contains the heavy scan trees data/huggingface, data/windows',
+  );
+  assert.equal(unboundedScan('findstr /s qwen data', WORKSPACE, HEAVY), 'it names data, which contains the heavy scan trees data/huggingface, data/windows');
+  assert.equal(unboundedScan('grep -r qwen', WORKSPACE, HEAVY), root);
+  assert.equal(unboundedScan('findstr /s qwen', WORKSPACE, HEAVY), root);
+});
+
+test('a grep-family recursion with a bounded root passes', () => {
+  assert.equal(unboundedScan('grep -r qwen notes', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('grep -rli qwen notes', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('grep -r -e qwen notes', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('grep -e qwen -rn notes', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('grep -n qwen notes', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('findstr /s qwen notes', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('echo "grep -rli qwen ."', WORKSPACE, HEAVY), '');
+});
+
 test('a search tool naming a heavy tree or its ancestor is refused', () => {
   assert.notEqual(scanRefusal({ tool: 'glob', input: { path: 'data' } }, WORKSPACE, HEAVY), '');
   assert.notEqual(scanRefusal({ tool: 'grep', input: { path: 'D:/work/repo/frameworks/llm/llamacpp' } }, WORKSPACE, HEAVY), '');

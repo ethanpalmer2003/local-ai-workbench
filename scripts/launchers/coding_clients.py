@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -125,14 +126,22 @@ def _runtime_for_hooks() -> str:
 
 
 def _command_text(parts: list[str]) -> str:
-    return " ".join('"' + part.replace('"', '\\"') + '"' for part in parts)
+    """Join command arguments, quoting only ones that contain whitespace.
+
+    Codex on Windows passes the hook command through a shell that does not accept a quoted
+    executable path, so a path without spaces must stay bare.
+    """
+    return " ".join(
+        part if part and not any(char.isspace() for char in part) else '"' + part.replace('"', '\\"') + '"'
+        for part in parts
+    )
 
 
 def _guard_command(host: str, workspace: Path, state_dir: Path) -> str:
     script = project_cfg.HARNESS_DIR / "guards" / "event_guard.mjs"
     return _command_text(
         [
-            _runtime_for_hooks(),
+            Path(_runtime_for_hooks()).as_posix(),
             script.as_posix(),
             "--host",
             host,
@@ -350,26 +359,82 @@ def _write_freehand_hooks(data: dict[str, Any]) -> None:
     hooks["pre_bash"] = [*kept, {"command": command, "timeout_s": 15}]
 
 
-def write_freehand_config(
-    model: str,
-    base_url: str,
-    api_key_env: str,
-    *,
-    client: coding_clients.FreehandStartupRequestClientSettings | None = None,
-) -> Path:
-    """Write FreeHand's isolated config with the nonlocal route, trusted folder and pre-bash guard hook."""
-    selected = coding_clients.FREEHAND_CLIENT if client is None else client
-    selected.home.mkdir(parents=True, exist_ok=True)
-    path = selected.home / "config.json"
-    data: dict[str, Any] = {}
-    if path.is_file():
-        loaded = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(loaded, dict):
-            raise ValueError("Expected a JSON object")
-        data = loaded
-    data.update(
-        {"provider": "openai-chat", "model": model, "api_base": base_url, "api_key_env": api_key_env, "auth": "api_key"}
+def _freehand_route(provider: coding_clients.NonlocalProviderSettings) -> dict[str, Any]:
+    return {
+        "provider": "openai-chat",
+        "model": provider.model,
+        "api_base": provider.base_url,
+        "api_key_env": provider.key_env,
+        "auth": "api_key",
+    }
+
+
+def _freehand_connection(
+    connections: dict[str, Any], provider: coding_clients.NonlocalProviderSettings
+) -> tuple[str, dict[str, Any]]:
+    route = _freehand_route(provider)
+    matched = next(
+        (
+            cid
+            for cid, profile in connections.items()
+            if isinstance(profile, dict)
+            and isinstance(profile.get("config"), dict)
+            and profile["config"].get("provider") == route["provider"]
+            and str(profile["config"].get("api_base") or "").rstrip("/") == provider.base_url.rstrip("/")
+            and profile["config"].get("api_key_env") == provider.key_env
+            and (profile["config"].get("auth") or "auto") == route["auth"]
+        ),
+        None,
     )
+    if matched is not None:
+        cid = matched
+    else:
+        cid = provider.provider
+        suffix = 2
+        while cid in connections:
+            cid = f"{provider.provider}-{suffix}"
+            suffix += 1
+    profile = connections.get(cid) if isinstance(connections.get(cid), dict) else {}
+    existing_config = profile.get("config") if isinstance(profile.get("config"), dict) else {}
+    profile = dict(profile)
+    profile["name"] = provider.label
+    profile["config"] = {**existing_config, **route}
+    connections[cid] = profile
+    return cid, route
+
+
+def _freehand_file_data(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    loaded = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(loaded, dict):
+        raise ValueError("Expected a JSON object")
+    return loaded
+
+
+def _freehand_connections(data: dict[str, Any]) -> dict[str, Any]:
+    connections = data.get("connections")
+    if not isinstance(connections, dict):
+        connections = {}
+        data["connections"] = connections
+    return connections
+
+
+def _freehand_active_config(connections: dict[str, Any], data: dict[str, Any]) -> None:
+    active = data.get("active_connection")
+    if not isinstance(active, str) or not isinstance(connections.get(active), dict):
+        return
+    profile = connections[active]
+    config = profile.get("config")
+    if not isinstance(config, dict):
+        config = {}
+        profile["config"] = config
+    for key in ("provider", "model", "api_base", "api_key_env", "auth"):
+        if key in data:
+            config[key] = data[key]
+
+
+def _freehand_projects(data: dict[str, Any]) -> None:
     policy = data.get("shell_environment_policy")
     if isinstance(policy, dict):
         policy.setdefault("ignore_default_excludes", False)
@@ -380,22 +445,50 @@ def write_freehand_config(
         projects = {}
         data["projects"] = projects
     projects[str(project_cfg.BASE_DIR.resolve())] = "trusted"
+
+
+def write_freehand_config(
+    provider: coding_clients.NonlocalProviderSettings,
+    *,
+    providers: Iterable[coding_clients.NonlocalProviderSettings] = (),
+    client: coding_clients.FreehandStartupRequestClientSettings | None = None,
+) -> Path:
+    """Write FreeHand's isolated config with the nonlocal routes, trusted folder and pre-bash guard hook."""
+    selected = coding_clients.FREEHAND_CLIENT if client is None else client
+    selected.home.mkdir(parents=True, exist_ok=True)
+    path = selected.home / "config.json"
+    data = _freehand_file_data(path)
+    connections = _freehand_connections(data)
+    _freehand_active_config(connections, data)
+    ordered: list[coding_clients.NonlocalProviderSettings] = [provider]
+    for item in providers:
+        if all(existing.provider != item.provider for existing in ordered):
+            ordered.append(item)
+    active_cid = ""
+    active_route: dict[str, Any] = {}
+    for item in ordered:
+        cid, route = _freehand_connection(connections, item)
+        if item.provider == provider.provider:
+            active_cid, active_route = cid, route
+    data["active_connection"] = active_cid
+    data.update(active_route)
+    _freehand_projects(data)
     _write_freehand_hooks(data)
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
     return path
 
 
 def prepare_freehand(
-    model: str,
-    base_url: str,
-    api_key_env: str,
+    provider: coding_clients.NonlocalProviderSettings,
     *,
     api_key: str | None = None,
+    providers: Iterable[coding_clients.NonlocalProviderSettings] = (),
     client: coding_clients.FreehandStartupRequestClientSettings | None = None,
 ) -> LaunchResult:
     """Isolated FREEHAND_HOME with provider config and pre-bash guard hook, plus app launch environment."""
     selected = coding_clients.FREEHAND_CLIENT if client is None else client
-    write_freehand_config(model, base_url, api_key_env, client=selected)
+    provider_list = tuple(providers)
+    write_freehand_config(provider, providers=provider_list, client=selected)
     root = selected.home.parent
     for folder in (root / "appdata", root / "localappdata", selected.home / "state" / "guards"):
         folder.mkdir(parents=True, exist_ok=True)
@@ -407,6 +500,22 @@ def prepare_freehand(
             "LOCALAPPDATA": str(root / "localappdata"),
         }
     )
+    for item in (provider, *provider_list):
+        if item.provider == provider.provider:
+            continue
+        key = item.available_key()
+        if key:
+            env[item.key_env] = key
     if api_key:
-        env[api_key_env] = api_key
+        env[provider.key_env] = api_key
     return [str(selected.exe)], env
+
+
+def nonlocal_provider_env() -> dict[str, str]:
+    """Every nonlocal provider key available in the environment, under its canonical name."""
+    env: dict[str, str] = {}
+    for provider in coding_clients.NONLOCAL_PROVIDERS.values():
+        key = provider.available_key()
+        if key:
+            env[provider.key_env] = key
+    return env

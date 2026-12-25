@@ -28,7 +28,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.harness == "opencode":
         if client_args:
             parser.error("OpenCode launcher takes no extra arguments")
-        return opencode.main([], extra_env={route.provider.key_env: route.api_key()})
+        extra = {**coding_clients.nonlocal_provider_env(), route.provider.key_env: route.api_key()}
+        return opencode.main([], extra_env=extra)
     if args.harness == "freehand":
         if client_args:
             parser.error("FreeHand launcher takes no extra arguments")

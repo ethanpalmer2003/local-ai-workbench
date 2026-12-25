@@ -132,17 +132,25 @@ class NonlocalProviderSettings:
     label: str
     base_url: str
     key_envs: tuple[str, ...]
+    model: str
+    model_label: str
     session_header: str | None = None
 
     @property
     def key_env(self) -> str:
         return self.key_envs[0]
 
-    def api_key(self) -> str:
+    def available_key(self) -> str | None:
         for name in self.key_envs:
             value = os.environ.get(name)
             if value:
                 return value
+        return None
+
+    def api_key(self) -> str:
+        value = self.available_key()
+        if value:
+            return value
         missing = " or ".join(self.key_envs)
         raise RuntimeError(f"{self.label} API key missing: set {missing} in data/.env for nonlocal harnesses")
 
@@ -175,20 +183,32 @@ NONLOCAL_PROVIDERS = {
         label="OpenRouter",
         base_url="https://openrouter.ai/api/v1",
         key_envs=("OPENROUTER_API_KEY", "OPENROUTER_KEY"),
+        model="deepseek/deepseek-v4.1-flash-1214",
+        model_label="DeepSeek V4.1 Flash",
     ),
     "opencode-go": NonlocalProviderSettings(
         provider="opencode-go",
         label="OpenCode Go",
         base_url="https://opencode.ai/inference/go/openai/v1",
         key_envs=("OPENCODE_API_KEY", "OPENCODE_KEY"),
+        model="deepseek-v4.1-flash",
+        model_label="DeepSeek V4.1 Flash",
         session_header="x-opencode-session",
     ),
+    "commandcode": NonlocalProviderSettings(
+        provider="commandcode",
+        label="Command Code",
+        base_url="https://api.commandcode.ai/provider/v1",
+        key_envs=("COMMANDCODE_KEY", "COMMANDCODE_API_KEY"),
+        model="deepseek/deepseek-v4.1-flash",
+        model_label="DeepSeek V4.1 Flash",
+    ),
 }
-NONLOCAL_PROVIDER = "openrouter"
-NONLOCAL_MODEL = "deepseek/deepseek-v4.1-flash-1214"
-NONLOCAL_LABEL = "DeepSeek V4.1 Flash"
+NONLOCAL_PROVIDER = "commandcode"
 NONLOCAL_CODING_AGENT = NonlocalRouteSettings(
-    provider=NONLOCAL_PROVIDERS[NONLOCAL_PROVIDER], model=NONLOCAL_MODEL, label=NONLOCAL_LABEL
+    provider=NONLOCAL_PROVIDERS[NONLOCAL_PROVIDER],
+    model=NONLOCAL_PROVIDERS[NONLOCAL_PROVIDER].model,
+    label=NONLOCAL_PROVIDERS[NONLOCAL_PROVIDER].model_label,
 )
 
 

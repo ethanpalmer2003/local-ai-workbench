@@ -122,6 +122,10 @@ The retrieval gate needs a visible index tool. The same graphify server is regis
 `node --test harness/policies/policies.test.js harness/policies/adapters.test.js` runs the model-free policy and
 adapter checks. It starts no harness, model or service.
 
+The end-to-end smoke is `python -m scripts.tools.harness_smoke` (`--hosts pi oppi goose codex opencode freehand`
+narrows it). It launches each real host with a temporary config and a local scripted stub, then checks the guard
+refused the stub's tool call. No model or network is used. the full run takes about a minute.
+
 Machine-specific routes, ports and account settings stay in the profile's own `cordis.patch.yml`, not here. That
 profile is versioned separately in `overlay/`, a private repository this one ignores. Its README carries the two
 copy commands that apply a change and capture a live one.

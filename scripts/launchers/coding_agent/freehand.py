@@ -22,7 +22,10 @@ def main(argv: list[str] | None = None, *, extra_env: dict[str, str] | None = No
     extra = {} if extra_env is None else dict(extra_env)
     key = extra.get(route.provider.key_env) or route.api_key()
     command, env = coding_clients.prepare_freehand(
-        route.model, route.provider.base_url, route.provider.key_env, api_key=key, client=agent_settings.FREEHAND_CLIENT
+        route.provider,
+        api_key=key,
+        providers=tuple(agent_settings.NONLOCAL_PROVIDERS.values()),
+        client=agent_settings.FREEHAND_CLIENT,
     )
     env.update(extra)
     env[route.provider.key_env] = key
