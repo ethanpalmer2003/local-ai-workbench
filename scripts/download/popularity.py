@@ -23,6 +23,7 @@ from packaging.requirements import InvalidRequirement, Requirement
 from scripts.config import project_config as project_cfg
 from scripts.config.models.catalog import MODELS
 from scripts.config.models.types import ModelDownload
+from scripts.config.shared import inference_engines
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import github
 from scripts.download.frameworks.update_types import ReleaseType
@@ -45,6 +46,26 @@ def _direct_dependencies(pyproject: Path) -> list[str]:
     return names
 
 
+def _repo_rows(grouped: dict[str, list[str]], get_json: Callable[..., Any], member_key: str) -> list[dict[str, Any]]:
+    """Stars and recency for distinct GitHub repositories, grouped by the catalog rows they carry."""
+    rows = []
+    for repo in sorted(grouped):
+        try:
+            payload = get_json(f"{github.API}/repos/{repo}")
+            rows.append(
+                {
+                    "repo": repo,
+                    "stars": int(payload.get("stargazers_count") or 0),
+                    "forks": int(payload.get("forks_count") or 0),
+                    "updated": str(payload.get("pushed_at") or "") or None,
+                    member_key: sorted(grouped[repo]),
+                }
+            )
+        except Exception as error:
+            rows.append({"repo": repo, "error": str(error), member_key: sorted(grouped[repo])})
+    return rows
+
+
 def _framework_rows(get_json: Callable[..., Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Stars per distinct tool repository, plus the tools no public metric can rank."""
     grouped: dict[str, list[str]] = {}
@@ -56,22 +77,19 @@ def _framework_rows(get_json: Callable[..., Any]) -> tuple[list[dict[str, Any]],
             continue
         else:
             unrankable.append({"kind": "framework", "name": tool.name, "reason": "no repo or package"})
-    rows = []
-    for repo in sorted(grouped):
-        try:
-            payload = get_json(f"{github.API}/repos/{repo}")
-            rows.append(
-                {
-                    "repo": repo,
-                    "stars": int(payload.get("stargazers_count") or 0),
-                    "forks": int(payload.get("forks_count") or 0),
-                    "updated": str(payload.get("pushed_at") or "") or None,
-                    "tools": sorted(grouped[repo]),
-                }
-            )
-        except Exception as error:
-            rows.append({"repo": repo, "error": str(error), "tools": sorted(grouped[repo])})
-    return rows, unrankable
+    return _repo_rows(grouped, get_json, "tools"), unrankable
+
+
+def _engine_rows(get_json: Callable[..., Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Stars per distinct inference engine repository, plus engines with no public GitHub repo."""
+    grouped: dict[str, list[str]] = {}
+    unrankable = []
+    for entry in inference_engines.engines():
+        if entry.repo:
+            grouped.setdefault(entry.repo, []).append(entry.engine)
+        else:
+            unrankable.append({"kind": "engine", "name": entry.engine, "reason": "no GitHub repo"})
+    return _repo_rows(grouped, get_json, "engines"), unrankable
 
 
 def _model_rows(info_for: Callable[[str], Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -275,7 +293,9 @@ def refresh(
     cache_path: Path | None = None,
 ) -> dict[str, Any]:
     """Fetch every metric, write the cache beside the model metadata inventory, and return it."""
-    frameworks, unrankable_frameworks = _framework_rows(github.get_json if github_get is None else github_get)
+    fetch_github = github.get_json if github_get is None else github_get
+    frameworks, unrankable_frameworks = _framework_rows(fetch_github)
+    engine_rows, unrankable_engines = _engine_rows(fetch_github)
     models, unrankable_models = _model_rows(
         (
             lambda repo: huggingface_hub.HfApi(token=project_cfg.HF_TOKEN).model_info(
@@ -288,10 +308,11 @@ def refresh(
     payload: dict[str, Any] = {
         "updated_at": datetime.now(UTC).isoformat(),
         "frameworks": frameworks,
+        "engines": engine_rows,
         "models": models,
         "civitai": _civitai_rows(requests.get if civitai_get is None else civitai_get),
         "packages": _package_rows(requests.get if http_get is None else http_get, direct_dependencies),
-        "unrankable": unrankable_frameworks + unrankable_models,
+        "unrankable": unrankable_frameworks + unrankable_engines + unrankable_models,
     }
     target = CACHE_PATH if cache_path is None else cache_path
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -366,6 +387,26 @@ def print_rankings(payload: dict[str, Any], *, oldest_first: bool = False) -> No
         )
     )
     _print_errors(bad, "framework")
+    engines, bad = _ranked(payload.get("engines", []), "stars")
+    band_of = _band_map(engines)
+    if engines:
+        print(
+            render_table(
+                [
+                    [
+                        i + 1,
+                        row["repo"],
+                        ", ".join(row.get("engines", [])),
+                        row["stars"],
+                        _updated(row),
+                        band_of[id(row)],
+                    ]
+                    for i, row in enumerate(_display_order(engines, oldest_first))
+                ],
+                ("rank", "engine repo", "engines", "stars", "updated", "band"),
+            )
+        )
+    _print_errors(bad, "engine")
     models = payload.get("models", [])
     public = [row for row in models if not row.get("private") and "error" not in row]
     private = [row for row in models if row.get("private")]

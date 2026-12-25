@@ -4,7 +4,9 @@
 # `trial` is queued and not installed, and `parked` measured behind what is selected. A parked, broken
 # engine also states `cause` and `revisit`. `os` lists the operating systems with a known
 # route, as metadata only. `gpu` lists supported GPU vendors the same way. Neither is ever a cause.
+# `repo` names the public GitHub source used by popularity ranks.
 - engine: llama.cpp
+  repo: ggml-org/llama.cpp
   status: working
   backends: Vulkan (default), ROCm (Lemonade build)
   os: [windows, linux]
@@ -12,6 +14,7 @@
   evidence: both serve. ROCm loses prefill above 64K
   source: scripts/config/llamacpp/BUILDS.md
 - engine: KoboldCpp
+  repo: LostRuins/koboldcpp
   status: working
   backends: CPU (nocuda)
   os: [windows, linux]
@@ -19,6 +22,7 @@
   evidence: serves language practice
   source: scripts/launchers/koboldcpp/
 - engine: Lemonade Server
+  repo: lemonade-sdk/lemonade
   status: working
   backends: wraps llama.cpp
   os: [windows, linux]
@@ -29,6 +33,7 @@
     stays on the direct llama.cpp launchers
   revisit: a re-run of the practice comparison
 - engine: Strata
+  repo: Niko1221/Strata
   status: working
   backends: ROCm app
   os: [windows]
@@ -37,6 +42,7 @@
   evidence: serves the 27B arm and Qwen4 IQ4_XS. On Qwen4 at 128K it decoded 69.1 tok/s against llama.cpp at 45.6
   source: scripts/config/strata/TUNING.md
 - engine: Avalon
+  repo: freriadoc/Avalon
   status: parked
   backends: ROCm/HIP (local build), CUDA upstream
   os: [windows]
@@ -46,6 +52,7 @@
   revisit: it earns another look
   source: scripts/download/frameworks/shared/other_updates.py
 - engine: Loom
+  repo: ROCm/hrx-system
   status: broken
   backends: RDNA 3 on Windows
   os: [windows, linux]
@@ -62,6 +69,7 @@
   revisit: file both faults upstream and retest after a Loom update
   note: console scripts need PYTHONPATH at the Loom SDK folder, and loom-fetch needs the Hub cache set
 - engine: HRX
+  repo: ROCm/hrx-system
   status: broken
   backends: llama.cpp currently
   os: [windows]
@@ -76,6 +84,7 @@
   revisit: file the zero-device evidence upstream with the Loom evidence, or park until upstream Windows validation lands
   source: scripts/config/llamacpp/windows/HRX.md
 - engine: HRX llama.cpp build
+  repo: AMD-Ecosystem/llama.cpp
   status: parked
   backends: source build
   os: [windows]
@@ -86,18 +95,21 @@
   cause: unplanned
   revisit: HRX returns
 - engine: Basalt
+  repo: jesdga95/basalt
   status: untested
   os: [windows, linux]
   gpu: [nvidia]
   evidence: NVIDIA Blackwell (sm_120), CUDA 13. The RX 7800 XT is RDNA3
   revisit: run on an NVIDIA host
 - engine: TensorRT-LLM
+  repo: NVIDIA/TensorRT-LLM
   status: untested
   os: [windows, linux]
   gpu: [nvidia]
   evidence: NVIDIA GPU and TensorRT. No AMD backend
   revisit: run on an NVIDIA host
 - engine: LocalAI
+  repo: mudler/LocalAI
   status: untested
   os: [linux]
   gpu: [amd, nvidia, cpu]
@@ -105,6 +117,7 @@
   revisit: measured during Linux validation
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - engine: TabbyAPI (ExLlamaV3)
+  repo: theroyallab/tabbyAPI
   status: untested
   backends: ExLlamaV3
   os: [linux]
@@ -112,6 +125,7 @@
   evidence: needs a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF
   revisit: measured during Linux validation
 - engine: Strata EXL3 fork (nasone32)
+  repo: nasone32/Strata-EXL3-fork
   status: untested
   backends: HIP, Linux
   os: [linux]
@@ -134,6 +148,7 @@
   revisit: measured during Linux validation
   source: https://codeberg.org/StillDeadcode/radiance
 - engine: hipfire
+  repo: warpfront/hipfire
   status: parked
   backends: HIP (Rust runtime), Windows native or Linux
   os: [windows, linux]
@@ -146,6 +161,7 @@
   cause: no supported model in the local set, and the Windows build needs a patch
   revisit: hipfire publishes a Qwen4-35B-A3B artifact or runs the Unsloth GGUF, or a gemma4 artifact appears
 - engine: RustingStrata
+  repo: RustingStudio/RustingStrata
   status: trial
   backends: Vulkan
   os: [windows, linux]
@@ -158,6 +174,7 @@
     NaN logits. A trial starts by proving it starts and serves one installed GGUF
   source: https://github.com/RustingStudio/RustingStrata/blob/main/docs/AMD.md
 - engine: LexiEngine
+  repo: W61k3r/LexiSuite-Releases
   status: trial
   backends: Vulkan, CUDA, CPU
   os: [linux]
@@ -168,6 +185,7 @@
   note: proprietary source, free for personal and educational use and licensed per instance otherwise
   source: https://github.com/W61k3r/LexiSuite-Releases
 - engine: Text generation WebUI
+  repo: oobabooga/textgen
   status: untested
   os: [windows, linux]
   gpu: [amd, nvidia, cpu]

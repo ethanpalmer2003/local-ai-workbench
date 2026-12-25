@@ -41,6 +41,7 @@ class Engine:
     cause: str | None = None
     revisit: str | None = None
     source: str | None = None
+    repo: str | None = None
     os: tuple[str, ...] = ()
     gpu: tuple[str, ...] = ()
 
@@ -72,6 +73,7 @@ def _entry(raw: object, index: int) -> Engine:
         cause=str(raw["cause"]) if raw.get("cause") else None,
         revisit=str(raw["revisit"]) if raw.get("revisit") else None,
         source=str(raw["source"]) if raw.get("source") else None,
+        repo=str(raw["repo"]) if raw.get("repo") else None,
         os=support["os"],
         gpu=support["gpu"],
     )

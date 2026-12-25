@@ -41,7 +41,8 @@ Updating each engine is in [UPDATES.md](../../download/frameworks/UPDATES.md) fo
 ## Owners
 
 Status and membership: [inference_engines.yaml](../../config/shared/inference_engines.yaml), rendered by
-`python -m scripts.tools.reporting.engine_roster`. Platform class: [PLATFORMS.md](../../download/frameworks/PLATFORMS.md).
+`python -m scripts.tools.reporting.engine_roster`. Engine repo popularity:
+`python -m scripts.download.popularity --refresh`. Platform class: [PLATFORMS.md](../../download/frameworks/PLATFORMS.md).
 Build faults: [UPSTREAM-INDEX.md](../../../notes/UPSTREAM-INDEX.md). llama.cpp builds:
 [BUILDS.md](../../config/llamacpp/BUILDS.md). Cross-engine comparisons: [MODEL-COMPARISONS.md](../MODEL-COMPARISONS.md).
 Pending work: [TODO.md](../../../notes/TODO.md).
