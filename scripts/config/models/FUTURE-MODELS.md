@@ -28,3 +28,12 @@ NemoChonk Nano has a queued trial. The other midrange rows are context only, not
 - The Qwen4 Flash/Lite/Air name and size are not confirmed. Qwen3.8-Flash-Next also carries a 4B MTP head in some totals.
 - Ling-3.3 Air is expected, not released.
 - NemoChonk Nano is the preview name for Mistral 5 Nano.
+
+## Upcoming video models
+
+Video memory depends on resolution and clip length, so these stay outside the KV-cache estimator.
+LTX 2.5 is the current local video model.
+
+| Expected release | Model | Reference | Status |
+| --- | --- | --- | --- |
+| Not announced | FLUX 3 Dev | FLUX 3 Video | Announced in the [FLUX 3 launch plan](https://bfl.ai/blog/flux-3) as open-weight access to the multimodal backbone for video, audio, image and action prediction. No weights or public repository as of 2026-12-25. |
