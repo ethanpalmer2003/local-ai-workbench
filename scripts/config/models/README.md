@@ -1,6 +1,6 @@
 # Model catalog
 
-- Source of truth: [catalog.json](catalog.json) (version 1). One entry per model. Edit through `scripts.tools.maintenance.model_admin` or the JSON directly. Looking for new models by category: [NEW-MODELS.md](NEW-MODELS.md).
+- Source of truth: [catalog.json](catalog.json) (version 1). One entry per model. Edit through `scripts.tools.maintenance.model_admin` or the JSON directly. Looking for new models by category: [NEW-MODELS.md](NEW-MODELS.md), with parameter splits in [FUTURE-MODELS.md](FUTURE-MODELS.md).
 - Policy: track the latest release of each model at `main`. There is no fallback entry and no second copy of the same model kept at an older release. Having more than one model of a kind is the coverage. `model_admin digests` and `updates` report when `main` moved, and the answer is to take the new release, not to pin the old one.
 - Group ownership: the group names the component that covers the files and is derived from the label as its longest matching component prefix. Engine-specific speech components keep their models under their own group, including `speech/asr/llamacpp`, `speech/asr/audiocpp` and `speech/asr/whispercpp`. The llama.cpp speech component reuses the shared llama.cpp framework install. One installed copy per model: `model_sync` blocks the review gate on duplicate model content.
 - Fields: `category` (one of `llm-coding`, `llm-multilingual`, `llm-chat`, `llm-projector`, `asr`,

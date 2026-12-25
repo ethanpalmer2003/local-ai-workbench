@@ -1,7 +1,8 @@
 # New models
 
 Where to look for new models, by catalog category. Tracked families and their current local
-models stay in the [model families table](README.md#model-families-to-track). Nothing here
+models stay in the [model families table](README.md#model-families-to-track). Parameter splits for
+current references and expected releases stay in [future models](FUTURE-MODELS.md). Nothing here
 installs anything: a candidate still goes through `model_admin add`, the aged-adoption
 cooldown, and a trial measurement before it replaces a default.
 

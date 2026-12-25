@@ -1,0 +1,22 @@
+# Future models to watch
+
+Current reference checkpoint for each tracked family and midrange candidate, with its parameter split in
+billions. Future numbered releases are expected near the same split until a model card says otherwise.
+
+| Expected release | Reference checkpoint | Main | Active | Non-active | N-gram |
+| --- | --- | --- | --- | --- | --- |
+| Gemma next 12B | Gemma 4 12B | 12B | 12B | 0 | 0 |
+| Gemma next 26B A4B | Gemma 4 26B A4B | 26B | 4B | 22B | 0 |
+| Gemma next 31B | Gemma 4 31B | 31B | 31B | 0 | 0 |
+| Qwen next A3B | Qwen4-35B-A3B | 35B | 3.8B | 31.2B | 20.5B |
+| Qwen next 27B | Qwen3.8 27B | 27.8B | 27.8B | 0 | 0 |
+| Muse Glimmer next | Muse Glimmer 1.5 30B | 29.6B | 29.6B | 0 | 0 |
+| Ling-3.3 Air | Ling-3.2 Air | 124B | 5.5B | 118.5B | 0 |
+| Qwen4 Flash/Lite/Air | Qwen3.8-Flash-Next | 125B | 6B | 119B | 51B |
+| NemoChonk Nano / Mistral 5 Nano | NemoChonk Nano 95B-A7B Preview | 95.2B | 6.7B | 88.5B | 0 |
+
+- Gemma 4 E4B uses effective-parameter naming: 4.5B effective, 8B with embeddings.
+- Muse Glimmer 1.5 30B is 29.6B total including its ~1.8B vision encoder, with a 27.9B text decoder.
+- The Qwen4 Flash/Lite/Air name and size are not confirmed. Qwen3.8-Flash-Next also carries a 4B MTP head in some totals.
+- Ling-3.3 Air is expected, not released. Ling-3.3 Flash is 560B total with 25B active.
+- NemoChonk Nano is the preview name for Mistral 5 Nano.
