@@ -59,6 +59,9 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(env["GOOSE_MODEL"], "deepseek-v4.1-flash")
             self.assertEqual(env["OPENAI_HOST"], "https://opencode.ai")
             self.assertEqual(env["OPENAI_BASE_PATH"], "inference/go/openai/v1/chat/completions")
+            headers = env["OPENAI_CUSTOM_HEADERS"]
+            self.assertIn("x-opencode-session=", headers)
+            self.assertIn("User-Agent=goose", headers)
 
     def test_codex_nonlocal_deepseek_configures_open_code_go_and_guard_hooks(self):
         with CasePaths(__file__).temporary_directory() as folder:

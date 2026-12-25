@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import uuid
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -251,6 +252,7 @@ def prepare_goose(
             "OPENAI_HOST": host,
             "OPENAI_BASE_PATH": base_path,
             "OPENAI_API_KEY": api_key or "noop",
+            "OPENAI_CUSTOM_HEADERS": f"x-opencode-session={uuid.uuid4()},User-Agent=goose",
             "GOOSE_DISABLE_SESSION_NAMING": "1",
             "GOOSE_MODE": "auto",
             "AGENT": "goose",
