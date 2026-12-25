@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 
 import { commandText } from './shell_command.js';
+import { isWrite } from './tool_vocabulary.js';
 
-export const WRITE_TOOLS = new Set(['write', 'edit', 'apply_patch', 'str_replace_editor', 'patch']);
 // - what an ad-hoc stack script reaches for, and what a stack's own launcher already owns
 const LAUNCHER_CALL = /launch_util|launch_module|scripts\.launchers|resolve_env/;
 const RUNS_PYTHON = /(?:^|[\s;&|])(?:uv run )?python[0-9.]*\s+(?:"([^"]+\.py)"|'([^']+\.py)'|(\S+\.py))/gi;
@@ -52,7 +52,7 @@ export function adhocRun(workspace, command, readFile = (file) => readFileSync(f
 /** Why a tool call builds or starts an ad-hoc stack script, or '' when it is ordinary work. */
 export function launcherRefusal({ tool, input }, workspace, readFile) {
   const args = input ?? {};
-  if (WRITE_TOOLS.has(tool)) {
+  if (isWrite(tool)) {
     const path = String(args.file_path ?? args.path ?? '');
     const content = String(args.content ?? args.new_string ?? '');
     return adhocScript(workspace, path, content) ? REASON : '';

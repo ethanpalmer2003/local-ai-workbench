@@ -1,7 +1,7 @@
 /** Harness-agnostic policy: model catalog edits and weight moves go through model_admin. */
 
-import { WRITE_TOOLS } from './launcher_scripts.js';
 import { commandText } from './shell_command.js';
+import { isWrite } from './tool_vocabulary.js';
 
 export const REASON =
   'Manual model edit refused: the catalog, generated ids and weights are owned by model_admin, which ' +
@@ -48,7 +48,7 @@ function isCatalogWrite(input) {
 /** Why a call edits the catalog or moves weights by hand, or '' when it is ordinary work. */
 export function modelOpsRefusal({ tool, input }) {
   const args = input ?? {};
-  if (WRITE_TOOLS.has(tool) && isCatalogWrite(args)) return REASON;
+  if (isWrite(tool) && isCatalogWrite(args)) return REASON;
   const command = commandText({ tool, input });
   if (!command) return '';
   if (SANCTIONED.test(command)) return '';

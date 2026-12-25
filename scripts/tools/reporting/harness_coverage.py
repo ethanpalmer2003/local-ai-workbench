@@ -1,9 +1,10 @@
-"""Generate the harness-by-policy matrix from the adapter imports.
+"""Generate the harness-by-policy matrix from adapter imports and host capabilities.
 
 The active target is the harnesses this checkout runs, not something the adapter files can
 tell. Command Code and dsh stay kept while the active harnesses carry the current blockers.
-The table records what each one imports. status is a fact about this host and the adapter, not
-something a source read can prove
+A policy counts as covered only when the adapter reaches it and the host exposes every
+branch that policy needs. status is a fact about this host and the adapter, not something a
+source read can prove.
 """
 
 import argparse
@@ -17,17 +18,54 @@ HARNESS_DIR = BASE_DIR / "harness"
 POLICY_DIR = HARNESS_DIR / "policies"
 PAGE = HARNESS_DIR / "COVERAGE.md"
 ACTIVE = "OpenCode, Pi, Oppi, Goose, Codex and FreeHand"
-HARNESSES: dict[str, tuple[str, list[str]]] = {
-    "OpenCode": ("active", ["harness/opencode/guards/index.js"]),
-    "Pi": ("active", ["scripts/config/coding_agent/pi/extensions/project-guards.ts", "harness/guards/host_guard.js"]),
-    "Oppi": ("active", ["scripts/config/coding_agent/pi/extensions/project-guards.ts", "harness/guards/host_guard.js"]),
-    "Goose": ("active", ["harness/guards/event_guard.mjs", "harness/guards/host_guard.js"]),
-    "Codex": ("active", ["harness/guards/event_guard.mjs", "harness/guards/host_guard.js"]),
-    "FreeHand": ("partial", ["harness/guards/freehand_guard.mjs"]),
-    "Command Code": ("wired", ["harness/commandcode/guards/index.js"]),
+CAPABILITIES = ("shell", "file_tools", "search", "prompt", "after_tool", "turn", "context", "index_visibility")
+ALL_CAPABILITIES = frozenset(CAPABILITIES)
+SUPPORT_MODULES = frozenset({"refusal_chain", "shell_command", "tool_vocabulary", "workspace"})
+POLICY_BRANCHES: dict[str, tuple[frozenset[str], ...]] = {
+    "commit_chain": (frozenset({"shell"}),),
+    "deep_scan": (frozenset({"shell"}), frozenset({"search"})),
+    "delete_guard": (frozenset({"shell"}), frozenset({"file_tools"})),
+    "destructive_git": (frozenset({"shell"}),),
+    "full_runs": (frozenset({"shell"}), frozenset({"file_tools"})),
+    "inline_python": (frozenset({"shell"}),),
+    "job_wait": (frozenset({"shell"}),),
+    "launcher_scripts": (frozenset({"shell"}), frozenset({"file_tools"})),
+    "model_ops": (frozenset({"shell"}), frozenset({"file_tools"})),
+    "output_pipes": (frozenset({"shell"}),),
+    "probe_scripts": (frozenset({"shell"}), frozenset({"file_tools"})),
+    "response_check": (frozenset({"prompt", "context"}),),
+    "retrieval_gate": (frozenset({"prompt", "after_tool", "turn", "index_visibility"}),),
+    "review_gate": (frozenset({"shell"}),),
+    "third_party_write": (frozenset({"file_tools"}),),
+}
+HARNESSES: dict[str, tuple[str, list[str], frozenset[str]]] = {
+    "OpenCode": ("active", ["harness/opencode/guards/index.js"], ALL_CAPABILITIES),
+    "Pi": (
+        "active",
+        ["scripts/config/coding_agent/pi/extensions/project-guards.ts", "harness/guards/host_guard.js"],
+        ALL_CAPABILITIES,
+    ),
+    "Oppi": (
+        "active",
+        ["scripts/config/coding_agent/pi/extensions/project-guards.ts", "harness/guards/host_guard.js"],
+        ALL_CAPABILITIES,
+    ),
+    "Goose": (
+        "active",
+        ["harness/guards/event_guard.mjs", "harness/guards/host_guard.js"],
+        ALL_CAPABILITIES - {"context"},
+    ),
+    "Codex": (
+        "active",
+        ["harness/guards/event_guard.mjs", "harness/guards/host_guard.js"],
+        ALL_CAPABILITIES - {"search"},
+    ),
+    "FreeHand": ("partial", ["harness/guards/freehand_guard.mjs"], frozenset({"shell"})),
+    "Command Code": ("wired", ["harness/commandcode/guards/index.js"], ALL_CAPABILITIES - {"context"}),
     "dsh": (
         "partial",
         ["harness/guard-deep-scan/index.js", "harness/auto-rag/index.js", "harness/guard-launcher-scripts/index.js"],
+        ALL_CAPABILITIES - {"context"},
     ),
 }
 IMPORT = re.compile(r"""(?:from\s+|import\s*\(\s*)['"]([^'"]+)['"]""")
@@ -59,32 +97,57 @@ def _imports(adapters: list[str]) -> set[str]:
     return reached
 
 
-def _covered(policy: str, adapters: list[str]) -> bool:
-    """Whether one adapter bundle reaches the policy module through imports."""
-    return f"harness/policies/{policy}.js" in _imports(adapters)
+def _status(policy: str, adapters: list[str], capabilities: frozenset[str]) -> str:
+    """Whether the imported policy's branches all run on this host's capabilities."""
+    if f"harness/policies/{policy}.js" not in _imports(adapters):
+        return "no"
+    branches = POLICY_BRANCHES[policy]
+    wired = sum(branch <= capabilities for branch in branches)
+    if wired == len(branches):
+        return "yes"
+    return "partial" if wired else "no"
+
+
+def _needs(policy: str) -> str:
+    return " & ".join("+".join(sorted(branch)) for branch in POLICY_BRANCHES[policy])
 
 
 def _render() -> str:
-    header = " | ".join(f"{name} ({status})" for name, (status, _) in HARNESSES.items())
-    rows = [
-        f"| {policy.replace('_', ' ')} | "
-        + " | ".join("yes" if _covered(policy, adapters) else "no" for _, adapters in HARNESSES.values())
-        + " |"
-        for policy in _policy_names()
+    names = list(HARNESSES)
+    capability_rows = [
+        f"| {capability} | " + " | ".join("yes" if capability in HARNESSES[name][2] else "no" for name in names) + " |"
+        for capability in CAPABILITIES
     ]
+    header = " | ".join(f"{name} ({status})" for name, (status, _, _) in HARNESSES.items())
+    policy_rows = [
+        f"| {policy.replace('_', ' ')} | {_needs(policy)} | "
+        + " | ".join(_status(policy, adapters, capabilities) for _, adapters, capabilities in HARNESSES.values())
+        + " |"
+        for policy in sorted(POLICY_BRANCHES)
+    ]
+    support = ", ".join(f"`{name}`" for name in sorted(SUPPORT_MODULES))
     lines = [
         "# Harness policy coverage",
         "",
-        "Generated by `python -m scripts.tools.reporting.harness_coverage` from the adapter imports. Do not edit.",
+        "Generated by `python -m scripts.tools.reporting.harness_coverage` from adapter imports, host capability "
+        "flags and policy branches. Do not edit.",
         "",
-        f"Active here: **{ACTIVE}**. Kept from earlier wiring: Command Code and dsh. A `yes` means the",
-        "adapter reaches the policy through imports. Pi and Oppi share the Pi guard extension, Goose and Codex",
-        "share the command-hook bridge, and FreeHand reaches only the pre-bash refusal chain. Branches that need",
-        "a write tool stay unenforced there. dsh has three bundles.",
+        f"Active here: **{ACTIVE}**. Kept from earlier wiring: Command Code and dsh.",
+        "A `yes` means the adapter reaches the policy and the host exposes every branch it needs. `partial` means",
+        "some branches are wired. `no` means none are. Support modules without a blocker decision",
+        f"({support}) are omitted from the policy table.",
         "",
-        f"| Policy | {header} |",
-        f"| --- | {' | '.join('---' for _ in HARNESSES)} |",
-        *rows,
+        "## Host capabilities",
+        "",
+        f"| Capability | {' | '.join(names)} |",
+        f"| --- | {' | '.join('---' for _ in names)} |",
+        *capability_rows,
+        "",
+        "## Policy coverage",
+        "",
+        f"| Policy | Needs | {header} |",
+        f"| --- | --- | {' | '.join('---' for _ in names)} |",
+        *policy_rows,
         "",
     ]
     return "\n".join(lines)

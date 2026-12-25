@@ -12,7 +12,8 @@ no model. Graphify is AST extraction only, so semantic near-duplicate work still
 
 Default choice: Codebase Memory for callers, snippets and name lookup. Graphify for architecture, hubs and
 shortest paths `git grep` and `git ls-files` for text and filenames. Nothing forces a search
-method. It records what each measured best at.
+method. It records what each measured best at. QMD exposes MCP tools `query`, `get`, `multi_get`, `status`
+and `metadata` (`tools.qmd.query` in Code Mode). There is no `search` MCP tool, only the CLI `qmd search`.
 
 Measured on this repository: for `http_ready`, `cbm_trace` inbound reported 62 callers where `graphify affected`
 at depth 2 reported 11, so Codebase Memory is the better caller tool and Graphify the better architecture map.

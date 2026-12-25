@@ -1,4 +1,4 @@
-/** OpenCode V2 adapter for the shared deep-scan, launcher-script and retrieval-gate policies. */
+/** OpenCode V2 adapter for the shared refusal chain, retrieval gate and response reminder. */
 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,7 @@ import { heavyLists } from '../../policies/deep_scan.js';
 import { firstRefusal } from '../../policies/refusal_chain.js';
 import { ResponseChecks } from '../../policies/response_check.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
+import { canonicalCall } from '../../policies/tool_vocabulary.js';
 
 // - three folders above this adapter (harness/opencode/guards), which is the checkout the guards protect
 const WORKSPACE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -34,11 +35,11 @@ export default {
     });
 
     await ctx.tool.hook('execute.before', async (event) => {
-      const call = { tool: event.tool, input: event.input ?? {} };
+      const call = canonicalCall({ tool: event.tool, input: event.input });
       const refusal = firstRefusal(call, WORKSPACE, HEAVY);
       if (refusal) refuse(refusal);
       const gate = gateFor(event.sessionID);
-      if (!gate.blocked(event.tool, call.input)) return;
+      if (!gate.blocked(call.tool, call.input)) return;
       // - fail open: with no index tool visible the gate could never be satisfied
       if (!(await retrievalVisible(ctx, gate))) return;
       refuse(DENY_REASON);
@@ -46,8 +47,9 @@ export default {
 
     await ctx.tool.hook('execute.after', (event) => {
       if (event.status !== 'completed') return;
+      const call = canonicalCall({ tool: event.tool, input: event.input });
       const content = event.result?.content;
-      gateFor(event.sessionID).satisfy(event.tool, event.input ?? {}, {
+      gateFor(event.sessionID).satisfy(call.tool, call.input, {
         isError: false,
         content: Array.isArray(content) ? content : content ? [content] : [],
       });

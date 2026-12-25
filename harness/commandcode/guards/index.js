@@ -1,44 +1,29 @@
-/** Command Code mod adapter for the shared deep-scan, launcher-script, output-pipe and retrieval-gate policies. */
+/** Command Code mod adapter for the shared refusal chain and retrieval gate. */
 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { heavyLists } from '../../policies/deep_scan.js';
-import { COMMAND_CODE_WINDOWS_TOOLS } from '../../windows/tool_names.js';
 import { firstRefusal } from '../../policies/refusal_chain.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
+import { canonicalCall, isShell } from '../../policies/tool_vocabulary.js';
 
 // - three folders above this adapter (harness/commandcode/guards), which is the checkout the guards protect
 const WORKSPACE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const HEAVY = heavyLists(WORKSPACE);
 
-// - Command Code names its own tools, so an adapter renames them into the vocabulary the policies read
-const TOOL_NAMES = {
-  shell_command: { tool: 'shell', command: true },
-  monitor_command: { tool: 'shell', command: true },
-  ...COMMAND_CODE_WINDOWS_TOOLS,
-  write_file: { tool: 'write' },
-  edit_file: { tool: 'write' },
-  glob: { tool: 'glob' },
-  grep: { tool: 'grep' },
-};
-
-/** Translate one Command Code call, or undefined when no policy speaks for that tool. */
+/** Translate one Command Code call into the canonical vocabulary. */
 export function translate(toolName, input) {
-  const spec = TOOL_NAMES[toolName];
-  if (!spec) return undefined;
   const args = input ?? {};
-  if (!spec.command) return { tool: spec.tool, input: args };
+  if (!isShell(toolName)) return canonicalCall({ tool: toolName, input: args });
   // - Command Code keeps a command's extra flags in `args`, which the policies never read, so fold them in
   const parts = [args.command, ...(Array.isArray(args.args) ? args.args : [])].filter((part) => typeof part === 'string');
-  return { tool: spec.tool, input: { ...args, command: parts.join(' ') } };
+  return canonicalCall({ tool: toolName, input: { ...args, command: parts.join(' ') } });
 }
 
 /** The policies' answer for one Command Code call, or '' when the call is ordinary work. */
 export function refusal(toolName, input) {
-  const call = translate(toolName, input);
-  if (!call) return '';
-  return firstRefusal(call, WORKSPACE, HEAVY);
+  return firstRefusal(translate(toolName, input), WORKSPACE, HEAVY);
 }
 
 /** The text of one message's content, whether it is a string or text blocks. */
@@ -91,17 +76,18 @@ export default function (cmd) {
       gates.drop(key);
     },
     beforeToolCall: ({ toolName, input }) => {
-      const reason = refusal(toolName, input);
+      const call = translate(toolName, input);
+      const reason = firstRefusal(call, WORKSPACE, HEAVY);
       if (reason) return { block: true, additionalContext: reason };
-      const args = input ?? {};
-      if (!gate().blocked(toolName, args)) return undefined;
+      if (!gate().blocked(call.tool, call.input)) return undefined;
       if (!retrievalVisible()) return undefined;
       return { block: true, additionalContext: DENY_REASON };
     },
     afterToolCall: ({ toolName, input, result, isError }) => {
       if (isError === true) return undefined;
+      const call = translate(toolName, input);
       const content = Array.isArray(result) ? result : result ? [result] : [];
-      gate().satisfy(toolName, input ?? {}, { isError: false, content });
+      gate().satisfy(call.tool, call.input, { isError: false, content });
       return undefined;
     },
     // - a direct answer with no lookup is steered back to the index, with the policy's own cap

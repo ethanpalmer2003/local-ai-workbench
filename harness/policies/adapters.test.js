@@ -13,6 +13,7 @@ import { preBash } from '../guards/freehand_guard.mjs';
 import { HostGuard, translateCall } from '../guards/host_guard.js';
 import { heavyLists } from '../policies/deep_scan.js';
 import { DENY_REASON } from '../policies/retrieval_gate.js';
+import { canonicalTool } from '../policies/tool_vocabulary.js';
 import { POWERSHELL_COMMAND_TOOL, POWERSHELL_TOOL } from '../windows/tool_names.js';
 import * as autoRag from '../auto-rag/index.js';
 import commandcodeGuards from '../commandcode/guards/index.js';
@@ -300,6 +301,15 @@ test('FreeHand pre_bash hooks refuse through the shared refusal chain', () => {
   assert.equal(allowed.stderr, '');
 });
 
+test('host tool names collapse into the canonical vocabulary', () => {
+  assert.equal(canonicalTool('bg_run'), 'shell');
+  assert.equal(canonicalTool('developer__edit'), 'write');
+  assert.equal(canonicalTool('delete_file'), 'delete');
+  assert.equal(canonicalTool('grep'), 'search');
+  assert.equal(canonicalTool('read_image'), 'read');
+  assert.equal(canonicalTool('graphify_query'), 'graphify_query');
+});
+
 test('Pi, Oppi, Goose and Codex tool names translate into the shared vocabulary', () => {
   assert.deepEqual(translateCall('pi', 'bg_run', { command: 'ls' }), { tool: 'shell', input: { command: 'ls' } });
   assert.deepEqual(translateCall('oppi', 'write', { path: 'x.py', content: 'x' }), {
@@ -307,7 +317,7 @@ test('Pi, Oppi, Goose and Codex tool names translate into the shared vocabulary'
     input: { path: 'x.py', content: 'x' },
   });
   assert.deepEqual(translateCall('goose', 'tree', { path: 'scripts' }), {
-    tool: 'list',
+    tool: 'search',
     input: { path: 'scripts' },
   });
   assert.deepEqual(translateCall('codex', 'Bash', { command: 'git status' }), {

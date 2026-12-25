@@ -1,9 +1,9 @@
 /** Harness-agnostic policy: probe scripts live in the repository, and a long wait belongs to a runner. */
 
 import { commandText } from './shell_command.js';
+import { isWrite } from './tool_vocabulary.js';
 import { inWorkspace } from './workspace.js';
 
-export const WRITE_TOOLS = new Set(['write', 'edit', 'apply_patch', 'str_replace_editor', 'patch']);
 // - the longest wait a person can still read as interactive work; anything past it is a runner's job
 export const LONG_MS = 120_000;
 // - a .bat entry point or a `-m scripts.` module already owns progress, timeouts and a log; a named pytest
@@ -39,7 +39,7 @@ export function outsideScript(workspace, path) {
 /** Why a tool call writes or runs a probe script outside the repository, or '' for ordinary work. */
 export function probeRefusal({ tool, input }, workspace) {
   const args = input ?? {};
-  if (WRITE_TOOLS.has(tool)) {
+  if (isWrite(tool)) {
     const path = String(args.file_path ?? args.path ?? '');
     return path && outsideScript(workspace, path) ? SCRIPT_REASON : '';
   }

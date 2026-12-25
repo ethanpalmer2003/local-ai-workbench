@@ -4,6 +4,7 @@ import { firstRefusal } from '../policies/refusal_chain.js';
 import { heavyLists } from '../policies/deep_scan.js';
 import { DENY_REASON, RetrievalGate } from '../policies/retrieval_gate.js';
 import { ResponseCheck } from '../policies/response_check.js';
+import { canonicalCall } from '../policies/tool_vocabulary.js';
 
 const PATCH_TARGET = /^\*\*\* (?:Add|Update|Delete) File: (.+)$/m;
 
@@ -13,34 +14,20 @@ function patchPath(text) {
   return match ? match[1].trim() : '';
 }
 
-/** Translate one host call into the tool name and input the shared policies read. */
+/** Translate one host call into the canonical name and input the shared policies read. */
 export function translateCall(host, toolName, input) {
   const args = input ?? {};
-  if (host === 'pi' || host === 'oppi') {
-    if (toolName === 'bg_run') return { tool: 'shell', input: args };
-    return { tool: toolName, input: args };
-  }
-  if (host === 'goose') {
-    if (toolName === 'developer__shell') return { tool: 'shell', input: args };
-    if (toolName === 'developer__write' || toolName === 'developer__edit') {
-      return { tool: toolName.split('__')[1], input: args };
-    }
-    if (toolName === 'tree') return { tool: 'list', input: args };
-    if (toolName === 'read_image') return { tool: 'read', input: args };
-    return { tool: toolName, input: args };
-  }
   if (host === 'codex') {
     if (toolName === 'Bash' || toolName === 'exec_command' || toolName === 'bash') {
       const command = typeof args.command === 'string' ? args.command : args.cmd ?? '';
-      return { tool: 'shell', input: { ...args, command } };
+      return canonicalCall({ tool: toolName, input: { ...args, command } });
     }
     if (toolName === 'apply_patch') {
       const text = typeof args.command === 'string' ? args.command : typeof args.patch === 'string' ? args.patch : '';
-      return { tool: 'write', input: { ...args, path: patchPath(text), content: text, patch: text } };
+      return canonicalCall({ tool: toolName, input: { ...args, path: patchPath(text), content: text, patch: text } });
     }
-    return { tool: toolName, input: args };
   }
-  return { tool: toolName, input: args };
+  return canonicalCall({ tool: toolName, input: args });
 }
 
 /** One session's refusal chain, retrieval gate and response reminder over a host vocabulary. */

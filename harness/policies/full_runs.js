@@ -3,8 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 
-import { WRITE_TOOLS } from './launcher_scripts.js';
 import { commandText } from './shell_command.js';
+import { isWrite } from './tool_vocabulary.js';
 
 // - one check module may run by itself; the whole gate and suite stay on the hooks
 const FULL_RUN = /(?<![\w.-])scripts\.(?:review|tests\.run|tests\.validate)(?![\w.])/;
@@ -60,7 +60,7 @@ function pytestTargets(segment) {
 /** Why a tool call starts a hook-only section or full run, or '' when it does not. */
 export function fullRunRefusal({ tool, input }, workspace = '', readFile = (file) => readFileSync(file, 'utf8')) {
   const args = input ?? {};
-  if (WRITE_TOOLS.has(tool)) {
+  if (isWrite(tool)) {
     const path = String(args.file_path ?? args.path ?? '').replaceAll('\\', '/');
     const segments = path.split('/');
     const inTemp = segments.some(

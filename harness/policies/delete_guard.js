@@ -1,7 +1,7 @@
 /** Harness-agnostic policy: raw file deletion is refused in favor of trash or pruned temp files. */
 
-import { WRITE_TOOLS } from './launcher_scripts.js';
 import { commandText } from './shell_command.js';
+import { isDelete, isWrite } from './tool_vocabulary.js';
 
 export const REASON =
   'File deletion refused by the harness guard because a raw delete loses bytes that may still matter. ' +
@@ -11,7 +11,6 @@ export const REASON =
   '`python -m scripts.tools.maintenance.state_cleanup --temp` prune them after 7 days. Only empty files or ' +
   'directories and regenerable state owned by `scripts/tools/maintenance/state_cleanup.py` may be removed directly.';
 
-const DELETE_TOOLS = new Set(['delete', 'delete_file', 'remove_file', 'unlink']);
 const SHELL_DELETE = /(?:^|[;&|({\r\n])\s*(?:sudo\s+)?(?:remove-item|rmdir|erase|del|rd|ri|rm)\b/i;
 // - wrapper names are assembled so the cross-platform policy carries no OS-specific marker text
 const PS = ['power', 'shell'].join('');
@@ -48,8 +47,8 @@ function shellDeletes(command) {
 /** Why a tool call tries to delete a file by hand, or '' when it is ordinary work. */
 export function deleteGuardRefusal({ tool, input }) {
   const args = input ?? {};
-  if (DELETE_TOOLS.has(tool)) return REASON;
-  if (WRITE_TOOLS.has(tool)) {
+  if (isDelete(tool)) return REASON;
+  if (isWrite(tool)) {
     const content = String(args.content ?? args.new_string ?? args.patch ?? '');
     return PATCH_DELETE.test(content) ? REASON : '';
   }

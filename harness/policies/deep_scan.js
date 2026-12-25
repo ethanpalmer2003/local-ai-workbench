@@ -4,8 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { commandText } from './shell_command.js';
-
-export const PATH_TOOLS = new Set(['glob', 'grep']);
+import { isSearch } from './tool_vocabulary.js';
 
 const HEAVY = JSON.parse(readFileSync(new URL('./heavy_trees.json', import.meta.url), 'utf8'));
 
@@ -216,7 +215,7 @@ export function scanRefusal({ tool, input }, workspace, heavy = heavyLists(works
     const { reason, suggestion } = commandScan(command, workspace, heavy);
     return reason ? refusalText(reason, suggestion) : '';
   }
-  if (PATH_TOOLS.has(tool)) {
+  if (isSearch(tool)) {
     const args = input ?? {};
     const path = typeof args.path === 'string' ? args.path : '';
     // - both search tools match at any depth, so a heavy tree or its ancestor is already the recursive form
