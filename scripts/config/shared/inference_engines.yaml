@@ -72,7 +72,7 @@
   repo: ROCm/hrx-system
   status: broken
   backends: llama.cpp currently
-  os: [windows]
+  os: [windows, linux]
   gpu: [amd]
   as_of: 2026-12-10, sources e405e153/bef4039, built
   evidence: >-
@@ -80,18 +80,19 @@
     required, math-defines and op-params-fallback needed, api-port ported). Discovery on the
     new candidate still reports amdgpu 0 devices and rdna 0 devices while task lists 1, and
     rdna://1 creation returns NOT_FOUND from the IREE HAL amd driver. Nothing installed.
+    Linux uses the AMD-Ecosystem/llama.cpp prebuilt tarball route.
   cause: HRX Windows runtime enumeration is the gap (shared IREE amd HAL/libamdf family with Loom)
   revisit: file the zero-device evidence upstream with the Loom evidence, or park until upstream Windows validation lands
   source: scripts/config/llamacpp/windows/HRX.md
 - engine: HRX llama.cpp build
   repo: AMD-Ecosystem/llama.cpp
   status: parked
-  backends: source build
-  os: [windows]
+  backends: source build (Windows), prebuilt tarball (Linux)
+  os: [windows, linux]
   gpu: [amd]
   evidence: >-
     HRX work is paused by the user. Its runtime stays installed and selectable, and nothing schedules a
-    probe or a paired screen
+    probe or a paired screen. Linux uses the prebuilt tarball route.
   cause: unplanned
   revisit: HRX returns
 - engine: Basalt
