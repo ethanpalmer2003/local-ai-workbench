@@ -124,8 +124,16 @@ def parse_args(argv: list[str] | None = None) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     write_config()
-    command = paseo_command(args or ["daemon", "start"])
-    return subprocess.run(command, cwd=project_cfg.BASE_DIR, env=daemon_environment(), check=False).returncode
+    env = daemon_environment()
+    if args:
+        command = paseo_command(args)
+        return subprocess.run(command, cwd=project_cfg.BASE_DIR, env=env, check=False).returncode
+    started = subprocess.run(
+        paseo_command(["daemon", "start"]), cwd=project_cfg.BASE_DIR, env=env, check=False
+    ).returncode
+    if started:
+        return started
+    return subprocess.run(paseo_command(["daemon", "pair"]), cwd=project_cfg.BASE_DIR, env=env, check=False).returncode
 
 
 if __name__ == "__main__":
