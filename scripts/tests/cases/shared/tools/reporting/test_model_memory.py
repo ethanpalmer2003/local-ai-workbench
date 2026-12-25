@@ -150,6 +150,30 @@ class ModelMemoryTests(unittest.TestCase):
         self.assertEqual(doubled.expert_bytes_by_layer, {0: 2000, 1: 4000})
         self.assertEqual(doubled.non_expert_bytes + sum(doubled.expert_bytes_by_layer.values()), doubled.total_bytes)
 
+    def test_architecture_kv_cache_counts_full_sliding_and_mla_layers(self):
+        layout = vram_estimate.AttentionLayout(
+            full_layers=10,
+            full_kv_heads=2,
+            full_head_dim=256,
+            sliding_layers=39,
+            sliding_window=2048,
+            sliding_kv_heads=2,
+            sliding_head_dim=128,
+            mla_layers=7,
+            mla_kv_rank=512,
+            mla_rope_len=64,
+        )
+        self.assertEqual(vram_estimate.kv_cache_mib_for_layout(layout, 131072), 1823.0)
+        self.assertEqual(vram_estimate.largest_fitting_quant(125, 0, 40_000_000_000)[0], "IQ2_XS")
+
+    def test_future_table_uses_the_configured_resident_budget(self):
+        budget, rows = model_memory._future_rows(model_memory.FUTURE_MODELS, 131072)
+        by_name = {row[0]: row for row in rows}
+        self.assertAlmostEqual(budget / model_memory.GB, 41.93, places=1)
+        self.assertEqual(by_name["Ling-3.3 Air"][-1], "Q2_K")
+        self.assertEqual(by_name["Qwen4 Flash/Lite/Air"][-1], "IQ2_XS")
+        self.assertEqual(by_name["NemoChonk Nano / Mistral 5 Nano"][-1], "IQ3_XXS")
+
     def test_cli_prints_totals_and_table_placement(self):
         with CasePaths(__file__).temporary_directory() as folder:
             path = self._moe(folder)

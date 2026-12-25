@@ -73,7 +73,7 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
   a judgment. `--local-complexity` uses its own walk instead of ruff. It also writes `incoming`
   and one edge per tracked import for the tree and dependency views.
   `bat/windows/checks/review_codecharta.bat` runs it.
-- `model_memory.py` estimates SSD, VRAM and RAM for dense, MoE (`--n-cpu-moe`) and PLE/Engram (`--table`, `--table-placement`) GGUFs. `--main-gb`, `--table-gb`, `--context` and `--kv-bytes` size uninstalled shards, KV.
+- `model_memory.py` estimates SSD, VRAM and RAM for dense, MoE (`--n-cpu-moe`), PLE/Engram (`--table`, `--table-placement`) GGUFs. `--main-gb`, `--table-gb`, `--context` and `--kv-bytes` size inputs. `--future` lists models.
 - `model_support.py` answers "which engines here are configured for this model": catalog entries,
   llama.cpp profiles, Strata configs and Loom cards that name it, with whether each referenced file
   exists. `python -m scripts.tools.reporting.model_support qwen4`. An empty answer means nothing is

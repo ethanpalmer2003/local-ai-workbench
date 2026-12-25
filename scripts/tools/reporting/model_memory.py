@@ -1,12 +1,21 @@
-"""Estimate SSD, VRAM and RAM for dense, MoE and n-gram-table models from GGUF layout."""
+"""Estimate SSD, VRAM and RAM for GGUF layouts and uninstalled model specs."""
 
 import argparse
+import json
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers.shared.services.vram_estimate import (
+    MIB,
+    PLAN_COMPUTE_MIB,
+    PLAN_HOST_MIB,
+    PLAN_RUNTIME_MIB,
     TABLE_PLACEMENTS,
+    AttentionLayout,
     inspect_model_layout,
+    kv_cache_mib_for_layout,
+    largest_fitting_quant,
     plan_model_memory,
     scale_model_layout,
 )
@@ -14,17 +23,71 @@ from scripts.shared.tables import render_table
 
 GB = 1_000_000_000
 GIB = 1024**3
+FUTURE_MODELS = project_cfg.CONFIG_DIR / "models" / "future_models.json"
 
 
 def _row(label: str, amount: int) -> list[str]:
     return [label, f"{amount / GB:.2f}", f"{amount / GIB:.2f}"]
 
 
+def _future_budget(payload: dict[str, object]) -> float:
+    budget = payload.get("budget")
+    if not isinstance(budget, dict):
+        raise ValueError("future_models.json needs a budget object")
+    usable = (
+        float(budget.get("ram_gb", 0))
+        + float(budget.get("vram_gb", 0))
+        - float(budget.get("ram_reserve_gb", 0))
+        - float(budget.get("vram_reserve_gb", 0))
+    ) * GB
+    runtime = (PLAN_COMPUTE_MIB + PLAN_RUNTIME_MIB + PLAN_HOST_MIB) * MIB
+    return usable - runtime
+
+
+def _future_rows(path: Path, context: int) -> tuple[float, list[list[str]]]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"{path}: expected a JSON object")
+    models = payload.get("models")
+    if not isinstance(models, list):
+        raise ValueError(f"{path}: needs a models list")
+    budget = _future_budget(payload)
+    rows = []
+    for raw in models:
+        if not isinstance(raw, dict) or not isinstance(raw.get("attention"), dict):
+            raise ValueError(f"{path}: each model needs attention fields")
+        main = float(raw["main_params_b"])
+        active = float(raw["active_params_b"])
+        ngram = float(raw.get("ngram_params_b", 0.0))
+        layout = AttentionLayout(**raw["attention"])
+        kv_bytes = kv_cache_mib_for_layout(layout, context, 1.0) * MIB
+        quant = largest_fitting_quant(main, kv_bytes, budget)
+        rows.append(
+            [
+                str(raw["expected"]),
+                str(raw["reference"]),
+                f"{main:g}B",
+                f"{active:g}B",
+                f"{main - active:g}B",
+                f"{ngram:g}B",
+                f"{kv_bytes / GB:.2f} GB",
+                quant[0] if quant else "none",
+            ]
+        )
+    return budget, rows
+
+
+def _print_future(path: Path, context: int) -> None:
+    budget, rows = _future_rows(path, context)
+    print(f"[INFO] resident budget for weights and KV: {budget / GB:.2f} GB")
+    print(render_table(rows, ("expected", "reference", "main", "active", "non-active", "ngram", "KV 128K Q8", "quant")))
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--gguf", type=Path, required=True, help="main model GGUF. Reads metadata and tensor sizes only."
-    )
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--gguf", type=Path, help="main model GGUF. Reads metadata and tensor sizes only.")
+    source.add_argument("--future", action="store_true", help=f"print the future model table from {FUTURE_MODELS}")
     parser.add_argument("--table", type=Path, help="PLE or Engram side-table GGUF")
     parser.add_argument("--table-gb", type=float, help="side-table size in decimal GB when it is not installed")
     parser.add_argument("--main-gb", type=float, help="scale the reference layout to this main-shard decimal GB size")
@@ -35,11 +98,7 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = _build_parser()
-    args = parser.parse_args(argv)
-    if args.table is not None and args.table_gb is not None:
-        parser.error("choose --table or --table-gb, not both")
+def _run_gguf(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     try:
         layout = inspect_model_layout(args.gguf)
         if args.main_gb is not None:
@@ -83,6 +142,21 @@ def main(argv: list[str] | None = None) -> int:
     print(render_table(rows, ("component", "GB", "GiB")))
     print(f"[INFO] active weights per token: {plan.active_weight_bytes / GB:.2f} GB")
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    if args.table is not None and args.table_gb is not None:
+        parser.error("choose --table or --table-gb, not both")
+    if args.future:
+        try:
+            _print_future(FUTURE_MODELS, args.context)
+        except (OSError, ValueError) as error:
+            print(f"[FAIL] {error}")
+            return 1
+        return 0
+    return _run_gguf(parser, args)
 
 
 if __name__ == "__main__":

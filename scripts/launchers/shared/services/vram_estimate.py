@@ -19,11 +19,72 @@ PLAN_COMPUTE_MIB = 512.0
 PLAN_RUNTIME_MIB = 256.0
 PLAN_HOST_MIB = 256.0
 TABLE_PLACEMENTS = ("ssd", "ram", "vram")
+QUANT_BITS_PER_WEIGHT: dict[str, float] = {
+    "IQ2_XXS": 2.06,
+    "IQ2_XS": 2.31,
+    "Q2_K": 2.63,
+    "IQ2_M": 2.7,
+    "IQ3_XXS": 3.06,
+    "Q3_K_S": 3.5,
+    "IQ3_M": 3.66,
+    "Q3_K_M": 3.91,
+    "Q4_K_S": 4.58,
+    "Q4_K_M": 4.85,
+    "Q5_K_M": 5.69,
+    "Q6_K": 6.59,
+    "Q8_0": 8.5,
+}
 Record = dict[str, Any]
 StageRecords = dict[str, Record]
 BuildRecords = dict[str, StageRecords]
 FrameworkRecords = dict[str, BuildRecords]
 ModelRecords = dict[str, FrameworkRecords]
+
+
+@dataclass(frozen=True)
+class AttentionLayout:
+    """Layer geometry for an uninstalled architecture's KV cache estimate."""
+
+    full_layers: int = 0
+    full_kv_heads: int = 0
+    full_head_dim: int = 0
+    sliding_layers: int = 0
+    sliding_window: int = 0
+    sliding_kv_heads: int = 0
+    sliding_head_dim: int = 0
+    mla_layers: int = 0
+    mla_kv_rank: int = 0
+    mla_rope_len: int = 0
+
+
+def kv_cache_mib_for_layout(layout: AttentionLayout, context: int, bytes_per_elem: float = 1.0) -> float:
+    """KV cache MiB from explicit full, sliding-window and MLA attention layers."""
+    full = context * layout.full_layers * layout.full_kv_heads * 2 * layout.full_head_dim
+    sliding = (
+        min(context, layout.sliding_window)
+        * layout.sliding_layers
+        * layout.sliding_kv_heads
+        * 2
+        * layout.sliding_head_dim
+    )
+    mla = context * layout.mla_layers * (layout.mla_kv_rank + layout.mla_rope_len)
+    return (full + sliding + mla) * bytes_per_elem / MIB
+
+
+def quant_weight_bytes(params_billions: float, bits_per_weight: float) -> int:
+    """Approximate GGUF weight bytes from parameter billions and quant bits per weight."""
+    return round(params_billions * 1_000_000_000 * bits_per_weight / 8)
+
+
+def largest_fitting_quant(main_params_b: float, kv_bytes: float, budget_bytes: float) -> tuple[str, int] | None:
+    """Largest typical GGUF quant whose weights plus KV fit the budget."""
+    chosen: tuple[str, int] | None = None
+    ordered = sorted(QUANT_BITS_PER_WEIGHT.items(), key=lambda item: item[1])
+    for name, bits in ordered:
+        weight_bytes = quant_weight_bytes(main_params_b, bits)
+        if weight_bytes + kv_bytes <= budget_bytes:
+            chosen = (name, weight_bytes)
+    return chosen
 
 
 def _kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> float:

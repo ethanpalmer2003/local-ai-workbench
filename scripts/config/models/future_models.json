@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "budget": {
+    "ram_gb": 32,
+    "vram_gb": 16,
+    "ram_reserve_gb": 4,
+    "vram_reserve_gb": 1
+  },
+  "models": [
+    {
+      "expected": "Gemma next 12B",
+      "reference": "Gemma 4 12B",
+      "main_params_b": 12.0,
+      "active_params_b": 12.0,
+      "ngram_params_b": 0.0,
+      "attention": {
+        "full_layers": 8,
+        "full_kv_heads": 1,
+        "full_head_dim": 512,
+        "sliding_layers": 40,
+        "sliding_window": 1024,
+        "sliding_kv_heads": 8,
+        "sliding_head_dim": 256
+      }
+    },
+    {
+      "expected": "Gemma next 26B A4B",
+      "reference": "Gemma 4 26B A4B",
+      "main_params_b": 26.0,
+      "active_params_b": 4.0,
+      "ngram_params_b": 0.0,
+      "attention": {
+        "full_layers": 5,
+        "full_kv_heads": 2,
+        "full_head_dim": 512,
+        "sliding_layers": 25,
+        "sliding_window": 1024,
+        "sliding_kv_heads": 8,
+        "sliding_head_dim": 256
+      }
+    },
+    {
+      "expected": "Gemma next 31B",
+      "reference": "Gemma 4 31B",
+      "main_params_b": 31.0,
+      "active_params_b": 31.0,
+      "ngram_params_b": 0.0,
+      "attention": {
+        "full_layers": 10,
+        "full_kv_heads": 4,
+        "full_head_dim": 512,
+        "sliding_layers": 50,
+        "sliding_window": 1024,
+        "sliding_kv_heads": 16,
+        "sliding_head_dim": 256
+      }
+    },
+    {
+      "expected": "Qwen next A3B",
+      "reference": "Qwen4-35B-A3B",
+      "main_params_b": 35.0,
+      "active_params_b": 3.8,
+      "ngram_params_b": 20.5,
+      "attention": {
+        "full_layers": 10,
+        "full_kv_heads": 2,
+        "full_head_dim": 256
+      }
+    },
+    {
+      "expected": "Qwen next 27B",
+      "reference": "Qwen3.8 27B",
+      "main_params_b": 27.8,
+      "active_params_b": 27.8,
+      "ngram_params_b": 0.0,
+      "attention": {
+        "full_layers": 16,
+        "full_kv_heads": 4,
+        "full_head_dim": 256
+      }
+    },
+    {
+      "expected": "Muse Glimmer next",
+      "reference": "Muse Glimmer 1.5 30B",
+      "main_params_b": 29.6,
+      "active_params_b": 29.6,
+      "ngram_params_b": 0.0,
+      "attention": {
+        "full_layers": 13,
+        "full_kv_heads": 2,
+        "full_head_dim": 128,
+        "sliding_layers": 39,
+        "sliding_window": 2048,
+        "sliding_kv_heads": 2,
+        "sliding_head_dim": 128
+      }
+    },
+    {
+      "expected": "Ling-3.3 Air",
+      "reference": "Ling-3.2 Air",
+      "main_params_b": 124.0,
+      "active_params_b": 5.5,
+      "ngram_params_b": 0.0,
+      "attention": {
+        "mla_layers": 7,
+        "mla_kv_rank": 512,
+        "mla_rope_len": 64
+      }
+    },
+    {
+      "expected": "Qwen4 Flash/Lite/Air",
+      "reference": "Qwen3.8-Flash-Next",
+      "main_params_b": 125.0,
+      "active_params_b": 6.0,
+      "ngram_params_b": 51.0,
+      "attention": {
+        "full_layers": 12,
+        "full_kv_heads": 2,
+        "full_head_dim": 256
+      }
+    },
+    {
+      "expected": "NemoChonk Nano / Mistral 5 Nano",
+      "reference": "NemoChonk Nano 95B-A7B Preview",
+      "main_params_b": 95.2,
+      "active_params_b": 6.7,
+      "ngram_params_b": 0.0,
+      "attention": {
+        "full_layers": 8,
+        "full_kv_heads": 1,
+        "full_head_dim": 256
+      }
+    }
+  ]
+}
