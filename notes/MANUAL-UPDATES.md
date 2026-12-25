@@ -1,15 +1,16 @@
 # Updates outside update_frameworks
 
-`update_frameworks` covers its catalog, including OpenCode Desktop, Codex CLI and the uv tools. These owners cover everything else.
+`update_frameworks` covers its catalog, including OpenCode Desktop, Codex CLI and the uv tools. A full run also
+updates npm, bun, uv and pip in its toolchains section. `--only` and `--category` skip that section.
 
 ## Automatic elsewhere
 
 | Group | Owner and command |
 | --- | --- |
-| Models and benchmark corpora | Use `download_models.bat`, `update_models.bat`, `model_admin` or the benchmark downloader. [Downloads](../scripts/download/README.md) |
+| Models | `update_models.bat` upgrades versioned families and refreshes size-drifted files. `download_models.bat` fetches missing files only. [Downloads](../scripts/download/README.md) |
+| Benchmark corpora | `python -m scripts.download.benchmarks --download` fetches the clips named by the manifest at upstream `main`. [Benchmark corpus](../scripts/config/benchmarks/README.md) |
 | Python environment | `.venv` follows `pyproject.toml` and `uv.lock` through `sync_python_env.bat`. [Onboarding](ONBOARDING.md) |
-| Source builds | `update_frameworks` checks sources and flags builds. Run `build_frameworks.bat` or the manual build guide. [Framework updates](../scripts/download/frameworks/UPDATES.md) |
-| Toolchains | A full `update_frameworks` run updates npm, bun, uv and pip. `--only` and `--category` skip that section. [Toolchains](../scripts/download/frameworks/toolchains.py) |
+| Source builds | `update_frameworks` fast-forwards clean sources and flags `BUILD REQUIRED`. Run `build_frameworks.bat` to compile them. [Framework updates](../scripts/download/frameworks/UPDATES.md) |
 
 ## Manual
 
