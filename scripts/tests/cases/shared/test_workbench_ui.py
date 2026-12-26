@@ -56,5 +56,5 @@ class WorkbenchUiTests(unittest.TestCase):
         harness_script = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
         self.assertIn("Restart", harness_script)
         self.assertIn("restart.disabled = !running", harness_script)
-        self.assertIn("row.default", harness_script)
+        self.assertIn("row.default_routes", harness_script)
         self.assertTrue((ui_dir / "views" / "harnesses.js").is_file())

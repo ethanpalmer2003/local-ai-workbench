@@ -69,12 +69,12 @@ WEB_HARNESSES: tuple[HarnessWeb, ...] = (
 )
 
 NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = (
-    ("goose", "Goose", "Terminal / ACP", "No browser UI; starts a Goose console on the PC"),
+    ("goose", "Goose", "Desktop app", "Goose Desktop on the PC; no browser UI"),
     ("codex", "Codex", "Terminal / app", "No browser UI; starts a Codex console on the PC"),
 )
 CLI_IDS = frozenset(item[0] for item in NO_WEB_HARNESSES)
 _WEB_MANAGED_KEYS = {"opencode": ("opencode",), "pi": ("pi-web", "pi-sessiond"), "oppi": ("oppi-web", "oppi-sessiond")}
-DEFAULT_HARNESS = "freehand"
+DEFAULT_HARNESSES = {"local": agent_clients.DEFAULT_LOCAL_HARNESS, "nonlocal": agent_clients.DEFAULT_NONLOCAL_HARNESS}
 START_ACTIONS: tuple[str, ...] = ("start_local", "start_nonlocal")
 ROUTES = {"start_local": "local", "start_nonlocal": "nonlocal"}
 
@@ -369,6 +369,27 @@ def _stop_cli(harness_id: str) -> None:
         process.wait(timeout=10)
 
 
+def _start_goose_desktop(route: str) -> None:
+    with _LOCK:
+        if _alive("goose"):
+            _stop_cli("goose")
+        provider, api_key = _route_provider(route)
+        command, env = coding_clients.prepare_goose(
+            provider.model,
+            provider.base_url,
+            api_key,
+            headers=provider.goose_headers(),
+            client=agent_clients.GOOSE_CLIENT,
+            desktop=True,
+        )
+        process = subprocess.Popen(command, cwd=str(project_cfg.BASE_DIR), env=env, close_fds=True)
+        time.sleep(0.8)
+        if process.poll() is not None:
+            raise RuntimeError(f"Goose Desktop exited with status {process.returncode}")
+        _PROCESSES["goose"] = process
+        _ROUTES["goose"] = route
+
+
 def _start_cli(harness_id: str, route: str) -> None:
     with _LOCK:
         if _alive(harness_id):
@@ -441,6 +462,9 @@ def _stop_harness(harness_id: str) -> None:
 
 
 def _start_harness(harness_id: str, route: str, token: str) -> None:
+    if harness_id == "goose":
+        _start_goose_desktop(route)
+        return
     if harness_id in CLI_IDS:
         _start_cli(harness_id, route)
         return
@@ -489,7 +513,7 @@ def _payload_row(harness: HarnessWeb, token: str) -> dict[str, Any]:
     return {
         "id": harness.id,
         "label": harness.label,
-        "default": harness.id == DEFAULT_HARNESS,
+        "default_routes": [route for route, harness_id in DEFAULT_HARNESSES.items() if harness_id == harness.id],
         "interface": "Web UI",
         "note": harness.note,
         "browser": True,
@@ -516,7 +540,9 @@ def payload(bind_host: str, workbench_port: int, token: str, lan_ip: str) -> dic
             {
                 "id": harness_id,
                 "label": label,
-                "default": harness_id == DEFAULT_HARNESS,
+                "default_routes": [
+                    route for route, default_id in DEFAULT_HARNESSES.items() if default_id == harness_id
+                ],
                 "interface": interface,
                 "note": note,
                 "browser": False,
@@ -532,7 +558,7 @@ def payload(bind_host: str, workbench_port: int, token: str, lan_ip: str) -> dic
         "lan_bound": bind_host not in LOOPBACK,
         "lan_ip": lan_ip,
         "workbench_port": workbench_port,
-        "default": DEFAULT_HARNESS,
+        "defaults": DEFAULT_HARNESSES,
         "harnesses": rows,
     }
 

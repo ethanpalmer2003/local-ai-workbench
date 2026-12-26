@@ -80,6 +80,10 @@ class GooseStartupRequestClientSettings:
     home: Path = project_cfg.component("coding_agent/goose").state_dir
     exe: Path = project_cfg.component("coding_agent/goose").framework_dir / project_cfg.exe_name("goose")
 
+    @property
+    def desktop_exe(self) -> Path:
+        return self.exe.parent / "desktop" / "dist-windows" / project_cfg.exe_name("Goose")
+
 
 @dataclass
 class CodexStartupRequestClientSettings:
@@ -220,6 +224,8 @@ NONLOCAL_CODING_AGENT = NonlocalRouteSettings(
     model=NONLOCAL_PROVIDERS[NONLOCAL_PROVIDER].model,
     label=NONLOCAL_PROVIDERS[NONLOCAL_PROVIDER].model_label,
 )
+DEFAULT_LOCAL_HARNESS = "oppi"
+DEFAULT_NONLOCAL_HARNESS = "freehand"
 
 
 def _strata_profile() -> tuple[Path, str]:

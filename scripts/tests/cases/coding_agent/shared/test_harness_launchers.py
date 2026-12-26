@@ -61,6 +61,30 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertIn("harness/guards/event_guard.mjs", action["command"].replace("\\", "/"))
             self.assertTrue((home / ".agents/plugins/project-guards/plugin.json").is_file())
 
+    def test_default_harness_routes_are_oppi_local_and_freehand_nonlocal(self):
+        self.assertEqual(agent_settings.DEFAULT_LOCAL_HARNESS, "oppi")
+        self.assertEqual(agent_settings.DEFAULT_NONLOCAL_HARNESS, "freehand")
+
+    def test_goose_desktop_uses_portable_app_and_same_config(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            framework = root / "goose"
+            desktop = framework / "desktop" / "dist-windows"
+            desktop.mkdir(parents=True)
+            executable = desktop / project_cfg.exe_name("Goose")
+            executable.write_bytes(b"exe")
+            client = agent_settings.GooseStartupRequestClientSettings(
+                home=root / "home", exe=framework / project_cfg.exe_name("goose")
+            )
+            command, env = coding_clients.prepare_goose(
+                "qwen4-35b-a3b-ud-iq4_xs", "http://127.0.0.1:18501/v1", "test-key", client=client, desktop=True
+            )
+            self.assertEqual(command, [str(executable)])
+            self.assertEqual(env["GOOSE_PATH_ROOT"], str(client.home))
+            self.assertEqual(env["GOOSE_PROVIDER"], "openai")
+            config = yaml.safe_load((client.home / "config" / "config.yaml").read_text(encoding="utf-8"))
+            self.assertEqual(config["active_provider"], "openai")
+
     def test_goose_nonlocal_route_uses_active_provider_without_session_header(self):
         route = agent_settings.NONLOCAL_CODING_AGENT
         host, base_path = coding_clients._host_for_url(route.provider.base_url)

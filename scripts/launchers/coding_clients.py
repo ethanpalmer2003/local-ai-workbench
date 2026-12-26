@@ -283,6 +283,7 @@ def prepare_goose(
     headers: dict[str, str] | None = None,
     context_window: int | None = None,
     client: coding_clients.GooseStartupRequestClientSettings | None = None,
+    desktop: bool = False,
 ) -> LaunchResult:
     """State, provider and guard plugin for one goose session against an OpenAI-compatible route."""
     selected = coding_clients.GOOSE_CLIENT if client is None else client
@@ -312,6 +313,11 @@ def prepare_goose(
     )
     if context_window:
         env["GOOSE_CONTEXT_LIMIT"] = str(context_window)
+    if desktop:
+        target = selected.desktop_exe
+        if not target.is_file():
+            raise FileNotFoundError(f"Goose Desktop is not installed at {target}")
+        return [str(target)], env
     return [str(selected.exe), "session"], env
 
 

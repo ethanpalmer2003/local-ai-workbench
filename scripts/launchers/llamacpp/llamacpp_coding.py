@@ -175,6 +175,7 @@ def _prepare_local_client(
             base_cfg.LLAMACPP_API_KEY_NOOP,
             context_window=context_window,
             client=goose,
+            desktop=True,
         )
         return command, env
     if selected == "none":
@@ -183,7 +184,7 @@ def _prepare_local_client(
 
 
 def main(
-    default_client: str = "pi",
+    default_client: str = agent_settings.DEFAULT_LOCAL_HARNESS,
     *,
     argv: list[str] | None = None,
     clients: Mapping[str, LocalClientSettings] | None = None,

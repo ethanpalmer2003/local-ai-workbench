@@ -81,12 +81,12 @@ export async function render(container) {
               running ? 'success' : 'neutral',
             )
           : badge(running ? `running${route} on PC` : 'not started', running ? 'success' : 'neutral');
+        const defaultRoutes = Array.isArray(row.default_routes) ? row.default_routes : [];
         const label = el(
           'span',
           {},
           row.label,
-          row.default ? ' ' : null,
-          row.default ? badge('default', 'neutral') : null,
+          ...defaultRoutes.flatMap((route) => [' ', badge(`default ${route}`, 'neutral')]),
         );
         return [
           label,

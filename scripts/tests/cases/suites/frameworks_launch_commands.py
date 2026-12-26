@@ -223,9 +223,9 @@ class LaunchCommands(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--temperature") + 1], "0.25")
         self.assertEqual(cmd[cmd.index("--ctx-size") + 1], "4096")
 
-    def test_pi_default_client_command(self):
+    def test_oppi_default_client_command(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            client = replace(coding_clients.PI_CLIENT, agent_dir=Path(folder) / "agent")
+            client = replace(coding_clients.OPPI_CLIENT, agent_dir=Path(folder) / "agent")
             launched: list[dict[str, object]] = []
             runs: list[tuple[list[str], dict[str, object]]] = []
 
@@ -235,7 +235,7 @@ class LaunchCommands(unittest.TestCase):
             def run_cmd(command: list[str], **kwargs: object) -> None:
                 runs.append((command, kwargs))
 
-            llamacpp_coding.main(argv=[], clients={"pi": client}, launch_fn=launch_fn, run_cmd=run_cmd)
+            llamacpp_coding.main(argv=[], clients={"oppi": client}, launch_fn=launch_fn, run_cmd=run_cmd)
             cmd, run_kwargs = runs[0]
             self.assertEqual(cmd[:2], [client.runtime_cmd, str(client.entry)])
             self.assertEqual(cmd[cmd.index("--model") + 1], llamacpp.LlamaConfig().alias)

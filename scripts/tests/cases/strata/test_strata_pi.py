@@ -219,9 +219,9 @@ class StrataPiTests(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 if startup_error:
                     with self.assertRaisesRegex(TimeoutError, "startup failed"):
-                        strata_pi.main([], seams=seams)
+                        strata_pi.main(["--client", "pi"], seams=seams)
                 else:
-                    strata_pi.main(["--", "--continue"], seams=seams)
+                    strata_pi.main(["--client", "pi", "--", "--continue"], seams=seams)
         return calls
 
     def test_reused_backend_is_never_started_or_stopped(self):

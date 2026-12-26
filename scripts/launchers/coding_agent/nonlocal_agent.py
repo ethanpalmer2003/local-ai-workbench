@@ -20,8 +20,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--harness",
         choices=("pi", "oppi", "goose", "codex", "opencode", "freehand"),
-        required=True,
-        help=f"Harness to run against {route.label} through {route.provider.label}.",
+        default=agent_settings.DEFAULT_NONLOCAL_HARNESS,
+        help=f"Harness to run against {route.label} through {route.provider.label} (default: freehand).",
     )
     parser.add_argument("client_args", nargs=argparse.REMAINDER, help="Client options after --.")
     args = parser.parse_args(argv)
@@ -57,17 +57,19 @@ def main(argv: list[str] | None = None) -> int:
             key,
             headers=route.provider.goose_headers(),
             client=agent_settings.GOOSE_CLIENT,
+            desktop=True,
         )
-    else:
-        command, env = coding_clients.prepare_codex(
-            route.model,
-            route.provider.base_url,
-            route.provider.key_env,
-            api_key=key,
-            provider=route.provider.provider,
-            provider_name=route.provider.label,
-            client=agent_settings.CODEX_CLIENT,
-        )
+        subprocess.Popen(command, cwd=project_cfg.BASE_DIR, env=env, close_fds=True)
+        return 0
+    command, env = coding_clients.prepare_codex(
+        route.model,
+        route.provider.base_url,
+        route.provider.key_env,
+        api_key=key,
+        provider=route.provider.provider,
+        provider_name=route.provider.label,
+        client=agent_settings.CODEX_CLIENT,
+    )
     subprocess.run([*command, *client_args], cwd=project_cfg.BASE_DIR, env=env, check=True)
     return 0
 
