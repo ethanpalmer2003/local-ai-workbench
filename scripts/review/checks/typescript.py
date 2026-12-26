@@ -60,7 +60,7 @@ def bun_format_check(paths: list[str] | None = None) -> int:
         files = [path for path in paths if Path(path).suffix in FORMAT_SUFFIXES and (REVIEW.root / path).is_file()]
     if not files:
         return 0
-    status, output = _run_bun(["fmt", "--check", "--print-width=120", "--single-quote", *files])
+    status, output = _run_bun(["fmt", "--check", *files])
     if status:
         print(output, end="" if output.endswith("\n") else "\n")
     return status
