@@ -533,7 +533,7 @@ class FrameworkUpdates(unittest.TestCase):
     def test_broken_but_updating_tools_get_their_own_category(self):
         from scripts.download.frameworks import update_frameworks
 
-        hrx = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/additions/hrx/hrx-system")
+        hrx = next(tool for tool in cfg.TOOLS if tool.name == "hrx/hrx-system")
         summary = updater.UpdateSummary()
         summary.record(hrx, "current")
         for label in update_frameworks._broken_tools([hrx]):
@@ -542,7 +542,7 @@ class FrameworkUpdates(unittest.TestCase):
             summary.print()
         text = output.getvalue()
         broken = text.split("=== BROKEN BUT UPDATING ===", 1)[1]
-        self.assertIn("llamacpp/additions/hrx/hrx-system", broken)
+        self.assertIn("hrx/hrx-system", broken)
 
     def test_custom_node_behind_its_origin_is_detected(self):
         with CasePaths(__file__).temporary_directory() as folder:

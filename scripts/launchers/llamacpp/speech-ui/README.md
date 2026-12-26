@@ -11,6 +11,6 @@ From the llama.cpp checkout, apply the additions patch first and `speech_ui.patc
 
 From that source directory, install dependencies, check, and build with the default JS toolchain
 (see [defaults](../../../config/notes/DEFAULTS.md)), with `LLAMA_UI_OUT_DIR` set to
-`<repo>/frameworks/llm/llamacpp/additions/speech-ui` for the build.
+`<repo>/frameworks/llm/llamacpp/speech-ui` for the build.
 
-The gateway serves the output from `frameworks/llm/llamacpp/additions/speech-ui`. Rebuilding does not update backend binaries or models.
+The gateway serves the output from `frameworks/llm/llamacpp/speech-ui`. Rebuilding does not update backend binaries or models.

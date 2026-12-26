@@ -26,7 +26,7 @@ BUILD_SECONDS = 900
 BUILD_LIMIT_SECONDS = 3600
 BUILD_STATE = project_cfg.component("shared").cache_dir / "framework_builds.json"
 
-HRX_ROOT = project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/hrx"
+HRX_ROOT = project_cfg.component("hrx").framework_dir
 RDNA_SOURCE = project_cfg.LLAMACPP_FRAMEWORK_DIR / "rdna"
 
 

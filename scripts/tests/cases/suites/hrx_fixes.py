@@ -63,10 +63,8 @@ class FixStateTests(unittest.TestCase):
 
     def test_fix_roots_use_the_configured_component_paths(self):
         roots = fixes._roots()
-        self.assertEqual(
-            roots["rocm-systems"], project_cfg.framework_install_dir("llamacpp/additions/hrx/rocm-systems")
-        )
-        self.assertEqual(roots["llama.cpp"], project_cfg.framework_install_dir("llamacpp/additions/hrx/llama.cpp"))
+        self.assertEqual(roots["rocm-systems"], project_cfg.framework_install_dir("hrx/rocm-systems"))
+        self.assertEqual(roots["llama.cpp"], project_cfg.framework_install_dir("hrx/llama.cpp"))
 
     def test_repository_for_maps_a_configured_checkout(self):
         with CasePaths(__file__).temporary_directory() as folder:

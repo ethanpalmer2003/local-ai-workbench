@@ -311,6 +311,7 @@ COMPONENTS.update(
         "polystrata": ComponentPaths(
             "polystrata", framework_override="llm/polystrata", mirrors=("frameworks", "models")
         ),
+        "hrx": ComponentPaths("hrx", mirrors=("frameworks",)),
         "rustingstrata": ComponentPaths(
             "rustingstrata", framework_override="llm/rustingstrata", mirrors=("frameworks",)
         ),
@@ -391,7 +392,7 @@ KOBOLDCPP_EXE = KOBOLDCPP_FRAMEWORK_DIR / exe_name("koboldcpp-launcher")
 
 LLAMACPP_FRAMEWORK_DIR = component("llamacpp").framework_dir
 LLAMACPP_ROCM_LEMONADE_DIR = LLAMACPP_FRAMEWORK_DIR / "rocm-lemonade"
-LLAMACPP_SPEECH_UI_DIR = LLAMACPP_FRAMEWORK_DIR / "additions/speech-ui"
+LLAMACPP_SPEECH_UI_DIR = LLAMACPP_FRAMEWORK_DIR / "speech-ui"
 LLMS_MODELS_DIR = component("llamacpp").models_dir
 LLMS_CODING_MODELS_DIR = LLMS_MODELS_DIR / "coding_models"
 LLMS_MULTILINGUAL_MODELS_DIR = LLMS_MODELS_DIR / "multilingual_models"

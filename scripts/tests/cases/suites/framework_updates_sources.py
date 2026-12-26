@@ -452,7 +452,7 @@ class FrameworkUpdateSources(unittest.TestCase):
 
     def test_hrx_sources_update_while_local_work_stays_parked(self):
         """local HRX work is paused, but the checkouts still update so progress toward working shows."""
-        tools = [tool for tool in cfg.TOOLS if tool.name.startswith("llamacpp/additions/hrx/")]
+        tools = [tool for tool in cfg.TOOLS if tool.name.startswith("hrx/")]
         self.assertEqual(len(tools), 3)
         self.assertTrue(all(tool.in_use for tool in tools))
         self.assertFalse(any(tool.deferred_reason for tool in tools))
@@ -672,9 +672,9 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(
             [tool.name for tool in cfg.TOOLS if tool.rebuild_required],
             [
-                "llamacpp/additions/hrx/llama.cpp",
-                "llamacpp/additions/hrx/hrx-system",
-                "llamacpp/additions/hrx/rocm-systems",
+                "hrx/llama.cpp",
+                "hrx/hrx-system",
+                "hrx/rocm-systems",
                 "llamacpp/source",
                 "avalon",
                 "coding_agent/freehand",

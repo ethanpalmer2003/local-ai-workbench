@@ -46,7 +46,7 @@ def source_dirty(
     hooks: shared.UpdateHooks | None = None,
 ) -> bool | None:
     """HRX checkouts may carry registry patches. revert them so source updates stay current."""
-    if not tool.name.startswith("llamacpp/additions/hrx/"):
+    if not tool.name.startswith("hrx/"):
         return None
     command = ["git", "-c", f"safe.directory={directory.as_posix()}", "-C", str(directory)]
     dirty = shared.command_runner(hooks)(
@@ -75,7 +75,7 @@ def source_dirty(
 
 
 def source_ahead(tool: ToolSpec, directory: Path, *, hooks: shared.UpdateHooks | None = None) -> bool:
-    if not tool.name.startswith("llamacpp/additions/hrx/"):
+    if not tool.name.startswith("hrx/"):
         return False
     command = ["git", "-c", f"safe.directory={directory.as_posix()}", "-C", str(directory)]
     result = shared.command_runner(hooks)(

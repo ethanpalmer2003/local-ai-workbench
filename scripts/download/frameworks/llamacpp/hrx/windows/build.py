@@ -35,7 +35,7 @@ from scripts.download.frameworks.windows import native_build
 from scripts.shared import processes
 from scripts.shared.platform import api as platform_api
 
-HRX_ROOT = project_cfg.component("llamacpp").framework_dir / "additions/hrx"
+HRX_ROOT = project_cfg.component("hrx").framework_dir
 PREBUILT_REPO = "AMD-Ecosystem/llama.cpp"
 PREBUILT_ASSET = re.compile(r"^llama-gfx11-rocm-.*-ubuntu-rocm-multiarch-x64\.tar\.gz$")
 WKMI_LIB = HRX_ROOT / "rocm-systems/shared/amdgpu-windows-interop/wkmi/win/lib/wkmi.lib"

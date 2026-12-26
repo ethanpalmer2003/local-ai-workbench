@@ -42,7 +42,7 @@ def _git(root: Path, *args: str) -> str:
 
 def _checkout_rows() -> list[tuple[str, str, str, str]]:
     """One row per HRX checkout: head, uncommitted files, and commits no remote has."""
-    root = project_cfg.component("llamacpp").framework_dir / "additions/hrx"
+    root = project_cfg.component("hrx").framework_dir
     rows = []
     for name in CHECKOUTS:
         directory = root / name

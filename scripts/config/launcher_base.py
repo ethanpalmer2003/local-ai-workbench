@@ -87,7 +87,7 @@ class LlamacppStartupBuild:
     unsupported_server_args: tuple[str, ...] = ()
 
 
-_HRX_RUNTIME_DIR = project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/hrx/runtime"
+_HRX_RUNTIME_DIR = project_cfg.component("hrx").framework_dir / "runtime"
 LLAMACPP_BUILDS: dict[str, LlamacppStartupBuild] = {
     "hrx": LlamacppStartupBuild(
         bin_dir=_HRX_RUNTIME_DIR,

@@ -77,7 +77,7 @@ The deep-scan blocklist is the measured hotspot set, not every ignored tree:
 | `frameworks/comfyui/rocm/python_env` | 81,488 | 11.31 | Active ComfyUI ROCm environment |
 | `frameworks/llm/llamacpp` | 55,091 | 3.33 | Active builds and HRX checkouts |
 | `frameworks/llm/strata` | 30,515 | 0.64 | Strata harness and control runtime |
-| `frameworks/llm/llamacpp/additions/hrx` | 48,440 | 1.66 | HRX source checkouts, runtime and install only |
+| `frameworks/hrx` | 48,440 | 1.66 | HRX source checkouts, runtime and install only |
 | `frameworks/coding_agent/nanocoder` | 22,257 | 0.25 | Deferred client install |
 | `frameworks/coding_agent/pi` | 20,195 | 0.42 | Active client install |
 | `frameworks/coding_agent/littlecoder` | 20,177 | 0.15 | Deferred client install |

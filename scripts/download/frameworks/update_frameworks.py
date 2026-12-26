@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
     parser.add_argument(
         "--check-only", action="store_true", help="check everything and print groups without installing"
     )
-    parser.add_argument("--only", help="select a catalog name or group prefix, for example llamacpp/additions/hrx")
+    parser.add_argument("--only", help="select a catalog name or group prefix, for example hrx")
     parser.add_argument("--category", choices=tuple(cfg.CATEGORIES), help="select llama.cpp, TTS/ASR, or other tools")
     consent.flag(parser)
     args = parser.parse_args(argv)
