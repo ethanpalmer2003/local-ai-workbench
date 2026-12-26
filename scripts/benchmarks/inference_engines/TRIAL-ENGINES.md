@@ -1,7 +1,7 @@
 # Engines to trial
 
 The queued engines are the `untested` rows in the [roster](GENERATED-LLM-ENGINES.md), including
-RustingStrata, LexiEngine, PolyStrata and Carnelian. Membership and status are owned by
+RustingStrata, LexiEngine, PolyStrata, Carnelian and Crimson. Membership and status are owned by
 [inference_engines.yaml](../../config/shared/inference_engines.yaml). None is installed, so each stays out of
 every run until one is. Each speaks an OpenAI-compatible API, reached through the `--engine endpoint` arm of
 [the coding-engine runner](README.md), and leaves `untested` once it loads a local model.

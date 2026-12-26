@@ -39,6 +39,7 @@ LLM engine status and verdict:
 | Strata | Windows app, AMD | RX 7000/9000 series or Ryzen AI Max | Serves the 27B benchmark arm on ROCm |
 | PolyStrata | Windows and Linux, AMD or NVIDIA | `strata-poly`: CUDA or HIP for Qwen4. source checkout managed here | Not run here. Qwen4 GGUFs load directly, with no Strata pack conversion |
 | Carnelian | Linux, AMD | RX 7900 XTX fork of Strata. ROCm/HIP | Not run here. gfx1101 build and `./bench.sh` comparison are queued |
+| Crimson | Linux, AMD | Rust/Vulkan engine for RDNA3. RX 7900 XTX main target, RX 7800 XT experimental | Not run here. Qwen4-35B-A3B runs from Unsloth GGUFs |
 | KoboldCpp | Windows and Linux, CPU | none (the `nocuda` build) | Language practice |
 | sd.cpp ROCm | Windows and Linux, AMD | AMD | Image generation |
 | sd.cpp Vulkan | Windows and Linux, any GPU | Vulkan | Image generation |

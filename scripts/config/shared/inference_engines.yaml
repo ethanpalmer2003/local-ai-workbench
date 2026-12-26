@@ -55,7 +55,7 @@
     this host's RX 7800 XT.
   note: >-
     PolyStrata's data folder defaults to PolyStrata-data beside the checkout. Pass
-    --data-dir for data/polystrata so models follow the model storage root.
+    --data-dir to point models at the component model root.
   revisit: install, load a Qwen4 GGUF, and compare decode and prefill against Strata and llama.cpp
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - engine: Avalon
@@ -161,6 +161,22 @@
   note: The rx7900xtx branch is the upstream target. It builds into gfx1100 by default.
   revisit: build with gfx1101 and benchmark against regular Strata with ./bench.sh on Linux
   source: https://github.com/android-imdad/Carnelian/tree/rx7900xtx
+- engine: Crimson
+  repo: Maggus407/Crimson
+  status: untested
+  backends: Vulkan (Rust)
+  os: [linux]
+  gpu: [amd]
+  as_of: 2026-12-26, master
+  evidence: >-
+    Not run here. A Rust and Vulkan engine for Radeon GPUs on Linux running Qwen4-35B-A3B from
+    Unsloth GGUFs. RX 7900 XTX is the main target, with experimental support for other RDNA3
+    cards including the RX 7800 XT. Those cards have no hardware validation yet.
+  note: >-
+    The 7800 XT setup suggestion is --ctx 65536 --kv q8 --host-expert-layers 22. The localhost
+    server on port 8090 has no authentication.
+  revisit: build for gfx1101 on Linux and compare against Carnelian and regular Strata
+  source: https://github.com/Maggus407/Crimson
 - engine: radiance
   status: untested
   backends: HIP, Linux
