@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from scripts.benchmarks.coding_agent.shared.benchmark_requests import stream_chat, stream_metrics
 from scripts.benchmarks.coding_agent.strata_profiles import PREFIX
+from scripts.benchmarks.shared import rerun
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
@@ -299,7 +300,10 @@ def main() -> None:
         help="Override the profile's sampling temperature. Default uses the profile's .ini.",
     )
     parser.add_argument("--seed", type=int, default=42, help="sampling seed recorded in every request")
+    parser.add_argument("--rerun", action="store_true", help="Repeat an identical recorded arm")
     args = parser.parse_args()
+    measurement = {key: value for key, value in vars(args).items() if key != "rerun"}
+    rerun.check("benchmark_coding_engines", measurement, rerun=args.rerun)
 
     context_info = require_native_execution("coding-engine benchmark") if args.engine == "llamacpp" else {}
     if args.engine == "llamacpp" and launch_util.llama_server_running():
@@ -348,6 +352,7 @@ def main() -> None:
         summary.write_text("\n".join(lines) + "\n", encoding="utf-8")
         print("\n".join(lines))
         print(f"[OK] summary: {summary}")
+    rerun.record("benchmark_coding_engines", measurement)
 
 
 if __name__ == "__main__":

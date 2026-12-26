@@ -2,6 +2,7 @@
 
 - Generic cross-engine runner: `scripts.benchmarks.inference_engines.benchmark_coding_engines` runs one coding corpus with cold and warm requests. It targets `--engine llamacpp` (a configured profile/build) or `--engine endpoint` (any OpenAI-compatible server, including Strata, Lemonade and KoboldCpp). It reports cold prefill, warm prefill, decode, TTFT and draft acceptance from each server's own timings, making the comparable row across engines.
 - The baseline contract uses the tracked model profile, sequential arms, a 128-token request, temperature 0, seed 42 and one discarded warmup sample per arm. Whatever holds a chosen port is stopped first, so a run never waits on a session.
+- Identical measurement arguments are refused unless `--rerun` is passed. The guard keys engine, model, contract and settings in shared cache.
 
 ```text
 python -m scripts.benchmarks.inference_engines.benchmark_coding_engines --engine llamacpp --profile qwen4

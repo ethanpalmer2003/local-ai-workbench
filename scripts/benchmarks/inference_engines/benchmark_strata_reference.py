@@ -1,4 +1,4 @@
-"""Issue #3695 harness: warm decode runs, cold prompt read and cache reuse, per Strata config."""
+"""Issue #3695 harness: warm decode, cold prompt read and cache reuse for a Strata config or endpoint."""
 
 import argparse
 import json
@@ -6,10 +6,12 @@ import secrets
 import statistics
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from scripts.benchmarks.coding_agent.shared.benchmark_requests import chat_body, stream_chat
 from scripts.benchmarks.shared import preflight as preflight_check
+from scripts.benchmarks.shared import rerun
 from scripts.benchmarks.shared import strata as strata_benchmark
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
@@ -52,32 +54,48 @@ def _prepare(source: connections.StrataConnection, arm: RunPaths) -> connections
 
 
 def _run_arm(
-    label: str, source: connections.StrataConnection, arm: RunPaths, args: argparse.Namespace
+    label: str,
+    source: connections.StrataConnection,
+    arm: RunPaths,
+    args: argparse.Namespace,
+    *,
+    endpoint: SimpleNamespace | None = None,
 ) -> dict[str, Any]:
     """the driver frees the previous engine's VRAM asynchronously. Starting at once loses the expert cache.
 
     the issue discards its first 200-token run:
     cold expert pages dominate it
     """
-    launch_util.kill_processes_on_ports(coding_clients.STRATA_SERVICE.port)
-    time.sleep(8)
-    connection = _prepare(source, arm)
-    result: dict[str, Any] = {"label": label, "source": str(source.config_path), "status": "running"}
-    started = time.perf_counter()
-    process = strata_pi.start_backend(connection, arm.logs / "server.log")
-    process_started = launch_util.process_start_time(process.pid)
+    process: Any = None
+    process_started: float | None = None
+    if endpoint is None:
+        launch_util.kill_processes_on_ports(coding_clients.STRATA_SERVICE.port)
+        time.sleep(8)
+        connection = _prepare(source, arm)
+        result: dict[str, Any] = {"label": label, "source": str(source.config_path), "status": "running"}
+        started = time.perf_counter()
+        process = strata_pi.start_backend(connection, arm.logs / "server.log")
+        process_started = launch_util.process_start_time(process.pid)
+    else:
+        connection = endpoint
+        result = {"label": label, "source": endpoint.base_url, "status": "running"}
+        started = time.perf_counter()
     try:
-        wait_ready(
-            lambda: strata_pi.ready_model(connection) is not None,
-            args.startup_timeout,
-            label=f"Strata {label}",
-            process=process,
-            interval=1,
-        )
-        result["startup_seconds"] = time.perf_counter() - started
-
-        lifecycle = BenchmarkLifecycle(lambda: f"{process.pid}:{label}" if process.poll() is None else "")
-        lifecycle.adopt_prepared(result["startup_seconds"])
+        if process is not None:
+            wait_ready(
+                lambda: strata_pi.ready_model(connection) is not None,
+                args.startup_timeout,
+                label=f"Strata {label}",
+                process=process,
+                interval=1,
+            )
+            result["startup_seconds"] = time.perf_counter() - started
+            lifecycle = BenchmarkLifecycle(lambda: f"{process.pid}:{label}" if process.poll() is None else "")
+            lifecycle.adopt_prepared(result["startup_seconds"])
+        else:
+            result["startup_seconds"] = None
+            lifecycle = BenchmarkLifecycle(lambda: label)
+            lifecycle.adopt_prepared(0.0, acquisition=True)
 
         lifecycle.warmup(lambda: _request(connection, [{"role": "user", "content": WARMUP_PROMPT}], args.decode_tokens))
         samples = []
@@ -133,10 +151,11 @@ def _run_arm(
         print(f"  [INFO] prompt reuse: {result['reuse']['reuse_percent']}% of {total} tokens", flush=True)
     finally:
         result["total_seconds"] = time.perf_counter() - started
-        if process.poll() is None:
-            launch_util.kill_process_tree(process.pid)
-        launch_util.sweep_escaped_children(coding_clients.STRATA_SERVICE.port, process_started)
-        process.wait(timeout=20)
+        if process is not None:
+            if process.poll() is None:
+                launch_util.kill_process_tree(process.pid)
+            launch_util.sweep_escaped_children(coding_clients.STRATA_SERVICE.port, process_started)
+            process.wait(timeout=20)
         (arm.artifacts / "results.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return result
 
@@ -144,27 +163,60 @@ def _run_arm(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--strata-config", type=Path, action="append", default=[])
+    parser.add_argument(
+        "--endpoint", help="OpenAI-compatible base URL. measure this endpoint instead of a Strata config"
+    )
+    parser.add_argument("--api-key", default="", help="Bearer token for --endpoint")
+    parser.add_argument("--model", default="", help="Model name for --endpoint")
+    parser.add_argument("--label", default="endpoint", help="Arm label for --endpoint")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--decode-tokens", type=int, default=200)
     parser.add_argument("--cold-tokens", type=int, default=32000)
     parser.add_argument("--cold-output-tokens", type=int, default=32)
     parser.add_argument("--startup-timeout", type=float, default=300)
+    parser.add_argument("--rerun", action="store_true", help="Repeat an identical recorded arm")
     args = parser.parse_args()
-    context = require_native_execution("Strata reference benchmark")
+    endpoint_mode = bool(args.endpoint)
     configs = args.strata_config or [coding_clients.STRATA_SERVICE.config_path]
+    measurement = {
+        "engine": "endpoint" if endpoint_mode else "strata",
+        "configs": [] if endpoint_mode else [str(path) for path in configs],
+        "endpoint": args.endpoint or "",
+        "model": (args.model or "qwen4-35b-a3b-ud-iq4_xs") if endpoint_mode else "",
+        "label": args.label if endpoint_mode else "",
+        "repeats": args.repeats,
+        "decode_tokens": args.decode_tokens,
+        "cold_tokens": args.cold_tokens,
+        "cold_output_tokens": args.cold_output_tokens,
+    }
+    rerun.check("benchmark_strata_reference", measurement, rerun=args.rerun)
+    context = {} if endpoint_mode else require_native_execution("Strata reference benchmark")
     output = BenchmarkPaths(__file__).new_run()
     print(f"[OUTPUT] {output.root}", flush=True)
     results = []
-    inputs = {str(path): path for path in configs}
-    preflight_check.require_paths(inputs)
-    preflight_check.require_free_ports({"strata": coding_clients.STRATA_SERVICE.port})
-    preflight_check.announce("strata reference harness")
-    for index, path in enumerate(configs):
-        arm = RunPaths(output.root / f"arm-{index}")
+    if endpoint_mode:
+        base = args.endpoint.rstrip("/")
+        if not base.endswith("/v1"):
+            base += "/v1"
+        connection = SimpleNamespace(
+            config={"model_name": args.model or "qwen4-35b-a3b-ud-iq4_xs"}, base_url=base, api_key=args.api_key
+        )
+        arm = RunPaths(output.root / "arm-0")
         arm.create()
-        source = connections.saved_connections(path)[0]
-        print(f"[ARM] {path.name}", flush=True)
-        results.append(_run_arm(path.name, source, arm, args))
+        print(f"[ARM] {args.label}", flush=True)
+        results.append(_run_arm(args.label, connection, arm, args, endpoint=connection))
+    else:
+        inputs = {str(path): path for path in configs}
+        preflight_check.require_paths(inputs)
+        preflight_check.require_free_ports({"strata": coding_clients.STRATA_SERVICE.port})
+        preflight_check.announce("strata reference harness")
+        for index, path in enumerate(configs):
+            arm = RunPaths(output.root / f"arm-{index}")
+            arm.create()
+            source = connections.saved_connections(path)[0]
+            print(f"[ARM] {path.name}", flush=True)
+            results.append(_run_arm(path.name, source, arm, args))
+    rerun.record("benchmark_strata_reference", measurement)
     (output.root / "artifacts").mkdir(parents=True, exist_ok=True)
     (output.root / "artifacts" / "summary.json").write_text(
         json.dumps({"execution_context": context, "results": results}, indent=2) + "\n", encoding="utf-8"
