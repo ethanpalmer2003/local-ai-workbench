@@ -250,8 +250,8 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
         "Harness action": Taxonomy(
             "Harness action",
             "selection",
-            "scripts/launchers/workbench/harnesses.py",
-            _declared_members("scripts/launchers/workbench/harnesses.py", "START_ACTIONS"),
+            "scripts/launchers/workbench/harness_defs.py",
+            _declared_members("scripts/launchers/workbench/harness_defs.py", "START_ACTIONS"),
         ),
         "Service load mode": Taxonomy(
             "Service load mode",
