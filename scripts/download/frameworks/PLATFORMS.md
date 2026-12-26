@@ -37,7 +37,7 @@ LLM engine status and verdict:
 | NeMo-Speech.cpp, speech.cpp, FunASR | Windows and Linux, any GPU | Vulkan | Candidate engines |
 | Loom SDK, `loom-serve`, `amdf-info` | Windows and Linux, AMD or Vulkan | AMD through libamdf (`rdna`), or a Vulkan 1.3 device | 0.3.0 on 2026-12-10: `amdf-info` activates `rdna://0` and `rdna://1` (RX 7800 XT, gfx1102, 15.8 GiB), `loom-run --list_devices=amdgpu` lists none while `=vulkan` lists two, so `loom-serve` finds no AMD endpoint |
 | Strata | Windows app, AMD | RX 7000/9000 series or Ryzen AI Max | Serves the 27B benchmark arm on ROCm |
-| PolyStrata | Windows and Linux, AMD or NVIDIA, plus macOS Apple Silicon (Metal) | `strata-poly`: CUDA or HIP for Qwen4. source checkout managed here | Tested 2026-12-26 on RX 7800 XT: median decode 89.2 tok/s, 42K cold prefill 2130 tok/s, 99.9% reuse. matches Strata decode and beats its prefill |
+| PolyStrata | Windows and Linux, AMD or NVIDIA, plus macOS Apple Silicon (Metal) | `strata-poly`: CUDA or HIP for Qwen4. Source checkout managed here | Tested 2026-12-26 on RX 7800 XT with the shared Q8 PLE: median decode 88.5 tok/s, 42K cold prefill 2080 tok/s, 99.9% reuse. Strata rerun: 74.6 tok/s decode and 1398 tok/s prefill |
 | Carnelian | Linux, AMD | RX 7900 XTX fork of Strata. ROCm/HIP | Not run here. gfx1101 build and `./bench.sh` comparison are queued |
 | Crimson | Linux, AMD | Rust/Vulkan engine for RDNA3. RX 7900 XTX main target, RX 7800 XT experimental | Not run here. Qwen4-35B-A3B runs from Unsloth GGUFs |
 | KoboldCpp | Windows and Linux, CPU | none (the `nocuda` build) | Language practice |
