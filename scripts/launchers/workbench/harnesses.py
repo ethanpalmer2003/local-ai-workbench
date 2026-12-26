@@ -352,6 +352,7 @@ def _start_goose_desktop(route: str) -> None:
             headers=provider.goose_headers(),
             client=agent_clients.GOOSE_CLIENT,
             desktop=True,
+            nonlocal_route=route == "nonlocal",
         )
         process = subprocess.Popen(command, cwd=str(project_cfg.BASE_DIR), env=env, close_fds=True)
         time.sleep(0.8)

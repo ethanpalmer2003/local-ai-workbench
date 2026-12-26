@@ -13,8 +13,8 @@ have to find it in three trees. The whole list prints: `python -m scripts.review
 | The full section list and their levels: what fails, what warns | `python -m scripts.review` | [checks](CHECKS.md), [review](../../scripts/review/README.md) |
 | Framework installs, model downloads, deletion, persistent services and runs over five minutes need approval | the agent contract, read by the harness in `.agents/` | [AGENTS](../AGENTS.md) |
 | A harness sandbox denial is a policy, not a bug: report it, never retry around it | the harness profile, and the workarounds recorded for it | [harness](HARNESS.md) |
-| Paths outside this repository ask before OpenCode reads or edits them | `.opencode/opencode.jsonc` `external_directory` permission | [harness](HARNESS.md) |
-| Non-local LLM sessions compact at half their context window | OpenCode `compaction.buffer` set to `50%`. another harness sets its own equivalent threshold | [harness](HARNESS.md) |
+| Paths outside this repository ask before OpenCode reads or edits them | launcher-generated OpenCode `external_directory` permission | [harness](HARNESS.md) |
+| Non-local LLM sessions compact at half their context window | each active harness launcher sets its equivalent threshold: OpenCode `compaction.buffer`, Pi/Oppi reserve, Goose threshold, Codex token limit and FreeHand threshold | [harness](HARNESS.md) |
 | Low-integrity processes crash Electron apps, so the launcher label matters | the launcher, which checks the label before starting | low integrity: `.agents/skills/old/electron-blank-window/SKILL.md.archived` |
 | Personal terms must not reach the tree or the history | the overlay's private audit, run by the gate | [private audit](../../scripts/review/audit/private_scan.py) |
 | A directory's role decides what may live in it | the layout section of the gate | [folders](FOLDERS.md) |

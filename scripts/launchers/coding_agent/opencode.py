@@ -96,6 +96,16 @@ def _write_mcp_config(data: dict[str, object], base: Path) -> None:
         if server.env:
             entry["environment"] = dict(server.env)
         servers[name] = entry
+    data["compaction"] = {"buffer": "50%"}
+    data.setdefault(
+        "instructions",
+        [
+            (project_cfg.BASE_DIR / ".agents" / "AGENTS.md").as_posix(),
+            (project_cfg.BASE_DIR / ".agents" / "rules" / "*.md").as_posix(),
+            (project_cfg.BASE_DIR / ".agents" / "rules" / "windows" / "*.md").as_posix(),
+        ],
+    )
+    data.setdefault("permissions", [{"action": "external_directory", "resource": "*", "effect": "deny"}])
     skills_config.sync(base / "config" / "opencode" / "skills")
 
 

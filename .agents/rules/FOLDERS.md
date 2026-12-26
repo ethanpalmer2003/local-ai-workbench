@@ -37,7 +37,7 @@ rebuildable except the local overlay and `trash/` .
 | `runs/state/`, `runs/framework-state/`, `runs/shared-state/` | General, framework-owned and shared app state |
 | `data/benchmarks/`, `runs/tests/`, `runs/temp/` | Run evidence and temporary workspaces. [`cleanup.py`](../../scripts/tools/maintenance/cleanup.py) covers evidence layout and retention |
 | `data/.env` | Local credentials |
-| `.zed/`, `.coverage`, `*.lnk` | Editor and tool state |
+| `.zed/`, `.commandcode/`, `.opencode/`, `.coverage`, `*.lnk` | Editor and tool state |
 - Tool and interpreter caches stay beside their owners. External assets are inventoried by `external_assets`, not owned by cleanup.
 - Cited evidence stays here, with one curated public subset: the [default stack page](../../notes/GENERATED-DEFAULT-STACK.md).
 

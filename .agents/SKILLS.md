@@ -8,7 +8,7 @@
 
 ## Always-on rules live in
 
-- Always-on rules live in `.agents/rules/` and `.agents/AGENTS.md`. OpenCode loads them through `.opencode/opencode.jsonc` `instructions`.
+- Always-on rules are in `.agents/rules/` and `.agents/AGENTS.md`. task skills sit beside them.
 
 | Skill | Trigger |
 | --- | --- |

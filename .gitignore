@@ -6,6 +6,7 @@
 
 # Editor and tool state stays local.
 /.zed/
+/.opencode/
 # Command Code project state (taste, agents, mods); this host's personal config.
 /.commandcode/
 # a `cmd mcp add --scope project` entry lands here, and this host's server paths are machine settings
@@ -25,14 +26,6 @@ scripts/config/strata/run-*.bat
 
 # run evidence: suite and benchmark runs, browsable but not source
 /runs/
-# hipfire's JIT kernel cache when the daemon runs from the repo root
-/.hipfire_kernels/
 # QMD project-local index: index.yaml tracked, database and sidecars regenerated from it
-/.qmd/index.sqlite
-/.qmd/index.sqlite-wal
-/.qmd/index.sqlite-shm
-/.qmd/*.lock.sqlite
-/.qmd/*.sqlite-shm
-/.qmd/*.sqlite-wal
-/.qmd/*.sqlite-journal
-/.qmd/*.pending-rename.json
+/.qmd/*
+!/.qmd/index.yaml

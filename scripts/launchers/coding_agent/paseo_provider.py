@@ -21,6 +21,7 @@ def _provider_command(harness: str, client_args: list[str]) -> tuple[list[str], 
             route.api_key(),
             headers=route.provider.goose_headers(),
             client=agent_settings.GOOSE_CLIENT,
+            nonlocal_route=True,
         )
         if client_args == ["acp", "--version"]:
             return [command[0], "--version"], env

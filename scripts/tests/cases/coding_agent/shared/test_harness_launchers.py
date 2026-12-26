@@ -49,6 +49,7 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(env["OPENAI_BASE_PATH"], "v1/chat/completions")
             self.assertEqual(env["OPENAI_API_KEY"], "test-key")
             self.assertEqual(env["GOOSE_CONTEXT_LIMIT"], "131072")
+            self.assertNotIn("GOOSE_AUTO_COMPACT_THRESHOLD", env)
             config = yaml.safe_load((home / "config" / "config.yaml").read_text(encoding="utf-8"))
             self.assertEqual(config["active_provider"], "openai")
             self.assertEqual(config["providers"]["openai"]["model"], "qwen4-35b-a3b-ud-iq4_xs")
@@ -95,7 +96,12 @@ class HarnessLauncherTests(unittest.TestCase):
             home = Path(folder) / "goose"
             client = agent_settings.GooseStartupRequestClientSettings(home=home, exe=Path("goose"))
             command, env = coding_clients.prepare_goose(
-                route.model, route.provider.base_url, "test-key", headers=route.provider.goose_headers(), client=client
+                route.model,
+                route.provider.base_url,
+                "test-key",
+                headers=route.provider.goose_headers(),
+                client=client,
+                nonlocal_route=True,
             )
             self.assertEqual(command, ["goose", "session"])
             self.assertEqual(env["GOOSE_MODEL"], route.model)
@@ -104,6 +110,7 @@ class HarnessLauncherTests(unittest.TestCase):
             headers = env["OPENAI_CUSTOM_HEADERS"]
             self.assertIn("User-Agent=goose", headers)
             self.assertNotIn("x-opencode-session", headers)
+            self.assertEqual(env["GOOSE_AUTO_COMPACT_THRESHOLD"], "0.5")
 
     def test_default_route_is_the_selected_provider_and_commandcode_is_an_option(self):
         route = agent_settings.NONLOCAL_CODING_AGENT
@@ -153,6 +160,8 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertIn(f'base_url = "{route.provider.base_url}"', config)
             self.assertIn(f'env_key = "{route.provider.key_env}"', config)
             self.assertIn('wire_api = "responses"', config)
+            self.assertIn(f"model_context_window = {agent_settings.NONLOCAL_CONTEXT_WINDOW}", config)
+            self.assertIn(f"model_auto_compact_token_limit = {agent_settings.NONLOCAL_COMPACTION_LIMIT}", config)
             hooks = json.loads((home / "hooks.json").read_text(encoding="utf-8"))
             self.assertEqual(set(hooks["hooks"]), {"UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"})
             action = hooks["hooks"]["PreToolUse"][0]["hooks"][0]
@@ -244,6 +253,8 @@ class HarnessLauncherTests(unittest.TestCase):
             hook = config["hooks"]["pre_bash"][-1]
             self.assertIn("harness/guards/freehand_guard.mjs", hook["command"].replace("\\", "/"))
             self.assertEqual(hook["timeout_s"], 15)
+            self.assertTrue(config["compaction"]["enabled"])
+            self.assertEqual(config["compaction"]["threshold_tokens"], agent_settings.NONLOCAL_COMPACTION_LIMIT)
 
     def test_freehand_config_preserves_other_connections_and_switches_default(self):
         route = agent_settings.NONLOCAL_CODING_AGENT
@@ -314,6 +325,9 @@ class HarnessLauncherTests(unittest.TestCase):
                 self.assertEqual(entry["options"]["baseURL"], provider.base_url)
                 self.assertEqual(entry["options"]["apiKey"], "{env:" + provider.key_env + "}")
                 self.assertIn(provider.model, entry["models"])
+            self.assertEqual(data["compaction"], {"buffer": "50%"})
+            self.assertIn("instructions", data)
+            self.assertEqual(data["permissions"][0]["action"], "external_directory")
 
     def test_opencode_config_can_activate_the_local_strata_provider(self):
         local = agent_settings.NonlocalProviderSettings(
@@ -350,6 +364,12 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(provider["baseUrl"], "https://api.commandcode.ai/provider/v1")
             self.assertEqual(command[command.index("--provider") + 1], "commandcode")
             self.assertEqual(command[-1], "deepseek/deepseek-v4.1-flash")
+            settings = json.loads((client.agent_dir / "settings.json").read_text(encoding="utf-8"))
+            override = settings["compaction"]["modelOverrides"]["commandcode/deepseek/deepseek-v4.1-flash"]
+            self.assertEqual(
+                override["reserveTokens"],
+                agent_settings.NONLOCAL_CONTEXT_WINDOW - agent_settings.NONLOCAL_COMPACTION_LIMIT,
+            )
 
     def test_pi_web_prepare_sets_defaults_and_bun_runtime(self):
         route = agent_settings.NONLOCAL_CODING_AGENT

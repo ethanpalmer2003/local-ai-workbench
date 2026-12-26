@@ -157,6 +157,24 @@ def write_pi_provider(
         ],
     }
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
+    if provider in coding_clients.NONLOCAL_PROVIDERS:
+        settings_path = directory / "settings.json"
+        settings = _read_json_object(settings_path)
+        compaction = settings.setdefault("compaction", {})
+        if not isinstance(compaction, dict):
+            compaction = {}
+            settings["compaction"] = compaction
+        overrides = compaction.setdefault("modelOverrides", {})
+        if not isinstance(overrides, dict):
+            overrides = {}
+            compaction["modelOverrides"] = overrides
+        key = f"{provider}/{model_id}"
+        override = overrides.setdefault(key, {})
+        if not isinstance(override, dict):
+            override = {}
+            overrides[key] = override
+        override["reserveTokens"] = context - int(context * coding_clients.NONLOCAL_COMPACTION_FRACTION)
+        atomic.write_text(settings_path, json.dumps(settings, indent=2) + "\n")
     return [client.runtime_cmd, str(client.entry), *client.cli_args, "--provider", provider, "--model", model_id]
 
 
@@ -299,6 +317,7 @@ def prepare_goose(
     context_window: int | None = None,
     client: coding_clients.GooseStartupRequestClientSettings | None = None,
     desktop: bool = False,
+    nonlocal_route: bool = False,
 ) -> LaunchResult:
     """State, provider and guard plugin for one goose session against an OpenAI-compatible route."""
     selected = coding_clients.GOOSE_CLIENT if client is None else client
@@ -327,6 +346,8 @@ def prepare_goose(
     )
     if context_window:
         env["GOOSE_CONTEXT_LIMIT"] = str(context_window)
+    if nonlocal_route:
+        env["GOOSE_AUTO_COMPACT_THRESHOLD"] = "0.5"
     if desktop:
         desktop_root = home / "desktop"
         for sub in ("roaming", "local", "temp"):
@@ -370,9 +391,13 @@ def prepare_codex(
     home.mkdir(parents=True, exist_ok=True)
     state_dir = home / project_cfg.GUARD_STATE_RELATIVE
     state_dir.mkdir(parents=True, exist_ok=True)
-    config_lines = [
-        f"model = {_toml_string(model)}",
-        f"model_provider = {_toml_string(provider)}",
+    config_lines = [f"model = {_toml_string(model)}", f"model_provider = {_toml_string(provider)}"]
+    if provider in coding_clients.NONLOCAL_PROVIDERS:
+        config_lines += [
+            f"model_context_window = {coding_clients.NONLOCAL_CONTEXT_WINDOW}",
+            f"model_auto_compact_token_limit = {coding_clients.NONLOCAL_COMPACTION_LIMIT}",
+        ]
+    config_lines += [
         "",
         f"[model_providers.{provider}]",
         f"name = {_toml_string(provider_name)}",
@@ -421,6 +446,18 @@ def _write_freehand_mcp(data: dict[str, Any]) -> None:
             entry["env"] = dict(server.env)
         servers[name] = entry
     data["mcp_servers"] = servers
+
+
+def _write_freehand_compaction(data: dict[str, Any], provider: coding_clients.NonlocalProviderSettings) -> None:
+    """Enable half-window automatic compaction for nonlocal FreeHand routes."""
+    compaction = data.get("compaction")
+    if not isinstance(compaction, dict):
+        compaction = {}
+    nonlocal_route = provider.provider in coding_clients.NONLOCAL_PROVIDERS
+    compaction["enabled"] = nonlocal_route
+    if nonlocal_route:
+        compaction["threshold_tokens"] = coding_clients.NONLOCAL_COMPACTION_LIMIT
+    data["compaction"] = compaction
 
 
 def _write_freehand_hooks(data: dict[str, Any]) -> None:
@@ -554,6 +591,7 @@ def write_freehand_config(
     data.update(active_route)
     _freehand_projects(data)
     _write_freehand_mcp(data)
+    _write_freehand_compaction(data, provider)
     _write_freehand_hooks(data)
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
     return path

@@ -21,7 +21,7 @@ def main(argv: list[str] | None = None) -> int:
         "--harness",
         choices=("pi", "oppi", "goose", "codex", "opencode", "freehand"),
         default=agent_settings.DEFAULT_NONLOCAL_HARNESS,
-        help=f"Harness to run against {route.label} through {route.provider.label} (default: freehand).",
+        help=f"Harness to run against {route.label} through {route.provider.label} (default: {agent_settings.DEFAULT_NONLOCAL_HARNESS}).",
     )
     parser.add_argument("client_args", nargs=argparse.REMAINDER, help="Client options after --.")
     args = parser.parse_args(argv)
@@ -58,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
             headers=route.provider.goose_headers(),
             client=agent_settings.GOOSE_CLIENT,
             desktop=True,
+            nonlocal_route=True,
         )
         subprocess.Popen(command, cwd=project_cfg.BASE_DIR, env=env, close_fds=True)
         return 0

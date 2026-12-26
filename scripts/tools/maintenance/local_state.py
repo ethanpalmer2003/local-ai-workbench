@@ -24,6 +24,7 @@ RUNTIME_ROOTS = {
     ".venv",
     ".zed",
     ".commandcode",
+    ".opencode",
     "node_modules",
     "__pycache__",
     "runs",

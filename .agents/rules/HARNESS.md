@@ -9,8 +9,7 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
 
 - A denial is a policy, not a bug: escalate that exact operation once, then report it. A retry, a wrapper or a
   second shell is not a fix, and the denial stays in force.
-- OpenCode asks before any path outside this repository through `.opencode/opencode.jsonc` (`external_directory`).
-  Shell commands still run with host authority, so this is a prompt, not an OS sandbox.
+- OpenCode asks before any path outside this repository through the launcher-written `external_directory` permission in its generated config. Shell commands still run with host authority, so this is a prompt, not an OS sandbox.
 - The sandbox is per invocation. `python -m scripts.shared.execution_context` names the host context. A confined
   sandbox can make a piped child process, a loopback socket or a `0700` temp directory fail while the same work
   succeeds outside. Say which context a result came from. A sandboxed socket error is inconclusive, not a
@@ -35,9 +34,9 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
 ## Context and compaction
 
 - Non-local LLMs compact at half their context window: automatic compaction starts when a session reaches
-  50% of the model's total available window, which is 500k tokens on a 1M-token model. Local LLMs follow
-  their memory and context budget instead. OpenCode applies this in
-  [opencode.jsonc](../../.opencode/opencode.jsonc).
+  50% of the configured window. Local LLMs follow their memory and context budget instead. Each active
+  harness launcher applies the rule: OpenCode `compaction.buffer`, Pi/Oppi compaction reserve, Goose
+  auto-compact threshold, Codex auto-compact token limit, and FreeHand compaction threshold.
 
 ## Shell
 

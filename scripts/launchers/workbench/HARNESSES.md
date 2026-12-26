@@ -2,8 +2,8 @@
 
 The Harnesses tab lists every harness with Start local and Start nonlocal buttons. FreeHand,
 OpenCode, Pi and Oppi have browser interfaces behind token-gated gateway ports. Goose and Codex
-have no browser interface. Goose opens Goose Desktop and Codex opens a console on the PC. Oppi is
-the default local harness. FreeHand is the default nonlocal harness.
+have no browser interface. Goose opens Goose Desktop and Codex opens a console on the PC. Default
+local and nonlocal picks live in `scripts/config/coding_agent/clients.py`.
 
 Every row also has a Restart button, active while that harness is running.
 
