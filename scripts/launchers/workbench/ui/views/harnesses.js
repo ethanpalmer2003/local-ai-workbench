@@ -81,8 +81,15 @@ export async function render(container) {
               running ? 'success' : 'neutral',
             )
           : badge(running ? `running${route} on PC` : 'not started', running ? 'success' : 'neutral');
-        return [
+        const label = el(
+          'span',
+          {},
           row.label,
+          row.default ? ' ' : null,
+          row.default ? badge('default', 'neutral') : null,
+        );
+        return [
+          label,
           row.interface,
           phoneLink(row, host),
           status,

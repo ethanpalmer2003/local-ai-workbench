@@ -74,6 +74,7 @@ NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = (
 )
 CLI_IDS = frozenset(item[0] for item in NO_WEB_HARNESSES)
 _WEB_MANAGED_KEYS = {"opencode": ("opencode",), "pi": ("pi-web", "pi-sessiond"), "oppi": ("oppi-web", "oppi-sessiond")}
+DEFAULT_HARNESS = "freehand"
 START_ACTIONS: tuple[str, ...] = ("start_local", "start_nonlocal")
 ROUTES = {"start_local": "local", "start_nonlocal": "nonlocal"}
 
@@ -488,6 +489,7 @@ def _payload_row(harness: HarnessWeb, token: str) -> dict[str, Any]:
     return {
         "id": harness.id,
         "label": harness.label,
+        "default": harness.id == DEFAULT_HARNESS,
         "interface": "Web UI",
         "note": harness.note,
         "browser": True,
@@ -514,6 +516,7 @@ def payload(bind_host: str, workbench_port: int, token: str, lan_ip: str) -> dic
             {
                 "id": harness_id,
                 "label": label,
+                "default": harness_id == DEFAULT_HARNESS,
                 "interface": interface,
                 "note": note,
                 "browser": False,
@@ -529,6 +532,7 @@ def payload(bind_host: str, workbench_port: int, token: str, lan_ip: str) -> dic
         "lan_bound": bind_host not in LOOPBACK,
         "lan_ip": lan_ip,
         "workbench_port": workbench_port,
+        "default": DEFAULT_HARNESS,
         "harnesses": rows,
     }
 
