@@ -34,7 +34,6 @@ per-service controls.
 
 The Harnesses tab lists each harness browser interface and phone gateway. setup is in
 [HARNESSES.md](HARNESSES.md).
-Pi, Oppi, Goose and Codex have no browser interface.
 
 ## Routes
 

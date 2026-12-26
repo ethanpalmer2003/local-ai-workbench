@@ -1,6 +1,7 @@
 """Run Pi against Strata's inference API, reusing an existing model when possible."""
 
 import argparse
+import contextlib
 import json
 import subprocess
 import time
@@ -114,6 +115,9 @@ def start_backend(
     if executable is None and not python.is_file():
         raise FileNotFoundError(f"Strata's bundled Python was not found: {python}")
     engine_env = {str(key): str(value) for key, value in (connection.config.get("env") or {}).items()}
+    components = project_cfg.component("strata").state_dir / "desktop" / "components"
+    if components.is_dir():
+        engine_env.setdefault("STRATA_COMPONENTS_DIR", str(components))
     if str(connection.config.get("backend", "")).lower() == "hip":
         engine_env.setdefault("HIP_VISIBLE_DEVICES", str(gpu_selection.rocm_peer_index()))
     target_dir = project_cfg.component("strata").generated_dir / "configs" if generated_dir is None else generated_dir
@@ -167,40 +171,48 @@ def _pi_command(
     client: agent_clients.SharedStartupRequestCodingClientSettings | None = None,
 ) -> list[str]:
     selected = agent_clients.PI_CLIENT if client is None else client
-    directory = selected.agent_dir if agent_dir is None else agent_dir
-    directory.mkdir(parents=True, exist_ok=True)
-    path = directory / "models.json"
-    data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    if not isinstance(data, dict):
-        raise ValueError("Expected a JSON object")
     context = int(model.get("meta", {}).get("n_ctx") or contexts.REPO_WORK)
-    inputs = model.get("architecture", {}).get("input_modalities", ["text"])
-    data.setdefault("providers", {})["strata"] = {
-        "baseUrl": connection.base_url,
-        "api": "openai-completions",
-        "apiKey": "${STRATA_API_KEY}",
-        "models": [
-            {
-                "id": model["id"],
-                "name": "Strata",
-                "reasoning": True,
-                "input": inputs,
-                "contextWindow": context,
-                "maxTokens": min(16384, context),
-                "compat": {"supportsReasoningEffort": False},
-            }
-        ],
-    }
-    atomic.write_text(path, json.dumps(data, indent=2) + "\n")
-    return [
-        selected.runtime_cmd,
-        str(selected.entry),
-        *selected.cli_args,
-        "--provider",
+    inputs = tuple(str(item) for item in model.get("architecture", {}).get("input_modalities", ["text"]))
+    return coding_clients.write_pi_provider(
+        selected,
         "strata",
-        "--model",
-        model["id"],
-    ]
+        connection.base_url,
+        "STRATA_API_KEY",
+        str(model["id"]),
+        "Strata",
+        agent_dir=agent_dir,
+        context_window=context,
+        input_modalities=inputs,
+    )
+
+
+@dataclass(frozen=True)
+class LocalModel:
+    """A ready local model connection plus the backend process when this call started it."""
+
+    connection: strata_connections.StrataConnection
+    model: dict[str, Any]
+    process: subprocess.Popen[Any] | None
+
+
+def local_provider(
+    connection: strata_connections.StrataConnection, model: dict[str, Any]
+) -> agent_clients.NonlocalProviderSettings:
+    """The local Qwen4 route as provider settings for browser-harness configuration."""
+    model_id = str(model.get("id") or connection.config.get("model_name") or agent_clients.STRATA_SERVICE.model_name)
+    return agent_clients.NonlocalProviderSettings(
+        provider="strata",
+        label="Local Qwen4",
+        base_url=connection.base_url,
+        key_envs=("STRATA_API_KEY",),
+        model=model_id,
+        model_label="Qwen4",
+    )
+
+
+def local_api_key(connection: strata_connections.StrataConnection) -> str:
+    """The bearer key a local harness receives. noop when Strata has no key."""
+    return connection.api_key if connection.api_key and connection.api_key.lower() != "none" else "noop"
 
 
 @dataclass(frozen=True)
@@ -222,12 +234,53 @@ class MainSeams:
     report_exit: Callable[..., Any] | None = None
 
 
+def ensure_local_model(
+    *, config: Path | None = None, context: int | None = None, no_start: bool = False, seams: MainSeams | None = None
+) -> LocalModel:
+    """Reuse a ready Strata model or start one, returning its connection, model and process."""
+    active = MainSeams() if seams is None else seams
+    load_connections = strata_connections.saved_connections if active.saved is None else active.saved
+    check_running = launch_util.backend_running if active.backend_running is None else active.backend_running
+    prepare = _prepare_backend if active.prepare_backend is None else active.prepare_backend
+    start = start_backend if active.start_backend is None else active.start_backend
+    wait = wait_for_model if active.wait_for_model is None else active.wait_for_model
+    connections = load_connections(config)
+    if context is not None:
+        connections = [strata_connections.with_context(saved, context) for saved in connections]
+    connection, model = _running_connection(connections, context, ready=active.ready, backend_running=check_running)
+    if connection is not None and model is not None:
+        print(f"[strata_pi] Reusing {connection.base_url}", flush=True)
+        return LocalModel(connection, model, None)
+    chosen = next(
+        (saved for saved in connections if saved.config.get("model_name") == agent_clients.STRATA_SERVICE.model_name),
+        None,
+    ) or max(connections, key=lambda saved: saved.config_path.stat().st_mtime_ns)
+    if no_start:
+        raise RuntimeError("Strata is not ready. Load the model in Strata or omit --no-start.")
+    if check_running(agent_clients.STRATA_SERVICE.port):
+        raise RuntimeError(f"Port {agent_clients.STRATA_SERVICE.port} is occupied; no process was stopped.")
+    connection = prepare(chosen)
+    print(f"[strata_pi] Starting backend; log: {LOG_DIR / 'pi-server.log'}", flush=True)
+    process = start(connection)
+    try:
+        model = wait(connection, process)
+    except BaseException:
+        kill = launch_util.kill_process_tree if active.kill is None else active.kill
+        report_exit = launch_util.report_exit if active.report_exit is None else active.report_exit
+        with contextlib.suppress(Exception):
+            kill(process.pid, ports=connection.port)
+            process.wait(timeout=15)
+            report_exit(process, "Strata server")
+        raise
+    return LocalModel(connection, model, process)
+
+
 def main(argv: list[str] | None = None, *, seams: MainSeams | None = None) -> None:
     active = MainSeams() if seams is None else seams
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--client",
-        choices=("pi", "oppi", "goose"),
+        choices=("pi", "oppi", "goose", "codex"),
         default="pi",
         help="Coding harness to run after the Strata model is ready.",
     )
@@ -241,11 +294,6 @@ def main(argv: list[str] | None = None, *, seams: MainSeams | None = None) -> No
     parser.add_argument("client_args", nargs=argparse.REMAINDER, help="Client options after --")
     args = parser.parse_args(argv)
     read_context = execution_context if active.context is None else active.context
-    load_connections = strata_connections.saved_connections if active.saved is None else active.saved
-    check_running = launch_util.backend_running if active.backend_running is None else active.backend_running
-    prepare = _prepare_backend if active.prepare_backend is None else active.prepare_backend
-    start = start_backend if active.start_backend is None else active.start_backend
-    wait = wait_for_model if active.wait_for_model is None else active.wait_for_model
     pi_env = prepare_pi_env if active.prepare_pi_env is None else active.prepare_pi_env
     command_for = _pi_command if active.pi_command is None else active.pi_command
     run_client = subprocess.run if active.run_client is None else active.run_client
@@ -253,35 +301,12 @@ def main(argv: list[str] | None = None, *, seams: MainSeams | None = None) -> No
     report_exit = launch_util.report_exit if active.report_exit is None else active.report_exit
 
     print("[strata_pi] Execution context: " + json.dumps(read_context()), flush=True)
-    connections = load_connections(args.config)
-    if args.context is not None:
-        connections = [strata_connections.with_context(saved, args.context) for saved in connections]
-    connection, model = _running_connection(
-        connections, args.context, ready=active.ready, backend_running=check_running
-    )
-    if connection is None:
-        connection = next(
-            (
-                saved
-                for saved in connections
-                if saved.config.get("model_name") == agent_clients.STRATA_SERVICE.model_name
-            ),
-            None,
-        ) or max(connections, key=lambda saved: saved.config_path.stat().st_mtime_ns)
     process = None
+    connection = None
     try:
-        if model is None:
-            if args.no_start:
-                raise RuntimeError("Strata is not ready. Load the model in Strata or omit --no-start.")
-            if check_running(agent_clients.STRATA_SERVICE.port):
-                raise RuntimeError(f"Port {agent_clients.STRATA_SERVICE.port} is occupied; no process was stopped.")
-            connection = prepare(connection)
-            print(f"[strata_pi] Starting backend; log: {LOG_DIR / 'pi-server.log'}", flush=True)
-            process = start(connection)
-            model = wait(connection, process)
-        else:
-            print(f"[strata_pi] Reusing {connection.base_url}", flush=True)
-        api_key = connection.api_key if connection.api_key and connection.api_key.lower() != "none" else "noop"
+        local = ensure_local_model(config=args.config, context=args.context, no_start=args.no_start, seams=active)
+        connection, model, process = local.connection, local.model, local.process
+        api_key = local_api_key(connection)
         if active.client_command is not None:
             command, env = active.client_command(args.client, connection, model)
         elif args.client == "pi":
@@ -292,15 +317,26 @@ def main(argv: list[str] | None = None, *, seams: MainSeams | None = None) -> No
             env = prepare_pi_env(agent_clients.OPPI_CLIENT)
             env["STRATA_API_KEY"] = api_key
             command = _pi_command(connection, model, client=agent_clients.OPPI_CLIENT)
+        elif args.client == "codex":
+            provider = local_provider(connection, model)
+            command, env = coding_clients.prepare_codex(
+                provider.model,
+                provider.base_url,
+                provider.key_env,
+                api_key=api_key,
+                provider=provider.provider,
+                provider_name=provider.label,
+                client=agent_clients.CODEX_CLIENT,
+            )
         else:
-            context = int(model.get("meta", {}).get("n_ctx") or contexts.REPO_WORK)
+            context_limit = int(model.get("meta", {}).get("n_ctx") or contexts.REPO_WORK)
             command, env = coding_clients.prepare_goose(
-                model["id"], connection.base_url, api_key, context_window=context
+                model["id"], connection.base_url, api_key, context_window=context_limit
             )
         client_args = args.client_args[1:] if args.client_args[:1] == ["--"] else args.client_args
         run_client([*command, *client_args], cwd=project_cfg.BASE_DIR, env=env, check=True)
     finally:
-        if process is not None:
+        if process is not None and connection is not None:
             kill(process.pid, ports=connection.port)
             process.wait(timeout=15)
             report_exit(process, "Strata server")

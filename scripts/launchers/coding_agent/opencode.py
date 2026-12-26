@@ -41,10 +41,13 @@ def _strip_jsonc(text: str) -> str:
     )
 
 
-def _write_provider_config(root: Path | None = None) -> Path:
-    """Merge custom nonlocal providers and the active default model into OpenCode's config."""
+def write_provider_config(
+    active: agent_settings.NonlocalProviderSettings | None = None, *, root: Path | None = None
+) -> Path:
+    """Merge custom providers and the chosen default model into OpenCode's config."""
     base = ROOT if root is None else root
     path = base / "config" / "opencode" / "opencode.jsonc"
+    chosen = agent_settings.NONLOCAL_CODING_AGENT.provider if active is None else active
     data: dict[str, object] = {}
     if path.is_file():
         loaded = json.loads(_strip_jsonc(path.read_text(encoding="utf-8")))
@@ -55,7 +58,9 @@ def _write_provider_config(root: Path | None = None) -> Path:
     if not isinstance(providers, dict):
         providers = {}
         data["provider"] = providers
-    for provider in agent_settings.NONLOCAL_PROVIDERS.values():
+    entries = dict(agent_settings.NONLOCAL_PROVIDERS)
+    entries.setdefault(chosen.provider, chosen)
+    for provider in entries.values():
         if provider.provider in BUILTIN_PROVIDERS:
             continue
         providers[provider.provider] = {
@@ -65,7 +70,7 @@ def _write_provider_config(root: Path | None = None) -> Path:
             "options": {"baseURL": provider.base_url, "apiKey": f"{{env:{provider.key_env}}}"},
             "models": {provider.model: {"name": provider.model_label}},
         }
-    data["model"] = agent_settings.NONLOCAL_CODING_AGENT.opencode_model
+    data["model"] = f"{chosen.provider}/{chosen.model}"
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
     return path
@@ -119,7 +124,7 @@ def main(argv: list[str] | None = None, *, extra_env: dict[str, str] | None = No
         project_cfg.QMD_MODELS_DIR,
     ):
         folder.mkdir(parents=True, exist_ok=True)
-    _write_provider_config()
+    write_provider_config()
     exe = _opencode_executable()
     if not exe.is_file():
         launch_util.show_error(f"OpenCode executable not found: {exe}", "OpenCode launcher")

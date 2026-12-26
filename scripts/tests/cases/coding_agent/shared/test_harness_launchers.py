@@ -275,7 +275,7 @@ class HarnessLauncherTests(unittest.TestCase):
                 '  "provider": {"mock": {"name": "Mock"}},\n}\n',
                 encoding="utf-8",
             )
-            path = opencode._write_provider_config(root=root)
+            path = opencode.write_provider_config(root=root)
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(data["plugins"], ["C:/AI/harness/opencode/guards"])
             self.assertEqual(data["provider"]["mock"]["name"], "Mock")
@@ -287,6 +287,42 @@ class HarnessLauncherTests(unittest.TestCase):
                 self.assertEqual(entry["options"]["baseURL"], provider.base_url)
                 self.assertEqual(entry["options"]["apiKey"], "{env:" + provider.key_env + "}")
                 self.assertIn(provider.model, entry["models"])
+
+    def test_opencode_config_can_activate_the_local_strata_provider(self):
+        local = agent_settings.NonlocalProviderSettings(
+            provider="strata",
+            label="Local Qwen4",
+            base_url="http://127.0.0.1:18501/v1",
+            key_envs=("STRATA_API_KEY",),
+            model="qwen4",
+            model_label="Qwen4",
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = opencode.write_provider_config(local, root=Path(folder))
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(data["model"], "strata/qwen4")
+            self.assertEqual(data["provider"]["strata"]["options"]["baseURL"], "http://127.0.0.1:18501/v1")
+            self.assertEqual(data["provider"]["strata"]["options"]["apiKey"], "{env:STRATA_API_KEY}")
+            self.assertIn("qwen4", data["provider"]["strata"]["models"])
+
+    def test_pi_provider_writes_env_key_reference_and_command(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            client = replace(agent_settings.PI_CLIENT, agent_dir=root / "agent")
+            command = coding_clients.write_pi_provider(
+                client,
+                "commandcode",
+                "https://api.commandcode.ai/provider/v1",
+                "COMMANDCODE_KEY",
+                "deepseek/deepseek-v4.1-flash",
+                "DeepSeek V4.1 Flash",
+            )
+            models = json.loads((client.agent_dir / "models.json").read_text(encoding="utf-8"))
+            provider = models["providers"]["commandcode"]
+            self.assertEqual(provider["apiKey"], "${COMMANDCODE_KEY}")
+            self.assertEqual(provider["baseUrl"], "https://api.commandcode.ai/provider/v1")
+            self.assertEqual(command[command.index("--provider") + 1], "commandcode")
+            self.assertEqual(command[-1], "deepseek/deepseek-v4.1-flash")
 
     def test_oppi_local_command_uses_pi_runtime_and_oppi_extension(self):
         with CasePaths(__file__).temporary_directory() as folder:

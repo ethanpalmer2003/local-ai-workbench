@@ -110,6 +110,49 @@ def prepare_nanocoder(
     ], env
 
 
+def write_pi_provider(
+    client: coding_clients.SharedStartupRequestCodingClientSettings,
+    provider: str,
+    base_url: str,
+    api_key_env: str,
+    model_id: str,
+    model_label: str,
+    *,
+    agent_dir: Path | None = None,
+    context_window: int | None = None,
+    input_modalities: tuple[str, ...] = ("text",),
+) -> list[str]:
+    """Merge one OpenAI-completions provider into Pi's models.json and return its command."""
+    directory = client.agent_dir if agent_dir is None else agent_dir
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "models.json"
+    data: dict[str, Any] = {}
+    if path.is_file():
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(loaded, dict):
+            raise ValueError("Expected a JSON object")
+        data = loaded
+    context = int(contexts.REPO_WORK) if context_window is None else context_window
+    data.setdefault("providers", {})[provider] = {
+        "baseUrl": base_url,
+        "api": "openai-completions",
+        "apiKey": f"${{{api_key_env}}}",
+        "models": [
+            {
+                "id": model_id,
+                "name": model_label,
+                "reasoning": True,
+                "input": list(input_modalities),
+                "contextWindow": context,
+                "maxTokens": min(16384, context),
+                "compat": {"supportsReasoningEffort": False},
+            }
+        ],
+    }
+    atomic.write_text(path, json.dumps(data, indent=2) + "\n")
+    return [client.runtime_cmd, str(client.entry), *client.cli_args, "--provider", provider, "--model", model_id]
+
+
 def _graphify_server() -> dict[str, Any] | None:
     """The repository graphify MCP server when its interpreter and graph exist."""
     graph = project_cfg.GRAPHIFY_OUT_DIR / "graph.json"

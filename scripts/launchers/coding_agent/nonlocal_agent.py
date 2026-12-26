@@ -1,7 +1,7 @@
 """Launch a coding harness against the configured nonlocal coding agent route.
 
-Goose and Codex receive an isolated workspace state home with provider config and the shared
-guard hooks. OpenCode and FreeHand use their desktop launchers.
+Pi, Oppi, Goose and Codex receive an isolated workspace state home with provider config and the
+shared guard hooks. OpenCode and FreeHand use their desktop launchers.
 """
 
 import argparse
@@ -11,6 +11,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import coding_clients
 from scripts.launchers.coding_agent import freehand, opencode
+from scripts.launchers.llamacpp import llamacpp_coding
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -18,7 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--harness",
-        choices=("goose", "codex", "opencode", "freehand"),
+        choices=("pi", "oppi", "goose", "codex", "opencode", "freehand"),
         required=True,
         help=f"Harness to run against {route.label} through {route.provider.label}.",
     )
@@ -35,6 +36,20 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("FreeHand launcher takes no extra arguments")
         return freehand.main([], extra_env={route.provider.key_env: route.api_key()})
     key = route.api_key()
+    if args.harness in ("pi", "oppi"):
+        client = agent_settings.OPPI_CLIENT if args.harness == "oppi" else agent_settings.PI_CLIENT
+        command = coding_clients.write_pi_provider(
+            client,
+            route.provider.provider,
+            route.provider.base_url,
+            route.provider.key_env,
+            route.model,
+            route.provider.model_label,
+        )
+        env = llamacpp_coding.prepare_pi_env(client)
+        env[route.provider.key_env] = key
+        subprocess.run([*command, *client_args], cwd=project_cfg.BASE_DIR, env=env, check=True)
+        return 0
     if args.harness == "goose":
         command, env = coding_clients.prepare_goose(
             route.model,

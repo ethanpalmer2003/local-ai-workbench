@@ -1,7 +1,8 @@
-"""Token-gated LAN gateways for harness browser interfaces.
+"""Harness start actions and token-gated LAN gateways for browser interfaces.
 
-Each harness web server binds loopback only. A gateway port on the workbench bind host requires the
-workbench token and injects upstream credentials, so a phone signs in once and opens harness links.
+Each browser harness web server binds loopback only. A gateway port on the workbench bind host requires
+the workbench token and injects upstream credentials. Pi, Oppi, Goose and Codex have no browser UI and
+start a console on the PC instead.
 """
 
 import atexit
@@ -23,15 +24,18 @@ from pathlib import Path
 from typing import Any, ClassVar
 from urllib.parse import quote, urlsplit
 
+import requests
+
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
-from scripts.launchers import launch_util
+from scripts.launchers import coding_clients, launch_util
 from scripts.launchers.coding_agent import opencode as opencode_launcher
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
+from scripts.launchers.strata import strata_pi
+from scripts.shared.platform import api as platform_api
 
 LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
 OPENCODE_PORT = 8766
-PASEO_PORT = 6767
 MAX_BODY_BYTES = 64 * 1024 * 1024
 
 LOGIN_PAGE = (
@@ -54,23 +58,25 @@ class HarnessWeb:
     gateway_port: int
     upstream_port: int | None
     note: str
-    startable: bool = True
 
 
 WEB_HARNESSES: tuple[HarnessWeb, ...] = (
-    HarnessWeb("freehand", "FreeHand", 5100, None, "freehand web background server"),
-    HarnessWeb("opencode", "OpenCode", 5101, OPENCODE_PORT, "opencode serve on 127.0.0.1"),
-    HarnessWeb("paseo", "Paseo", 5102, PASEO_PORT, "Paseo daemon web UI on 127.0.0.1"),
+    HarnessWeb("freehand", "FreeHand", 5100, None, "FreeHand web UI"),
+    HarnessWeb("opencode", "OpenCode", 5101, OPENCODE_PORT, "OpenCode web UI"),
 )
 
 NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = (
-    ("pi", "Pi", "Terminal / ACP", "Pi TUI; ACP for editors"),
-    ("oppi", "Oppi", "Terminal / ACP", "Pi TUI with the Oppi extension"),
-    ("goose", "Goose", "Terminal / ACP", "CLI sessions; goose serve exposes ACP"),
-    ("codex", "Codex", "Terminal / app", "CLI, desktop app and remote-control pairing"),
+    ("pi", "Pi", "Terminal / ACP", "No browser UI; starts a Pi console on the PC"),
+    ("oppi", "Oppi", "Terminal / ACP", "No browser UI; starts an Oppi console on the PC"),
+    ("goose", "Goose", "Terminal / ACP", "No browser UI; starts a Goose console on the PC"),
+    ("codex", "Codex", "Terminal / app", "No browser UI; starts a Codex console on the PC"),
 )
+CLI_IDS = frozenset(item[0] for item in NO_WEB_HARNESSES)
+START_ACTIONS = ("start_local", "start_nonlocal")
+ROUTES = {"start_local": "local", "start_nonlocal": "nonlocal"}
 
 _PROCESSES: dict[str, subprocess.Popen[Any]] = {}
+_ROUTES: dict[str, str] = {}
 _LOCK = threading.RLock()
 
 
@@ -122,14 +128,66 @@ def _freehand_upstream() -> tuple[int, str] | None:
     return None
 
 
-def _start_freehand() -> None:
+def _freehand_route_name() -> str | None:
+    path = agent_clients.FREEHAND_CLIENT.home / "config.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    active = data.get("active_connection") if isinstance(data, dict) else None
+    if active == "strata":
+        return "local"
+    if active == agent_clients.NONLOCAL_CODING_AGENT.provider.provider:
+        return "nonlocal"
+    return None
+
+
+def _freehand_config_env(
+    provider: agent_clients.NonlocalProviderSettings,
+    api_key: str,
+    providers: tuple[agent_clients.NonlocalProviderSettings, ...],
+) -> dict[str, str]:
+    _command, prepared = coding_clients.prepare_freehand(
+        provider, api_key=api_key, providers=providers, client=agent_clients.FREEHAND_CLIENT
+    )
+    env = _freehand_environment()
+    env.update(prepared)
+    return env
+
+
+def _shutdown_freehand() -> None:
+    state = _freehand_upstream()
+    if state is None:
+        return
+    port, token = state
+    response = requests.post(
+        f"http://127.0.0.1:{port}/api/shutdown", headers={"Authorization": f"Bearer {token}"}, json={}, timeout=5
+    )
+    if response.status_code == 409:
+        raise RuntimeError("FreeHand is busy; finish the running turn before switching routes.")
+    if not response.ok:
+        raise RuntimeError(f"FreeHand shutdown returned HTTP {response.status_code}")
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if not launch_util.port_listening(port):
+            return
+        time.sleep(0.1)
+    raise RuntimeError("FreeHand did not stop")
+
+
+def _start_freehand(
+    provider: agent_clients.NonlocalProviderSettings,
+    api_key: str,
+    providers: tuple[agent_clients.NonlocalProviderSettings, ...],
+) -> None:
     with _LOCK:
+        env = _freehand_config_env(provider, api_key, providers)
         if _freehand_upstream() is not None:
             return
         result = subprocess.run(
             [str(agent_clients.FREEHAND_CLIENT.cli), "web", "--background", "--json"],
             cwd=str(project_cfg.BASE_DIR),
-            env=_freehand_environment(),
+            env=env,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -148,26 +206,29 @@ def _start_freehand() -> None:
         raise RuntimeError("FreeHand web started but its loopback address did not answer")
 
 
-def _opencode_environment(token: str) -> dict[str, str]:
+def _opencode_environment(token: str, provider: agent_clients.NonlocalProviderSettings, api_key: str) -> dict[str, str]:
     root = opencode_launcher.ROOT
     for sub in ("config", "data", "state", "cache", "temp", "bin", "localappdata", "desktop/appdata"):
         (root / sub).mkdir(parents=True, exist_ok=True)
-    env = opencode_launcher.launch_environment()
+    env = opencode_launcher.launch_environment({provider.key_env: api_key})
     env["OPENCODE_SERVER_PASSWORD"] = token
     return env
 
 
-def _start_opencode(token: str) -> None:
+def _start_opencode(token: str, provider: agent_clients.NonlocalProviderSettings, api_key: str) -> None:
     with _LOCK:
         if launch_util.port_listening(OPENCODE_PORT):
-            return
+            if not _alive("opencode"):
+                raise RuntimeError("OpenCode web is already running outside the workbench; stop it first.")
+            _stop_opencode()
+        opencode_launcher.write_provider_config(provider)
         exe = project_cfg.component("coding_agent/opencode").framework_dir / project_cfg.exe_name("opencode-cli")
         log = _log_path("opencode-web.log")
         with log.open("ab") as stream:
             process = subprocess.Popen(
                 [str(exe), "serve", "--hostname", "127.0.0.1", "--port", str(OPENCODE_PORT)],
                 cwd=str(project_cfg.BASE_DIR),
-                env=_opencode_environment(token),
+                env=_opencode_environment(token, provider, api_key),
                 stdin=subprocess.DEVNULL,
                 stdout=stream,
                 stderr=subprocess.STDOUT,
@@ -178,6 +239,7 @@ def _start_opencode(token: str) -> None:
                 raise RuntimeError(f"OpenCode web exited with status {process.returncode}; see {log}")
             if launch_util.port_listening(OPENCODE_PORT):
                 _PROCESSES["opencode"] = process
+                _ROUTES["opencode"] = "local" if provider.provider == "strata" else "nonlocal"
                 return
             time.sleep(0.1)
         launch_util.kill_process_tree(process.pid)
@@ -187,36 +249,62 @@ def _start_opencode(token: str) -> None:
 def _stop_opencode() -> None:
     with _LOCK:
         process = _PROCESSES.pop("opencode", None)
-        if process is None:
+        _ROUTES.pop("opencode", None)
+        if process is None or process.poll() is not None:
             raise ValueError("OpenCode web was not started by the workbench")
-        if process.poll() is None:
-            launch_util.kill_process_tree(process.pid)
-            process.wait(timeout=10)
+        launch_util.kill_process_tree(process.pid)
+        process.wait(timeout=10)
 
 
-def _start_paseo() -> None:
+def _ensure_local_provider() -> tuple[agent_clients.NonlocalProviderSettings, str]:
+    result = strata_pi.ensure_local_model()
+    if result.process is not None:
+        _PROCESSES["local-model"] = result.process
+    elif not _alive("local-model"):
+        _PROCESSES.pop("local-model", None)
+    return strata_pi.local_provider(result.connection, result.model), strata_pi.local_api_key(result.connection)
+
+
+def _alive(harness_id: str) -> bool:
+    process = _PROCESSES.get(harness_id)
+    return process is not None and process.poll() is None
+
+
+def _cli_environment() -> dict[str, str]:
+    env = os.environ.copy()
+    env.update(coding_clients.nonlocal_provider_env())
+    env["PYTHONIOENCODING"] = "utf-8"
+    return env
+
+
+def _stop_cli(harness_id: str) -> None:
     with _LOCK:
-        if launch_util.port_listening(PASEO_PORT):
-            return
-        result = subprocess.run(
-            [sys.executable, "-m", "scripts.launchers.coding_agent.paseo", "daemon", "start"],
-            cwd=str(project_cfg.BASE_DIR),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=120,
-            check=False,
+        process = _PROCESSES.pop(harness_id, None)
+        _ROUTES.pop(harness_id, None)
+        if process is None or process.poll() is not None:
+            raise ValueError(f"{harness_id} was not started by the workbench")
+        launch_util.kill_process_tree(process.pid)
+        process.wait(timeout=10)
+
+
+def _start_cli(harness_id: str, route: str) -> None:
+    with _LOCK:
+        if _alive(harness_id):
+            _stop_cli(harness_id)
+        module = (
+            "scripts.launchers.strata.strata_pi"
+            if route == "local"
+            else "scripts.launchers.coding_agent.nonlocal_agent"
         )
-        if result.returncode != 0:
-            lines = (result.stderr or result.stdout or "").strip().splitlines()
-            raise RuntimeError(f"Paseo daemon failed to start: {lines[-1] if lines else 'no output'}")
-        deadline = time.monotonic() + 15
-        while time.monotonic() < deadline:
-            if launch_util.port_listening(PASEO_PORT):
-                return
-            time.sleep(0.2)
-        raise RuntimeError(f"Paseo daemon did not listen on 127.0.0.1:{PASEO_PORT}")
+        flag = "--client" if route == "local" else "--harness"
+        process = subprocess.Popen(
+            [sys.executable, "-m", module, flag, harness_id],
+            cwd=str(project_cfg.BASE_DIR),
+            env=_cli_environment(),
+            **platform_api.visible_console_options(),
+        )
+        _PROCESSES[harness_id] = process
+        _ROUTES[harness_id] = route
 
 
 def _stop_owned_at_exit() -> None:
@@ -230,37 +318,46 @@ atexit.register(_stop_owned_at_exit)
 
 
 def apply_action(harness_id: str, action: str, token: str) -> None:
-    """Start or stop one harness web interface on behalf of the workbench."""
-    if action not in ("start", "stop"):
-        raise ValueError("Unknown harness action")
-    if harness_id == "freehand":
-        if action == "stop":
-            raise ValueError("FreeHand web is not stopped by the workbench")
-        _start_freehand()
-    elif harness_id == "opencode":
-        if action == "stop":
+    """Start a harness with the local or nonlocal route, or stop a running one."""
+    if harness_id not in {harness.id for harness in WEB_HARNESSES} | CLI_IDS:
+        raise ValueError(f"Unknown harness: {harness_id}")
+    if action == "stop":
+        if harness_id == "freehand":
+            _shutdown_freehand()
+        elif harness_id == "opencode":
             _stop_opencode()
         else:
-            _start_opencode(token)
-    elif harness_id == "paseo":
-        if action == "stop":
-            raise ValueError("Paseo daemon is not stopped by the workbench")
-        _start_paseo()
+            _stop_cli(harness_id)
+        return
+    if action not in ROUTES:
+        raise ValueError("Unknown harness action")
+    route = ROUTES[action]
+    if harness_id in CLI_IDS:
+        _start_cli(harness_id, route)
+        return
+    if route == "local":
+        provider, api_key = _ensure_local_provider()
     else:
-        raise ValueError(f"Unknown harness: {harness_id}")
+        provider = agent_clients.NONLOCAL_CODING_AGENT.provider
+        api_key = provider.api_key()
+    providers = tuple(agent_clients.NONLOCAL_PROVIDERS.values())
+    if harness_id == "freehand":
+        _start_freehand(provider, api_key, providers)
+    else:
+        _start_opencode(token, provider, api_key)
 
 
 def _payload_row(harness: HarnessWeb, token: str) -> dict[str, Any]:
-    managed = harness.id == "opencode" and harness.id in _PROCESSES and _PROCESSES[harness.id].poll() is None
+    managed = harness.id == "opencode" and _alive(harness.id)
     if harness.id == "freehand":
-        listening = _freehand_upstream() is not None
+        running = _freehand_upstream() is not None
+        route = _freehand_route_name() if running else None
     else:
-        listening = bool(harness.upstream_port and launch_util.port_listening(harness.upstream_port))
-    actions: list[str] = []
-    if listening and managed:
-        actions = ["stop"]
-    elif harness.startable and not listening:
-        actions = ["start"]
+        running = bool(harness.upstream_port and launch_util.port_listening(harness.upstream_port))
+        route = _ROUTES.get(harness.id) if running else None
+    actions = list(START_ACTIONS)
+    if running and (harness.id != "opencode" or managed):
+        actions.append("stop")
     path = "/?password=" + quote(token, safe="") if harness.id == "opencode" else "/"
     return {
         "id": harness.id,
@@ -270,8 +367,10 @@ def _payload_row(harness: HarnessWeb, token: str) -> dict[str, Any]:
         "browser": True,
         "gateway_port": harness.gateway_port,
         "upstream_port": harness.upstream_port,
-        "listening": listening,
+        "listening": running,
+        "running": running,
         "managed": managed,
+        "route": route,
         "actions": actions,
         "path": path,
     }
@@ -281,8 +380,23 @@ def payload(bind_host: str, workbench_port: int, token: str, lan_ip: str) -> dic
     """Every harness, its browser link data and the workbench token used by the gateways."""
     rows = [_payload_row(harness, token) for harness in WEB_HARNESSES]
     for harness_id, label, interface, note in NO_WEB_HARNESSES:
+        running = _alive(harness_id)
+        actions = [*START_ACTIONS]
+        if running:
+            actions.append("stop")
         rows.append(
-            {"id": harness_id, "label": label, "interface": interface, "note": note, "browser": False, "actions": []}
+            {
+                "id": harness_id,
+                "label": label,
+                "interface": interface,
+                "note": note,
+                "browser": False,
+                "listening": running,
+                "running": running,
+                "managed": running,
+                "route": _ROUTES.get(harness_id) if running else None,
+                "actions": actions,
+            }
         )
     return {
         "bind_host": bind_host,
@@ -302,8 +416,6 @@ def _upstream(harness: HarnessWeb, token: str) -> tuple[int, str] | None:
             return None
         basic = base64.b64encode(f"opencode:{token}".encode()).decode()
         return OPENCODE_PORT, f"Basic {basic}"
-    if harness.id == "paseo":
-        return (PASEO_PORT, "") if launch_util.port_listening(PASEO_PORT) else None
     return None
 
 

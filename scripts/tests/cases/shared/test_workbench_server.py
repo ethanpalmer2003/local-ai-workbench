@@ -428,7 +428,7 @@ class _WebSocketUpstream(BaseHTTPRequestHandler):
 
 class HarnessGatewayTests(unittest.TestCase):
     def _gateway(self, upstream_port: int, authorization: str = "") -> tuple[harnesses.HarnessGateway, str]:
-        harness = harnesses.HarnessWeb("demo", "Demo", 0, upstream_port, "test", startable=False)
+        harness = harnesses.HarnessWeb("demo", "Demo", 0, upstream_port, "test")
         gateway = harnesses.HarnessGateway(
             "127.0.0.1",
             lambda: "test-token",
@@ -512,6 +512,12 @@ class HarnessGatewayTests(unittest.TestCase):
             upstream.server_close()
             thread.join(timeout=2)
 
+    def test_harness_actions_reject_paseo_and_unknown_actions(self):
+        with self.assertRaisesRegex(ValueError, "Unknown harness: paseo"):
+            harnesses.apply_action("paseo", "start_local", "test-token")
+        with self.assertRaisesRegex(ValueError, "Unknown harness action"):
+            harnesses.apply_action("goose", "bogus", "test-token")
+
     def test_harnesses_route_lists_web_and_terminal_harnesses(self):
         httpd = server.ExclusiveThreadingHTTPServer(
             ("127.0.0.1", 0), _handler(server.ServerSeams(token=lambda: "test-token"))
@@ -538,7 +544,9 @@ class HarnessGatewayTests(unittest.TestCase):
         self.assertEqual(rows["opencode"]["interface"], "Web UI")
         self.assertTrue(rows["opencode"]["path"].startswith("/?password="))
         self.assertEqual(rows["freehand"]["gateway_port"], 5100)
+        self.assertNotIn("paseo", rows)
         self.assertFalse(rows["pi"]["browser"])
         self.assertFalse(rows["goose"]["browser"])
-        self.assertEqual(rows["goose"]["actions"], [])
+        for harness_id in ("freehand", "opencode", "pi", "oppi", "goose", "codex"):
+            self.assertEqual(rows[harness_id]["actions"][:2], ["start_local", "start_nonlocal"])
         self.assertEqual(bad_action.status_code, 400)

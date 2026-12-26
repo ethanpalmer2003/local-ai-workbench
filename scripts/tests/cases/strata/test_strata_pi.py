@@ -242,6 +242,14 @@ class StrataPiTests(unittest.TestCase):
                 self.assertEqual(stop_kwargs, {"ports": 18501})
                 self.assertEqual(len(calls["client"]), 0 if startup_error else 1)
 
+    def test_local_provider_names_the_strata_route(self):
+        provider = strata_pi.local_provider(connection(), MODEL)
+        self.assertEqual(provider.provider, "strata")
+        self.assertEqual(provider.label, "Local Qwen4")
+        self.assertEqual(provider.base_url, "http://127.0.0.1:18501/v1")
+        self.assertEqual(provider.model, "qwen4")
+        self.assertEqual(strata_pi.local_api_key(connection()), "test-key")
+
     def test_unauthenticated_local_backend_still_has_a_usable_pi_provider(self):
         calls = self.run_launcher(ready=True, api_key="")
         _args, kwargs = calls["client"][0]

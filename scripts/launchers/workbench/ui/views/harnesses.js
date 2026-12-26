@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { badge, el, failure, table } from '../components.js';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+const ACTION_LABELS = { start_local: 'Start local', start_nonlocal: 'Start nonlocal', stop: 'Stop' };
 
 function phoneLink(row, host) {
   if (!row.browser) return el('span', { class: 'muted', text: '-' });
@@ -19,12 +20,13 @@ export async function render(container) {
   const message = el('p', { class: 'muted', text: '' });
 
   const act = async (id, action) => {
-    message.textContent = `${action} ${id}...`;
+    const label = ACTION_LABELS[action] || action;
+    message.textContent = `${label} ${id}...`;
     try {
       await api.harnessAction(id, action);
-      message.textContent = `${action} ${id}: done`;
+      message.textContent = `${label} ${id}: done`;
     } catch (error) {
-      message.textContent = `${action} ${id}: ${error instanceof Error ? error.message : String(error)}`;
+      message.textContent = `${label} ${id}: ${error instanceof Error ? error.message : String(error)}`;
     }
     await load();
   };
@@ -52,16 +54,21 @@ export async function render(container) {
       }
       const rows = payload.harnesses.map((row) => {
         const actions = Array.isArray(row.actions) ? row.actions : [];
+        const running = row.running ?? row.listening;
+        const route = row.route ? ` (${row.route})` : '';
         const buttons = actions.map((action) =>
           el('button', {
             type: 'button',
-            text: action === 'start' ? 'Start' : 'Stop',
+            text: ACTION_LABELS[action] || action,
             onclick: () => void act(row.id, action),
           }),
         );
         const status = row.browser
-          ? badge(row.listening ? (row.managed ? 'running (workbench)' : 'running') : 'not started', row.listening ? 'success' : 'neutral')
-          : badge('no browser UI', 'neutral');
+          ? badge(
+              running ? `running${route}${row.managed ? ' (workbench)' : ''}` : 'not started',
+              running ? 'success' : 'neutral',
+            )
+          : badge(running ? `running${route} on PC` : 'not started', running ? 'success' : 'neutral');
         return [
           row.label,
           row.interface,
