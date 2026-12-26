@@ -62,7 +62,7 @@ The deep-scan blocklist is the measured hotspot set, not every ignored tree:
 | `data/voices` | 10,016 | 1.04 |
 | `data/output` | 152 | 2.27 |
 | `data/videogen` | 20 | 24.70 |
-| `runs/state/opencode` | 43,593 | 3.76 |
+| `runs/framework-state/coding_agent/opencode` | 43,593 | 3.76 |
 | `runs/framework-state/strata` | 11,285 | 2.76 |
 | `runs/framework-state/coding_agent` | 6,443 | 0.30 |
 | `runs/shared-state/cache` | 2,180 | 0.22 |

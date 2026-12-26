@@ -75,7 +75,9 @@ class ExternalAssetTests(unittest.TestCase):
     def test_outside_processes_keep_only_external_executables(self) -> None:
         base = Path("C:/AI")
         processes = [
-            external_assets.ProcessRow(1, "opencode-cli.exe", "C:/AI/runs/state/opencode/opencode-cli.exe"),
+            external_assets.ProcessRow(
+                1, "opencode-cli.exe", "C:/AI/runs/framework-state/coding_agent/opencode/opencode-cli.exe"
+            ),
             external_assets.ProcessRow(2, "opencode-desktop.exe", "D:/OpenCode/opencode-desktop.exe"),
             external_assets.ProcessRow(3, "codex-windows-sandbox-service.exe", ""),
         ]

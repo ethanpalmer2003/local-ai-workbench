@@ -62,6 +62,14 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertIn("harness/guards/event_guard.mjs", action["command"].replace("\\", "/"))
             self.assertTrue((home / ".agents/plugins/project-guards/plugin.json").is_file())
 
+    def test_every_coding_agent_keeps_state_under_the_coding_agent_root(self):
+        root = project_cfg.FRAMEWORK_STATE_DIR / "coding_agent"
+        keys = [key for key in project_cfg.COMPONENTS if key.startswith("coding_agent/")]
+        for key in keys:
+            expected = root / key.removeprefix("coding_agent/")
+            self.assertEqual(project_cfg.component(key).state_dir, expected, key)
+        self.assertTrue(project_cfg.OPENCODE_RUNTIME_DIR.is_relative_to(root))
+
     def test_default_harness_routes_are_oppi_local_and_freehand_nonlocal(self):
         self.assertEqual(agent_settings.DEFAULT_LOCAL_HARNESS, "oppi")
         self.assertEqual(agent_settings.DEFAULT_NONLOCAL_HARNESS, "freehand")

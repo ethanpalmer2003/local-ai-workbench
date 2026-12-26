@@ -74,7 +74,6 @@ EVENT_GUARD = HARNESS_DIR / "guards" / "event_guard.mjs"
 FREEHAND_GUARD = HARNESS_DIR / "guards" / "freehand_guard.mjs"
 OPENCODE_GUARDS_DIR = HARNESS_DIR / "opencode" / "guards"
 GUARD_STATE_RELATIVE = Path("state") / "guards"
-OPENCODE_RUNTIME_DIR = STATE_DIR / "opencode"
 TOOL_RUNTIME_DIR = STATE_DIR / "tools"
 TOOL_BIN_DIR = TOOL_RUNTIME_DIR / "bin"
 TOOL_UV_DIR = TOOL_RUNTIME_DIR / "uv"
@@ -325,6 +324,9 @@ MODEL_DISCOVERY_SUBDIRS = {"strata": "models"}
 
 def component(key: str) -> ComponentPaths:
     return COMPONENTS[key]
+
+
+OPENCODE_RUNTIME_DIR = component("coding_agent/opencode").state_dir
 
 
 def framework_install_dir(name: str) -> Path:
