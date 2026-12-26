@@ -1,8 +1,8 @@
 # Every LLM inference engine this host knows about, one record each, so membership and status have one
-# owner. Statuses: `working` serves here, `broken` is a fault in a moving engine or its device layer,
-# `untested` has a route or queued trial this host has not installed or run, and `parked` measured behind
-# what is selected. A parked, broken
-# engine also states `cause` and `revisit`. `os` lists the operating systems with a known
+# owner. Statuses: `working` serves here, `behind` measured slower than what is selected, `paused`
+# is work stopped by the owner, `blocked` waits on a model, build or platform, `broken` is a fault in
+# a moving engine or its device layer, and `untested` has a route or queued trial this host has not
+# installed or run. A behind, paused, blocked or broken engine states `cause` and `revisit`. `os` lists the operating systems with a known
 # route, as metadata only. `gpu` lists supported GPU vendors the same way. Neither is ever a cause.
 # `repo` names the public GitHub source used by popularity ranks. `builds` lists the supported
 # build targets in the fixed vocabulary: vulkan, rocm, cuda, hrx.
@@ -38,7 +38,7 @@
   revisit: a re-run of the practice comparison
 - engine: Strata
   repo: Niko1221/Strata
-  status: parked
+  status: behind
   builds: [rocm]
   backends: ROCm app
   os: [windows]
@@ -74,7 +74,7 @@
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - engine: Avalon
   repo: freriadoc/Avalon
-  status: parked
+  status: behind
   builds: [vulkan, rocm, cuda, hrx]
   backends: ROCm/HIP (local build), CUDA upstream, optional HRX runtime
   os: [windows, linux]
@@ -117,7 +117,7 @@
   source: scripts/config/llamacpp/windows/HRX.md
 - engine: HRX llama.cpp build
   repo: AMD-Ecosystem/llama.cpp
-  status: parked
+  status: paused
   builds: [hrx, rocm]
   backends: source build (Windows), prebuilt tarball (Linux)
   os: [windows, linux]
@@ -221,7 +221,7 @@
   source: https://codeberg.org/StillDeadcode/radiance
 - engine: hipfire
   repo: warpfront/hipfire
-  status: parked
+  status: blocked
   builds: [rocm]
   backends: HIP (Rust runtime), Windows native or Linux
   os: [windows, linux]

@@ -2,7 +2,7 @@
 
 Status and membership come from `inference_engines.yaml`. This page is the reading of that file, never
 a second copy of the facts. Every claim in a row is one the data file already makes.
-Status order is the reading order: what serves, then what was measured behind, then faults and gaps
+Status order is the reading order: serving, behind, paused, blocked, broken, then untested
 """
 
 from scripts.config import project_config as project_cfg
@@ -14,7 +14,9 @@ HEADER = "| Engine | Status | As of | Builds | Backend here | OS | GPU | Evidenc
 HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
 ORDER = (
     engines.EngineStatus.WORKING,
-    engines.EngineStatus.PARKED,
+    engines.EngineStatus.BEHIND,
+    engines.EngineStatus.PAUSED,
+    engines.EngineStatus.BLOCKED,
     engines.EngineStatus.BROKEN,
     engines.EngineStatus.UNTESTED,
 )
@@ -54,7 +56,8 @@ def _render(records: list[engines.Engine]) -> str:
     lines += [
         "",
         " · ".join(f"{counts[status]} {status.value}" for status in ORDER) + f". {len(ordered)} engines.",
-        "A parked or broken row states why and what would change it. An untested row states its route.",
+        "A behind, paused, blocked or broken row states why and what would change it. "
+        "An untested row states its route.",
         "",
     ]
     return "\n".join(lines)

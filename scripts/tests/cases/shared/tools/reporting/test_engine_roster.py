@@ -15,21 +15,21 @@ class EngineRosterTests(unittest.TestCase):
         ranks = [roster.ORDER.index(entry.status) for entry in ordered]
         self.assertEqual(ranks, sorted(ranks))
 
-    def test_a_parked_engine_renders_the_cause_and_revisit_it_declares(self):
+    def test_a_behind_engine_renders_the_cause_and_revisit_it_declares(self):
         avalon = engines._named("Avalon")
         self.assertIsNotNone(avalon)
         assert avalon is not None
         text = roster._render([avalon])
-        self.assertIn("| Avalon | parked |", text)
+        self.assertIn("| Avalon | behind |", text)
         self.assertIn("it earns another look", text)
 
-    def test_a_parked_engine_keeps_its_date_and_cause(self):
+    def test_a_blocked_engine_keeps_its_date_and_cause(self):
         hipfire = engines._named("hipfire")
         self.assertIsNotNone(hipfire)
         assert hipfire is not None
-        self.assertIs(hipfire.status, engines.EngineStatus.PARKED)
+        self.assertIs(hipfire.status, engines.EngineStatus.BLOCKED)
         self.assertTrue(hipfire.cause and hipfire.revisit)
-        self.assertIn("| hipfire | parked | 2026-12-09, v0.4.8 |", roster._render([hipfire]))
+        self.assertIn("| hipfire | blocked | 2026-12-09, v0.4.8 |", roster._render([hipfire]))
 
     def test_the_page_names_its_owner_and_the_command_that_writes_it(self):
         text = roster._render(engines.engines())

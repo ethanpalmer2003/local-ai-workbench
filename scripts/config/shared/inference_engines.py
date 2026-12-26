@@ -2,7 +2,7 @@
 
 One record per engine project, so membership and status are read from here instead of being restated
 on a benchmark page. A record is either selected and serving, or it is not, and the status says which.
-a status that parks an engine must say why and what would change it. A serving one has neither
+a status that is behind, paused, blocked or broken must say why and what would change it. A serving one has neither
 """
 
 from dataclasses import dataclass
@@ -16,16 +16,18 @@ REQUIRED = ("engine", "status", "evidence", "builds")
 OPERATING_SYSTEMS = ("windows", "linux", "macos")
 GPU_VENDORS = ("amd", "nvidia", "intel", "apple", "cpu")
 BUILD_KINDS = ("vulkan", "rocm", "cuda", "hrx")
-PARKED = frozenset({"broken", "parked"})
+EXPLAINED = frozenset({"behind", "paused", "blocked", "broken"})
 
 
 class EngineStatus(str, Enum):
-    """Where an engine stands: serving here, faulted, untested or queued, or measured behind."""
+    """Where an engine stands: serving, behind, paused, blocked, broken or untested."""
 
     WORKING = "working"
+    BEHIND = "behind"
+    PAUSED = "paused"
+    BLOCKED = "blocked"
     BROKEN = "broken"
     UNTESTED = "untested"
-    PARKED = "parked"
 
 
 @dataclass(frozen=True)
@@ -56,7 +58,7 @@ def _entry(raw: object, index: int) -> Engine:
     status = str(raw["status"])
     if status not in {item.value for item in EngineStatus}:
         raise ValueError(f"Engine {index} has an undeclared status: {status}")
-    if status in PARKED and not (raw.get("cause") and raw.get("revisit")):
+    if status in EXPLAINED and not (raw.get("cause") and raw.get("revisit")):
         raise ValueError(f"Engine {index} is {status}, so it needs both cause and revisit")
     support = {}
     for field, allowed in (("os", OPERATING_SYSTEMS), ("gpu", GPU_VENDORS), ("builds", BUILD_KINDS)):

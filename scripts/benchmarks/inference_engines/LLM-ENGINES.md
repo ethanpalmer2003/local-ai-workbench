@@ -3,10 +3,10 @@
 [Roster](GENERATED-LLM-ENGINES.md) is the list: every engine, its status here, and the evidence for it.
 `inference_engines.yaml` covers those facts. This page covers only what a table cannot say.
 
-- Statuses are `working` (serves here), `parked` (measured behind what is selected), `broken` (a
-  fault in a moving engine or its device layer) and `blocked` (the GPU vendor or the OS excludes it).
-- Other status is `untested` (a route exists or a trial is queued, but this host has not installed or
-  run it on a GPU).
+- Statuses are `working` (serves here), `behind` (measured slower than what is selected), `paused`
+  (work stopped by the owner), `blocked` (waiting on a model, build or platform), `broken` (a fault
+  in a moving engine or its device layer) and `untested` (a route exists or a trial is queued, but
+  this host has not installed or run it on a GPU).
 - `builds` lists the supported build targets: `vulkan`, `rocm`, `cuda` and `hrx`.
 - A broken status names the date and version of its last failing run.
 - A passing retest then moves the row instead of leaving a claim that reads as current.
@@ -34,7 +34,7 @@
   `as_of` moves the row.
 - An untested row moves when its first GPU run is recorded, and that run is the one its `revisit`
   names.
-- A parked engine is not retested until its `revisit` holds.
+- A behind, paused or blocked engine is not retested until its `revisit` holds.
 
 Updating each engine is in [UPDATES.md](../../download/frameworks/UPDATES.md) for catalog rows and in the
 [row itself](../../config/shared/inference_engines.yaml) for the rest. Strata updates inside its app.

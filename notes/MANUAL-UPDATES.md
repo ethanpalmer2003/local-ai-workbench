@@ -19,7 +19,7 @@ updates npm, bun, uv and pip in its toolchains section. `--only` and `--category
 | Strata app and engine | Update inside Strata. Recheck profile junctions with `manage_strata_profile.bat --fix` after a full installer. [Strata configuration](../scripts/config/strata/README.md) |
 | Strata packs and native configs | `strata_pack_admin` and edits to `strata.json` stay manual. [Tools](../scripts/tools/README.md) |
 | Lemonade Server | Uses its own launcher and runner, with no catalog row. Update through Lemonade. [Inference engines](../scripts/config/shared/inference_engines.yaml) |
-| Optional engines | Untested and parked engines have no catalog row. [Inference engines](../scripts/config/shared/inference_engines.yaml) |
+| Optional engines | Untested, behind, paused and blocked engines have no catalog row. [Inference engines](../scripts/config/shared/inference_engines.yaml) |
 | OpenCode plugin config | Edit the host-local `.opencode/opencode.jsonc`. Shared MCP, skills and compaction come from the launcher. |
 | Host tools | Git, the Node runtime, Visual Studio Build Tools and the Vulkan SDK follow their own installers. |
 | ComfyUI patches | The vendor updater handles ComfyUI. The tokenizer patch and custom node fixes are manual. [Upstream index](UPSTREAM-INDEX.md), [ComfyUI](../scripts/config/comfyui/README.md) |
