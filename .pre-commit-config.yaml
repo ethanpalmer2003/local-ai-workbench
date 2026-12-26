@@ -75,7 +75,7 @@ repos:
       # temp entries are regenerable state and share one age rule, so a commit clears the old ones
       - id: prune-temp
         name: prune temp files
-        entry: uv run --no-sync python -m scripts.review.tools.hook_timing run commit "prune temp files" -- python -m scripts.tools.maintenance.state_cleanup --temp
+        entry: uv run --no-sync python -m scripts.review.tools.hook_timing run commit "prune temp files" -- python -m scripts.tools.maintenance.state_cleanup --temp --background
         language: system
         pass_filenames: false
         always_run: true

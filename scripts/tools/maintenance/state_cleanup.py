@@ -5,6 +5,8 @@ import json
 import os
 import shutil
 import stat
+import subprocess
+import sys
 import time
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
@@ -12,6 +14,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets
 from scripts.shared.io import sizes
+from scripts.shared.platform import api as platform_api
 from scripts.shared.tables import render_table
 
 type CommitRecords = Iterable[tuple[str, Sequence[str]]]
@@ -424,7 +427,19 @@ def main() -> int:
     parser.add_argument("--cache-days", type=int, default=30, help="Age in days before cached entries are pruned.")
     parser.add_argument("--dry-run", action="store_true", help="Report what would be removed.")
     parser.add_argument("--temp", action="store_true", help="Only prune temp entries older than --days.")
+    parser.add_argument("--background", action="store_true", help="Start the prune detached and return.")
     args = parser.parse_args()
+    if args.background:
+        command = [sys.executable, "-m", "scripts.tools.maintenance.state_cleanup"]
+        if args.temp:
+            command.append("--temp")
+        command += ["--days", str(args.days), "--log-days", str(args.log_days), "--cache-days", str(args.cache_days)]
+        if args.dry_run:
+            command.append("--dry-run")
+        subprocess.Popen(
+            command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **platform_api.background_process_options()
+        )
+        return 0
     if args.temp:
         count, freed = _prune_temp(time.time() - args.days * 86400, args.dry_run)
         if not count:

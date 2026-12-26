@@ -1,8 +1,8 @@
 """Wall-time logging and slow notices for the commit and push hooks.
 
-Each hook records its elapsed seconds in runs/shared-state/logs/shared/hook-timing-<stage>.json.
+Each hook records its elapsed seconds in the shared hook timing log.
 The stage finalizer writes the total and slowest parts and prints a notice when the configured
-threshold is exceeded. Thresholds live in scripts/config/shared/hook_timing.yaml.
+threshold is exceeded. Thresholds live beside the shared configuration files.
 """
 
 import argparse
