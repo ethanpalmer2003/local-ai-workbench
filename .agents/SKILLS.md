@@ -18,5 +18,3 @@
 | [review-questions](skills/custom/review-questions/SKILL.md) | reviewing a finished change against the repository review checklist |
 | [strata-tuning](skills/custom/strata-tuning/SKILL.md) | make Strata faster, choose a profile, compare decode/prefill |
 | [audit](skills/custom/audit/SKILL.md) | audit the repo for a class of problems, before deciding on a check |
-
-Archived skills: `skills/old/deepseek-harness/SKILL.md.archived` and `skills/old/electron-blank-window/SKILL.md.archived`.

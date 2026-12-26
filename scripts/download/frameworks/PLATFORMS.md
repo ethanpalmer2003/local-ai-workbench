@@ -46,7 +46,6 @@ LLM engine status and verdict:
 | Goose | Windows and Linux, CPU | none | Coding client over HTTP |
 | Oppi | any, CPU | none | Pi extension harness over HTTP |
 | oh-my-pi | Windows, CPU | none | Coding client over HTTP |
-| DeepSeek Harness | Windows app, CPU | none | Coding client over HTTP |
 | FreeHand | Windows app, CPU | none | Coding client over HTTP, built from source |
 | Benchmark harnesses, `club-rdna16` | any, CPU | none | Corpus and metrics only |
 

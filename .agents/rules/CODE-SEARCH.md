@@ -8,7 +8,7 @@ no model. Graphify is AST extraction only, so semantic near-duplicate work still
 | Tool | Install | Index | Query |
 | --- | --- | --- | --- |
 | Codebase Memory (`cbm_*` tools) | `uv tool install codebase-memory-mcp`, then toggle the bundle so the plugin resolves the runtime | `codebase-memory-mcp cli index_repository '{"repo_path": "<repo>"}'`. Live sizes from `python -m scripts.review.registries.index_status`. Excludes `.git`, `.venv`, `data`, `.pytest_cache`, `node_modules`. UI on `http://localhost:9749/` | `cbm_trace`, `cbm_search`, `cbm_snippet`, `cbm_arch` |
-| Graphify (`dsh-graphify`, `graphify` CLI) | plugin bundle plus `uv tool install 'graphifyy[mcp]'` | `graphify update <repo> --no-cluster`, then `cluster-only --no-label` and `export wiki`. Live sizes from `python -m scripts.review.registries.index_status`, no model needed | `graphify affected`, `god-nodes`, `path`, `explain` `query` needs community labels |
+| Graphify (`graphify` CLI) | `uv tool install 'graphifyy[mcp]'` | `graphify update <repo> --no-cluster`, then `cluster-only --no-label` and `export wiki`. Live sizes from `python -m scripts.review.registries.index_status`, no model needed | `graphify affected`, `god-nodes`, `path`, `explain` `query` needs community labels |
 
 Default choice: Codebase Memory for callers, snippets and name lookup. Graphify for architecture, hubs and
 shortest paths `git grep` and `git ls-files` for text and filenames. Nothing forces a search
@@ -27,14 +27,16 @@ constructs the `RepositoryWatcher` it ships, and a probe file added mid-session 
 - A stale index answers confidently about code that has moved, so a commit refreshes them.
 - `scripts/tools/refresh_index.py` is a `post-commit` hook. All rebuilds start detached so the
   commit returns first.
-- The call graph takes 2 to 5 s. Graphify 15-25 s whatever changed including the wiki export. QMD
-  update plus embed seconds to about a minute.
+- The call graph takes 2 to 5 s. Graphify takes about 20 to 35 s including the wiki export. QMD update
+  takes seconds. embed is seconds for small changes and minutes for a large backlog.
 - Each writes its `[OK]` line to `runs/shared-state/logs/shared/index-refresh.log` .
 
 A docs-only commit skips Graphify, and a second refresh prints `[SKIP]` while the relevant lock is held
 (`index-refresh.lock`, `codebase-memory-refresh.lock` , or `qmd-refresh.lock` ). Run it by hand with
 `python -m scripts.tools.refresh_index --paths ...` . `pre-commit install --hook-type post-commit` writes the
 hook into a fresh clone.
+
+### Refresh commands
 
 1. Codebase Memory: `codebase-memory-mcp cli index_repository --repo-path <repo> --mode fast` rewrites
    `~/.cache/codebase-memory-mcp/C-AI.db` (21 tables: `nodes`, `edges`, `nodes_fts`, `node_vectors`,
@@ -46,16 +48,10 @@ hook into a fresh clone.
    `qmd embed` embeds changed chunks. The MCP server does not notice deletions by itself, so the update
    pass matters as much as the embed. Costs scale with the change: a docs-only commit is seconds.
 4. Upgrades are separate from refreshes: `codebase-memory-mcp update -y` replaces the versioned binary the
-   `~/.local/bin` shim points at, `graphify` updates as a uv tool, and the two DSH bundles through
-   [plugin_manager](windows/DEEPSEEK-HARNESS.md).
+   `~/.local/bin` shim points at, and `graphify` updates as a uv tool.
 
 
-### The dsh Graphify bundle
-
-The dsh Graphify bundle needs the plugin cloned (`QuantumKuba/dsh-graphify-plugin`) and then
-`bun install --omit=dev`: a tarball or link install cannot import `@deepseek-ai/schemastery`. Its graph sits in
-`graphify-out/` at the root, the canonical path its MCP server requires and `.gitignore` keeps untracked. A
-code-only rebuild needs no model.
+### Ranking and search tips
 
 Semantic ranking exists but is unused. `CBM_SEMANTIC_ENABLED` gates a pass that `index_repository --mode
 full|moderate` runs and `fast` skips. It saves per-token vectors weighted by IDF and scores per keyword with a

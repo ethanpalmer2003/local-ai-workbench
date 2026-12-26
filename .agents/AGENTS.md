@@ -63,7 +63,7 @@
 
 - Use uv. Interpreter and checks: [checks](rules/CHECKS.md). Secrets are in `data/.env`, Hugging Face data in `data/huggingface/`.
 - Codex under [.agents/rules/windows/CODEX-HARNESS.md](rules/windows/CODEX-HARNESS.md): a command refusal is a hard stop. Report what must be allowed.
-- Harness behavior: [.agents/rules/HARNESS.md](rules/HARNESS.md) covers what holds under any harness, and [DeepSeek](rules/windows/DEEPSEEK-HARNESS.md) and [Codex](rules/windows/CODEX-HARNESS.md) keep their own mechanics.
+- Harness behavior: [.agents/rules/HARNESS.md](rules/HARNESS.md) covers what holds under any harness, and [Codex](rules/windows/CODEX-HARNESS.md) keeps its own mechanics.
 
 ## Guides and checks
 - One owner per procedure, implementation, fact or document. Every other mention links to it, including defaults, current picks and counts, even in tables. Budgets and the review list: [notes conventions](rules/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](../notes/GROUPINGS-INDEX.md).

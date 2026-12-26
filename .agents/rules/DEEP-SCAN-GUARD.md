@@ -2,9 +2,9 @@
 
 A scan that would walk a measured heavy local tree is refused before it runs. Those trees hold the
 bulk of the repository files, and the scan runs for minutes. The policy is
-[harness/policies/deep_scan.js](../../harness/policies/deep_scan.js). [guard-deep-scan](../../harness/guard-deep-scan/index.js)
-is the dsh adapter and [opencode/guards](../../harness/opencode/guards/index.js) the OpenCode one, so an edit reaches
-the next harness start, not the running one.
+[harness/policies/deep_scan.js](../../harness/policies/deep_scan.js). [opencode/guards](../../harness/opencode/guards/index.js)
+is the OpenCode adapter, and the other active harnesses load the same policy through their shared guards. An edit
+reaches the next harness start, not the running one.
 
 ## What is excluded
 

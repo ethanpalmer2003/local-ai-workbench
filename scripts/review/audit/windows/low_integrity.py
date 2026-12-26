@@ -1,4 +1,4 @@
-"""Check or repair the Low integrity label that DSH workspace-write leaves on the workspace.
+"""Check or repair a Low mandatory integrity label left on the workspace.
 
 The label lives on disk and survives the session, so a normal launch of an `.exe` inside the
 workspace runs Low and cannot write Medium locations. Default is a read-only check. `--fix`

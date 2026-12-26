@@ -12,7 +12,6 @@
 | AudioCpp live workflow | 20-60 seconds |
 | llama.cpp live workflow | 1-3 minutes |
 | Kobold plus configured proxies | 30-90 seconds |
-| DSH headless workflow | 2-4 minutes. Desktop validation extra |
 | Breeze short/long loaded/idle screen | About 4 minutes. Bounded samples may remain incomplete |
 | Five audio instruction samples | 40-90 seconds. Listening extra |
 | Four-client small harness subsets | About 10-15 minutes |

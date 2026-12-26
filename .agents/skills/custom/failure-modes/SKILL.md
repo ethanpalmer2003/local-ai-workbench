@@ -85,4 +85,4 @@ description: Use when a step fails and could repeat, or when recording a missing
 | Commits were declared lost after reading three lines of `git log` and the reflog | A truncated log view was mistaken for full ancestry, and reflog order was read as parentage | Check the full log depth and `git merge-base --is-ancestor <commit> HEAD` before declaring any commit lost | `agent process`: conclusion depends on how the result was read |
 
 - A failing call is not a repository defect: find its class above, then add a row when none fits.
-- Harness symptoms stay in [the harness page](../../../rules/HARNESS.md) and [Windows host notes](../../../rules/windows/HARNESS.md). Vendor mechanics stay in [DeepSeek Harness](../../../rules/windows/DEEPSEEK-HARNESS.md) and [Codex](../../../rules/windows/CODEX-HARNESS.md).
+- Harness symptoms stay in [the harness page](../../../rules/HARNESS.md) and [Windows host notes](../../../rules/windows/HARNESS.md). Vendor mechanics stay in [Codex](../../../rules/windows/CODEX-HARNESS.md).

@@ -6,6 +6,5 @@ link to. Read [../HARNESS.md](../HARNESS.md) first for what holds under any harn
 | Subject | Document |
 | --- | --- |
 | Shell, sandbox, temp and time behavior on Windows | [HARNESS.md](HARNESS.md) |
-| DeepSeek Harness presets, cap and search billing | [DEEPSEEK-HARNESS.md](DEEPSEEK-HARNESS.md) |
 | Codex sandbox and escalation | [CODEX-HARNESS.md](CODEX-HARNESS.md) |
 | Low integrity labels breaking Electron apps | `.agents/skills/old/electron-blank-window/SKILL.md.archived` |

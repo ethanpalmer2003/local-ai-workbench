@@ -18,11 +18,6 @@
 
 # Graphify index output at its canonical path.
 /graphify-out/
-scripts/config/strata/.strata-mcp/
-# the Strata app owns this config and rewrites it (indent, .bak sibling) whenever it runs
-scripts/config/strata/ram-budget-*.done
-scripts/config/strata/*.log
-scripts/config/strata/run-*.bat
 
 # run evidence: suite and benchmark runs, browsable but not source
 /runs/

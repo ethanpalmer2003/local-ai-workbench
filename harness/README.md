@@ -1,4 +1,4 @@
-# Harness overlay
+# Harness policies and adapters
 
 Policies this workstation adds to an agent harness, kept beside the code they guard rather than in `state/`, which
 the harness discards and the scan guard refuses to walk.
@@ -6,7 +6,7 @@ the harness discards and the scan guard refuses to walk.
 ## Active harness
 
 This host runs OpenCode, Pi, Oppi, Goose, Codex and FreeHand with the shared blockers. OpenChamber is removed.
-Command Code and dsh are kept from earlier wiring without updates here.
+Command Code keeps earlier wiring without updates here.
 [COVERAGE.md](COVERAGE.md) lists each host's capabilities and the branches each adapter enforces,
 [deferred.yaml](../scripts/config/shared/deferred.yaml) records what stays parked, and
 `python -m scripts.tools.reporting.harness_coverage` regenerates it.
@@ -49,20 +49,6 @@ JSON, restores per-session state from `--state-dir`, and prints the host's block
   hook, so the retrieval gate and response reminder are not wired, and bash redirection into ignored trees is
   not seen by the write-tool-only third-party guard.
 
-## dsh adapters
-
-dsh is deferred, so these bundles and the [overlay](overlay) copy are kept as they are and not updated.
-
-1. [guard-deep-scan](guard-deep-scan/index.js) refuses a recursive shell scan, `glob` or `grep` inside or above a measured heavy tree.
-2. [auto-rag](auto-rag/index.js) requires one code-index lookup before code searches, then steers a direct answer
-   back to the index at most twice.
-3. [guard-launcher-scripts](guard-launcher-scripts/index.js) refuses an ad-hoc script that starts or stops a stack.
-
-The profile links each bundle by path, so this folder is a live dependency: the user home's `.dsh/profiles/desktop/package.json`
-carries `"@local/guard-deep-scan": "link:<repo>/harness/guard-deep-scan"`, with `<repo>` the checkpoint's own
-absolute path, and the same form for the other two. `pnpm install` in that profile recreates the links. A harness
-start imports it. An edit reaches the next start, not the running one.
-
 ## OpenCode adapter
 
 [opencode/guards](opencode/guards/index.js) registers every shared policy through the OpenCode V2 hooks
@@ -75,8 +61,8 @@ start imports it. An edit reaches the next start, not the running one.
 The hook shapes follow the V2 plugin docs. OpenCode Desktop and CLI share the server, so one adapter covers both
 clients. After a policy or adapter edit, run `opencode-cli.exe reload` to load it without restarting. The loaded plugin
 refuses a live scan and a live script write. The retrieval
-gate needs an index tool: the graphify MCP server serves the same `graphify-out/graph.json` the dsh plugin uses,
-namespaced as `tools.graphify.*`. Code Mode reaches it through one `execute` call, so the adapter allows `execute` and
+gate needs an index tool: the graphify MCP server serves `graphify-out/graph.json`, namespaced as
+`tools.graphify.*`. Code Mode reaches it through one `execute` call, so the adapter allows `execute` and
 checks each nested call, which still fires the hook. The machine's `opencode.json(c)` carries both entries:
 
 ```jsonc
@@ -94,8 +80,8 @@ checks each nested call, which still fires the hook. The machine's `opencode.jso
 }
 ```
 
-The server reads the graph file as it stands, so a rebuild stays a separate step: the dsh `/graphify` command or the
-`graphify` CLI, which reports in `graph_stats` when the graph is older than `HEAD`. Community names can come from the
+The server reads the graph file as it stands, so a rebuild stays a separate step: the `graphify` CLI reports in
+`graph_stats` when the graph is older than `HEAD`. Community names can come from the
 folder taxonomy instead of a model: `python -m scripts.tools.refresh_index --labels` rewrites them from the
 role folders and regenerates the report and wiki without an LLM.
 
@@ -130,8 +116,4 @@ narrows it). It is schedule-gated by `scripts/tools/push_schedule.py`.
 
 It launches each real host with a temporary config and a local scripted stub, then checks the guard refused the
 stub's tool call. No model or network is used. The full run takes about a minute.
-
-Machine-specific routes, ports and account settings stay in the profile's own `cordis.patch.yml`, not here. That
-profile is versioned separately in `overlay/`, a private repository this one ignores. Its README carries the two
-copy commands that apply a change and capture a live one.
 

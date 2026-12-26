@@ -1,7 +1,6 @@
 # Windows harness behavior
 
 Facts and rules that hold on the Windows 11 host. The vendor pages own their own mechanics:
-[DeepSeek](DEEPSEEK-HARNESS.md) its permission presets, foreground cap and search billing,
 [Codex](CODEX-HARNESS.md) its AppContainer and escalation. Generic harness rules live in
 [the harness page](../HARNESS.md). Each rule is stated once, [restrictions](../RESTRICTIONS.md) indexes it,
 and [failures](../../skills/custom/failure-modes/SKILL.md) records what happens when it is missed.

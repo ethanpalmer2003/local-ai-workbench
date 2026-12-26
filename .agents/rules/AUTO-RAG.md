@@ -26,7 +26,7 @@ Limits:
 - The gate allows the Code Mode `execute` call that carries it.
 - Config: `maxSteers` (default 2), `extraAllow` tool names, `extraRetrieval` regex sources.
 
-Live-confirmed in dsh on 2026-11-27: a code-verb prompt was denied with the exact `DENY_REASON`.
+Live-confirmed on 2026-11-27: a code-verb prompt was denied with the exact `DENY_REASON`.
 A `cbm_*` call and a `query_graph` call each released it. A sibling agent stayed gated, and a
 memory-only answer received the steer notice. The fail-open branch was not exercised live.
 It is the catch in each adapter's
