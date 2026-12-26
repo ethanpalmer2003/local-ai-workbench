@@ -4,10 +4,11 @@ import argparse
 import json
 import secrets
 import statistics
+import subprocess
 import time
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Protocol
 
 from scripts.benchmarks.coding_agent.shared.benchmark_requests import chat_body, stream_chat
 from scripts.benchmarks.shared import preflight as preflight_check
@@ -40,7 +41,13 @@ def _cold_prompt(approx_tokens: int) -> str:
     return "".join(parts) + "\n" + COLD_TAIL
 
 
-def _request(connection: connections.StrataConnection, messages: list[dict[str, str]], tokens: int) -> dict[str, Any]:
+class ReferenceConnection(Protocol):
+    config: dict[str, Any]
+    base_url: str
+    api_key: str
+
+
+def _request(connection: ReferenceConnection, messages: list[dict[str, str]], tokens: int) -> dict[str, Any]:
     body = chat_body(connection.config["model_name"], messages, tokens)
     return stream_chat(connection, body, timeout=900)
 
@@ -55,7 +62,7 @@ def _prepare(source: connections.StrataConnection, arm: RunPaths) -> connections
 
 def _run_arm(
     label: str,
-    source: connections.StrataConnection,
+    source: connections.StrataConnection | None,
     arm: RunPaths,
     args: argparse.Namespace,
     *,
@@ -66,15 +73,19 @@ def _run_arm(
     the issue discards its first 200-token run:
     cold expert pages dominate it
     """
-    process: Any = None
+    process: subprocess.Popen[Any] | None = None
     process_started: float | None = None
+    strata_connection: connections.StrataConnection | None = None
     if endpoint is None:
+        if source is None:
+            raise ValueError("a Strata arm needs --strata-config")
         launch_util.kill_processes_on_ports(coding_clients.STRATA_SERVICE.port)
         time.sleep(8)
-        connection = _prepare(source, arm)
+        strata_connection = _prepare(source, arm)
+        connection: ReferenceConnection = strata_connection
         result: dict[str, Any] = {"label": label, "source": str(source.config_path), "status": "running"}
         started = time.perf_counter()
-        process = strata_pi.start_backend(connection, arm.logs / "server.log")
+        process = strata_pi.start_backend(strata_connection, arm.logs / "server.log")
         process_started = launch_util.process_start_time(process.pid)
     else:
         connection = endpoint
@@ -82,8 +93,10 @@ def _run_arm(
         started = time.perf_counter()
     try:
         if process is not None:
+            if strata_connection is None:
+                raise RuntimeError("Strata backend was started without a connection")
             wait_ready(
-                lambda: strata_pi.ready_model(connection) is not None,
+                lambda: strata_pi.ready_model(strata_connection) is not None,
                 args.startup_timeout,
                 label=f"Strata {label}",
                 process=process,
@@ -204,7 +217,7 @@ def main() -> None:
         arm = RunPaths(output.root / "arm-0")
         arm.create()
         print(f"[ARM] {args.label}", flush=True)
-        results.append(_run_arm(args.label, connection, arm, args, endpoint=connection))
+        results.append(_run_arm(args.label, None, arm, args, endpoint=connection))
     else:
         inputs = {str(path): path for path in configs}
         preflight_check.require_paths(inputs)
