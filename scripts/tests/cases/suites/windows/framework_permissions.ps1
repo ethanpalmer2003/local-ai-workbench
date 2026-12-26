@@ -39,10 +39,10 @@ for (const name of ['llamacpp', 'pi', 'littlecoder', 'ohmypi']) {
     try {
         fs.mkdirSync(path);
         fs.rmdirSync(path);
-        console.log(name, 'Node: OK');
+        console.log(name, 'Bun: OK');
     } catch (error) {
-        console.log(name, 'Node:', error.message);
+        console.log(name, 'Bun:', error.message);
     }
 }
 "@
-& node -e $javascript
+& bun -e $javascript

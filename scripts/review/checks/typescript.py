@@ -63,18 +63,18 @@ def _style_findings() -> list[str]:
 
 def _tsc_findings() -> tuple[int, list[str]]:
     """Run tsc from the configured tool and collect its findings."""
-    node = shutil.which("node")
+    bun = shutil.which("bun")
     missing: list[str] = []
-    if node is None:
-        missing.append("node: TypeScript runtime missing; expected on PATH")
+    if bun is None:
+        missing.append("bun: TypeScript runtime missing; expected on PATH")
     if not REVIEW.typescript_tool.is_file():
         missing.append(f"{display_path(REVIEW.typescript_tool)}: TypeScript tool missing")
     if not REVIEW.typescript_config.is_file():
         missing.append(f"{display_path(REVIEW.typescript_config)}: TypeScript config missing")
-    if missing or node is None:
+    if missing or bun is None:
         return 1, [*missing, "TypeScript: run update_frameworks --only benchmarks/typescript"]
     result = subprocess.run(
-        [node, str(REVIEW.typescript_tool), "-p", str(REVIEW.typescript_config), "--pretty", "false"],
+        [bun, str(REVIEW.typescript_tool), "-p", str(REVIEW.typescript_config), "--pretty", "false"],
         cwd=REVIEW.root,
         capture_output=True,
         text=True,

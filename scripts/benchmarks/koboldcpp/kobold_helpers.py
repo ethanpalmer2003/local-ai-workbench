@@ -93,17 +93,11 @@ def kobold_reply(timeout: float, max_tokens: int) -> dict[str, Any]:
 
 
 def split_text(text: str, mode: str) -> list[str]:
-    node = shutil.which("node")
-    if not node:
-        raise RuntimeError("Node.js is required to match Kobold Lite's Intl.Segmenter sentence mode")
+    bun = shutil.which("bun")
+    if not bun:
+        raise RuntimeError("Bun is required to match Kobold Lite's Intl.Segmenter sentence mode")
     result = subprocess.run(
-        [
-            node,
-            "-e",
-            NODE_SEGMENTER,
-            mode,
-            str(project_cfg.component("koboldcpp").launcher_dir / "kobold_streaming.js"),
-        ],
+        [bun, "-e", NODE_SEGMENTER, mode, str(project_cfg.component("koboldcpp").launcher_dir / "kobold_streaming.js")],
         input=text,
         capture_output=True,
         text=True,

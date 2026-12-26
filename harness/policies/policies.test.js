@@ -23,6 +23,7 @@ import { BOUNDED_REASON, LONG_MS, LONG_REASON, outsideScript, probeRefusal } fro
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
 import { REMINDER_TEXT, ResponseCheck, ResponseChecks } from './response_check.js';
 import { reviewGateRefusal } from './review_gate.js';
+import { BUN_REASON, useBunRefusal } from './use_bun.js';
 import { thirdPartyWriteRefusal } from './third_party_write.js';
 import { POWERSHELL_TOOL } from '../windows/tool_names.js';
 
@@ -596,6 +597,28 @@ test('a long run piped into a tail is refused, a short one is fine', () => {
   assert.equal(outputPipeRefusal(shortRun), '');
   const logged = { tool: POWERSHELL_TOOL, input: { command: 'graphify label D:/work/repo *> runs/temp/scratch/label.log' } };
   assert.equal(outputPipeRefusal(logged), '');
+});
+
+test('Node and npm commands are refused until Bun is tried and confirmed', () => {
+  const shell = (command) => ({ tool: 'shell', input: { command } });
+  for (const command of [
+    'node --version',
+    'npm install something',
+    'npx tsc',
+    '"C:/Tools/node js/node.exe" app.js',
+    'cd repo && npm test',
+    'cmd /c node --version',
+    'env FOO=1 node app.js',
+  ]) {
+    assert.equal(useBunRefusal(shell(command)), BUN_REASON);
+  }
+  assert.equal(useBunRefusal(shell('bun --version')), '');
+  assert.equal(useBunRefusal(shell('bunx tsc --noEmit')), '');
+  assert.equal(useBunRefusal(shell('BUN_FALLBACK_CONFIRMED=1 node --version')), '');
+  assert.equal(useBunRefusal(shell('echo node')), '');
+  assert.equal(useBunRefusal(shell("git grep -n 'node --test\\|npm install' -- scripts")), '');
+  assert.equal(useBunRefusal(shell('echo "npm install is blocked"')), '');
+  assert.equal(useBunRefusal(shell('python - <<"PY"\nnode --version\nPY')), '');
 });
 
 test('the harness smoke is schedule-gated after a recent run', () => {

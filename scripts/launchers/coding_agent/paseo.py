@@ -86,12 +86,12 @@ def _write_config(home: Path | None = None) -> Path:
 
 
 def _paseo_command(args: list[str], home: Path | None = None) -> list[str]:
-    node = shutil.which("node")
-    if not node:
-        raise RuntimeError("Node.js not found on PATH; Paseo needs Node 22 or newer")
+    bun = shutil.which("bun")
+    if not bun:
+        raise RuntimeError("Bun not found on PATH; Paseo runs on Bun")
     if not PASEO_BIN.is_file():
         raise RuntimeError(f"Paseo CLI missing at {PASEO_BIN}; run update_frameworks --only coding_agent/paseo")
-    return [node, str(PASEO_BIN), "--home", str(PASEO_HOME if home is None else home), *args]
+    return [bun, str(PASEO_BIN), "--home", str(PASEO_HOME if home is None else home), *args]
 
 
 def _daemon_environment() -> dict[str, str]:

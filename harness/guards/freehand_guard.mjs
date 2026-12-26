@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /** FreeHand pre_bash hook adapter for the shared refusal chain. */
 
 import { readFileSync } from 'node:fs';

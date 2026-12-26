@@ -39,6 +39,7 @@ POLICY_BRANCHES: dict[str, tuple[frozenset[str], ...]] = {
     "retrieval_gate": (frozenset({"prompt", "after_tool", "turn", "index_visibility"}),),
     "review_gate": (frozenset({"shell"}),),
     "third_party_write": (frozenset({"file_tools"}),),
+    "use_bun": (frozenset({"shell"}),),
 }
 HARNESSES: dict[str, tuple[str, list[str], frozenset[str]]] = {
     "OpenCode": ("active", ["harness/opencode/guards/index.js"], ALL_CAPABILITIES),

@@ -40,3 +40,4 @@ some branches are wired. `no` means none are. Support modules without a blocker 
 | retrieval gate | after_tool+index_visibility+prompt+turn | yes | yes | yes | yes | yes | no | yes | yes |
 | review gate | shell | yes | yes | yes | yes | yes | yes | yes | no |
 | third party write | file_tools | yes | yes | yes | yes | yes | no | yes | no |
+| use bun | shell | yes | yes | yes | yes | yes | yes | yes | no |

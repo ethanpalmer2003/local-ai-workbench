@@ -1,6 +1,5 @@
 import json
 import os
-import shutil
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -162,9 +161,7 @@ def _graphify_server() -> dict[str, Any] | None:
 
 
 def _runtime_for_hooks() -> str:
-    found = shutil.which("node")
-    if found:
-        return found
+    """The Bun runtime Pi already uses, so guard hooks do not depend on Node."""
     return coding_clients.PI_CLIENT.runtime_cmd
 
 

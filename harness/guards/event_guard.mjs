@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /** Command-hook bridge for goose and Codex over the shared host guard. */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';

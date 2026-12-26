@@ -13,6 +13,7 @@ import { outputPipeRefusal } from '../output_pipes.js';
 import { probeRefusal } from '../probe_scripts.js';
 import { thirdPartyWriteRefusal } from '../third_party_write.js';
 import { reviewGateRefusal } from '../review_gate.js';
+import { useBunRefusal } from '../use_bun.js';
 import { harnessSmokeRefusal } from '../harness_smoke.js';
 
 /** The first refusal a call earns, or '' when the call is ordinary work. */
@@ -20,6 +21,7 @@ export function firstRefusal(call, workspace, heavy) {
   return (
     scanRefusal(call, workspace, heavy) ||
     reviewGateRefusal(call) ||
+    useBunRefusal(call) ||
     thirdPartyWriteRefusal(call, workspace, heavy) ||
     launcherRefusal(call, workspace) ||
     modelOpsRefusal(call) ||

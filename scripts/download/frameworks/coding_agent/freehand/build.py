@@ -10,14 +10,11 @@ from pathlib import Path
 from scripts.config.coding_agent import clients as agent_settings
 
 
-def _npm_cli() -> tuple[str, Path]:
-    node = shutil.which("node")
-    if not node:
-        raise FileNotFoundError("Node.js not found on PATH; FreeHand Desktop needs Node 22.12 or newer")
-    npm = Path(node).parent / "node_modules" / "npm" / "bin" / "npm-cli.js"
-    if not npm.is_file():
-        raise FileNotFoundError(f"npm CLI not found beside Node at {npm}")
-    return node, npm
+def _bun() -> str:
+    bun = shutil.which("bun")
+    if not bun:
+        raise FileNotFoundError("Bun not found on PATH; FreeHand Desktop builds run on Bun")
+    return bun
 
 
 def _build(
@@ -32,13 +29,13 @@ def _build(
     uv = shutil.which("uv")
     if not uv:
         raise FileNotFoundError("uv not found on PATH")
-    node, npm = _npm_cli()
+    bun = _bun()
     env = os.environ.copy()
-    env["PATH"] = str(Path(node).parent) + os.pathsep + env.get("PATH", "")
     steps = (
         ([uv, "sync", "--locked", "--python", "3.12"], root),
-        ([node, str(npm), "ci", "--no-audit", "--no-fund"], desktop),
-        ([node, str(npm), "run", "app"], desktop),
+        ([bun, "install"], desktop),
+        ([bun, "scripts/bundle-cli.js"], desktop),
+        ([bun, "scripts/dev-app.js"], desktop),
     )
     for command, cwd in steps:
         print(f"[BUILD] {subprocess.list2cmdline(command)} (cwd {cwd})", flush=True)

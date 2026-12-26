@@ -53,7 +53,7 @@ hook into a fresh clone.
 ### The dsh Graphify bundle
 
 The dsh Graphify bundle needs the plugin cloned (`QuantumKuba/dsh-graphify-plugin`) and then
-`npm install --omit=dev`: a tarball or link install cannot import `@deepseek-ai/schemastery`. Its graph sits in
+`bun install --omit=dev`: a tarball or link install cannot import `@deepseek-ai/schemastery`. Its graph sits in
 `graphify-out/` at the root, the canonical path its MCP server requires and `.gitignore` keeps untracked. A
 code-only rebuild needs no model.
 

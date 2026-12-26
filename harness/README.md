@@ -19,7 +19,8 @@ Command Code and dsh are kept from earlier wiring without updates here.
 [job_wait.js](policies/job_wait.js), [launcher_scripts.js](policies/launcher_scripts.js),
 [harness_smoke.js](policies/harness_smoke.js), [output_pipes.js](policies/output_pipes.js),
 [probe_scripts.js](policies/probe_scripts.js), [response_check.js](policies/response_check.js),
-[retrieval_gate.js](policies/retrieval_gate.js) and [third_party_write.js](policies/third_party_write.js).
+[retrieval_gate.js](policies/retrieval_gate.js), [third_party_write.js](policies/third_party_write.js) and
+[use_bun.js](policies/use_bun.js).
 [policies/support/tool_vocabulary.js](policies/support/tool_vocabulary.js) maps host tool names to the canonical
 categories the policies read, and the other shared support modules live beside it. Each policy takes tool name and
 input, reads no harness API, and returns a reason string or a boolean, so an adapter only translates that answer
@@ -120,8 +121,9 @@ The retrieval gate needs a visible index tool. The same graphify server is regis
 
 ## Checks
 
-`node --test harness/policies/policies.test.js harness/policies/adapters.test.js` runs the model-free policy and
-adapter checks. It starts no harness, model or service.
+`bun test harness/policies/policies.test.js harness/policies/adapters.test.js` runs the model-free policy and
+adapter checks. It starts no harness, model or service. Shell calls to `node`, `npm` or `npx` are refused
+unless prefixed with `BUN_FALLBACK_CONFIRMED=1` after trying Bun.
 
 The end-to-end smoke is `python -m scripts.tools.harness_smoke` (`--hosts pi oppi goose codex opencode freehand`
 narrows it). It is schedule-gated by `scripts/tools/push_schedule.py`.

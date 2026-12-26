@@ -76,8 +76,8 @@ def _captured_command(command: Sequence[str]) -> int:
 
 
 def _harness_tests() -> int:
-    """Run the Node policy tests, showing test detail only when they fail."""
-    return _captured_command(("node", "--test", *HARNESS_TESTS))
+    """Run the Bun policy tests, showing test detail only when they fail."""
+    return _captured_command(("bun", "test", *HARNESS_TESTS))
 
 
 def _push_checks() -> int:
