@@ -144,7 +144,8 @@ def _top_level_shape(tree: ast.Module) -> tuple[dict[str, str], list[str]]:
         if isinstance(node, ast.Assign) and all(isinstance(target, ast.Name) for target in node.targets):
             dumped = ast.dump(node)
             for target in node.targets:
-                constants[target.id] = dumped
+                if isinstance(target, ast.Name):
+                    constants[target.id] = dumped
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
             constants[node.target.id] = ast.dump(node)
         else:
