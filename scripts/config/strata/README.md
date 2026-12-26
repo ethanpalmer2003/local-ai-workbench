@@ -38,7 +38,7 @@ The app's profile tree is relocated into this workspace with NTFS directory junc
 | `%LOCALAPPDATA%/Strata` | `desktop/` (components, runtime, logs, tuning, install) |
 | `%LOCALAPPDATA%/ai.strata.desktop` | `webview/` (WebView2 profile) |
 
-- Agent settings stay in the user profile's `.strata`. Sessions and host preferences in `home/`. Terminal profiles in `terminal/`.
+- The user profile's `.strata` is a junction to `home/` ([all external pointers](../EXTERNAL-POINTERS.md)). sessions and host preferences are in `home/`, and terminal profiles in `terminal/`.
 - Record: `relocation.json` in this folder, written when the junctions were recreated after the 0.2.13 reinstall replaced the originals.
 - Keep the junctions and their targets. An installer may replace a junction, so recheck after a major update and repeat the directory move if the app wrote a real folder again.
 - Model weights stay under `<repo>/data/`. Binaries under `<repo>/frameworks/`. The app updates its engine components inside the relocated `desktop/`.

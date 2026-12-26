@@ -44,6 +44,10 @@ python -m scripts.config.sync_configs --only comfyui --apply
 - [Shared GPU policy](notes/SHARED-GPU.md)
 - [Benchmark corpus](benchmarks/README.md): clips a language run speaks and hears, tracked at upstream `main`.
 
+### External pointers
+
+- [External pointers into the workspace](EXTERNAL-POINTERS.md) lists every user-profile junction that targets `<repo>`.
+
 ## Workflow defaults
 
 - Each workflow's default speech stack is one named profile in [launcher_profiles.py](launcher_profiles.py).
