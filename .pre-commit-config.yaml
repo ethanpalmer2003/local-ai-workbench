@@ -2,7 +2,7 @@
 # config serves Windows and Linux with no activation step and no second copy of the tools.
 # `--commit` judges what is about to be recorded. Every push runs the scoped gate and suite over its
 # range, reusing greens from commit. The pre-push hook also runs the whole-tree full gate and suite
-# when the push schedule is due. `local state` joins every commit, the environment sections join the
+# when the push schedule is due. `local state` and the environment sections join the push.
 # due push, and `--local` runs both by hand.
 # Fast checks run as one grouped hook, and hook output stays hidden on success, so a passing commit
 # prints one line per hook. Individual check or test output appears only when a check fails.

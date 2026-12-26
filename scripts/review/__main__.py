@@ -481,7 +481,8 @@ def _touched_gate(
     touched = touched_sections(changed)
     periodic = touched & PERIODIC_SECTIONS
     selected = touched - PERIODIC_SECTIONS
-    selected |= (ENV_SECTIONS - PERIODIC_SECTIONS) if pushing else {"local state"}
+    if pushing:
+        selected |= ENV_SECTIONS - PERIODIC_SECTIONS
     selected = {name for name in selected if REVIEW.section_enabled(name)}
     reused = set(reuse or ())
     if pushing and reused:

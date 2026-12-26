@@ -5,7 +5,7 @@
 - When the push schedule in `scripts/tools/push_schedule.py` is due, pre-push also runs the full gate
   and full suite over the whole tree.
 - `<repo>/scripts/review/windows/check_repo.bat` runs the full push-stage gate by hand.
-- Every commit also runs `local state` , and a due push the environment sections (lock, deptry).
+- Every push also runs `local state` and the environment sections (lock, deptry).
 - `python -m scripts.review --local` runs both machine groups by hand, and `--all` runs both gates.
 `python -m scripts.review` ignores `--yes` until its name leaves `consent.YES_BLOCKED` .
 

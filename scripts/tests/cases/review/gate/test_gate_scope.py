@@ -37,9 +37,9 @@ def _names(argv: list[str], pushing: bool = False, *, config: ReviewConfig | Non
 
 
 class GateScopeTests(unittest.TestCase):
-    def test_a_commit_runs_local_state_and_leaves_the_environment_to_push(self):
+    def test_a_commit_leaves_local_state_and_environment_to_push(self):
         names = set(_names(["--summary"]))
-        self.assertIn("local state", names)
+        self.assertNotIn("local state", names)
         self.assertTrue(names.isdisjoint(gate.ENV_SECTIONS))
         self.assertIn("layout", names)
 

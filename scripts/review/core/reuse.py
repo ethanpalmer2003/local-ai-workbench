@@ -69,7 +69,7 @@ PERIODIC_SECTIONS = frozenset(
     {"advisories", "dead code", "inventory", "one way", "output", "prose economy", "visibility"}
 )
 FAST_PERIODIC_SECTIONS = frozenset({"advisories", "inventory", "one way", "prose economy"})
-ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check"})
+ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check", "local state"})
 LOCAL_SECTIONS = frozenset({"local state"}) | ENV_SECTIONS
 MAX_REPORTED = 40
 NEVER_REUSED = frozenset({"local state"}) | PUSH_ONLY_SECTIONS | ENV_SECTIONS | PERIODIC_SECTIONS
