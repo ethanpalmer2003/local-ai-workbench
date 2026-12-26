@@ -220,9 +220,10 @@
   as_of: 2026-12-26, v1.9.0
   evidence: >-
     Serves Qwen4-35B-A3B UD-IQ4_XS on the RX 7800 XT with Vulkan 1.9.0 and the shared Q8 PLE.
-    A 64-token greedy generation at 4096 context decoded 31.4 tok/s with MTP off, 7280 of
-    10240 experts on GPU (11.8 GB) and 41.8% CPU expert time. It needs a shard name ending
-    -00001-of-00002.gguf plus --ple for the separate table.
+    A cold 64-token greedy generation with MTP off decoded 31.4 tok/s, and 39.3 tok/s after
+    the expert profile saved with --mtp 1. Its own pp512/tg128 bench decoded 141.7 tok/s with
+    100% MTP acceptance on repeated prose, so that figure is not a same-contract comparison.
+    It needs a shard name ending -00001-of-00002.gguf plus --ple for the separate table.
   note: >-
     The binary is installed from the GitHub release in the RustingStrata framework folder. The test
     used a temporary hardlink only to satisfy the shard filename check.
