@@ -54,12 +54,11 @@
   gpu: [amd, nvidia]
   as_of: 2026-12-26, v0.2.20-poly.18 Windows HIP engine
   evidence: >-
-    Serves Qwen4-35B-A3B UD-IQ4_XS on the RX 7800 XT. On the 2026-12-26 reference contract
-    (warm decode 200 tokens, 42,188-token cold prompt) with the shared Q8_0 PLE it measured
-    median decode 88.5 tok/s (range 48.8-97.6), cold prefill 2080 tok/s and 99.9% prompt
-    reuse. A same-session Strata rerun at --prefill 4096 measured 74.6 tok/s median decode,
-    1398 tok/s prefill and 99.9% reuse. Strata with --prefill auto measured 78.2 tok/s and
-    1614 tok/s prefill. Earlier Strata run reached 89.2 tok/s and 1579 tok/s prefill.
+    Serves Qwen4-35B-A3B UD-IQ4_XS on the RX 7800 XT at 131072 context with the shared Q8_0 PLE.
+    On the 2026-12-26 reference contract it measured median decode 88.5 tok/s and cold prefill
+    2080 tok/s. A fresh same-contract run measured 75.6 tok/s median decode (range 32.8-89.6),
+    1991 tok/s cold prefill and 21.2 s TTFT. Earlier Strata runs at int8 KV measured 74.6-89.2
+    tok/s decode and 1398-1614 tok/s prefill. All runs had 99.9% prompt reuse.
   note: >-
     PolyStrata points directly at the existing IQ4_XS GGUF and shared Q8_0 PLE with --model
     and --ple-gguf, no hardlink or copy, and runs Q8_0 KV against Strata's int8 KV. Strata's
@@ -214,19 +213,20 @@
 - engine: RustingStrata
   repo: RustingStudio/RustingStrata
   status: working
-  backends: Vulkan, CUDA, HIP (experimental)
+  backends: Vulkan, HIP (experimental), CUDA
   os: [windows, linux]
   gpu: [amd, nvidia, cpu]
   as_of: 2026-12-26, v1.9.0
   evidence: >-
-    Serves Qwen4-35B-A3B UD-IQ4_XS on the RX 7800 XT with Vulkan 1.9.0 and the shared Q8 PLE.
-    A cold 64-token greedy generation with MTP off decoded 31.4 tok/s, and 39.3 tok/s after
-    the expert profile saved with --mtp 1. Its own pp512/tg128 bench decoded 141.7 tok/s with
-    100% MTP acceptance on repeated prose, so that figure is not a same-contract comparison.
-    It needs a shard name ending -00001-of-00002.gguf plus --ple for the separate table.
+    Serves Qwen4-35B-A3B UD-IQ4_XS on the RX 7800 XT at 131072 context with the shared Q8 PLE
+    and Q8 KV. On the 2026-12-26 warm endpoint contract Vulkan measured 81.5 tok/s median
+    decode (74.6-85.6), 872 tok/s cold prefill and 48.5 s TTFT with 5822 experts in VRAM.
+    HIP measured 55.0 tok/s decode, 1354 tok/s prefill and 31.3 s TTFT with 6344 experts in
+    VRAM. Both had 99.9% prompt reuse and MTP 1. The Windows HIP path used the local TheRock
+    ROCm runtime and compiled gfx1101 kernels with hiprtc.
   note: >-
-    The binary is installed from the GitHub release in the RustingStrata framework folder. The test
-    used a temporary hardlink only to satisfy the shard filename check.
+    The binary is installed from the GitHub release in the RustingStrata framework folder. It
+    needs a shard name ending -00001-of-00002.gguf plus --ple for the separate table.
   source: https://github.com/RustingStudio/RustingStrata
 - engine: LexiEngine
   repo: W61k3r/LexiSuite-Releases

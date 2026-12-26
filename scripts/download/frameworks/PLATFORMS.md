@@ -37,9 +37,9 @@ LLM engine status and verdict:
 | NeMo-Speech.cpp, speech.cpp, FunASR | Windows and Linux, any GPU | Vulkan | Candidate engines |
 | Loom SDK, `loom-serve`, `amdf-info` | Windows and Linux, AMD or Vulkan | AMD through libamdf (`rdna`), or a Vulkan 1.3 device | 0.3.0 on 2026-12-10: `amdf-info` activates `rdna://0` and `rdna://1` (RX 7800 XT, gfx1102, 15.8 GiB), `loom-run --list_devices=amdgpu` lists none while `=vulkan` lists two, so `loom-serve` finds no AMD endpoint |
 | Strata | Windows app, AMD | RX 7000/9000 series or Ryzen AI Max | Serves the 27B benchmark arm on ROCm |
-| RustingStrata | Windows and Linux, AMD/NVIDIA Vulkan, CPU | Pure-Rust GGUF engine | Tested 2026-12-26: 39.3 tok/s cold 64-token decode with saved profile and MTP 1, not a same-contract comparison |
+| RustingStrata | Windows and Linux, AMD/NVIDIA Vulkan or HIP, CUDA, CPU | Pure-Rust GGUF engine | Tested 2026-12-26 at 131072/Q8 PLE: Vulkan 81.5 decode / 872 prefill, HIP 55.0 decode / 1354 prefill |
 | Project Maya | Windows, Linux and experimental macOS. NVIDIA, AMD (Linux), Intel Arc preview and CPU | CUDA, HIP, SYCL, Metal, CPU. Source checkout not installed | Not run here. Qwen4 runs on `maya-qwen4moe` directly from GGUFs, with no conversion. Qwen4 itself is not supported on macOS |
-| PolyStrata | Windows and Linux, AMD or NVIDIA, plus macOS Apple Silicon (Metal) | `strata-poly`: CUDA or HIP for Qwen4. Source checkout managed here | Tested 2026-12-26: 88.5 tok/s decode, 2080 tok/s 42K prefill, 99.9% reuse. Strata `--prefill auto` reached 1614 tok/s prefill |
+| PolyStrata | Windows and Linux, AMD or NVIDIA, plus macOS Apple Silicon (Metal) | `strata-poly`: CUDA or HIP for Qwen4. Source checkout managed here | Tested 2026-12-26: 75.6-88.5 tok/s decode, 1991-2080 tok/s 42K prefill, 99.9% reuse |
 | Carnelian | Linux, AMD | RX 7900 XTX fork of Strata. ROCm/HIP | Not run here. gfx1101 build and `./bench.sh` comparison are queued |
 | Crimson | Linux, AMD | Rust/Vulkan engine for RDNA3. RX 7900 XTX main target, RX 7800 XT experimental | Not run here. Qwen4-35B-A3B runs from Unsloth GGUFs |
 | KoboldCpp | Windows and Linux, CPU | none (the `nocuda` build) | Language practice |
