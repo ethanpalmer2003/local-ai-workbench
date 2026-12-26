@@ -224,7 +224,7 @@
     10240 experts on GPU (11.8 GB) and 41.8% CPU expert time. It needs a shard name ending
     -00001-of-00002.gguf plus --ple for the separate table.
   note: >-
-    The binary is installed from the GitHub release in frameworks/llm/rustingstrata. The test
+    The binary is installed from the GitHub release in the RustingStrata framework folder. The test
     used a temporary hardlink only to satisfy the shard filename check.
   source: https://github.com/RustingStudio/RustingStrata
 - engine: LexiEngine
