@@ -34,6 +34,26 @@
   - Profile now loads UD-IQ4_XS with `--n-cpu-moe 20`. This row stays the IQ3 fit.
 - Gemma IQ4_XS against Q4_0: decode 89.9 against 96.9 tok/s, prefill 3948 against 4430 tok/s (32K). Slower on both, unlike Qwen4 K-quants. IQ kept for chat quality.
 
+## Qwen4: PolyStrata against Strata on the RX 7800 XT
+
+The 2026-12-26 run used Unsloth UD-IQ4_XS, shared Q8_0 PLE, 131072 context, temperature 0, seed 42, reasoning off and one request at a time. It was the tracked Strata profile against PolyStrata's generated setup config, not defaults against defaults.
+
+| Setting | PolyStrata | Strata |
+| --- | --- | --- |
+| Engine | `strata-poly` 0.1.66 HIP | `strata-q4-lite` 0.1.83 |
+| Weights | original GGUF and Q8 PLE | converted pack and trunk, Q8 PLE |
+| KV | `q8_0`, whole cache reserved | `int8` |
+| Prompt chunk | default `--prompt-batch 1024` | tracked `--prefill 4096` |
+| Experts | 4650 VRAM, 5.7 GiB mapped hot budget | 4241 VRAM, 9.9 GiB pinned RAM copy |
+| MTP | embedded 2-bit shortlist, 152 MiB | separate Q8_0 runtime, 1041 MiB |
+| Measured | 88.5 decode, 2080 prefill | 74.6 decode, 1398 prefill |
+
+PolyStrata got explicit `--context 131072` and `--kv q8_0`. Setup added `--kv-whole`, 1280 MiB WDDM reserve and a 7 GiB RAM keep. Strata uses this repo's tracked profile with `--prefill 4096`, `--kv int8`, 1024 MiB reserve and the MTP runtime, not engine defaults.
+
+Strata's log reports its 23.25 GiB expert arena did not fit in about 17-18 GiB free RAM, and 598 of 837 prompt-lend slots read from disk per chunk. `--prefill auto` reached 78.2 decode and 1614 prefill but still read all 1171 lend slots. PolyStrata kept 5.7 GiB of cold experts mapped.
+
+PolyStrata is better here: decode ties within run variance, prefill is faster, load is about 9 s against 37-40 s, and it needs no conversion or hardlink. Strata may close the gap with `--prefill auto` and more RAM. The tracked default stack still names Strata from 2026-12-15.
+
 ## Configuration rationale, Strata tuning
 
 - [Configuration rationale](../config/llamacpp/TUNING.md), [Strata tuning](../config/strata/TUNING.md).
