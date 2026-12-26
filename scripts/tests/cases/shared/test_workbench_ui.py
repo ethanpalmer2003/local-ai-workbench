@@ -71,9 +71,10 @@ class WorkbenchUiTests(unittest.TestCase):
             self.assertNotIn(f"id: '{view_id}'", app)
             self.assertNotIn(label, app)
         self.assertNotIn("renderLink", tests)
-        self.assertIn("llama_ui", (ui_dir.parent / "api.py").read_text(encoding="utf-8"))
-        self.assertIn("kobold_lite", (ui_dir.parent / "api.py").read_text(encoding="utf-8"))
-        self.assertIn("openwebui", (ui_dir.parent / "api.py").read_text(encoding="utf-8"))
+        links_api = (ui_dir.parent / "ui_links.py").read_text(encoding="utf-8")
+        self.assertIn("llama_ui", links_api)
+        self.assertIn("kobold_lite", links_api)
+        self.assertIn("openwebui", links_api)
 
     def test_remove_token_is_small_grey_header_text_at_the_top_left(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")

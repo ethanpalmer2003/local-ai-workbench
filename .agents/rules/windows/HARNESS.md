@@ -28,7 +28,7 @@ and [failures](../../skills/custom/failure-modes/SKILL.md) records what happens 
   token, so a confined run cannot create or delete inside the directory it just made. Create scratch with
   `Path.mkdir()`.
 - A write or delete denial that looks like a folder ACL is usually a Low mandatory integrity label.
-  `icacls <path>` shows `Mandatory Label\Low`. Repair and background: [low integrity](../../skills/custom/windows/electron-blank-window/SKILL.md).
+  `icacls <path>` shows `Mandatory Label\Low`. Repair and background: low integrity: `.agents/skills/old/electron-blank-window/SKILL.md.archived`.
   Files an earlier low-integrity run wrote can stay unreadable until the label is repaired.
 
 ## Time

@@ -10,9 +10,9 @@
 
 ## FreeHand web resume
 
-The launcher applies an idempotent patch to the managed source checkout: returning to the tab, restoring the
-page or coming back online reloads the open session and event stream, so a suspended mobile stream cannot
-leave the turn timer frozen. The build step applies the same patch.
+The launcher patches the managed source checkout. Returning to the tab, restoring the page or coming back
+online reloads the open session and event stream. A suspended mobile stream can no longer freeze the turn
+timer. The build step applies the same patch.
 
 ## Updates and guards
 

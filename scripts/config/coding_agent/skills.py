@@ -43,6 +43,9 @@ def folders() -> dict[str, Path]:
     for skill_file in sorted(SOURCE.rglob("SKILL.md")):
         if not skill_file.is_file():
             continue
+        relative = skill_file.relative_to(SOURCE)
+        if relative.parts and relative.parts[0] == "old":
+            continue
         folder = skill_file.parent
         name = _skill_name(skill_file)
         if name in result:

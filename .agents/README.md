@@ -25,8 +25,8 @@ the private audit rules, the publish order and the local inputs. The gate still 
 | A scan was refused before it ran | [DEEP-SCAN-GUARD.md](rules/DEEP-SCAN-GUARD.md) |
 | Forcing index-first retrieval | [AUTO-RAG.md](rules/AUTO-RAG.md) |
 | Running under Codex | [windows/CODEX-HARNESS.md](rules/windows/CODEX-HARNESS.md) |
-| Electron renders blank under a low integrity label | [electron-blank-window](skills/custom/windows/electron-blank-window/SKILL.md) |
+| Electron renders blank under a low integrity label | `skills/old/electron-blank-window/SKILL.md.archived` |
 
 - Rules under `rules/` are always-on and loaded by OpenCode through `.opencode/opencode.jsonc` `instructions`.
 - A refused call names its guide instead of leaving a dead end. The deep-scan guard prints this index and [code search](rules/CODE-SEARCH.md), so a scan into `data/`, `frameworks/`, `trash/` or `state/` reaches the bounded alternative rather than a retry.
-- Task-triggered skills sit under [skills](skills/), one `SKILL.md` each. [SKILLS.md](SKILLS.md) is their catalog.
+- Active task-triggered skills sit under [skills](skills/), one `SKILL.md` each. archived skills under `skills/old` are not loaded. [SKILLS.md](SKILLS.md) is their catalog.

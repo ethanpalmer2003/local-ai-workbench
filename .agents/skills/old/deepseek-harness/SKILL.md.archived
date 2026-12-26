@@ -11,7 +11,7 @@ the 60 s cap and the search billing.
 
 ## Decision order
 
-1. A path that writes elsewhere but not here is usually `Mandatory Label\Low`, not an ACL deny: [low integrity](../windows/electron-blank-window/SKILL.md).
+1. A path that writes elsewhere but not here is usually `Mandatory Label\Low`, not an ACL deny: [low integrity](../electron-blank-window/SKILL.md.archived).
 2. A confined run that drops piped child processes is the `workspace-write` difference: [DeepSeek Harness](../../../rules/windows/DEEPSEEK-HARNESS.md).
 3. A scratch directory a confined run cannot write is the `0700` DACL: [harness](../../../rules/HARNESS.md).
 4. A tool call that mangles its quoting is the shell rule: [harness](../../../rules/HARNESS.md).

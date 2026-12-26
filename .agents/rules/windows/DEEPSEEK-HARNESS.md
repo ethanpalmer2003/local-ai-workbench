@@ -5,7 +5,7 @@ Common harness behavior lives in [harness](../HARNESS.md). This page keeps what 
 - Permission is two knobs only: sandbox mode and approval policy, bundled into presets. There is no command allow-list and no "allow always" grant. An approval covers one operation. Switch with `/permission`, set a durable default in Settings -> Permissions, or `defaultPreset` in `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml` under `@deepseek-ai/dsh-permission-presets`.
 - A foreground `pwsh` command is capped at 60 s, then promoted to a background job: stop it with `job_kill` rather than reading it, and start anything known to run minutes with `run_in_background`.
 - The model-free suite passes at full access. Under `workspace-write` some tests fail, because the sandbox denies the piped child process that `platform.win32_ver` and scipy's numpy import use.
-- Withdraw a launcher by moving it into `<repo>/trash`: `bat/` blocks that only while its integrity label is wrong, so repair it first ([low integrity](../../skills/custom/windows/electron-blank-window/SKILL.md)).
+- Withdraw a launcher by moving it into `<repo>/trash`: `bat/` blocks that only while its integrity label is wrong, so repair it first (low integrity: `.agents/skills/old/electron-blank-window/SKILL.md.archived`).
 - The built-in `web_search` bills a DeepSeek account and answers `402 Insufficient Balance` when
   that account is empty, whatever model route the conversation uses. An OpenCode subscription cannot
   pay for it, and neither can `OPENCODE_ENABLE_EXA` or `opencode.json`, which configure the OpenCode
