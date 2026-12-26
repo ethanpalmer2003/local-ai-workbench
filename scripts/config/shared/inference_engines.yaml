@@ -43,20 +43,20 @@
   source: scripts/config/strata/TUNING.md
 - engine: PolyStrata
   repo: simplexai-labs/PolyStrata
-  status: untested
+  status: working
   backends: CUDA, HIP, Metal (strata-poly)
   os: [windows, linux, macos]
   gpu: [amd, nvidia]
-  as_of: 2026-12-26, PolyStrata main
+  as_of: 2026-12-26, v0.2.20-poly.18 Windows HIP engine
   evidence: >-
-    Source checkout installed, no GPU run yet. `strata-poly --family qwen4` reads Unsloth's
-    two-shard Qwen4 GGUFs directly with mmap and no iq_pack.py conversion. The Windows route
-    ships ready-made HIP/CUDA engines, Linux compiles for the card, and macOS uses Apple
-    Silicon Metal. Not yet measured on this host's RX 7800 XT.
+    Serves Qwen4-35B-A3B UD-IQ4_XS on the RX 7800 XT. On the 2026-12-26 reference contract
+    (warm decode 200 tokens, 42,188-token cold prompt) it measured median decode 89.2 tok/s
+    (range 48.1-102.0), cold prefill 2130 tok/s and 99.9% prompt reuse, against Strata's 89.2
+    tok/s median decode, 1579 tok/s prefill and 99.9% reuse.
   note: >-
-    PolyStrata's data folder defaults to PolyStrata-data beside the checkout. Pass
-    --data-dir to point models at the component model root.
-  revisit: install, load a Qwen4 GGUF, and compare decode and prefill against Strata and llama.cpp
+    PolyStrata ran Q8_0 KV with the IQ4_NL PLE shard. Strata ran int8 KV with the shared Q8_0
+    PLE table, so the prefill gap also reflects those differences. Setup reuses the existing
+    IQ4_XS trunk by hardlink in the component model root and adds the 11.52 GB PLE shard.
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - engine: Avalon
   repo: freriadoc/Avalon
