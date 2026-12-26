@@ -117,6 +117,7 @@ TOOLS = [
         rebuild_required=True,
         build_command=("cmake", "--build", "build", "--target", "llama-server"),
     ),
+    ToolSpec("polystrata", "", ReleaseType.SOURCE, repo="simplexai-labs/PolyStrata", branch="main"),
     *benchmark_tools(),
     ToolSpec(
         "shared/pstack", "", ReleaseType.SNAPSHOT, repo="cursor/plugins", source_path="pstack/skills", group="review"

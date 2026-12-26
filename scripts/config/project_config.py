@@ -308,6 +308,9 @@ COMPONENTS.update(
             models_override="llm/strata",
             mirrors=("config", "launchers", "tests", "frameworks", "models", "state"),
         ),
+        "polystrata": ComponentPaths(
+            "polystrata", framework_override="llm/polystrata", mirrors=("frameworks", "models")
+        ),
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
         "tools": ComponentPaths("tools", mirrors=("state",)),
         "qmd": ComponentPaths("qmd", models_override="qmd/models", mirrors=("models",)),

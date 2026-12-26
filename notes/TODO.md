@@ -20,6 +20,8 @@ Engines, models and tools already in the set that still need live measurement or
   shard scales IQ4 by 1.262x and reuses the shared Q8 PLE. Measure decode, prefill and VRAM at 32K
   and 128K. [Model memory](../scripts/config/notes/MODEL-MEMORY.md). ~1 h
 
+- [ ] Build Carnelian with gfx1101 in place of gfx1100 and benchmark it against regular Strata with ./bench.sh on Linux. [Engines](../scripts/config/shared/inference_engines.yaml). ~2 h
+
 ## Watch for releases
 Upstream releases to screen when they land. Model families are tracked in [NEW-MODELS](../scripts/config/models/NEW-MODELS.md).
 

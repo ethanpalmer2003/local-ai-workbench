@@ -4,6 +4,7 @@ import tarfile
 import unittest
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_frameworks as entry
 from scripts.download.frameworks import update_shared as updater
@@ -212,6 +213,14 @@ class FrameworkUpdates(unittest.TestCase):
         """Strata updates only inside its own app, so this updater has no entry and no handler."""
         self.assertFalse([tool for tool in cfg.TOOLS if tool.name == "strata"])
         self.assertNotIn("strata", {release.value for release in cfg.ReleaseType})
+
+    def test_polystrata_tracks_its_source_checkout(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "polystrata")
+        self.assertEqual(
+            (tool.repo, tool.branch, tool.release_type, tool.rebuild_required, tool.in_use),
+            ("simplexai-labs/PolyStrata", "main", cfg.ReleaseType.SOURCE, False, True),
+        )
+        self.assertEqual(project_cfg.framework_install_dir("polystrata").parts[-2:], ("llm", "polystrata"))
 
     def test_a_deferred_entry_says_why_instead_of_reading_as_unused(self):
         deferred = cfg.ToolSpec("benchmarks/demo", "", cfg.ReleaseType.SOURCE, in_use=False, deferred_reason="parked")

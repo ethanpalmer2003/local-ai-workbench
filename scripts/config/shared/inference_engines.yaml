@@ -41,6 +41,23 @@
   as_of: 2026-12-08, app 0.2.18
   evidence: serves the 27B arm and Qwen4 IQ4_XS. On Qwen4 at 128K it decoded 69.1 tok/s against llama.cpp at 45.6
   source: scripts/config/strata/TUNING.md
+- engine: PolyStrata
+  repo: simplexai-labs/PolyStrata
+  status: untested
+  backends: CUDA, HIP (strata-poly)
+  os: [windows, linux]
+  gpu: [amd, nvidia]
+  as_of: 2026-12-26, PolyStrata main
+  evidence: >-
+    Source checkout installed, no GPU run yet. `strata-poly --family qwen4` reads Unsloth's
+    two-shard Qwen4 GGUFs directly with mmap and no iq_pack.py conversion. The Windows route
+    ships ready-made HIP/CUDA engines and Linux compiles for the card. Not yet measured on
+    this host's RX 7800 XT.
+  note: >-
+    PolyStrata's data folder defaults to PolyStrata-data beside the checkout. Pass
+    --data-dir for data/polystrata so models follow the model storage root.
+  revisit: install, load a Qwen4 GGUF, and compare decode and prefill against Strata and llama.cpp
+  source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - engine: Avalon
   repo: freriadoc/Avalon
   status: parked
@@ -131,6 +148,19 @@
     for its EXL3 additions. gfx1101 is a compile target and the 16 GB offload path names the RX 7800 XT
   revisit: measured during Linux validation
   source: https://github.com/nasone32/Strata-EXL3-fork
+- engine: Carnelian
+  repo: android-imdad/Carnelian
+  status: untested
+  backends: HIP, Linux (Strata fork for RX 7900 XTX)
+  os: [linux]
+  gpu: [amd]
+  as_of: 2026-12-26, 2026.12.13
+  evidence: >-
+    Not run here. An RX 7900 XTX (gfx1100) fork of Strata v0.2.43 tuned for Linux and ROCm,
+    covering Qwen4, NemoChonk and Glimmer paths. Builds for gfx1101 are queued.
+  note: The rx7900xtx branch is the upstream target. It builds into gfx1100 by default.
+  revisit: build with gfx1101 and benchmark against regular Strata with ./bench.sh on Linux
+  source: https://github.com/android-imdad/Carnelian/tree/rx7900xtx
 - engine: radiance
   status: untested
   backends: HIP, Linux

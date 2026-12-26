@@ -37,6 +37,8 @@ LLM engine status and verdict:
 | NeMo-Speech.cpp, speech.cpp, FunASR | Windows and Linux, any GPU | Vulkan | Candidate engines |
 | Loom SDK, `loom-serve`, `amdf-info` | Windows and Linux, AMD or Vulkan | AMD through libamdf (`rdna`), or a Vulkan 1.3 device | 0.3.0 on 2026-12-10: `amdf-info` activates `rdna://0` and `rdna://1` (RX 7800 XT, gfx1102, 15.8 GiB), `loom-run --list_devices=amdgpu` lists none while `=vulkan` lists two, so `loom-serve` finds no AMD endpoint |
 | Strata | Windows app, AMD | RX 7000/9000 series or Ryzen AI Max | Serves the 27B benchmark arm on ROCm |
+| PolyStrata | Windows and Linux, AMD or NVIDIA | `strata-poly`: CUDA or HIP for Qwen4. source checkout managed here | Not run here. Qwen4 GGUFs load directly, with no Strata pack conversion |
+| Carnelian | Linux, AMD | RX 7900 XTX fork of Strata. ROCm/HIP | Not run here. gfx1101 build and `./bench.sh` comparison are queued |
 | KoboldCpp | Windows and Linux, CPU | none (the `nocuda` build) | Language practice |
 | sd.cpp ROCm | Windows and Linux, AMD | AMD | Image generation |
 | sd.cpp Vulkan | Windows and Linux, any GPU | Vulkan | Image generation |
