@@ -72,7 +72,7 @@ NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = (
     ("codex", "Codex", "Terminal / app", "No browser UI; starts a Codex console on the PC"),
 )
 CLI_IDS = frozenset(item[0] for item in NO_WEB_HARNESSES)
-START_ACTIONS = ("start_local", "start_nonlocal")
+START_ACTIONS: tuple[str, ...] = ("start_local", "start_nonlocal")
 ROUTES = {"start_local": "local", "start_nonlocal": "nonlocal"}
 
 _PROCESSES: dict[str, subprocess.Popen[Any]] = {}
