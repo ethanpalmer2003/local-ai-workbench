@@ -13,7 +13,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.shared.io import atomic
 
-SOURCE = project_cfg.BASE_DIR / ".agents" / "skills"
+SOURCE = project_cfg.AGENTS_SKILLS_DIR
 MANIFEST = ".ai-skills.json"
 _FRONT_MATTER = re.compile(r"\A---\s*\n(.*?)\n---", re.DOTALL)
 _NAME = re.compile(r"^name:\s*(.+?)\s*$", re.MULTILINE)
