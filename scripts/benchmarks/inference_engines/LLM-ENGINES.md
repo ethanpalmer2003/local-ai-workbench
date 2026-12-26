@@ -7,7 +7,9 @@
   (work stopped by the owner), `blocked` (waiting on a model, build or platform), `broken` (a fault
   in a moving engine or its device layer) and `untested` (a route exists or a trial is queued, but
   this host has not installed or run it on a GPU).
-- `builds` lists the supported build targets: `vulkan`, `rocm`, `cuda` and `hrx`.
+- `builds` lists the supported build targets: `vulkan`, `rocm`, `cuda` and `hrx`. Optional
+  `variants` entries override the row status for a narrower `os`, `build` or `gpu` scope. The most
+  specific match wins, and unlisted scopes inherit the row.
 - A broken status names the date and version of its last failing run.
 - A passing retest then moves the row instead of leaving a claim that reads as current.
 

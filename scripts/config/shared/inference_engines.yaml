@@ -72,6 +72,13 @@
     logs warned 71-100% of prompt lend slots read experts from disk each chunk and its 23.25
     GiB expert arena did not fit RAM, which accounts for much of the prefill gap.
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
+  variants:
+    - os: linux
+      status: untested
+      evidence: Linux compile route not measured on this host
+    - os: macos
+      status: untested
+      evidence: Apple Silicon Metal route not measured on this host
 - engine: Avalon
   repo: freriadoc/Avalon
   status: behind
@@ -86,6 +93,11 @@
     Optional Linux HRX runtime release hrx-avalon-1222 (branch avalon-1222) preloads HRX in
     place of ROCm's libamdhip64.so.7. The local paired screen was the Windows HIP build.
   source: scripts/download/frameworks/shared/other_updates.py
+  variants:
+    - os: linux
+      build: hrx
+      status: untested
+      evidence: optional HRX runtime not measured here
 - engine: Loom
   repo: ROCm/hrx-system
   status: working
@@ -115,6 +127,10 @@
   cause: HRX Windows runtime enumeration is the gap (shared IREE amd HAL/libamdf family with Loom)
   revisit: file the zero-device evidence upstream with the Loom evidence, or park until upstream Windows validation lands
   source: scripts/config/llamacpp/windows/HRX.md
+  variants:
+    - os: linux
+      status: untested
+      evidence: prebuilt tarball route not measured here
 - engine: HRX llama.cpp build
   repo: AMD-Ecosystem/llama.cpp
   status: broken
@@ -129,6 +145,10 @@
     screen. Linux uses the AMD-Ecosystem prebuilt tarball route.
   cause: shares the broken HRX Windows runtime device discovery path
   revisit: HRX runtime enumerates a Windows device or upstream Windows validation lands
+  variants:
+    - os: linux
+      status: untested
+      evidence: prebuilt tarball route not measured here
 - engine: Basalt
   repo: jesdga95/basalt
   status: untested

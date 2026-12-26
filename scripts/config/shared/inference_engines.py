@@ -31,6 +31,19 @@ class EngineStatus(str, Enum):
 
 
 @dataclass(frozen=True)
+class EngineVariant:
+    """A sparse status override for one narrower OS, build or GPU scope."""
+
+    status: EngineStatus
+    evidence: str
+    os: str | None = None
+    build: str | None = None
+    gpu: str | None = None
+    cause: str | None = None
+    revisit: str | None = None
+
+
+@dataclass(frozen=True)
 class Engine:
     """One inference engine project, its status here, and the evidence for that status."""
 
@@ -47,6 +60,83 @@ class Engine:
     os: tuple[str, ...] = ()
     gpu: tuple[str, ...] = ()
     builds: tuple[str, ...] = ()
+    variants: tuple[EngineVariant, ...] = ()
+
+
+def _variant(
+    raw: object,
+    engine: str,
+    index: int,
+    *,
+    parent_status: EngineStatus,
+    parent_os: tuple[str, ...],
+    parent_gpu: tuple[str, ...],
+    parent_builds: tuple[str, ...],
+) -> EngineVariant:
+    if not isinstance(raw, dict):
+        raise ValueError(f"Engine {engine} variant {index} must be a mapping")
+    selectors = {field: str(raw[field]) for field in ("os", "build", "gpu") if raw.get(field) is not None}
+    if not selectors:
+        raise ValueError(f"Engine {engine} variant {index} needs os, build or gpu")
+    allowed = {"os": parent_os, "build": parent_builds, "gpu": parent_gpu}
+    for field, value in selectors.items():
+        if value not in allowed[field]:
+            raise ValueError(f"Engine {engine} variant {index} {field} must be one of: {', '.join(allowed[field])}")
+    status_name = str(raw.get("status") or "")
+    if status_name not in {item.value for item in EngineStatus}:
+        raise ValueError(f"Engine {engine} variant {index} has an undeclared status: {status_name}")
+    status = EngineStatus(status_name)
+    if status is parent_status:
+        raise ValueError(f"Engine {engine} variant {index} repeats the parent status")
+    evidence = str(raw.get("evidence") or "")
+    if not evidence:
+        raise ValueError(f"Engine {engine} variant {index} needs evidence")
+    cause = str(raw["cause"]) if raw.get("cause") else None
+    revisit = str(raw["revisit"]) if raw.get("revisit") else None
+    if status.value in EXPLAINED and not (cause and revisit):
+        raise ValueError(f"Engine {engine} variant {index} is {status.value}, so it needs both cause and revisit")
+    return EngineVariant(
+        status=status,
+        evidence=evidence,
+        os=selectors.get("os"),
+        build=selectors.get("build"),
+        gpu=selectors.get("gpu"),
+        cause=cause,
+        revisit=revisit,
+    )
+
+
+def _variants(
+    raw: dict[str, object], name: str, status: str, support: dict[str, tuple[str, ...]]
+) -> tuple[EngineVariant, ...]:
+    variants_raw = raw.get("variants") or []
+    if not isinstance(variants_raw, list):
+        raise ValueError(f"Engine {name} variants must be a list")
+    variants = tuple(
+        _variant(
+            item,
+            name,
+            position,
+            parent_status=EngineStatus(status),
+            parent_os=support["os"],
+            parent_gpu=support["gpu"],
+            parent_builds=support["builds"],
+        )
+        for position, item in enumerate(variants_raw, 1)
+    )
+    for left_index, left in enumerate(variants):
+        for right in variants[left_index + 1 :]:
+            compatible = all(
+                getattr(left, field) is None
+                or getattr(right, field) is None
+                or getattr(left, field) == getattr(right, field)
+                for field in ("os", "build", "gpu")
+            )
+            left_specificity = sum(getattr(left, field) is not None for field in ("os", "build", "gpu"))
+            right_specificity = sum(getattr(right, field) is not None for field in ("os", "build", "gpu"))
+            if compatible and left_specificity == right_specificity:
+                raise ValueError(f"Engine {name} variants overlap at the same specificity")
+    return variants
 
 
 def _entry(raw: object, index: int) -> Engine:
@@ -66,8 +156,10 @@ def _entry(raw: object, index: int) -> Engine:
         if not isinstance(listed, list) or any(name not in allowed for name in listed):
             raise ValueError(f"Engine {index} {field} must list only: {', '.join(allowed)}")
         support[field] = tuple(name for name in allowed if name in listed)
+    name = str(raw["engine"])
+    variants = _variants(raw, name, status, support)
     return Engine(
-        engine=str(raw["engine"]),
+        engine=name,
         status=EngineStatus(status),
         evidence=str(raw["evidence"]),
         backends=str(raw["backends"]) if raw.get("backends") else None,
@@ -80,6 +172,7 @@ def _entry(raw: object, index: int) -> Engine:
         os=support["os"],
         gpu=support["gpu"],
         builds=support["builds"],
+        variants=variants,
     )
 
 
@@ -91,3 +184,21 @@ def engines() -> list[Engine]:
 def _named(engine: str) -> Engine | None:
     """The record for one engine, or None when it has never been added."""
     return next((entry for entry in engines() if entry.engine == engine), None)
+
+
+def status_for(
+    engine: Engine, *, os: str | None = None, build: str | None = None, gpu: str | None = None
+) -> EngineStatus:
+    """Resolve a scope's status. the most specific matching variant wins over the row status."""
+    matches = [
+        variant
+        for variant in engine.variants
+        if (variant.os is None or os is None or variant.os == os)
+        and (variant.build is None or build is None or variant.build == build)
+        and (variant.gpu is None or gpu is None or variant.gpu == gpu)
+    ]
+    if not matches:
+        return engine.status
+    return max(
+        matches, key=lambda variant: sum(getattr(variant, field) is not None for field in ("os", "build", "gpu"))
+    ).status

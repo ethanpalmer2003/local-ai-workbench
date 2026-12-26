@@ -10,8 +10,8 @@ from scripts.config.shared import inference_engines as engines
 from scripts.shared.generated_page import page_arguments, publish
 
 OUTPUT = project_cfg.GENERATED_ENGINES_PAGE
-HEADER = "| Engine | Status | As of | Builds | Backend here | OS | GPU | Evidence | Cause | Revisit |"
-HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+HEADER = "| Engine | Status | Variants | As of | Builds | Backend here | OS | GPU | Evidence | Cause | Revisit |"
+HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
 ORDER = (
     engines.EngineStatus.WORKING,
     engines.EngineStatus.BEHIND,
@@ -25,6 +25,14 @@ ORDER = (
 def _rows(records: list[engines.Engine]) -> list[engines.Engine]:
     """Every engine grouped by status, in the order the statuses read."""
     return [entry for status in ORDER for entry in records if entry.status is status]
+
+
+def _variant_cell(entry: engines.Engine) -> str:
+    """Compact sparse overrides. absent scopes inherit the row status."""
+    return ", ".join(
+        f"{'+'.join(value for value in (variant.os, variant.build, variant.gpu) if value)}: {variant.status.value}"
+        for variant in entry.variants
+    )
 
 
 def _render(records: list[engines.Engine]) -> str:
@@ -43,6 +51,7 @@ def _render(records: list[engines.Engine]) -> str:
         cells = (
             entry.engine,
             entry.status.value,
+            _variant_cell(entry),
             entry.as_of or "",
             "+".join(entry.builds),
             entry.backends or "",
