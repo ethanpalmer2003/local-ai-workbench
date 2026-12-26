@@ -14,7 +14,7 @@ from scripts.config.shared.yaml_records import load_records
 RECORDS_PATH = Path(__file__).with_name("inference_engines.yaml")
 REQUIRED = ("engine", "status", "evidence")
 OPERATING_SYSTEMS = ("windows", "linux", "macos")
-GPU_VENDORS = ("amd", "nvidia", "cpu")
+GPU_VENDORS = ("amd", "nvidia", "intel", "apple", "cpu")
 PARKED = frozenset({"broken", "parked"})
 
 
