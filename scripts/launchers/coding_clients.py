@@ -314,6 +314,18 @@ def prepare_goose(
     if context_window:
         env["GOOSE_CONTEXT_LIMIT"] = str(context_window)
     if desktop:
+        desktop_root = home / "desktop"
+        for sub in ("roaming", "local", "temp"):
+            (desktop_root / sub).mkdir(parents=True, exist_ok=True)
+        env.update(
+            {
+                "APPDATA": str(desktop_root / "roaming"),
+                "LOCALAPPDATA": str(desktop_root / "local"),
+                "TEMP": str(desktop_root / "temp"),
+                "TMP": str(desktop_root / "temp"),
+                "TMPDIR": str(desktop_root / "temp"),
+            }
+        )
         target = selected.desktop_exe
         if not target.is_file():
             raise FileNotFoundError(f"Goose Desktop is not installed at {target}")

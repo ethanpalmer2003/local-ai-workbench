@@ -1,8 +1,8 @@
 """Harness start actions and token-gated LAN gateways for browser interfaces.
 
 Each browser harness web server binds loopback only. A gateway port on the workbench bind host requires
-the workbench token and injects upstream credentials. Goose and Codex have no browser UI and open
-their Desktop apps on the PC instead.
+the workbench token and injects upstream credentials. Pi, Oppi, Goose and Codex have no browser UI and
+start a console on the PC instead.
 """
 
 import atexit
@@ -14,6 +14,7 @@ import os
 import select
 import socket
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -28,10 +29,11 @@ import requests
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
 from scripts.launchers import coding_clients, launch_util
-from scripts.launchers.coding_agent import codex_desktop, pi_web
 from scripts.launchers.coding_agent import opencode as opencode_launcher
+from scripts.launchers.coding_agent import pi_web
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
 from scripts.launchers.strata import strata_pi
+from scripts.shared.platform import api as platform_api
 
 LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
 OPENCODE_PORT = 8766
@@ -68,7 +70,7 @@ WEB_HARNESSES: tuple[HarnessWeb, ...] = (
 
 NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = (
     ("goose", "Goose", "Desktop app", "Goose Desktop on the PC; no browser UI"),
-    ("codex", "Codex", "Desktop app", "Codex Desktop on the PC; no browser UI"),
+    ("codex", "Codex", "Terminal / app", "No browser UI; starts a Codex console on the PC"),
 )
 CLI_IDS = frozenset(item[0] for item in NO_WEB_HARNESSES)
 _WEB_MANAGED_KEYS = {"opencode": ("opencode",), "pi": ("pi-web", "pi-sessiond"), "oppi": ("oppi-web", "oppi-sessiond")}
@@ -350,6 +352,13 @@ def _alive(harness_id: str) -> bool:
     return process is not None and process.poll() is None
 
 
+def _cli_environment() -> dict[str, str]:
+    env = os.environ.copy()
+    env.update(coding_clients.nonlocal_provider_env())
+    env["PYTHONIOENCODING"] = "utf-8"
+    return env
+
+
 def _stop_cli(harness_id: str) -> None:
     with _LOCK:
         process = _PROCESSES.pop(harness_id, None)
@@ -358,29 +367,6 @@ def _stop_cli(harness_id: str) -> None:
             raise ValueError(f"{harness_id} was not started by the workbench")
         launch_util.kill_process_tree(process.pid)
         process.wait(timeout=10)
-
-
-def _start_codex_desktop(route: str) -> None:
-    with _LOCK:
-        if codex_desktop.running():
-            codex_desktop.stop()
-            time.sleep(0.5)
-        provider, _ = _route_provider(route)
-        codex_desktop.configure(route, provider)
-        codex_desktop.launch()
-        deadline = time.monotonic() + 15
-        while time.monotonic() < deadline and not codex_desktop.running():
-            time.sleep(0.25)
-        if not codex_desktop.running():
-            raise RuntimeError("Codex Desktop did not start")
-        _ROUTES["codex"] = route
-
-
-def _stop_codex_desktop() -> None:
-    with _LOCK:
-        if not codex_desktop.stop():
-            raise ValueError("Codex Desktop was not running")
-        _ROUTES.pop("codex", None)
 
 
 def _start_goose_desktop(route: str) -> None:
@@ -402,6 +388,26 @@ def _start_goose_desktop(route: str) -> None:
             raise RuntimeError(f"Goose Desktop exited with status {process.returncode}")
         _PROCESSES["goose"] = process
         _ROUTES["goose"] = route
+
+
+def _start_cli(harness_id: str, route: str) -> None:
+    with _LOCK:
+        if _alive(harness_id):
+            _stop_cli(harness_id)
+        module = (
+            "scripts.launchers.strata.strata_pi"
+            if route == "local"
+            else "scripts.launchers.coding_agent.nonlocal_agent"
+        )
+        flag = "--client" if route == "local" else "--harness"
+        process = subprocess.Popen(
+            [sys.executable, "-m", module, flag, harness_id],
+            cwd=str(project_cfg.BASE_DIR),
+            env=_cli_environment(),
+            **platform_api.visible_console_options(),
+        )
+        _PROCESSES[harness_id] = process
+        _ROUTES[harness_id] = route
 
 
 def _stop_owned_at_exit() -> None:
@@ -428,8 +434,6 @@ def _web_running(harness: HarnessWeb) -> bool:
 
 
 def _harness_running(harness_id: str) -> bool:
-    if harness_id == "codex":
-        return codex_desktop.running()
     if harness_id in CLI_IDS:
         return _alive(harness_id)
     harness = next((item for item in WEB_HARNESSES if item.id == harness_id), None)
@@ -437,8 +441,6 @@ def _harness_running(harness_id: str) -> bool:
 
 
 def _harness_route(harness_id: str) -> str | None:
-    if harness_id == "codex":
-        return codex_desktop.active_route() or _ROUTES.get(harness_id)
     if harness_id == "freehand":
         return _freehand_route_name() or _ROUTES.get(harness_id)
     if harness_id == "opencode":
@@ -455,8 +457,6 @@ def _stop_harness(harness_id: str) -> None:
         _stop_opencode()
     elif harness_id in pi_web.HARNESSES:
         _stop_pi_web(harness_id)
-    elif harness_id == "codex":
-        _stop_codex_desktop()
     else:
         _stop_cli(harness_id)
 
@@ -465,8 +465,8 @@ def _start_harness(harness_id: str, route: str, token: str) -> None:
     if harness_id == "goose":
         _start_goose_desktop(route)
         return
-    if harness_id == "codex":
-        _start_codex_desktop(route)
+    if harness_id in CLI_IDS:
+        _start_cli(harness_id, route)
         return
     provider, api_key = _route_provider(route)
     if harness_id == "freehand":
@@ -532,7 +532,7 @@ def payload(bind_host: str, workbench_port: int, token: str, lan_ip: str) -> dic
     """Every harness, its browser link data and the workbench token used by the gateways."""
     rows = [_payload_row(harness, token) for harness in WEB_HARNESSES]
     for harness_id, label, interface, note in NO_WEB_HARNESSES:
-        running = _harness_running(harness_id)
+        running = _alive(harness_id)
         actions = [*START_ACTIONS]
         if running:
             actions.append("stop")

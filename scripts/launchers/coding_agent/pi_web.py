@@ -85,6 +85,9 @@ def prepare(
     atomic.write_text(settings_path, json.dumps(settings, indent=2) + "\n")
     target_data = _data_dir(harness_id) if data_dir is None else data_dir
     target_data.mkdir(parents=True, exist_ok=True)
+    state_root = target_data.parent
+    for sub in ("config", "cache", "state"):
+        (state_root / sub).mkdir(parents=True, exist_ok=True)
     for name, value in coding_clients.nonlocal_provider_env().items():
         env.setdefault(name, value)
     env.update(
@@ -99,6 +102,10 @@ def prepare(
             "PI_WEB_SESSIOND_PORT": str(SESSIOND_PORTS[harness_id]),
             "PI_WEB_SKIP_VERSION_CHECK": "1",
             "PI_WEB_RUNTIME": "bun",
+            "XDG_CONFIG_HOME": str(state_root / "config"),
+            "XDG_CACHE_HOME": str(state_root / "cache"),
+            "XDG_DATA_HOME": str(state_root),
+            "XDG_STATE_HOME": str(state_root / "state"),
             "PATH": os.pathsep.join([str(BUN.parent), env.get("PATH", "")]),
         }
     )
