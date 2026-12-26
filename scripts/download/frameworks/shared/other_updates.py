@@ -125,7 +125,6 @@ TOOLS = [
         repo="RustingStudio/RustingStrata",
         asset_pattern=_SPEC["rustingstrata_asset"],
         version_regex=r"(\d+\.\d+\.\d+)",
-        cooldown_days=0,
     ),
     *benchmark_tools(),
     ToolSpec(
