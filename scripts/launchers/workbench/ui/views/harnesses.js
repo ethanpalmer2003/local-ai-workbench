@@ -2,7 +2,12 @@ import { api } from '../api.js';
 import { badge, el, failure, table } from '../components.js';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
-const ACTION_LABELS = { start_local: 'Start local', start_nonlocal: 'Start nonlocal', stop: 'Stop' };
+const ACTION_LABELS = {
+  start_local: 'Start local',
+  start_nonlocal: 'Start nonlocal',
+  stop: 'Stop',
+  restart: 'Restart',
+};
 
 function phoneLink(row, host) {
   if (!row.browser) return el('span', { class: 'muted', text: '-' });
@@ -63,6 +68,13 @@ export async function render(container) {
             onclick: () => void act(row.id, action),
           }),
         );
+        const restart = el('button', {
+          type: 'button',
+          text: ACTION_LABELS.restart,
+          onclick: () => void act(row.id, 'restart'),
+        });
+        restart.disabled = !running;
+        buttons.push(restart);
         const status = row.browser
           ? badge(
               running ? `running${route}${row.managed ? ' (workbench)' : ''}` : 'not started',

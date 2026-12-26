@@ -53,4 +53,7 @@ class WorkbenchUiTests(unittest.TestCase):
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
         self.assertIn("{ id: 'harnesses', label: 'Harnesses', group: 'main'", app)
         self.assertIn("/api/harnesses", api_script)
+        harness_script = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
+        self.assertIn("Restart", harness_script)
+        self.assertIn("restart.disabled = !running", harness_script)
         self.assertTrue((ui_dir / "views" / "harnesses.js").is_file())

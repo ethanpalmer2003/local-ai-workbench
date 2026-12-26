@@ -76,6 +76,25 @@ def write_provider_config(
     return path
 
 
+def active_route(root: Path | None = None) -> str | None:
+    """The local or nonlocal route saved as OpenCode's active model, or None when unknown."""
+    base = ROOT if root is None else root
+    path = base / "config" / "opencode" / "opencode.jsonc"
+    try:
+        data = json.loads(_strip_jsonc(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return None
+    model = data.get("model") if isinstance(data, dict) else None
+    if not isinstance(model, str):
+        return None
+    provider = model.split("/", 1)[0]
+    if provider == "strata":
+        return "local"
+    if provider == agent_settings.NONLOCAL_CODING_AGENT.provider.provider:
+        return "nonlocal"
+    return None
+
+
 def launch_environment(extra: dict[str, str] | None = None) -> dict[str, str]:
     """The OpenCode environment, keeping app state separate from shared tooling and model data."""
     env = os.environ.copy()

@@ -4,6 +4,8 @@ The Harnesses tab lists every harness with Start local and Start nonlocal button
 OpenCode, Pi and Oppi have browser interfaces behind token-gated gateway ports. Goose and Codex
 have no browser interface and open a console on the PC.
 
+Every row also has a Restart button, active while that harness is running.
+
 Start the workbench with `--host 0.0.0.0` so the phone can reach it, sign in once with the workbench
 token, and open a harness link. Each browser harness keeps its loopback web server. The workbench
 runs the gateway on the same host.
@@ -29,4 +31,4 @@ the PC through `scripts.launchers.strata.strata_pi` and
 `scripts.launchers.coding_agent.nonlocal_agent`.
 
 `GET /api/harnesses` returns the links, routes and states. `POST /api/harness` takes
-`{"harness": "opencode", "action": "start_local"}` (also `start_nonlocal` or `stop`).
+`{"harness": "opencode", "action": "start_local"}` (also `start_nonlocal`, `stop` or `restart`).

@@ -344,6 +344,23 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(env[route.provider.key_env], "test-key")
             self.assertEqual(pi_web.route("pi", client=client), "nonlocal")
 
+    def test_opencode_active_route_reads_local_and_nonlocal_model(self):
+        route = agent_settings.NONLOCAL_CODING_AGENT
+        local = agent_settings.NonlocalProviderSettings(
+            provider="strata",
+            label="Local Qwen4",
+            base_url="http://127.0.0.1:18501/v1",
+            key_envs=("STRATA_API_KEY",),
+            model="qwen4",
+            model_label="Qwen4",
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            opencode.write_provider_config(route.provider, root=root)
+            self.assertEqual(opencode.active_route(root=root), "nonlocal")
+            opencode.write_provider_config(local, root=root)
+            self.assertEqual(opencode.active_route(root=root), "local")
+
     def test_oppi_local_command_uses_pi_runtime_and_oppi_extension(self):
         with CasePaths(__file__).temporary_directory() as folder:
             client = replace(agent_settings.OPPI_CLIENT, agent_dir=Path(folder) / "agent")

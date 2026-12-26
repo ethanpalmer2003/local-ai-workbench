@@ -405,6 +405,29 @@ def _route_provider(route: str) -> tuple[agent_clients.NonlocalProviderSettings,
     return provider, provider.api_key()
 
 
+def _web_running(harness: HarnessWeb) -> bool:
+    if harness.id == "freehand":
+        return _freehand_upstream() is not None
+    return bool(harness.upstream_port and launch_util.port_listening(harness.upstream_port))
+
+
+def _harness_running(harness_id: str) -> bool:
+    if harness_id in CLI_IDS:
+        return _alive(harness_id)
+    harness = next((item for item in WEB_HARNESSES if item.id == harness_id), None)
+    return harness is not None and _web_running(harness)
+
+
+def _harness_route(harness_id: str) -> str | None:
+    if harness_id == "freehand":
+        return _freehand_route_name() or _ROUTES.get(harness_id)
+    if harness_id == "opencode":
+        return opencode_launcher.active_route() or _ROUTES.get(harness_id)
+    if harness_id in pi_web.HARNESSES:
+        return pi_web.route(harness_id) or _ROUTES.get(harness_id)
+    return _ROUTES.get(harness_id)
+
+
 def _stop_harness(harness_id: str) -> None:
     if harness_id == "freehand":
         _shutdown_freehand()
@@ -416,16 +439,7 @@ def _stop_harness(harness_id: str) -> None:
         _stop_cli(harness_id)
 
 
-def apply_action(harness_id: str, action: str, token: str) -> None:
-    """Start a harness with the local or nonlocal route, or stop a running one."""
-    if harness_id not in {harness.id for harness in WEB_HARNESSES} | CLI_IDS:
-        raise ValueError(f"Unknown harness: {harness_id}")
-    if action == "stop":
-        _stop_harness(harness_id)
-        return
-    if action not in ROUTES:
-        raise ValueError("Unknown harness action")
-    route = ROUTES[action]
+def _start_harness(harness_id: str, route: str, token: str) -> None:
     if harness_id in CLI_IDS:
         _start_cli(harness_id, route)
         return
@@ -438,17 +452,35 @@ def apply_action(harness_id: str, action: str, token: str) -> None:
         _start_pi_web(harness_id, provider, api_key)
 
 
+def _restart_harness(harness_id: str, token: str) -> None:
+    if not _harness_running(harness_id):
+        raise ValueError(f"{harness_id} is not running")
+    route = _harness_route(harness_id)
+    if route not in ("local", "nonlocal"):
+        raise ValueError(f"{harness_id} has no local or nonlocal route to restart")
+    _stop_harness(harness_id)
+    _start_harness(harness_id, route, token)
+
+
+def apply_action(harness_id: str, action: str, token: str) -> None:
+    """Start a harness with a route, stop or restart it, or stop a running one."""
+    if harness_id not in {harness.id for harness in WEB_HARNESSES} | CLI_IDS:
+        raise ValueError(f"Unknown harness: {harness_id}")
+    if action == "stop":
+        _stop_harness(harness_id)
+        return
+    if action == "restart":
+        _restart_harness(harness_id, token)
+        return
+    if action not in ROUTES:
+        raise ValueError("Unknown harness action")
+    _start_harness(harness_id, ROUTES[action], token)
+
+
 def _payload_row(harness: HarnessWeb, token: str) -> dict[str, Any]:
     managed = _web_managed(harness.id)
-    if harness.id == "freehand":
-        running = _freehand_upstream() is not None
-        route = _freehand_route_name() if running else None
-    else:
-        running = bool(harness.upstream_port and launch_util.port_listening(harness.upstream_port))
-        if running and harness.id in pi_web.HARNESSES:
-            route = pi_web.route(harness.id)
-        else:
-            route = _ROUTES.get(harness.id) if running else None
+    running = _web_running(harness)
+    route = _harness_route(harness.id) if running else None
     actions = list(START_ACTIONS)
     if running and (harness.id == "freehand" or managed):
         actions.append("stop")
@@ -488,7 +520,7 @@ def payload(bind_host: str, workbench_port: int, token: str, lan_ip: str) -> dic
                 "listening": running,
                 "running": running,
                 "managed": running,
-                "route": _ROUTES.get(harness_id) if running else None,
+                "route": _harness_route(harness_id) if running else None,
                 "actions": actions,
             }
         )

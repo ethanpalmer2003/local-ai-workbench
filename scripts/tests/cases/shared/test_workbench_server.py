@@ -517,6 +517,8 @@ class HarnessGatewayTests(unittest.TestCase):
             harnesses.apply_action("paseo", "start_local", "test-token")
         with self.assertRaisesRegex(ValueError, "Unknown harness action"):
             harnesses.apply_action("goose", "bogus", "test-token")
+        with self.assertRaisesRegex(ValueError, "goose is not running"):
+            harnesses.apply_action("goose", "restart", "test-token")
 
     def test_harnesses_route_lists_web_and_terminal_harnesses(self):
         httpd = server.ExclusiveThreadingHTTPServer(
