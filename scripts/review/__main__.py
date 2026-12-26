@@ -40,7 +40,6 @@ from scripts.review.core.reuse import (
     touched_sections,
 )
 from scripts.review.core.sections import TIMES, Section, report_sections, run_and_report
-from scripts.review.registries import exceptions as audit_exceptions
 from scripts.review.registries import jscpd_report
 from scripts.shared import consent, file_sets
 from scripts.shared.captured import print_on_failure
@@ -334,6 +333,8 @@ def _spelling_run(context: _GateContext) -> int:
 
 
 def _early_sections(context: _GateContext, seams: GateSeams | None = None) -> list[Section]:
+    from scripts.review.registries import exceptions as audit_exceptions
+
     sections = [
         Section("layout", "=== LAYOUT ===", lambda: _layout_run(context)),
         Section("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
