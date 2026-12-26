@@ -534,6 +534,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _harnesses_payload(self) -> dict[str, Any]:
         address = self.server.server_address
+        if not isinstance(address, tuple):
+            raise RuntimeError("Workbench server address is not a host/port pair")
         return harnesses.payload(
             bind_host=str(address[0]), workbench_port=int(address[1]), token=self._token(), lan_ip=_lan_ip()
         )

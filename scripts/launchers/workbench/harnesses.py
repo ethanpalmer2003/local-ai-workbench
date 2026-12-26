@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 from urllib.parse import quote, urlsplit
 
 from scripts.config import project_config as project_cfg
@@ -311,8 +311,8 @@ class HarnessGatewayHandler(BaseHTTPRequestHandler):
     """One harness gateway connection: workbench token check, then a transparent forward."""
 
     protocol_version = "HTTP/1.1"
-    gateway: "HarnessGateway"
-    harness: HarnessWeb
+    gateway: ClassVar["HarnessGateway"]
+    harness: ClassVar[HarnessWeb]
 
     def log_message(self, format: str, *args: object) -> None:
         return None
