@@ -47,6 +47,17 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("{ id: 'fullstacktest', label: 'Full stack test', group: 'tests'", app)
         self.assertNotIn("speechtest", app)
 
+    def test_links_tab_lists_workbench_and_framework_uis(self):
+        ui_dir = server.UI_DIR
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        view = (ui_dir / "views" / "links.js").read_text(encoding="utf-8")
+        self.assertIn("{ id: 'links', label: 'Links', group: 'main'", app)
+        self.assertIn("Workbench UIs", view)
+        self.assertIn("Framework UIs", view)
+        self.assertIn("Gateway (phone)", view)
+        self.assertIn("Proxy (PC)", view)
+        self.assertIn("Direct (PC)", view)
+
     def test_harnesses_tab_lists_web_and_terminal_harnesses(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")

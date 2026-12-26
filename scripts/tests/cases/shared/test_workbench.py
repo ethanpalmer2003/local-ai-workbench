@@ -128,6 +128,26 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertNotIn("services", ui["commands"])
         self.assertEqual(ui["routes"]["practice"], "/practice?embed=workbench")
         self.assertEqual(ui["routes"]["tts_comparison"], "/test/?embed=comparison")
+        links = cast(dict[str, list[dict[str, str]]], ui["links"])
+        workbench = {row["id"]: row for row in links["workbench"]}
+        services = {row["id"]: row for row in links["services"]}
+        self.assertEqual(workbench["llama_ui"]["href"], "/?ui=llama")
+        self.assertEqual(workbench["practice"]["href"], "/practice")
+        self.assertEqual(workbench["speech_test"]["href"], "/test/")
+        self.assertEqual(services["audiocpp"]["gateway"], "/gateway/audiocpp/")
+        self.assertEqual(services["audiocpp"]["proxy"], "http://127.0.0.1:8888/")
+        self.assertEqual(services["audiocpp"]["direct"], "http://127.0.0.1:8889/")
+        self.assertEqual(services["sdcpp"]["gateway"], "/gateway/sdcpp/")
+        self.assertEqual(services["sdcpp"]["proxy"], "http://127.0.0.1:1234/")
+        self.assertEqual(services["sdcpp"]["direct"], "http://127.0.0.1:1235/")
+        self.assertEqual(services["llamacpp"]["gateway"], "/gateway/llamacpp/")
+        self.assertEqual(services["llamacpp"]["direct"], f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.port}/")
+        self.assertEqual(services["comfyui"]["gateway"], "/gateway/comfyui/")
+        self.assertEqual(services["comfyui"]["direct"], f"http://127.0.0.1:{base_cfg.COMFYUI_PORT}/")
+        self.assertEqual(services["koboldcpp"]["gateway"], "/gateway/koboldcpp/")
+        self.assertEqual(services["koboldcpp"]["proxy"], "http://127.0.0.1:5001/")
+        self.assertEqual(services["koboldcpp"]["direct"], "http://127.0.0.1:5002/")
+        self.assertEqual(services["openwebui"]["direct"], "http://127.0.0.1:8080")
 
     def test_recent_runs_reads_the_report_status(self):
         with TemporaryDirectory() as folder:
