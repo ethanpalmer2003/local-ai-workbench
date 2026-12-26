@@ -18,11 +18,19 @@ def measurement_key(name: str, settings: Mapping[str, Any]) -> str:
 
 
 def _records(path: Path) -> dict[str, dict[str, Any]]:
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    if not path.exists():
         return {}
-    return payload if isinstance(payload, dict) else {}
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    try:
+        payload = json.loads(text)
+    except ValueError:
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    return payload
 
 
 def _save(path: Path, records: dict[str, dict[str, Any]]) -> None:

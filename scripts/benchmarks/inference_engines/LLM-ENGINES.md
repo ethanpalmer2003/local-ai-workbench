@@ -3,10 +3,9 @@
 [Roster](GENERATED-LLM-ENGINES.md) is the list: every engine, its status here, and the evidence for it.
 `inference_engines.yaml` covers those facts. This page covers only what a table cannot say.
 
-- Statuses are `working` (serves here), `behind` (measured slower than what is selected), `paused`
-  (work stopped by the owner), `blocked` (waiting on a model, build or platform), `broken` (a fault
-  in a moving engine or its device layer) and `untested` (a route exists or a trial is queued, but
-  this host has not installed or run it on a GPU).
+- `working` serves here. `behind` is measured slower than what is selected. `paused` is work
+  stopped by the owner. `blocked` waits on a model, build or platform. `broken` is a fault in a moving
+  engine or its device layer. `untested` is a route or trial this host has not installed or run.
 - `builds` lists the supported build targets: `vulkan`, `rocm`, `cuda` and `hrx`. Optional
   `variants` entries override the row status for a narrower `os`, `build` or `gpu` scope. The most
   specific match wins, and unlisted scopes inherit the row.

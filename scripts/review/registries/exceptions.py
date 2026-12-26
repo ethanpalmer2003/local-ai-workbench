@@ -20,6 +20,7 @@ from scripts.review.checks.style import dynamic_imports, line_length
 from scripts.review.registries import hardcoded_paths, taxonomies
 from scripts.review.tools import platform_audit, test_coupling
 from scripts.shared import consent
+from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
 
 APPROVED_PATH = Path(__file__).with_name("approved-exceptions.json")
@@ -336,8 +337,7 @@ def main(argv: list[str] | None = None) -> int:
     _report(rows)
     findings = approval_findings(rows)
     if findings:
-        for finding in findings:
-            print(f"[FAIL] {finding}")
+        emit_findings(findings)
         return 1
     print(f"[OK] Approved exception snapshot matches {len(rows)} family(ies)")
     return 0
@@ -348,11 +348,10 @@ def check_main(argv: list[str] | None = None) -> int:
     argparse.ArgumentParser(description="Verify audit exceptions against approved-exceptions.json").parse_args(argv)
     findings = approval_findings()
     if findings:
+        emit_findings(findings)
         print(f"[FAIL] Audit exceptions: {len(findings)} change(s) need review")
-        for finding in findings:
-            print(f"[FAIL] - {finding}")
         return 1
-    print(f"[OK] Audit exceptions match the approved snapshot ({len(_families())} family(ies))")
+    print(f"[OK] Audit exceptions: {len(_families())} families match the approved snapshot")
     return 0
 
 

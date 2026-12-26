@@ -121,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     if status or lint_status or issues:
         print(f"[FAIL] TypeScript: {len(issues)} finding(s); fix types, JavaScript lint or TypeScript practice rules")
         return 1
-    print("[OK] TypeScript: checkJs, JavaScript lint and practice rules pass")
+    print("[OK] TypeScript: 0 findings")
     return 0
 
 
