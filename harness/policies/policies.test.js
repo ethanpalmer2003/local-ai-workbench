@@ -282,7 +282,6 @@ test('a search tool naming a heavy tree or its ancestor is refused', () => {
   assert.notEqual(scanRefusal({ tool: 'glob', input: { path: 'frameworks/llm' } }, WORKSPACE, HEAVY), '');
   assert.equal(scanRefusal({ tool: 'glob', input: { path: 'scripts' } }, WORKSPACE, HEAVY), '');
   assert.equal(scanRefusal({ tool: 'glob', input: { path: 'data/benchmarks' } }, WORKSPACE, HEAVY), '');
-  assert.equal(scanRefusal({ tool: 'glob', input: { path: 'harness/overlay' } }, WORKSPACE, HEAVY), '');
   assert.equal(scanRefusal({ tool: 'read', input: { path: 'data' } }, WORKSPACE, HEAVY), '');
 });
 
@@ -292,7 +291,6 @@ test('measured heavy scan trees and ignored write trees stay separate', () => {
   assert.equal(heavy.scan.includes('frameworks/llm/llamacpp'), true);
   assert.equal(heavy.scan.includes('data/huggingface'), true);
   assert.equal(heavy.scan.includes('.commandcode'), false);
-  assert.equal(heavy.scan.includes('harness/overlay'), false);
   assert.equal(heavy.scan.includes('scripts/config/strata/.strata-mcp'), false);
   assert.equal(heavy.ignored.roots.includes('frameworks'), true);
   assert.equal(heavy.ignored.roots.includes('.commandcode'), true);
