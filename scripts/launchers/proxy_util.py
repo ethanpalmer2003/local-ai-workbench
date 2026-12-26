@@ -39,6 +39,20 @@ _HOP_BY_HOP_REQUEST_HEADERS = ("host", "content-length", "connection")
 _HOP_BY_HOP_RESPONSE_HEADERS = ("content-length", "transfer-encoding", "connection")
 
 
+def request_token(headers: Message) -> str:
+    """The workbench token supplied by header or the saved wb_token cookie."""
+    header = headers.get("X-Workbench-Token", "").strip()
+    cookie = next(
+        (
+            part.strip().split("=", 1)[1].strip()
+            for part in (headers.get("Cookie") or "").split(";")
+            if part.strip().startswith("wb_token=")
+        ),
+        "",
+    )
+    return header or cookie
+
+
 def build_forward_headers(client_headers: Message, body: bytes) -> dict[str, str]:
     headers = {k: v for k, v in client_headers.items() if k.lower() not in _HOP_BY_HOP_REQUEST_HEADERS}
     if body:

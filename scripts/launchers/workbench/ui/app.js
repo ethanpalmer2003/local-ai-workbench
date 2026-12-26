@@ -2,6 +2,7 @@ import { api } from './api.js';
 import { init as initSettings } from './settings.js';
 import * as benchmarks from './views/benchmarks.js';
 import * as evidence from './views/evidence.js';
+import * as harnesses from './views/harnesses.js';
 import * as images from './views/images.js';
 import * as models from './views/models.js';
 import * as services from './views/services.js';
@@ -10,6 +11,7 @@ import { koboldLite, langPractice, llamaUi, openWebUi, practicePage, speechTest,
 /** @type {{ id: string, label: string, group: 'main' | 'tests', render: (container: HTMLElement, viewId: string, label: string) => unknown }[]} */
 const VIEWS = [
   { id: 'services', label: 'Services', group: 'main', render: services.render },
+  { id: 'harnesses', label: 'Harnesses', group: 'main', render: harnesses.render },
   { id: 'models', label: 'Models', group: 'main', render: models.render },
   { id: 'evidence', label: 'Evidence', group: 'main', render: evidence.render },
   { id: 'benchmarks', label: 'Benchmarks', group: 'main', render: benchmarks.render },

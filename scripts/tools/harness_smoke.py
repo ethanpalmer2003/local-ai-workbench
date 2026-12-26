@@ -416,15 +416,6 @@ def _prepare_oppi(root: Path, stub: StubModel) -> Launch:
     return _pi_launch(agent_clients.OPPI_CLIENT, root, stub, [*_pi_extensions(), agent_clients.OPPI_EXTENSION])
 
 
-def _freehand_cli() -> Path:
-    folder = project_cfg.component("coding_agent/freehand").framework_dir / ".venv"
-    for relative in (("Scripts", "freehand.exe"), ("bin", "freehand")):
-        candidate = folder.joinpath(*relative)
-        if candidate.is_file():
-            return candidate
-    raise FileNotFoundError("FreeHand CLI not found under its framework .venv")
-
-
 def _prepare_freehand(root: Path, stub: StubModel) -> Launch:
     provider = agent_clients.NonlocalProviderSettings(
         provider="smoke",
@@ -442,7 +433,7 @@ def _prepare_freehand(root: Path, stub: StubModel) -> Launch:
     env["PATH"] = os.pathsep.join(
         [str(project_cfg.VENV_PYTHON.parent), str(project_cfg.TOOL_BIN_DIR), env.get("PATH", "")]
     )
-    return Launch([str(_freehand_cli()), "-p", PROMPT, "--json"], env, project_cfg.BASE_DIR)
+    return Launch([str(agent_clients.FREEHAND_CLIENT.cli), "-p", PROMPT, "--json"], env, project_cfg.BASE_DIR)
 
 
 def _prepare_goose(root: Path, stub: StubModel) -> Launch:

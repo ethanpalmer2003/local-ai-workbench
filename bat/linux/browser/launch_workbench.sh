@@ -3,4 +3,4 @@
 RUN_TITLE="AI Workbench"
 RUN_MODULE="scripts.launchers.workbench"
 export RUN_TITLE RUN_MODULE
-exec "$(dirname "$0")/../_run.sh" "$@"
+exec "$(dirname "$0")/../_run.sh" --host 0.0.0.0 "$@"

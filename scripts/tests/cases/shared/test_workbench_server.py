@@ -1,6 +1,7 @@
 """Workbench server contracts: hosted practice, shell, token gates and routes."""
 
 import contextlib
+import json
 import socket
 import threading
 import time
@@ -12,7 +13,7 @@ from typing import Any, cast
 
 import requests
 
-from scripts.launchers.workbench import api, server
+from scripts.launchers.workbench import api, harnesses, server
 
 
 def _handler(seams: server.ServerSeams | None = None) -> type[server.WorkbenchHandler]:
@@ -391,3 +392,153 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(started.status_code, 200)
         self.assertEqual(calls, [["sdcpp"]])
         self.assertEqual(bad.status_code, 400)
+
+
+class _EchoUpstream(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    seen: list[dict[str, Any]] = []
+
+    def log_message(self, format: str, *args: object) -> None:
+        return None
+
+    def do_GET(self) -> None:
+        self.seen.append({"path": self.path, "headers": {key.lower(): value for key, value in self.headers.items()}})
+        body = json.dumps({"ok": True}).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+class _WebSocketUpstream(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, format: str, *args: object) -> None:
+        return None
+
+    def do_GET(self) -> None:
+        self.send_response(101, "Switching Protocols")
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.end_headers()
+        self.connection.sendall(b"hello")
+        self.connection.sendall(b"echo:" + self.connection.recv(64))
+
+
+class HarnessGatewayTests(unittest.TestCase):
+    def _gateway(self, upstream_port: int, authorization: str = "") -> tuple[harnesses.HarnessGateway, str]:
+        harness = harnesses.HarnessWeb("demo", "Demo", 0, upstream_port, "test", startable=False)
+        gateway = harnesses.HarnessGateway(
+            "127.0.0.1",
+            lambda: "test-token",
+            5099,
+            harnesses=(harness,),
+            upstream=lambda _harness, _token: (upstream_port, authorization),
+        )
+        gateway.start()
+        return gateway, f"http://127.0.0.1:{gateway.servers['demo'].server_port}"
+
+    def test_gateway_requires_the_workbench_token_and_forwards_upstream_credentials(self):
+        upstream = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _EchoUpstream)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        gateway, base = self._gateway(upstream.server_port, "Bearer upstream-token")
+        try:
+            page = requests.get(base + "/hello?x=1", headers={"Accept": "text/html"}, timeout=3)
+            api_refused = requests.get(base + "/api/x", timeout=3)
+            headers = {"X-Workbench-Token": "test-token", "Origin": base, "Referer": base + "/page"}
+            allowed = requests.get(base + "/hello?x=1", headers=headers, timeout=3)
+            login = requests.post(base + "/api/token", json={"token": "test-token"}, timeout=3)
+            session = requests.Session()
+            session.cookies.set("wb_token", "test-token")
+            with_cookie = session.get(base + "/again", timeout=3)
+            self.assertEqual(page.status_code, 401)
+            self.assertIn("Workbench token", page.text)
+            self.assertEqual(api_refused.status_code, 401)
+            self.assertEqual(allowed.status_code, 200)
+            seen = _EchoUpstream.seen[0]
+            self.assertEqual(seen["path"], "/hello?x=1")
+            self.assertEqual(seen["headers"]["host"], f"127.0.0.1:{upstream.server_port}")
+            self.assertEqual(seen["headers"]["origin"], f"http://127.0.0.1:{upstream.server_port}")
+            self.assertEqual(seen["headers"]["authorization"], "Bearer upstream-token")
+            self.assertTrue(seen["headers"]["referer"].startswith(f"http://127.0.0.1:{upstream.server_port}/page"))
+            self.assertNotIn("x-workbench-token", seen["headers"])
+            self.assertIn("wb_token=", login.headers.get("Set-Cookie", ""))
+            self.assertEqual(with_cookie.status_code, 200)
+        finally:
+            gateway.stop()
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+    def test_gateway_tunnels_a_websocket_upgrade(self):
+        upstream = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _WebSocketUpstream)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        gateway, base = self._gateway(upstream.server_port)
+        try:
+            port = int(base.rsplit(":", 1)[1])
+            client = socket.create_connection(("127.0.0.1", port), timeout=5)
+            try:
+                handshake = (
+                    "GET /ws HTTP/1.1\r\n"
+                    f"Host: 127.0.0.1:{port}\r\n"
+                    "Upgrade: websocket\r\n"
+                    "Connection: Upgrade\r\n"
+                    "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                    "Sec-WebSocket-Version: 13\r\n"
+                    "X-Workbench-Token: test-token\r\n\r\n"
+                )
+                client.sendall(handshake.encode("ascii"))
+                data = b""
+                while b"\r\n\r\n" not in data:
+                    data += client.recv(4096)
+                self.assertIn(b" 101 ", data.split(b"\r\n", 1)[0])
+                payload = b""
+                while len(payload) < len(b"hello"):
+                    payload += client.recv(1024)
+                self.assertEqual(payload, b"hello")
+                client.sendall(b"ping")
+                echo = b""
+                while len(echo) < len(b"echo:ping"):
+                    echo += client.recv(1024)
+                self.assertEqual(echo, b"echo:ping")
+            finally:
+                client.close()
+        finally:
+            gateway.stop()
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+    def test_harnesses_route_lists_web_and_terminal_harnesses(self):
+        httpd = server.ExclusiveThreadingHTTPServer(
+            ("127.0.0.1", 0), _handler(server.ServerSeams(token=lambda: "test-token"))
+        )
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{httpd.server_port}"
+            token = {"X-Workbench-Token": "test-token"}
+            refused = requests.get(base + "/api/harnesses", timeout=3)
+            allowed = requests.get(base + "/api/harnesses", headers=token, timeout=3)
+            bad_action = requests.post(
+                base + "/api/harness", json={"harness": "missing", "action": "start"}, headers=token, timeout=3
+            )
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(refused.status_code, 401)
+        self.assertEqual(allowed.status_code, 200)
+        payload = allowed.json()
+        rows = {row["id"]: row for row in payload["harnesses"]}
+        self.assertFalse(payload["lan_bound"])
+        self.assertEqual(rows["opencode"]["interface"], "Web UI")
+        self.assertTrue(rows["opencode"]["path"].startswith("/?password="))
+        self.assertEqual(rows["freehand"]["gateway_port"], 5100)
+        self.assertFalse(rows["pi"]["browser"])
+        self.assertFalse(rows["goose"]["browser"])
+        self.assertEqual(rows["goose"]["actions"], [])
+        self.assertEqual(bad_action.status_code, 400)

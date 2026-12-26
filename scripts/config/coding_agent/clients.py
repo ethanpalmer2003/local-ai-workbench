@@ -120,6 +120,15 @@ class FreehandStartupRequestClientSettings:
     def exe(self) -> Path:
         return self.app_dir / project_cfg.exe_name("Freehand")
 
+    @property
+    def cli(self) -> Path:
+        base = self.framework_dir / ".venv"
+        for parts in (("Scripts", "freehand.exe"), ("bin", "freehand")):
+            candidate = base.joinpath(*parts)
+            if candidate.is_file():
+                return candidate
+        raise FileNotFoundError("FreeHand CLI not found under its framework .venv")
+
 
 FREEHAND_CLIENT = FreehandStartupRequestClientSettings()
 

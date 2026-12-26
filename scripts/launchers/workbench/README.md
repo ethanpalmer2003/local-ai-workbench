@@ -2,10 +2,9 @@
 
 - Local dashboard for the configured workspace: services, catalog models, GPU state, recent run
   evidence, bounded log tails and explicit service/model actions.
-- Every table sorts from its column headers and has a `Reset sorting` control for the default order.
+- Every table sorts from its headers and has a `Reset sorting` control.
 - Model estimates are framework-agnostic weights estimates.
-- The Models page also lists real measured process, load, request and adapter peak VRAM by model,
-  framework and stage.
+- The Models page also lists measured process, load and adapter peak VRAM.
 
 ```text
 python -m scripts.launchers.workbench
@@ -21,16 +20,21 @@ bat/windows/browser/launch_workbench.bat
 
 ## Only public language-practice speech
 
-- Only public language-practice speech routes are exempt.
-- Without the token the root shows a blank page and prompts once. It then remembers the token in a
-  cookie and localStorage.
+- Without the token the root shows a blank page and prompts once, then remembers it in a cookie and localStorage.
 - `WORKBENCH_TOKEN` env wins, otherwise a token is generated into `data/.env` .
 - `Remove token` clears the saved browser token and its cookie, then reloads to the gate.
 
 For an always-on dashboard, register logon autostart once with
 `bat/windows/manage/manage_workbench_autostart.bat` (`.sh` on Linux, both LAN-bound). Remove it with the
-`_off` pair. The Services page shows what is active, how to load each thing (its batch file where one exists),
-checkboxes for multistart, and per-service controls.
+`_off` pair. The Services page shows what is active, how to load each thing, checkboxes for multistart, and
+per-service controls.
+
+
+## Harnesses
+
+The Harnesses tab lists each harness browser interface and phone gateway. setup is in
+[HARNESSES.md](HARNESSES.md).
+Pi, Oppi, Goose and Codex have no browser interface.
 
 ## Routes
 

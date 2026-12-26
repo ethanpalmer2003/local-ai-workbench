@@ -46,3 +46,11 @@ class WorkbenchUiTests(unittest.TestCase):
         app = (server.UI_DIR / "app.js").read_text(encoding="utf-8")
         self.assertIn("{ id: 'fullstacktest', label: 'Full stack test', group: 'tests'", app)
         self.assertNotIn("speechtest", app)
+
+    def test_harnesses_tab_lists_web_and_terminal_harnesses(self):
+        ui_dir = server.UI_DIR
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
+        self.assertIn("{ id: 'harnesses', label: 'Harnesses', group: 'main'", app)
+        self.assertIn("/api/harnesses", api_script)
+        self.assertTrue((ui_dir / "views" / "harnesses.js").is_file())

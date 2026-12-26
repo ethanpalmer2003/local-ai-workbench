@@ -45,6 +45,7 @@ const cache = new Map();
 function ttlFor(path) {
   if (path.startsWith('/api/log-tail')) return 0;
   if (path === '/api/ui') return 300000;
+  if (path === '/api/harnesses') return 0;
   if (path.startsWith('/api/models')) return 0;
   if (path === '/api/speech-lifecycle') return 0;
   if (path.startsWith('/api/services') || path.startsWith('/api/actions') || path === '/api/status') return 15000;
@@ -135,6 +136,7 @@ export const api = {
   status: (options) => getJson('/api/status', options),
   models: () => getJson('/api/models'),
   services: () => getJson('/api/services'),
+  harnesses: () => getJson('/api/harnesses'),
   actions: () => getJson('/api/actions'),
   runs: (view) => getJson(view ? `/api/runs?view=${encodeURIComponent(view)}` : '/api/runs'),
   logs: () => getJson('/api/logs'),
@@ -147,6 +149,7 @@ export const api = {
   logTail: (path, lines = 200) =>
     getJson(`/api/log-tail?path=${encodeURIComponent(path)}&lines=${encodeURIComponent(lines)}`),
   action: (service, action) => postJson('/api/action', { service, action }),
+  harnessAction: (harness, action) => postJson('/api/harness', { harness, action }),
   startMany: (services) => postJson('/api/start-many', { services }),
   speechModels: () => getJson('/api/speech-models'),
   speechSelect: async (choices) => {

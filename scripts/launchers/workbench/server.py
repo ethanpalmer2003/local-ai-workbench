@@ -24,10 +24,10 @@ import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, send_bytes, send_json_error
+from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.speech.asr.shared import practice_models
-from scripts.launchers.workbench import actions, api, output_images
+from scripts.launchers.workbench import actions, api, harnesses, output_images
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -191,16 +191,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _authorized(self) -> bool:
         """Every workbench route requires the token. Only public language-practice routes bypass it."""
-        header = self.headers.get("X-Workbench-Token", "").strip()
-        cookie = next(
-            (
-                part.strip().split("=", 1)[1].strip()
-                for part in self.headers.get("Cookie", "").split(";")
-                if part.strip().startswith("wb_token=")
-            ),
-            "",
-        )
-        return hmac.compare_digest(header or cookie, self._token())
+        return hmac.compare_digest(request_token(self.headers), self._token())
 
     def _gateway_authorized(self, path: str) -> bool:
         """Gateway access: speech use is public, everything else needs the token."""
@@ -309,7 +300,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 return
             self._guarded(self._generate_image)
             return
-        if parsed.path not in ("/api/action", "/api/start-many"):
+        if parsed.path not in ("/api/action", "/api/start-many", "/api/harness"):
             send_json_error(self, 404, f"Unknown API route: {parsed.path}", "not_found")
             return
         if not self._authorized():
@@ -541,9 +532,21 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         payload = default_fn()
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
+    def _harnesses_payload(self) -> dict[str, Any]:
+        address = self.server.server_address
+        return harnesses.payload(
+            bind_host=str(address[0]), workbench_port=int(address[1]), token=self._token(), lan_ip=_lan_ip()
+        )
+
     def _dispatch(self, path: str) -> None:
         body = self._json_body()
-        if path == "/api/start-many":
+        if path == "/api/harness":
+            harness_id, action = body.get("harness"), body.get("action")
+            if not isinstance(harness_id, str) or not isinstance(action, str):
+                raise ValueError("Expected string harness and action fields")
+            harnesses.apply_action(harness_id, action, self._token())
+            payload: object = self._harnesses_payload()
+        elif path == "/api/start-many":
             services = body.get("services")
             if not isinstance(services, list) or not services or not all(isinstance(s, str) for s in services):
                 raise ValueError("Expected a non-empty services list")
@@ -625,7 +628,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _api(self, path: str, query: str) -> None:
         try:
-            if path == "/api/log-tail":
+            if path == "/api/harnesses":
+                payload: object = self._harnesses_payload()
+            elif path == "/api/log-tail":
                 values = parse_qs(query)
                 relative = values.get("path", [""])[0]
                 lines = int(values.get("lines", [str(DEFAULT_TAIL)])[0])
@@ -684,6 +689,7 @@ def main(argv: list[str] | None = None) -> int:
     url = f"http://{args.host}:{args.port}/"
     print(f"[workbench] {url}", flush=True)
     _workbench_token()
+    gateway = harnesses.start_gateways(args.host, _workbench_token, args.port)
     if args.host not in LOOPBACK:
         source = "WORKBENCH_TOKEN env" if _workbench_token_env() else f"token in {ENV_FILE}"
         print(f"[workbench] LAN phone link: http://{_lan_ip()}:{args.port}/ (token from {source})", flush=True)
@@ -695,6 +701,7 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         print("\n[workbench] stopping", flush=True)
     finally:
+        gateway.stop()
         server.server_close()
     return 0
 
