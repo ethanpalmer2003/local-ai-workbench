@@ -308,6 +308,7 @@ class GateScopeTests(unittest.TestCase):
             staged=read_staged,
             changed=lambda: upstream_calls.append(True) or [],
             touched=touched,
+            retry=lambda _changed: set(),
             full=lambda *_args, **_kwargs: 0,
         )
         self.assertEqual(gate.main(["--commit"], seams=seams), 0)
@@ -737,7 +738,6 @@ class GateScopeTests(unittest.TestCase):
     def test_staged_formatter_fixes_restages_and_regenerates_pages(self):
         from scripts.review.tools import format_staged
 
-        staged_values = iter([["a.py"], ["a.py", "notes.md"]])
         commands: list[list[str]] = []
         writes: list[bool] = []
 
@@ -745,19 +745,29 @@ class GateScopeTests(unittest.TestCase):
             commands.append(command)
             return subprocess.CompletedProcess(args=[], returncode=0)
 
+        def staged(suffixes: tuple[str, ...]) -> list[str]:
+            if ".js" in suffixes:
+                return ["app.js"]
+            if ".md" in suffixes:
+                return ["a.py", "notes.md"]
+            return ["a.py"]
+
         seams = format_staged.FormatStagedSeams(
-            staged=lambda _suffixes: next(staged_values),
+            staged=staged,
             codespell=lambda: "codespell",
+            bun=lambda: "bun",
             runner=runner,
             writer=lambda: writes.append(True),
         )
         self.assertEqual(format_staged.main(seams=seams), 0)
         self.assertEqual(writes, [True])
         self.assertTrue(any("ruff" in command for command in commands))
+        self.assertTrue(any(command[:2] == ["bun", "fmt"] for command in commands))
         restage = commands[-1]
         self.assertEqual(restage[:3], ["git", "add", "--"])
         self.assertIn("a.py", restage)
         self.assertIn("notes.md", restage)
+        self.assertIn("app.js", restage)
 
 
 if __name__ == "__main__":

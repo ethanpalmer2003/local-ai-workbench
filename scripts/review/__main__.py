@@ -36,6 +36,7 @@ from scripts.review.core.reuse import (
     PERIODIC_SECTIONS,
     PUSH_ONLY_SECTIONS,
     committed_sections,
+    retry_sections,
     touched_sections,
 )
 from scripts.review.core.sections import TIMES, Section, report_sections, run_and_report
@@ -492,7 +493,7 @@ def _touched_gate(
         selected |= ENV_SECTIONS - PERIODIC_SECTIONS
     selected = {name for name in selected if REVIEW.section_enabled(name)}
     reused = set(reuse or ())
-    if pushing and reused:
+    if reused:
         print(f"[GATE] reusing {len(reused)} section(s) green at commit: {', '.join(sorted(reused))}", flush=True)
         selected -= reused
     deferred = selected & PUSH_ONLY_SECTIONS
@@ -690,6 +691,7 @@ class EntrySeams:
     fast_due: Callable[[], bool] | None = None
     last_full_commit: Callable[[], str | None] | None = None
     committed: Callable[[list[str]], set[str]] | None = None
+    retry: Callable[[list[str]], set[str]] | None = None
     suite: Callable[[], int] | None = None
 
 
@@ -704,6 +706,7 @@ def _gate_main(argv: list[str] | None = None, *, seams: EntrySeams | None = None
     fast_due = active.fast_due or (push_schedule.fast_due_now if active.hook_due is None else lambda: False)
     read_last_full = push_schedule.last_full_commit if active.last_full_commit is None else active.last_full_commit
     reuse_sections = committed_sections if active.committed is None else active.committed
+    retry_reuse = retry_sections if active.retry is None else active.retry
     argv = list(sys.argv[1:] if argv is None else argv)
     global _started_at, _stage, _checked
     TIMES.clear()
@@ -739,7 +742,7 @@ def _gate_main(argv: list[str] | None = None, *, seams: EntrySeams | None = None
     prose_only = pushing and not any(path.endswith(".py") for path in changed)
     if prose_only:
         print("[PUSH] no Python change since upstream; prose sections only", flush=True)
-    reuse = reuse_sections(changed) if pushing else None
+    reuse = reuse_sections(changed) if pushing else ((retry_reuse(changed) or None) if committing else None)
     if prose_only or not forced:
         return run_touched(argv, changed, pushing=pushing, reuse=reuse)
     return run_full(argv, reuse=reuse, pushing=pushing, changed=changed if baseline else None)

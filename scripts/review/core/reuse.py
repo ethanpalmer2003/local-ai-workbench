@@ -194,6 +194,39 @@ def _latest_green(records: list[dict[str, Any]], tree: str) -> set[str]:
     return set()
 
 
+def retry_sections(changed: list[str], folder: Path | None = None, *, seams: ReuseSeams | None = None) -> set[str]:
+    """Green commit-stage sections reusable when a commit is retried with the same staged paths.
+
+    An identical staged tree reuses every green section. A changed tree reuses only sections whose
+    inputs the diff between attempts did not touch, matching the composition rule used at push.
+    """
+    active = ReuseSeams() if seams is None else seams
+    reader = file_sets.git_text_or_none if active.git_text_or_none is None else active.git_text_or_none
+    current = (reader("write-tree") or "").strip()
+    if not current:
+        return set()
+    records = _logs(folder or _review_logs())
+    wanted = sorted(set(changed))
+    previous = None
+    for data in reversed(records):
+        if data.get("stage") != "commit":
+            continue
+        if data.get("tree") == current:
+            return _green(data) - NEVER_REUSED
+        if previous is None and sorted(str(path) for path in data.get("changed") or []) == wanted:
+            previous = data
+    if previous is None:
+        return set()
+    previous_tree = str(previous.get("tree") or "")
+    if not previous_tree:
+        return set()
+    delta = reader("diff", "--name-only", previous_tree, current)
+    if delta is None:
+        return set()
+    paths = [line.strip() for line in delta.splitlines() if line.strip()]
+    return (_green(previous) - touched_sections(paths)) - NEVER_REUSED
+
+
 def committed_sections(changed: list[str], folder: Path | None = None, *, seams: ReuseSeams | None = None) -> set[str]:
     """Sections a green commit-stage run covered and no later unpushed commit invalidated.
 

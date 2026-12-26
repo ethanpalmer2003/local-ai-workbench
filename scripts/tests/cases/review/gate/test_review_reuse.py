@@ -115,6 +115,54 @@ class CommitReuseTests(unittest.TestCase):
             self._log(folder, sections=[{"section": "layout", "status": 0}, {"section": "local state", "status": 0}])
             self.assertEqual(self._sections(folder, ["notes/TODO.md"], [], head_tree="abc"), {"layout"})
 
+    def test_a_commit_retry_reuses_the_same_staged_tree(self):
+        from scripts.review.core import reuse
+
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self._log(
+                folder,
+                tree="same",
+                changed=["scripts/a.py"],
+                sections=[
+                    {"section": "layout", "status": 0},
+                    {"section": "docs", "status": 1},
+                    {"section": "spelling", "status": 0},
+                ],
+            )
+            seams = reuse.ReuseSeams(
+                git_text_or_none=lambda *args, **_kwargs: "same" if args == ("write-tree",) else None
+            )
+            self.assertEqual(reuse.retry_sections(["scripts/a.py"], folder, seams=seams), {"layout", "spelling"})
+
+    def test_a_commit_retry_keeps_only_sections_untouched_by_the_new_diff(self):
+        from scripts.review.core import reuse
+
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self._log(
+                folder,
+                tree="old",
+                changed=["scripts/a.py", "notes/TODO.md"],
+                sections=[
+                    {"section": "layout", "status": 0},
+                    {"section": "typescript", "status": 0},
+                    {"section": "spelling", "status": 0},
+                ],
+            )
+
+            def reader(*args: str, **_kwargs: object) -> str | None:
+                if args == ("write-tree",):
+                    return "new"
+                if args == ("diff", "--name-only", "old", "new"):
+                    return "notes/TODO.md\n"
+                return None
+
+            seams = reuse.ReuseSeams(git_text_or_none=reader)
+            self.assertEqual(
+                reuse.retry_sections(["scripts/a.py", "notes/TODO.md"], folder, seams=seams), {"typescript"}
+            )
+
     def test_a_newer_push_record_does_not_shadow_the_commit_record(self):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
