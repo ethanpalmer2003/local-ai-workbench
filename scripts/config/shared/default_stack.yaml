@@ -6,13 +6,13 @@
 # silently cite a stat that was renamed or removed.
 stack:
   harness: Pi
-  backend: Strata
+  backend: PolyStrata
   fallback_backend: llama.cpp
   model: Unsloth UD-IQ4_XS Qwen4-35B-A3B
   context: 131072
   context_label: repo-light (128K)
   pack_gb: 42.3 GB (20.5 GB main quant plus the shared 21.8 GB Q8 PLE table)
-as_of: 2026-12-15
+as_of: 2026-12-26
 stats:
   llama_iq4xs_32k_tok_s:
     label: llama.cpp IQ4_XS decode at 32K
@@ -41,6 +41,18 @@ stats:
   strata_iq4xs_polyglot_decode:
     label: Strata UD-IQ4_XS decode on the polyglot screen at 32K
     value: 96.4 tok/s
+  polystrata_decode_tok_s:
+    label: PolyStrata Qwen4 UD-IQ4_XS median decode with Q8 PLE, 2026-12-26
+    value: 88.5 tok/s
+  polystrata_prefill_tok_s:
+    label: PolyStrata cold prefill on 42,188 tokens with Q8 PLE, 2026-12-26
+    value: 2080 tok/s
+  strata_decode_tok_s:
+    label: Strata Qwen4 UD-IQ4_XS median decode with Q8 PLE, 2026-12-26
+    value: 74.6 tok/s
+  strata_prefill_tok_s:
+    label: Strata cold prefill on 42,188 tokens with Q8 PLE, 2026-12-26
+    value: 1398 tok/s
   pi_prompt_tokens:
     label: Pi system prompt plus tool definitions, per its author
     value: under 1000 tokens
@@ -70,28 +82,34 @@ reasons:
       recorded in the tuning guides.
   - title: "{backend} is the faster engine on this pack"
     text: >-
-      At 128K the recorded ladder measured {backend} decode at {strata_128k_tok_s} against
-      llama.cpp at {llama_128k_tok_s} on the identical IQ4_XS pack, both serving the Q8 PLE from
-      disk. {backend} is therefore the default backend, with {fallback_backend} serving the same
-      pack as fallback.
+      On the 2026-12-26 reference contract at 131072 context, {backend} measured
+      {polystrata_decode_tok_s} median decode and {polystrata_prefill_tok_s} cold prefill with the
+      shared Q8_0 PLE, against Strata at {strata_decode_tok_s} and {strata_prefill_tok_s}. Both
+      read the same Unsloth UD-IQ4_XS trunk and Q8 PLE. {backend} is therefore the default
+      backend, with {fallback_backend} serving the same pack as fallback.
   - title: The default stays on the Unsloth UD-IQ4_XS pack
     text: >-
-      The {pack_gb} runs on the 16 GB RX 7800 XT through the expert cache, with the shared Q8 PLE
+      The {pack_gb} runs on the 16 GB RX 7800 XT through expert placement, with the shared Q8 PLE
       table read from disk as [model memory](../scripts/config/notes/MODEL-MEMORY.md) records.
       On the {coding_run_date} polyglot screen (5 tasks, 1 repeat, 32K) it solved
       {coding_tasks_solved}/{coding_tasks_total} at a median decode of
-      {strata_iq4xs_polyglot_decode}. One repeat is a screen, not a ranking.
+      {strata_iq4xs_polyglot_decode}. One repeat is a screen, not a ranking. {backend} reads this
+      pack directly without conversion.
 evidence:
   - label: "{coding_run_date} coding comparison"
     path: ../scripts/benchmarks/CODING-ENGINE-RANKING.md
     text: >-
-      {harness} on the default {backend} model solved {coding_tasks_solved}/{coding_tasks_total}
-      polyglot tasks. The coding engine ranking's method and per-build caveats apply to every number
-      in it.
+      {harness} solved {coding_tasks_solved}/{coding_tasks_total} polyglot tasks on the default
+      model with Strata. The coding engine ranking's method and per-build caveats apply to every
+      number in it.
+  - label: PolyStrata against Strata, 2026-12-26
+    path: ../scripts/benchmarks/MODEL-COMPARISONS.md
+    text: the runtime-configuration table and the PolyStrata and Strata cold-prefill numbers.
   - label: Qwen4 long context, 2026-12-08
     path: ../scripts/config/llamacpp/TUNING.md
-    text: the quant ladder, the 32768 step, and the {backend} context ladder to 768K.
+    text: the quant ladder, the 32768 step, and the Strata context ladder to 768K.
 revisit:
   - a newer local model fits the card
   - a newer build closes the K-quant RDNA3 gap
   - a re-measure on current builds puts {fallback_backend} ahead on the same pack
+  - a re-measure changes the PolyStrata lead

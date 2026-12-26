@@ -118,6 +118,15 @@ TOOLS = [
         build_command=("cmake", "--build", "build", "--target", "llama-server"),
     ),
     ToolSpec("polystrata", "", ReleaseType.SOURCE, repo="simplexai-labs/PolyStrata", branch="main"),
+    ToolSpec(
+        "rustingstrata",
+        project_cfg.exe_name("rustingstrata"),
+        ReleaseType.RELEASE,
+        repo="RustingStudio/RustingStrata",
+        asset_pattern=_SPEC["rustingstrata_asset"],
+        version_regex=r"(\d+\.\d+\.\d+)",
+        cooldown_days=0,
+    ),
     *benchmark_tools(),
     ToolSpec(
         "shared/pstack", "", ReleaseType.SNAPSHOT, repo="cursor/plugins", source_path="pstack/skills", group="review"

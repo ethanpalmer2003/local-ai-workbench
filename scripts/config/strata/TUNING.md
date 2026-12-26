@@ -1,6 +1,6 @@
 # Strata tuning
 
-- Default profile: the `qwen4` entry in [strata.json](strata.json), Qwen4-35B-A3B UD-IQ4_XS through the `strata-q4-lite` shape engine. Repo rules still hold: 131072 context tier and int8 KV. The profile also pins `--prefill 4096` and `--vram-reserve-mib 1024`, tracked values rather than engine defaults. On this 31 GiB host the 4096 chunk leaves most prompt-lend experts in files. The [PolyStrata comparison](../../benchmarks/MODEL-COMPARISONS.md#qwen4-polystrata-against-strata-on-the-rx-7800-xt) records the effect.
+- The former default profile was the `qwen4` entry in [strata.json](strata.json), Qwen4-35B-A3B UD-IQ4_XS through the `strata-q4-lite` shape engine. It pinned 131072 context, int8 KV, `--prefill 4096` and `--vram-reserve-mib 1024`. The converted Strata model data was retired to trash on 2026-12-26 and the profile's model entry is cleared. The [PolyStrata comparison](../../benchmarks/MODEL-COMPARISONS.md#qwen4-polystrata-against-strata-on-the-rx-7800-xt) records the effect.
 - Context: 131072, the `REPO_LIGHT` tier in use, and the ladder is 131072/262144/524288 as decode 69.1/71.2/64.5 with prefill 537/336/303. 1M allocates but collapses to 4.5, so 512K is the upper tier.
 - First coding screen 2026-12-12: Pi on Strata, Aider polyglot (5 tasks, 1 repeat, 32K). UD-IQ4_XS
   solved 4/5 with median decode 96.4 tok/s and median task time 16.9 s (run `1797097433082220900`

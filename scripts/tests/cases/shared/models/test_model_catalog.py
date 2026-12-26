@@ -9,7 +9,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from scripts.config import project_config as project_cfg
 from scripts.download.models import cli_download, hub_transfer, transfer
 from scripts.download.models import download_catalog as download
 from scripts.download.models.http_transfer import download_verified
@@ -35,7 +34,7 @@ class ModelCatalogTests(unittest.TestCase):
         from scripts.download.models import analyze_model, model_sync
 
         self.assertTrue(all(row.path.is_relative_to(model_sync.MODEL_ROOTS[row.group]) for row in models.MODELS))
-        self.assertEqual(model_sync.MODEL_ROOTS["strata"], project_cfg.component("strata").models_dir / "models")
+        self.assertNotIn("strata", model_sync.MODEL_ROOTS, "retired Strata model data is not scanned")
         rows = analyze_model._discover(installed=lambda _roots: set())
         gemma = next(row for row in models.MODELS if row.label == "llamacpp/gemma-4-E4B-it-IQ4_XS")
         metadata = rows[str(gemma.path.resolve())]["registry"][0]

@@ -50,6 +50,7 @@ OTHER = {
     "sd_rocm": r"sd-master-.*-bin-Linux-Ubuntu-[\d.]+-x86_64-rocm-[\d.]+\.zip$",
     "sd_vulkan": r"^sd-master-.*-bin-Linux-Ubuntu-[\d.]+-x86_64-vulkan\.zip$",
     "kobold": r"^koboldcpp-linux-x64-nocuda$",
+    "rustingstrata_asset": r"^rustingstrata-linux-x86_64$",
     "comfyui_in_use": False,
     "comfyui_deferred": "the vendor updater is a Windows batch script",
 }

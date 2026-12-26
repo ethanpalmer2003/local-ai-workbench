@@ -311,6 +311,9 @@ COMPONENTS.update(
         "polystrata": ComponentPaths(
             "polystrata", framework_override="llm/polystrata", mirrors=("frameworks", "models")
         ),
+        "rustingstrata": ComponentPaths(
+            "rustingstrata", framework_override="llm/rustingstrata", mirrors=("frameworks",)
+        ),
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
         "tools": ComponentPaths("tools", mirrors=("state",)),
         "qmd": ComponentPaths("qmd", models_override="qmd/models", mirrors=("models",)),
@@ -322,7 +325,7 @@ COMPONENTS.update(
         ),
     }
 )
-MODEL_DISCOVERY_SUBDIRS = {"strata": "models"}
+MODEL_DISCOVERY_SUBDIRS: dict[str, str] = {}
 
 
 def component(key: str) -> ComponentPaths:

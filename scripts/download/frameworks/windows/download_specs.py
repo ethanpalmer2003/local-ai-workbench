@@ -50,6 +50,7 @@ OTHER = {
     "sd_rocm": r"sd-master-.*-bin-win-rocm-\d+\.\d+(?:\.\d+)?-x64\.zip",
     "sd_vulkan": r"^sd-master-.*-bin-win-vulkan-x64\.zip$",
     "kobold": r"koboldcpp-nocuda\.exe",
+    "rustingstrata_asset": r"^rustingstrata-windows-x86_64\.exe$",
     "comfyui_in_use": True,
     "comfyui_deferred": None,
 }

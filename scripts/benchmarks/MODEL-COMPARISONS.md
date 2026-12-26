@@ -52,7 +52,7 @@ PolyStrata got explicit `--context 131072` and `--kv q8_0`. Setup added `--kv-wh
 
 Strata's log reports its 23.25 GiB expert arena did not fit in about 17-18 GiB free RAM, and 598 of 837 prompt-lend slots read from disk per chunk. `--prefill auto` reached 78.2 decode and 1614 prefill but still read all 1171 lend slots. PolyStrata kept 5.7 GiB of cold experts mapped.
 
-PolyStrata is better here: decode ties within run variance, prefill is faster, load is about 9 s against 37-40 s, and it needs no conversion or hardlink. Strata may close the gap with `--prefill auto` and more RAM. The tracked default stack still names Strata from 2026-12-15.
+PolyStrata is better here: decode ties within run variance, prefill is faster, load is about 9 s against 37-40 s, and it needs no conversion or hardlink. Strata may close the gap with `--prefill auto` and more RAM. PolyStrata is the tracked default backend. Strata's converted model files are retired.
 
 ## Configuration rationale, Strata tuning
 

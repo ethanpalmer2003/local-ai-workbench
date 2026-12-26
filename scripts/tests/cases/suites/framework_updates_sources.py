@@ -612,6 +612,12 @@ class FrameworkUpdateSources(unittest.TestCase):
             ("microsoft/FreeHand", "main", cfg.ReleaseType.SOURCE, True, True),
         )
         self.assertIn("--silent", opencode.installer_args)
+        rusting = next(tool for tool in cfg.TOOLS if tool.name == "rustingstrata")
+        self.assertEqual(
+            (rusting.repo, rusting.release_type, rusting.in_use),
+            ("RustingStudio/RustingStrata", cfg.ReleaseType.RELEASE, True),
+        )
+        self.assertTrue(rusting.asset_pattern)
         uv_tools = {tool.name for tool in cfg.TOOLS if tool.release_type == cfg.ReleaseType.UV_TOOL}
         self.assertEqual(uv_tools, {"tools/codebase-memory-mcp", "tools/graphifyy", "tools/open-webui"})
         graphify = next(tool for tool in cfg.TOOLS if tool.name == "tools/graphifyy")
