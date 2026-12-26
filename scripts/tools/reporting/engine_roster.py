@@ -10,8 +10,8 @@ from scripts.config.shared import inference_engines as engines
 from scripts.shared.generated_page import page_arguments, publish
 
 OUTPUT = project_cfg.GENERATED_ENGINES_PAGE
-HEADER = "| Engine | Status | As of | Backend here | OS | GPU | Evidence | Cause | Revisit |"
-HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+HEADER = "| Engine | Status | As of | Builds | Backend here | OS | GPU | Evidence | Cause | Revisit |"
+HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
 ORDER = (
     engines.EngineStatus.WORKING,
     engines.EngineStatus.PARKED,
@@ -42,6 +42,7 @@ def _render(records: list[engines.Engine]) -> str:
             entry.engine,
             entry.status.value,
             entry.as_of or "",
+            "+".join(entry.builds),
             entry.backends or "",
             "+".join(entry.os),
             "+".join(entry.gpu),

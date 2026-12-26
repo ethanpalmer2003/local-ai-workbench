@@ -95,6 +95,12 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
             "scripts/config/shared/inference_engines.py",
             frozenset(item.value for item in inference_engines.EngineStatus),
         ),
+        "Engine build": Taxonomy(
+            "Engine build",
+            "label",
+            "scripts/config/shared/inference_engines.py",
+            frozenset(inference_engines.BUILD_KINDS),
+        ),
         "Fix state": Taxonomy(
             "Fix state",
             "label",

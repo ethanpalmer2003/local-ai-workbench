@@ -4,10 +4,12 @@
 # what is selected. A parked, broken
 # engine also states `cause` and `revisit`. `os` lists the operating systems with a known
 # route, as metadata only. `gpu` lists supported GPU vendors the same way. Neither is ever a cause.
-# `repo` names the public GitHub source used by popularity ranks.
+# `repo` names the public GitHub source used by popularity ranks. `builds` lists the supported
+# build targets in the fixed vocabulary: vulkan, rocm, cuda, hrx.
 - engine: llama.cpp
   repo: ggml-org/llama.cpp
   status: working
+  builds: [vulkan, rocm, cuda]
   backends: Vulkan (default), ROCm (Lemonade build)
   os: [windows, linux]
   gpu: [amd, nvidia]
@@ -16,6 +18,7 @@
 - engine: KoboldCpp
   repo: LostRuins/koboldcpp
   status: working
+  builds: [vulkan, rocm, cuda]
   backends: CPU (nocuda)
   os: [windows, linux]
   gpu: [amd, nvidia, cpu]
@@ -24,6 +27,7 @@
 - engine: Lemonade Server
   repo: lemonade-sdk/lemonade
   status: working
+  builds: [vulkan, rocm]
   backends: wraps llama.cpp
   os: [windows, linux]
   gpu: [amd]
@@ -35,6 +39,7 @@
 - engine: Strata
   repo: Niko1221/Strata
   status: parked
+  builds: [rocm]
   backends: ROCm app
   os: [windows]
   gpu: [amd]
@@ -49,6 +54,7 @@
 - engine: PolyStrata
   repo: simplexai-labs/PolyStrata
   status: working
+  builds: [cuda, rocm]
   backends: CUDA, HIP, Metal (strata-poly)
   os: [windows, linux, macos]
   gpu: [amd, nvidia]
@@ -69,16 +75,21 @@
 - engine: Avalon
   repo: freriadoc/Avalon
   status: parked
-  backends: ROCm/HIP (local build), CUDA upstream
-  os: [windows]
+  builds: [vulkan, rocm, cuda, hrx]
+  backends: ROCm/HIP (local build), CUDA upstream, optional HRX runtime
+  os: [windows, linux]
   gpu: [amd, nvidia]
   evidence: paired screen at 27.6-34.1 tok/s decode, 61-65 prefill, behind stable llama.cpp
   cause: trails stable llama.cpp and lost the paired screen
   revisit: it earns another look
+  note: >-
+    Optional Linux HRX runtime release hrx-avalon-1222 (branch avalon-1222) preloads HRX in
+    place of ROCm's libamdhip64.so.7. The local paired screen was the Windows HIP build.
   source: scripts/download/frameworks/shared/other_updates.py
 - engine: Loom
   repo: ROCm/hrx-system
   status: working
+  builds: [vulkan, rocm]
   backends: RDNA 3 on Windows
   os: [windows, linux]
   gpu: [amd, nvidia]
@@ -90,6 +101,7 @@
 - engine: HRX
   repo: ROCm/hrx-system
   status: broken
+  builds: [hrx]
   backends: llama.cpp currently
   os: [windows, linux]
   gpu: [amd]
@@ -106,6 +118,7 @@
 - engine: HRX llama.cpp build
   repo: AMD-Ecosystem/llama.cpp
   status: parked
+  builds: [hrx, rocm]
   backends: source build (Windows), prebuilt tarball (Linux)
   os: [windows, linux]
   gpu: [amd]
@@ -117,6 +130,7 @@
 - engine: Basalt
   repo: jesdga95/basalt
   status: untested
+  builds: [cuda]
   os: [windows, linux]
   gpu: [nvidia]
   evidence: NVIDIA Blackwell (sm_120), CUDA 13. The RX 7800 XT is RDNA3
@@ -124,6 +138,7 @@
 - engine: TensorRT-LLM
   repo: NVIDIA/TensorRT-LLM
   status: untested
+  builds: [cuda]
   os: [windows, linux]
   gpu: [nvidia]
   evidence: NVIDIA GPU and TensorRT. No AMD backend
@@ -131,6 +146,7 @@
 - engine: LocalAI
   repo: mudler/LocalAI
   status: untested
+  builds: [vulkan, rocm, cuda]
   os: [linux]
   gpu: [amd, nvidia, cpu]
   evidence: release 4.12.1 publishes no Windows binary, so there is nothing to install here
@@ -139,6 +155,7 @@
 - engine: TabbyAPI (ExLlamaV3)
   repo: theroyallab/tabbyAPI
   status: untested
+  builds: [rocm, cuda]
   backends: ExLlamaV3
   os: [linux]
   gpu: [amd, nvidia]
@@ -147,6 +164,7 @@
 - engine: Strata EXL3 fork (nasone32)
   repo: nasone32/Strata-EXL3-fork
   status: untested
+  builds: [rocm]
   backends: HIP, Linux
   os: [linux]
   gpu: [amd]
@@ -159,6 +177,7 @@
 - engine: Carnelian
   repo: android-imdad/Carnelian
   status: untested
+  builds: [rocm]
   backends: HIP, Linux (Strata fork for RX 7900 XTX)
   os: [linux]
   gpu: [amd]
@@ -172,6 +191,7 @@
 - engine: Crimson
   repo: Maggus407/Crimson
   status: untested
+  builds: [vulkan]
   backends: Vulkan (Rust)
   os: [linux]
   gpu: [amd]
@@ -187,6 +207,7 @@
   source: https://github.com/Maggus407/Crimson
 - engine: radiance
   status: untested
+  builds: [rocm]
   backends: HIP, Linux
   os: [linux]
   gpu: [amd]
@@ -201,6 +222,7 @@
 - engine: hipfire
   repo: warpfront/hipfire
   status: parked
+  builds: [rocm]
   backends: HIP (Rust runtime), Windows native or Linux
   os: [windows, linux]
   gpu: [amd]
@@ -214,6 +236,7 @@
 - engine: RustingStrata
   repo: RustingStudio/RustingStrata
   status: working
+  builds: [vulkan, cuda]
   backends: Vulkan, CUDA
   os: [windows, linux]
   gpu: [amd, nvidia, cpu]
@@ -230,6 +253,7 @@
 - engine: LexiEngine
   repo: W61k3r/LexiSuite-Releases
   status: untested
+  builds: [vulkan, cuda]
   backends: Vulkan, CUDA, CPU
   os: [linux]
   gpu: [amd, nvidia, cpu]
@@ -241,6 +265,7 @@
 - engine: Project Maya
   repo: mw00/project-maya
   status: untested
+  builds: [cuda, rocm]
   backends: CUDA, HIP, SYCL, Metal (experimental), CPU
   os: [windows, linux, macos]
   gpu: [amd, nvidia, intel, apple, cpu]
@@ -258,6 +283,7 @@
 - engine: Text generation WebUI
   repo: oobabooga/textgen
   status: untested
+  builds: [vulkan, rocm, cuda]
   os: [windows, linux]
   gpu: [amd, nvidia, cpu]
   evidence: not installed. A portable Windows zip exists but nothing schedules installing or running it

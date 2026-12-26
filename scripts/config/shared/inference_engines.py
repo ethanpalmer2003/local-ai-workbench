@@ -12,9 +12,10 @@ from pathlib import Path
 from scripts.config.shared.yaml_records import load_records
 
 RECORDS_PATH = Path(__file__).with_name("inference_engines.yaml")
-REQUIRED = ("engine", "status", "evidence")
+REQUIRED = ("engine", "status", "evidence", "builds")
 OPERATING_SYSTEMS = ("windows", "linux", "macos")
 GPU_VENDORS = ("amd", "nvidia", "intel", "apple", "cpu")
+BUILD_KINDS = ("vulkan", "rocm", "cuda", "hrx")
 PARKED = frozenset({"broken", "parked"})
 
 
@@ -43,6 +44,7 @@ class Engine:
     repo: str | None = None
     os: tuple[str, ...] = ()
     gpu: tuple[str, ...] = ()
+    builds: tuple[str, ...] = ()
 
 
 def _entry(raw: object, index: int) -> Engine:
@@ -57,7 +59,7 @@ def _entry(raw: object, index: int) -> Engine:
     if status in PARKED and not (raw.get("cause") and raw.get("revisit")):
         raise ValueError(f"Engine {index} is {status}, so it needs both cause and revisit")
     support = {}
-    for field, allowed in (("os", OPERATING_SYSTEMS), ("gpu", GPU_VENDORS)):
+    for field, allowed in (("os", OPERATING_SYSTEMS), ("gpu", GPU_VENDORS), ("builds", BUILD_KINDS)):
         listed = raw.get(field) or []
         if not isinstance(listed, list) or any(name not in allowed for name in listed):
             raise ValueError(f"Engine {index} {field} must list only: {', '.join(allowed)}")
@@ -75,6 +77,7 @@ def _entry(raw: object, index: int) -> Engine:
         repo=str(raw["repo"]) if raw.get("repo") else None,
         os=support["os"],
         gpu=support["gpu"],
+        builds=support["builds"],
     )
 
 

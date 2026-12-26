@@ -7,6 +7,7 @@
   fault in a moving engine or its device layer) and `blocked` (the GPU vendor or the OS excludes it).
 - Other status is `untested` (a route exists or a trial is queued, but this host has not installed or
   run it on a GPU).
+- `builds` lists the supported build targets: `vulkan`, `rocm`, `cuda` and `hrx`.
 - A broken status names the date and version of its last failing run.
 - A passing retest then moves the row instead of leaving a claim that reads as current.
 
