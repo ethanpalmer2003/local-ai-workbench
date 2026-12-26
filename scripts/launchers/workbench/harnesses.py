@@ -30,6 +30,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
 from scripts.launchers import coding_clients, launch_util
 from scripts.launchers.coding_agent import opencode as opencode_launcher
+from scripts.launchers.coding_agent import pi_web
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
 from scripts.launchers.strata import strata_pi
 from scripts.shared.platform import api as platform_api
@@ -63,15 +64,16 @@ class HarnessWeb:
 WEB_HARNESSES: tuple[HarnessWeb, ...] = (
     HarnessWeb("freehand", "FreeHand", 5100, None, "FreeHand web UI"),
     HarnessWeb("opencode", "OpenCode", 5101, OPENCODE_PORT, "OpenCode web UI"),
+    HarnessWeb("pi", "Pi", 5102, pi_web.WEB_PORTS["pi"], "Pi Web UI (pi-web on Bun)"),
+    HarnessWeb("oppi", "Oppi", 5103, pi_web.WEB_PORTS["oppi"], "Oppi Web UI (pi-web on Bun)"),
 )
 
 NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = (
-    ("pi", "Pi", "Terminal / ACP", "No browser UI; starts a Pi console on the PC"),
-    ("oppi", "Oppi", "Terminal / ACP", "No browser UI; starts an Oppi console on the PC"),
     ("goose", "Goose", "Terminal / ACP", "No browser UI; starts a Goose console on the PC"),
     ("codex", "Codex", "Terminal / app", "No browser UI; starts a Codex console on the PC"),
 )
 CLI_IDS = frozenset(item[0] for item in NO_WEB_HARNESSES)
+_WEB_MANAGED_KEYS = {"opencode": ("opencode",), "pi": ("pi-web", "pi-sessiond"), "oppi": ("oppi-web", "oppi-sessiond")}
 START_ACTIONS: tuple[str, ...] = ("start_local", "start_nonlocal")
 ROUTES = {"start_local": "local", "start_nonlocal": "nonlocal"}
 
@@ -256,6 +258,85 @@ def _stop_opencode() -> None:
         process.wait(timeout=10)
 
 
+def _web_managed(harness_id: str) -> bool:
+    return any(_alive(key) for key in _WEB_MANAGED_KEYS.get(harness_id, ()))
+
+
+def _stop_pi_web(harness_id: str) -> None:
+    with _LOCK:
+        processes = [_PROCESSES.pop(f"{harness_id}-web", None), _PROCESSES.pop(f"{harness_id}-sessiond", None)]
+        _ROUTES.pop(harness_id, None)
+        if all(process is None for process in processes):
+            raise ValueError(f"{harness_id} web was not started by the workbench")
+        for process in processes:
+            if process is not None and process.poll() is None:
+                launch_util.kill_process_tree(process.pid)
+                process.wait(timeout=10)
+
+
+def _spawn_pi_web(harness_id: str, env: dict[str, str], script: str, port: int, label: str) -> subprocess.Popen[Any]:
+    log = _log_path(f"pi-web-{harness_id}-{script.removesuffix('.js')}.log")
+    with log.open("ab") as stream:
+        process = subprocess.Popen(
+            pi_web.command(script),
+            cwd=str(pi_web.RUNTIME_DIR),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=stream,
+            stderr=subprocess.STDOUT,
+        )
+    deadline = time.monotonic() + 30
+    timed_out = False
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            break
+        if launch_util.port_listening(port):
+            return process
+        time.sleep(0.2)
+    else:
+        timed_out = True
+        launch_util.kill_process_tree(process.pid)
+        with contextlib.suppress(Exception):
+            process.wait(timeout=5)
+    if timed_out:
+        raise RuntimeError(f"pi-web {label} for {harness_id} did not listen on 127.0.0.1:{port}; see {log}")
+    raise RuntimeError(f"pi-web {label} for {harness_id} exited with status {process.returncode}; see {log}")
+
+
+def _cleanup_pi_web(started: list[tuple[str, subprocess.Popen[Any]]]) -> None:
+    for key, process in started:
+        _PROCESSES.pop(key, None)
+        if process.poll() is None:
+            launch_util.kill_process_tree(process.pid)
+            with contextlib.suppress(Exception):
+                process.wait(timeout=5)
+
+
+def _start_pi_web(harness_id: str, provider: agent_clients.NonlocalProviderSettings, api_key: str) -> None:
+    with _LOCK:
+        if not pi_web.runtime_ready():
+            raise RuntimeError("pi-web is not installed under the tools runtime; install it with Bun first")
+        env = pi_web.prepare(harness_id, provider, api_key)
+        web_port, sessiond_port = pi_web.WEB_PORTS[harness_id], pi_web.SESSIOND_PORTS[harness_id]
+        if launch_util.port_listening(web_port) or launch_util.port_listening(sessiond_port):
+            if not _web_managed(harness_id):
+                raise RuntimeError(f"{harness_id} web is already running outside the workbench; stop it first.")
+            _stop_pi_web(harness_id)
+        started: list[tuple[str, subprocess.Popen[Any]]] = []
+        try:
+            for script, port, key, label in (
+                ("sessiond.js", sessiond_port, f"{harness_id}-sessiond", "session daemon"),
+                ("index.js", web_port, f"{harness_id}-web", "web server"),
+            ):
+                process = _spawn_pi_web(harness_id, env, script, port, label)
+                started.append((key, process))
+                _PROCESSES[key] = process
+            _ROUTES[harness_id] = "local" if provider.provider == "strata" else "nonlocal"
+        except Exception:
+            _cleanup_pi_web(started)
+            raise
+
+
 def _ensure_local_provider() -> tuple[agent_clients.NonlocalProviderSettings, str]:
     result = strata_pi.ensure_local_model()
     if result.process is not None:
@@ -317,17 +398,30 @@ def _stop_owned_at_exit() -> None:
 atexit.register(_stop_owned_at_exit)
 
 
+def _route_provider(route: str) -> tuple[agent_clients.NonlocalProviderSettings, str]:
+    if route == "local":
+        return _ensure_local_provider()
+    provider = agent_clients.NONLOCAL_CODING_AGENT.provider
+    return provider, provider.api_key()
+
+
+def _stop_harness(harness_id: str) -> None:
+    if harness_id == "freehand":
+        _shutdown_freehand()
+    elif harness_id == "opencode":
+        _stop_opencode()
+    elif harness_id in pi_web.HARNESSES:
+        _stop_pi_web(harness_id)
+    else:
+        _stop_cli(harness_id)
+
+
 def apply_action(harness_id: str, action: str, token: str) -> None:
     """Start a harness with the local or nonlocal route, or stop a running one."""
     if harness_id not in {harness.id for harness in WEB_HARNESSES} | CLI_IDS:
         raise ValueError(f"Unknown harness: {harness_id}")
     if action == "stop":
-        if harness_id == "freehand":
-            _shutdown_freehand()
-        elif harness_id == "opencode":
-            _stop_opencode()
-        else:
-            _stop_cli(harness_id)
+        _stop_harness(harness_id)
         return
     if action not in ROUTES:
         raise ValueError("Unknown harness action")
@@ -335,28 +429,28 @@ def apply_action(harness_id: str, action: str, token: str) -> None:
     if harness_id in CLI_IDS:
         _start_cli(harness_id, route)
         return
-    if route == "local":
-        provider, api_key = _ensure_local_provider()
-    else:
-        provider = agent_clients.NONLOCAL_CODING_AGENT.provider
-        api_key = provider.api_key()
-    providers = tuple(agent_clients.NONLOCAL_PROVIDERS.values())
+    provider, api_key = _route_provider(route)
     if harness_id == "freehand":
-        _start_freehand(provider, api_key, providers)
-    else:
+        _start_freehand(provider, api_key, tuple(agent_clients.NONLOCAL_PROVIDERS.values()))
+    elif harness_id == "opencode":
         _start_opencode(token, provider, api_key)
+    else:
+        _start_pi_web(harness_id, provider, api_key)
 
 
 def _payload_row(harness: HarnessWeb, token: str) -> dict[str, Any]:
-    managed = harness.id == "opencode" and _alive(harness.id)
+    managed = _web_managed(harness.id)
     if harness.id == "freehand":
         running = _freehand_upstream() is not None
         route = _freehand_route_name() if running else None
     else:
         running = bool(harness.upstream_port and launch_util.port_listening(harness.upstream_port))
-        route = _ROUTES.get(harness.id) if running else None
+        if running and harness.id in pi_web.HARNESSES:
+            route = pi_web.route(harness.id)
+        else:
+            route = _ROUTES.get(harness.id) if running else None
     actions = list(START_ACTIONS)
-    if running and (harness.id != "opencode" or managed):
+    if running and (harness.id == "freehand" or managed):
         actions.append("stop")
     path = "/?password=" + quote(token, safe="") if harness.id == "opencode" else "/"
     return {
@@ -416,6 +510,8 @@ def _upstream(harness: HarnessWeb, token: str) -> tuple[int, str] | None:
             return None
         basic = base64.b64encode(f"opencode:{token}".encode()).decode()
         return OPENCODE_PORT, f"Basic {basic}"
+    if harness.upstream_port and launch_util.port_listening(harness.upstream_port):
+        return harness.upstream_port, ""
     return None
 
 

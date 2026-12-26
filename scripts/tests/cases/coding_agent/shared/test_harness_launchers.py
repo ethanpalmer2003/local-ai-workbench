@@ -12,7 +12,7 @@ import yaml
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import coding_clients
-from scripts.launchers.coding_agent import opencode, paseo, paseo_provider
+from scripts.launchers.coding_agent import opencode, paseo, paseo_provider, pi_web
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.tests.shared.paths import CasePaths
 
@@ -323,6 +323,26 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(provider["baseUrl"], "https://api.commandcode.ai/provider/v1")
             self.assertEqual(command[command.index("--provider") + 1], "commandcode")
             self.assertEqual(command[-1], "deepseek/deepseek-v4.1-flash")
+
+    def test_pi_web_prepare_sets_defaults_and_bun_runtime(self):
+        route = agent_settings.NONLOCAL_CODING_AGENT
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            client = replace(agent_settings.PI_CLIENT, agent_dir=root / "agent")
+            seed = root / "seed"
+            seed.mkdir()
+            env = pi_web.prepare("pi", route.provider, "test-key", client=client, seed_dir=seed, data_dir=root / "data")
+            settings = json.loads((client.agent_dir / "settings.json").read_text(encoding="utf-8"))
+            self.assertEqual(settings["defaultProvider"], route.provider.provider)
+            self.assertEqual(settings["defaultModel"], route.model)
+            models = json.loads((client.agent_dir / "models.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                models["providers"][route.provider.provider]["apiKey"], "${" + route.provider.key_env + "}"
+            )
+            self.assertEqual(env["PI_WEB_PORT"], str(pi_web.WEB_PORTS["pi"]))
+            self.assertEqual(env["PI_WEB_RUNTIME"], "bun")
+            self.assertEqual(env[route.provider.key_env], "test-key")
+            self.assertEqual(pi_web.route("pi", client=client), "nonlocal")
 
     def test_oppi_local_command_uses_pi_runtime_and_oppi_extension(self):
         with CasePaths(__file__).temporary_directory() as folder:

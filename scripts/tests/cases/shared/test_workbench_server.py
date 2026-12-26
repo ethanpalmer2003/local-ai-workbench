@@ -545,8 +545,12 @@ class HarnessGatewayTests(unittest.TestCase):
         self.assertTrue(rows["opencode"]["path"].startswith("/?password="))
         self.assertEqual(rows["freehand"]["gateway_port"], 5100)
         self.assertNotIn("paseo", rows)
-        self.assertFalse(rows["pi"]["browser"])
+        self.assertTrue(rows["pi"]["browser"])
+        self.assertEqual(rows["pi"]["gateway_port"], 5102)
+        self.assertTrue(rows["oppi"]["browser"])
+        self.assertEqual(rows["oppi"]["gateway_port"], 5103)
         self.assertFalse(rows["goose"]["browser"])
+        self.assertFalse(rows["codex"]["browser"])
         for harness_id in ("freehand", "opencode", "pi", "oppi", "goose", "codex"):
             self.assertEqual(rows[harness_id]["actions"][:2], ["start_local", "start_nonlocal"])
         self.assertEqual(bad_action.status_code, 400)
