@@ -117,16 +117,18 @@
   source: scripts/config/llamacpp/windows/HRX.md
 - engine: HRX llama.cpp build
   repo: AMD-Ecosystem/llama.cpp
-  status: paused
+  status: broken
   builds: [hrx, rocm]
   backends: source build (Windows), prebuilt tarball (Linux)
   os: [windows, linux]
   gpu: [amd]
+  as_of: 2026-12-10, sources e405e153/bef4039, built
   evidence: >-
-    HRX work is paused by the user. Its runtime stays installed and selectable, and nothing schedules a
-    probe or a paired screen. Linux uses the prebuilt tarball route.
-  cause: unplanned
-  revisit: HRX returns
+    The Windows llama.cpp build shares the HRX runtime that fails device discovery (amdgpu 0, rdna 0
+    while task lists 1). HRX work is paused by the user, so nothing schedules a probe or paired
+    screen. Linux uses the AMD-Ecosystem prebuilt tarball route.
+  cause: shares the broken HRX Windows runtime device discovery path
+  revisit: HRX runtime enumerates a Windows device or upstream Windows validation lands
 - engine: Basalt
   repo: jesdga95/basalt
   status: untested
