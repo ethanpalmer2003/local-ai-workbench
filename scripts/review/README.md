@@ -84,7 +84,8 @@ Porting rules from pstack: [PSTACK.md](PSTACK.md). Running the review in another
 comments. `checks/style/json_boundaries.py` rejects indexing, mapping reads or iteration on parsed JSON before an
 `isinstance` check. [json_values.py](../shared/json_values.py) holds the runtime validators for new boundary
 code. `checks/typescript.py` runs `bun check` over `tsconfig.json`, `bun lint` over JavaScript/TypeScript, and
-rejects TypeScript casts, explicit `any` and `console.log` . The model-free suite runs from the commit and push hooks. Document organization:
+rejects TypeScript casts, explicit `any` and `console.log` . The model-free suite runs from the commit and push
+hooks. Document organization:
 [NOTES-CONVENTIONS](../../.agents/rules/NOTES-CONVENTIONS.md) .
 
 ## Framework validation

@@ -53,8 +53,10 @@ def test_asset(path: str) -> tuple[bytes, str] | None:
     assets = {
         "/speech.css": (ui_root / "speech.css", "text/css"),
         "/practice": (page, "text/html; charset=utf-8"),
+        "/practice-models.js": (practice / "practice-models.js", "text/javascript"),
         "/practice.js": (practice / "practice.js", "text/javascript"),
         "/practice-chat.js": (practice / "practice-chat.js", "text/javascript"),
+        "/practice-status.js": (practice / "practice-status.js", "text/javascript"),
         "/practice-worklet.js": (practice / "practice-worklet.js", "text/javascript"),
         "/test": (page, "text/html; charset=utf-8"),
         "/test/": (page, "text/html; charset=utf-8"),
