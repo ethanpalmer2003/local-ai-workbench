@@ -100,9 +100,9 @@ def _write_mcp_config(data: dict[str, object], base: Path) -> None:
     data.setdefault(
         "instructions",
         [
-            (project_cfg.BASE_DIR / ".agents" / "AGENTS.md").as_posix(),
-            (project_cfg.BASE_DIR / ".agents" / "rules" / "*.md").as_posix(),
-            (project_cfg.BASE_DIR / ".agents" / "rules" / "windows" / "*.md").as_posix(),
+            project_cfg.AGENTS_INSTRUCTIONS.as_posix(),
+            project_cfg.AGENTS_RULES_DIR.as_posix() + "/*.md",
+            (project_cfg.AGENTS_RULES_DIR / "windows").as_posix() + "/*.md",
         ],
     )
     data.setdefault("permissions", [{"action": "external_directory", "resource": "*", "effect": "deny"}])
