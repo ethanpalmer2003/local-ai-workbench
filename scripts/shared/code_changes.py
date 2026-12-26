@@ -74,6 +74,84 @@ def _staged_code_changes(paths: list[str], readable: list[str], root: Path | Non
     ]
 
 
+def top_level_constant_changes(
+    paths: list[str], root: Path | None = None, staged: bool = False, *, sources: TextSources | None = None
+) -> dict[str, set[str] | None]:
+    """Changed top-level constant names per Python path, or None for paths with other code changes.
+
+    Only simple module-level assignments and annotations can narrow a test selection. A changed
+    function, class, import or other statement returns None so the caller keeps the full import walk.
+    """
+    active = TextSources() if sources is None else sources
+    python_paths = [path for path in paths if path.endswith(".py")]
+    base = root or project_cfg.BASE_DIR
+    readable = [path for path in python_paths if (base / path).is_file()]
+    if staged:
+        read_before = head_texts if active.head is None else active.head
+        read_after = index_texts if active.index is None else active.index
+        try:
+            before = read_before(readable, root)
+            after = read_after(readable, root)
+        except GitError:
+            return dict.fromkeys(python_paths)
+        return {
+            path: _constant_changes(before.get(path), after.get(path)) if path in readable and path in after else None
+            for path in python_paths
+        }
+    read_before = upstream_texts if active.upstream is None else active.upstream
+    try:
+        before = read_before(readable, root)
+    except GitError:
+        return dict.fromkeys(python_paths)
+    changes: dict[str, set[str] | None] = {}
+    for path in python_paths:
+        try:
+            current = (base / path).read_text(encoding="utf-8")
+        except OSError:
+            changes[path] = None
+            continue
+        changes[path] = _constant_changes(before.get(path), current)
+    return changes
+
+
+def _constant_changes(previous: str | None, current: str | None) -> set[str] | None:
+    """Changed simple module-level assignment names, or None when anything else changed."""
+    if not previous or current is None:
+        return None
+    before = ast_parse_text_or_file(previous)
+    after = ast_parse_text_or_file(current)
+    if before is None or after is None:
+        return None
+    old_constants, old_other = _top_level_shape(before)
+    new_constants, new_other = _top_level_shape(after)
+    if old_other != new_other:
+        return None
+    changed = {
+        name
+        for name in old_constants.keys() | new_constants.keys()
+        if old_constants.get(name) != new_constants.get(name)
+    }
+    return changed or None
+
+
+def _top_level_shape(tree: ast.Module) -> tuple[dict[str, str], list[str]]:
+    """Simple assignment nodes keyed by target name, plus every other top-level statement dump."""
+    constants: dict[str, str] = {}
+    other: list[str] = []
+    for node in tree.body:
+        if _is_docstring(node):
+            continue
+        if isinstance(node, ast.Assign) and all(isinstance(target, ast.Name) for target in node.targets):
+            dumped = ast.dump(node)
+            for target in node.targets:
+                constants[target.id] = dumped
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            constants[node.target.id] = ast.dump(node)
+        else:
+            other.append(ast.dump(node))
+    return constants, other
+
+
 def _code_changed_since_upstream(
     path: str, previous_source: str | None, root: Path | None = None, current_source: str | None = None
 ) -> bool:

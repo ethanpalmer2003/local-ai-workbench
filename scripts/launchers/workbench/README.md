@@ -12,11 +12,11 @@ python -m scripts.launchers.workbench --no-browser
 bat/windows/browser/launch_workbench.bat
 ```
 
-- The page is served on `WORKBENCH` in [launcher_base.py](../../config/launcher_base.py) .
+- The page is served on `WORKBENCH` in [launcher_base.py](../../config/launcher_base.py) . Windows launches a visible console. Re-running reports its URL.
 - Startup loads no model and starts no service.
 - The default bind is loopback.
 - `--host 0.0.0.0` serves the LAN too.
-- Every workbench page, asset and data route requires the token on loopback and LAN.
+- Every workbench route requires the token on loopback and LAN.
 
 ## Only public language-practice speech
 

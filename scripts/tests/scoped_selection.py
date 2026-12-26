@@ -1,12 +1,13 @@
 """Select the test classes a local change can affect through a bounded reverse import walk."""
 
+import re
 import unittest
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.code_changes import _paths_with_code_changes
+from scripts.shared.code_changes import TextSources, _paths_with_code_changes, top_level_constant_changes
 from scripts.shared.file_sets import NoUpstreamError, changed_since_head, changed_since_upstream, staged_since_head
 from scripts.shared.import_graph import REACH_DEPTH, ImportGraph, _find_affected_modules, _module_names, import_graph
 from scripts.tests.registry import test_module, test_qualname
@@ -50,6 +51,7 @@ class SelectionSeams:
     changed_since_head: ChangeReader | None = None
     staged_since_head: ChangeReader | None = None
     paths_with_code_changes: CodeChangeReader | None = None
+    text_sources: TextSources | None = None
     import_graph: TestGraph | None = None
     hop_class_cap: int | None = None
 
@@ -101,25 +103,33 @@ def select_test_classes(
     if _module_deleted(python_code_changes, root):
         return Selection(test_classes, (), "Python file deleted, every class ran")
 
-    changed_modules = _module_names(python_code_changes)
-    if batches:
-        changed_modules.add(BATCH_LAUNCHER_TEST)
     bug_targets = [path for path in python_code_changes if path in BUG_TARGET_PATHS]
-    if bug_targets:
-        changed_modules.add(BUG_HUNT_TEST)
     entry_edits = [path for path in python_code_changes if path.startswith(ENTRY_HELP_ROOTS)]
-    if entry_edits:
-        changed_modules.add(ENTRY_HELP_TEST)
-    if not changed_modules:
+    if not _module_names(python_code_changes) and not batches:
         return Selection((), test_classes, "non-module change only, nothing ran")
 
     graph_builder = import_graph if active.import_graph is None else active.import_graph
     edges = graph_builder(root)
     cap = HOP_CLASS_CAP if active.hop_class_cap is None else active.hop_class_cap
+    constants = top_level_constant_changes(python_code_changes, root, staged, sources=active.text_sources)
+    changed_modules, narrowed = _selection_modules(
+        python_code_changes, constants, edges, root, {test_module(item) for item in test_classes}
+    )
+    changed_modules = _with_forced_modules(changed_modules, batches, bug_targets, entry_edits)
+    if not changed_modules:
+        return Selection((), test_classes, "constant change: no test references the changed symbols")
     depth, reachable = _depth_and_reach(edges, changed_modules, test_classes, cap)
 
     reason = _reach_reason(
-        edges, reachable, changed, python_code_changes, batches, depth, bug_targets=bug_targets, entry_edits=entry_edits
+        edges,
+        reachable,
+        changed,
+        python_code_changes,
+        batches,
+        depth,
+        bug_targets=bug_targets,
+        entry_edits=entry_edits,
+        constant_scope=narrowed,
     )
     return _build_selection(test_classes, reachable, reason)
 
@@ -259,6 +269,77 @@ def affected_class_names(
     return {f"{test_module(item)}.{test_qualname(item)}" for item in test_classes if test_module(item) in reachable}
 
 
+def _with_forced_modules(
+    modules: set[str], batches: list[str], bug_targets: list[str], entry_edits: list[str]
+) -> set[str]:
+    """Add the special test modules a batch, bug target or entry edit always reaches."""
+    if batches:
+        modules.add(BATCH_LAUNCHER_TEST)
+    if bug_targets:
+        modules.add(BUG_HUNT_TEST)
+    if entry_edits:
+        modules.add(ENTRY_HELP_TEST)
+    return modules
+
+
+def _selection_modules(
+    python_paths: list[str],
+    constants: dict[str, set[str] | None],
+    edges: ImportGraph,
+    root: Path | None,
+    test_modules: set[str],
+) -> tuple[set[str], bool]:
+    """Modules to start the reverse walk from, narrowed to symbol users for constant-only edits."""
+    modules: set[str] = set()
+    narrowed = False
+    for path in python_paths:
+        names = _module_names([path])
+        if not names:
+            continue
+        module = next(iter(names))
+        symbols = constants.get(path)
+        if symbols:
+            narrowed = True
+            references = _reference_modules(edges, symbols, root, exclude={module})
+            if references:
+                modules.update(references)
+            elif module in test_modules:
+                modules.add(module)
+        else:
+            modules.add(module)
+    return modules, narrowed
+
+
+def _module_path(module: str, root: Path | None) -> Path | None:
+    """The source file for one dotted module name, when it exists."""
+    base = project_cfg.BASE_DIR if root is None else root
+    parts = module.split(".")
+    path = base.joinpath(*parts).with_suffix(".py")
+    if path.is_file():
+        return path
+    init = base.joinpath(*parts, "__init__.py")
+    return init if init.is_file() else None
+
+
+def _reference_modules(edges: ImportGraph, symbols: set[str], root: Path | None, *, exclude: set[str]) -> set[str]:
+    """Modules whose source names any changed symbol, excluding the module that defines it."""
+    pattern = re.compile(r"\b(?:" + "|".join(re.escape(name) for name in sorted(symbols)) + r")\b")
+    found: set[str] = set()
+    for module in edges.nodes:
+        if module in exclude:
+            continue
+        path = _module_path(module, root)
+        if path is None:
+            continue
+        try:
+            source = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if pattern.search(source):
+            found.add(module)
+    return found
+
+
 def _build_selection(test_classes: Sequence[TestClass], reachable: set[str], reason: str) -> Selection:
     """Split `test_classes` into kept and dropped sets by checking whether each class's module was reached.
 
@@ -284,6 +365,7 @@ def _reach_reason(
     depth: int = REACH_DEPTH,
     bug_targets: list[str] | None = None,
     entry_edits: list[str] | None = None,
+    constant_scope: bool = False,
 ) -> str:
     """Format the selection summary, noting any changed paths that do not map to a module or batch test.
 
@@ -299,4 +381,5 @@ def _reach_reason(
     note += "; bug target change runs the bug-hunt test" if bug_targets else ""
     note += "; entry edit runs the entry-help test" if entry_edits else ""
     hops = f"; {depth} hops" if depth != REACH_DEPTH else ""
-    return f"Python module change. {len(reachable)} of {len(edges)} modules reachable{detail}{note}{hops}"
+    label = "Python constant change" if constant_scope else "Python module change"
+    return f"{label}. {len(reachable)} of {len(edges)} modules reachable{detail}{note}{hops}"

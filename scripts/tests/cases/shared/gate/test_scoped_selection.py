@@ -55,14 +55,17 @@ class TestSelection(unittest.TestCase):
         edges: graph_api.ImportGraph | None = None,
         changed: bool | Callable[[str], bool] = True,
         hop_class_cap: int | None = None,
+        sources: code_changes.TextSources | None = None,
     ) -> scoped_selection.SelectionSeams:
         def classify(paths: list[str], *_args: object, **_kwargs: object) -> list[str]:
             if callable(changed):
                 return [path for path in paths if changed(path)]
             return list(paths) if changed else []
 
+        empty = code_changes.TextSources(upstream=lambda *_args: {}, head=lambda *_args: {}, index=lambda *_args: {})
         return scoped_selection.SelectionSeams(
             paths_with_code_changes=classify,
+            text_sources=sources or empty,
             import_graph=(lambda _root: edges) if edges is not None else None,
             hop_class_cap=hop_class_cap,
         )
@@ -217,6 +220,42 @@ class TestSelection(unittest.TestCase):
                 self.assertEqual(chosen.dropped, groups)
                 self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
+    def test_a_constant_change_selects_only_modules_that_reference_it(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            files = {
+                "scripts/config/project_config.py": "SETTING = 1\n",
+                "scripts/app/used.py": "from scripts.config import project_config as cfg\nVALUE = cfg.SETTING\n",
+                "scripts/app/unrelated.py": "VALUE = 2\n",
+                "scripts/tests/cases/test_used.py": "VALUE = 3\n",
+                "scripts/tests/cases/test_other.py": "VALUE = 4\n",
+            }
+            for relative, source in files.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(source, encoding="utf-8")
+            used = type("Used", (unittest.TestCase,), {"__module__": "scripts.tests.cases.test_used"})
+            other = type("Other", (unittest.TestCase,), {"__module__": "scripts.tests.cases.test_other"})
+            edges = _graph(
+                {
+                    "scripts.config.project_config": (),
+                    "scripts.app.used": ("scripts.config.project_config",),
+                    "scripts.app.unrelated": (),
+                    "scripts.tests.cases.test_used": ("scripts.app.used",),
+                    "scripts.tests.cases.test_other": ("scripts.app.unrelated",),
+                }
+            )
+            sources = code_changes.TextSources(
+                upstream=lambda paths, _root: {"scripts/config/project_config.py": "SETTING = 0\n"}
+            )
+            seams = self.seams(edges=edges, sources=sources)
+            chosen = scoped_selection.select_test_classes(
+                (used, other), change_set=["scripts/config/project_config.py"], root=root, seams=seams
+            )
+            self.assertEqual(chosen.kept, (used,))
+            self.assertEqual(chosen.dropped, (other,))
+            self.assertIn("Python constant change", chosen.reason)
+
     def test_manifest_paths_force_the_manifest_test_modules(self):
         self.assertEqual(scoped_selection.FULL_TRIGGERS, frozenset())
         chosen = scoped_selection.select_test_classes(
@@ -284,6 +323,10 @@ class TestSelection(unittest.TestCase):
         for path in scoped_selection.FULL_TRIGGERS:
             with self.subTest(path=path):
                 self.assertTrue((scoped_selection.project_cfg.BASE_DIR / path).is_file(), path)
+
+    def test_constant_only_changes_name_assignments_and_function_changes_fall_back(self):
+        self.assertEqual(code_changes._constant_changes("A = 1\nB = 2\n", "A = 1\nB = 3\n"), {"B"})
+        self.assertIsNone(code_changes._constant_changes("def f():\n    return 1\n", "def f():\n    return 2\n"))
 
     def test_a_docstring_or_comment_edit_compares_equal(self):
         before = ast.parse('"""Old."""\n\n\ndef run() -> None:\n    """Doc."""\n    print(1)\n')
@@ -537,7 +580,12 @@ class TestSelection(unittest.TestCase):
             return ["scripts/review/checks/docs.py"]
 
         seams = scoped_selection.SelectionSeams(
-            staged_since_head=read_staged, paths_with_code_changes=classify, import_graph=lambda _root: edges
+            staged_since_head=read_staged,
+            paths_with_code_changes=classify,
+            text_sources=code_changes.TextSources(
+                upstream=lambda *_args: {}, head=lambda *_args: {}, index=lambda *_args: {}
+            ),
+            import_graph=lambda _root: edges,
         )
         chosen = scoped_selection.select_test_classes((PointerTests,), mode="staged", seams=seams)
         self.assertEqual(staged_calls, [None])

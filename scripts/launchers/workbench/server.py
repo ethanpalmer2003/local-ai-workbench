@@ -24,6 +24,7 @@ import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
+from scripts.launchers import launch_util
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.speech.asr.shared import practice_models
@@ -686,6 +687,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         server = ExclusiveThreadingHTTPServer((args.host, args.port), WorkbenchHandler)
     except OSError as error:
+        if launch_util.port_listening(args.port):
+            local = f"http://127.0.0.1:{args.port}/"
+            print(f"[workbench] already running at {local}", flush=True)
+            if not args.no_browser:
+                open_browser(local)
+            return 0
         print(f"[FAIL] workbench could not bind {args.host}:{args.port}: {error}")
         return 1
     url = f"http://{args.host}:{args.port}/"
