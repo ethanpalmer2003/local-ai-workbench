@@ -14,6 +14,8 @@ Engines, models and tools already in the set that still need live measurement or
 
 - [ ] Find a recent but lightweight coding benchmark to sit beside the frozen polyglot set. [Benchmarks](../scripts/benchmarks/README.md). ~1 h
 
+- [ ] Trial Fish Realtime 1 (`realtime1-mini-thinker`) as a speech-to-text LLM on the multilingual language-practice setup, paired with a streaming TTS model for S2S. [New models](../scripts/config/models/NEW-MODELS.md). ~2 h
+
 - [ ] Test Qwen4 at Q5_K_S before any default change. IQ4_XS is the current default. The Q5 main
   shard scales IQ4 by 1.262x and reuses the shared Q8 PLE. Measure decode, prefill and VRAM at 32K
   and 128K. [Model memory](../scripts/config/notes/MODEL-MEMORY.md). ~1 h

@@ -56,6 +56,15 @@ the high score before screening a candidate.
   trial measurement, and only then replaces anything. Downloads respect each entry's
   `cooldown_days` aged-adoption window.
 
+## Speech-to-speech candidates
+
+- [Fish Audio Realtime1-Mini-Thinker](https://huggingface.co/fishaudio/realtime1-mini-thinker) is a
+  35B-A3B speech-in, text-out reasoning model. Paired with
+  [Realtime1-Mini-ATD](https://huggingface.co/fishaudio/realtime1-mini-atd) turn detection and a
+  streaming TTS model such as Fish Audio Drama 3, it forms an S2S voice-agent loop. The Thinker card
+  lists `en` and `zh`. ATD lists ten languages. The multilingual trial is in
+  [TODO](../../../notes/TODO.md).
+
 ## Families under watch
 
 Standing watch list, screened when a release lands: Gemma, Mistral, Qwen, Inkling and Muse
