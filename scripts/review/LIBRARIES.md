@@ -10,7 +10,7 @@ hand-rolled check was compared against.
 | Lint, formatting and the McCabe limit | ruff |
 | Dead definitions and unreachable blocks | vulture |
 | Type contracts | basedpyright |
-| Checked JS/TS types | typescript (`tsc` over `tsconfig.json`) |
+| Checked JS/TS types and lint | Bun (`bun check` over `tsconfig.json` and `bun lint`) |
 | Misspellings | codespell |
 | Declared versus imported dependencies | deptry, `packaging`, `importlib.metadata` |
 | Installed-package advisories | pip-audit |

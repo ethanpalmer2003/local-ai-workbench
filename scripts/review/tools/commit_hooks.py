@@ -5,13 +5,14 @@ import contextlib
 import io
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.review.checks.prose import commit_message, typography
-from scripts.review.tools import commit_privacy, ensure_hooks, format_staged
+from scripts.review.tools import commit_privacy, ensure_hooks, format_staged, hook_timing
 from scripts.shared import file_sets
 from scripts.shared.cli import safe_console
 
@@ -42,17 +43,30 @@ def _captured(action: Callable[[], int]) -> tuple[int, str]:
     return status, buffer.getvalue()
 
 
-def _run_group(label: str, checks: Sequence[Check]) -> int:
-    """Run checks in order, printing one success line or the first failure's output."""
+def _run_group(
+    label: str, checks: Sequence[Check], *, stage: str | None = None, fresh: bool = False, finish: bool = False
+) -> int:
+    """Run checks in order, printing one success line or the first failure's output, and time each one."""
+    if stage:
+        hook_timing.begin(stage, fresh=fresh)
+    prefixes = {"fast commit checks": "fast", "commit message checks": "message", "pre-push checks": "push"}
+    prefix = prefixes.get(label, label)
     for check in checks:
+        started = time.perf_counter()
         status, output = _captured(check.run)
+        if stage:
+            hook_timing.add(stage, f"{prefix}: {check.name}", time.perf_counter() - started)
         if status:
             print(f"[FAIL] {label}: {check.name}")
             if output:
                 print(output, end="" if output.endswith("\n") else "\n")
+            if stage and finish:
+                hook_timing.finish(stage)
             return status
     names = ", ".join(check.name for check in checks)
     print(f"[OK] {label}: {names}")
+    if stage and finish:
+        hook_timing.finish(stage)
     return 0
 
 
@@ -66,18 +80,26 @@ def _report_failure(result: subprocess.CompletedProcess[str]) -> None:
         print(result.stderr, end="" if result.stderr.endswith("\n") else "\n")
 
 
-def _captured_command(command: Sequence[str]) -> int:
+def _captured_command(command: Sequence[str], cwd: Path | None = None) -> int:
     """Run a command, printing its output only when it fails."""
     result = subprocess.run(
-        list(command), capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+        list(command),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+        cwd=None if cwd is None else str(cwd),
     )
     _report_failure(result)
     return result.returncode
 
 
 def _harness_tests() -> int:
-    """Run the Bun policy tests, showing test detail only when they fail."""
-    return _captured_command(("bun", "test", *HARNESS_TESTS))
+    """Run the Bun policy tests from harness/, avoiding Bun's slow root test scan."""
+    folder = project_cfg.BASE_DIR / "harness"
+    names = [Path(item).relative_to("harness").as_posix() for item in HARNESS_TESTS]
+    return _captured_command(("bun", "test", *names), cwd=folder)
 
 
 def _push_checks() -> int:
@@ -131,10 +153,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("message_file", nargs="?")
     args = parser.parse_args(argv)
     if args.mode == "fast":
-        return _run_group("fast commit checks", _fast_checks())
+        return _run_group("fast commit checks", _fast_checks(), stage="commit", fresh=True)
     if args.mode == "message":
-        return _run_group("commit message checks", _message_checks(args.message_file))
-    return _run_group("pre-push checks", _pre_push_checks())
+        return _run_group("commit message checks", _message_checks(args.message_file), stage="commit")
+    return _run_group("pre-push checks", _pre_push_checks(), stage="push", fresh=True, finish=True)
 
 
 if __name__ == "__main__":

@@ -53,9 +53,9 @@ export function compilePattern(entry) {
 export class RetrievalGate {
   /**
    * @param {object} options
-   * @param {number} options.maxSteers how many times a direct answer is steered back to the index
-   * @param {string[]} options.allow tool names that never count as retrieval or get denied
-   * @param {string[]} options.retrieval extra retrieval-name patterns
+   * @param {number} [options.maxSteers] how many times a direct answer is steered back to the index
+   * @param {string[]} [options.allow] tool names that never count as retrieval or get denied
+   * @param {string[]} [options.retrieval] extra retrieval-name patterns
    */
   constructor({ maxSteers = 2, allow = [], retrieval = [] } = {}) {
     if (!Number.isInteger(maxSteers) || maxSteers < 0) {

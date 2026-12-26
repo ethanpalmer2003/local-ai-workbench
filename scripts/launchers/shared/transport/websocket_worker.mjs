@@ -22,7 +22,7 @@ for await (const line of readline.createInterface({input: process.stdin})) {
                     emit({id: c.id, event: JSON.parse(event.data)});
                 } catch (error) { fail(c.id, error); ws.close(); }
             });
-            ws.addEventListener('error', event => fail(c.id, event.message || 'WebSocket error'));
+            ws.addEventListener('error', event => fail(c.id, /** @type {ErrorEvent} */ (event).message || 'WebSocket error'));
             ws.addEventListener('close', () => { sockets.delete(c.id); emit({id: c.id, type: 'closed'}); });
         } else {
             const ws = sockets.get(c.id);

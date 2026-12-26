@@ -32,6 +32,13 @@ export function translateCall(host, toolName, input) {
 
 /** One session's refusal chain, retrieval gate and response reminder over a host vocabulary. */
 export class HostGuard {
+  /**
+   * @param {object} [options]
+   * @param {string} [options.host]
+   * @param {string} [options.workspace]
+   * @param {object} [options.heavy]
+   * @param {number} [options.maxSteers]
+   */
   constructor({ host = 'generic', workspace, heavy = heavyLists(workspace), maxSteers = 2 } = {}) {
     this.host = host;
     this.workspace = workspace;

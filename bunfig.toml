@@ -1,0 +1,3 @@
+[lint.rules]
+# Classic browser scripts share top-level globals across script tags, so no-undef cannot see them.
+"no-undef" = "off"

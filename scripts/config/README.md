@@ -8,6 +8,7 @@
 | llama.cpp profiles / native INI | [profiles](llamacpp/profiles.py), [llamacpp/](llamacpp/) |
 | Pi packages/extensions/environment | [coding_agent/pi/](coding_agent/pi/README.md) |
 | Shared MCP servers and harness skill copies | [coding_agent/mcp.py](coding_agent/mcp.py), [coding_agent/skills.py](coding_agent/skills.py) |
+| Hook timing thresholds | [shared/hook_timing.yaml](shared/hook_timing.yaml) |
 | AudioCpp native model/session options | [audiocpp/server.json](speech/both/audiocpp/server.json) |
 | Framework update coverage | [framework_catalog.py](../download/frameworks/framework_catalog.py) |
 | Documented version and source pins | [PINS.md](../../notes/PINS.md) |

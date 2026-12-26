@@ -1,0 +1,4 @@
+# Wall-time thresholds for commit and push hooks. Over-threshold runs print the slowest parts.
+commit_seconds: 20
+push_seconds: 20
+top_parts: 5

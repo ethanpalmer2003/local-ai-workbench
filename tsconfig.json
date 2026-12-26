@@ -17,6 +17,12 @@
   },
   "include": [
     "scripts/launchers/workbench/ui/**/*.js",
-    "scripts/config/coding_agent/pi/extensions/**/*.ts"
+    "scripts/config/coding_agent/pi/extensions/**/*.ts",
+    "harness/**/*.js",
+    "harness/**/*.mjs",
+    "scripts/launchers/shared/transport/**/*.mjs"
+  ],
+  "exclude": [
+    "harness/**/*.test.js"
   ]
 }

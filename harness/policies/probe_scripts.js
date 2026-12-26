@@ -5,6 +5,7 @@ import { isWrite } from './support/tool_vocabulary.js';
 import { inWorkspace } from './support/workspace.js';
 
 // - the longest wait a person can still read as interactive work; anything past it is a runner's job
+/** @type {number} */
 export const LONG_MS = 120_000;
 // - a .bat entry point or a `-m scripts.` module already owns progress, timeouts and a log; a named pytest
 //   file is bounded by its own selection and per-test timeouts

@@ -20,7 +20,7 @@ One mistake per check, its message template and fix. Lines start with `[FAIL]`.
 | bare_any | a parameter or return annotated exactly `Any` | `: Any` | name the real type, or `object` for an opaque value |
 | type_casts | a `typing.cast` call outside the tests tree | `Type casts` | narrow with `isinstance`, a callable check or a validated boundary object |
 | json_boundaries | parsed JSON read as a container before an `isinstance` check | `JSON boundaries` | narrow the parsed payload with `isinstance` or validate it at the boundary |
-| typescript | a checkJs or Pi extension type error, or a banned cast, `any` or `console.log` in TS | `TypeScript:` | update the TypeScript tool, then fix the type or JSDoc |
+| typescript | a JS/TS type error, lint error, or banned cast, `any` or `console.log` in TS | `TypeScript:` | fix the type, JSDoc or lint finding, or the TypeScript practice rule |
 
 ## Style, prose and dead-code checks
 

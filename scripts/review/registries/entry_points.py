@@ -62,6 +62,7 @@ ALL: dict[str, str] = {
     "scripts.review.registries.work_queues": "report",
     "scripts.review.output_lines": "check",
     "scripts.review.tools.commit_hooks": "act",
+    "scripts.review.tools.hook_timing": "act",
     "scripts.review.tools.commit_privacy": "check",
     "scripts.review.tools.ensure_hooks": "act",
     "scripts.review.tools.one_way": "check",

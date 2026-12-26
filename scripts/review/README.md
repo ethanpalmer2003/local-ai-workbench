@@ -25,9 +25,8 @@ in the [periodic audits](TOOLS.md#periodic-audits).
 
 ## Tools and reports
 
-The gate runs the repository's own checks and four external tools: `ruff` (lint and formatting),
-`basedpyright` (Python types), `deptry` (package audit) and `typescript` (`checkJs` over the workbench
-UI and Pi extensions). What each repository check catches is in the
+The gate runs its own checks and external tools: `ruff`, `basedpyright`, `deptry`, and Bun
+(`bun check` and `bun lint` for JavaScript/TypeScript). What each repository check catches is in the
 [generated check list](registries/GENERATED-CHECKS.md), and the generated reporters in the
 [reporters index](registries/GENERATED-REPORTERS.md).
 Costs, levels and when a section asks are in [checks](../../.agents/rules/CHECKS.md).
@@ -84,8 +83,8 @@ Porting rules from pstack: [PSTACK.md](PSTACK.md). Running the review in another
 `checks/style/type_casts.py` rejects `typing.cast` outside the tests tree, while inline type ignores are already
 comments. `checks/style/json_boundaries.py` rejects indexing, mapping reads or iteration on parsed JSON before an
 `isinstance` check. [json_values.py](../shared/json_values.py) holds the runtime validators for new boundary
-code. `checks/typescript.py` runs `tsc` over `tsconfig.json` and rejects TypeScript casts, explicit `any` and
-`console.log` . The model-free suite runs from the commit and push hooks. Document organization:
+code. `checks/typescript.py` runs `bun check` over `tsconfig.json`, `bun lint` over JavaScript/TypeScript, and
+rejects TypeScript casts, explicit `any` and `console.log` . The model-free suite runs from the commit and push hooks. Document organization:
 [NOTES-CONVENTIONS](../../.agents/rules/NOTES-CONVENTIONS.md) .
 
 ## Framework validation

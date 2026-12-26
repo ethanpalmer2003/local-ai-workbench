@@ -21,7 +21,12 @@ function allowedRelative(relative) {
   return ALLOWED.some((prefix) => relative === prefix.slice(0, -1) || relative.startsWith(prefix));
 }
 
-/** Why a write or edit tool call targets ignored third-party code, or '' when it is ordinary work. */
+/**
+ * Why a write or edit tool call targets ignored third-party code, or '' when it is ordinary work.
+ * @param {{tool: string, input?: Record<string, unknown>}} call
+ * @param {string} workspace
+ * @param {any} [heavy]
+ */
 export function thirdPartyWriteRefusal({ tool, input }, workspace, heavy = heavyLists(workspace)) {
   if (!isWrite(tool)) return '';
   const args = input ?? {};

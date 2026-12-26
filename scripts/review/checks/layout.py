@@ -231,6 +231,7 @@ PLACEMENT_NAMES: dict[Path, frozenset[str]] = {
             "pyproject.toml",
             "uv.lock",
             "tsconfig.json",
+            "bunfig.toml",
         }
     ),
     project_cfg.SCRIPTS_DIR: frozenset({"__init__.py", "README.md", "AGENTS.md", ".env", ".gitignore"}),

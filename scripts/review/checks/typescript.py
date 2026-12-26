@@ -1,8 +1,8 @@
-"""TypeScript check: tsc over the configured checkJs modules plus deterministic source rules.
+"""JavaScript/TypeScript check: Bun type check, Bun lint and deterministic TypeScript rules.
 
-`tsconfig.json` selects the workbench UI modules checked through JSDoc and the Pi TypeScript
-extensions. The source rules reject type assertions, explicit `any`, and `console.log` in
-maintained TypeScript files.
+`tsconfig.json` selects the maintained JavaScript and TypeScript modules checked through JSDoc.
+Bun lint covers all tracked JavaScript and TypeScript. The source rules reject type assertions,
+explicit `any`, and `console.log` in maintained TypeScript files.
 """
 
 import re
@@ -61,20 +61,13 @@ def _style_findings() -> list[str]:
     return [finding for path in files for finding in _practice_issues(path)]
 
 
-def _tsc_findings() -> tuple[int, list[str]]:
-    """Run tsc from the configured tool and collect its findings."""
+def _run_bun(arguments: list[str]) -> tuple[int, str]:
+    """Run one Bun command in the workspace and return its status and combined output."""
     bun = shutil.which("bun")
-    missing: list[str] = []
     if bun is None:
-        missing.append("bun: TypeScript runtime missing; expected on PATH")
-    if not REVIEW.typescript_tool.is_file():
-        missing.append(f"{display_path(REVIEW.typescript_tool)}: TypeScript tool missing")
-    if not REVIEW.typescript_config.is_file():
-        missing.append(f"{display_path(REVIEW.typescript_config)}: TypeScript config missing")
-    if missing or bun is None:
-        return 1, [*missing, "TypeScript: run update_frameworks --only benchmarks/typescript"]
+        return 1, "bun: JavaScript runtime missing; expected on PATH"
     result = subprocess.run(
-        [bun, str(REVIEW.typescript_tool), "-p", str(REVIEW.typescript_config), "--pretty", "false"],
+        [bun, *arguments],
         cwd=REVIEW.root,
         capture_output=True,
         text=True,
@@ -83,17 +76,37 @@ def _tsc_findings() -> tuple[int, list[str]]:
         check=False,
         timeout=120,
     )
-    return result.returncode, _normalize_tsc(result.stdout + "\n" + result.stderr)
+    return result.returncode, (result.stdout or "") + (result.stderr or "")
+
+
+def _tsc_findings() -> tuple[int, list[str]]:
+    """Run Bun's built-in type checker over tsconfig.json and collect its findings."""
+    if not REVIEW.typescript_config.is_file():
+        return 1, [f"{display_path(REVIEW.typescript_config)}: TypeScript config missing"]
+    status, output = _run_bun(["check", "-p", str(REVIEW.typescript_config), "--no-pretty"])
+    if status == 0:
+        return 0, []
+    return status, _normalize_tsc(output)
+
+
+def _lint_findings() -> tuple[int, list[str]]:
+    """Run Bun's built-in JavaScript and TypeScript linter over the tree."""
+    status, output = _run_bun(["lint", "--quiet"])
+    if status == 0:
+        return 0, []
+    lines = [line.rstrip() for line in output.splitlines() if line.strip()]
+    return status, lines or ["bun lint failed"]
 
 
 def main(argv: list[str] | None = None) -> int:
     status, issues = _tsc_findings()
-    issues = [*issues, *_style_findings()]
+    lint_status, lint_issues = _lint_findings()
+    issues = [*issues, *lint_issues, *_style_findings()]
     emit_capped(issues, MAX_REPORTED)
-    if status or issues:
-        print(f"[FAIL] TypeScript: {len(issues)} finding(s); fix types or TypeScript practice rules")
+    if status or lint_status or issues:
+        print(f"[FAIL] TypeScript: {len(issues)} finding(s); fix types, JavaScript lint or TypeScript practice rules")
         return 1
-    print("[OK] TypeScript: checkJs, extensions and practice rules pass")
+    print("[OK] TypeScript: checkJs, JavaScript lint and practice rules pass")
     return 0
 
 

@@ -55,6 +55,10 @@ function outputText(value) {
   return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
+/**
+ * @param {any} payload
+ * @param {{host: string, workspace: string, stateDir: string, retrievalVisible?: boolean}} options
+ */
 export function processEvent(payload, options) {
   const { host, workspace, stateDir, retrievalVisible = true } = options;
   mkdirSync(stateDir, { recursive: true });
