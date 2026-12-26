@@ -9,8 +9,9 @@
 <body>
 <div id="loadingbar" hidden></div>
 <header class="topbar">
-  <div>
+  <div class="topbar-brand">
     <h1>AI Workbench</h1>
+    <button id="remove-token" type="button" title="Clear the saved workbench token from this browser">Remove token</button>
   </div>
   <div class="topbar-actions">
     <div id="stage-readiness" class="stage-readiness" role="status" aria-label="Stage readiness"></div>
@@ -31,7 +32,6 @@
       </div>
     </details>
     <label class="header-combination">Combination<select id="combination-select" aria-label="Model combination" disabled></select></label>
-    <button id="remove-token" type="button" title="Clear the saved workbench token from this browser">Remove token</button>
     <button id="speech-settings-toggle" type="button" aria-expanded="false" aria-controls="speech-settings-panel">Model settings</button>
   </div>
 </header>

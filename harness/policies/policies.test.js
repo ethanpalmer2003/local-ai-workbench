@@ -507,6 +507,16 @@ test('a code question arms the gate for searches and an index lookup disarms it'
   assert.equal(gate.blocked('glob', {}), false);
 });
 
+test('qmd and graphify MCP tools satisfy the code index gate', () => {
+  for (const name of ['mcp__qmd__search', 'qmd_search', 'mcp__graphify__query_graph']) {
+    const gate = new RetrievalGate();
+    gate.arm('where is the caller of launch_module');
+    assert.equal(gate.blocked('glob', {}), true);
+    gate.satisfy(name, {}, { isError: false, content: ['hit'] });
+    assert.equal(gate.blocked('glob', {}), false, name);
+  }
+});
+
 test('web search is never gated and does not satisfy the code index gate', () => {
   const gate = new RetrievalGate();
   gate.arm('where is the caller of launch_module');

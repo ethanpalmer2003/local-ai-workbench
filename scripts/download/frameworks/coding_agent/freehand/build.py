@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from scripts.config.coding_agent import clients as agent_settings
+from scripts.config.coding_agent import freehand_patch
 
 
 def _bun() -> str:
@@ -26,6 +27,7 @@ def _build(
     desktop = root / "desktop"
     if not (root / "pyproject.toml").is_file() or not (desktop / "package.json").is_file():
         raise FileNotFoundError(f"FreeHand source checkout missing at {root}")
+    freehand_patch.ensure_web_resume(root)
     uv = shutil.which("uv")
     if not uv:
         raise FileNotFoundError("uv not found on PATH")

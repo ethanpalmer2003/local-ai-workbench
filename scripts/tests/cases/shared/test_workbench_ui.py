@@ -58,6 +58,33 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Proxy (PC)", view)
         self.assertIn("Direct (PC)", view)
 
+    def test_link_only_pages_are_on_the_links_tab_not_the_test_tabs(self):
+        ui_dir = server.UI_DIR
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        tests = (ui_dir / "views" / "tests.js").read_text(encoding="utf-8")
+        for view_id, label in (
+            ("practicepage", "Language practice page"),
+            ("llamaui", "Llama UI"),
+            ("openwebui", "Open WebUI"),
+            ("koboldlite", "Kobold Lite"),
+        ):
+            self.assertNotIn(f"id: '{view_id}'", app)
+            self.assertNotIn(label, app)
+        self.assertNotIn("renderLink", tests)
+        self.assertIn("llama_ui", (ui_dir.parent / "api.py").read_text(encoding="utf-8"))
+        self.assertIn("kobold_lite", (ui_dir.parent / "api.py").read_text(encoding="utf-8"))
+        self.assertIn("openwebui", (ui_dir.parent / "api.py").read_text(encoding="utf-8"))
+
+    def test_remove_token_is_small_grey_header_text_at_the_top_left(self):
+        html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
+        css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
+        brand = html.split("<header", 1)[1].split("</header>", 1)[0].split("topbar-actions", 1)[0]
+        self.assertIn('id="remove-token"', brand)
+        self.assertNotIn('id="remove-token"', html.split("topbar-actions", 1)[1].split("</header>", 1)[0])
+        self.assertIn("#remove-token { min-height: 0; padding: 0; border: 0;", css)
+        self.assertIn("text-decoration: underline", css)
+        self.assertIn("color: var(--dim)", css)
+
     def test_harnesses_tab_lists_web_and_terminal_harnesses(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")

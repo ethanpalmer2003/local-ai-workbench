@@ -10,6 +10,9 @@ import yaml
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
+from scripts.config.coding_agent import freehand_patch
+from scripts.config.coding_agent import mcp as mcp_config
+from scripts.config.coding_agent import skills as skills_config
 from scripts.config.shared import contexts
 from scripts.launchers.llamacpp import llamacpp
 from scripts.shared.io import atomic
@@ -109,6 +112,16 @@ def prepare_nanocoder(
     ], env
 
 
+def _read_json_object(path: Path) -> dict[str, Any]:
+    """Read a JSON object from *path*, or an empty dict when the file is absent."""
+    if not path.is_file():
+        return {}
+    loaded = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(loaded, dict):
+        raise ValueError("Expected a JSON object")
+    return loaded
+
+
 def write_pi_provider(
     client: coding_clients.SharedStartupRequestCodingClientSettings,
     provider: str,
@@ -125,12 +138,7 @@ def write_pi_provider(
     directory = client.agent_dir if agent_dir is None else agent_dir
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "models.json"
-    data: dict[str, Any] = {}
-    if path.is_file():
-        loaded = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(loaded, dict):
-            raise ValueError("Expected a JSON object")
-        data = loaded
+    data = _read_json_object(path)
     context = int(contexts.REPO_WORK) if context_window is None else context_window
     data.setdefault("providers", {})[provider] = {
         "baseUrl": base_url,
@@ -152,12 +160,18 @@ def write_pi_provider(
     return [client.runtime_cmd, str(client.entry), *client.cli_args, "--provider", provider, "--model", model_id]
 
 
-def _graphify_server() -> dict[str, Any] | None:
-    """The repository graphify MCP server when its interpreter and graph exist."""
-    graph = project_cfg.GRAPHIFY_OUT_DIR / "graph.json"
-    if not project_cfg.GRAPHIFY_PYTHON.is_file() or not graph.is_file():
-        return None
-    return {"command": project_cfg.GRAPHIFY_PYTHON.as_posix(), "args": ["-m", "graphify.serve", graph.as_posix()]}
+def write_pi_mcp(directory: Path) -> Path:
+    """Merge the shared MCP servers into one Pi agent directory's mcp.json."""
+    path = directory / "mcp.json"
+    data = _read_json_object(path)
+    servers = data.setdefault("mcpServers", {})
+    if not isinstance(servers, dict):
+        servers = {}
+        data["mcpServers"] = servers
+    for name, server in mcp_config.servers().items():
+        servers[name] = server.as_dict()
+    atomic.write_text(path, json.dumps(data, indent=2) + "\n")
+    return path
 
 
 def _runtime_for_hooks() -> str:
@@ -190,7 +204,7 @@ def _guard_command(host: str, workspace: Path, state_dir: Path) -> str:
             "--state-dir",
             state_dir.as_posix(),
             "--retrieval-visible",
-            "true" if _graphify_server() is not None else "false",
+            "true" if mcp_config.servers() else "false",
         ]
     )
 
@@ -216,7 +230,7 @@ def _host_for_url(base_url: str) -> tuple[str, str]:
     return host, f"{path}/chat/completions" if path else "v1/chat/completions"
 
 
-def _write_goose_config(home: Path, model: str, graphify: dict[str, Any] | None) -> None:
+def _write_goose_config(home: Path, model: str, servers: dict[str, mcp_config.McpServer]) -> None:
     path = home / "config" / "config.yaml"
     path.parent.mkdir(parents=True, exist_ok=True)
     data: dict[str, Any] = {}
@@ -230,21 +244,22 @@ def _write_goose_config(home: Path, model: str, graphify: dict[str, Any] | None)
         providers = {}
         data["providers"] = providers
     providers["openai"] = {"enabled": True, "model": model, "configured": True}
-    if graphify is not None:
+    if servers:
         extensions = data.setdefault("extensions", {})
         if not isinstance(extensions, dict):
             extensions = {}
             data["extensions"] = extensions
-        extensions["graphify"] = {
-            "type": "stdio",
-            "name": "graphify",
-            "enabled": True,
-            "cmd": graphify["command"],
-            "args": graphify["args"],
-            "timeout": 60,
-            "env_keys": [],
-            "envs": {},
-        }
+        for server in servers.values():
+            extensions[server.name] = {
+                "type": "stdio",
+                "name": server.name,
+                "enabled": True,
+                "cmd": server.command,
+                "args": list(server.args),
+                "timeout": 60,
+                "env_keys": [key for key, _ in server.env],
+                "envs": dict(server.env),
+            }
     atomic.write_text(path, yaml.safe_dump(data, sort_keys=False))
 
 
@@ -289,8 +304,7 @@ def prepare_goose(
     selected = coding_clients.GOOSE_CLIENT if client is None else client
     home = selected.home
     home.mkdir(parents=True, exist_ok=True)
-    graphify = _graphify_server()
-    _write_goose_config(home, model, graphify)
+    _write_goose_config(home, model, mcp_config.servers())
     _write_goose_plugin(home, project_cfg.BASE_DIR)
     host, base_path = _host_for_url(base_url)
     custom_headers = {"User-Agent": "goose"}
@@ -366,15 +380,17 @@ def prepare_codex(
         f"env_key = {_toml_string(api_key_env)}",
         'wire_api = "responses"',
     ]
-    graphify = _graphify_server()
-    if graphify is not None:
-        args = ", ".join(_toml_string(item) for item in graphify["args"])
+    for server in mcp_config.servers().values():
+        args = ", ".join(_toml_string(item) for item in server.args)
         config_lines += [
             "",
-            "[mcp_servers.graphify]",
-            f"command = {_toml_string(graphify['command'])}",
+            f"[mcp_servers.{server.name}]",
+            f"command = {_toml_string(server.command)}",
             f"args = [{args}]",
         ]
+        if server.env:
+            config_lines += ["", f"[mcp_servers.{server.name}.env]"]
+            config_lines += [f"{key} = {_toml_string(value)}" for key, value in server.env]
     atomic.write_text(home / "config.toml", "\n".join(config_lines) + "\n")
     command = _guard_command("codex", project_cfg.BASE_DIR, state_dir)
     events = ("UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop")
@@ -392,6 +408,19 @@ def _freehand_guard_command() -> str:
     runtime = Path(_runtime_for_hooks()).as_posix()
     script = project_cfg.FREEHAND_GUARD.as_posix()
     return _command_text([runtime, script])
+
+
+def _write_freehand_mcp(data: dict[str, Any]) -> None:
+    existing = data.get("mcp_servers")
+    servers = dict(existing) if isinstance(existing, dict) else {}
+    for name, server in mcp_config.servers().items():
+        entry: dict[str, Any] = {"command": server.command, "args": list(server.args)}
+        if server.cwd:
+            entry["cwd"] = server.cwd
+        if server.env:
+            entry["env"] = dict(server.env)
+        servers[name] = entry
+    data["mcp_servers"] = servers
 
 
 def _write_freehand_hooks(data: dict[str, Any]) -> None:
@@ -463,15 +492,6 @@ def _freehand_connection(
     return cid, route
 
 
-def _freehand_file_data(path: Path) -> dict[str, Any]:
-    if not path.is_file():
-        return {}
-    loaded = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(loaded, dict):
-        raise ValueError("Expected a JSON object")
-    return loaded
-
-
 def _freehand_connections(data: dict[str, Any]) -> dict[str, Any]:
     connections = data.get("connections")
     if not isinstance(connections, dict):
@@ -517,7 +537,7 @@ def write_freehand_config(
     selected = coding_clients.FREEHAND_CLIENT if client is None else client
     selected.home.mkdir(parents=True, exist_ok=True)
     path = selected.home / "config.json"
-    data = _freehand_file_data(path)
+    data = _read_json_object(path)
     connections = _freehand_connections(data)
     _freehand_active_config(connections, data)
     ordered: list[coding_clients.NonlocalProviderSettings] = [provider]
@@ -533,6 +553,7 @@ def write_freehand_config(
     data["active_connection"] = active_cid
     data.update(active_route)
     _freehand_projects(data)
+    _write_freehand_mcp(data)
     _write_freehand_hooks(data)
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
     return path
@@ -549,6 +570,8 @@ def prepare_freehand(
     selected = coding_clients.FREEHAND_CLIENT if client is None else client
     provider_list = tuple(providers)
     write_freehand_config(provider, providers=provider_list, client=selected)
+    freehand_patch.ensure_web_resume(selected.framework_dir)
+    skills_config.sync(selected.home / "skills")
     root = selected.home.parent
     for folder in (root / "appdata", root / "localappdata", selected.home / project_cfg.GUARD_STATE_RELATIVE):
         folder.mkdir(parents=True, exist_ok=True)

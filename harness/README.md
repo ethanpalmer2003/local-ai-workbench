@@ -43,7 +43,7 @@ JSON, restores per-session state from `--state-dir`, and prints the host's block
   the generated hooks once through `/hooks`. Pass `--dangerously-bypass-hook-trust` after `--` only for
   unattended automation.
 - Both command hooks register `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop`. The retrieval
-  gate is marked visible only when the graphify server is present.
+  gate is marked visible only when an index MCP server (graphify or qmd) is present.
 - FreeHand's user-only `pre_bash` hook runs [guards/freehand_guard.mjs](guards/freehand_guard.mjs) before each
   bash command, returning the refusal chain's reason with a non-zero exit. FreeHand has no prompt or context
   hook, so the retrieval gate and response reminder are not wired, and bash redirection into ignored trees is

@@ -1,14 +1,15 @@
 /** Harness-agnostic policy: a code question must consult the code index before searching. */
 
-// - model-facing names that count as index retrieval (CBM tools, graphify tools, MCP resource reads,
-//   and namespaced MCP equivalents)
+// - model-facing names that count as index retrieval (CBM tools, graphify tools, qmd tools, MCP resource
+//   reads, and namespaced MCP equivalents)
 export const DEFAULT_RETRIEVAL = [
   String.raw`^cbm_`,
   String.raw`graphify`,
   String.raw`^(query_graph|get_node|get_neighbors|get_community|shortest_path|god_nodes|graph_stats)$`,
   String.raw`^read_mcp_resource$`,
   String.raw`^list_mcp_resource`,
-  String.raw`^mcp__.*(cbm|codebase|graphify|knowledge).*`,
+  String.raw`^qmd_`,
+  String.raw`^mcp__.*(cbm|codebase|graphify|knowledge|qmd).*`,
 ];
 
 // - a web search, its provider variants and its result fetchers never wait on the code index
@@ -33,12 +34,12 @@ export const VERB =
 
 export const DENY_REASON =
   'Retrieval gate: this looks like a code/architecture question, so consult the code index first ' +
-  'with a cbm_* or graphify tool (for example cbm_search, cbm_trace, or query_graph). ' +
+  'with a cbm_*, graphify, or qmd tool (for example cbm_search, cbm_trace, query_graph, or qmd_search). ' +
   'Search tools unlock after one successful index lookup; direct reads, writes and edits stay open.';
 
 export const STEER_TEXT =
-  'Retrieval gate: answer this code question from the index. Call one cbm_* or graphify tool ' +
-  '(cbm_search, cbm_trace, query_graph, or similar) and ground your answer in its result before searching further.';
+  'Retrieval gate: answer this code question from the index. Call one cbm_*, graphify, or qmd tool ' +
+  '(cbm_search, cbm_trace, query_graph, qmd_search, or similar) and ground your answer in its result before searching further.';
 
 /** Compile one `*`-wildcard pattern, or treat the entry as a RegExp source. */
 export function compilePattern(entry) {

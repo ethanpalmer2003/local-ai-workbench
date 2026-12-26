@@ -11,6 +11,7 @@ from typing import Any
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
+from scripts.config.coding_agent import skills as skills_config
 from scripts.config.coding_agent.pi import packages as pi_packages
 from scripts.config.shared import contexts
 from scripts.launchers import coding_clients
@@ -138,6 +139,8 @@ def prepare_pi_env(
         _install_extensions(agent_dir, client)
     if client.packages or client.additional_tools:
         _merge_settings(agent_dir, client)
+    coding_clients.write_pi_mcp(agent_dir)
+    skills_config.sync(agent_dir / "skills")
     _probe_writes(agent_dir, sessions_dir)
     return _export_env(client, agent_dir, child_env)
 

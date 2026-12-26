@@ -9,6 +9,8 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
+from scripts.config.coding_agent import mcp as mcp_config
+from scripts.config.coding_agent import skills as skills_config
 from scripts.launchers import coding_clients, launch_util
 from scripts.shared.io import atomic
 
@@ -71,9 +73,30 @@ def write_provider_config(
             "models": {provider.model: {"name": provider.model_label}},
         }
     data["model"] = f"{chosen.provider}/{chosen.model}"
+    _write_mcp_config(data, base)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
     return path
+
+
+def _write_mcp_config(data: dict[str, object], base: Path) -> None:
+    """Merge the shared MCP servers and flattened skills into an OpenCode config."""
+    mcp = data.get("mcp")
+    if not isinstance(mcp, dict):
+        mcp = {}
+        data["mcp"] = mcp
+    servers = mcp.get("servers")
+    if not isinstance(servers, dict):
+        servers = {}
+        mcp["servers"] = servers
+    for name, server in mcp_config.servers().items():
+        entry: dict[str, object] = {"type": "local", "command": [server.command, *server.args]}
+        if server.cwd:
+            entry["cwd"] = server.cwd
+        if server.env:
+            entry["environment"] = dict(server.env)
+        servers[name] = entry
+    skills_config.sync(base / "config" / "opencode" / "skills")
 
 
 def active_route(root: Path | None = None) -> str | None:
