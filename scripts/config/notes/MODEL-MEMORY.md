@@ -24,10 +24,11 @@ One place for the names that differ between engines. Use these words the same wa
 
 ## Qwen4
 
-- Quant: in the 2026-12-08 RDNA3 (gfx1101) screen, K-quants decoded about half as fast as IQ
-  quants in both engines (llama.cpp 22.6 vs 45.7, Strata 39.7 vs 70.4 tok/s at 32K). Q4_K_XL
-  stepped down above 32768. Treat that as dated build behavior, likely an upstream K-quant issue,
-  and recheck newer builds before ruling out K-quants or Q5.
+- Quant: in the 2026-12-08 gfx1101 screen, K-quants decoded about half as fast as IQ quants
+  (llama.cpp 22.6 vs 45.7, Strata 39.7 vs 70.4 tok/s at 32K). Treat that as dated, likely upstream
+  trouble. Recheck newer builds before ruling out K-quants or Q5. A
+  [report](https://www.reddit.com/r/LocalLLM/comments/1ykh1m9/radiance_rdna3_support/) on Radiance
+  2.9.0 RDNA3 says GGUF K-quants fall back to CPU, with rad-convert first.
 - Q4_K_XL was passed over for the default after that screen.
 
 - llama.cpp: `qwen4` loads Unsloth UD-IQ4_XS:
