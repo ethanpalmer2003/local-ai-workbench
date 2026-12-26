@@ -6,7 +6,8 @@ import { commandText } from './support/shell_command.js';
 //   quoting, a heredoc arrives mangled, and the failure looks like a bug in the code being tested
 const INLINE_PYTHON = /(?:\bpython[0-9.]*|\bpy)\s+(?:-c|--command)\b/;
 // - a program that walks a tree, parses it and loops is compute the agent wrote, not a tool it called
-const SELF_WRITTEN_WORK = /\b(?:itertools\.combinations|itertools\.product|itertools\.permutations)\b|for \w+ in (?:range|itertools)/;
+const SELF_WRITTEN_WORK =
+  /\b(?:itertools\.combinations|itertools\.product|itertools\.permutations)\b|for \w+ in (?:range|itertools)/;
 const AST_WALK = /\bast\.walk\b|\bast\.parse\b/;
 
 export const INLINE_REASON =

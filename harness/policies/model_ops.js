@@ -35,8 +35,7 @@ const SANCTIONED = /model_admin|rename_path|model_sync|download_model|cli_downlo
 const FOREIGN_FETCH =
   /\b(?:curl|wget|aria2c|invoke-webrequest|curl\.exe|wget\.exe)\b[^|;&]*\.(?:gguf|safetensors|bin)\b|\b(?:hf\s+download|huggingface-cli\s+download|huggingface-cli\s+upload)\b/i;
 // - the same fetchers aimed at a hub resolve or cdn url carrying no weight extension
-const FOREIGN_FETCH_URL =
-  /\b(?:curl|wget|aria2c|invoke-webrequest)\b[^|;&]*(?:huggingface\.co|hf\.co|cdn-lfs)[^|;&]*/i;
+const FOREIGN_FETCH_URL = /\b(?:curl|wget|aria2c|invoke-webrequest)\b[^|;&]*(?:huggingface\.co|hf\.co|cdn-lfs)[^|;&]*/i;
 
 /** Whether a write target is a catalog file this policy owns. */
 function isCatalogWrite(input) {
@@ -53,7 +52,10 @@ export function modelOpsRefusal({ tool, input }) {
   if (!command) return '';
   if (SANCTIONED.test(command)) return '';
   const lower = command.toLowerCase();
-  if ((lower.includes('catalog.json') || lower.includes('models/ids.py')) && /(?:>|>>|sed|perl|python|set-content|out-file|tee)\b/i.test(command)) {
+  if (
+    (lower.includes('catalog.json') || lower.includes('models/ids.py')) &&
+    /(?:>|>>|sed|perl|python|set-content|out-file|tee)\b/i.test(command)
+  ) {
     return REASON;
   }
   if (WEIGHT_VERB.test(command) && WEIGHT_EXT.test(command)) return REASON;

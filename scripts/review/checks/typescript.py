@@ -20,6 +20,7 @@ TSC_LINE = re.compile(r"^(.+?)\((\d+),(\d+)\): (?:error|warning) (TS\d+): (.*)$"
 ASSERTION = re.compile(r"\bas\s+(?:[A-Z][A-Za-z0-9_$.]*(?:<[^>]+>)?|string|number|boolean|unknown|any|const)\b")
 ANY_ANNOTATION = re.compile(r":\s*any\b")
 CONSOLE_LOG = re.compile(r"\bconsole\.log\s*\(")
+FORMAT_SUFFIXES = frozenset({".js", ".cjs", ".mjs", ".ts", ".tsx"})
 
 
 def _normalize_tsc(output: str) -> list[str]:
@@ -49,6 +50,20 @@ def _practice_issues(path: Path) -> list[str]:
         if CONSOLE_LOG.search(line):
             found.append(f"{relative}:{number}: console.log")
     return found
+
+
+def bun_format_check(paths: list[str] | None = None) -> int:
+    """Check maintained JavaScript and TypeScript formatting with Bun."""
+    if paths is None:
+        files = [display_path(path) for path in maintained_files() if path.suffix in FORMAT_SUFFIXES]
+    else:
+        files = [path for path in paths if Path(path).suffix in FORMAT_SUFFIXES and (REVIEW.root / path).is_file()]
+    if not files:
+        return 0
+    status, output = _run_bun(["fmt", "--check", "--print-width=120", "--single-quote", *files])
+    if status:
+        print(output, end="" if output.endswith("\n") else "\n")
+    return status
 
 
 def _style_findings() -> list[str]:

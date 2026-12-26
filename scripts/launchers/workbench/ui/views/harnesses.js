@@ -40,7 +40,11 @@ export async function render(container) {
     try {
       const payload = await api.harnesses();
       const local = LOCAL_HOSTS.has(location.hostname);
-      const host = payload.lan_bound ? (local ? payload.lan_ip || location.hostname : location.hostname) : location.hostname;
+      const host = payload.lan_bound
+        ? local
+          ? payload.lan_ip || location.hostname
+          : location.hostname
+        : location.hostname;
       const parts = [];
       if (!payload.lan_bound) {
         parts.push(

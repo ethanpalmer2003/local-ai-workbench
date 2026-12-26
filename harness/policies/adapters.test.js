@@ -49,14 +49,26 @@ function fakeContext() {
 test('the deep-scan adapter refuses a recursive scan of an ignored tree', () => {
   const { ctx, guard } = fakeContext();
   deepScan.apply(ctx);
-  assert.match(guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem data -Recurse' } }), /Scan of a local heavy tree/);
-  assert.equal(guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem scripts -Filter *.py' } }), undefined);
-  assert.match(guard({ name: 'grep', arguments: { pattern: 'x', path: join(WORKSPACE, 'data') } }), /Scan of a local heavy tree/);
+  assert.match(
+    guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem data -Recurse' } }),
+    /Scan of a local heavy tree/,
+  );
+  assert.equal(
+    guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem scripts -Filter *.py' } }),
+    undefined,
+  );
+  assert.match(
+    guard({ name: 'grep', arguments: { pattern: 'x', path: join(WORKSPACE, 'data') } }),
+    /Scan of a local heavy tree/,
+  );
   assert.match(
     guard({ name: POWERSHELL_TOOL, arguments: { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` } }),
     /Progress-hiding pipe/,
   );
-  assert.equal(guard({ name: POWERSHELL_TOOL, arguments: { command: 'git log --oneline -3 | Select-Object -Last 2' } }), undefined);
+  assert.equal(
+    guard({ name: POWERSHELL_TOOL, arguments: { command: 'git log --oneline -3 | Select-Object -Last 2' } }),
+    undefined,
+  );
 });
 
 test('the launcher adapter refuses an ad-hoc stack script', () => {
@@ -69,7 +81,10 @@ test('the launcher adapter refuses an ad-hoc stack script', () => {
     arguments: { path: join(WORKSPACE, 'runs', 'state', 'temp', 'probe.py'), content: 'import resolve_env' },
   };
   assert.match(guard(scratch), /Ad-hoc stack script refused/);
-  const owned = { name: 'write', arguments: { path: join(WORKSPACE, 'scripts', 'tests', 'probe.py'), content: 'import launch_module' } };
+  const owned = {
+    name: 'write',
+    arguments: { path: join(WORKSPACE, 'scripts', 'tests', 'probe.py'), content: 'import launch_module' },
+  };
   assert.equal(guard(owned), undefined);
 });
 
@@ -77,10 +92,14 @@ test('the retrieval adapter denies ordinary searches until a lookup succeeds', a
   const { ctx, handlers } = fakeContext();
   autoRag.apply(ctx);
   const agent = {};
-  const step = (text) => handlers.get('agent/pre-step')({
-    agent,
-    messages: [{ source: { kind: 'user' }, content: [{ type: 'text', text }] }],
-  }, () => 'next');
+  const step = (text) =>
+    handlers.get('agent/pre-step')(
+      {
+        agent,
+        messages: [{ source: { kind: 'user' }, content: [{ type: 'text', text }] }],
+      },
+      () => 'next',
+    );
   const call = (name) => handlers.get('tools/pre-execute')({ agent, name, arguments: {} }, () => 'next');
 
   await step('where is the caller of launch_module');
@@ -105,10 +124,13 @@ test('a direct answer is steered back to the index at most twice', async () => {
   autoRag.apply(ctx);
   const steered = [];
   const agent = { steer: (message) => steered.push(message) };
-  await handlers.get('agent/pre-step')({
-    agent,
-    messages: [{ source: { kind: 'user' }, content: [{ type: 'text', text: 'explain the architecture' }] }],
-  }, () => 'next');
+  await handlers.get('agent/pre-step')(
+    {
+      agent,
+      messages: [{ source: { kind: 'user' }, content: [{ type: 'text', text: 'explain the architecture' }] }],
+    },
+    () => 'next',
+  );
   const stop = () => handlers.get('agent/turn-stopping')({ agent });
   await stop();
   await stop();
@@ -137,7 +159,10 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
     /Scan of a local heavy tree/,
   );
   assert.equal(before(POWERSHELL_COMMAND_TOOL, { command: 'Get-ChildItem scripts -Filter *.py' }), undefined);
-  assert.match(before('grep', { pattern: 'x', path: join(WORKSPACE, 'data') }).additionalContext, /Scan of a local heavy tree/);
+  assert.match(
+    before('grep', { pattern: 'x', path: join(WORKSPACE, 'data') }).additionalContext,
+    /Scan of a local heavy tree/,
+  );
   // - a shell call keeps its flags in `args`, so a recursive flag there is read like one in the command
   assert.match(
     before('shell_command', { command: 'Get-ChildItem', args: ['data', '-Recurse'] }).additionalContext,
@@ -168,7 +193,12 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
   assert.equal(before('web_search', { query: 'launch_module' }), undefined);
   assert.equal(before('write_file', { file_path: 'README.md', content: 'x' }), undefined);
 
-  hooks.afterToolCall({ toolName: 'graphify_query', input: {}, result: [{ type: 'text', text: 'hit' }], isError: false });
+  hooks.afterToolCall({
+    toolName: 'graphify_query',
+    input: {},
+    result: [{ type: 'text', text: 'hit' }],
+    isError: false,
+  });
   assert.equal(before('grep', { pattern: 'x', path: 'scripts' }), undefined);
 
   // - a headless run never reaches transformInput, so its first turn arms the gate from the message it carries
@@ -176,7 +206,12 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
   assert.equal(hooks.onTurnStart({ state, turnNumber: 1 }), state);
   assert.equal(before('read_file', { file_path: 'README.md' }), undefined);
   assert.equal(before('grep', { pattern: 'x', path: 'scripts' }).additionalContext, DENY_REASON);
-  hooks.afterToolCall({ toolName: 'graphify_query', input: {}, result: [{ type: 'text', text: 'hit' }], isError: false });
+  hooks.afterToolCall({
+    toolName: 'graphify_query',
+    input: {},
+    result: [{ type: 'text', text: 'hit' }],
+    isError: false,
+  });
 
   // - a direct answer is steered back to the index twice, then the cap lets the run end
   hooks.transformInput({ text: 'explain the architecture' });
@@ -222,7 +257,8 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
     /Ad-hoc stack script refused/,
   );
   await assert.rejects(
-    async () => before({ tool: 'shell', input: { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` }, sessionID }),
+    async () =>
+      before({ tool: 'shell', input: { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` }, sessionID }),
     /Progress-hiding pipe/,
   );
   await assert.rejects(
@@ -284,7 +320,10 @@ test('FreeHand pre_bash hooks refuse through the shared refusal chain', () => {
     /chained/,
   );
   assert.equal(preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'git status' }), '');
-  assert.equal(preBash({ event: 'post_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item notes/TODO.md' }), '');
+  assert.equal(
+    preBash({ event: 'post_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item notes/TODO.md' }),
+    '',
+  );
   const script = fileURLToPath(new URL('../guards/freehand_guard.mjs', import.meta.url));
   const refused = spawnSync(process.execPath, [script], {
     input: JSON.stringify({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item notes/TODO.md' }),
@@ -363,20 +402,33 @@ test('Goose and Codex command hooks share the guards and persist state per sessi
     );
     assert.match(
       processEvent(
-        { event: 'PreToolUse', session_id: 'g1', tool_name: 'shell', tool_input: { command: 'Remove-Item notes/TODO.md' } },
+        {
+          event: 'PreToolUse',
+          session_id: 'g1',
+          tool_name: 'shell',
+          tool_input: { command: 'Remove-Item notes/TODO.md' },
+        },
         options,
       ),
       /File deletion refused/,
     );
     assert.match(
       processEvent(
-        { event: 'PreToolUse', session_id: 'g1', tool_name: 'shell', tool_input: { command: 'Get-ChildItem data -Recurse' } },
+        {
+          event: 'PreToolUse',
+          session_id: 'g1',
+          tool_name: 'shell',
+          tool_input: { command: 'Get-ChildItem data -Recurse' },
+        },
         options,
       ),
       /Scan of a local heavy tree/,
     );
     assert.match(
-      processEvent({ event: 'PreToolUse', session_id: 'g1', tool_name: 'tree', tool_input: { path: 'scripts' } }, options),
+      processEvent(
+        { event: 'PreToolUse', session_id: 'g1', tool_name: 'tree', tool_input: { path: 'scripts' } },
+        options,
+      ),
       /Retrieval gate/,
     );
     assert.equal(
@@ -406,7 +458,12 @@ test('Goose and Codex command hooks share the guards and persist state per sessi
     );
     assert.match(
       processEvent(
-        { hook_event_name: 'PreToolUse', session_id: 'c1', tool_name: 'Bash', tool_input: { command: 'Remove-Item notes/TODO.md' } },
+        {
+          hook_event_name: 'PreToolUse',
+          session_id: 'c1',
+          tool_name: 'Bash',
+          tool_input: { command: 'Remove-Item notes/TODO.md' },
+        },
         codex,
       ),
       /File deletion refused/,
@@ -423,10 +480,7 @@ test('Goose and Codex command hooks share the guards and persist state per sessi
       ),
       /File deletion refused/,
     );
-    assert.match(
-      processEvent({ hook_event_name: 'Stop', session_id: 'c1' }, codex),
-      /Retrieval gate/,
-    );
+    assert.match(processEvent({ hook_event_name: 'Stop', session_id: 'c1' }, codex), /Retrieval gate/);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

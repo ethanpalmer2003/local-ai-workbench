@@ -5,7 +5,7 @@ import { isDelete, isWrite } from './support/tool_vocabulary.js';
 
 export const REASON =
   'File deletion refused by the harness guard because a raw delete loses bytes that may still matter. ' +
-  'Move nonempty data into today\'s trash folder instead: `Move-Item <path> trash/YYYY-MM-DD/<name>` and verify ' +
+  "Move nonempty data into today's trash folder instead: `Move-Item <path> trash/YYYY-MM-DD/<name>` and verify " +
   'the resolved destination first, or use the owning tool such as `python -m scripts.tools.maintenance.model_admin`. ' +
   'Put throwaway files under `runs/temp/scratch/` or `runs/temp/` and let ' +
   '`python -m scripts.tools.maintenance.state_cleanup --temp` prune them after 7 days. Only empty files or ' +

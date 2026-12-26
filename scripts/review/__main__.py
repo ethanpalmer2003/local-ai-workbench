@@ -288,7 +288,12 @@ def _types_run(context: _GateContext, seams: GateSeams | None = None) -> int:
 
 
 def _format_run(context: _GateContext) -> int:
-    return _format_check(context.python_files) if context.scoped else _format_check()
+    if context.scoped:
+        python_status = _format_check(context.python_files) if context.python_files else 0
+    else:
+        python_status = _format_check()
+    bun_status = typescript.bun_format_check(context.existing if context.scoped else None)
+    return python_status or bun_status
 
 
 def _cohesion_run(context: _GateContext) -> int:
@@ -370,7 +375,9 @@ def _early_sections(context: _GateContext, seams: GateSeams | None = None) -> li
                 "\n=== PYTHON FORMATTING ===",
                 lambda: _format_run(context),
                 lambda status: print(
-                    "[OK] Formatting matches" if not status else "[FAIL] Formatting differs; run review/format_py.bat"
+                    "[OK] Formatting matches"
+                    if not status
+                    else "[FAIL] Formatting differs; run review/format_py.bat or bun fmt"
                 ),
             )
         )

@@ -156,6 +156,12 @@ def last_full_commit(*, state_file: Path | None = None) -> str | None:
     return str(state.get("last_full_commit") or "") or None
 
 
+def last_full_time(*, state_file: Path | None = None) -> float | None:
+    """When the last completed full run finished, or None when none is recorded."""
+    state = _read(_state_path() if state_file is None else state_file)
+    return _saved_time(state.get("last_full_at"))
+
+
 def _complete_full_run(now: float | None = None, *, state_file: Path | None = None) -> None:
     """Reset the full-run window after the due full gate and full suite both pass."""
     path = _state_path() if state_file is None else state_file

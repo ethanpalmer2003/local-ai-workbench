@@ -78,6 +78,7 @@ Install/remove: `uv tool install/uninstall <name>`. Updates: `update_frameworks 
 | --- | --- |
 | ruff lint | `[tool.ruff.lint]`: `E4 E7 E9 F UP C4 SIM I S C90 PT RET N RUF100`, line length 120, py313 |
 | ruff format | `[tool.ruff.format]`. Generated `ids.py` excluded |
+| `bun fmt` | JS/TS formatting, 120 columns, single quotes |
 | basedpyright | type errors, `--level error`, no strict mode |
 | `typescript.py` | Bun `check` and `lint` over maintained JS/TS, and TypeScript cast/`any`/`console.log` rules |
 | pytest | regression execution, timings, failure details |

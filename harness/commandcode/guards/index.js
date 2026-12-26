@@ -17,7 +17,9 @@ export function translate(toolName, input) {
   const args = input ?? {};
   if (!isShell(toolName)) return canonicalCall({ tool: toolName, input: args });
   // - Command Code keeps a command's extra flags in `args`, which the policies never read, so fold them in
-  const parts = [args.command, ...(Array.isArray(args.args) ? args.args : [])].filter((part) => typeof part === 'string');
+  const parts = [args.command, ...(Array.isArray(args.args) ? args.args : [])].filter(
+    (part) => typeof part === 'string',
+  );
   return canonicalCall({ tool: toolName, input: { ...args, command: parts.join(' ') } });
 }
 
@@ -97,4 +99,3 @@ export default function (cmd) {
     },
   });
 }
-

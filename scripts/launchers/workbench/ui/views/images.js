@@ -21,7 +21,13 @@ function parseSettings(text, models = [], pathHint = '') {
   const settingsIndex = lines.findIndex((line) => line.includes('Steps:') && line.includes('Sampler:'));
   const scriptIndex = lines.findIndex((line) => line.startsWith('{') || line.startsWith('import '));
   const promptEnd =
-    negativeIndex >= 0 ? negativeIndex : settingsIndex >= 0 ? settingsIndex : scriptIndex >= 0 ? scriptIndex : lines.length;
+    negativeIndex >= 0
+      ? negativeIndex
+      : settingsIndex >= 0
+        ? settingsIndex
+        : scriptIndex >= 0
+          ? scriptIndex
+          : lines.length;
   parsed.prompt = lines.slice(0, promptEnd).join('\n').trim();
   if (negativeIndex >= 0) {
     const end = settingsIndex > negativeIndex ? settingsIndex : lines.length;
@@ -42,7 +48,8 @@ function parseSettings(text, models = [], pathHint = '') {
     pick(/CFG scale:\s*([0-9.]+)/, settings) ||
     pick(/cfg_scale\s*=\s*([0-9.]+)/, text) ||
     pick(/\bcfg\s+([0-9]*\.?[0-9]+)/i, text);
-  parsed.seed = pick(/Seed:\s*(\d+)/, settings) || pick(/\bseed\s*:?\s*=\s*(\d+)/i, text) || pick(/\bseed\s+(\d+)/i, text);
+  parsed.seed =
+    pick(/Seed:\s*(\d+)/, settings) || pick(/\bseed\s*:?\s*=\s*(\d+)/i, text) || pick(/\bseed\s+(\d+)/i, text);
   parsed.steps =
     pick(/Steps:\s*(\d+)/, settings) || pick(/^\s*steps\s*=\s*(\d+)/m, text) || pick(/\bsteps\s+(\d+)/i, text);
   const size = settings.match(/Size:\s*(\d+)x(\d+)/) || text.match(/(\d+)x(\d+)/);
@@ -124,11 +131,7 @@ export async function render(container, viewId) {
     const widthInput = el('input', { type: 'number', min: 64, step: 64, placeholder: '832' });
     const heightInput = el('input', { type: 'number', min: 64, step: 64, placeholder: '1216' });
     const imageModels = ui.image_models && ui.image_models.length ? ui.image_models : [stage.model];
-    const modelSelect = el(
-      'select',
-      {},
-      ...imageModels.map((model) => el('option', { value: model, text: model })),
-    );
+    const modelSelect = el('select', {}, ...imageModels.map((model) => el('option', { value: model, text: model })));
     modelSelect.value = imageModels.includes(stage.model) ? stage.model : imageModels[0];
     const genStatus = el('p', { class: 'muted', text: '' });
 
@@ -153,7 +156,13 @@ export async function render(container, viewId) {
         ...options.map((name) => el('option', { value: name, text: name })),
       );
       if (wanted) select.value = wanted;
-      const weightInput = el('input', { type: 'number', step: '0.1', min: 0, class: 'lora-weight', placeholder: '0.8' });
+      const weightInput = el('input', {
+        type: 'number',
+        step: '0.1',
+        min: 0,
+        class: 'lora-weight',
+        placeholder: '0.8',
+      });
       weightInput.value = weight;
       const row = el(
         'div',
@@ -267,9 +276,13 @@ export async function render(container, viewId) {
     function showExternalFolder(files) {
       const images = [...files]
         .filter((file) => file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name))
-        .sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }));
+        .sort((a, b) =>
+          (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }),
+        );
       grid.replaceChildren(
-        ...(images.length ? images.map(externalThumb) : [el('p', { class: 'muted', text: 'No images in the selected folder.' })]),
+        ...(images.length
+          ? images.map(externalThumb)
+          : [el('p', { class: 'muted', text: 'No images in the selected folder.' })]),
       );
     }
 
@@ -381,11 +394,7 @@ export async function render(container, viewId) {
         { class: 'gen-field' },
         el('span', { text: 'LoRAs (structured; blank rows omitted)' }),
         loraRows,
-        el(
-          'div',
-          { class: 'actions' },
-          el('button', { type: 'button', onclick: () => addLoraRow() }, 'Add LoRA'),
-        ),
+        el('div', { class: 'actions' }, el('button', { type: 'button', onclick: () => addLoraRow() }, 'Add LoRA')),
       ),
       genStatus,
     );
@@ -399,7 +408,12 @@ export async function render(container, viewId) {
       folderInput,
       el('button', { type: 'button', onclick: () => fileInput.click() }, 'Open file...'),
       el('button', { type: 'button', onclick: () => folderInput.click() }, 'Select folder...'),
-      el('label', { class: 'hide-metadata-option' }, hideNoMeta, el('span', { text: 'Hide images and folders without metadata' })),
+      el(
+        'label',
+        { class: 'hide-metadata-option' },
+        hideNoMeta,
+        el('span', { text: 'Hide images and folders without metadata' }),
+      ),
     );
     fillFolders(outputs.folders, outputs.folder, outputs.folders_with_metadata);
     fillGrid(outputs.images);

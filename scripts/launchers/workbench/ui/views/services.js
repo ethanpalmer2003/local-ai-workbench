@@ -1,15 +1,5 @@
 import { api } from '../api.js';
-import {
-  SERVICE_COLUMNS,
-  card,
-  el,
-  failure,
-  flag,
-  serviceCells,
-  sortCell,
-  stat,
-  table,
-} from '../components.js';
+import { SERVICE_COLUMNS, card, el, failure, flag, serviceCells, sortCell, stat, table } from '../components.js';
 
 function controls(service, state, run) {
   if (!state) return el('span', { class: 'muted', text: 'external launcher' });
@@ -126,7 +116,11 @@ export async function render(container) {
     syncStartSelected();
     stats.replaceChildren(
       stat('Services ready', `${up} / ${services.length}`, 'configured endpoints'),
-      stat('Models installed', `${installed} / ${status.models.total}`, `${status.models.total - installed} not installed`),
+      stat(
+        'Models installed',
+        `${installed} / ${status.models.total}`,
+        `${status.models.total - installed} not installed`,
+      ),
       stat('Workbench', status.workbench.platform),
     );
     host.replaceChildren(
@@ -163,14 +157,7 @@ export async function render(container) {
 
   try {
     const ui = await load();
-    container.replaceChildren(
-      stats,
-      card(
-        'Services',
-        el('div', { class: 'toolbar' }, startSelected, status),
-        host,
-      ),
-    );
+    container.replaceChildren(stats, card('Services', el('div', { class: 'toolbar' }, startSelected, status), host));
   } catch (error) {
     container.replaceChildren(failure(error));
   }

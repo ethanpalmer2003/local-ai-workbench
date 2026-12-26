@@ -15,7 +15,7 @@ description: Use when a step fails and could repeat, or when recording a missing
 | Symptom | Root cause | Guard |
 | --- | --- | --- |
 | A commit carries app-written state (logs, run scripts, connection configs) | `git add -A` stages whatever the tree contains | [layout.py](../../../../scripts/review/checks/layout.py) refuses an indexed file that matches an ignore rule |
-| A write tool edited untracked or ignored third-party code | Local installed files looked editable because they were present | [third_party_write.js](../../../../harness/policies/third_party_write.js) refuses write and edit calls under ignored roots except `runs/`, `data/local_overlay/` and `harness/overlay/` |
+| A write tool edited untracked or ignored third-party code | Local installed files looked editable because they were present | [third_party_write.js](../../../../harness/policies/third_party_write.js) refuses write and edit calls under ignored roots except `runs/` and `data/local_overlay/` |
 | A committed file imports a module the repository does not have | `git add -u` stages modified paths only, so a new file stayed untracked while the edit that names it was staged | [layout.py](../../../../scripts/review/checks/layout.py) refuses an import the index does not carry |
 | A push is rejected for a file past the host limit | An exported bundle or patch was committed unchecked | [layout.py](../../../../scripts/review/checks/layout.py) refuses a tracked file over the limit before the push |
 | A tracked shortcut carried a machine path into history | A binary file was committed as if it were content | [layout.py](../../../../scripts/review/checks/layout.py) refuses a tracked symlink, whose blob carries the target path |

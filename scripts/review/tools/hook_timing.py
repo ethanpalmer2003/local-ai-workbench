@@ -1,8 +1,8 @@
 """Wall-time logging and slow notices for the commit and push hooks.
 
-Each hook records its elapsed seconds in the shared hook timing log.
-The stage finalizer writes the total and slowest parts and prints a notice when the configured
-threshold is exceeded. Thresholds live beside the shared configuration files.
+Each hook records its elapsed seconds in the shared cache while a stage runs. Finishing appends
+the total and slowest parts to the stage history: the last ten commit and push runs, plus every
+full-run push retained without trimming. Thresholds live beside the shared configuration files.
 """
 
 import argparse
@@ -17,8 +17,10 @@ import yaml
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.io import atomic
+from scripts.tools import push_schedule
 
 DEFAULTS = {"commit_seconds": 20.0, "push_seconds": 20.0, "top_parts": 5}
+HISTORY_LIMIT = 10
 
 
 def _settings() -> dict[str, Any]:
@@ -33,13 +35,22 @@ def _settings() -> dict[str, Any]:
     return values
 
 
-def state_path(stage: str) -> Path:
-    """The latest timing log for one hook stage."""
+def active_path(stage: str) -> Path:
+    """The in-progress state file for one hook stage."""
+    return project_cfg.SHARED_CACHE_DIR / f"hook-timing-active-{stage}.json"
+
+
+def history_path(stage: str) -> Path:
+    """The latest ten completed runs for one hook stage."""
     return project_cfg.SHARED_LOGS_DIR / f"hook-timing-{stage}.json"
 
 
-def _read(stage: str) -> dict[str, Any] | None:
-    path = state_path(stage)
+def full_history_path() -> Path:
+    """Every completed full-run push, retained without trimming."""
+    return project_cfg.SHARED_LOGS_DIR / "hook-timing-full.json"
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
     try:
         loaded = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -47,36 +58,53 @@ def _read(stage: str) -> dict[str, Any] | None:
     return loaded if isinstance(loaded, dict) else None
 
 
-def _write(stage: str, data: dict[str, Any]) -> None:
-    path = state_path(stage)
+def _write_json(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic.write_text(path, json.dumps(data, indent=1) + "\n")
 
 
+def _history_records(path: Path) -> list[dict[str, Any]]:
+    """Completed records from a history file, accepting the old single-record format."""
+    loaded = _read_json(path)
+    if not loaded:
+        return []
+    records = loaded.get("records")
+    if isinstance(records, list):
+        return [item for item in records if isinstance(item, dict)]
+    return [loaded] if "stage" in loaded else []
+
+
+def _full_marker() -> list[Any]:
+    """The push-schedule state that changes when a full run completes."""
+    return [push_schedule.last_full_commit(), push_schedule.last_full_time()]
+
+
 def begin(stage: str, *, fresh: bool = False) -> dict[str, Any]:
     """Start a hook stage, reusing an active run unless *fresh* asks to restart it."""
-    current = None if fresh else _read(stage)
+    current = None if fresh else _read_json(active_path(stage))
     if current and current.get("stage") == stage and "started_at" in current and not current.get("finished_at"):
         return current
     data: dict[str, Any] = {"stage": stage, "started_at": time.time(), "parts": []}
-    _write(stage, data)
+    if stage == "push":
+        data["full_marker"] = _full_marker()
+    _write_json(active_path(stage), data)
     return data
 
 
 def add(stage: str, name: str, seconds: float) -> None:
     """Record one named part of the current hook stage."""
-    data = _read(stage)
+    data = _read_json(active_path(stage))
     if not data or data.get("stage") != stage or data.get("finished_at") or "started_at" not in data:
         data = begin(stage)
     parts = data.setdefault("parts", [])
     if isinstance(parts, list):
         parts.append({"name": name, "seconds": round(float(seconds), 2)})
-    _write(stage, data)
+    _write_json(active_path(stage), data)
 
 
 def finish(stage: str) -> dict[str, Any] | None:
-    """Write the stage total and slowest parts. announce when the configured limit is exceeded."""
-    data = _read(stage)
+    """Append the stage total and slowest parts to history. announce when the configured limit is exceeded."""
+    data = _read_json(active_path(stage))
     if not data or data.get("stage") != stage or "started_at" not in data:
         return None
     total = max(0.0, time.time() - float(data["started_at"]))
@@ -98,8 +126,16 @@ def finish(stage: str) -> dict[str, Any] | None:
         "over_threshold": total >= threshold,
         "parts": entries,
         "slowest": entries[:top],
+        "full_run": stage == "push" and data.get("full_marker") != _full_marker(),
     }
-    _write(stage, summary)
+    history = _history_records(history_path(stage))
+    history.append(summary)
+    _write_json(history_path(stage), {"records": history[-HISTORY_LIMIT:]})
+    if summary["full_run"]:
+        full = _history_records(full_history_path())
+        full.append(summary)
+        _write_json(full_history_path(), {"records": full})
+    _write_json(active_path(stage), summary)
     if total >= threshold:
         text = ", ".join(f"{item['name']} {float(item.get('seconds', 0)):.1f}s" for item in entries[:top])
         print(f"[SLOW] {stage} {total:.1f}s exceeds {threshold:g}s; slowest: {text}", flush=True)

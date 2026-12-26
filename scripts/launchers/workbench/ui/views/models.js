@@ -53,21 +53,19 @@ export async function render(container) {
         .includes(query);
     const draw = () => {
       const query = search.value.trim().toLowerCase();
-      const mergedRows = merged.filter((model) => matches(model, query)).map((model) => [
-        ...baseCells(model),
-        sortCell(el('span', { class: 'mono', text: model.merged_from.join(', ') }), model.merged_from.join(', ')),
-        model.notes || '-',
-      ]);
-      const unmergedRows = unmerged.filter((model) => matches(model, query)).map((model) => [
-        ...baseCells(model),
-        model.filename || '-',
-        model.notes || '-',
-      ]);
-      const modifierRows = modifiers.filter((model) => matches(model, query)).map((model) => [
-        ...baseCells(model),
-        model.filename || '-',
-        model.notes || '-',
-      ]);
+      const mergedRows = merged
+        .filter((model) => matches(model, query))
+        .map((model) => [
+          ...baseCells(model),
+          sortCell(el('span', { class: 'mono', text: model.merged_from.join(', ') }), model.merged_from.join(', ')),
+          model.notes || '-',
+        ]);
+      const unmergedRows = unmerged
+        .filter((model) => matches(model, query))
+        .map((model) => [...baseCells(model), model.filename || '-', model.notes || '-']);
+      const modifierRows = modifiers
+        .filter((model) => matches(model, query))
+        .map((model) => [...baseCells(model), model.filename || '-', model.notes || '-']);
       mergedResults.replaceChildren(
         mergedRows.length
           ? table(

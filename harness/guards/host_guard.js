@@ -19,7 +19,7 @@ export function translateCall(host, toolName, input) {
   const args = input ?? {};
   if (host === 'codex') {
     if (toolName === 'Bash' || toolName === 'exec_command' || toolName === 'bash') {
-      const command = typeof args.command === 'string' ? args.command : args.cmd ?? '';
+      const command = typeof args.command === 'string' ? args.command : (args.cmd ?? '');
       return canonicalCall({ tool: toolName, input: { ...args, command } });
     }
     if (toolName === 'apply_patch') {

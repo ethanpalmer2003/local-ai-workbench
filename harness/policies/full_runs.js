@@ -21,7 +21,19 @@ const TEMP_RUN =
 // - the docs check counting modes exist so a doc edit never needs a gate run to learn its budget
 const DOCUMENT_DIAGNOSTIC = /--(?:words|roles|links)\b/;
 // - options that take the next token as their value rather than naming a target
-const VALUE_OPTIONS = new Set(['-k', '-p', '-o', '-c', '--timeout', '--junitxml', '--rootdir', '--confcutdir', '--deselect', '--ignore', '--basetemp']);
+const VALUE_OPTIONS = new Set([
+  '-k',
+  '-p',
+  '-o',
+  '-c',
+  '--timeout',
+  '--junitxml',
+  '--rootdir',
+  '--confcutdir',
+  '--deselect',
+  '--ignore',
+  '--basetemp',
+]);
 
 export const REASON =
   'Full gate and suite runs are hook-only: commit for the scoped run (the pre-commit ' +
@@ -35,10 +47,17 @@ export const TYPE_REASON =
 
 /** Targets of one pytest invocation in a command segment, or null when the segment runs no pytest. */
 function pytestTargets(segment) {
-  const tokens = segment.trim().split(/\s+/).filter(Boolean).map((token) => token.replace(/^["']|["']$/g, ''));
-  const isPytest = (token) => token === 'pytest' || token.endsWith('/pytest') || token.endsWith('\\pytest.exe') || token.endsWith('pytest.exe');
+  const tokens = segment
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((token) => token.replace(/^["']|["']$/g, ''));
+  const isPytest = (token) =>
+    token === 'pytest' || token.endsWith('/pytest') || token.endsWith('\\pytest.exe') || token.endsWith('pytest.exe');
   // - command position only: a bare word `pytest` inside a commit message or echo is prose, not a run
-  const at = tokens.findIndex((token, i) => isPytest(token) && (i === 0 || tokens[i - 1] === '-m' || /[/\\]/.test(token)));
+  const at = tokens.findIndex(
+    (token, i) => isPytest(token) && (i === 0 || tokens[i - 1] === '-m' || /[/\\]/.test(token)),
+  );
   if (at < 0) return null;
   const targets = [];
   let onlyMeta = true;

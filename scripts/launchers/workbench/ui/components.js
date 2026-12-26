@@ -157,11 +157,7 @@ export function table(columns, rows, options = {}) {
     'div',
     { class: 'table-box' },
     el('div', { class: 'table-toolbar' }, status, reset),
-    el(
-      'div',
-      { class: 'table-wrap' },
-      el('table', {}, el('thead', {}, el('tr', {}, ...headers)), body),
-    ),
+    el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...headers)), body)),
   );
   draw();
   return wrap;
@@ -237,9 +233,5 @@ export function modelText(name, framework) {
 }
 
 export function commandList(commands) {
-  return el(
-    'div',
-    { class: 'grid' },
-    ...commands.map((command) => el('code', { class: 'command', text: command })),
-  );
+  return el('div', { class: 'grid' }, ...commands.map((command) => el('code', { class: 'command', text: command })));
 }

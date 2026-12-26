@@ -51,10 +51,12 @@ export function apply(ctx, config = {}) {
   ctx.on('agent/pre-step', ({ agent, messages }, next) => {
     const userText = messages
       .filter((message) => message.source?.kind === 'user')
-      .map((message) => message.content
-        .filter((block) => block.type === 'text')
-        .map((block) => block.text)
-        .join('\n'))
+      .map((message) =>
+        message.content
+          .filter((block) => block.type === 'text')
+          .map((block) => block.text)
+          .join('\n'),
+      )
       .join('\n');
     gates.for(agent).arm(userText);
     return next();

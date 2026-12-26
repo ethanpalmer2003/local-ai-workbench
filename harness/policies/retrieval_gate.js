@@ -22,10 +22,7 @@ export const DEFAULT_WEB_SEARCH = [
 ];
 
 // - search tools wait for the index; direct reads, writes, edits and shells stay available
-export const DEFAULT_GATED = [
-  String.raw`^(?:grep|glob|find|find_files|list|list_files)$`,
-  String.raw`search`,
-];
+export const DEFAULT_GATED = [String.raw`^(?:grep|glob|find|find_files|list|list_files)$`, String.raw`search`];
 
 // - arming signals: a code verb is required; a bare file suffix never arms alone,
 //   so mentioning a filename in plain discussion does not trigger retrieval-only mode

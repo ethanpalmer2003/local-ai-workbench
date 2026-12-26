@@ -147,7 +147,7 @@ function syncStageModes(lifecycle) {
   }
   if (combinationSelect) {
     combinationSelect.value = selectedCombination;
-    combinationSelect.disabled = busy() || !(uiMetadata?.combinations?.length);
+    combinationSelect.disabled = busy() || !uiMetadata?.combinations?.length;
   }
   syncEvictionOrder();
   syncReadiness(lastLifecycle);
@@ -179,10 +179,7 @@ function clearCombination() {
 function syncCombinations() {
   if (!combinationSelect) return;
   const names = uiMetadata?.combinations || [];
-  combinationSelect.replaceChildren(
-    new Option('Default', ''),
-    ...names.map((name) => new Option(name, name)),
-  );
+  combinationSelect.replaceChildren(new Option('Default', ''), ...names.map((name) => new Option(name, name)));
   combinationSelect.value = selectedCombination;
   combinationSelect.disabled = busy() || !names.length;
 }
@@ -348,7 +345,7 @@ async function openEmbed(embed) {
   const loading = el('p', { class: 'muted', text: 'Loading...' });
   embed.body.replaceChildren(loading);
   try {
-    const ui = uiMetadata || await api.ui();
+    const ui = uiMetadata || (await api.ui());
     embed.frame = document.createElement('iframe');
     embed.frame.className = 'settings-embed-frame';
     embed.frame.title = ui.routes[embed.routeKey];

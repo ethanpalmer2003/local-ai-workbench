@@ -2,36 +2,108 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {browserContext} = require('../../../../shared/browser_harness.cjs');
+const { browserContext } = require('../../../../shared/browser_harness.cjs');
 
 const elements = new Map();
 const windowEvents = {};
 function element() {
-  return {_value: '', get value() { return this._value; }, set value(value) { this._value = String(value); },
-    textContent: '', children: [], listeners: {}, parentElement: {append() {}},
-    append(...items) { this.children.push(...items); }, addEventListener(event, handler) { this.listeners[event] = handler; }, remove() {},
-    replaceChildren() {}, reportValidity() { return true; }};
+  return {
+    _value: '',
+    get value() {
+      return this._value;
+    },
+    set value(value) {
+      this._value = String(value);
+    },
+    textContent: '',
+    children: [],
+    listeners: {},
+    parentElement: { append() {} },
+    append(...items) {
+      this.children.push(...items);
+    },
+    addEventListener(event, handler) {
+      this.listeners[event] = handler;
+    },
+    remove() {},
+    replaceChildren() {},
+    reportValidity() {
+      return true;
+    },
+  };
 }
 const document = {
-  documentElement: {dataset: {}},
-  getElementById(id) { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
-  createElement: element, querySelectorAll() { return []; },
+  documentElement: { dataset: {} },
+  getElementById(id) {
+    if (!elements.has(id)) elements.set(id, element());
+    return elements.get(id);
+  },
+  createElement: element,
+  querySelectorAll() {
+    return [];
+  },
 };
 const starts = [];
 const audioContext = {
   currentTime: 0,
-  createBuffer(channels, samples, rate) { return {duration: samples / rate, getChannelData() { return new Float32Array(samples); }}; },
-  createBufferSource() { return {connect() {}, start(at) { starts.push(at); }}; },
+  createBuffer(channels, samples, rate) {
+    return {
+      duration: samples / rate,
+      getChannelData() {
+        return new Float32Array(samples);
+      },
+    };
+  },
+  createBufferSource() {
+    return {
+      connect() {},
+      start(at) {
+        starts.push(at);
+      },
+    };
+  },
 };
-const context = browserContext({document, window: {addEventListener(event, handler) { windowEvents[event] = handler; }}, console,
-  Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
-  URL, Blob, TextDecoder, Uint8Array, ArrayBuffer, DataView, atob, AbortController,
-  performance: {now() { return audioContext.currentTime * 1000; }}, audioContext});
-context.evaluate(fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser/pcm_audio.js'), 'utf8'), context);
-context.evaluate(fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser/speech_tools.js'), 'utf8'), context);
+const context = browserContext({
+  document,
+  window: {
+    addEventListener(event, handler) {
+      windowEvents[event] = handler;
+    },
+  },
+  console,
+  Option: class {
+    constructor(text, value) {
+      this.textContent = text;
+      this.value = value;
+    }
+  },
+  URL,
+  Blob,
+  TextDecoder,
+  Uint8Array,
+  ArrayBuffer,
+  DataView,
+  atob,
+  AbortController,
+  performance: {
+    now() {
+      return audioContext.currentTime * 1000;
+    },
+  },
+  audioContext,
+});
+context.evaluate(
+  fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser/pcm_audio.js'), 'utf8'),
+  context,
+);
+context.evaluate(
+  fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser/speech_tools.js'), 'utf8'),
+  context,
+);
 const html = fs.readFileSync(path.join(__dirname, '../../../../ui/speech.html'), 'utf8');
 const controller = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-  .map(match => match[1]).find(block => block.includes('function settings'));
+  .map((match) => match[1])
+  .find((block) => block.includes('function settings'));
 assert.ok(controller, 'speech.html must keep its inline controller script');
 context.evaluate(controller, context);
 context.evaluate('context = audioContext', context);
@@ -68,19 +140,33 @@ async function playback(bufferSeconds) {
   audioContext.currentTime = 0;
   context.evaluate('player = undefined', context);
   const pcm = Buffer.alloc(4800).toString('base64'); // 100 ms of 24 kHz mono PCM
-  const event = `data: ${JSON.stringify({type: 'speech.audio.delta', audio: pcm})}\n\n`;
+  const event = `data: ${JSON.stringify({ type: 'speech.audio.delta', audio: pcm })}\n\n`;
   const packets = [event.slice(0, 30), event.slice(30), event, 'data: [DONE]\n\n'];
   let index = 0;
-  const response = {headers: {get() { return 'text/event-stream'; }}, body: {getReader() { return {
-    async read() {
-      if (index === 2) audioContext.currentTime = 0.25;
-      if (index === packets.length) return {done: true};
-      return {value: new TextEncoder().encode(packets[index++]), done: false};
-    }, async cancel() {}, releaseLock() {},
-  }; }}};
+  const response = {
+    headers: {
+      get() {
+        return 'text/event-stream';
+      },
+    },
+    body: {
+      getReader() {
+        return {
+          async read() {
+            if (index === 2) audioContext.currentTime = 0.25;
+            if (index === packets.length) return { done: true };
+            return { value: new TextEncoder().encode(packets[index++]), done: false };
+          },
+          async cancel() {},
+          releaseLock() {},
+        };
+      },
+    },
+  };
   const status = element();
-  context.response = response; context.status = status;
-  context.config = {rate: 24000, bufferSeconds};
+  context.response = response;
+  context.status = status;
+  context.config = { rate: 24000, bufferSeconds };
   await context.evaluate('playStream(response, status, 0, generation, config)', context);
   assert.equal(starts.length, 2);
   return status.textContent;
@@ -88,17 +174,34 @@ async function playback(bufferSeconds) {
 
 (async () => {
   const servedConfig = {
-    model: 'audiocpp/breeze-tts-2-q4_0', voice: 'voice-a', streaming_enabled: true, streaming: { playback_buffer_ms: 2000,
-      pcm_sample_rate: 24000, transport: 'audio', stream_frames_per_event: 16, stream_lookahead_margin: null, stream_chunk_policy: null},
-    proxy_defaults: {guidance_scale: 1, instruction: ''},
+    model: 'audiocpp/breeze-tts-2-q4_0',
+    voice: 'voice-a',
+    streaming_enabled: true,
+    streaming: {
+      playback_buffer_ms: 2000,
+      pcm_sample_rate: 24000,
+      transport: 'audio',
+      stream_frames_per_event: 16,
+      stream_lookahead_margin: null,
+      stream_chunk_policy: null,
+    },
+    proxy_defaults: { guidance_scale: 1, instruction: '' },
     inherited_tone: 'Speak cheerfully.',
     practice_model: 'audiocpp/supertonic-3-q8_0',
-    models: [{id: 'audiocpp/breeze-tts-2-q4_0', installed: true}, {id: 'audiocpp/supertonic-3-q8_0', installed: true}],
-    packaged_defaults: {request: {temperature: .9, stream_lookahead_margin: 12}},
+    models: [
+      { id: 'audiocpp/breeze-tts-2-q4_0', installed: true },
+      { id: 'audiocpp/supertonic-3-q8_0', installed: true },
+    ],
+    packaged_defaults: { request: { temperature: 0.9, stream_lookahead_margin: 12 } },
   };
   context.fetch = async (url, options) => {
     assert.equal(options.cache, 'no-store');
-    return {ok: true, async json() { return servedConfig; }};
+    return {
+      ok: true,
+      async json() {
+        return servedConfig;
+      },
+    };
   };
   await windowEvents.DOMContentLoaded();
   assert.equal(document.getElementById('buffer').value, '');
@@ -114,7 +217,11 @@ async function playback(bufferSeconds) {
   assert.match(document.getElementById('temperature').title, /GGUF fallback/);
   assert.equal(document.getElementById('lookahead').placeholder, '12');
   assert.equal(document.getElementById('gs').placeholder, '1');
-  assert.equal(document.getElementById('instr').placeholder, '(empty)', 'the real default is blank, and a last tone is not one');
+  assert.equal(
+    document.getElementById('instr').placeholder,
+    '(empty)',
+    'the real default is blank, and a last tone is not one',
+  );
   assert.match(document.getElementById('instr').title, /last tone: Speak cheerfully\./);
   assert.match(html, /placeholder='Example: \{"instruction"/, 'an example must read as an example');
   assert.equal(context.evaluate('settings()', context).bufferSeconds, 2);
@@ -134,7 +241,7 @@ async function playback(bufferSeconds) {
   assert.equal(document.getElementById('temperature').placeholder, '1.2');
   await document.getElementById('defaults').onclick();
   assert.equal(document.getElementById('buffer').placeholder, '750', 'refresh reads changed code defaults');
-  assert.equal(context.evaluate('settings()', context).bufferSeconds, .75);
+  assert.equal(context.evaluate('settings()', context).bufferSeconds, 0.75);
   assert.equal(document.getElementById('temperature').value, '');
   assert.equal(document.getElementById('extra').value, '{}');
   servedConfig.selected_model = 'audiocpp/breeze-tts-2-q4_0';
@@ -142,7 +249,7 @@ async function playback(bufferSeconds) {
   servedConfig.streaming_supported = false;
   servedConfig.streaming_enabled = false;
   servedConfig.proxy_defaults = {};
-  servedConfig.server_request_defaults = {seed: 42, language: 'en', voice_id: 'US_James'};
+  servedConfig.server_request_defaults = { seed: 42, language: 'en', voice_id: 'US_James' };
   servedConfig.streaming.pcm_sample_rate = 44100;
   document.getElementById('tts-model').value = servedConfig.selected_model;
   await document.getElementById('tts-model').onchange();
@@ -156,7 +263,8 @@ async function playback(bufferSeconds) {
   assert.equal(heavyModel.payload.options.instruction, undefined);
   assert.equal(document.getElementById('instr').disabled, true);
   assert.equal(document.getElementById('seed').placeholder, '42');
-  servedConfig.practice_gateway = true; servedConfig.practice_url = '/practice';
+  servedConfig.practice_gateway = true;
+  servedConfig.practice_url = '/practice';
   document.documentElement.dataset.view = 'test';
   await document.getElementById('defaults').onclick();
   assert.equal(document.getElementById('comparison').hidden, true, 'the conversation test hides the comparison tool');
@@ -173,7 +281,9 @@ async function playback(bufferSeconds) {
   assert.ok(html.includes('id="enable-llm"'));
   context.evaluate('defaultsLoaded = false', context);
   document.getElementById('speak').disabled = true;
-  context.fetch = async () => { throw new Error('proxy unavailable'); };
+  context.fetch = async () => {
+    throw new Error('proxy unavailable');
+  };
   await document.getElementById('defaults').onclick();
   assert.equal(document.getElementById('speak').disabled, true);
   assert.match(document.getElementById('defaults-status').textContent, /generation disabled/);
@@ -184,15 +294,26 @@ async function playback(bufferSeconds) {
   assert.equal(new DataView(wav).getUint32(24, true), 24000);
   assert.equal(new DataView(wav).getUint32(40, true), 4800);
   delete servedConfig.practice_gateway;
-  context.fetch = async () => ({ok: true, async json() { return servedConfig; }});
+  context.fetch = async () => ({
+    ok: true,
+    async json() {
+      return servedConfig;
+    },
+  });
   document.documentElement.dataset.view = 'practice';
   await document.getElementById('defaults').onclick();
   assert.equal(
-    document.getElementById('tts-model').value, 'audiocpp/supertonic-3-q8_0', 'practice view starts on the practice voice');
+    document.getElementById('tts-model').value,
+    'audiocpp/supertonic-3-q8_0',
+    'practice view starts on the practice voice',
+  );
   document.documentElement.dataset.view = 'test';
   await document.getElementById('defaults').onclick();
   assert.equal(
-    document.getElementById('tts-model').value, 'audiocpp/breeze-tts-2-q4_0', 'test view starts on the service model');
+    document.getElementById('tts-model').value,
+    'audiocpp/breeze-tts-2-q4_0',
+    'test view starts on the service model',
+  );
   servedConfig.guidance_scale_option = null;
   document.documentElement.dataset.view = 'practice';
   await document.getElementById('defaults').onclick();
@@ -202,6 +323,10 @@ async function playback(bufferSeconds) {
   servedConfig.guidance_scale_option = 'guidance_scale';
   await document.getElementById('defaults').onclick();
   assert.equal(document.getElementById('gs').disabled, false);
-  console.log('PASS: buffered request, split SSE parsing, underrun detection, startup buffering, contiguous scheduling, WAV capture');
-})().catch(error => { console.error(error); process.exitCode = 1; });
-
+  console.log(
+    'PASS: buffered request, split SSE parsing, underrun detection, startup buffering, contiguous scheduling, WAV capture',
+  );
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

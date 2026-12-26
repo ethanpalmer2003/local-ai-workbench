@@ -3,13 +3,9 @@
 import { heavyLists, heavyPath, workspaceRelative } from './deep_scan.js';
 import { isWrite } from './support/tool_vocabulary.js';
 
-// - owned local scratch and private overlay config are the only ignored paths an agent edits directly;
+// - owned local scratch and private data overlay are the only ignored paths an agent edits directly;
 //   installed engines, packages, caches, datasets and weights stay read-only to the write tools
-const ALLOWED = [
-  ['runs'],
-  ['data', 'local_overlay'],
-  ['harness', 'overlay'],
-].map((parts) => parts.join('/') + '/');
+const ALLOWED = [['runs'], ['data', 'local_overlay']].map((parts) => parts.join('/') + '/');
 
 export const REASON =
   'Ignored third-party tree write refused: edit tracked repository sources or add an explicit patch in the ' +

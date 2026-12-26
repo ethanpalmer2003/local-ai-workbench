@@ -14,15 +14,35 @@ export const REPEATING = HEAVY.repeating;
 // - measured heavy trees only: the counts and the report command live in .agents/rules/DEEP-SCAN-GUARD.md
 export const SCAN_TREES = HEAVY.scan;
 
-const RECURSIVE = /-rec(?:urse)?\b|--recurse|--recursive|--dereference-recursive|-r\s+\S+\s+\.|\bfind\s+[^\s]+\s+-name|\bdu\s+-a/i;
+const RECURSIVE =
+  /-rec(?:urse)?\b|--recurse|--recursive|--dereference-recursive|-r\s+\S+\s+\.|\bfind\s+[^\s]+\s+-name|\bdu\s+-a/i;
 
 // - a grep-family command is recursive with a short flag cluster containing r or R (-r, -rli, -rn), and findstr with /s
 const GREP_RECURSIVE = /\b(?:grep|egrep|fgrep)\b[^|;&]*?\s-[A-Za-z]*[rR][A-Za-z]*\b|\bfindstr\b[^|;&]*\s\/s\b/i;
 const GREP_TOOLS = new Set(['grep', 'egrep', 'fgrep', 'findstr']);
 const GREP_VALUE_OPTIONS = new Set([
-  '-e', '-f', '-m', '-A', '-B', '-C', '-d', '-D', '--regexp', '--file', '--max-count',
-  '--after-context', '--before-context', '--context', '--include', '--exclude', '--exclude-dir',
-  '--exclude-from', '--label', '--binary-files', '--devices', '--directories',
+  '-e',
+  '-f',
+  '-m',
+  '-A',
+  '-B',
+  '-C',
+  '-d',
+  '-D',
+  '--regexp',
+  '--file',
+  '--max-count',
+  '--after-context',
+  '--before-context',
+  '--context',
+  '--include',
+  '--exclude',
+  '--exclude-dir',
+  '--exclude-from',
+  '--label',
+  '--binary-files',
+  '--devices',
+  '--directories',
 ]);
 const GREP_PATTERN_OPTIONS = new Set(['-e', '-f', '--regexp', '--file']);
 // - a call that names its root with one of these is bounded by that root, whatever the spelling
@@ -80,7 +100,9 @@ export function heavyLists(workspace) {
 /** A path made relative to one checkout, so `<checkout>/data` and `data` read the same. */
 export function workspaceRelative(value, workspace) {
   let path = String(value).replace(/\\/g, '/').replace(/\/+$/, '');
-  const root = String(workspace ?? '').replace(/\\/g, '/').replace(/\/+$/, '');
+  const root = String(workspace ?? '')
+    .replace(/\\/g, '/')
+    .replace(/\/+$/, '');
   if (path === '.') return '';
   if (root && path.toLowerCase() === root.toLowerCase()) return '';
   if (root && path.toLowerCase().startsWith(`${root.toLowerCase()}/`)) path = path.slice(root.length);
@@ -184,7 +206,10 @@ function grepRoots(tokens, head) {
 /** Whether a command names its scan root, including a bare folder name after a PowerShell listing verb. */
 function hasNamedRoot(command) {
   const text = unquoted(command);
-  const tokens = command.trim().split(/\s+/).map((token) => token.replace(/^["']|["']$/g, ''));
+  const tokens = command
+    .trim()
+    .split(/\s+/)
+    .map((token) => token.replace(/^["']|["']$/g, ''));
   const head = String(tokens[0]).toLowerCase();
   if (GREP_TOOLS.has(head)) return grepRoots(tokens, head).length > 0;
   if (PATH_FLAG.test(text) || /[\\/]/.test(command)) return true;

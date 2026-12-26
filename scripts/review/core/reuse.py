@@ -109,7 +109,7 @@ def touched_sections(paths: list[str]) -> set[str]:
     if any(path in {"pyproject.toml", "uv.lock"} for path in paths):
         sections.add("advisories")
     if suffixes & FRONTEND_SUFFIXES:
-        sections.update({"front-end wiring", "typescript"})
+        sections.update({"front-end wiring", "typescript", "formatting"})
     if "tsconfig.json" in paths:
         sections.add("typescript")
     if any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in paths):

@@ -1,12 +1,12 @@
 /* Local Kobold Lite OpenAI speech streaming integration. */
 (() => {
-    const settings = window.koboldAudioSettings;
-    const panel = document.createElement('section');
-    panel.id = 'kas-panel';
-    panel.hidden = true;
-    panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Audio Streaming settings');
-    panel.innerHTML = `<style>
+  const settings = window.koboldAudioSettings;
+  const panel = document.createElement('section');
+  panel.id = 'kas-panel';
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Audio Streaming settings');
+  panel.innerHTML = `<style>
         #kas-panel {
             position: fixed; top: 65px; right: 16px; z-index: 99999;
             display: flex; flex-direction: column; width: 480px;
@@ -90,161 +90,216 @@
             <button id="kas-stop" type="button">Stop speech</button>
             <p id="kas-status" aria-live="polite">Ready. Select OpenAI-Compatible API Server in Media.</p>
         </footer>`;
-    document.body.append(panel);
-    const menuItem = document.createElement('li');
-    menuItem.className = 'nav-item';
-    const menuButton = document.createElement('button');
-    menuButton.type = 'button';
-    menuButton.className = 'nav-link mainnav';
-    menuButton.textContent = 'Audio Streaming';
-    menuButton.onclick = () => { closeTopNav(); panel.hidden = !panel.hidden; };
-    menuItem.append(menuButton);
-    document.querySelector('#topmenu ul').append(menuItem);
-    panel.querySelector('#kas-close').onclick = () => { panel.hidden = true; };
-    const controls = [...panel.querySelectorAll('input,select')];
-    for (const [id, key] of [['kas-enabled', 'streaming_enabled'], ['kas-buffer', 'playback_buffer_ms'],
-        ['kas-rate', 'pcm_sample_rate'], ['kas-text-mode', 'text_mode'], ['kas-text-limit', 'text_limit'],
-        ['kas-tone-tags', 'tone_tags_supported'],
-        ['kas-policy', 'stream_chunk_policy'], ['kas-frames', 'stream_frames_per_event'],
-        ['kas-lookahead', 'stream_lookahead_margin']]) {
-        const control = panel.querySelector('#' + id);
-        if (control.type === 'checkbox') control.checked = id === 'kas-tone-tags' ? false : settings[key];
-        else control.value = settings[key] ?? '';
+  document.body.append(panel);
+  const menuItem = document.createElement('li');
+  menuItem.className = 'nav-item';
+  const menuButton = document.createElement('button');
+  menuButton.type = 'button';
+  menuButton.className = 'nav-link mainnav';
+  menuButton.textContent = 'Audio Streaming';
+  menuButton.onclick = () => {
+    closeTopNav();
+    panel.hidden = !panel.hidden;
+  };
+  menuItem.append(menuButton);
+  document.querySelector('#topmenu ul').append(menuItem);
+  panel.querySelector('#kas-close').onclick = () => {
+    panel.hidden = true;
+  };
+  const controls = [...panel.querySelectorAll('input,select')];
+  for (const [id, key] of [
+    ['kas-enabled', 'streaming_enabled'],
+    ['kas-buffer', 'playback_buffer_ms'],
+    ['kas-rate', 'pcm_sample_rate'],
+    ['kas-text-mode', 'text_mode'],
+    ['kas-text-limit', 'text_limit'],
+    ['kas-tone-tags', 'tone_tags_supported'],
+    ['kas-policy', 'stream_chunk_policy'],
+    ['kas-frames', 'stream_frames_per_event'],
+    ['kas-lookahead', 'stream_lookahead_margin'],
+  ]) {
+    const control = panel.querySelector('#' + id);
+    if (control.type === 'checkbox') control.checked = id === 'kas-tone-tags' ? false : settings[key];
+    else control.value = settings[key] ?? '';
+  }
+  panel.querySelector('#kas-transport').title = `Launcher default: ${settings.transport === 'sse' ? 'SSE' : 'Raw PCM'}`;
+  try {
+    const saved = JSON.parse(localStorage.getItem('kobold-audio-streaming') || '{}');
+    if (saved.text_mode_default_version === 2 && saved['kas-text-mode'] === 'whole') {
+      saved['kas-text-mode'] = 'narration';
     }
-    panel.querySelector('#kas-transport').title = `Launcher default: ${settings.transport === 'sse' ? 'SSE' : 'Raw PCM'}`;
-    try {
-        const saved = JSON.parse(localStorage.getItem('kobold-audio-streaming') || '{}');
-        if (saved.text_mode_default_version === 2 && saved['kas-text-mode'] === 'whole') {
-            saved['kas-text-mode'] = 'narration';
-        }
-        if (saved.text_mode_default_version !== 3) {
-            saved.text_mode_default_version = 3;
-            localStorage.setItem('kobold-audio-streaming', JSON.stringify(saved));
-        }
-        for (const control of controls) if (saved[control.id] !== undefined) {
-            if (control.type === 'checkbox') control.checked = saved[control.id];
-            else control.value = saved[control.id];
-        }
-    } catch (error) { console.warn('[kobold-audio-stream] settings:', error); }
-    function updateControls() {
-        const streaming = panel.querySelector('#kas-enabled').checked;
-        const mode = panel.querySelector('#kas-text-mode').value;
-        const toneTags = panel.querySelector('#kas-tone-tags');
-        const toneAvailable = settings.tone_tags_supported === true;
-        panel.querySelector('#kas-text-mode').disabled = !streaming;
-        panel.querySelector('#kas-text-limit').disabled = !streaming || panel.querySelector('#kas-text-mode').value !== 'bounded';
-        toneTags.disabled = !streaming || !toneAvailable || !['narration', 'sentences'].includes(mode);
-        panel.querySelector('#kas-tone-help').textContent = !streaming
-            ? 'Requires Stream OpenAI TTS audio.'
-            : !toneAvailable
-            ? 'Tone tags are available with Breeze 2.'
-            : mode === 'narration'
-                ? "Optional. With Media's Narration streaming on, tags set each sentence's instruction; otherwise the first tag applies to the full reply."
-                : mode === 'sentences'
-                    ? 'Optional. Each sentence gets its tagged instruction.'
-                    : 'Optional. Requires Follow narration or Separate sentences mode.';
-        for (const id of ['buffer', 'rate', 'transport', 'policy', 'frames', 'lookahead']) {
-            panel.querySelector('#kas-' + id).disabled = !streaming;
-        }
+    if (saved.text_mode_default_version !== 3) {
+      saved.text_mode_default_version = 3;
+      localStorage.setItem('kobold-audio-streaming', JSON.stringify(saved));
     }
+    for (const control of controls)
+      if (saved[control.id] !== undefined) {
+        if (control.type === 'checkbox') control.checked = saved[control.id];
+        else control.value = saved[control.id];
+      }
+  } catch (error) {
+    console.warn('[kobold-audio-stream] settings:', error);
+  }
+  function updateControls() {
+    const streaming = panel.querySelector('#kas-enabled').checked;
+    const mode = panel.querySelector('#kas-text-mode').value;
+    const toneTags = panel.querySelector('#kas-tone-tags');
+    const toneAvailable = settings.tone_tags_supported === true;
+    panel.querySelector('#kas-text-mode').disabled = !streaming;
+    panel.querySelector('#kas-text-limit').disabled =
+      !streaming || panel.querySelector('#kas-text-mode').value !== 'bounded';
+    toneTags.disabled = !streaming || !toneAvailable || !['narration', 'sentences'].includes(mode);
+    panel.querySelector('#kas-tone-help').textContent = !streaming
+      ? 'Requires Stream OpenAI TTS audio.'
+      : !toneAvailable
+        ? 'Tone tags are available with Breeze 2.'
+        : mode === 'narration'
+          ? "Optional. With Media's Narration streaming on, tags set each sentence's instruction; otherwise the first tag applies to the full reply."
+          : mode === 'sentences'
+            ? 'Optional. Each sentence gets its tagged instruction.'
+            : 'Optional. Requires Follow narration or Separate sentences mode.';
+    for (const id of ['buffer', 'rate', 'transport', 'policy', 'frames', 'lookahead']) {
+      panel.querySelector('#kas-' + id).disabled = !streaming;
+    }
+  }
+  updateControls();
+  panel.addEventListener('change', () => {
     updateControls();
-    panel.addEventListener('change', () => {
-        updateControls();
-        const saved = Object.fromEntries(controls.map(control => [control.id, control.type === 'checkbox' ? control.checked : control.value]));
-        saved.text_mode_default_version = 3;
-        try { localStorage.setItem('kobold-audio-streaming', JSON.stringify(saved)); }
-        catch (error) { console.warn('[kobold-audio-stream] settings:', error); }
+    const saved = Object.fromEntries(
+      controls.map((control) => [control.id, control.type === 'checkbox' ? control.checked : control.value]),
+    );
+    saved.text_mode_default_version = 3;
+    try {
+      localStorage.setItem('kobold-audio-streaming', JSON.stringify(saved));
+    } catch (error) {
+      console.warn('[kobold-audio-stream] settings:', error);
+    }
+  });
+  const status = panel.querySelector('#kas-status');
+  const tonePattern = /\[(?:Tone|Mood|Instruction|Voice):\s*([^\]]+)\]/gi;
+  function toneTagsEnabled() {
+    return (
+      settings.tone_tags_supported === true &&
+      panel.querySelector('#kas-tone-tags').checked &&
+      ['narration', 'sentences'].includes(panel.querySelector('#kas-text-mode').value)
+    );
+  }
+  function useTextQueue(originalNarrationStreaming) {
+    const mode = panel.querySelector('#kas-text-mode').value;
+    if (mode === 'whole') return false;
+    return mode === 'narration' ? originalNarrationStreaming : true;
+  }
+  function toneInstruction(text) {
+    if (!toneTagsEnabled()) return null;
+    return [...text.matchAll(tonePattern)][0]?.[1].trim() ?? null;
+  }
+  function chunkText(text) {
+    if (!toneTagsEnabled()) text = text.replace(tonePattern, '');
+    const mode = panel.querySelector('#kas-text-mode').value;
+    if (mode === 'whole') return [text.trim()].filter(Boolean);
+    const blocks = [];
+    let tag = '';
+    let start = 0;
+    for (const match of text.matchAll(tonePattern)) {
+      const content = text.slice(start, match.index).trim();
+      if (content) blocks.push({ tag, content });
+      tag = match[0];
+      start = match.index + match[0].length;
+    }
+    const tail = text.slice(start).trim();
+    if (tail) blocks.push({ tag, content: tail });
+    const chunks = [];
+    for (const { tag, content } of blocks) {
+      const prefix = tag ? tag + ' ' : '';
+      if (mode === 'narration' || mode === 'narration_on') {
+        const originalChunks = content
+          .replaceAll('. ', '.\n')
+          .replaceAll('! ', '!\n')
+          .replaceAll('? ', '?\n')
+          .split('\n')
+          .map((chunk) => chunk.trim())
+          .filter(Boolean);
+        chunks.push(...originalChunks.map((chunk) => prefix + chunk));
+        continue;
+      }
+      const sentences = [...new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(content)]
+        .map((item) => item.segment.trim())
+        .filter(Boolean);
+      if (mode === 'sentences') {
+        chunks.push(...sentences.map((sentence) => prefix + sentence));
+        continue;
+      }
+      const limit = Math.max(80, Number(panel.querySelector('#kas-text-limit').value) || settings.text_limit);
+      let current = '';
+      for (const sentence of sentences)
+        for (const word of sentence.split(/\s+/)) {
+          if (current && prefix.length + current.length + word.length + 1 > limit) {
+            chunks.push(prefix + current);
+            current = '';
+          }
+          current += (current ? ' ' : '') + word;
+        }
+      if (current) chunks.push(prefix + current);
+    }
+    return chunks;
+  }
+
+  function stop() {
+    window.koboldAudioPlayback.stop();
+    status.textContent = 'Speech stopped';
+  }
+  panel.querySelector('#kas-stop').onclick = stop;
+  panel.querySelector('#kas-enabled').onchange = stop;
+
+  function speechEndpoint(url) {
+    // Route this PC's audio proxy through Lite's origin for remote/mobile clients.
+    const endpoint = new URL(url, location.href);
+    if (
+      ['localhost', '127.0.0.1'].includes(endpoint.hostname) &&
+      endpoint.port === String(settings.audioProxyPort) &&
+      endpoint.pathname === '/v1/audio/speech'
+    ) {
+      return new URL('/v1/audio/speech', location.href).href;
+    }
+    return url;
+  }
+
+  async function speak(url, payload, headers, download, embed) {
+    const options = { ...payload.options };
+    for (const [id, key] of [
+      ['kas-policy', 'stream_chunk_policy'],
+      ['kas-frames', 'stream_frames_per_event'],
+      ['kas-lookahead', 'stream_lookahead_margin'],
+    ]) {
+      const value = panel.querySelector('#' + id).value.trim();
+      if (value) options[key] = id === 'kas-policy' ? value : Number(value);
+    }
+    status.textContent = 'Generating speech...';
+    const bufferSeconds = Math.max(0, Number(panel.querySelector('#kas-buffer').value)) / 1000;
+    const onProgress = (stats) => {
+      status.textContent = `First data ${stats.first.toFixed(2)}s | ${stats.chunks} chunks | ${stats.underruns} underruns | buffer ${bufferSeconds}s`;
+    };
+    await window.koboldAudioPlayback.speak(speechEndpoint(url), { ...payload, options }, headers, download, embed, {
+      bufferSeconds,
+      rate: Number(panel.querySelector('#kas-rate').value),
+      transport: panel.querySelector('#kas-transport').value || settings.transport || 'audio',
+      onProgress,
+      onComplete: () => {
+        status.textContent += ' | generation complete';
+      },
+      onError: (error) => {
+        status.textContent = `Speech error: ${error.message}`;
+        console.error('[kobold-audio-stream]', error);
+      },
     });
-    const status = panel.querySelector('#kas-status');
-    const tonePattern = /\[(?:Tone|Mood|Instruction|Voice):\s*([^\]]+)\]/gi;
-    function toneTagsEnabled() {
-        return settings.tone_tags_supported === true && panel.querySelector('#kas-tone-tags').checked
-            && ['narration', 'sentences'].includes(panel.querySelector('#kas-text-mode').value);
-    }
-    function useTextQueue(originalNarrationStreaming) {
-        const mode = panel.querySelector('#kas-text-mode').value;
-        if (mode === 'whole') return false;
-        return mode === 'narration' ? originalNarrationStreaming : true;
-    }
-    function toneInstruction(text) {
-        if (!toneTagsEnabled()) return null;
-        return [...text.matchAll(tonePattern)][0]?.[1].trim() ?? null;
-    }
-    function chunkText(text) {
-        if (!toneTagsEnabled()) text = text.replace(tonePattern, '');
-        const mode = panel.querySelector('#kas-text-mode').value;
-        if (mode === 'whole') return [text.trim()].filter(Boolean);
-        const blocks = [];
-        let tag = '';
-        let start = 0;
-        for (const match of text.matchAll(tonePattern)) {
-            const content = text.slice(start, match.index).trim();
-            if (content) blocks.push({tag, content});
-            tag = match[0];
-            start = match.index + match[0].length;
-        }
-        const tail = text.slice(start).trim();
-        if (tail) blocks.push({tag, content: tail});
-        const chunks = [];
-        for (const {tag, content} of blocks) {
-            const prefix = tag ? tag + ' ' : '';
-            if (mode === 'narration' || mode === 'narration_on') {
-                const originalChunks = content.replaceAll('. ', '.\n').replaceAll('! ', '!\n').replaceAll('? ', '?\n')
-                    .split('\n').map(chunk => chunk.trim()).filter(Boolean);
-                chunks.push(...originalChunks.map(chunk => prefix + chunk));
-                continue;
-            }
-            const sentences = [...new Intl.Segmenter(undefined, {granularity: 'sentence'}).segment(content)]
-                .map(item => item.segment.trim()).filter(Boolean);
-            if (mode === 'sentences') { chunks.push(...sentences.map(sentence => prefix + sentence)); continue; }
-            const limit = Math.max(80, Number(panel.querySelector('#kas-text-limit').value) || settings.text_limit);
-            let current = '';
-            for (const sentence of sentences) for (const word of sentence.split(/\s+/)) {
-                if (current && prefix.length + current.length + word.length + 1 > limit) {
-                    chunks.push(prefix + current); current = '';
-                }
-                current += (current ? ' ' : '') + word;
-            }
-            if (current) chunks.push(prefix + current);
-        }
-        return chunks;
-    }
-
-    function stop() {
-        window.koboldAudioPlayback.stop();
-        status.textContent = 'Speech stopped';
-    }
-    panel.querySelector('#kas-stop').onclick = stop;
-    panel.querySelector('#kas-enabled').onchange = stop;
-
-    function speechEndpoint(url) {
-        // Route this PC's audio proxy through Lite's origin for remote/mobile clients.
-        const endpoint = new URL(url, location.href);
-        if (['localhost', '127.0.0.1'].includes(endpoint.hostname) &&
-            endpoint.port === String(settings.audioProxyPort) && endpoint.pathname === '/v1/audio/speech') {
-            return new URL('/v1/audio/speech', location.href).href;
-        }
-        return url;
-    }
-
-    async function speak(url, payload, headers, download, embed) {
-        const options = {...payload.options};
-        for (const [id, key] of [['kas-policy', 'stream_chunk_policy'], ['kas-frames', 'stream_frames_per_event'], ['kas-lookahead', 'stream_lookahead_margin']]) {
-            const value = panel.querySelector('#' + id).value.trim();
-            if (value) options[key] = id === 'kas-policy' ? value : Number(value);
-        }
-        status.textContent = 'Generating speech...';
-        const bufferSeconds = Math.max(0, Number(panel.querySelector('#kas-buffer').value)) / 1000;
-        const onProgress = stats => {
-            status.textContent = `First data ${stats.first.toFixed(2)}s | ${stats.chunks} chunks | ${stats.underruns} underruns | buffer ${bufferSeconds}s`;
-        };
-        await window.koboldAudioPlayback.speak(speechEndpoint(url), {...payload, options}, headers, download, embed, {
-            bufferSeconds, rate: Number(panel.querySelector('#kas-rate').value),
-            transport: panel.querySelector('#kas-transport').value || settings.transport || 'audio',
-            onProgress, onComplete: () => { status.textContent += ' | generation complete'; },
-            onError: error => { status.textContent = `Speech error: ${error.message}`; console.error('[kobold-audio-stream]', error); },
-        });
-    }
-    window.koboldAudioStream = {enabled: () => panel.querySelector('#kas-enabled').checked, speak, stop, chunkText, toneInstruction, speechEndpoint, useTextQueue};
+  }
+  window.koboldAudioStream = {
+    enabled: () => panel.querySelector('#kas-enabled').checked,
+    speak,
+    stop,
+    chunkText,
+    toneInstruction,
+    speechEndpoint,
+    useTextQueue,
+  };
 })();
-

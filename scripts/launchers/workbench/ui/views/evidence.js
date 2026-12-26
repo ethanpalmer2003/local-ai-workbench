@@ -24,19 +24,13 @@ export async function render(container) {
       panel.replaceChildren(
         card(
           kind === 'images' ? 'Image evidence' : 'Video evidence',
-          runs.length
-            ? runTable(runs)
-            : el('p', { class: 'muted', text: `No recent ${kind} evidence was found.` }),
+          runs.length ? runTable(runs) : el('p', { class: 'muted', text: `No recent ${kind} evidence was found.` }),
         ),
       );
     }
 
     container.replaceChildren(
-      card(
-        'Evidence',
-        el('div', { class: 'output-picker' }, el('span', { text: 'Type' }), select),
-        panel,
-      ),
+      card('Evidence', el('div', { class: 'output-picker' }, el('span', { text: 'Type' }), select), panel),
     );
     await show('images');
   } catch (error) {

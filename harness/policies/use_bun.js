@@ -35,9 +35,7 @@ function executableWord(segment) {
       continue;
     }
     const wrapper =
-      /^(?:(?:env|command|call|exec)\s+|cmd(?:\.exe)?\s+\/c\s+|(?:bash|sh|zsh)\s+(?:-[a-z]*c[a-z]*\s+))/i.exec(
-        rest,
-      );
+      /^(?:(?:env|command|call|exec)\s+|cmd(?:\.exe)?\s+\/c\s+|(?:bash|sh|zsh)\s+(?:-[a-z]*c[a-z]*\s+))/i.exec(rest);
     if (wrapper) {
       rest = rest.slice(wrapper[0].length);
       continue;
@@ -48,7 +46,10 @@ function executableWord(segment) {
   let word = match ? match[1] || match[2] || match[3] || '' : '';
   word = word.replace(/^["']|["']$/g, '');
   if (/\s/.test(word) && !/[\\/]/.test(word)) word = word.split(/\s+/)[0];
-  return word.replace(/^.*[\\/]/, '').toLowerCase().replace(/\.(?:cmd|exe|bat)$/i, '');
+  return word
+    .replace(/^.*[\\/]/, '')
+    .toLowerCase()
+    .replace(/\.(?:cmd|exe|bat)$/i, '');
 }
 
 /** Split shell text on command separators outside quotes and escaped characters. */

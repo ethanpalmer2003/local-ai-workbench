@@ -7,7 +7,8 @@ hand-rolled check was compared against.
 
 | Job | Tool |
 | --- | --- |
-| Lint, formatting and the McCabe limit | ruff |
+| Python lint, formatting and the McCabe limit | ruff |
+| JavaScript/TypeScript formatting | Bun (`bun fmt`) |
 | Dead definitions and unreachable blocks | vulture |
 | Type contracts | basedpyright |
 | Checked JS/TS types and lint | Bun (`bun check` over `tsconfig.json` and `bun lint`) |

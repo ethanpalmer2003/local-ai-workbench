@@ -30,7 +30,7 @@ import { POWERSHELL_TOOL } from '../windows/tool_names.js';
 // - a workspace spelled the way a checkout is portable: the policy reads its root from the caller, so a
 //   fixture must not depend on this machine's own path
 const WORKSPACE = 'D:/work/repo';
-const IGNORED = { roots: ['data', 'frameworks', 'trash', '.commandcode'], trees: ['harness/overlay'] };
+const IGNORED = { roots: ['data', 'frameworks', 'trash', '.commandcode'], trees: [] };
 const HEAVY = {
   scan: [
     'data/huggingface',
@@ -45,12 +45,38 @@ const HEAVY = {
 };
 
 test('manual model catalog edits and weight moves are refused', () => {
-  assert.match(modelOpsRefusal({ tool: 'write', input: { file_path: 'scripts/config/models/catalog.json' } }), /model_admin/);
+  assert.match(
+    modelOpsRefusal({ tool: 'write', input: { file_path: 'scripts/config/models/catalog.json' } }),
+    /model_admin/,
+  );
   assert.match(modelOpsRefusal({ tool: 'edit', input: { file_path: 'scripts/config/models/ids.py' } }), /model_admin/);
-  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Move-Item data/x.gguf data/y.gguf' } }).startsWith('Manual model edit'), true);
-  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Remove-Item data/huggingface/models/x.gguf' } }).startsWith('Manual model edit'), true);
-  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'python -m scripts.tools.maintenance.model_admin remove x --delete-only --purge --apply' } }), '');
-  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'python -m scripts.tools.maintenance.rename_path --move a=b --apply --yes' } }), '');
+  assert.equal(
+    modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Move-Item data/x.gguf data/y.gguf' } }).startsWith(
+      'Manual model edit',
+    ),
+    true,
+  );
+  assert.equal(
+    modelOpsRefusal({
+      tool: POWERSHELL_TOOL,
+      input: { command: 'Remove-Item data/huggingface/models/x.gguf' },
+    }).startsWith('Manual model edit'),
+    true,
+  );
+  assert.equal(
+    modelOpsRefusal({
+      tool: POWERSHELL_TOOL,
+      input: { command: 'python -m scripts.tools.maintenance.model_admin remove x --delete-only --purge --apply' },
+    }),
+    '',
+  );
+  assert.equal(
+    modelOpsRefusal({
+      tool: POWERSHELL_TOOL,
+      input: { command: 'python -m scripts.tools.maintenance.rename_path --move a=b --apply --yes' },
+    }),
+    '',
+  );
 });
 
 test('manual review-gate runs are refused while commit and locate_files pass', () => {
@@ -60,10 +86,7 @@ test('manual review-gate runs are refused while commit and locate_files pass', (
     'python -m scripts.review --local',
     'python scripts/review/checks/layout.py',
   ]) {
-    assert.match(
-      reviewGateRefusal({ tool: POWERSHELL_TOOL, input: { command } }),
-      /Manual review-gate run refused/,
-    );
+    assert.match(reviewGateRefusal({ tool: POWERSHELL_TOOL, input: { command } }), /Manual review-gate run refused/);
   }
   assert.equal(reviewGateRefusal({ tool: POWERSHELL_TOOL, input: { command: 'git commit -m "x"' } }), '');
   assert.equal(
@@ -76,11 +99,41 @@ test('manual review-gate runs are refused while commit and locate_files pass', (
 });
 
 test('foreign model downloads are refused, repo download tool passes', () => {
-  assert.match(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'curl.exe -L -o model.gguf https://huggingface.co/o/r/resolve/main/model.gguf' } }), /cli_download/);
-  assert.match(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Invoke-WebRequest https://huggingface.co/o/r/resolve/main/model.safetensors -OutFile model.safetensors' } }), /cli_download/);
-  assert.match(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'hf download o/r model.gguf --local-dir data/x' } }), /cli_download/);
-  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: '.venv\\Scripts\\python.exe -m scripts.download.models.cli_download --repo o/r --file model.gguf --local-dir data/videogen/unet --yes' } }), '');
-  assert.equal(modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'curl.exe -sI https://example.com/page.html' } }), '');
+  assert.match(
+    modelOpsRefusal({
+      tool: POWERSHELL_TOOL,
+      input: { command: 'curl.exe -L -o model.gguf https://huggingface.co/o/r/resolve/main/model.gguf' },
+    }),
+    /cli_download/,
+  );
+  assert.match(
+    modelOpsRefusal({
+      tool: POWERSHELL_TOOL,
+      input: {
+        command:
+          'Invoke-WebRequest https://huggingface.co/o/r/resolve/main/model.safetensors -OutFile model.safetensors',
+      },
+    }),
+    /cli_download/,
+  );
+  assert.match(
+    modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'hf download o/r model.gguf --local-dir data/x' } }),
+    /cli_download/,
+  );
+  assert.equal(
+    modelOpsRefusal({
+      tool: POWERSHELL_TOOL,
+      input: {
+        command:
+          '.venv\\Scripts\\python.exe -m scripts.download.models.cli_download --repo o/r --file model.gguf --local-dir data/videogen/unet --yes',
+      },
+    }),
+    '',
+  );
+  assert.equal(
+    modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'curl.exe -sI https://example.com/page.html' } }),
+    '',
+  );
 });
 
 test('a recursive shell scan of a heavy tree is refused', () => {
@@ -88,7 +141,11 @@ test('a recursive shell scan of a heavy tree is refused', () => {
     unboundedScan('Get-ChildItem D:\\work\\repo\\frameworks\\llm\\llamacpp -Recurse -Filter *.gguf', WORKSPACE, HEAVY),
     'it names frameworks/llm/llamacpp, a heavy scan tree',
   );
-  const refusal = scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem frameworks/llm/llamacpp -Recurse' } }, WORKSPACE, HEAVY);
+  const refusal = scanRefusal(
+    { tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem frameworks/llm/llamacpp -Recurse' } },
+    WORKSPACE,
+    HEAVY,
+  );
   assert.equal(refusal.startsWith('Scan of a local heavy tree'), true);
   assert.match(refusal, /it names frameworks\/llm\/llamacpp/);
   assert.match(refusal, /it names frameworks\/llm\/llamacpp, a heavy scan tree/);
@@ -147,7 +204,11 @@ test('a refusal above heavy trees recommends a listing that excludes them', () =
     refusal.includes("rg --files frameworks -g '!**/frameworks/llm/llamacpp/**' -g '!**/frameworks/comfyui/**'"),
     true,
   );
-  const rootRefusal = scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem -Recurse' } }, WORKSPACE, HEAVY);
+  const rootRefusal = scanRefusal(
+    { tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem -Recurse' } },
+    WORKSPACE,
+    HEAVY,
+  );
   const rootGlobs = HEAVY.scan.map((tree) => `-g '!**/${tree}/**'`).join(' ');
   assert.equal(rootRefusal.includes(`rg --files . ${rootGlobs}`), true);
   const inside = scanRefusal(
@@ -194,7 +255,10 @@ test('a grep-family recursive short flag is refused', () => {
     unboundedScan('grep --dereference-recursive qwen data', WORKSPACE, HEAVY),
     'it names data, which contains the heavy scan trees data/huggingface, data/windows',
   );
-  assert.equal(unboundedScan('findstr /s qwen data', WORKSPACE, HEAVY), 'it names data, which contains the heavy scan trees data/huggingface, data/windows');
+  assert.equal(
+    unboundedScan('findstr /s qwen data', WORKSPACE, HEAVY),
+    'it names data, which contains the heavy scan trees data/huggingface, data/windows',
+  );
   assert.equal(unboundedScan('grep -r qwen', WORKSPACE, HEAVY), root);
   assert.equal(unboundedScan('findstr /s qwen', WORKSPACE, HEAVY), root);
 });
@@ -211,7 +275,10 @@ test('a grep-family recursion with a bounded root passes', () => {
 
 test('a search tool naming a heavy tree or its ancestor is refused', () => {
   assert.notEqual(scanRefusal({ tool: 'glob', input: { path: 'data' } }, WORKSPACE, HEAVY), '');
-  assert.notEqual(scanRefusal({ tool: 'grep', input: { path: 'D:/work/repo/frameworks/llm/llamacpp' } }, WORKSPACE, HEAVY), '');
+  assert.notEqual(
+    scanRefusal({ tool: 'grep', input: { path: 'D:/work/repo/frameworks/llm/llamacpp' } }, WORKSPACE, HEAVY),
+    '',
+  );
   assert.notEqual(scanRefusal({ tool: 'glob', input: { path: 'frameworks/llm' } }, WORKSPACE, HEAVY), '');
   assert.equal(scanRefusal({ tool: 'glob', input: { path: 'scripts' } }, WORKSPACE, HEAVY), '');
   assert.equal(scanRefusal({ tool: 'glob', input: { path: 'data/benchmarks' } }, WORKSPACE, HEAVY), '');
@@ -229,18 +296,21 @@ test('measured heavy scan trees and ignored write trees stay separate', () => {
   assert.equal(heavy.scan.includes('scripts/config/strata/.strata-mcp'), false);
   assert.equal(heavy.ignored.roots.includes('frameworks'), true);
   assert.equal(heavy.ignored.roots.includes('.commandcode'), true);
-  assert.equal(heavy.ignored.trees.includes('harness/overlay'), true);
 });
 
 test('an ad-hoc stack script outside scripts/ is refused, one under scripts/ is allowed', () => {
   const body = 'from scripts.launchers.koboldcpp import launch_module';
-  const scratch = 'from scripts.launchers.runtime import gpu_selection\nsubprocess.Popen(cmd, env=gpu_selection.resolve_env({}))';
+  const scratch =
+    'from scripts.launchers.runtime import gpu_selection\nsubprocess.Popen(cmd, env=gpu_selection.resolve_env({}))';
   assert.equal(adhocScript(WORKSPACE, 'D:/scratch/start.py', body), true);
   assert.equal(adhocScript(WORKSPACE, 'runs/temp/scratch/start.py', body), true);
   assert.equal(adhocScript(WORKSPACE, 'runs/temp/scratch/probe.py', scratch), true);
   assert.equal(adhocScript(WORKSPACE, 'D:/work/repo/scripts/tests/probe.py', body), false);
   assert.equal(adhocScript(WORKSPACE, 'D:/scratch/start.txt', body), false);
-  assert.notEqual(launcherRefusal({ tool: 'write', input: { path: 'D:/scratch/start.py', content: body } }, WORKSPACE), '');
+  assert.notEqual(
+    launcherRefusal({ tool: 'write', input: { path: 'D:/scratch/start.py', content: body } }, WORKSPACE),
+    '',
+  );
   assert.notEqual(
     launcherRefusal({ tool: 'write', input: { path: 'runs/temp/scratch/probe.py', content: scratch } }, WORKSPACE),
     '',
@@ -248,11 +318,15 @@ test('an ad-hoc stack script outside scripts/ is refused, one under scripts/ is 
 });
 
 test('running such a file outside scripts/ is refused', () => {
-  const readFile = (path) => (path.endsWith('start.py') || path.endsWith('probe.py') ? 'import gpu_selection.resolve_env' : '');
+  const readFile = (path) =>
+    path.endsWith('start.py') || path.endsWith('probe.py') ? 'import gpu_selection.resolve_env' : '';
   assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/start.py', readFile), 'D:/scratch/start.py');
   assert.equal(adhocRun(WORKSPACE, 'python runs/temp/scratch/probe.py', readFile), 'runs/temp/scratch/probe.py');
   assert.equal(adhocRun(WORKSPACE, 'python scripts/tests/probe.py', readFile), '');
-  assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/plain.py', () => 'print(1)'), '');
+  assert.equal(
+    adhocRun(WORKSPACE, 'python D:/scratch/plain.py', () => 'print(1)'),
+    '',
+  );
 });
 
 test('full gate and suite commands are refused, single checks allowed', () => {
@@ -279,16 +353,25 @@ test('full gate and suite commands are refused, single checks allowed', () => {
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs --words')), '');
   assert.notEqual(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
   assert.notEqual(fullRunRefusal(shell('pytest -q')), '');
-  assert.notEqual(fullRunRefusal(shell('pytest scripts/tests/cases/review/test_a.py scripts/tests/cases/review/test_b.py -q')), '');
+  assert.notEqual(
+    fullRunRefusal(shell('pytest scripts/tests/cases/review/test_a.py scripts/tests/cases/review/test_b.py -q')),
+    '',
+  );
   assert.notEqual(fullRunRefusal(shell('python -m unittest discover -s scripts/tests')), '');
   assert.equal(fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py -q')), '');
-  assert.equal(fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py::OutputLines::test_x -q')), '');
+  assert.equal(
+    fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py::OutputLines::test_x -q')),
+    '',
+  );
   assert.equal(fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py -k untagged -q')), '');
   assert.equal(fullRunRefusal(shell('pytest --version')), '');
   assert.equal(fullRunRefusal(shell('git add -A && git commit -m "raw pytest breadth, unittest discover"')), '');
   assert.equal(fullRunRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
   assert.notEqual(destructiveGitRefusal({ tool: 'shell_command', input: { command: 'git reset --hard HEAD' } }), '');
-  assert.notEqual(outputPipeRefusal({ tool: 'shell_command', input: { command: 'pytest | Select-Object -Last 5' } }), '');
+  assert.notEqual(
+    outputPipeRefusal({ tool: 'shell_command', input: { command: 'pytest | Select-Object -Last 5' } }),
+    '',
+  );
 });
 
 test('a temp script importing a hook-only check is refused at write and at run', () => {
@@ -332,10 +415,10 @@ test('the shared chain returns the first refusal a call earns', () => {
   );
 });
 
-test('writes to ignored third-party trees are refused except owned local scratch and overlays', () => {
+test('writes to ignored third-party trees are refused except owned local scratch and data overlay', () => {
   const owned = {
     roots: ['data', 'frameworks', 'trash', 'runs', '.venv', '.commandcode'],
-    trees: ['harness/overlay'],
+    trees: [],
   };
   const write = (path) => ({ tool: 'write', input: { path } });
   for (const path of [
@@ -355,7 +438,6 @@ test('writes to ignored third-party trees are refused except owned local scratch
     'runs/temp/scratch/probe.py',
     'D:/work/repo/runs/temp/scratch/probe.py',
     'data/local_overlay/settings.yaml',
-    'harness/overlay/README.md',
   ]) {
     assert.equal(thirdPartyWriteRefusal(write(path), WORKSPACE, owned), '', path);
   }
@@ -404,8 +486,8 @@ test('raw deletion is refused with trash and temp alternatives', () => {
     'Get-ChildItem x | Remove-Item',
     'python -c "import os; os.remove(\'x\')"',
     'python -c "import shutil; shutil.rmtree(\'x\')"',
-    'node -e "require(\'fs\').rmSync(\'x\')"',
-    '[System.IO.File]::Delete(\'x\')',
+    "node -e \"require('fs').rmSync('x')\"",
+    "[System.IO.File]::Delete('x')",
     'git rm notes/old.md',
     'find . -name x -delete',
     'robocopy source target /MIR',
@@ -461,7 +543,10 @@ test('a probe script outside the repository is refused, one inside is allowed', 
   const shell = (command, extra = {}) => ({ tool: 'shell', input: { command, ...extra } });
   assert.equal(outsideScript(WORKSPACE, 'D:/scratch/probe.py'), true);
   assert.equal(outsideScript(WORKSPACE, 'D:/work/repo/runs/temp/scratch/probe.py'), false);
-  assert.notEqual(probeRefusal({ tool: 'write', input: { path: 'D:/scratch/probe.py', content: 'print(1)' } }, WORKSPACE), '');
+  assert.notEqual(
+    probeRefusal({ tool: 'write', input: { path: 'D:/scratch/probe.py', content: 'print(1)' } }, WORKSPACE),
+    '',
+  );
   assert.notEqual(probeRefusal(shell('python D:/scratch/probe.py --budget 270'), WORKSPACE), '');
   assert.equal(probeRefusal(shell('python -m scripts.benchmarks.inference_engines.loom_probe'), WORKSPACE), '');
 });
@@ -470,11 +555,20 @@ test('a foreground command past the wall-clock limit needs a repository runner',
   const shell = (command, timeout) => ({ tool: 'shell', input: { command, timeout } });
   assert.equal(LONG_REASON.includes(`${LONG_MS / 60_000} minute`), true);
   assert.notEqual(probeRefusal(shell('python scripts/probe.py', LONG_MS + 1), WORKSPACE), '');
-  assert.equal(probeRefusal(shell('python -m scripts.benchmarks.inference_engines.loom_probe', LONG_MS + 1), WORKSPACE), '');
+  assert.equal(
+    probeRefusal(shell('python -m scripts.benchmarks.inference_engines.loom_probe', LONG_MS + 1), WORKSPACE),
+    '',
+  );
   assert.equal(probeRefusal(shell('bat/windows/build_frameworks.bat --build', LONG_MS + 1), WORKSPACE), '');
   assert.equal(probeRefusal(shell('python -m pytest scripts/tests/cases/review', LONG_MS + 1), WORKSPACE), '');
   assert.equal(probeRefusal(shell('git commit -m message', LONG_MS + 1), WORKSPACE), '');
-  assert.equal(probeRefusal({ tool: 'shell', input: { command: 'python scripts/probe.py', timeout: LONG_MS, background: true } }, WORKSPACE), '');
+  assert.equal(
+    probeRefusal(
+      { tool: 'shell', input: { command: 'python scripts/probe.py', timeout: LONG_MS, background: true } },
+      WORKSPACE,
+    ),
+    '',
+  );
 });
 
 test('a scratch script run directly is refused foreground or background, the bounded runner passes', () => {
@@ -484,7 +578,13 @@ test('a scratch script run directly is refused foreground or background, the bou
   assert.notEqual(probeRefusal(shell('python runs/temp/scratch/split_runs.py', { background: true }), WORKSPACE), '');
   assert.notEqual(probeRefusal(shell('python runs\\temp\\scratch\\split_runs.py'), WORKSPACE), '');
   assert.equal(
-    probeRefusal(shell('uv run --no-sync python -m scripts.tools.probe_runner --script runs/temp/scratch/split_runs.py --deadline 90', { background: true }), WORKSPACE),
+    probeRefusal(
+      shell(
+        'uv run --no-sync python -m scripts.tools.probe_runner --script runs/temp/scratch/split_runs.py --deadline 90',
+        { background: true },
+      ),
+      WORKSPACE,
+    ),
     '',
   );
   assert.equal(probeRefusal(shell('python scripts/tools/probe_runner.py --help'), WORKSPACE), '');
@@ -601,11 +701,17 @@ test('response self-checks stay per session', () => {
 test('a long run piped into a tail is refused, a short one is fine', () => {
   const hidden = { tool: POWERSHELL_TOOL, input: { command: 'graphify label D:/work/repo | Select-Object -Last 20' } };
   assert.match(outputPipeRefusal(hidden), /Progress-hiding pipe/);
-  const benchmark = { tool: 'bash', input: { command: 'python -m scripts.benchmarks.llamacpp.x --dry-run | Select-Object -Last 5' } };
+  const benchmark = {
+    tool: 'bash',
+    input: { command: 'python -m scripts.benchmarks.llamacpp.x --dry-run | Select-Object -Last 5' },
+  };
   assert.match(outputPipeRefusal(benchmark), /Progress-hiding pipe/);
   const shortRun = { tool: POWERSHELL_TOOL, input: { command: 'git log --oneline -3 | Select-Object -Last 2' } };
   assert.equal(outputPipeRefusal(shortRun), '');
-  const logged = { tool: POWERSHELL_TOOL, input: { command: 'graphify label D:/work/repo *> runs/temp/scratch/label.log' } };
+  const logged = {
+    tool: POWERSHELL_TOOL,
+    input: { command: 'graphify label D:/work/repo *> runs/temp/scratch/label.log' },
+  };
   assert.equal(outputPipeRefusal(logged), '');
 });
 
