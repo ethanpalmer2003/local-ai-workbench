@@ -54,11 +54,12 @@
   gpu: [amd, nvidia]
   as_of: 2026-12-26, v0.2.20-poly.18 Windows HIP engine
   evidence: >-
-    Serves Qwen4-35B-A3B UD-IQ4_XS on the RX 7800 XT at 131072 context with the shared Q8_0 PLE.
-    On the 2026-12-26 reference contract it measured median decode 88.5 tok/s and cold prefill
-    2080 tok/s. A fresh same-contract run measured 75.6 tok/s median decode (range 32.8-89.6),
-    1991 tok/s cold prefill and 21.2 s TTFT. Earlier Strata runs at int8 KV measured 74.6-89.2
-    tok/s decode and 1398-1614 tok/s prefill. All runs had 99.9% prompt reuse.
+    Serves Qwen4-35B-A3B UD-IQ4_XS on the RX 7800 XT. On the 2026-12-26 reference contract
+    (warm decode 200 tokens, 42,188-token cold prompt) with the shared Q8_0 PLE it measured
+    median decode 88.5 tok/s (range 48.8-97.6), cold prefill 2080 tok/s and 99.9% prompt
+    reuse. A same-session Strata rerun at --prefill 4096 measured 74.6 tok/s median decode,
+    1398 tok/s prefill and 99.9% reuse. Strata with --prefill auto measured 78.2 tok/s and
+    1614 tok/s prefill. Earlier Strata run reached 89.2 tok/s and 1579 tok/s prefill.
   note: >-
     PolyStrata points directly at the existing IQ4_XS GGUF and shared Q8_0 PLE with --model
     and --ple-gguf, no hardlink or copy, and runs Q8_0 KV against Strata's int8 KV. Strata's

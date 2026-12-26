@@ -39,7 +39,7 @@ LLM engine status and verdict:
 | Strata | Windows app, AMD | RX 7000/9000 series or Ryzen AI Max | Serves the 27B benchmark arm on ROCm |
 | RustingStrata | Windows and Linux, AMD/NVIDIA Vulkan or HIP, CUDA, CPU | Pure-Rust GGUF engine | Tested 2026-12-26 at 131072/Q8 PLE: Vulkan 81.5 decode / 872 prefill, HIP 55.0 decode / 1354 prefill |
 | Project Maya | Windows, Linux and experimental macOS. NVIDIA, AMD (Linux), Intel Arc preview and CPU | CUDA, HIP, SYCL, Metal, CPU. Source checkout not installed | Not run here. Qwen4 runs on `maya-qwen4moe` directly from GGUFs, with no conversion. Qwen4 itself is not supported on macOS |
-| PolyStrata | Windows and Linux, AMD or NVIDIA, plus macOS Apple Silicon (Metal) | `strata-poly`: CUDA or HIP for Qwen4. Source checkout managed here | Tested 2026-12-26: 75.6-88.5 tok/s decode, 1991-2080 tok/s 42K prefill, 99.9% reuse |
+| PolyStrata | Windows and Linux, AMD or NVIDIA, plus macOS Apple Silicon (Metal) | `strata-poly`: CUDA or HIP for Qwen4. Source checkout managed here | Tested 2026-12-26: 88.5 tok/s decode, 2080 tok/s 42K prefill, 99.9% reuse |
 | Carnelian | Linux, AMD | RX 7900 XTX fork of Strata. ROCm/HIP | Not run here. gfx1101 build and `./bench.sh` comparison are queued |
 | Crimson | Linux, AMD | Rust/Vulkan engine for RDNA3. RX 7900 XTX main target, RX 7800 XT experimental | Not run here. Qwen4-35B-A3B runs from Unsloth GGUFs |
 | KoboldCpp | Windows and Linux, CPU | none (the `nocuda` build) | Language practice |
