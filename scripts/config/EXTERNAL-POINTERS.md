@@ -1,6 +1,6 @@
 # External pointers into the workspace
 
-Five NTFS directory junctions outside `<repo>` point into it. Their real files live under `<repo>`.
+Six NTFS directory junctions outside `<repo>` point into it. Their real files live under `<repo>`.
 The outside path is only the fixed location an app expects. Keep these links and their targets
 together when moving or restoring state.
 
@@ -9,6 +9,7 @@ together when moving or restoring state.
 | `%LOCALAPPDATA%\Strata` | `runs/framework-state/strata/desktop` | Strata desktop profile |
 | `%LOCALAPPDATA%\ai.strata.desktop` | `runs/framework-state/strata/webview` | Strata WebView2 profile |
 | `<user profile>\.strata` | `runs/framework-state/strata/home` | Strata agent home data |
+| `<user profile>\.freehand` | `runs/framework-state/coding_agent/freehand/home` | FreeHand agent home data |
 | `%APPDATA%\Goose` | `runs/framework-state/coding_agent/goose/desktop/roaming/Goose` | Goose Desktop app data |
 | `%LOCALAPPDATA%\Goose` | `runs/framework-state/coding_agent/goose/desktop/local/Goose` | Goose Desktop local data |
 
@@ -24,7 +25,8 @@ Bun fetches JavaScript packages from the npm registry by design, but installs an
 `<repo>`.
 
 Codex Desktop was reverted because its Windows service locks `~/.codex`. Codex uses its isolated state
-under `runs/framework-state/coding_agent/codex`.
+under `runs/framework-state/coding_agent/codex`. Environment-redirected stores, session counts and update
+risks are in [harness and app state](HARNESS-STATE.md).
 
 Other user-profile installs and runtimes are reported by
 `python -m scripts.review.audit.windows.external_assets`.
