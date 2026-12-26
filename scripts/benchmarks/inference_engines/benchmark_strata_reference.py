@@ -7,8 +7,7 @@ import statistics
 import subprocess
 import time
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any, Protocol
+from typing import Any
 
 from scripts.benchmarks.coding_agent.shared.benchmark_requests import chat_body, stream_chat
 from scripts.benchmarks.shared import preflight as preflight_check
@@ -41,10 +40,23 @@ def _cold_prompt(approx_tokens: int) -> str:
     return "".join(parts) + "\n" + COLD_TAIL
 
 
-class ReferenceConnection(Protocol):
-    config: dict[str, Any]
-    base_url: str
-    api_key: str
+class ReferenceConnection:
+    def __init__(self, config: dict[str, Any], base_url: str, api_key: str) -> None:
+        self._config = config
+        self._base_url = base_url
+        self._api_key = api_key
+
+    @property
+    def config(self) -> dict[str, Any]:
+        return self._config
+
+    @property
+    def base_url(self) -> str:
+        return self._base_url
+
+    @property
+    def api_key(self) -> str:
+        return self._api_key
 
 
 def _request(connection: ReferenceConnection, messages: list[dict[str, str]], tokens: int) -> dict[str, Any]:
@@ -66,7 +78,7 @@ def _run_arm(
     arm: RunPaths,
     args: argparse.Namespace,
     *,
-    endpoint: SimpleNamespace | None = None,
+    endpoint: ReferenceConnection | None = None,
 ) -> dict[str, Any]:
     """the driver frees the previous engine's VRAM asynchronously. Starting at once loses the expert cache.
 
@@ -82,7 +94,9 @@ def _run_arm(
         launch_util.kill_processes_on_ports(coding_clients.STRATA_SERVICE.port)
         time.sleep(8)
         strata_connection = _prepare(source, arm)
-        connection: ReferenceConnection = strata_connection
+        connection = ReferenceConnection(
+            strata_connection.config, strata_connection.base_url, strata_connection.api_key
+        )
         result: dict[str, Any] = {"label": label, "source": str(source.config_path), "status": "running"}
         started = time.perf_counter()
         process = strata_pi.start_backend(strata_connection, arm.logs / "server.log")
@@ -211,9 +225,7 @@ def main() -> None:
         base = args.endpoint.rstrip("/")
         if not base.endswith("/v1"):
             base += "/v1"
-        connection = SimpleNamespace(
-            config={"model_name": args.model or "qwen4-35b-a3b-ud-iq4_xs"}, base_url=base, api_key=args.api_key
-        )
+        connection = ReferenceConnection({"model_name": args.model or "qwen4-35b-a3b-ud-iq4_xs"}, base, args.api_key)
         arm = RunPaths(output.root / "arm-0")
         arm.create()
         print(f"[ARM] {args.label}", flush=True)
