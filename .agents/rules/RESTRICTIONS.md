@@ -29,6 +29,7 @@ have to find it in three trees. The whole list prints: `python -m scripts.review
 | A model is changed, moved or removed through `model_admin`, which edits the owning catalog, regenerates `ids.py`, rewrites references and trashes the weights | the agent contract, plus the catalog test | [tools](../../scripts/tools/README.md) |
 | Raw file deletion is refused at the harness and redirected to trash or pruned temp files | `delete_guard.js` in the shared refusal chain | [harness](../../harness/README.md) |
 | Installation respects each entry's aged-adoption window | the updater and model-download gates defer or land on aged targets | [aged adoption](../../scripts/download/README.md#aged-adoption) |
+| New or expanded audit exceptions need explicit user approval before the approved snapshot changes | the exceptions approval gate and snapshot check | [exceptions](EXCEPTIONS.md) |
 
 Two of these are harness-level rather than repository-level: the profile plugin and the file sandbox. They travel
 with the harness, so a session that loads a different profile can walk the trees the guard protects. The

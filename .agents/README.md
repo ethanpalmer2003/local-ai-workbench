@@ -18,6 +18,7 @@ the private audit rules, the publish order and the local inputs. The gate still 
 | Reviewing finished work | [review-questions](skills/custom/review-questions/SKILL.md) |
 | Picking a skill | [SKILLS.md](SKILLS.md) |
 | Reading an agent's hard limits | [RESTRICTIONS.md](rules/RESTRICTIONS.md) |
+| Adding, removing or reviewing an audit exception | [EXCEPTIONS.md](rules/EXCEPTIONS.md) |
 | A step failed and would repeat | [failure-modes](skills/custom/failure-modes/SKILL.md) |
 | A harness tool call was denied, or the sandbox behaved oddly | [HARNESS.md](rules/HARNESS.md) |
 | Windows host harness notes | [windows harness](rules/windows/README.md) |

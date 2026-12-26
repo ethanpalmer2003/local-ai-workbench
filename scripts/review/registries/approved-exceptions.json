@@ -1,0 +1,136 @@
+{
+  "families": {
+    "Accepted long lines": {
+      "count": 87,
+      "kind": "derived",
+      "owner": "scripts/review/checks/style/line_length.py"
+    },
+    "Batch runs alone": {
+      "count": 7,
+      "kind": "allowlist",
+      "owner": "scripts/review/checks/layout.py"
+    },
+    "Batch wrappers": {
+      "count": 4,
+      "kind": "allowlist",
+      "owner": "scripts/review/checks/layout.py"
+    },
+    "Cohesion exempt files": {
+      "count": 1,
+      "kind": "allowlist",
+      "owner": "scripts/review/audit/cohesion_audit.py"
+    },
+    "Documented version pins": {
+      "count": 0,
+      "kind": "exemption",
+      "owner": "scripts/review/checks/version_pins.py"
+    },
+    "Dynamic imports allowed": {
+      "count": 11,
+      "kind": "exemption",
+      "owner": "scripts/review/checks/style/dynamic_imports.py"
+    },
+    "General-specific code exemptions": {
+      "count": 11,
+      "kind": "exemption",
+      "owner": "scripts/review/audit/general_specific_audit.py"
+    },
+    "General-specific document exemptions": {
+      "count": 13,
+      "kind": "exemption",
+      "owner": "scripts/review/audit/general_specific_audit.py"
+    },
+    "Hardcoded path evidence prefixes": {
+      "count": 1,
+      "kind": "allowlist",
+      "owner": "scripts/review/registries/hardcoded_paths.py"
+    },
+    "Hardcoded path test subjects": {
+      "count": 23,
+      "kind": "allowlist",
+      "owner": "scripts/review/registries/hardcoded_paths.py"
+    },
+    "Hardcoded paths allowed": {
+      "count": 11,
+      "kind": "allowlist",
+      "owner": "scripts/review/registries/hardcoded_paths.py"
+    },
+    "Import-floors baseline": {
+      "count": 0,
+      "kind": "baseline",
+      "owner": "scripts/review/audit/import_floors.py"
+    },
+    "Layout skipped names": {
+      "count": 10,
+      "kind": "allowlist",
+      "owner": "scripts/review/checks/layout.py"
+    },
+    "Markdown-name allowed names": {
+      "count": 3,
+      "kind": "allowlist",
+      "owner": "scripts/review/checks/docs.py"
+    },
+    "Model-name allowed paths": {
+      "count": 4,
+      "kind": "allowlist",
+      "owner": "scripts/review/checks/docs.py"
+    },
+    "Overlay self references": {
+      "count": 4,
+      "kind": "allowlist",
+      "owner": "scripts/review/checks/overlay_access.py"
+    },
+    "Platform skipped names": {
+      "count": 1,
+      "kind": "allowlist",
+      "owner": "scripts/review/tools/platform_audit.py"
+    },
+    "Root batches": {
+      "count": 9,
+      "kind": "allowlist",
+      "owner": "scripts/review/checks/layout.py"
+    },
+    "Root-markdown allowed names": {
+      "count": 2,
+      "kind": "allowlist",
+      "owner": "scripts/review/checks/docs.py"
+    },
+    "Single-file layouts": {
+      "count": 3,
+      "kind": "allowlist",
+      "owner": "scripts/review/audit/inventory_code.py"
+    },
+    "Spelling self references": {
+      "count": 2,
+      "kind": "allowlist",
+      "owner": "scripts/review/checks/prose/spellings.py"
+    },
+    "Taxonomy intended overlaps": {
+      "count": 10,
+      "kind": "exemption",
+      "owner": "scripts/review/registries/taxonomies.py"
+    },
+    "Taxonomy non-label exceptions": {
+      "count": 5,
+      "kind": "exemption",
+      "owner": "scripts/review/registries/taxonomies.py"
+    },
+    "Test-coupling baseline": {
+      "count": 0,
+      "kind": "baseline",
+      "owner": "scripts/review/tools/test_coupling.py"
+    },
+    "Tool-owned yml files": {
+      "count": 3,
+      "kind": "allowlist",
+      "owner": "scripts/review/audit/windows/yaml_style.py"
+    },
+    "Uncapped documents": {
+      "count": 2,
+      "kind": "allowlist",
+      "owner": "scripts/review/checks/docs.py"
+    }
+  },
+  "rule": "New or expanded audit exceptions need explicit user approval before this snapshot changes.",
+  "schema": 1
+}

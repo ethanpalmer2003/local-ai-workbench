@@ -1,11 +1,14 @@
 """The exception inventory counts and reports every registered exception family."""
 
 import contextlib
+import dataclasses
 import io
 import unittest
+from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.review.registries import exceptions
+from scripts.tests.shared.paths import CasePaths
 
 
 class ExceptionInventoryTests(unittest.TestCase):
@@ -34,6 +37,27 @@ class ExceptionInventoryTests(unittest.TestCase):
         rows = exceptions._families()
         totals = exceptions._totals(rows)
         self.assertEqual(totals, {kind: sum(row.count for row in rows if row.kind == kind) for kind in totals})
+
+    def test_every_family_documents_a_reason(self):
+        for row in exceptions._families():
+            with self.subTest(family=row.name):
+                self.assertTrue(row.detail.strip())
+
+    def test_the_approved_snapshot_matches_the_live_families(self):
+        self.assertEqual(exceptions.approval_findings(), [])
+        self.assertEqual(exceptions.check_main([]), 0)
+
+    def test_a_new_or_expanded_exception_needs_user_approval(self):
+        rows = exceptions._families()
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = Path(folder) / "approved-exceptions.json"
+            exceptions._write_approved(rows, path=path)
+            grown = [dataclasses.replace(rows[0], count=rows[0].count + 1), *rows[1:]]
+            findings = exceptions.approval_findings(grown, path)
+            self.assertTrue(any("explicit user approval" in finding for finding in findings))
+            added = [*rows, dataclasses.replace(rows[0], name="New exception")]
+            findings = exceptions.approval_findings(added, path)
+            self.assertTrue(any("new exception family" in finding for finding in findings))
 
 
 if __name__ == "__main__":
