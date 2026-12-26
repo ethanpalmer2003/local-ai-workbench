@@ -411,6 +411,26 @@ class _EchoUpstream(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+class _SlowStreamUpstream(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, format: str, *args: object) -> None:
+        return None
+
+    def do_GET(self) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Content-Length", "12")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(b"first\n")
+        self.wfile.flush()
+        time.sleep(0.5)
+        self.wfile.write(b"seven\n")
+        self.wfile.flush()
+        self.close_connection = True
+
+
 class _WebSocketUpstream(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -427,7 +447,9 @@ class _WebSocketUpstream(BaseHTTPRequestHandler):
 
 
 class HarnessGatewayTests(unittest.TestCase):
-    def _gateway(self, upstream_port: int, authorization: str = "") -> tuple[harnesses.HarnessGateway, str]:
+    def _gateway(
+        self, upstream_port: int, authorization: str = "", connect_timeout_s: float = 5.0
+    ) -> tuple[harnesses.HarnessGateway, str]:
         harness = harnesses.HarnessWeb("demo", "Demo", 0, upstream_port, "test")
         gateway = harnesses.HarnessGateway(
             "127.0.0.1",
@@ -435,6 +457,7 @@ class HarnessGatewayTests(unittest.TestCase):
             5099,
             harnesses=(harness,),
             upstream=lambda _harness, _token: (upstream_port, authorization),
+            connect_timeout_s=connect_timeout_s,
         )
         gateway.start()
         return gateway, f"http://127.0.0.1:{gateway.servers['demo'].server_port}"
@@ -466,6 +489,21 @@ class HarnessGatewayTests(unittest.TestCase):
             self.assertNotIn("x-workbench-token", seen["headers"])
             self.assertIn("wb_token=", login.headers.get("Set-Cookie", ""))
             self.assertEqual(with_cookie.status_code, 200)
+        finally:
+            gateway.stop()
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+    def test_gateway_keeps_quiet_streaming_connections_open(self):
+        upstream = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _SlowStreamUpstream)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        gateway, base = self._gateway(upstream.server_port, connect_timeout_s=0.2)
+        try:
+            response = requests.get(base + "/stream", headers={"X-Workbench-Token": "test-token"}, timeout=5)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.text, "first\nseven\n")
         finally:
             gateway.stop()
             upstream.shutdown()

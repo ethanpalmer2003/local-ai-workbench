@@ -673,10 +673,11 @@ class HarnessGatewayHandler(BaseHTTPRequestHandler):
         body = self._request_body()
         upgrade = "websocket" in (self.headers.get("Upgrade") or "").lower()
         try:
-            upstream = socket.create_connection(("127.0.0.1", port), timeout=5)
+            upstream = socket.create_connection(("127.0.0.1", port), timeout=self.gateway.connect_timeout_s)
         except OSError as error:
             send_json_error(self, 502, f"{self.harness.label} web is not reachable: {error}", "bad_gateway")
             return
+        upstream.settimeout(None)
         try:
             upstream.sendall(self._request_head(port, body, authorization, upgrade))
             buffer = b""
@@ -754,12 +755,14 @@ class HarnessGateway:
         harnesses: tuple[HarnessWeb, ...] = WEB_HARNESSES,
         *,
         upstream: Callable[[HarnessWeb, str], tuple[int, str] | None] | None = None,
+        connect_timeout_s: float = 5.0,
     ) -> None:
         self.host = host
         self.token = token
         self.workbench_port = workbench_port
         self.harnesses = harnesses
         self.upstream = upstream or _upstream
+        self.connect_timeout_s = connect_timeout_s
         self.servers: dict[str, ExclusiveThreadingHTTPServer] = {}
         self.threads: dict[str, threading.Thread] = {}
 
