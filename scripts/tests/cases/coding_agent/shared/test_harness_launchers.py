@@ -1,5 +1,7 @@
 """Local qwen4 and nonlocal DeepSeek harness setup without starting a server or model."""
 
+import contextlib
+import io
 import json
 import os
 import unittest
@@ -12,7 +14,7 @@ import yaml
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import coding_clients
-from scripts.launchers.coding_agent import opencode, paseo, paseo_provider, pi_web
+from scripts.launchers.coding_agent import codex_desktop, codex_token, opencode, paseo, paseo_provider, pi_web
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.tests.shared.paths import CasePaths
 
@@ -84,6 +86,48 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(env["GOOSE_PROVIDER"], "openai")
             config = yaml.safe_load((client.home / "config" / "config.yaml").read_text(encoding="utf-8"))
             self.assertEqual(config["active_provider"], "openai")
+
+    def test_codex_desktop_config_merges_route_and_preserves_settings(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            home = root / "codex-home"
+            home.mkdir()
+            (home / "config.toml").write_text(
+                'model = "gpt-6-luna"\nmodel_reasoning_effort = "high"\n\n[features]\njs_repl = false\n',
+                encoding="utf-8",
+            )
+            client = replace(agent_settings.CODEX_CLIENT, desktop_home=home)
+            route = agent_settings.NONLOCAL_CODING_AGENT
+            path = codex_desktop.configure("nonlocal", route.provider, model=route.model, client=client)
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(f'model = "{route.model}"', text)
+            self.assertIn('model_provider = "repo_nonlocal"', text)
+            self.assertIn('model_reasoning_effort = "high"', text)
+            self.assertIn("[features]", text)
+            self.assertIn("js_repl = false", text)
+            self.assertIn('scripts.launchers.coding_agent.codex_token", "nonlocal"', text)
+            self.assertEqual(codex_desktop.active_route(client=client), "nonlocal")
+            local = agent_settings.NonlocalProviderSettings(
+                provider="strata",
+                label="Local Qwen4",
+                base_url="http://127.0.0.1:18501/v1",
+                key_envs=("STRATA_API_KEY",),
+                model="qwen4",
+                model_label="Qwen4",
+            )
+            codex_desktop.configure("local", local, client=client)
+            text = path.read_text(encoding="utf-8")
+            self.assertIn('model_provider = "repo_local"', text)
+            self.assertNotIn("repo_nonlocal", text)
+            self.assertEqual(codex_desktop.active_route(client=client), "local")
+
+    def test_codex_token_prints_nonlocal_key(self):
+        with (
+            mock.patch.dict(os.environ, {"COMMANDCODE_KEY": "test-key"}),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            self.assertEqual(codex_token.main(["nonlocal"]), 0)
+        self.assertEqual(output.getvalue().strip(), "test-key")
 
     def test_goose_nonlocal_route_uses_active_provider_without_session_header(self):
         route = agent_settings.NONLOCAL_CODING_AGENT

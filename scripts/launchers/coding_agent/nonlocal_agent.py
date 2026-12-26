@@ -10,7 +10,7 @@ import subprocess
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import coding_clients
-from scripts.launchers.coding_agent import freehand, opencode
+from scripts.launchers.coding_agent import codex_desktop, freehand, opencode
 from scripts.launchers.llamacpp import llamacpp_coding
 
 
@@ -61,16 +61,10 @@ def main(argv: list[str] | None = None) -> int:
         )
         subprocess.Popen(command, cwd=project_cfg.BASE_DIR, env=env, close_fds=True)
         return 0
-    command, env = coding_clients.prepare_codex(
-        route.model,
-        route.provider.base_url,
-        route.provider.key_env,
-        api_key=key,
-        provider=route.provider.provider,
-        provider_name=route.provider.label,
-        client=agent_settings.CODEX_CLIENT,
-    )
-    subprocess.run([*command, *client_args], cwd=project_cfg.BASE_DIR, env=env, check=True)
+    if client_args:
+        parser.error("Codex Desktop launcher takes no extra arguments")
+    codex_desktop.configure("nonlocal", route.provider, model=route.model, client=agent_settings.CODEX_CLIENT)
+    codex_desktop.launch(client=agent_settings.CODEX_CLIENT)
     return 0
 
 

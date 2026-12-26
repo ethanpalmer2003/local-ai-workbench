@@ -18,6 +18,7 @@ from scripts.config.coding_agent import clients as agent_clients
 from scripts.config.shared import contexts
 from scripts.config.strata import connections as strata_connections
 from scripts.launchers import coding_clients, launch_util
+from scripts.launchers.coding_agent import codex_desktop
 from scripts.launchers.llamacpp.llamacpp_coding import prepare_pi_env
 from scripts.launchers.runtime import gpu_selection
 from scripts.shared.execution_context import execution_context
@@ -319,15 +320,11 @@ def main(argv: list[str] | None = None, *, seams: MainSeams | None = None) -> No
             command = _pi_command(connection, model, client=agent_clients.OPPI_CLIENT)
         elif args.client == "codex":
             provider = local_provider(connection, model)
-            command, env = coding_clients.prepare_codex(
-                provider.model,
-                provider.base_url,
-                provider.key_env,
-                api_key=api_key,
-                provider=provider.provider,
-                provider_name=provider.label,
-                client=agent_clients.CODEX_CLIENT,
-            )
+            codex_desktop.configure("local", provider, client=agent_clients.CODEX_CLIENT)
+            codex_desktop.launch(client=agent_clients.CODEX_CLIENT)
+            while codex_desktop.running():
+                time.sleep(1)
+            return
         else:
             context_limit = int(model.get("meta", {}).get("n_ctx") or contexts.REPO_WORK)
             command, env = coding_clients.prepare_goose(

@@ -91,6 +91,7 @@ class CodexStartupRequestClientSettings:
 
     home: Path = project_cfg.component("coding_agent/codex").state_dir / "home"
     framework_dir: Path = project_cfg.component("coding_agent/codex").framework_dir
+    desktop_home: Path = Path.home() / ".codex"
 
     @property
     def exe(self) -> Path:
