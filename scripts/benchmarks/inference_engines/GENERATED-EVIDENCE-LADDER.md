@@ -13,7 +13,7 @@ Rungs, lowest to highest: `serve` < `screen-32k` < `context-128k` < `coding-benc
 | --- | --- |
 | Loom | serve 2026-12-25 |
 | Strata | coding-benchmark 2026-12-12 |
-| llama.cpp | screen-32k 2026-12-03 (supersedes screen-32k) |
+| llama.cpp | screen-32k 2026-12-27 (supersedes screen-32k) |
 
 ## Current evidence
 
@@ -23,7 +23,9 @@ Rungs, lowest to highest: `serve` < `screen-32k` < `context-128k` < `coding-benc
 | Muse-Glimmer-1.5-30B-UD-IQ3_XXS | task | 2026-12-21 | 1797880834989400000 | staleness-large fixed in 160.9 s |
 | Strata / swift-qwen4-35b-a3b-gsq-iq3_s | coding-benchmark | 2026-12-12 | 1797097205537388500 | 5/5 tasks, decode median 114.4 tok/s |
 | inkling-2-mini-custom-inkling-2-mini | screen-32k | 2026-12-03 | 1796362007160803800 | decode 24.4 tok/s, cold prefill 803.1 tok/s |
+| llama.cpp / Muse-Glimmer-1.5-30B-UD-IQ3_XXS | screen-32k | 2026-12-27 | 1798411803974972300 | decode 25.4 tok/s, cold prefill 499.5 tok/s |
 | llama.cpp / Qwen4-35B-A3B-UD-IQ3_XXS.gguf | screen-32k | 2026-12-03 | 1796363330118938500 | decode 33.0 tok/s, cold prefill 328.2 tok/s |
+| llama.cpp / Qwen4-35B-A3B-UD-IQ4_XS | screen-32k | 2026-12-27 | 1798411569920790100 | decode 24.5 tok/s, cold prefill 219.7 tok/s |
 | llama.cpp / Swift-Inkling-2-Mini-IQ3_XXS.gguf | screen-32k | 2026-12-03 | 1796342407029590600 | decode 53.0 tok/s, cold prefill 958.2 tok/s |
 | llama.cpp / Swift-Inkling-2-Mini-ISTA-IQ3_S.gguf | screen-32k | 2026-12-03 | 1796342374804778700 | decode 54.1 tok/s, cold prefill 936.5 tok/s |
 | qwen4-35b-a3b-ud-iq4_xs | task | 2026-12-10 | 1796934712067597400 | staleness-large fixed in 58.2 s |
@@ -32,9 +34,12 @@ Rungs, lowest to highest: `serve` < `screen-32k` < `context-128k` < `coding-benc
 
 | Stack | Superseded rung | Date | Run | Superseded by | Detail |
 | --- | --- | --- | --- | --- | --- |
+| llama.cpp / Muse-Glimmer-1.5-30B-UD-IQ3_XXS | screen-32k | 2026-12-27 | 1798411697475043100 | 1798411803974972300 | decode 17.6 tok/s, cold prefill 483.8 tok/s |
 | llama.cpp / Qwen4-35B-A3B-UD-IQ3_XXS.gguf | screen-32k | 2026-12-03 | 1796363268473407300 | 1796363330118938500 | decode 32.6 tok/s, cold prefill 316.5 tok/s |
 | llama.cpp / Qwen4-35B-A3B-UD-IQ3_XXS.gguf | screen-32k | 2026-12-03 | 1796362974930508800 | 1796363330118938500 | decode 44.3 tok/s, cold prefill 975.8 tok/s |
 | llama.cpp / Qwen4-35B-A3B-UD-IQ3_XXS.gguf | screen-32k | 2026-12-03 | 1796362165815130300 | 1796363330118938500 | decode 36.9 tok/s, cold prefill 637.9 tok/s |
+| llama.cpp / Qwen4-35B-A3B-UD-IQ4_XS | screen-32k | 2026-12-27 | 1798411474472482700 | 1798411569920790100 | decode 34.2 tok/s, cold prefill 438.3 tok/s |
+| llama.cpp / Qwen4-35B-A3B-UD-IQ4_XS | screen-32k | 2026-12-27 | 1798411347729387300 | 1798411569920790100 | decode 22.6 tok/s, cold prefill 418.0 tok/s |
 | llama.cpp / Swift-Inkling-2-Mini-IQ3_XXS.gguf | screen-32k | 2026-12-03 | 1796341401846053200 | 1796342407029590600 | decode 52.8 tok/s, cold prefill 1025.6 tok/s |
 | llama.cpp / Swift-Inkling-2-Mini-ISTA-IQ3_S.gguf | screen-32k | 2026-12-03 | 1796341370922825300 | 1796342374804778700 | decode 53.7 tok/s, cold prefill 1003.5 tok/s |
 

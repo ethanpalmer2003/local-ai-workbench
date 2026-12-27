@@ -152,9 +152,11 @@ def _source(path: Path, root: Path) -> str:
 
 
 def _context(value: object) -> int | None:
+    if not isinstance(value, (int, str)):
+        return None
     try:
-        return int(value) if value is not None else None
-    except (TypeError, ValueError):
+        return int(value)
+    except ValueError:
         return None
 
 

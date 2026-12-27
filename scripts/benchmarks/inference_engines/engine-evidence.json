@@ -14,8 +14,8 @@
       "supersedes": []
     },
     "llama.cpp": {
-      "date": "2026-12-03",
-      "run_id": "1796363330118938500",
+      "date": "2026-12-27",
+      "run_id": "1798411803974972300",
       "rung": "screen-32k",
       "supersedes": [
         "screen-32k"
