@@ -65,15 +65,22 @@ def write_provider_config(
     for provider in entries.values():
         if provider.provider in BUILTIN_PROVIDERS:
             continue
+        model_entry: dict[str, object] = {"name": provider.model_label}
+        if provider.context_window:
+            model_entry["limit"] = {"context": provider.context_window, "output": 16384}
         providers[provider.provider] = {
             "npm": "@ai-sdk/openai-compatible",
             "name": provider.label,
             "env": list(provider.key_envs),
             "options": {"baseURL": provider.base_url, "apiKey": f"{{env:{provider.key_env}}}"},
-            "models": {provider.model: {"name": provider.model_label}},
+            "models": {provider.model: model_entry},
         }
     data["model"] = f"{chosen.provider}/{chosen.model}"
     _write_mcp_config(data, base)
+    if chosen.provider in agent_settings.NONLOCAL_PROVIDERS:
+        data["compaction"] = {"buffer": "50%"}
+    else:
+        data.pop("compaction", None)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
     return path
@@ -96,7 +103,6 @@ def _write_mcp_config(data: dict[str, object], base: Path) -> None:
         if server.env:
             entry["environment"] = dict(server.env)
         servers[name] = entry
-    data["compaction"] = {"buffer": "50%"}
     data.setdefault(
         "instructions",
         [

@@ -34,10 +34,11 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
 
 ## Context and compaction
 
-- Non-local LLMs compact at half their context window: automatic compaction starts when a session reaches
-  50% of the configured window. Local LLMs follow their memory and context budget instead. Each active
-  harness launcher applies the rule: OpenCode `compaction.buffer`, Pi/Oppi compaction reserve, Goose
-  auto-compact threshold, Codex auto-compact token limit, and FreeHand compaction threshold.
+- Non-local LLMs compact at half their model context window. DeepSeek V4.1 Flash is 1,000,000 tokens,
+  so automatic compaction starts at 500,000. Local routes set no compaction threshold and follow their
+  memory and context budget instead. Each active harness launcher applies the rule: OpenCode
+  `compaction.buffer`, Pi/Oppi compaction reserve, Goose auto-compact threshold, Codex auto-compact
+  token limit, and FreeHand compaction threshold.
 
 ## Shell
 

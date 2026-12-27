@@ -148,6 +148,7 @@ class NonlocalProviderSettings:
     model: str
     model_label: str
     session_header: str | None = None
+    context_window: int | None = None
 
     @property
     def key_env(self) -> str:
@@ -199,6 +200,7 @@ NONLOCAL_PROVIDERS = {
         key_envs=("OPENROUTER_API_KEY", "OPENROUTER_KEY"),
         model="deepseek/deepseek-v4.1-flash-1214",
         model_label="DeepSeek V4.1 Flash",
+        context_window=1_000_000,
     ),
     "opencode-go": NonlocalProviderSettings(
         provider="opencode-go",
@@ -208,6 +210,7 @@ NONLOCAL_PROVIDERS = {
         model="deepseek-v4.1-flash",
         model_label="DeepSeek V4.1 Flash",
         session_header="x-opencode-session",
+        context_window=1_000_000,
     ),
     "commandcode": NonlocalProviderSettings(
         provider="commandcode",
@@ -216,6 +219,7 @@ NONLOCAL_PROVIDERS = {
         key_envs=("COMMANDCODE_KEY", "COMMANDCODE_API_KEY"),
         model="deepseek/deepseek-v4.1-flash",
         model_label="DeepSeek V4.1 Flash",
+        context_window=1_000_000,
     ),
 }
 NONLOCAL_PROVIDER = "commandcode"
@@ -227,7 +231,7 @@ NONLOCAL_CODING_AGENT = NonlocalRouteSettings(
 DEFAULT_LOCAL_HARNESS = "oppi"
 DEFAULT_NONLOCAL_HARNESS = "freehand"
 NONLOCAL_COMPACTION_FRACTION = 0.5
-NONLOCAL_CONTEXT_WINDOW = contexts.REPO_WORK
+NONLOCAL_CONTEXT_WINDOW = int(NONLOCAL_PROVIDERS[NONLOCAL_PROVIDER].context_window or contexts.REPO_WORK)
 NONLOCAL_COMPACTION_LIMIT = int(NONLOCAL_CONTEXT_WINDOW * NONLOCAL_COMPACTION_FRACTION)
 
 

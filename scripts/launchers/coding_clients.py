@@ -139,7 +139,13 @@ def write_pi_provider(
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "models.json"
     data = _read_json_object(path)
-    context = int(contexts.REPO_WORK) if context_window is None else context_window
+    nonlocal_provider = coding_clients.NONLOCAL_PROVIDERS.get(provider)
+    if context_window is not None:
+        context = context_window
+    elif nonlocal_provider is not None:
+        context = int(nonlocal_provider.context_window or coding_clients.NONLOCAL_CONTEXT_WINDOW)
+    else:
+        context = int(contexts.REPO_WORK)
     data.setdefault("providers", {})[provider] = {
         "baseUrl": base_url,
         "api": "openai-completions",
@@ -157,7 +163,7 @@ def write_pi_provider(
         ],
     }
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
-    if provider in coding_clients.NONLOCAL_PROVIDERS:
+    if nonlocal_provider is not None:
         settings_path = directory / "settings.json"
         settings = _read_json_object(settings_path)
         compaction = settings.setdefault("compaction", {})
@@ -449,14 +455,17 @@ def _write_freehand_mcp(data: dict[str, Any]) -> None:
 
 
 def _write_freehand_compaction(data: dict[str, Any], provider: coding_clients.NonlocalProviderSettings) -> None:
-    """Enable half-window automatic compaction for nonlocal FreeHand routes."""
+    """Compact nonlocal FreeHand routes at half their model window. local routes set no threshold."""
     compaction = data.get("compaction")
     if not isinstance(compaction, dict):
         compaction = {}
     nonlocal_route = provider.provider in coding_clients.NONLOCAL_PROVIDERS
     compaction["enabled"] = nonlocal_route
     if nonlocal_route:
-        compaction["threshold_tokens"] = coding_clients.NONLOCAL_COMPACTION_LIMIT
+        window = int(provider.context_window or coding_clients.NONLOCAL_CONTEXT_WINDOW)
+        compaction["threshold_tokens"] = int(window * coding_clients.NONLOCAL_COMPACTION_FRACTION)
+    else:
+        compaction.pop("threshold_tokens", None)
     data["compaction"] = compaction
 
 

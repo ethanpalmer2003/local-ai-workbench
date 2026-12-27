@@ -350,6 +350,7 @@ def _start_goose_desktop(route: str) -> None:
             provider.base_url,
             api_key,
             headers=provider.goose_headers(),
+            context_window=agent_clients.NONLOCAL_CONTEXT_WINDOW if route == "nonlocal" else None,
             client=agent_clients.GOOSE_CLIENT,
             desktop=True,
             nonlocal_route=route == "nonlocal",

@@ -108,6 +108,7 @@ class HarnessLauncherTests(unittest.TestCase):
                 route.provider.base_url,
                 "test-key",
                 headers=route.provider.goose_headers(),
+                context_window=agent_settings.NONLOCAL_CONTEXT_WINDOW,
                 client=client,
                 nonlocal_route=True,
             )
@@ -118,7 +119,14 @@ class HarnessLauncherTests(unittest.TestCase):
             headers = env["OPENAI_CUSTOM_HEADERS"]
             self.assertIn("User-Agent=goose", headers)
             self.assertNotIn("x-opencode-session", headers)
+            self.assertEqual(env["GOOSE_CONTEXT_LIMIT"], "1000000")
             self.assertEqual(env["GOOSE_AUTO_COMPACT_THRESHOLD"], "0.5")
+
+    def test_nonlocal_compaction_uses_the_model_context_window(self):
+        self.assertEqual(agent_settings.NONLOCAL_CONTEXT_WINDOW, 1_000_000)
+        self.assertEqual(agent_settings.NONLOCAL_COMPACTION_LIMIT, 500_000)
+        for provider in agent_settings.NONLOCAL_PROVIDERS.values():
+            self.assertEqual(provider.context_window, 1_000_000)
 
     def test_default_route_is_the_selected_provider_and_commandcode_is_an_option(self):
         route = agent_settings.NONLOCAL_CODING_AGENT
@@ -262,6 +270,7 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertIn("harness/guards/freehand_guard.mjs", hook["command"].replace("\\", "/"))
             self.assertEqual(hook["timeout_s"], 15)
             self.assertTrue(config["compaction"]["enabled"])
+            self.assertEqual(config["compaction"]["threshold_tokens"], 500_000)
             self.assertEqual(config["compaction"]["threshold_tokens"], agent_settings.NONLOCAL_COMPACTION_LIMIT)
 
     def test_freehand_config_preserves_other_connections_and_switches_default(self):
@@ -309,6 +318,18 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(pre[0]["command"], "echo user hook")
             self.assertEqual(config["hooks"]["post_turn"], ["echo done"])
 
+    def test_freehand_local_route_clears_compaction_threshold(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            client = self.freehand_client(folder)
+            (client.home / "config.json").write_text(
+                json.dumps({"compaction": {"enabled": True, "threshold_tokens": 500_000}}), encoding="utf-8"
+            )
+            local = replace(agent_settings.NONLOCAL_CODING_AGENT.provider, provider="strata")
+            coding_clients.write_freehand_config(local, client=client)
+            config = json.loads((client.home / "config.json").read_text(encoding="utf-8"))
+            self.assertFalse(config["compaction"]["enabled"])
+            self.assertNotIn("threshold_tokens", config["compaction"])
+
     def test_opencode_config_adds_custom_provider_and_active_model(self):
         route = agent_settings.NONLOCAL_CODING_AGENT
         with CasePaths(__file__).temporary_directory() as folder:
@@ -333,6 +354,7 @@ class HarnessLauncherTests(unittest.TestCase):
                 self.assertEqual(entry["options"]["baseURL"], provider.base_url)
                 self.assertEqual(entry["options"]["apiKey"], "{env:" + provider.key_env + "}")
                 self.assertIn(provider.model, entry["models"])
+                self.assertEqual(entry["models"][provider.model]["limit"]["context"], 1_000_000)
             self.assertEqual(data["compaction"], {"buffer": "50%"})
             self.assertIn("instructions", data)
             self.assertEqual(data["permissions"][0]["action"], "external_directory")
@@ -347,12 +369,16 @@ class HarnessLauncherTests(unittest.TestCase):
             model_label="Qwen4",
         )
         with CasePaths(__file__).temporary_directory() as folder:
+            config_dir = Path(folder) / "config" / "opencode"
+            config_dir.mkdir(parents=True)
+            (config_dir / "opencode.jsonc").write_text(json.dumps({"compaction": {"buffer": "50%"}}), encoding="utf-8")
             path = opencode.write_provider_config(local, root=Path(folder))
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(data["model"], "strata/qwen4")
             self.assertEqual(data["provider"]["strata"]["options"]["baseURL"], "http://127.0.0.1:18501/v1")
             self.assertEqual(data["provider"]["strata"]["options"]["apiKey"], "{env:STRATA_API_KEY}")
             self.assertIn("qwen4", data["provider"]["strata"]["models"])
+            self.assertNotIn("compaction", data)
 
     def test_pi_provider_writes_env_key_reference_and_command(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -369,11 +395,13 @@ class HarnessLauncherTests(unittest.TestCase):
             models = json.loads((client.agent_dir / "models.json").read_text(encoding="utf-8"))
             provider = models["providers"]["commandcode"]
             self.assertEqual(provider["apiKey"], "${COMMANDCODE_KEY}")
+            self.assertEqual(provider["models"][0]["contextWindow"], 1_000_000)
             self.assertEqual(provider["baseUrl"], "https://api.commandcode.ai/provider/v1")
             self.assertEqual(command[command.index("--provider") + 1], "commandcode")
             self.assertEqual(command[-1], "deepseek/deepseek-v4.1-flash")
             settings = json.loads((client.agent_dir / "settings.json").read_text(encoding="utf-8"))
             override = settings["compaction"]["modelOverrides"]["commandcode/deepseek/deepseek-v4.1-flash"]
+            self.assertEqual(override["reserveTokens"], 500_000)
             self.assertEqual(
                 override["reserveTokens"],
                 agent_settings.NONLOCAL_CONTEXT_WINDOW - agent_settings.NONLOCAL_COMPACTION_LIMIT,

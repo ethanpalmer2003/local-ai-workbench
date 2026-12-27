@@ -20,6 +20,7 @@ def _provider_command(harness: str, client_args: list[str]) -> tuple[list[str], 
             route.provider.base_url,
             route.api_key(),
             headers=route.provider.goose_headers(),
+            context_window=agent_settings.NONLOCAL_CONTEXT_WINDOW,
             client=agent_settings.GOOSE_CLIENT,
             nonlocal_route=True,
         )

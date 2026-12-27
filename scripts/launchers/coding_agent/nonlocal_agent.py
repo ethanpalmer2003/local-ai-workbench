@@ -56,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:
             route.provider.base_url,
             key,
             headers=route.provider.goose_headers(),
+            context_window=agent_settings.NONLOCAL_CONTEXT_WINDOW,
             client=agent_settings.GOOSE_CLIENT,
             desktop=True,
             nonlocal_route=True,
