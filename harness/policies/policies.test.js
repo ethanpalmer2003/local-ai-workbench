@@ -151,6 +151,8 @@ test('a recursive shell scan of a heavy tree is refused', () => {
   assert.match(refusal, /it names frameworks\/llm\/llamacpp, a heavy scan tree/);
   assert.match(refusal, /locate_files/);
   assert.match(refusal, /--help/);
+  assert.match(refusal, /git grep/);
+  assert.match(refusal, /read it directly/);
 });
 
 test('a refusal names the matched scan tree or repeating folder', () => {

@@ -51,7 +51,8 @@ const PATH_FLAG = /-path\b|-literalpath\b|--path\b/i;
 export const REFUSAL =
   'Scan of a local heavy tree is refused: %s, and a scan there walks many files and can run for minutes. %s' +
   'Name the one folder you want, or use the bounded locator, `python -m scripts.review.audit.locate_files` ' +
-  '(see `--help`). The measured tree list and bounded alternatives are in .agents/rules/DEEP-SCAN-GUARD.md ' +
+  '(see `--help`). For tracked text prefer `git grep` or `git ls-files`; to inspect one file inside a heavy tree, ' +
+  'read it directly. The measured tree list and bounded alternatives are in .agents/rules/DEEP-SCAN-GUARD.md ' +
   'and .agents/rules/CODE-SEARCH.md, and .agents/README.md indexes every rule document.';
 
 /** The directory patterns one ignore file declares, split into root names and workspace-relative trees. */

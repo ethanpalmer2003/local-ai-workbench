@@ -36,7 +36,8 @@ readable with the read tool or `Select-String -Path`.
   heavy scan tree the path is inside or above, or the repeating folder segment such as `.venv` and its
   heavy name. When the named folder contains heavy trees, it includes a listing that prunes them:
   `rg --files <folder> -g '!**/<tree>/**'`.
-- The reason names the replacement and the guides.
+- The reason names the replacement: `git grep` or `git ls-files` for tracked text, a direct read for one file
+  inside a heavy tree, and the guides.
 - `python -m scripts.review.audit.locate_files SUFFIX` walks only the configured roots. It stops at
   a fixed depth (`--depth`, default 4) or at a whole-target file budget (`--max-files N`, with no
   depth limit).
