@@ -127,6 +127,7 @@ def add_agent_arguments(parser: argparse.ArgumentParser, context_type) -> None:
     """The run arguments every exercise CLI shares. `context_type` is the caller's floor parser."""
     parser.add_argument("--base-url", help="OpenAI-compatible endpoint, for example http://127.0.0.1:8091/v1")
     parser.add_argument("--model", help="Model id the endpoint serves")
+    parser.add_argument("--engine", help="Engine name for the evidence ladder, for example llama.cpp")
     parser.add_argument("--api-key", default="noop")
     parser.add_argument("--timeout", type=float, default=900, help="Agent seconds before the process tree is stopped")
     parser.add_argument(

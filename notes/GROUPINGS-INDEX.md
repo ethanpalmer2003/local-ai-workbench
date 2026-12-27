@@ -62,6 +62,8 @@ The families fall into three scopes. Each family answers one question, and its o
 | Family | Decides | Owner |
 | --- | --- | --- |
 | Run outcome | Whether saved evidence counts as a decision | [paths.py](../scripts/benchmarks/shared/paths.py) |
+| Evidence rung | How strong a passing engine and model result is, from serve to task | `Rung` in [evidence_ladder.py](../scripts/config/shared/evidence_ladder.py) |
+| Evidence kind | Which run kinds map to the coding benchmark and task rungs | `TASK_KINDS` and `CODING_KINDS` in [evidence_ladder.py](../scripts/config/shared/evidence_ladder.py) |
 | Test readiness | What evidence a profile under test already has | [coverage.py](../scripts/benchmarks/speech/asr/coverage.py) |
 | Test runner | Which harness would test a profile | [coverage.py](../scripts/benchmarks/speech/asr/coverage.py) |
 | Deferred | What kind of thing is parked, why this host parks it (one specific cause: a kind such as `capacity` plus its detail), and what would unpark it | `DeferredKind` and `Cause` in [deferred.py](../scripts/config/shared/deferred.py). The records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |

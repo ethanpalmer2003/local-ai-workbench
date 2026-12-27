@@ -65,6 +65,7 @@ def main() -> None:
                 "case": case.name,
                 "mode": args.mode,
                 "model": args.model,
+                "engine": args.engine,
                 "base_url": args.base_url,
                 "timeout_seconds": args.timeout,
                 "context_window": args.context_window,

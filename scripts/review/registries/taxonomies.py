@@ -19,7 +19,7 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import catalog, model_languages
 from scripts.config.shared import deferred as parked
-from scripts.config.shared import inference_engines, speech_delivery
+from scripts.config.shared import evidence_ladder, inference_engines, speech_delivery
 from scripts.config.shared.test_plans import BACKEND_PROBES, LAUNCHER_TARGETS, TEST_SUITES
 from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.review.core.sources import check_parser
@@ -117,6 +117,18 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
         ),
         "Run outcome": Taxonomy(
             "Run outcome", "label", "scripts/benchmarks/shared/paths.py", frozenset(item.value for item in Outcome)
+        ),
+        "Evidence rung": Taxonomy(
+            "Evidence rung",
+            "label",
+            "scripts/config/shared/evidence_ladder.py",
+            frozenset(item.value for item in evidence_ladder.Rung),
+        ),
+        "Evidence kind": Taxonomy(
+            "Evidence kind",
+            "label",
+            "scripts/config/shared/evidence_ladder.py",
+            frozenset(evidence_ladder.TASK_KINDS) | frozenset(evidence_ladder.CODING_KINDS),
         ),
         "Speech class": Taxonomy(
             "Speech class",

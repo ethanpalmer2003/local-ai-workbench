@@ -2,6 +2,8 @@
 
 [Roster](GENERATED-LLM-ENGINES.md) is the list: every engine, its status here, and the evidence for it.
 `inference_engines.yaml` covers those facts. This page covers only what a table cannot say.
+Evidence rungs and what each current result supersedes: [the ladder](GENERATED-EVIDENCE-LADDER.md).
+A passing higher rung supersedes lower passing rungs of the same engine and model stack.
 
 - `working` serves here. `behind` is measured slower than what is selected. `paused` is work
   stopped by the owner. `blocked` waits on a model, build or platform. `broken` is a fault in a moving

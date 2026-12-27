@@ -79,6 +79,7 @@ ALL: dict[str, str] = {
     "scripts.tools.maintenance.cleanup": "act",
     "scripts.tools.maintenance.local_state": "check",
     "scripts.tools.reporting.engine_roster": "generate",
+    "scripts.tools.reporting.evidence_ladder": "generate",
     "scripts.tools.reporting.harness_coverage": "generate",
     "scripts.tools.harness_smoke": "check",
     "scripts.tools.reporting.language_matrix": "generate",

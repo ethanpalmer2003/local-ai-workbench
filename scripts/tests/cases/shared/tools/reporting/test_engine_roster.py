@@ -1,6 +1,9 @@
 """The engine roster is a render of one data file, so it cannot drift from the facts it shows."""
 
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from scripts.config.shared import inference_engines as engines
 from scripts.tools.reporting import engine_roster as roster
@@ -19,7 +22,7 @@ class EngineRosterTests(unittest.TestCase):
         avalon = engines._named("Avalon")
         self.assertIsNotNone(avalon)
         assert avalon is not None
-        text = roster._render([avalon])
+        text = roster._render([avalon], {})
         self.assertIn("| Avalon | behind |", text)
         self.assertIn("it earns another look", text)
 
@@ -29,12 +32,13 @@ class EngineRosterTests(unittest.TestCase):
         assert hipfire is not None
         self.assertIs(hipfire.status, engines.EngineStatus.BLOCKED)
         self.assertTrue(hipfire.cause and hipfire.revisit)
-        self.assertIn("| hipfire | blocked |  | 2026-12-09, v0.4.8 |", roster._render([hipfire]))
+        self.assertIn("| hipfire | blocked |  | 2026-12-09, v0.4.8 |", roster._render([hipfire], {}))
 
     def test_the_page_names_its_owner_and_the_command_that_writes_it(self):
         text = roster._render(engines.engines())
         self.assertIn("scripts.tools.reporting.engine_roster", text)
         self.assertIn("inference_engines.yaml", text)
+        self.assertIn("GENERATED-EVIDENCE-LADDER.md", text)
 
     def test_sparse_variants_render_and_resolve_most_specific_scope(self):
         hrx = engines._named("HRX")
@@ -42,7 +46,22 @@ class EngineRosterTests(unittest.TestCase):
         assert hrx is not None
         self.assertIs(engines.status_for(hrx, os="windows"), engines.EngineStatus.BROKEN)
         self.assertIs(engines.status_for(hrx, os="linux"), engines.EngineStatus.UNTESTED)
-        self.assertIn("linux: untested", roster._render([hrx]))
+        self.assertIn("linux: untested", roster._render([hrx], {}))
+
+    def test_the_ladder_column_renders_a_snapshot_cell(self):
+        avalon = engines._named("Avalon")
+        assert avalon is not None
+        text = roster._render([avalon], {"Avalon": "context-128k 2026-12-01 (supersedes screen-32k)"})
+        self.assertIn("| context-128k 2026-12-01 (supersedes screen-32k) |", text)
+
+    def test_ladder_cells_read_the_tracked_snapshot_shape(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "engine-evidence.json"
+            path.write_text(
+                json.dumps({"engines": {"Loom": {"rung": "serve", "date": "2026-12-25", "supersedes": []}}}),
+                encoding="utf-8",
+            )
+            self.assertEqual(roster._ladder_cells(path), {"Loom": "serve 2026-12-25"})
 
     def test_the_committed_page_is_the_render_of_the_current_file(self):
         self.assertEqual(roster.OUTPUT.read_text(encoding="utf-8"), roster._render(engines.engines()))

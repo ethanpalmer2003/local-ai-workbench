@@ -12,6 +12,7 @@ python -m scripts.benchmarks.inference_engines.benchmark_coding_engines --engine
 
 - Membership, status and evidence for every engine: [the roster](GENERATED-LLM-ENGINES.md). Retest procedure and per-engine owners: [LLM engines](LLM-ENGINES.md).
 - Trial procedure and queued engines: [trial engines](TRIAL-ENGINES.md).
+- Evidence rungs and superseded runs: [the ladder](GENERATED-EVIDENCE-LADDER.md). the roster Ladder column reads it.
 - Dated per-build numbers live in run artifacts under `data/benchmarks/llm/` and in the roster evidence fields. Re-run the cross-engine runner instead of quoting a stale row.
 
 ## Loom probe
