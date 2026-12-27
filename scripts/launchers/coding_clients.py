@@ -611,6 +611,40 @@ def write_freehand_config(
     return path
 
 
+def _write_freehand_keys(
+    home: Path,
+    provider: coding_clients.NonlocalProviderSettings,
+    providers: Iterable[coding_clients.NonlocalProviderSettings],
+    api_key: str | None,
+) -> None:
+    path = home / "auth.json"
+    data: dict[str, Any] = {}
+    if path.is_file():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if not isinstance(loaded, dict):
+            return
+        data = loaded
+    keys = data.get("api_keys")
+    if not isinstance(keys, dict):
+        keys = {}
+        data["api_keys"] = keys
+    data.setdefault("active", None)
+    data.setdefault("accounts", {})
+    active_key = api_key or provider.available_key()
+    if active_key:
+        keys[provider.key_env] = active_key
+    for item in tuple(providers):
+        if item.provider == provider.provider:
+            continue
+        value = item.available_key()
+        if value:
+            keys[item.key_env] = value
+    atomic.write_text(path, json.dumps(data, indent=1) + "\n")
+
+
 def prepare_freehand(
     provider: coding_clients.NonlocalProviderSettings,
     *,
@@ -622,6 +656,7 @@ def prepare_freehand(
     selected = coding_clients.FREEHAND_CLIENT if client is None else client
     provider_list = tuple(providers)
     write_freehand_config(provider, providers=provider_list, client=selected)
+    _write_freehand_keys(selected.home, provider, provider_list, api_key)
     freehand_patch.ensure_web_resume(selected.framework_dir)
     skills_config.sync(selected.home / "skills")
     root = selected.home.parent

@@ -269,6 +269,8 @@ class HarnessLauncherTests(unittest.TestCase):
             hook = config["hooks"]["pre_bash"][-1]
             self.assertIn("harness/guards/freehand_guard.mjs", hook["command"].replace("\\", "/"))
             self.assertEqual(hook["timeout_s"], 15)
+            auth = json.loads((client.home / "auth.json").read_text(encoding="utf-8"))
+            self.assertEqual(auth["api_keys"][route.provider.key_env], "test-key")
             self.assertEqual(config["context_window"], 1_000_000)
             self.assertTrue(config["compaction"]["enabled"])
             self.assertEqual(config["compaction"]["threshold_tokens"], 500_000)
