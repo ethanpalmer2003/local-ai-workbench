@@ -601,6 +601,11 @@ def write_freehand_config(
     _freehand_projects(data)
     _write_freehand_mcp(data)
     _write_freehand_compaction(data, provider)
+    if provider.provider in coding_clients.NONLOCAL_PROVIDERS:
+        if provider.context_window:
+            data["context_window"] = provider.context_window
+    else:
+        data.pop("context_window", None)
     _write_freehand_hooks(data)
     atomic.write_text(path, json.dumps(data, indent=2) + "\n")
     return path

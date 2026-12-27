@@ -269,6 +269,7 @@ class HarnessLauncherTests(unittest.TestCase):
             hook = config["hooks"]["pre_bash"][-1]
             self.assertIn("harness/guards/freehand_guard.mjs", hook["command"].replace("\\", "/"))
             self.assertEqual(hook["timeout_s"], 15)
+            self.assertEqual(config["context_window"], 1_000_000)
             self.assertTrue(config["compaction"]["enabled"])
             self.assertEqual(config["compaction"]["threshold_tokens"], 500_000)
             self.assertEqual(config["compaction"]["threshold_tokens"], agent_settings.NONLOCAL_COMPACTION_LIMIT)
@@ -322,11 +323,13 @@ class HarnessLauncherTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             client = self.freehand_client(folder)
             (client.home / "config.json").write_text(
-                json.dumps({"compaction": {"enabled": True, "threshold_tokens": 500_000}}), encoding="utf-8"
+                json.dumps({"context_window": 1_000_000, "compaction": {"enabled": True, "threshold_tokens": 500_000}}),
+                encoding="utf-8",
             )
             local = replace(agent_settings.NONLOCAL_CODING_AGENT.provider, provider="strata")
             coding_clients.write_freehand_config(local, client=client)
             config = json.loads((client.home / "config.json").read_text(encoding="utf-8"))
+            self.assertNotIn("context_window", config)
             self.assertFalse(config["compaction"]["enabled"])
             self.assertNotIn("threshold_tokens", config["compaction"])
 
