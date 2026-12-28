@@ -303,6 +303,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "coding_agent/deepseek",
                 "coding_agent/goose",
                 "coding_agent/paseo",
+                "coding_agent/gaiacpp",
             },
         )
 
@@ -527,7 +528,7 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
         self.assertEqual(tool.asset_pattern, r"^gaiacpp-windows-x64\.zip$")
         self.assertEqual(tool.exe, "gaiacpp.exe")
-        self.assertTrue(tool.in_use)
+        self.assertFalse(tool.in_use)
 
     def test_the_loom_sdk_install_records_where_pip_put_the_console_script(self):
         with CasePaths(__file__).temporary_directory() as folder:

@@ -212,6 +212,7 @@ TOOLS = [
         repo="amd/gaia",
         asset_pattern=_SPEC["gaiacpp"],
         cooldown_days=14,
+        in_use=False,
     ),
     ToolSpec(
         name=project_cfg.SDCPP_ROCM_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix(),
