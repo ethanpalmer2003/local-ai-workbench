@@ -2,24 +2,11 @@
 
 from collections import Counter
 from pathlib import Path
-from typing import TypedDict
 
 from scripts.config import project_config as project_cfg
+from scripts.launchers.workbench import document_eval
 from scripts.shared import file_sets
 from scripts.shared.document_roles import CATEGORY_DEFS, document_category, document_role
-
-
-class DocumentRow(TypedDict):
-    """One Markdown document shown in the Workbench review table."""
-
-    path: str
-    folder: str
-    title: str
-    role: str
-    category: str
-    lines: int
-    words: int
-    text: str
 
 
 def _markdown_files(base_dir: Path | None = None) -> list[Path]:
@@ -43,7 +30,7 @@ def _title(text: str, path: Path) -> str:
 def rows(*, base_dir: Path | None = None) -> dict[str, object]:
     """Document rows plus totals and role counts for the review view."""
     base = project_cfg.BASE_DIR if base_dir is None else base_dir
-    documents: list[DocumentRow] = []
+    documents: list[document_eval.DocumentRow] = []
     roles: Counter[str] = Counter()
     for path in _markdown_files(base):
         if not path.is_file():
@@ -63,9 +50,14 @@ def rows(*, base_dir: Path | None = None) -> dict[str, object]:
                 "lines": len(text.splitlines()),
                 "words": len(text.split()),
                 "text": text,
+                "inbound_links": 0,
+                "action": "",
+                "action_label": "",
+                "reason": "",
             }
         )
     categories = Counter(row["category"] for row in documents)
+    evaluation = document_eval.evaluate(documents, base)
     return {
         "documents": documents,
         "categories": [
@@ -76,6 +68,7 @@ def rows(*, base_dir: Path | None = None) -> dict[str, object]:
             }
             for category, label in CATEGORY_DEFS
         ],
+        "evaluation": evaluation,
         "summary": {
             "total": len(documents),
             "lines": sum(row["lines"] for row in documents),

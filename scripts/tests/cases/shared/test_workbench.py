@@ -37,6 +37,11 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(categories["all"]["count"], len(rows))
         self.assertEqual(categories["other"]["count"], 0)
         self.assertEqual(sum(row["count"] for key, row in categories.items() if key != "all"), len(rows))
+        evaluation = payload["evaluation"]
+        self.assertEqual(evaluation["keep"] + evaluation["review"], len(rows))
+        self.assertIn("keep", {row["action"] for row in rows if row["category"] == "generated"})
+        self.assertIn("review", {row["action"] for row in rows if row["category"] == "results"})
+        self.assertTrue(any("locale/README.md" in pair["documents"][0] for pair in evaluation["merge_candidates"]))
 
     def test_models_report_install_and_category_order(self):
         with TemporaryDirectory() as folder:

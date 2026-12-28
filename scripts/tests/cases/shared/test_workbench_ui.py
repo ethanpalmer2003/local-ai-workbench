@@ -122,6 +122,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("api.docs()", view)
         self.assertIn("Markdown review", view)
         self.assertIn("payload.categories", view)
+        self.assertIn("payload.evaluation", view)
+        self.assertIn("Merge candidates", view)
         self.assertIn("filter-toggle", view)
         self.assertIn("docs: () => getJson('/api/docs')", api_script)
 

@@ -6,14 +6,20 @@ export async function render(container) {
     const payload = await api.docs();
     const documents = Array.isArray(payload.documents) ? payload.documents : [];
     const categories = Array.isArray(payload.categories) ? payload.categories : [];
+    const evaluation = payload.evaluation || {};
+    const merges = Array.isArray(evaluation.merge_candidates) ? evaluation.merge_candidates : [];
     const summary = payload.summary || {};
     const labels = new Map(categories.map((category) => [category.id, category.label]));
-    const preview = el('pre', { class: 'log-output', text: 'Select a document' });
+    const note = el('p', { class: 'muted', text: 'Select a document' });
+    const preview = el('pre', { class: 'log-output', text: '' });
     const tableHolder = el('div', {});
     let active = 'all';
 
     const open = (path) => {
       const document = documents.find((item) => item.path === path);
+      note.textContent = document
+        ? `${document.path} - ${document.reason} · ${document.inbound_links} inbound links`
+        : 'Select a document';
       preview.textContent = document?.text || '(empty file)';
     };
 
@@ -28,17 +34,18 @@ export async function render(container) {
         document.path,
       ),
       labels.get(document.category) || document.category || '-',
+      document.action_label || document.action || '-',
+      sortCell(String(document.inbound_links ?? 0), document.inbound_links ?? 0),
       sortCell(String(document.lines), document.lines),
       sortCell(String(document.words), document.words),
-      document.folder || '-',
     ];
 
     const drawTable = () => {
       const shown = active === 'all' ? documents : documents.filter((document) => document.category === active);
       tableHolder.replaceChildren(
         shown.length
-          ? table(['document', 'category', 'lines', 'words', 'folder'], shown.map(documentCells), {
-              defaultSort: { column: 2, direction: 'desc' },
+          ? table(['document', 'category', 'eval', 'links', 'lines', 'words'], shown.map(documentCells), {
+              defaultSort: { column: 4, direction: 'desc' },
             })
           : el('p', { class: 'muted', text: 'No documents in this category' }),
       );
@@ -62,17 +69,37 @@ export async function render(container) {
       return button;
     });
 
-    const note = `${summary.total ?? documents.length} documents · ${summary.lines ?? 0} lines · ${summary.words ?? 0} words`;
+    const evalNote = `Keep ${evaluation.keep ?? 0} · Review ${evaluation.review ?? 0} · Unlinked ${evaluation.unlinked ?? 0} · Merge candidates ${merges.length}`;
+    const mergeRows = merges.map((merge) => {
+      const [left, right] = merge.documents || [];
+      return [
+        sortCell(el('span', { class: 'mono', text: left || '-' }), left || ''),
+        sortCell(el('span', { class: 'mono', text: right || '-' }), right || ''),
+        sortCell(String(merge.shared_lines ?? 0), merge.shared_lines ?? 0),
+        sortCell(Number(merge.similarity ?? 0).toFixed(2), merge.similarity ?? 0),
+        merge.reason || '-',
+      ];
+    });
+    const noteText = `${summary.total ?? documents.length} documents · ${summary.lines ?? 0} lines · ${summary.words ?? 0} words`;
     drawTable();
     container.replaceChildren(
       card(
         'Markdown review',
-        el('p', { class: 'muted', text: note }),
+        el('p', { class: 'muted', text: noteText }),
+        el('p', { class: 'muted', text: evalNote }),
         filters.length ? el('div', { class: 'filter-bar' }, ...filters) : null,
         documents.length
-          ? el('div', { class: 'logs-view' }, tableHolder, preview)
+          ? el('div', { class: 'logs-view' }, tableHolder, el('div', {}, note, preview))
           : el('p', { class: 'muted', text: 'No Markdown documents' }),
       ),
+      merges.length
+        ? card(
+            'Merge candidates',
+            table(['document a', 'document b', 'shared lines', 'similarity', 'reason'], mergeRows, {
+              defaultSort: { column: 3, direction: 'desc' },
+            }),
+          )
+        : null,
     );
   } catch (error) {
     container.replaceChildren(failure(error));
