@@ -245,7 +245,7 @@ class HarnessLauncherTests(unittest.TestCase):
                 providers=tuple(agent_settings.NONLOCAL_PROVIDERS.values()),
                 client=client,
             )
-            self.assertEqual(command, [str(client.exe)])
+            self.assertEqual(command, [str(client.exe), "--disable-gpu"])
             self.assertEqual(env["FREEHAND_HOME"], str(client.home))
             self.assertEqual(env["APPDATA"], str(client.home.parent / "appdata"))
             self.assertEqual(env["LOCALAPPDATA"], str(client.home.parent / "localappdata"))
