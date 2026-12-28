@@ -344,9 +344,17 @@ def _measured_vram_path() -> Path:
     return project_cfg.component("speech/asr/shared").state_dir / "vram_measurements.json"
 
 
+_STAGE_CATEGORIES = {"llm": "llm-chat", "image": "image", "tts": "tts", "asr": "asr", "videogen": "videogen"}
+
+
+def stage_default_framework(stage: str) -> str | None:
+    """The default framework id for a measurement stage, or None for an unknown stage."""
+    category = _STAGE_CATEGORIES.get(stage)
+    return None if category is None else DEFAULT_FRAMEWORKS.get(category)
+
+
 def _measurement_framework(stage: str) -> str:
-    category = {"llm": "llm-chat", "image": "image", "tts": "tts", "asr": "asr", "videogen": "videogen"}.get(stage)
-    return DEFAULT_FRAMEWORKS.get(category, "unknown") if category else "unknown"
+    return stage_default_framework(stage) or "unknown"
 
 
 def _empty_record() -> Record:

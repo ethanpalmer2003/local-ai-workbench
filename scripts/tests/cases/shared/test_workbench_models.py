@@ -100,6 +100,19 @@ class WorkbenchModelTests(unittest.TestCase):
             )
             self.assertTrue(all("/" not in row["model"] for row in exposed))
 
+    def test_measurement_rows_flag_default_frameworks_per_stage(self):
+        from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+
+        measurements = [
+            {"model_id": "a/asr", "framework": DEFAULT_FRAMEWORKS["asr"], "stage": "asr"},
+            {"model_id": "b/image", "framework": DEFAULT_FRAMEWORKS["image"], "stage": "image"},
+            {"model_id": "c/video", "framework": DEFAULT_FRAMEWORKS["videogen"], "stage": "videogen"},
+            {"model_id": "d/image", "framework": "other-framework", "stage": "image"},
+            {"model_id": "e/unknown", "framework": "other-framework", "stage": "unknown-stage"},
+        ]
+        rows = api.measurement_rows(measurements)
+        self.assertEqual([row["default"] for row in rows], [True, True, True, False, False])
+
     def test_measurements_record_canonical_vram_fields_per_model_and_framework(self):
         from scripts.launchers.shared.services import vram_estimate
 

@@ -562,6 +562,26 @@ def _workbench_table_sort_issues() -> list[str]:
     return issues
 
 
+def _workbench_measurement_issues() -> list[str]:
+    """Real VRAM tables split on the backend default-framework flag, not UI framework lists."""
+    issues: list[str] = []
+    rows = workbench_api.measurement_rows(
+        measurements=[
+            {"model_id": "probe/default", "framework": DEFAULT_FRAMEWORKS["image"], "stage": "image"},
+            {"model_id": "probe/other", "framework": "other-framework", "stage": "image"},
+        ]
+    )
+    if [row.get("default") for row in rows] != [True, False]:
+        issues.append("workbench measurement rows must flag default frameworks per stage")
+    source = _read(WORKBENCH_UI / "views" / "models.js")
+    if "row.default" not in source or "!row.default" not in source:
+        issues.append("models view must split VRAM tables on the backend default flag")
+    for label in ("Real VRAM usage (default frameworks)", "Real VRAM usage (non-default frameworks)"):
+        if label not in source:
+            issues.append(f"models view needs the {label!r} table")
+    return issues
+
+
 def _workbench_harness_issues() -> list[str]:
     """Harness local routes must use the default coding backend through coding_local."""
     issues: list[str] = []
@@ -599,6 +619,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_endpoint_issues(),
         *_workbench_workspace_issues(),
         *_workbench_harness_issues(),
+        *_workbench_measurement_issues(),
         *_workbench_refresh_issues(),
         *_workbench_prose_issues(),
         *_workbench_table_sort_issues(),

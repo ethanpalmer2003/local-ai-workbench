@@ -73,6 +73,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_wiring._workbench_endpoint_issues(), [])
         self.assertEqual(frontend_wiring._workbench_workspace_issues(), [])
         self.assertEqual(frontend_wiring._workbench_harness_issues(), [])
+        self.assertEqual(frontend_wiring._workbench_measurement_issues(), [])
 
     def test_workspace_service_owners_are_distinct_from_stage_names(self):
         from scripts.launchers.shared.services import service_lifecycle

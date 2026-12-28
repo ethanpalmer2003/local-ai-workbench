@@ -14,7 +14,21 @@ export async function render(container) {
       text: `${merged.length} merged, ${unmerged.length} unmerged, ${modifiers.length} modifiers`,
     });
     const search = el('input', { type: 'search', placeholder: 'Filter models, categories, files or notes' });
-    const measurementRows = measurements.map((row) => [
+    const measurementColumns = [
+      'model',
+      'framework',
+      'build',
+      'version',
+      'stage',
+      'process_peak_mb',
+      'load_peak_mb',
+      'request_peak_mb',
+      'adapter_peak_mb',
+      'samples',
+      'updated',
+      'source',
+    ];
+    const measurementRow = (row) => [
       sortCell(el('span', { class: 'mono', text: row.model }), row.model),
       row.framework || '-',
       row.build || '-',
@@ -27,7 +41,13 @@ export async function render(container) {
       row.samples ?? '-',
       row.updated || '-',
       row.source || '-',
-    ]);
+    ];
+    const measurementTable = (rows, empty) =>
+      rows.length
+        ? table(measurementColumns, rows, { defaultSort: { column: 0, direction: 'asc' } })
+        : el('p', { class: 'muted', text: empty });
+    const defaultMeasurementRows = measurements.filter((row) => row.default).map(measurementRow);
+    const otherMeasurementRows = measurements.filter((row) => !row.default).map(measurementRow);
     const mergedResults = el('div');
     const unmergedResults = el('div');
     const modifierResults = el('div');
@@ -96,28 +116,10 @@ export async function render(container) {
     search.addEventListener('input', draw);
     container.replaceChildren(
       card('Catalog models', el('div', { class: 'toolbar' }, search, status)),
+      card('Real VRAM usage (default frameworks)', measurementTable(defaultMeasurementRows, 'No default VRAM records')),
       card(
-        'Real VRAM usage',
-        measurementRows.length
-          ? table(
-              [
-                'model',
-                'framework',
-                'build',
-                'version',
-                'stage',
-                'process_peak_mb',
-                'load_peak_mb',
-                'request_peak_mb',
-                'adapter_peak_mb',
-                'samples',
-                'updated',
-                'source',
-              ],
-              measurementRows,
-              { defaultSort: { column: 0, direction: 'asc' } },
-            )
-          : el('p', { class: 'muted', text: 'No VRAM records' }),
+        'Real VRAM usage (non-default frameworks)',
+        measurementTable(otherMeasurementRows, 'No non-default VRAM records'),
       ),
       card('Merged models', mergedResults),
       card('Unmerged models', unmergedResults),

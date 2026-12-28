@@ -31,6 +31,7 @@ from scripts.launchers.shared.services.vram_estimate import (
     model_vram_estimate_mb,
     read_measured_vram,
     read_vram_measurements,
+    stage_default_framework,
 )
 from scripts.launchers.speech.asr.shared import stages
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, ServiceEndpoint, gateway_href, service_categories
@@ -196,12 +197,14 @@ def _measurement_model_name(model_id: str) -> str:
 
 
 def measurement_rows(measurements: Sequence[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-    """Every recorded VRAM measurement with a basename-only model label for the workbench table."""
+    """Every recorded VRAM measurement with a basename-only model label and default flag."""
     source = read_vram_measurements() if measurements is None else measurements
     rows: list[dict[str, Any]] = []
     for item in source:
         row = dict(item)
         row["model"] = _measurement_model_name(str(row.get("model_id") or ""))
+        framework = str(row.get("framework") or "")
+        row["default"] = bool(framework) and framework == stage_default_framework(str(row.get("stage") or ""))
         rows.append(row)
     return rows
 
