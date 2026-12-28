@@ -678,7 +678,7 @@ def prepare_freehand(
             env[item.key_env] = key
     if api_key:
         env[provider.key_env] = api_key
-    return [str(selected.exe), "--disable-gpu"], env
+    return [str(selected.exe)], env
 
 
 def nonlocal_provider_env() -> dict[str, str]:
