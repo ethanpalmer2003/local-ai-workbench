@@ -131,7 +131,14 @@ export const api = {
   services: () => getJson('/api/services'),
   harnesses: () => getJson('/api/harnesses'),
   actions: () => getJson('/api/actions'),
-  runs: (view) => getJson(view ? `/api/runs?view=${encodeURIComponent(view)}` : '/api/runs'),
+  runs: (filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.view) params.set('view', filters.view);
+    if (filters.content?.length) params.set('content', filters.content.join(','));
+    if (filters.media?.length) params.set('media', filters.media.join(','));
+    const query = params.toString();
+    return getJson(query ? `/api/runs?${query}` : '/api/runs');
+  },
   logs: () => getJson('/api/logs'),
   outputImages: (folder = '') =>
     getJson(folder ? `/api/output-images?folder=${encodeURIComponent(folder)}` : '/api/output-images'),

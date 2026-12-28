@@ -153,6 +153,10 @@ h3 { font-size: 15px; }
 .badge[data-tone="warning"] { color: var(--warn); border-color: #806d3a; }
 .badge[data-tone="error"] { color: var(--bad); border-color: #7d4343; }
 .badge[data-tone="info"] { color: var(--focus); border-color: #3d6592; }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
+.filter-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.filter-toggle { min-height: 30px; padding: 4px 10px; font-size: 13px; }
+.filter-toggle[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent-border); }
 .table-box { display: grid; width: 100%; max-width: 100%; min-width: 0; gap: 6px; }
 .table-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .table-sort-status { font-size: 12px; }

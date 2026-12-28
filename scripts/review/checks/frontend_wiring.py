@@ -587,6 +587,46 @@ def _workbench_measurement_issues() -> list[str]:
     return issues
 
 
+def _evidence_filter_group_issues(group: object) -> tuple[list[str], set[str]]:
+    if not isinstance(group, dict) or not isinstance(group.get("id"), str):
+        return ["workbench evidence filter group needs an id"], set()
+    options = group.get("options")
+    if not isinstance(options, list) or not options:
+        return [f"workbench evidence filter {group['id']!r} has no options"], set()
+    option_ids = {option.get("id") for option in options if isinstance(option, dict)}
+    sources = {str(option.get("source")) for option in options if isinstance(option, dict)}
+    defaults = group.get("defaults")
+    issues: list[str] = []
+    if not isinstance(defaults, list) or any(value not in option_ids for value in defaults):
+        issues.append(f"workbench evidence filter {group['id']!r} has invalid defaults")
+    return issues, sources
+
+
+def _workbench_evidence_issues() -> list[str]:
+    """Evidence filters are backend-owned toggle groups with run content and media tags."""
+    issues: list[str] = []
+    filters = workbench_api.ui_metadata().get("evidence_filters")
+    if not isinstance(filters, list) or not filters:
+        return ["workbench /api/ui metadata has no evidence_filters"]
+    sources: set[str] = set()
+    for group in filters:
+        group_issues, group_sources = _evidence_filter_group_issues(group)
+        issues.extend(group_issues)
+        sources.update(group_sources)
+    if not {"runs", "logs"} <= sources:
+        issues.append("workbench evidence filters must cover run and log sources")
+    annotations = getattr(workbench_api.RunRow, "__annotations__", {})
+    for field in ("content_type", "media_types"):
+        if field not in annotations:
+            issues.append(f"workbench run rows must expose {field}")
+    source = _read(WORKBENCH_UI / "views" / "evidence.js")
+    if "evidence_filters" not in source or "aria-pressed" not in source:
+        issues.append("evidence view must render backend filter toggles")
+    if "<select" in source or "Benchmark and test evidence" in source:
+        issues.append("evidence view must use filter toggles instead of a selector or split run card")
+    return issues
+
+
 def _workbench_harness_issues() -> list[str]:
     """Harness local routes must use the default coding backend through coding_local."""
     issues: list[str] = []
@@ -625,6 +665,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_workspace_issues(),
         *_workbench_harness_issues(),
         *_workbench_measurement_issues(),
+        *_workbench_evidence_issues(),
         *_workbench_refresh_issues(),
         *_workbench_prose_issues(),
         *_workbench_table_sort_issues(),

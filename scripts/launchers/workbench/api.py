@@ -108,6 +108,29 @@ WORKBENCH_VIEWS = (
     {"id": "images", "label": "Images", "group": "tests"},
 )
 IMAGE_RUN_NAME = re.compile(r"sdcpp|comfyui", re.IGNORECASE)
+EVIDENCE_FILTERS: tuple[dict[str, object], ...] = (
+    {
+        "id": "content",
+        "label": "Content type",
+        "defaults": ["benchmarks", "tests"],
+        "empty": "none",
+        "options": (
+            {"id": "benchmarks", "label": "Benchmarks", "source": "runs"},
+            {"id": "tests", "label": "Tests", "source": "runs"},
+            {"id": "logs", "label": "Logs", "source": "logs"},
+        ),
+    },
+    {
+        "id": "media",
+        "label": "Media type",
+        "defaults": [],
+        "empty": "all",
+        "options": (
+            {"id": "images", "label": "Images", "source": "runs"},
+            {"id": "videogen", "label": "Videos", "source": "runs"},
+        ),
+    },
+)
 VIDEO_RUN_NAME = re.compile(r"video|ltx", re.IGNORECASE)
 
 
@@ -115,6 +138,8 @@ class RunRow(TypedDict):
     area: str
     run_id: str
     name: str
+    content_type: str
+    media_types: list[str]
     status: str
     outcome: str
     modified: float
@@ -475,6 +500,22 @@ def _run_views(area: str, name: str) -> list[str]:
     return ["videogen"] if VIDEO_RUN_NAME.search(text) else ["images"]
 
 
+def _run_content_type(root: Path) -> str:
+    """Whether a run belongs to benchmark evidence or test evidence, from its root."""
+    try:
+        resolved = root.resolve()
+    except OSError:
+        resolved = root
+    benchmark = project_cfg.BENCHMARK_OUTPUT_DIR
+    try:
+        if resolved == benchmark.resolve() or root.name == benchmark.name:
+            return "benchmarks"
+    except OSError:
+        if root.name == benchmark.name:
+            return "benchmarks"
+    return "tests"
+
+
 def _run_row(path: Path, root: Path, view: str | None = None, *, base_dir: Path | None = None) -> RunRow | None:
     base = project_cfg.BASE_DIR if base_dir is None else base_dir
     try:
@@ -492,12 +533,15 @@ def _run_row(path: Path, root: Path, view: str | None = None, *, base_dir: Path 
             payload = {}
     area = "/".join(relative.parts[:2])
     name = str(payload.get("name") or relative.as_posix())
-    if view is not None and view not in _run_views(area, name):
+    media_types = _run_views(area, name)
+    if view is not None and view not in media_types:
         return None
     return {
         "area": area,
         "run_id": path.name,
         "name": name,
+        "content_type": _run_content_type(root),
+        "media_types": media_types,
         "status": _report_status(payload, report),
         "outcome": str(payload.get("outcome") or path.parent.name),
         "modified": modified,
@@ -506,12 +550,24 @@ def _run_row(path: Path, root: Path, view: str | None = None, *, base_dir: Path 
 
 
 def recent_runs(
-    limit: int = MAX_RUNS, view: str | None = None, *, roots: Sequence[Path] | None = None, base_dir: Path | None = None
+    limit: int = MAX_RUNS,
+    view: str | None = None,
+    *,
+    content: Sequence[str] | None = None,
+    media: Sequence[str] | None = None,
+    roots: Sequence[Path] | None = None,
+    base_dir: Path | None = None,
 ) -> list[RunRow]:
     """The newest run folders under the configured evidence roots (cached 30 seconds)."""
     active_roots = RUN_ROOTS if roots is None else tuple(roots)
-    key = f"runs:{limit}:{view or ''}:{active_roots}:{base_dir}"
-    return _cached(key, 30, lambda: _recent_runs(limit, view, roots=active_roots, base_dir=base_dir))
+    content_key = tuple(content or ())
+    media_key = tuple(media or ())
+    key = f"runs:{limit}:{view or ''}:{content_key}:{media_key}:{active_roots}:{base_dir}"
+    return _cached(
+        key,
+        30,
+        lambda: _recent_runs(limit, view, roots=active_roots, base_dir=base_dir, content=content_key, media=media_key),
+    )
 
 
 RUN_DISCOVERY_DEPTH = 7
@@ -542,7 +598,20 @@ def _run_candidates(current: Path, depth: int, found: list[Path]) -> None:
         _run_candidates(entry, depth - 1, found)
 
 
-def _recent_runs(limit: int, view: str | None, roots: Sequence[Path], base_dir: Path | None) -> list[RunRow]:
+def _run_matches(row: RunRow, content: set[str], media: set[str]) -> bool:
+    if content and row["content_type"] not in content:
+        return False
+    return not media or bool(media.intersection(row["media_types"]))
+
+
+def _recent_runs(
+    limit: int,
+    view: str | None,
+    roots: Sequence[Path],
+    base_dir: Path | None,
+    content: Sequence[str] = (),
+    media: Sequence[str] = (),
+) -> list[RunRow]:
     """Newest runs first: shortlist by folder time before reading any report, so older runs cost a stat, not a parse."""
     if limit <= 0:
         return []
@@ -565,9 +634,11 @@ def _recent_runs(limit: int, view: str | None, roots: Sequence[Path], base_dir: 
             candidates.append((modified, path, root))
     candidates.sort(key=lambda item: item[0], reverse=True)
     rows: list[RunRow] = []
+    content_filter = set(content)
+    media_filter = set(media)
     for _modified, path, root in candidates:
         row = _run_row(path, root, view, base_dir=base_dir)
-        if row is not None:
+        if row is not None and _run_matches(row, content_filter, media_filter):
             rows.append(row)
             if len(rows) >= limit:
                 break
@@ -669,6 +740,13 @@ def ui_metadata() -> dict[str, object]:
         "combinations": list(stages.COMBINATIONS),
         "stage_modes": [{"id": mode, "title": MODE_TITLES[mode]} for mode in MODES],
         "commands": {view: list(commands) for view, commands in VIEW_COMMANDS.items()},
+        "evidence_filters": [
+            {
+                **{key: value for key, value in group.items() if key != "options"},
+                "options": [dict(option) for option in group["options"]],
+            }
+            for group in EVIDENCE_FILTERS
+        ],
         "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
         "image_models": list(base_cfg.SDCPP_PROFILES),
         "image_samplers": list(IMAGE_SAMPLERS),

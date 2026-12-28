@@ -183,6 +183,27 @@ class ServerSeams:
     start_many: Callable[[list[str]], dict[str, Any]] | None = None
 
 
+@dataclass(frozen=True)
+class RunsQuery:
+    view: str | None = None
+    content: tuple[str, ...] = ()
+    media: tuple[str, ...] = ()
+
+
+def _csv_parameter(values: dict[str, list[str]], name: str) -> tuple[str, ...]:
+    raw = values.get(name, [])
+    return tuple(part for chunk in raw for part in chunk.split(",") if part)
+
+
+def _runs_query(query: str) -> RunsQuery:
+    values = parse_qs(query)
+    return RunsQuery(
+        view=values.get("view", [None])[0],
+        content=_csv_parameter(values, "content"),
+        media=_csv_parameter(values, "media"),
+    )
+
+
 class WorkbenchHandler(BaseHTTPRequestHandler):
     """Serve the dashboard shell and its read-only API."""
 
@@ -640,8 +661,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 lines = int(values.get("lines", [str(DEFAULT_TAIL)])[0])
                 payload: object = {"path": relative, "text": api.log_tail(relative, min(max(lines, 1), 2000))}
             elif path == "/api/runs":
-                view = parse_qs(query).get("view", [None])[0]
-                payload = api.recent_runs(view=view)
+                selected = _runs_query(query)
+                payload = api.recent_runs(
+                    view=selected.view, content=selected.content or None, media=selected.media or None
+                )
             elif path == "/api/output-images":
                 folder = parse_qs(query).get("folder", [""])[0]
                 payload = output_images.output_images(folder)

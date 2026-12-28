@@ -85,6 +85,42 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual({row["name"] for row in images}, {"sd.cpp image screen"})
         self.assertTrue(all("views" not in row and "case" not in row for row in rows))
 
+    def test_recent_runs_filter_by_content_and_media_types(self):
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            test_root = base / "tests"
+            bench_root = base / "benchmarks"
+
+            def run(root: Path, case: str, folder_name: str, name: str) -> None:
+                artifacts = root / case / "unreviewed" / folder_name / "artifacts"
+                artifacts.mkdir(parents=True)
+                (artifacts / "report.json").write_text(
+                    json.dumps({"name": name, "status": "completed"}), encoding="utf-8"
+                )
+
+            run(test_root, "shared", "1795578000000000001", "model-free suite")
+            run(test_root, "media_inputs/comfyui", "1795578000000000002", "ComfyUI LTX 2.5 video benchmark")
+            run(bench_root, "media_inputs/sdcpp", "1795578000000000003", "sd.cpp image screen")
+            roots = (test_root, bench_root)
+            rows = api.recent_runs(roots=roots, base_dir=base)
+            tests = api.recent_runs(content=("tests",), roots=roots, base_dir=base)
+            benchmarks = api.recent_runs(content=("benchmarks",), roots=roots, base_dir=base)
+            images = api.recent_runs(media=("images",), roots=roots, base_dir=base)
+            videos = api.recent_runs(media=("videogen",), roots=roots, base_dir=base)
+        self.assertEqual({row["name"]: row["content_type"] for row in rows}["model-free suite"], "tests")
+        self.assertEqual({row["name"]: row["media_types"] for row in rows}["sd.cpp image screen"], ["images"])
+        self.assertEqual({row["name"] for row in tests}, {"model-free suite", "ComfyUI LTX 2.5 video benchmark"})
+        self.assertEqual({row["name"] for row in benchmarks}, {"sd.cpp image screen"})
+        self.assertEqual({row["name"] for row in images}, {"sd.cpp image screen"})
+        self.assertEqual({row["name"] for row in videos}, {"ComfyUI LTX 2.5 video benchmark"})
+
+    def test_ui_metadata_exposes_evidence_filter_groups(self):
+        filters = {group["id"]: group for group in api.ui_metadata()["evidence_filters"]}
+        self.assertEqual(list(filters), ["content", "media"])
+        self.assertEqual(filters["content"]["defaults"], ["benchmarks", "tests"])
+        self.assertEqual({option["id"] for option in filters["content"]["options"]}, {"benchmarks", "tests", "logs"})
+        self.assertEqual({option["label"] for option in filters["media"]["options"]}, {"Images", "Videos"})
+
     def test_comfyui_is_a_configured_service_with_its_launch_path(self):
         endpoint = api.SERVICE_ENDPOINTS["comfyui"]
         self.assertEqual(endpoint.port, base_cfg.COMFYUI_PORT)

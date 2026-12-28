@@ -35,6 +35,12 @@ class WorkbenchServerTests(unittest.TestCase):
             httpd.server_close()
             thread.join(timeout=2)
 
+    def test_runs_query_parses_content_and_media_filters(self):
+        self.assertEqual(
+            server._runs_query("content=benchmarks,tests&media=images"),
+            server.RunsQuery(content=("benchmarks", "tests"), media=("images",)),
+        )
+
     def test_practice_mount_covers_native_ui_assets(self):
         self.assertEqual(server._practice_mount("/manifest.webmanifest"), "/manifest.webmanifest")
         self.assertEqual(server._practice_mount("/?ui=llama"), "/?ui=llama")
