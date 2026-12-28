@@ -127,6 +127,7 @@ export const api = {
   ui: () => getJson('/api/ui'),
   status: (options) => getJson('/api/status', options),
   models: () => getJson('/api/models'),
+  vramMeasurements: () => getJson('/api/vram-measurements'),
   services: () => getJson('/api/services'),
   harnesses: () => getJson('/api/harnesses'),
   actions: () => getJson('/api/actions'),

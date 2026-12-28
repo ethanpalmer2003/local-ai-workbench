@@ -191,6 +191,56 @@ def invalidate_caches() -> None:
         _cache.pop(key, None)
 
 
+def _measurement_model_name(model_id: str) -> str:
+    return model_id.rsplit("/", 1)[-1]
+
+
+def measurement_rows(measurements: Sequence[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Every recorded VRAM measurement with a basename-only model label for the workbench table."""
+    source = read_vram_measurements() if measurements is None else measurements
+    rows: list[dict[str, Any]] = []
+    for item in source:
+        row = dict(item)
+        row["model"] = _measurement_model_name(str(row.get("model_id") or ""))
+        rows.append(row)
+    return rows
+
+
+def _measurements_by_model(
+    rows: Sequence[ModelRow], measurements: Sequence[dict[str, Any]]
+) -> dict[str, list[dict[str, Any]]]:
+    grouped: dict[str, list[dict[str, Any]]] = {row["id"]: [] for row in rows}
+    for item in measurements:
+        model_id = str(item.get("model_id") or "")
+        if model_id in grouped:
+            grouped[model_id].append(item)
+            continue
+        base = _measurement_model_name(model_id)
+        candidates = [row_id for row_id in grouped if _measurement_model_name(row_id) == base]
+        if len(candidates) == 1:
+            grouped[candidates[0]].append(item)
+            continue
+        framework = str(item.get("framework") or "")
+        scoped = [row_id for row_id in candidates if f"/{framework}/" in f"/{row_id}/"]
+        if len(scoped) == 1:
+            grouped[scoped[0]].append(item)
+    return grouped
+
+
+def _latest_measurement_mb(items: Sequence[dict[str, Any]]) -> float | None:
+    latest: tuple[float, str] | None = None
+    for item in items:
+        value = item.get("process_peak_mb")
+        if value is None:
+            value = item.get("load_peak_mb")
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            continue
+        stamp = str(item.get("updated") or "")
+        if latest is None or stamp >= latest[1]:
+            latest = (float(value), stamp)
+    return None if latest is None else latest[0]
+
+
 def model_rows(
     *,
     models: Sequence[Any] | None = None,
@@ -210,25 +260,29 @@ def model_rows(
     rows = _cached(key, 300, lambda: _model_rows(model_entries, package_entries))
     measured = read_measured_vram() if measured_reader is None else measured_reader()
     measurements = read_vram_measurements() if measurement_reader is None else measurement_reader()
-    by_model: dict[str, list[dict[str, Any]]] = {}
-    for item in measurements:
-        by_model.setdefault(str(item["model_id"]), []).append(item)
-    return [
-        {
-            "id": row["id"],
-            "category": row["category"],
-            "installed": row["installed"],
-            "size_bytes": row["size_bytes"],
-            "estimated_vram_mb": row["estimated_vram_mb"],
-            "real_vram_mb": measured.get(row["id"]),
-            "measurements": by_model.get(row["id"], []),
-            "modifier": row["modifier"],
-            "merged_from": row["merged_from"],
-            "filename": row["filename"],
-            "notes": row["notes"],
-        }
-        for row in rows
-    ]
+    by_model = _measurements_by_model(rows, measurements)
+    result: list[ModelRow] = []
+    for row in rows:
+        items = by_model.get(row["id"], [])
+        value = measured.get(row["id"])
+        if value is None:
+            value = _latest_measurement_mb(items)
+        result.append(
+            {
+                "id": row["id"],
+                "category": row["category"],
+                "installed": row["installed"],
+                "size_bytes": row["size_bytes"],
+                "estimated_vram_mb": row["estimated_vram_mb"],
+                "real_vram_mb": value,
+                "measurements": items,
+                "modifier": row["modifier"],
+                "merged_from": row["merged_from"],
+                "filename": row["filename"],
+                "notes": row["notes"],
+            }
+        )
+    return result
 
 
 def _package_rows(

@@ -5,7 +5,7 @@ const vram = (mb) => bytes(mb === null || mb === undefined ? null : mb * 1024 * 
 
 export async function render(container) {
   try {
-    const models = await api.models();
+    const [models, measurements] = await Promise.all([api.models(), api.vramMeasurements()]);
     const merged = models.filter((model) => Array.isArray(model.merged_from));
     const modifiers = models.filter((model) => !Array.isArray(model.merged_from) && model.modifier);
     const unmerged = models.filter((model) => !Array.isArray(model.merged_from) && !model.modifier);
@@ -14,9 +14,8 @@ export async function render(container) {
       text: `${merged.length} merged, ${unmerged.length} unmerged, ${modifiers.length} modifiers`,
     });
     const search = el('input', { type: 'search', placeholder: 'Filter models, categories, files or notes' });
-    const measurements = models.flatMap((model) => model.measurements || []);
     const measurementRows = measurements.map((row) => [
-      sortCell(el('span', { class: 'mono', text: row.model_id }), row.model_id),
+      sortCell(el('span', { class: 'mono', text: row.model }), row.model),
       row.framework || '-',
       row.build || '-',
       row.framework_version || '-',

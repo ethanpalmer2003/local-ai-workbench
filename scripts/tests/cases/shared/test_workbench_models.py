@@ -34,6 +34,72 @@ class WorkbenchModelTests(unittest.TestCase):
             vram_estimate.record_vram_measurement("z/two", "llamacpp", "llm", process_peak_mb=67.89, path=measurements)
             self.assertEqual(vram_estimate.read_measured_vram(path=measurements), {"z/one": 123.5, "z/two": 67.9})
 
+    def test_measurements_match_catalog_by_basename_and_expose_basename_rows(self):
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            models = [
+                SimpleNamespace(
+                    label="speech/asr/audiocpp/cohere-transcribe-2.0-q8_0",
+                    group="speech/asr/audiocpp",
+                    category="asr",
+                    path=base / "missing-audio.gguf",
+                    filename="cohere.gguf",
+                    notes="",
+                ),
+                SimpleNamespace(
+                    label="speech/asr/llamacpp/cohere-transcribe-2.0-q8_0",
+                    group="speech/asr/llamacpp",
+                    category="asr",
+                    path=base / "missing-llama.gguf",
+                    filename="cohere.gguf",
+                    notes="",
+                ),
+                SimpleNamespace(
+                    label="imagegen/nova3d-xl",
+                    group="imagegen",
+                    category="image",
+                    path=base / "missing-image.bin",
+                    filename="nova.bin",
+                    notes="",
+                ),
+            ]
+            measurements = [
+                {
+                    "model_id": "asr/audiocpp/cohere-transcribe-2.0-q8_0",
+                    "framework": "audiocpp",
+                    "stage": "asr",
+                    "process_peak_mb": 2304.6,
+                    "updated": "2026-12-18T00:00:00+00:00",
+                },
+                {
+                    "model_id": "sdcpp/nova3d-xl",
+                    "framework": "sdcpp",
+                    "stage": "image",
+                    "process_peak_mb": 3254.5,
+                    "updated": "2026-12-18T00:00:00+00:00",
+                },
+                {
+                    "model_id": "old/orphan-model",
+                    "framework": "audiocpp",
+                    "stage": "asr",
+                    "process_peak_mb": 10.0,
+                    "updated": "2026-12-18T00:00:00+00:00",
+                },
+            ]
+            rows = api.model_rows(
+                models=models, packages=(), measured_reader=lambda: {}, measurement_reader=lambda: measurements
+            )
+            by_id = {row["id"]: row for row in rows}
+            self.assertEqual(by_id["speech/asr/audiocpp/cohere-transcribe-2.0-q8_0"]["real_vram_mb"], 2304.6)
+            self.assertEqual(len(by_id["speech/asr/audiocpp/cohere-transcribe-2.0-q8_0"]["measurements"]), 1)
+            self.assertIsNone(by_id["speech/asr/llamacpp/cohere-transcribe-2.0-q8_0"]["real_vram_mb"])
+            self.assertEqual(by_id["imagegen/nova3d-xl"]["real_vram_mb"], 3254.5)
+            exposed = api.measurement_rows(measurements)
+            self.assertEqual(
+                {row["model"] for row in exposed}, {"cohere-transcribe-2.0-q8_0", "nova3d-xl", "orphan-model"}
+            )
+            self.assertTrue(all("/" not in row["model"] for row in exposed))
+
     def test_measurements_record_canonical_vram_fields_per_model_and_framework(self):
         from scripts.launchers.shared.services import vram_estimate
 
