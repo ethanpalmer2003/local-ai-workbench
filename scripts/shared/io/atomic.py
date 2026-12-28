@@ -1,5 +1,6 @@
 """Atomic file replacement for persisted state, configuration and generated records."""
 
+import json
 import os
 import threading
 import time
@@ -24,6 +25,17 @@ def _replace(temporary: Path, target: Path, *, replace: ReplaceFn | None = None,
             if attempt + 1 == REPLACE_ATTEMPTS:
                 raise
             pause(REPLACE_BACKOFF_S * (attempt + 1))
+
+
+def read_json_object(path: Path) -> dict[str, object]:
+    """Read one JSON object from path, returning an empty object when absent or malformed."""
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    return {str(key): value for key, value in payload.items()}
 
 
 def write_bytes(path: Path, data: bytes, *, replace: ReplaceFn | None = None, sleep: SleepFn | None = None) -> None:

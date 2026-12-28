@@ -17,6 +17,7 @@ __all__ = [
     "hidden_process_options",
     "launch_detached_build",
     "launch_options",
+    "launcher_host",
     "make_executable",
     "process_kill_command",
     "set_console_title",
@@ -59,6 +60,11 @@ def launch_options(
     if bound:
         options["preexec_fn"] = _set_parent_death_signal
     return argv, options
+
+
+def launcher_host() -> tuple[int, float] | None:
+    """Linux shells are the terminal, so there is no separate launcher window to track."""
+    return None
 
 
 def binary_lookup_command() -> str:

@@ -128,6 +128,11 @@ def set_console_title(title: str) -> None:
 launch_options = _launch.launch_options
 
 
+def launcher_host() -> tuple[int, float] | None:
+    """The dedicated launcher window hosting this process, when the target provides one."""
+    return _launch.launcher_host()
+
+
 def batch_shell_prefix() -> list[str]:
     """The target command prefix that runs a batch or shell script."""
     return _launch.batch_shell_prefix()
@@ -242,6 +247,7 @@ __all__ = [
     "kill_process_for_port",
     "kill_process_tree",
     "launch_detached_build",
+    "launcher_host",
     "launch_options",
     "listening_pids",
     "make_executable",

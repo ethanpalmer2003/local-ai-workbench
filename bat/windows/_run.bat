@@ -13,7 +13,7 @@ call "%~dp0_root.bat" "%~dp0../.." %~nx0
 if errorlevel 1 exit /b 2
 title %RUN_TITLE%
 set "PYTHONPYCACHEPREFIX=%~dp0../../runs/shared-state/cache/pycache"
-".venv/Scripts/python.exe" -m %RUN_MODULE% %*
+".venv/Scripts/python.exe" -m scripts.shared.launch_runner --identity "%RUN_TITLE%" -- %RUN_MODULE% %*
 set "RUN_EXIT=%ERRORLEVEL%"
 popd
 echo.

@@ -7,6 +7,7 @@ from typing import Protocol
 import psutil
 
 from scripts.launchers import launch_util
+from scripts.shared import launch_guard
 
 
 class _Process(Protocol):
@@ -43,18 +44,6 @@ def _launcher_parent(process: _Process) -> int | None:
     return None
 
 
-def _ancestor_pids(process: _Process | None = None) -> set[int]:
-    current = psutil.Process() if process is None else process
-    pids: set[int] = set()
-    while current is not None:
-        pids.add(int(current.pid))
-        parent = current.parent()
-        if parent is None or parent.pid == current.pid:
-            break
-        current = parent
-    return pids
-
-
 def prune_stale_launchers(
     *,
     processes: Sequence[_Process] | None = None,
@@ -63,7 +52,7 @@ def prune_stale_launchers(
 ) -> list[int]:
     """Close every workbench launcher window except the current process's own chain."""
     candidates = psutil.process_iter() if processes is None else processes
-    keep = _ancestor_pids() if protected is None else protected
+    keep = launch_guard.ancestor_pids() if protected is None else protected
     killer = launch_util.kill_process_tree if kill is None else kill
     killed: list[int] = []
     for process in candidates:

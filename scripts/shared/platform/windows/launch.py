@@ -5,6 +5,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import psutil
+
 from scripts.shared.platform.windows import paths as windows_paths
 
 __all__ = [
@@ -16,6 +18,7 @@ __all__ = [
     "hidden_process_options",
     "launch_detached_build",
     "launch_options",
+    "launcher_host",
     "make_executable",
     "process_kill_command",
     "set_console_title",
@@ -48,6 +51,23 @@ def launch_options(
     launch_cmd = _powershell_launch_cmd(cmd, title, log_file) if new_console else cmd
     flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0) if new_console else 0
     return launch_cmd, {"creationflags": flags}
+
+
+def launcher_host() -> tuple[int, float] | None:
+    """The dedicated cmd /c window hosting this process, when the launcher has one."""
+    try:
+        parent = psutil.Process().parent()
+        if parent is None:
+            return None
+        name = parent.name().lower()
+        cmdline = [part.lower() for part in parent.cmdline() or []]
+        created = float(parent.create_time())
+        pid = int(parent.pid)
+    except (psutil.Error, OSError):
+        return None
+    if name not in {"cmd", "cmd.exe"} or "/c" not in cmdline:
+        return None
+    return pid, created
 
 
 def binary_lookup_command() -> str:

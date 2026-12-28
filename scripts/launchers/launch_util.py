@@ -31,6 +31,7 @@ import requests
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, report_vram_usage_async
+from scripts.shared import launch_guard
 from scripts.shared.platform import api as platform_api
 from scripts.shared.processes import assign_current_process_to_job as assign_current_process_to_job
 from scripts.shared.processes import assign_process_to_job as _assign_process_to_job
@@ -325,6 +326,9 @@ class LaunchHooks:
     launch_options: Callable[..., tuple[list[str], dict[str, Any]]] | None = None
     temp_dir: Path | None = None
     prune_temp: Callable[[], int] | None = None
+    single_instance: bool = False
+    replace_launch: Callable[[str], object] | None = None
+    record_launch: Callable[[str, int], object] | None = None
 
 
 def launch_process(
@@ -345,6 +349,11 @@ def launch_process(
     resolved = _launch_mode(mode)
     selected = LaunchHooks() if hooks is None else hooks
     full_cmd = [*cmd, *(extra_args or [])]
+    identity = f"process:{title}"
+    single_instance = hooks is None or selected.single_instance
+    if single_instance:
+        replace = launch_guard.replace_existing if selected.replace_launch is None else selected.replace_launch
+        replace(identity)
     _clear_requested_ports(kill_ports, title)
 
     vram_before = get_gpu_memory_snapshot() if report_vram else None
@@ -368,6 +377,9 @@ def launch_process(
         proc = spawn(launch_cmd, cwd=cwd, env=child_env, stdout=output, stderr=error_output, **session_kwargs)
 
     _bind_job(proc, resolved, bind_job, assign_job=selected.assign_job, kill_tree=selected.kill_tree)
+    if single_instance:
+        record = launch_guard.record_launch if selected.record_launch is None else selected.record_launch
+        record(identity, proc.pid)
     if report_vram:
         report_vram_usage_async(title, proc.pid, vram_before, log_file=log_file)
     return proc

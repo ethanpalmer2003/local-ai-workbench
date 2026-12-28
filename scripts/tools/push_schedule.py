@@ -43,13 +43,7 @@ def _head() -> str:
 
 
 def _read(path: Path) -> dict[str, object]:
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    if not isinstance(payload, dict):
-        return {}
-    return {str(key): value for key, value in payload.items()}
+    return atomic.read_json_object(path)
 
 
 def _saved_time(value: object) -> float | None:

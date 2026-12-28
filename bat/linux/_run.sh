@@ -16,7 +16,7 @@ fi
 PYTHONPYCACHEPREFIX="$REPO_ROOT/runs/shared-state/cache/pycache"
 export PYTHONPYCACHEPREFIX
 # Intentional word splitting. RUN_MODULE may carry arguments, as in _run.bat.
-"$REPO_ROOT/.venv/bin/python" -m $RUN_MODULE "$@"
+"$REPO_ROOT/.venv/bin/python" -m scripts.shared.launch_runner --identity "${RUN_TITLE:-$RUN_MODULE}" -- $RUN_MODULE "$@"
 status=$?
 echo ""
 echo "[DONE] $RUN_MODULE exit code $status"

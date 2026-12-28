@@ -54,6 +54,12 @@ class BatLaunchers(unittest.TestCase):
             for module in modules:
                 self.assertIsNotNone(importlib.util.find_spec(module), f"{relative}: missing module {module}")
 
+    def test_both_shared_runners_use_the_single_instance_launch_registry(self):
+        for relative in ("bat/windows/_run.bat", "bat/linux/_run.sh"):
+            text = (project_cfg.BASE_DIR / relative).read_text(encoding="utf-8")
+            self.assertIn("scripts.shared.launch_runner", text, f"{relative}: bypasses the launch registry")
+            self.assertIn("--identity", text, f"{relative}: has no launch identity")
+
     def test_the_framework_update_batch_confirms_the_run_a_person_started(self):
         windows = project_cfg.BAT_DIR / "windows"
         text = (windows / "update_frameworks.bat").read_text(encoding="utf-8")
