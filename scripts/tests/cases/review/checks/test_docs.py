@@ -479,5 +479,18 @@ class ListRunTests(unittest.TestCase):
         self.assertEqual(list_runs.issues("notes/GENERATED-FIXTURE.md", generated), [])
 
 
+class RootNavigationTests(unittest.TestCase):
+    def test_an_area_hub_linking_onboarding_or_todo_is_reported(self):
+        text = "# Scripts\n\n[onboarding](../notes/ONBOARDING.md)\n\n[todo](../notes/TODO.md)\n"
+        issues = docs._root_navigation_issues("scripts/README.md", text)
+        self.assertEqual(len(issues), 2)
+        self.assertIn("root README owns it", issues[0])
+
+    def test_root_readme_and_non_area_hubs_may_link_root_navigation(self):
+        self.assertEqual(docs._root_navigation_issues("README.md", "[onboarding](notes/ONBOARDING.md)\n"), [])
+        text = "[onboarding](../../notes/ONBOARDING.md)\n"
+        self.assertEqual(docs._root_navigation_issues("scripts/foo/README.md", text), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -36,7 +36,7 @@
       "owner": "scripts/review/audit/general_specific_audit.py"
     },
     "General-specific document exemptions": {
-      "count": 13,
+      "count": 9,
       "kind": "exemption",
       "owner": "scripts/review/audit/general_specific_audit.py"
     },

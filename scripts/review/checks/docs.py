@@ -519,6 +519,25 @@ def _path_span_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
+ROOT_NAVIGATION_TARGETS = frozenset({"notes/ONBOARDING.md", "notes/TODO.md"})
+AREA_HUB = re.compile(r"(?:scripts|bat|harness)/README\.md")
+
+
+def _root_navigation_issues(relative: str, text: str) -> list[str]:
+    """Area hubs leave root onboarding and queue links to the root README."""
+    if not AREA_HUB.fullmatch(relative):
+        return []
+    issues = []
+    for match in MARKDOWN_LINK.finditer(text):
+        target = unquote(match.group(1).strip("<>")).partition("#")[0]
+        resolved = ((project_cfg.BASE_DIR / relative).parent / target).resolve()
+        if resolved.is_relative_to(project_cfg.BASE_DIR):
+            key = resolved.relative_to(project_cfg.BASE_DIR).as_posix()
+            if key in ROOT_NAVIGATION_TARGETS:
+                issues.append(f"{relative}:{_line_at(text, match.start())}: links {key}; root README owns it")
+    return issues
+
+
 FAILURE_REGISTER = ".agents/skills/custom/failure-modes/SKILL.md"
 INTERNAL_LINK = re.compile(r"\]\(([^)#]+)\)")
 
@@ -580,6 +599,7 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
     issues.extend(_batch_reference_issues(relative, text))
     issues.extend(_module_reference_issues(relative, text))
     issues.extend(_path_span_issues(relative, text))
+    issues.extend(_root_navigation_issues(relative, text))
     issues.extend(_policy_number_issues(relative, text))
     issues.extend(list_runs.issues(relative, text))
     issues.extend(_generated_page_issues(relative, text))

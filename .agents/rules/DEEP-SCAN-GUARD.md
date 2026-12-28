@@ -13,8 +13,7 @@ An edit reaches the next harness start, not the running one.
   appear (`.git`, `.venv*`, `node_modules`, `__pycache__`, `.ruff_cache`).
 - The broad roots in `.gitignore` still protect writes to installed code and data, but they do not
   decide scans.
-- [Local tree counts](../../notes/LOCAL-TREE-COUNTS.md) records the measured counts, the blocked
-  subtrees and the small ignored folders that remain searchable.
+- `python -m scripts.review.tools.tree_sizes --measure` prints current counts when needed. Measured numbers stay out of Markdown.
 - Privacy belongs to publishing, not to local search.
 
 ## What is denied

@@ -25,6 +25,9 @@
 - One canonical name per UI surface: view id, route key, label and URL path match. The header memory
   unit control switches every formatter between GiB (default) and GB. nonlocal key usage lives on the
   Non-local tab. Model settings opens from the first tab row.
+### Browser pages
+
+- Standalone browser pages: `/practice` and `/fullstacktest/`. Other tools and checks become controls in workbench or those pages, not new entry points. `/comparison/` and `/modelsettings/` are embedded views.
 - Only `/practice` is public. Every other workbench and speech workspace route requires the token.
 - Shared launchers replace a previous instance by launch identity through
   `scripts/shared/launch_guard.py`. Do not add per-launcher takeover code.
