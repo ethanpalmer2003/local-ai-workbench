@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from scripts.benchmarks.language import language_corpus
-from scripts.shared import staleness
+from scripts.shared.io import staleness
 from scripts.tools.reporting import capability_matrix as matrix
 
 

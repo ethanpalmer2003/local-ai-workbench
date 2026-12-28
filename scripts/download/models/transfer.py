@@ -17,7 +17,7 @@ import huggingface_hub
 from scripts.config import project_config as project_cfg
 from scripts.config.models.types import ModelDownload
 from scripts.download.models.hub_sources import aged_revision, parse_url, require_downloadable
-from scripts.shared.staleness import content_digest
+from scripts.shared.io.staleness import content_digest
 
 DOWNLOAD_SECONDS = 600
 

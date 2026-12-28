@@ -18,7 +18,7 @@ from scripts.config.models.catalog import MODELS as MODELS
 from scripts.config.models.types import ModelDownload as ModelDownload
 from scripts.config.shared import memory_units
 from scripts.download.models.hub_sources import parse_url
-from scripts.shared.staleness import content_digest
+from scripts.shared.io.staleness import content_digest
 from scripts.shared.tables import render_table
 
 RELEASE = re.compile(r"^(?P<stem>.+?)-v(?P<version>\d+(?:\.\d+)*)(?:-GGUF)?$")

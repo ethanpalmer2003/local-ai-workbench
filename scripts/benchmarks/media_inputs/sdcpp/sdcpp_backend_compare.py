@@ -32,7 +32,7 @@ from scripts.launchers.sdcpp import server as sdcpp
 from scripts.launchers.shared.services.vram_estimate import record_vram_measurement
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
-from scripts.shared.json_values import object_value
+from scripts.shared.io.json_values import object_value
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready, wait_ready
 

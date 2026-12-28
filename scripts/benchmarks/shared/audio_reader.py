@@ -5,7 +5,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from scripts.shared.json_values import object_value
+from scripts.shared.io.json_values import object_value
 
 
 def stream_event(data: bytes) -> dict[str, Any]:

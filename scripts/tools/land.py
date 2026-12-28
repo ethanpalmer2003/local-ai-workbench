@@ -4,8 +4,8 @@ import argparse
 import subprocess
 import sys
 
-from scripts.shared.captured import visible_lines
 from scripts.shared.cli import safe_console
+from scripts.shared.io.captured import visible_lines
 
 
 def _run(command: list[str]) -> int:

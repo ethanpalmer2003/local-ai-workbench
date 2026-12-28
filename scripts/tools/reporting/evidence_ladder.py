@@ -13,7 +13,7 @@ from typing import Any
 from scripts.benchmarks.shared import evidence
 from scripts.config import project_config as project_cfg
 from scripts.config.shared.evidence_ladder import ORDER
-from scripts.shared.generated_page import page_arguments, publish
+from scripts.shared.io.generated_page import page_arguments, publish
 
 OUTPUT = project_cfg.GENERATED_EVIDENCE_LADDER_PAGE
 SNAPSHOT = project_cfg.ENGINE_EVIDENCE_SNAPSHOT

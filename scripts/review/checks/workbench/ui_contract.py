@@ -38,7 +38,7 @@ def served_ui_files() -> list[Path]:
     return sorted(files)
 
 
-def _relative(path: Path) -> str:
+def relative_path(path: Path) -> str:
     try:
         return path.relative_to(project_cfg.BASE_DIR).as_posix()
     except ValueError:
@@ -68,7 +68,7 @@ def _html_text_issues(path: Path, text: str) -> list[str]:
         value = " ".join(match.group(1).split())
         if value and not value.endswith("...") and prose_value(value):
             line = stripped[: match.start()].count("\n") + 1
-            issues.append(f"{_relative(path)}:{line}: explanatory UI sentence {value[:60]!r}")
+            issues.append(f"{relative_path(path)}:{line}: explanatory UI sentence {value[:60]!r}")
     return issues
 
 
@@ -83,7 +83,7 @@ def prose_issues(paths: list[Path] | None = None) -> list[str]:
             value = match.group(2)
             if prose_value(value):
                 line = source[: match.start()].count("\n") + 1
-                issues.append(f"{_relative(path)}:{line}: explanatory UI sentence {value[:60]!r}")
+                issues.append(f"{relative_path(path)}:{line}: explanatory UI sentence {value[:60]!r}")
         issues.extend(_html_text_issues(path, text))
     return issues
 
@@ -97,7 +97,7 @@ def polling_issues(paths: list[Path] | None = None) -> list[str]:
             continue
         for number, line in enumerate(_read(path).splitlines(), 1):
             if POLLING.search(line) and DATA_POLL.search(line):
-                issues.append(f"{_relative(path)}:{number}: UI polls instead of an explicit refresh")
+                issues.append(f"{relative_path(path)}:{number}: UI polls instead of an explicit refresh")
     return issues
 
 

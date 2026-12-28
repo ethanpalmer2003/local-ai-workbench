@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.shared.json_values import list_value, object_value
+from scripts.shared.io.json_values import list_value, object_value
 
 
 class JsonValueTests(unittest.TestCase):

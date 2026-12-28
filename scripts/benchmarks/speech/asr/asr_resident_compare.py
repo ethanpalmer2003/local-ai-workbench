@@ -32,7 +32,7 @@ from scripts.launchers.speech.asr.shared.requests import parse
 from scripts.launchers.speech.asr.shared.resident_profiles import audio_config, clean_transcript, profiles
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
-from scripts.shared.staleness import content_digest
+from scripts.shared.io.staleness import content_digest
 
 
 def _component(name: str) -> str:

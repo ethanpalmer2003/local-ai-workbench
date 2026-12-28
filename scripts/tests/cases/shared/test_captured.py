@@ -5,7 +5,7 @@ import io
 import subprocess
 import unittest
 
-from scripts.shared.captured import print_on_failure, visible_lines
+from scripts.shared.io.captured import print_on_failure, visible_lines
 
 CRLF = "warning: in the working copy of 'scripts/x.py', CRLF will be replaced by LF the next time Git touches it"
 

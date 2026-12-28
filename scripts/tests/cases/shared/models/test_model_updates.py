@@ -13,7 +13,7 @@ import yaml
 from scripts.config.models import catalog
 from scripts.config.models.types import ModelDownload
 from scripts.download.models import download_models, transfer, update_models, updates
-from scripts.shared.staleness import content_digest
+from scripts.shared.io.staleness import content_digest
 
 
 class FakeHub:

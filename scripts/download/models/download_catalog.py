@@ -16,7 +16,7 @@ from scripts.download.models.hub_transfer import download_ranges
 from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
 from scripts.shared.io.sizes import human_size
-from scripts.shared.staleness import content_digest
+from scripts.shared.io.staleness import content_digest
 from scripts.shared.tables import render_table
 
 

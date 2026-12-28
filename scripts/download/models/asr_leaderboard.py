@@ -11,7 +11,7 @@ from typing import Any
 import requests
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.json_values import list_value, object_value
+from scripts.shared.io.json_values import list_value, object_value
 
 BASE = "https://hf-audio-open-asr-leaderboard.hf.space"
 

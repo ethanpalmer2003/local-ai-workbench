@@ -11,8 +11,7 @@ from collections.abc import Callable
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
-from scripts.shared import staleness
-from scripts.shared.io import atomic
+from scripts.shared.io import atomic, staleness
 
 INPUT_ROOTS = tuple(
     project_cfg.repo_relative(path)

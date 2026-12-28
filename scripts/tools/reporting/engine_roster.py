@@ -12,7 +12,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import inference_engines as engines
-from scripts.shared.generated_page import page_arguments, publish
+from scripts.shared.io.generated_page import page_arguments, publish
 from scripts.tools.reporting.evidence_ladder import SNAPSHOT, ladder_cell
 
 OUTPUT = project_cfg.GENERATED_ENGINES_PAGE

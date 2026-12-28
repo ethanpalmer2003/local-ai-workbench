@@ -14,8 +14,8 @@ from typing import Any, TypedDict
 
 from scripts.config import project_config as project_cfg
 from scripts.review.audit.inventory_code import maintained_python
-from scripts.shared import staleness
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.io import staleness
 from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 from scripts.tools import stage_runner

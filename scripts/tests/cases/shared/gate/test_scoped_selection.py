@@ -506,7 +506,7 @@ class TestSelection(unittest.TestCase):
         target = type("BugHunt", (unittest.TestCase,), {"__module__": scoped_selection.BUG_HUNT_TEST})
         chosen = scoped_selection.select_test_classes(
             (target,),
-            change_set=["scripts/shared/staleness.py"],
+            change_set=["scripts/shared/io/staleness.py"],
             seams=self.seams(edges=_graph({scoped_selection.BUG_HUNT_TEST: ()})),
         )
         self.assertEqual(chosen.kept, (target,))

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.shared import staleness
+from scripts.shared.io import staleness
 
 
 class StalenessTests(unittest.TestCase):

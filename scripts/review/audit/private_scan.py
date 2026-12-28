@@ -13,7 +13,7 @@ from pathlib import Path
 
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
-from scripts.shared.captured import print_on_failure
+from scripts.shared.io.captured import print_on_failure
 
 
 def _run_private_audit(

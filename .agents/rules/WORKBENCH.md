@@ -19,7 +19,7 @@
 
 ## Changes and launches
 
-- Every workbench behavior change adds or updates a `scripts/review/checks/frontend_wiring.py`
+- Every workbench behavior change adds or updates a `scripts/review/checks/workbench/frontend_wiring.py`
   audit and its test.
 - Browser UI assets live under `ui/speech` and `ui/shared/browser`.
 - One canonical name per UI surface: view id, route key, label and URL path match. The header memory

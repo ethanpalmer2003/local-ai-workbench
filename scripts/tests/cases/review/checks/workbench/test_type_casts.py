@@ -38,7 +38,7 @@ class TypeCastTests(unittest.TestCase):
     def test_the_tests_tree_is_exempt(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            case = root / "scripts" / "tests" / "cases" / "sample.py"
+            case = Path(root, "scripts", "tests", "cases", "sample.py")
             case.parent.mkdir(parents=True)
             case.write_text("from typing import cast\n\nvalue = cast(int, object())\n", encoding="utf-8")
             self.assertEqual(type_casts._findings([case], root=root), [])
@@ -46,7 +46,7 @@ class TypeCastTests(unittest.TestCase):
     def test_a_code_file_under_the_root_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            case = root / "scripts" / "sample.py"
+            case = Path(root, "scripts", "sample.py")
             case.parent.mkdir(parents=True)
             case.write_text("from typing import cast\n\nvalue = cast(int, object())\n", encoding="utf-8")
             self.assertEqual(len(type_casts._findings([case], root=root)), 1)

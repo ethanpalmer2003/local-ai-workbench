@@ -23,11 +23,9 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
 from scripts.config.models.packages import CPU_ONLY_MODELS, MODIFIER_PREFIXES, PACKAGES
-from scripts.config.shared import contexts, memory_units
-from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
-from scripts.launchers.shared.services.service_lifecycle import MODE_TITLES, MODES, SELECT_STAGES, STAGE_TITLES
 from scripts.launchers.shared.services.vram_estimate import (
     gguf_cpu_moe_estimate_mb,
     model_vram_estimate_mb,
@@ -36,9 +34,8 @@ from scripts.launchers.shared.services.vram_estimate import (
     stage_default_framework,
 )
 from scripts.launchers.speech.asr import selector as asr_selector
-from scripts.launchers.speech.asr.shared import stages
-from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, ServiceEndpoint, gateway_href, service_categories
-from scripts.launchers.workbench.ui_links import UI_ROUTES, ui_links
+from scripts.launchers.workbench import ui_metadata as ui_metadata_mod
+from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, ServiceEndpoint, service_categories
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
 
@@ -48,7 +45,13 @@ MAX_RUNS = 25
 MAX_LOGS = 80
 MAX_TAIL_BYTES = 64 * 1024
 MAX_LOG_DEPTH = 4
-IMAGE_SAMPLERS = ("euler_a", "euler", "heun", "dpmpp_2m", "dpmpp_2m_sde", "dpmpp_3m_sde", "uni_pc", "lcm")
+
+SERVICE_BATS = ui_metadata_mod.SERVICE_BATS
+VIEW_COMMANDS = ui_metadata_mod.VIEW_COMMANDS
+GATEWAY_LINKS = ui_metadata_mod.GATEWAY_LINKS
+ui_metadata = ui_metadata_mod.ui_metadata
+ui_links = ui_metadata_mod.ui_links
+gateway_href = ui_metadata_mod.gateway_href
 
 
 ListenerMap = dict[int, list[int]]
@@ -81,84 +84,9 @@ class ServiceRow(TypedDict):
     launch: str
 
 
-SERVICE_BATS: dict[str, str] = {
-    service_id: endpoint.launch for service_id, endpoint in SERVICE_ENDPOINTS.items() if endpoint.launch
-}
-BENCHMARK_BATS = (
-    "bat/windows/benchmarks/benchmark_framework_compare.bat",
-    "bat/windows/benchmarks/benchmark_coding_agent.bat",
-)
-VIEW_COMMANDS: dict[str, tuple[str, ...]] = {
-    "images": (SERVICE_BATS["sdcpp"], SERVICE_BATS["comfyui"]),
-    "videogen": (SERVICE_BATS["comfyui"], SERVICE_BATS["sdcpp"]),
-    "benchmarks": BENCHMARK_BATS,
-}
-GATEWAY_LINKS: dict[str, dict[str, str]] = {
-    service_id: {"label": service_id, "href": gateway_href(service_id)}
-    for service_id, endpoint in SERVICE_ENDPOINTS.items()
-    if endpoint.gateway
-}
-WORKBENCH_VIEW_GROUPS = ({"id": "main", "label": ""}, {"id": "tests", "label": "Tests"})
-WORKBENCH_VIEWS = (
-    {"id": "services", "label": "Services", "group": "main"},
-    {"id": "harnesses", "label": "Harnesses", "group": "main"},
-    {"id": "nonlocal", "label": "Non-local", "group": "main"},
-    {"id": "links", "label": "Links", "group": "main"},
-    {"id": "models", "label": "Models", "group": "main"},
-    {"id": "evidence", "label": "Evidence", "group": "main"},
-    {"id": "practice", "label": "Practice", "group": "tests"},
-    {"id": "fullstacktest", "label": "Full stack test", "group": "tests"},
-    {"id": "comparison", "label": "Comparison", "group": "tests"},
-    {"id": "images", "label": "Images", "group": "tests"},
-)
 IMAGE_RUN_NAME = re.compile(r"sdcpp|comfyui", re.IGNORECASE)
 
 
-class EvidenceFilterOption(TypedDict):
-    id: str
-    label: str
-    source: str
-
-
-class EvidenceFilterGroup(TypedDict):
-    id: str
-    label: str
-    defaults: list[str]
-    empty: str
-    options: tuple[EvidenceFilterOption, ...]
-
-
-MEASUREMENT_SECTIONS: tuple[dict[str, str], ...] = (
-    {"id": "default_framework_default_model", "label": "Default frameworks, default models"},
-    {"id": "default_framework_other_model", "label": "Default frameworks, non-default models"},
-    {"id": "other_framework_default_model", "label": "Default models, non-default frameworks"},
-    {"id": "no_defaults", "label": "No defaults"},
-)
-
-
-EVIDENCE_FILTERS: tuple[EvidenceFilterGroup, ...] = (
-    {
-        "id": "content",
-        "label": "Content type",
-        "defaults": ["benchmarks", "tests"],
-        "empty": "none",
-        "options": (
-            {"id": "benchmarks", "label": "Benchmarks", "source": "runs"},
-            {"id": "tests", "label": "Tests", "source": "runs"},
-            {"id": "logs", "label": "Logs", "source": "logs"},
-        ),
-    },
-    {
-        "id": "media",
-        "label": "Media type",
-        "defaults": [],
-        "empty": "all",
-        "options": (
-            {"id": "images", "label": "Images", "source": "runs"},
-            {"id": "videogen", "label": "Videos", "source": "runs"},
-        ),
-    },
-)
 VIDEO_RUN_NAME = re.compile(r"video|ltx", re.IGNORECASE)
 
 
@@ -805,77 +733,6 @@ def log_tail(
         stream.seek(max(size - MAX_TAIL_BYTES, 0))
         raw = stream.read()
     return "\n".join(raw.decode("utf-8", errors="replace").splitlines()[-max(lines, 1) :])
-
-
-def ui_metadata() -> dict[str, object]:
-    """Backend-owned workbench labels, stage models, combinations and launch commands."""
-    stage_rows: list[dict[str, object]] = []
-    for stage in stages.STAGES:
-        row: dict[str, object] = {
-            "id": stage,
-            "title": STAGE_TITLES[stage],
-            "control": "select" if stage in SELECT_STAGES else "model",
-        }
-        if stage == "image":
-            framework = DEFAULT_FRAMEWORKS["image"]
-            row.update(model=base_cfg.SDCPP_SERVICE.model, framework=framework, service_id=framework, view="images")
-        elif stage == "videogen":
-            row.update(
-                model=profile_cfg.default_videogen_model(), framework=DEFAULT_FRAMEWORKS["videogen"], view="videogen"
-            )
-        stage_rows.append(row)
-    return {
-        "stages": stage_rows,
-        "coding": {
-            "title": "Coding LLM",
-            "model": coding_clients.DEFAULT_CODING_AGENT_MODEL,
-            "framework": DEFAULT_FRAMEWORKS["llm-coding"],
-            "service_id": DEFAULT_FRAMEWORKS["llm-coding"],
-        },
-        "combinations": list(stages.COMBINATIONS),
-        "stage_modes": [{"id": mode, "title": MODE_TITLES[mode]} for mode in MODES],
-        "commands": {view: list(commands) for view, commands in VIEW_COMMANDS.items()},
-        "measurement_sections": [dict(section) for section in MEASUREMENT_SECTIONS],
-        "evidence_filters": [
-            {
-                **{key: value for key, value in group.items() if key != "options"},
-                "options": [dict(option) for option in group["options"]],
-            }
-            for group in EVIDENCE_FILTERS
-        ],
-        "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
-        "image_models": list(base_cfg.SDCPP_PROFILES),
-        "image_samplers": list(IMAGE_SAMPLERS),
-        "image_defaults": {
-            name: {
-                key: value
-                for key, value in (("steps", args.get("steps")), ("cfg", args.get("cfg-scale")))
-                if value is not None
-            }
-            for name, args in base_cfg.SDCPP_MODEL_ARGS.items()
-            if "steps" in args or "cfg-scale" in args
-        },
-        "image_loras": (
-            sorted(
-                path.name
-                for path in base_cfg.SDCPP_LORA_DIR.iterdir()
-                if path.is_file() and path.suffix.lower() == ".safetensors"
-            )
-            if base_cfg.SDCPP_LORA_DIR.is_dir()
-            else []
-        ),
-        "routes": dict(UI_ROUTES),
-        "views": [dict(row) for row in WORKBENCH_VIEWS],
-        "view_groups": [dict(row) for row in WORKBENCH_VIEW_GROUPS],
-        "default_view": WORKBENCH_VIEWS[0]["id"],
-        "memory_unit": memory_units.memory_unit().value,
-        "memory_units": [unit.value for unit in memory_units.MemoryUnit],
-        "links": ui_links(),
-        "nonlocal_providers": [
-            {"id": provider.provider, "label": provider.label}
-            for provider in coding_clients.NONLOCAL_PROVIDERS.values()
-        ],
-    }
 
 
 def status(*, seams: StatusSeams | None = None) -> dict[str, object]:

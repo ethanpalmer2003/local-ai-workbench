@@ -15,8 +15,8 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.download.frameworks import framework_catalog as update_config
 from scripts.review.audit.inventory_code import empty_folders
-from scripts.review.checks.launch_ownership import launch_ownership_issues
 from scripts.review.checks.layout_index import index_issues
+from scripts.review.checks.workbench.launch_ownership import launch_ownership_issues
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files, tracked_files
 from scripts.shared.io.paths import display_path

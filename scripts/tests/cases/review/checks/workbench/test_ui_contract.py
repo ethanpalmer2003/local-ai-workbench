@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review.checks import ui_contract
+from scripts.review.checks.workbench import ui_contract
 
 
 class UiContractTests(unittest.TestCase):

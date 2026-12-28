@@ -17,7 +17,7 @@ from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.shared import consent
-from scripts.shared.json_values import object_value
+from scripts.shared.io.json_values import object_value
 from scripts.shared.platform import api as platform_api
 
 

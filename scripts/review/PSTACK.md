@@ -61,7 +61,7 @@ new rule.
   [unslop.py](checks/prose/unslop.py), with heading jumps in [docs.py](checks/docs.py).
 - Live or model-judged: `no-prose` runs a blinded model evaluation.
 - Converted in part: `typescript-best-practices` gates `tsconfig.json` checkJs and TypeScript casts,
-  logging and `any` in [typescript.py](checks/typescript.py), with Python analogues in type_casts and
+  logging and `any` in [typescript.py](checks/workbench/typescript.py), with Python analogues in type_casts and
   json_boundaries. `show-me-your-work` still needs a tracked decision log.
 - Workflow or response prose, with no tracked-tree rule: `architect`, `arena`, `automate-me`, `blast-radius`, `bro`, `correct`, `create-formal-verification-skill`, `create-verification-skill`, `figure-it-out`, `how`, `in-your-own-words`, `interrogate`, `ketchup`, `ketchup-video`, `maintain-formal-verification-skill`. Also `maintain-verification-skill`, `make-bot-ui`, `poteto-help`, `poteto-mode`, `recall`, `reflect`, `reframe`, `setup-pstack`, `sharpen`, `statechart`, `swarm`, `tdd`, `teach` and `why`.
 - Principles, prose only: `principle-attack-the-premise`, `principle-boundary-discipline`,

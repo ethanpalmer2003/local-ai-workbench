@@ -41,7 +41,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from scripts.shared import staleness
+from scripts.shared.io import staleness
 
 root = Path(tempfile.mkdtemp())
 try:

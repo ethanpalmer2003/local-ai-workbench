@@ -10,7 +10,7 @@ import textwrap
 
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import default_stack
-from scripts.shared.generated_page import page_arguments, publish
+from scripts.shared.io.generated_page import page_arguments, publish
 
 OUTPUT = project_cfg.GENERATED_DEFAULT_STACK_PAGE
 WIDTH = 88

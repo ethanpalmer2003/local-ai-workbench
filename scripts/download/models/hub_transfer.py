@@ -10,7 +10,7 @@ import huggingface_hub
 
 from scripts.config import project_config as project_cfg
 from scripts.download.models.hub_sources import HubFile, require_downloadable
-from scripts.shared.staleness import content_digest
+from scripts.shared.io.staleness import content_digest
 
 
 @dataclass(frozen=True)

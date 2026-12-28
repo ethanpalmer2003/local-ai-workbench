@@ -8,7 +8,7 @@ from typing import Any
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.config import project_config as project_cfg
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample, pcm_wav
-from scripts.shared.json_values import object_value
+from scripts.shared.io.json_values import object_value
 
 
 def _default_corpus() -> list[dict[str, str]]:

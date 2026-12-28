@@ -19,9 +19,9 @@ from tqdm import tqdm
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import live_stamp, stage_times
 from scripts.launchers import launch_util
-from scripts.shared import staleness
 from scripts.shared.cli import safe_console
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.io import staleness
 from scripts.shared.platform import terminal
 from scripts.shared.tables import render_table
 

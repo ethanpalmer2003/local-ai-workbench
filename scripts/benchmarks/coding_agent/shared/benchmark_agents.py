@@ -42,7 +42,7 @@ from scripts.launchers.runtime.service_identity import endpoint_identity
 from scripts.shared import consent
 from scripts.shared.alternation import measured_order
 from scripts.shared.execution_context import require_native_execution
-from scripts.shared.json_values import object_value
+from scripts.shared.io.json_values import object_value
 from scripts.shared.tables import render_table
 from scripts.shared.timing import timed
 

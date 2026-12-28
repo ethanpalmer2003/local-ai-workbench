@@ -12,7 +12,7 @@ import re
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks.framework_catalog import active_harness_ids
-from scripts.shared import generated_page
+from scripts.shared.io import generated_page
 
 BASE_DIR = project_cfg.BASE_DIR
 HARNESS_DIR = BASE_DIR / "harness"

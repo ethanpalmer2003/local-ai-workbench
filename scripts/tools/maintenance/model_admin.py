@@ -17,8 +17,8 @@ from scripts.shared.cli import add_subcommands
 from scripts.shared.io import atomic
 from scripts.shared.io.lines import count_matching, remove_matching_lines
 from scripts.shared.io.paths import display_path
+from scripts.shared.io.staleness import content_digest
 from scripts.shared.section_output import emit_capped, emit_findings
-from scripts.shared.staleness import content_digest
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance.model_admin_labels import (
     command_promote,

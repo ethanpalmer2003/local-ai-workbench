@@ -42,7 +42,7 @@ def model_sync_main() -> int:
 
 
 def frontend_wiring_main() -> int:
-    return _load("scripts.review.checks.frontend_wiring").main()
+    return _load("scripts.review.checks.workbench.frontend_wiring").main()
 
 
 def owned_tokens_main(paths: list[str] | None) -> int:

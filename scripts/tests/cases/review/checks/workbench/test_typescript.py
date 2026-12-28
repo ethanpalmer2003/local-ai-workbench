@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review.checks import typescript
+from scripts.review.checks.workbench import typescript
 
 
 class TypeScriptCheckTests(unittest.TestCase):

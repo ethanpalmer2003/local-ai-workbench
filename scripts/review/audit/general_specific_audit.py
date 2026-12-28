@@ -75,17 +75,17 @@ KNOWN_CODE_EXEMPTIONS: dict[tuple[str, str], str] = {
         "scripts.launchers.sdcpp",
     ): "this module owns starting the native benchmark backends; the registry is its domain edge",
     (
-        "scripts/review/checks/frontend_wiring.py",
+        "scripts/review/checks/workbench/frontend_wiring.py",
         "scripts.launchers.speech.both.audiocpp",
     ): "the check reads the audiocpp streaming defaults it verifies the front end against",
+    (
+        "scripts/review/checks/workbench/frontend_wiring.py",
+        "scripts.launchers.speech.asr.shared",
+    ): "the check reads the stage combinations it verifies the workbench UI against",
     (
         "scripts/review/checks/model_references.py",
         "scripts.config.speech.both.audiocpp",
     ): "the check resolves the audiocpp server's selected models against the catalog",
-    (
-        "scripts/review/checks/frontend_wiring.py",
-        "scripts.launchers.speech.asr.shared",
-    ): "the check reads the stage combinations it verifies the workbench UI against",
     (
         "scripts/benchmarks/shared/strata.py",
         "scripts.config.coding_agent",

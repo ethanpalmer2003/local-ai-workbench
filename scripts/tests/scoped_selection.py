@@ -26,7 +26,9 @@ MANIFEST_TEST_MODULES = frozenset(
 
 BATCH_LAUNCHER_TEST = "scripts.tests.cases.shared.gate.test_bat_launchers"
 BUG_HUNT_TEST = "scripts.tests.cases.shared.benchmarks.test_bug_hunt"
-BUG_TARGET_PATHS = frozenset({"scripts/shared/staleness.py", "scripts/launchers/shared/services/service_lifecycle.py"})
+BUG_TARGET_PATHS = frozenset(
+    {"scripts/shared/io/staleness.py", "scripts/launchers/shared/services/service_lifecycle.py"}
+)
 ENTRY_HELP_TEST = "scripts.tests.cases.review.test_entry_help"
 ENTRY_HELP_ROOTS = ("scripts/benchmarks/", "scripts/launchers/", "scripts/download/")
 

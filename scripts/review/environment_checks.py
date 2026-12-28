@@ -9,7 +9,7 @@ from scripts.config import trash
 from scripts.review.audit import package_audit
 from scripts.review.core.sections import TIMES
 from scripts.shared import file_sets
-from scripts.shared.captured import print_on_failure
+from scripts.shared.io.captured import print_on_failure
 
 SPELL_EXCLUDED = tuple(
     f"{path.relative_to(project_cfg.BASE_DIR).as_posix()}/"

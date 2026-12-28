@@ -13,7 +13,7 @@ from scripts.config import project_config as project_cfg
 from scripts.review import ai_workspace, environment_checks, output_lines
 from scripts.review.audit import docstrings, option_sprawl, package_audit, package_markers
 from scripts.review.audit.windows import yaml_style
-from scripts.review.checks import dead_code, network_timeouts, per_file_fetches, skip_policy, typescript, version_pins
+from scripts.review.checks import dead_code, network_timeouts, per_file_fetches, skip_policy, version_pins
 from scripts.review.checks.prose import prose_economy, spellings, technical_writing, typography, unslop
 from scripts.review.checks.style import (
     annotations,
@@ -28,6 +28,7 @@ from scripts.review.checks.style import (
     type_casts,
     walrus,
 )
+from scripts.review.checks.workbench import typescript
 from scripts.review.core.config import REVIEW, ReviewConfig
 from scripts.review.core.reuse import (
     ENV_SECTIONS,
@@ -42,8 +43,8 @@ from scripts.review.core.reuse import (
 from scripts.review.core.sections import TIMES, Section, report_sections, run_and_report
 from scripts.review.registries import jscpd_report
 from scripts.shared import consent, file_sets
-from scripts.shared.captured import print_on_failure
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
+from scripts.shared.io.captured import print_on_failure
 from scripts.shared.platform import terminal
 from scripts.shared.section_output import emit_capped
 from scripts.tools import push_schedule

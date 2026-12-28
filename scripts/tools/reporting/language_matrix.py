@@ -9,7 +9,7 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models import model_languages
-from scripts.shared.generated_page import page_arguments, publish
+from scripts.shared.io.generated_page import page_arguments, publish
 
 OUTPUT = project_cfg.GENERATED_LANGUAGE_MATRIX_PAGE
 HEADER = "| Model | Stage | " + " | ".join(profile_cfg.PRACTICE_LANGUAGES) + " | Declared | Tiers |"

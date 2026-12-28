@@ -22,8 +22,8 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.launchers import embeddings as server
 from scripts.review.core.sources import top_level_functions
-from scripts.shared import staleness
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.io import staleness
 from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
 

@@ -14,7 +14,7 @@ from scripts.benchmarks.language import language_corpus
 from scripts.benchmarks.shared import provenance, reporting
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import deferred as parked
-from scripts.shared.generated_page import publish
+from scripts.shared.io.generated_page import publish
 from scripts.shared.tables import render_table
 
 OUTPUT = project_cfg.GENERATED_CAPABILITY_PAGE

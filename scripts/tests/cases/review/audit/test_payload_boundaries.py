@@ -19,7 +19,7 @@ class PayloadBoundaryTests(unittest.TestCase):
         )
 
     def test_clean_typed_parser_has_no_counts(self):
-        source = "from scripts.shared.json_values import object_value\nvalue = object_value(data)\n"
+        source = "from scripts.shared.io.json_values import object_value\nvalue = object_value(data)\n"
         self.assertEqual(payload_boundaries._python_counts(source), {"json": 0, "dict": 0})
 
 

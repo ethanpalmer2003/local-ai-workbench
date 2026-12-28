@@ -28,7 +28,7 @@ from scripts.launchers.runtime.gpu_memory import (
 )
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
-from scripts.shared.json_values import object_value
+from scripts.shared.io.json_values import object_value
 
 
 def _process_ram(pid: int | None) -> dict[str, float] | None:

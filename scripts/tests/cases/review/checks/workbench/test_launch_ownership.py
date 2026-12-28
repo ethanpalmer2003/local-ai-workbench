@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.review.checks import launch_ownership
+from scripts.review.checks.workbench import launch_ownership
 
 
 class LaunchOwnershipTests(unittest.TestCase):

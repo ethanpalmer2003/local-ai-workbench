@@ -12,7 +12,7 @@ from pathlib import Path
 
 from scripts.benchmarks.shared import provenance
 from scripts.config import project_config
-from scripts.shared import staleness
+from scripts.shared.io import staleness
 
 COMMIT = "a" * 40
 
