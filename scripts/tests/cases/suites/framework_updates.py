@@ -260,6 +260,20 @@ class FrameworkUpdates(unittest.TestCase):
         run, summary, _text = self._bat_run(tool, {"sha": sha}, results)
         return tool, run, summary
 
+    def test_comfyui_mirror_replaces_a_read_only_git_object(self):
+        tool = self._comfyui_tool()
+        run = FakeRun([FakeResult(), FakeResult(), FakeResult()])
+        with CasePaths(__file__).temporary_directory() as folder:
+            dest = Path(folder)
+            mirror = dest / other_updates.MIRROR_NAME
+            readonly = mirror / ".git" / "objects" / "00" / "readonly-object"
+            readonly.parent.mkdir(parents=True)
+            readonly.write_bytes(b"x")
+            readonly.chmod(0o444)
+            with contextlib.redirect_stdout(io.StringIO()):
+                other_updates._prepare_mirror(tool, dest, "aged-head", "head", hooks=updater.UpdateHooks(run=run))
+            self.assertFalse(mirror.exists())
+
     def test_comfyui_commit_match_skips_the_external_updater(self):
         """one call: the commit comparison. The updater never runs when the commits match."""
         tool = self._comfyui_tool()

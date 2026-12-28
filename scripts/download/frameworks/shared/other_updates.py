@@ -25,6 +25,7 @@ from scripts.download.frameworks.js_installs import install_exact
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 from scripts.shared.platform import api as platform_api
 from scripts.shared.tables import render_fields, render_table
+from scripts.tools.maintenance.state_cleanup import clear_read_only
 
 __all__ = [
     "app_running",
@@ -139,11 +140,12 @@ TOOLS = [
         asset_pattern=_SPEC["goose_asset"],
         version_regex=r"(\d+\.\d+\.\d+)",
         version_prefix="v",
+        in_use=False,
     ),
     ToolSpec(
         "coding_agent/freehand", "", ReleaseType.SOURCE, repo="microsoft/FreeHand", branch="main", rebuild_required=True
     ),
-    ToolSpec("coding_agent/paseo", "", ReleaseType.NPM, package="@getpaseo/cli"),
+    ToolSpec("coding_agent/paseo", "", ReleaseType.NPM, package="@getpaseo/cli", in_use=False),
     ToolSpec("coding_agent/oppi", "", ReleaseType.SNAPSHOT, repo="huggingface/oppi"),
     ToolSpec(
         "coding_agent/opencode",
@@ -729,7 +731,7 @@ def _prepare_mirror(
     """A shallow local clone parked on the aged commit, served to the vendor script as its remote."""
     mirror = dest_dir / MIRROR_NAME
     if mirror.exists():
-        shutil.rmtree(mirror)
+        shutil.rmtree(mirror, onexc=clear_read_only)
     run = shared.command_runner(hooks)
     run(
         [
@@ -961,7 +963,7 @@ def _run_bat_update(
         return code
     finally:
         if mirror is not None and mirror.exists():
-            shutil.rmtree(mirror, ignore_errors=True)
+            shutil.rmtree(mirror, onexc=clear_read_only, ignore_errors=True)
         for path in (constraints, filtered):
             if path is not None:
                 path.unlink(missing_ok=True)

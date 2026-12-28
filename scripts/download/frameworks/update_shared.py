@@ -35,7 +35,6 @@ __all__ = [
     "command_runner",
     "decode_release",
     "download_asset",
-    "download_source_folder",
     "end_progress",
     "get_local_version",
     "get_release",
@@ -695,16 +694,49 @@ def stop_update_services(
     return failed
 
 
-def download_source_folder(repo: str, commit: str, source_path: str, destination: Path) -> None:
-    entries = github.get_json(f"{github.API}/repos/{repo}/contents/{source_path}", params={"ref": commit})
-    destination.mkdir(parents=True, exist_ok=True)
-    for entry in entries:
-        if entry["type"] == "dir":
-            download_source_folder(repo, commit, entry["path"], destination / entry["name"])
-        elif entry["type"] == "file":
-            content = requests.get(entry["download_url"], timeout=60)
-            content.raise_for_status()
-            (destination / entry["name"]).write_bytes(content.content)
+def _clone_snapshot(
+    tool: cfg.ToolSpec, commit: str, tmp_dir: Path, stem: str, *, hooks: UpdateHooks | None = None
+) -> Path:
+    """Shallow sparse git clone of one commit. folder snapshots keep only their upstream path."""
+    destination = tmp_dir / f"{stem}-clone"
+    run = command_runner(hooks)
+    run(
+        [
+            "git",
+            "clone",
+            "--quiet",
+            "--depth",
+            "1",
+            "--filter=blob:none",
+            "--no-checkout",
+            f"https://github.com/{tool.repo}.git",
+            str(destination),
+        ],
+        check=True,
+    )
+    command = ["git", "-c", f"safe.directory={destination.as_posix()}", "-C", str(destination)]
+    run([*command, "fetch", "--quiet", "--depth", "1", "origin", commit], check=True)
+    if tool.source_path:
+        run([*command, "sparse-checkout", "set", "--no-cone", tool.source_path], check=True)
+    run([*command, "checkout", "--quiet", commit], check=True)
+    return destination
+
+
+def _stage_snapshot(
+    tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, commit: str, *, hooks: UpdateHooks | None = None
+) -> Path:
+    """Clone the snapshot tree and stage only the configured upstream path."""
+    staged = tmp_dir / dest_dir.name
+    staged.mkdir()
+    checkout = _clone_snapshot(tool, commit, tmp_dir, dest_dir.name, hooks=hooks)
+    source = checkout / tool.source_path if tool.source_path else checkout
+    if source.is_dir():
+        shutil.copytree(source, staged, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git"))
+    elif source.is_file():
+        shutil.copy2(source, staged / source.name)
+    else:
+        raise UpdateError(f"{tool.name}: upstream path {tool.source_path or '/'} is missing at {commit}")
+    return staged
 
 
 def process_snapshot(
@@ -733,23 +765,7 @@ def process_snapshot(
     print("[INFO] Status: UPDATE AVAILABLE")
     if check_only:
         return True
-    staged = tmp_dir / dest_dir.name
-    staged.mkdir()
-    if not tool.source_path:
-        response = requests.get(f"https://github.com/{tool.repo}/archive/{commit}.zip", timeout=60)
-        response.raise_for_status()
-        archive = tmp_dir / (dest_dir.name + ".zip")
-        archive.write_bytes(response.content)
-        shutil.unpack_archive(str(archive), str(staged))
-        staged = next(staged.iterdir())
-    elif Path(tool.source_path).suffix:
-        response = requests.get(
-            f"https://raw.githubusercontent.com/{tool.repo}/{commit}/{tool.source_path}", timeout=60
-        )
-        response.raise_for_status()
-        (staged / Path(tool.source_path).name).write_bytes(response.content)
-    else:
-        download_source_folder(str(tool.repo), commit, tool.source_path, staged)
+    staged = _stage_snapshot(tool, dest_dir, tmp_dir, commit, hooks=hooks)
     modifier = SNAPSHOT_MODIFIERS.get(tool.name)
     changes = modifier(staged) if modifier else []
     metadata = {
@@ -870,8 +886,15 @@ def _pull(command: list[str], branch: str, options: tuple[str, ...] = (), *, hoo
 
 def _checkout_target(command: list[str], branch: str, target: str, *, hooks: UpdateHooks | None = None) -> None:
     """Land the branch on the aged commit after a pull to branch head fetched its history."""
-    if target:
-        _git_or_raise(command, ["checkout", "--quiet", "-B", branch, target], hooks=hooks)
+    if not target:
+        return
+    run = command_runner(hooks)
+    present = run([*command, "cat-file", "-e", f"{target}^{{commit}}"], capture_output=True, check=False)
+    if present.returncode != 0:
+        fetched = run([*command, "fetch", "--quiet", "origin", target], capture_output=True, text=True, check=False)
+        if fetched.returncode != 0:
+            _git_or_raise(command, ["fetch", "--quiet", "--unshallow", "origin", branch], hooks=hooks)
+    _git_or_raise(command, ["checkout", "--quiet", "-B", branch, target], hooks=hooks)
 
 
 SUBMODULE_NOISE = "multiple configurations found for 'submodule."

@@ -68,9 +68,18 @@ class FrameworkUpdateAged(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertFalse(updater.process_snapshot(tool, dest, root, True, hooks=hooks))
 
+    def _run_source_behind(self, run: FakeRun) -> updater.UpdateSummary:
+        tool = cfg.ToolSpec("example/src", "", cfg.ReleaseType.SOURCE, repo="example/src")
+        hooks = updater.UpdateHooks(
+            get_json=FakeJson(self._aged_entries()), run=run, check_output=lambda *_args, **_kwargs: "aged-head\n"
+        )
+        summary = updater.UpdateSummary()
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            updater.process_source(tool, Path(folder), False, summary=summary, hooks=hooks)
+        return summary
+
     def test_a_source_behind_upstream_pulls_then_lands_on_the_aged_commit(self):
         """the pull fetches history, then the checkout settles on the commit outside the window."""
-        tool = cfg.ToolSpec("example/src", "", cfg.ReleaseType.SOURCE, repo="example/src")
         run = FakeRun(
             [
                 FakeResult(stdout="old\n"),
@@ -81,18 +90,34 @@ class FrameworkUpdateAged(unittest.TestCase):
                 FakeResult(stdout=""),
             ]
         )
-        hooks = updater.UpdateHooks(
-            get_json=FakeJson(self._aged_entries()), run=run, check_output=lambda *_args, **_kwargs: "aged-head\n"
-        )
-        summary = updater.UpdateSummary()
-        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
-            updater.process_source(tool, Path(folder), False, summary=summary, hooks=hooks)
+        summary = self._run_source_behind(run)
         checkouts = [call[0] for call in run.calls if "checkout" in call[0]]
         self.assertEqual(len(checkouts), 1)
         self.assertIn("aged-head", checkouts[0])
         self.assertIn("-B", checkouts[0])
         self.assertTrue(any("pull" in call[0] for call in run.calls))
         self.assertTrue(summary.available)
+
+    def test_a_missing_aged_commit_is_fetched_before_checkout_in_a_shallow_clone(self):
+        run = FakeRun(
+            [
+                FakeResult(stdout="old\n"),
+                FakeResult(returncode=128),
+                FakeResult(stdout="0\n"),
+                FakeResult(stdout=""),
+                FakeResult(stdout=""),
+                FakeResult(returncode=1),
+                FakeResult(stdout=""),
+                FakeResult(stdout=""),
+            ]
+        )
+        self._run_source_behind(run)
+        fetches = [call[0] for call in run.calls if "fetch" in call[0]]
+        checkouts = [call[0] for call in run.calls if "checkout" in call[0]]
+        self.assertEqual(len(fetches), 1)
+        self.assertIn("aged-head", fetches[0])
+        self.assertEqual(len(checkouts), 1)
+        self.assertIn("aged-head", checkouts[0])
 
     def _process_uv_tool(self, version: str, age: timedelta, results: list[FakeResult]):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "tools/graphifyy")

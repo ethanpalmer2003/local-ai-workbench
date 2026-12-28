@@ -27,6 +27,7 @@ ALL: dict[str, str] = {
     "scripts.review.checks.message_durability": "check",
     "scripts.review.checks.style.line_length": "check",
     "scripts.review.checks.model_references": "check",
+    "scripts.review.checks.per_file_fetches": "check",
     "scripts.review.checks.network_timeouts": "check",
     "scripts.review.checks.style.nested_calls": "check",
     "scripts.review.checks.overlay_access": "check",

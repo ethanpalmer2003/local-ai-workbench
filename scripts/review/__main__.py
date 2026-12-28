@@ -13,7 +13,7 @@ from scripts.config import project_config as project_cfg
 from scripts.review import ai_workspace, environment_checks, output_lines
 from scripts.review.audit import docstrings, option_sprawl, package_audit, package_markers
 from scripts.review.audit.windows import yaml_style
-from scripts.review.checks import dead_code, network_timeouts, skip_policy, typescript, version_pins
+from scripts.review.checks import dead_code, network_timeouts, per_file_fetches, skip_policy, typescript, version_pins
 from scripts.review.checks.prose import prose_economy, spellings, technical_writing, typography, unslop
 from scripts.review.checks.style import (
     annotations,
@@ -258,6 +258,10 @@ def _network_timeouts_run(context: _GateContext) -> int:
     return network_timeouts.main(context.python_files if context.scoped else [])
 
 
+def _per_file_fetches_run(context: _GateContext) -> int:
+    return per_file_fetches.main(context.python_files if context.scoped else [])
+
+
 def _overlay_run(context: _GateContext) -> int:
     paths = ai_workspace.overlay_targets(context.python_files, context.existing) if context.scoped else []
     return ai_workspace.overlay_access_main(paths)
@@ -351,6 +355,7 @@ def _early_sections(context: _GateContext, seams: GateSeams | None = None) -> li
         Section("model sync", "\n=== MODEL SYNC ===", ai_workspace.model_sync_main),
         Section("front-end wiring", "\n=== FRONT-END WIRING ===", ai_workspace.frontend_wiring_main),
         Section("network timeouts", "\n=== NETWORK TIMEOUTS ===", lambda: _network_timeouts_run(context)),
+        Section("per-file fetches", "\n=== PER-FILE FETCHES ===", lambda: _per_file_fetches_run(context)),
         Section("overlay access", "\n=== OVERLAY ACCESS ===", lambda: _overlay_run(context)),
         Section("package markers", "\n=== PACKAGE MARKERS ===", lambda: package_markers.main([])),
         Section(

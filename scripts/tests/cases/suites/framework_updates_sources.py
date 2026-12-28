@@ -301,6 +301,8 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "coding_agent/nanocoder",
                 "coding_agent/ohmypi",
                 "coding_agent/deepseek",
+                "coding_agent/goose",
+                "coding_agent/paseo",
             },
         )
 
@@ -584,7 +586,7 @@ class FrameworkUpdateSources(unittest.TestCase):
     def test_active_harnesses_track_github_updates(self):
         goose = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/goose")
         self.assertEqual(
-            (goose.repo, goose.release_type, goose.in_use), ("aaif-goose/goose", cfg.ReleaseType.RELEASE, True)
+            (goose.repo, goose.release_type, goose.in_use), ("aaif-goose/goose", cfg.ReleaseType.RELEASE, False)
         )
         self.assertTrue(goose.asset_pattern)
         oppi = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/oppi")
@@ -604,7 +606,7 @@ class FrameworkUpdateSources(unittest.TestCase):
         )
         paseo = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/paseo")
         self.assertEqual(
-            (paseo.package, paseo.release_type, paseo.in_use), ("@getpaseo/cli", cfg.ReleaseType.NPM, True)
+            (paseo.package, paseo.release_type, paseo.in_use), ("@getpaseo/cli", cfg.ReleaseType.NPM, False)
         )
         freehand = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/freehand")
         self.assertEqual(
@@ -634,6 +636,39 @@ class FrameworkUpdateSources(unittest.TestCase):
             updater.process_snapshot(tool, Path(folder) / "missing", Path(folder), check_only=True, hooks=hooks)
             self.assertEqual(len(fetched.calls), 1)
             self.assertEqual(replaced, [])
+
+    def test_a_folder_snapshot_uses_one_sparse_clone_and_stages_its_subtree(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/speed-bench")
+        now = datetime.now(UTC)
+        entries = [{"sha": "commit123", "commit": {"committer": {"date": (now - timedelta(days=30)).isoformat()}}}]
+        replaced: list[object] = []
+        calls: list[list[str]] = []
+
+        def run(command, **_kwargs):
+            calls.append(command)
+            if "clone" in command:
+                clone = Path(command[-1])
+                source = clone / tool.source_path
+                source.mkdir(parents=True)
+                (source / "speed_bench.py").write_bytes(b"script")
+                (clone / "other.txt").write_bytes(b"ignored")
+            return FakeResult(returncode=0)
+
+        hooks = updater.UpdateHooks(get_json=FakeJson(entries), run=run, replace=lambda *args: replaced.append(args))
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            tmp = root / "tmp"
+            tmp.mkdir()
+            self.assertTrue(updater.process_snapshot(tool, root / "missing", tmp, False, hooks=hooks))
+            self.assertEqual(len([call for call in calls if "clone" in call]), 1)
+            clone_call = next(call for call in calls if "clone" in call)
+            self.assertIn("--filter=blob:none", clone_call)
+            sparse = next(call for call in calls if "sparse-checkout" in call)
+            self.assertIn(tool.source_path, sparse)
+            self.assertTrue(any("fetch" in call for call in calls))
+            staged, _dest = replaced[0]
+            self.assertEqual((staged / "speed_bench.py").read_bytes(), b"script")
+            self.assertFalse((staged / "other.txt").exists())
 
     def test_nested_sccache_release_preserves_sibling_cache(self):
         with CasePaths(__file__).temporary_directory() as folder:

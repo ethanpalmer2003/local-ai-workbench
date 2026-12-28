@@ -15,7 +15,7 @@ there. What each family targets, and what this machine ran, is the [platform mat
 | sd.cpp | ROCm/Vulkan updated. The ROCm launch loads its HIP maths libraries and kernels from the shared runtime on PATH. Service selection remains in configuration |
 | Pi | Single package manifest. Applying may install/remove enabled packages/extensions |
 | FreeHand | Source checkout `microsoft/FreeHand`. `update_frameworks --only coding_agent/freehand`, then `build_frameworks --build --only freehand`. [launcher](../../launchers/coding_agent/README.md) |
-| Paseo | `@getpaseo/cli` in `frameworks/coding_agent/paseo`. [Launcher](../../launchers/coding_agent/README.md) |
+| Paseo | Disabled (`in_use=False`). [Launcher](../../launchers/coding_agent/README.md) |
 | Strata | Not checked here at all: the app updates its own engine, control and desktop bundle. Update it inside Strata |
 | PolyStrata | Source checkout under `frameworks/llm/polystrata`. Run its own `--update` for engine and packages, with `--data-dir data/polystrata` for model storage |
 | RustingStrata | Release binary in `frameworks/llm/rustingstrata`. Reads existing GGUFs directly |
@@ -46,5 +46,6 @@ Three catalog rows are review utilities rather than engines. They install under
 
 ## Routes that never update here
 
-`llamacpp/source` is `in_use=False` , so no routine run fetches it. the RDNA build checks out the patch
-release baseline and applies patches only when built. Every other catalog entry updates from its own release.
+`llamacpp/source`, `coding_agent/goose`, `coding_agent/paseo` and `coding_agent/deepseek` are `in_use=False`.
+The RDNA build checks out its patch release baseline and applies patches only when built. Every other entry
+updates from its own release.
