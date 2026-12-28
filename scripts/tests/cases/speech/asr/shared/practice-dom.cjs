@@ -23,7 +23,7 @@ const stored = new Map(
 );
 const asrOnly = !practiceOnly && process.argv.includes('--asr');
 const offStages = !practiceOnly && process.argv.includes('--off');
-const root = path.resolve(__dirname, '../../../../../launchers/speech/asr/shared');
+const root = path.resolve(__dirname, '../../../../../launchers/workbench/ui/speech');
 let Processor,
   frames = [];
 const worklet = browserContext({

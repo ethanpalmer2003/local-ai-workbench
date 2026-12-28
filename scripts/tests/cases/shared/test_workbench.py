@@ -182,6 +182,7 @@ class WorkbenchApiTests(unittest.TestCase):
         workbench = {row["id"]: row for row in links["workbench"]}
         services = {row["id"]: row for row in links["services"]}
         self.assertEqual(workbench["llama_ui"]["href"], "/?ui=llama")
+        self.assertEqual(workbench["kobold_lite"]["href"], "/gateway/koboldcpp/")
         self.assertEqual(workbench["practice"]["href"], "/practice")
         self.assertEqual(workbench["speech_test"]["href"], "/test/")
         self.assertEqual(services["audiocpp"]["gateway"], "/gateway/audiocpp/")

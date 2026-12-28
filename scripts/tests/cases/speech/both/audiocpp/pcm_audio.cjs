@@ -48,7 +48,7 @@ const scope = browserContext({
   performance: { now: () => clock * 1000 },
 });
 scope.evaluate(
-  fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser/pcm_audio.js'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '../../../../../launchers/workbench/ui/shared/browser/pcm_audio.js'), 'utf8'),
   scope,
 );
 const { Player, wav } = scope.PcmAudio;

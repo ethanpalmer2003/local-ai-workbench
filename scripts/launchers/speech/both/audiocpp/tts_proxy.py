@@ -22,7 +22,6 @@ import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.config import project_config as project_cfg
 from scripts.launchers.proxy_restart import ProxyRestartController
 from scripts.launchers.proxy_util import (
     ProxyHandlerMixin,
@@ -38,6 +37,7 @@ from scripts.launchers.proxy_util import (
     streamed_speech_response_headers,
 )
 from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
+from scripts.launchers.workbench import speech_assets
 from scripts.shared.http_server import QuietLog
 
 Payload = dict[str, object]
@@ -46,54 +46,7 @@ UPSTREAM_TIMEOUT = 300
 
 
 def test_asset(path: str) -> tuple[bytes, str] | None:
-    ui_root = project_cfg.TESTS_DIR / "ui"
-    page = ui_root / "speech.html"
-    comparison = ui_root / "audiocpp_comparison.js"
-    practice = project_cfg.component("speech/asr/shared").launcher_dir
-    assets = {
-        "/speech.css": (ui_root / "speech.css", "text/css"),
-        "/practice": (page, "text/html; charset=utf-8"),
-        "/practice-models.js": (practice / "practice-models.js", "text/javascript"),
-        "/practice.js": (practice / "practice.js", "text/javascript"),
-        "/practice-chat.js": (practice / "practice-chat.js", "text/javascript"),
-        "/practice-status.js": (practice / "practice-status.js", "text/javascript"),
-        "/practice-worklet.js": (practice / "practice-worklet.js", "text/javascript"),
-        "/test": (page, "text/html; charset=utf-8"),
-        "/test/": (page, "text/html; charset=utf-8"),
-        "/test/comparison.js": (comparison, "text/javascript"),
-        "/comparison.js": (comparison, "text/javascript"),
-        "/tests/ui/audiocpp_comparison.js": (comparison, "text/javascript"),
-        "/launchers/audiocpp/pcm_audio.js": (
-            project_cfg.component("shared").launcher_dir / "browser/pcm_audio.js",
-            "text/javascript",
-        ),
-        "/launchers/shared/browser/pcm_audio.js": (
-            project_cfg.component("shared").launcher_dir / "browser/pcm_audio.js",
-            "text/javascript",
-        ),
-        "/launchers/shared/browser/workspace_lifecycle.js": (
-            project_cfg.component("shared").launcher_dir / "browser/workspace_lifecycle.js",
-            "text/javascript",
-        ),
-        "/launchers/shared/browser/image_generation.js": (
-            project_cfg.component("shared").launcher_dir / "browser/image_generation.js",
-            "text/javascript",
-        ),
-        "/launchers/shared/browser/video_generation.js": (
-            project_cfg.component("shared").launcher_dir / "browser/video_generation.js",
-            "text/javascript",
-        ),
-        "/launchers/shared/browser/speech_tools.js": (
-            project_cfg.component("shared").launcher_dir / "browser/speech_tools.js",
-            "text/javascript",
-        ),
-        "/launchers/shared/browser/speech_client.js": (
-            project_cfg.component("shared").launcher_dir / "browser/speech_client.js",
-            "text/javascript",
-        ),
-    }
-    asset = assets.get(path)
-    return (asset[0].read_bytes(), asset[1]) if asset else None
+    return speech_assets.read(path)
 
 
 def is_streaming_request(payload: Payload) -> bool:

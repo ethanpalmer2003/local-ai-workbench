@@ -93,7 +93,7 @@ const context = browserContext({
 });
 for (const name of ['speech_tools.js', 'image_generation.js', 'video_generation.js'])
   context.evaluate(
-    fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser', name), 'utf8'),
+    fs.readFileSync(path.join(__dirname, '../../../../../launchers/workbench/ui/shared/browser', name), 'utf8'),
     context,
   );
 

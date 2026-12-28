@@ -137,10 +137,13 @@ const context = browserContext({
 });
 for (const name of ['speech_tools.js', 'speech_client.js'])
   context.evaluate(
-    fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser', name), 'utf8'),
+    fs.readFileSync(path.join(__dirname, '../../../../../launchers/workbench/ui/shared/browser', name), 'utf8'),
     context,
   );
-const source = fs.readFileSync(path.join(__dirname, '../../../../ui/audiocpp_comparison.js'), 'utf8');
+const source = fs.readFileSync(
+  path.join(__dirname, '../../../../../launchers/workbench/ui/speech/audiocpp_comparison.js'),
+  'utf8',
+);
 context.evaluate(source, context);
 
 (async () => {

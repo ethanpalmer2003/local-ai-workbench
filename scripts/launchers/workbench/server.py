@@ -1,6 +1,6 @@
 """Local workbench HTTP server: dashboard, actions, and the loopback gateway for phone access.
 
-Speech use through the gateway is public. Choosing models and managing stages behind it is not.
+Language practice is public. Every other workbench and speech workspace route needs the token.
 """
 
 import argparse
@@ -27,9 +27,9 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.speech.asr.shared import practice_models
-from scripts.launchers.workbench import actions, api, endpoints, harnesses, output_images
+from scripts.launchers.workbench import actions, api, endpoints, harnesses, output_images, speech_assets
 
-UI_DIR = Path(__file__).resolve().parent / "ui"
+UI_DIR = project_cfg.WORKBENCH_UI_DIR
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 ENV_FILE = project_cfg.DATA_DIR / ".env"
 LOGIN_PAGE = (
@@ -100,17 +100,12 @@ def _practice_mount(path: str) -> str | None:
     not own falls through to the workspace: its catch-all relay is the chat backend the native
     Llama UI calls for props, slots, models, and completions alike.
     """
-    if path.startswith("/gateway/practice"):
-        rest = path.removeprefix("/gateway/practice")
-        if rest and not rest.startswith("/"):
-            return None
-        return rest or "/"
     pure = path.split("?", 1)[0]
     if pure == "/" and "ui=llama" in path.split("?", 1)[-1]:
         return path
     if pure.startswith("/gateway/") or (pure.startswith("/api/") and not pure.startswith("/api/extra/")):
         return None
-    if _asset_path(pure) is not None:
+    if speech_assets.entry(pure) is None and _asset_path(pure) is not None:
         return None
     return path
 
@@ -212,11 +207,11 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         return _workbench_token() if self.seams.token is None else self.seams.token()
 
     def _authorized(self) -> bool:
-        """Every workbench route requires the token. Only public language-practice routes bypass it."""
+        """Every workbench route requires the token. Only the public language-practice page bypasses it."""
         return hmac.compare_digest(request_token(self.headers), self._token())
 
     def _gateway_authorized(self, path: str) -> bool:
-        """Gateway access: speech use is public, everything else needs the token."""
+        """Gateway access: only language practice is public, everything else needs the token."""
         mount = _practice_mount(path)
         return self._authorized() or (mount is not None and _practice_public(mount))
 
@@ -237,6 +232,13 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if not self._authorized() and not _practice_public(mount):
             send_json_error(self, 401, "Workbench token required", "unauthorized")
             return True
+        if method == "GET":
+            pure = mount.split("?", 1)[0]
+            item = speech_assets.entry(pure)
+            if item is not None:
+                target, content_type = item
+                self._send_conditional(target.read_bytes(), content_type, "private, max-age=0, must-revalidate")
+                return True
         self._dispatch_practice(method, mount)
         return True
 

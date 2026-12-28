@@ -46,6 +46,8 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(server._practice_mount("/?ui=llama"), "/?ui=llama")
         self.assertEqual(server._practice_mount("/props"), "/props")
         self.assertEqual(server._practice_mount("/slots"), "/slots")
+        self.assertEqual(server._practice_mount("/practice"), "/practice")
+        self.assertEqual(server._practice_mount("/shared/browser/pcm_audio.js"), "/shared/browser/pcm_audio.js")
         self.assertIsNone(server._practice_mount("/app.js"))
         self.assertIsNone(server._practice_mount("/api/status"))
 
@@ -79,7 +81,7 @@ class WorkbenchServerTests(unittest.TestCase):
         )
         with self._serve(seams) as base:
             response = requests.post(
-                base + "/gateway/practice/v1/chat/completions",
+                base + "/v1/chat/completions",
                 json={"messages": []},
                 headers={"X-Workbench-Token": "test-token"},
                 timeout=5,
@@ -185,8 +187,9 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(missing.status_code, 404)
 
     def test_gateway_down_upstream_reports_the_service_not_running(self):
-        with self._serve() as base:
-            response = requests.get(base + "/gateway/practice/practice", timeout=2)
+        seams = server.ServerSeams(token=lambda: "test-token")
+        with self._serve(seams) as base:
+            response = requests.get(base + "/practice/models", headers={"X-Workbench-Token": "test-token"}, timeout=2)
         self.assertEqual(response.status_code, 502)
         self.assertIn("practice is not running", response.text)
         self.assertIn("Services tab", response.text)
@@ -250,19 +253,18 @@ class WorkbenchServerTests(unittest.TestCase):
         seams = server.ServerSeams(token=lambda: "test-token", request=cast(Any, request))
         with self._serve(seams, lan_ip) as base:
             shell = requests.get(base + "/", timeout=2)
-            page = requests.get(base + "/gateway/practice/practice", timeout=2)
-            test_page = requests.get(base + "/gateway/practice/test/", timeout=2)
-            models = requests.get(base + "/gateway/practice/practice/models", timeout=2)
-            named = requests.post(
-                base + "/gateway/practice/v1/audio/speech", json={"model": "some-other-model"}, timeout=2
-            )
+            page = requests.get(base + "/practice", timeout=2)
+            test_page = requests.get(base + "/test/", timeout=2)
+            models = requests.get(base + "/practice/models", timeout=2)
+            named = requests.post(base + "/v1/audio/speech", json={"model": "some-other-model"}, timeout=2)
             selected = requests.post(
-                base + "/gateway/practice/v1/audio/speech", json={"model": practice_models.tts_spec()["id"]}, timeout=2
+                base + "/v1/audio/speech", json={"model": practice_models.tts_spec()["id"]}, timeout=2
             )
             other_service = requests.get(base + "/gateway/sdcpp/v1/models", timeout=2)
         self.assertEqual(shell.status_code, 401)
         self.assertNotIn("AI Workbench", shell.text)
-        self.assertEqual(page.status_code, 502)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("<html", page.text)
         self.assertEqual(test_page.status_code, 401)
         self.assertEqual(models.status_code, 401)
         self.assertEqual(named.status_code, 401)
@@ -368,17 +370,31 @@ class WorkbenchServerTests(unittest.TestCase):
             refused_health = requests.get(base + "/api/health", timeout=2)
             allowed = requests.get(base + "/api/health", headers={"X-Workbench-Token": good}, timeout=2)
             practice = requests.get(base + "/practice", timeout=2)
+            stylesheet = requests.get(base + "/speech.css", timeout=2)
+            browser_module = requests.get(base + "/shared/browser/pcm_audio.js", timeout=2)
             models = requests.get(base + "/practice/models", timeout=2)
             test_page = requests.get(base + "/test/", timeout=2)
+            comparison = requests.get(base + "/comparison.js", timeout=2)
+            allowed_test = requests.get(base + "/test/", headers={"X-Workbench-Token": good}, timeout=2)
+            allowed_comparison = requests.get(base + "/comparison.js", headers={"X-Workbench-Token": good}, timeout=2)
             login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
             cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
             after_clear = requests.get(base + "/api/health", timeout=2)
         self.assertEqual(refused.status_code, 401)
         self.assertEqual(refused_health.status_code, 401)
         self.assertEqual(allowed.status_code, 200)
-        self.assertEqual(practice.status_code, 502)
+        self.assertEqual(practice.status_code, 200)
+        self.assertIn("Language practice", practice.text)
+        self.assertEqual(stylesheet.status_code, 200)
+        self.assertIn("width:", stylesheet.text)
+        self.assertEqual(browser_module.status_code, 200)
+        self.assertIn("PcmAudio", browser_module.text)
         self.assertEqual(models.status_code, 401)
         self.assertEqual(test_page.status_code, 401)
+        self.assertEqual(comparison.status_code, 401)
+        self.assertEqual(allowed_test.status_code, 200)
+        self.assertIn("Full stack test", allowed_test.text)
+        self.assertEqual(allowed_comparison.status_code, 200)
         self.assertEqual(login.status_code, 200)
         self.assertEqual(cleared.status_code, 200)
         self.assertEqual(after_clear.status_code, 401)

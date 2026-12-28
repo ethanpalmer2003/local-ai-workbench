@@ -21,5 +21,7 @@
 
 - Every workbench behavior change adds or updates a `scripts/review/checks/frontend_wiring.py`
   audit and its test.
+- Browser UI assets live under `ui/speech` and `ui/shared/browser`.
+- Only `/practice` is public. every other workbench and speech workspace route requires the token.
 - Shared launchers replace a previous instance by launch identity through
   `scripts/shared/launch_guard.py`. Do not add per-launcher takeover code.

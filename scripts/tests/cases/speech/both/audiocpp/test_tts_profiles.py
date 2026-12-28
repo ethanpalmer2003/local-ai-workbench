@@ -27,19 +27,21 @@ class TtsProfiles(unittest.TestCase):
 
     def test_page_assets_are_explicit_and_preserve_file_opening_support(self):
         for path in (
+            "/practice",
             "/test/",
-            "/test/comparison.js",
+            "/comparison.js",
             "/speech.css",
             "/practice-models.js",
             "/practice.js",
             "/practice-chat.js",
             "/practice-status.js",
             "/practice-worklet.js",
-            "/launchers/audiocpp/pcm_audio.js",
-            "/launchers/shared/browser/pcm_audio.js",
-            "/launchers/shared/browser/image_generation.js",
-            "/launchers/shared/browser/video_generation.js",
-            "/launchers/shared/browser/speech_tools.js",
+            "/shared/browser/pcm_audio.js",
+            "/shared/browser/image_generation.js",
+            "/shared/browser/video_generation.js",
+            "/shared/browser/speech_tools.js",
+            "/shared/browser/speech_client.js",
+            "/shared/browser/workspace_lifecycle.js",
         ):
             self.assertIsNotNone(tts_proxy.test_asset(path))
         self.assertIsNone(tts_proxy.test_asset("/test/../../../.env"))

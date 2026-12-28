@@ -151,7 +151,6 @@ OWNER_ROOTS = (
     project_cfg.SCRIPTS_DIR / "tools",
     project_cfg.SCRIPTS_DIR / "review",
     project_cfg.TEST_CASES_DIR,
-    project_cfg.TESTS_DIR / "ui",
     project_cfg.SCRIPTS_DIR / "download/frameworks",
     *(
         project_cfg.BAT_DIR / target / role

@@ -112,7 +112,10 @@ const scope = browserContext({
   URL,
   location: { href: 'http://127.0.0.1:5001/' },
 });
-scope.evaluate(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser/pcm_audio.js'), 'utf8'), scope);
+scope.evaluate(
+  fs.readFileSync(path.join(__dirname, '../../../launchers/workbench/ui/shared/browser/pcm_audio.js'), 'utf8'),
+  scope,
+);
 scope.evaluate(fs.readFileSync(path.join(__dirname, '../../../launchers/koboldcpp/kobold_audio.js'), 'utf8'), scope);
 scope.evaluate(
   fs.readFileSync(path.join(__dirname, '../../../launchers/koboldcpp/kobold_streaming.js'), 'utf8'),

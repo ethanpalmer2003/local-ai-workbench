@@ -105,7 +105,7 @@ async function adapterContracts() {
     },
   });
   for (const name of ['speech_tools.js', 'speech_client.js'])
-    ctx.evaluate(fs.readFileSync(path.join(root, 'launchers/shared/browser', name), 'utf8'), ctx);
+    ctx.evaluate(fs.readFileSync(path.join(root, 'launchers/workbench/ui/shared/browser', name), 'utf8'), ctx);
   ctx.evaluate(fs.readFileSync(path.join(root, 'launchers/llamacpp/speech-ui/speech_ui.js'), 'utf8'), ctx);
   await new Promise((resolve) => setImmediate(resolve));
   const unbind = ctx.WorkspaceSpeech.bind(
@@ -152,7 +152,7 @@ const context = browserContext({
   },
 });
 for (const file of ['speech_tools.js', 'speech_client.js']) {
-  context.evaluate(fs.readFileSync(path.join(root, 'launchers/shared/browser', file), 'utf8'), context);
+  context.evaluate(fs.readFileSync(path.join(root, 'launchers/workbench/ui/shared/browser', file), 'utf8'), context);
 }
 (async () => {
   const client = context.evaluate('new SpeechClient()', context);

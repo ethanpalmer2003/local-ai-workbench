@@ -289,10 +289,10 @@ const context = browserContext({
 });
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 (async () => {
-  const shared = path.resolve(root, '../../../shared/browser');
+  const shared = path.resolve(root, '../shared/browser');
   for (const name of ['pcm_audio.js', 'speech_tools.js', 'speech_client.js'])
     context.evaluate(fs.readFileSync(path.join(shared, name), 'utf8'), context);
-  const html = fs.readFileSync(path.resolve(root, '../../../../tests/ui/speech.html'), 'utf8');
+  const html = fs.readFileSync(path.resolve(root, 'speech.html'), 'utf8');
   const presentation = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   context.evaluate(presentation, context);
   assert.equal(documentElement.dataset.view, practiceOnly ? 'practice' : 'test');

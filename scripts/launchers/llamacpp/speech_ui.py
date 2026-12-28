@@ -48,9 +48,9 @@ def route(handler, method, runtime, *, directory=None, sender=None) -> bool:
     scripts = "".join(
         f'<script src="{path}"></script>'
         for path in (
-            "/launchers/shared/browser/pcm_audio.js",
-            "/launchers/shared/browser/speech_tools.js",
-            "/launchers/shared/browser/speech_client.js",
+            "/shared/browser/pcm_audio.js",
+            "/shared/browser/speech_tools.js",
+            "/shared/browser/speech_client.js",
             "/llama-speech.js",
         )
     )

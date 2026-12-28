@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from scripts.config import project_config as project_cfg
 from scripts.launchers.workbench import api as workbench_api
 
-UI_ROOTS = (project_cfg.SCRIPTS_DIR / "launchers", project_cfg.SCRIPTS_DIR / "shared", project_cfg.TESTS_DIR / "ui")
+UI_ROOTS = (project_cfg.SCRIPTS_DIR / "launchers", project_cfg.SCRIPTS_DIR / "shared")
 UI_SUFFIXES = frozenset({".js", ".cjs", ".html"})
 EXCLUDED = frozenset({"node_modules", "__pycache__", "state", "output"})
 SENTENCE = re.compile(r"[.!?]\s+[A-Z]")
@@ -53,7 +53,7 @@ def _without_comments(text: str) -> str:
     return re.sub(r"<style[\s\S]*?</style>", "", script, flags=re.I)
 
 
-def _prose_value(value: str) -> bool:
+def prose_value(value: str) -> bool:
     if value.endswith("...") or any(marker in value for marker in PROMPT_LITERALS):
         return False
     return bool(SENTENCE.search(value) or (value.endswith((".", "!", "?")) and len(value.split()) >= 3))
@@ -66,7 +66,7 @@ def _html_text_issues(path: Path, text: str) -> list[str]:
         return issues
     for match in re.finditer(r">([^<>]+)<", stripped):
         value = " ".join(match.group(1).split())
-        if value and not value.endswith("...") and _prose_value(value):
+        if value and not value.endswith("...") and prose_value(value):
             line = stripped[: match.start()].count("\n") + 1
             issues.append(f"{_relative(path)}:{line}: explanatory UI sentence {value[:60]!r}")
     return issues
@@ -81,7 +81,7 @@ def prose_issues(paths: list[Path] | None = None) -> list[str]:
         source = _without_comments(text)
         for match in LITERAL.finditer(source):
             value = match.group(2)
-            if _prose_value(value):
+            if prose_value(value):
                 line = source[: match.start()].count("\n") + 1
                 issues.append(f"{_relative(path)}:{line}: explanatory UI sentence {value[:60]!r}")
         issues.extend(_html_text_issues(path, text))

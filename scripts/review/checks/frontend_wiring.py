@@ -326,10 +326,19 @@ def _literal_issues(paths: list[Path], owners: dict[str, str]) -> list[str]:
     return found
 
 
+def _workbench_shell_files() -> list[Path]:
+    """Workbench shell JS/HTML, excluding the public speech workspace and browser libraries."""
+    hosted = (WORKBENCH_UI / "speech", WORKBENCH_UI / "shared")
+    return [
+        path
+        for path in _frontend_files()
+        if path.is_relative_to(WORKBENCH_UI) and not any(path.is_relative_to(folder) for folder in hosted)
+    ]
+
+
 def _workbench_data_issues() -> list[str]:
-    """Workbench UI data comes from the backend API, not repeated literals."""
-    files = [path for path in _frontend_files() if path.is_relative_to(WORKBENCH_UI)]
-    return _literal_issues(files, _backend_owned_literals())
+    """Workbench shell UI data comes from the backend API, not repeated literals."""
+    return _literal_issues(_workbench_shell_files(), _backend_owned_literals())
 
 
 def _workbench_service_issues() -> list[str]:
@@ -532,7 +541,6 @@ def _workbench_refresh_issues() -> list[str]:
 def _workbench_prose_issues() -> list[str]:
     """Workbench UI labels stay terse: no explanatory sentences in static literals."""
     issues: list[str] = []
-    sentence = re.compile(r"[.!?]\s+[A-Z]")
     literal = re.compile(r"(['\"`])((?:\\.|(?!\1).)*)\1")
     for path in (*sorted(WORKBENCH_UI.rglob("*.js")), WORKBENCH_UI / "index.html"):
         source = _read(path)
@@ -541,9 +549,7 @@ def _workbench_prose_issues() -> list[str]:
         source = re.sub(r"<!--.*?-->", "", source, flags=re.S)
         for match in literal.finditer(source):
             value = match.group(2)
-            if value.endswith("..."):
-                continue
-            if sentence.search(value) or (value.endswith((".", "!", "?")) and len(value.split()) >= 3):
+            if ui_contract.prose_value(value):
                 issues.append(f"{path.name}: explanatory sentence in UI text {value[:60]!r}")
     return issues
 

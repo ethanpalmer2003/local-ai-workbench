@@ -17,7 +17,8 @@
 | Cross-role helpers | `scripts/shared/` when a launcher, a benchmark and a test all call the same module. Helpers stay with their sole role. OS bindings live under `scripts/shared/platform/{windows,linux}/` |
 | Repository tools | `scripts/tools/` |
 | Repository review checks | `scripts/review/` |
-| Test source / UI | `scripts/tests/cases/`, `scripts/tests/ui/` |
+| Test source | `scripts/tests/cases/` |
+| UI | `scripts/launchers/workbench/ui/` |
 | Benchmark source / new results | `scripts/benchmarks/`, `data/benchmarks/` |
 | Batch entry | `bat/windows/update_frameworks.bat`. Routines group by role, with root batches and the indexed wrappers excepted |
 | App state | `runs/state/` general, `runs/framework-state/` framework-owned, `runs/shared-state/` shared buckets (`logs/`, `cache/`, `generated/`, `shared/`) |

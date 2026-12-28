@@ -231,9 +231,9 @@
 
   </div>
 </section>
-<script src="../../../launchers/shared/browser/pcm_audio.js"></script>
-<script src="../../../launchers/shared/browser/speech_tools.js"></script>
-<script src="../../../launchers/shared/browser/speech_client.js"></script>
+<script src="../shared/browser/pcm_audio.js"></script>
+<script src="../shared/browser/speech_tools.js"></script>
+<script src="../shared/browser/speech_client.js"></script>
 <script>
   // Served by the proxy, or opened directly as a file using the normal proxy port.
   const PROXY_URL = /^https?:$/.test(globalThis.location?.protocol || '')
@@ -677,14 +677,20 @@
   settingsBackdrop?.addEventListener('click', () => toggleSettings(false));
   window.addEventListener("beforeunload", () => recordings.forEach(url => URL.revokeObjectURL(url)));
 </script>
-<script src="/tests/ui/audiocpp_comparison.js"></script>
+<script>
+  if (document.documentElement.dataset.view !== 'practice') {
+    const comparison = document.createElement('script');
+    comparison.src = '/comparison.js';
+    document.body.appendChild(comparison);
+  }
+</script>
 <script src="/practice-models.js"></script>
 <script src="/practice.js"></script>
 <script src="/practice-chat.js"></script>
 <script src="/practice-status.js"></script>
-<script src="/launchers/shared/browser/workspace_lifecycle.js"></script>
-<script src="/launchers/shared/browser/image_generation.js"></script>
-<script src="/launchers/shared/browser/video_generation.js"></script>
+<script src="/shared/browser/workspace_lifecycle.js"></script>
+<script src="/shared/browser/image_generation.js"></script>
+<script src="/shared/browser/video_generation.js"></script>
 </body>
 </html>
 

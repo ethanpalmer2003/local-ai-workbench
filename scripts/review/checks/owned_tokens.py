@@ -52,12 +52,16 @@ RULES: tuple[Rule, ...] = (
     ),
     Rule(
         "speech-workspace.preferences.v1",
-        frozenset({"scripts/launchers/shared/browser/speech_tools.js", "scripts/review/checks/owned_tokens.py"}),
+        frozenset(
+            {"scripts/launchers/workbench/ui/shared/browser/speech_tools.js", "scripts/review/checks/owned_tokens.py"}
+        ),
         "the shared browser storage key for speech workspace preferences is owned by speech_tools.preferencesKey",
     ),
     Rule(
         "speech-workspace.catalog.v1",
-        frozenset({"scripts/launchers/speech/asr/shared/practice-models.js", "scripts/review/checks/owned_tokens.py"}),
+        frozenset(
+            {"scripts/launchers/workbench/ui/speech/practice-models.js", "scripts/review/checks/owned_tokens.py"}
+        ),
         "the practice page owns its cached model catalog key in one shared script",
     ),
 )

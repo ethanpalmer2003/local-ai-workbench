@@ -5,7 +5,7 @@
 | PR | [lite-oai-audio-streaming.diff](lite-oai-audio-streaming.diff) | One Media **Stream audio** checkbox, off by default. Native text grouping |
 | Local | [kobold-lite-audio-streaming.diff](kobold-lite-audio-streaming.diff) | Detailed top-menu panel, text grouping, tone tags and backend tuning |
 
-- Both use identical `pcm_audio.js` and `kobold_audio.js` sources from `launchers/` .
+- Both use identical `pcm_audio.js` from `launchers/workbench/ui/shared/browser/` and `kobold_audio.js` from `launchers/koboldcpp/`.
 - The standalone audio test page loads that same PCM player directly.
 - Generated diffs contain copies for distribution.
 - Edit the canonical JavaScript, then regenerate both patches.

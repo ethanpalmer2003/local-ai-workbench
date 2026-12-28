@@ -12,22 +12,20 @@ python -m scripts.launchers.workbench --no-browser
 bat/windows/browser/launch_workbench.bat
 ```
 
-- The page is served on `WORKBENCH` in [launcher_base.py](../../config/launcher_base.py) . Windows launches a visible console. Re-running reports its URL.
+- The page is served on `WORKBENCH` in [launcher_base.py](../../config/launcher_base.py) . Windows shows a console. re-running reports its URL.
 - Startup loads no model and starts no service.
-- The default bind is loopback.
-- `--host 0.0.0.0` serves the LAN too.
-- Every workbench route requires the token on loopback and LAN.
+- The default bind is loopback. `--host 0.0.0.0` serves the LAN too.
+- The token gates every route on loopback and LAN except public `/practice`. `/test/` and all other speech workspace routes need it.
 
 ## Only public language-practice speech
 
-- Without the token the root shows a blank page and prompts once, then remembers it in a cookie and localStorage.
+- Without the token the root shows a prompt once, saved in a cookie and localStorage.
 - `WORKBENCH_TOKEN` env wins, otherwise a token is generated into `data/.env` .
 - `Remove token` clears the saved browser token and its cookie, then reloads to the gate.
 
 For an always-on dashboard, register logon autostart once with
 `bat/windows/manage/manage_workbench_autostart.bat` (`.sh` on Linux, both LAN-bound). Remove it with the
-`_off` pair. The Services page shows what is active, how to load each thing, checkboxes for multistart, and
-per-service controls.
+`_off` pair. The Services page shows active services, load hints, multistart checkboxes and per-service controls.
 
 
 ## Harnesses
@@ -130,9 +128,9 @@ service, without stopping the rest.
 - No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots. The action
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
-- `/test/` stays the owner of full stack requests and measurements. The Full stack test tab embeds
-  it. Header toggles control active TTS and LLM, and one Image button cycles Off, User and LLM
-  response for normal requests.
+- `/test/` stays the private owner of full stack requests and measurements. The workbench serves the
+  UI from `ui/speech` and embeds it in the Full stack test tab. Header toggles control active TTS
+  and LLM. one Image button cycles Off, User and LLM response for normal requests.
 - Media settings stay in Model settings. A speaker selector links clone voices to private overlay
   descriptions and installed image LoRAs.
 

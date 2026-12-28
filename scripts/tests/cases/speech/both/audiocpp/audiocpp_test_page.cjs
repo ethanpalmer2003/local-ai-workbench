@@ -93,14 +93,14 @@ const context = browserContext({
   audioContext,
 });
 context.evaluate(
-  fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser/pcm_audio.js'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '../../../../../launchers/workbench/ui/shared/browser/pcm_audio.js'), 'utf8'),
   context,
 );
 context.evaluate(
-  fs.readFileSync(path.join(__dirname, '../../../../../launchers/shared/browser/speech_tools.js'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '../../../../../launchers/workbench/ui/shared/browser/speech_tools.js'), 'utf8'),
   context,
 );
-const html = fs.readFileSync(path.join(__dirname, '../../../../ui/speech.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../../../../../launchers/workbench/ui/speech/speech.html'), 'utf8');
 const controller = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
   .map((match) => match[1])
   .find((block) => block.includes('function settings'));

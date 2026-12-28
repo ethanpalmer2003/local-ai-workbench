@@ -25,7 +25,7 @@ Nemotron and the practice TTS model share one server.
 
 ## Full stack test page
 
-- [Diagnostic page](../../../../tests/ui/speech.html) and Kobold Lite share [pcm_audio.js](../../../shared/browser/pcm_audio.js), with independent overrides.
+- [Speech workspace](../../../workbench/ui/speech/speech.html) and Kobold Lite share [pcm_audio.js](../../../workbench/ui/shared/browser/pcm_audio.js), with independent overrides.
 - Page initialization reads `/proxy/config`. Generation remains disabled if this fails. After Python edits, restart the proxy and refresh defaults.
 - One [speech workspace](../../../speech/asr/PRACTICE-WORKSPACE.md) covers the page and the optional ASR, LLM and TTS stages. It relays every speech request through the AudioCpp proxy, which no longer serves a page of its own.
 - The page starts its practice and test views on the configured practice and test models. A last-used tone shows as a note, never as a filled-in default.

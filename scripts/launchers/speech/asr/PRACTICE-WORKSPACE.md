@@ -10,7 +10,7 @@
 
 `/test/?embed=comparison` is the Compare voices and models view with only the comparison tool. Model settings
 embeds the page in settings-only mode with stage runtime and model, voice, delivery, image, video and advanced
-TTS controls, without conversation or diagnostics. Views share one [HTML](../../../tests/ui/speech.html) document
+TTS controls, without conversation or diagnostics. Views share one [HTML](../../workbench/ui/speech/speech.html) document
 and chat controller. Hiding controls changes no model lifecycle or measurements.
 
 - Each header stage selects its model and mode where selectable.
@@ -36,7 +36,7 @@ and chat controller. Hiding controls changes no model lifecycle or measurements.
 - Image mode and stage availability gate image requests.
 - Generate video needs Video not Unloaded.
 
-The workbench Tests row opens `/test/` through this workspace's AudioCpp proxy.
+The workbench Tests row embeds private `/test/`. the workbench serves the page and dispatches its APIs in-process.
 
 Model selection, residency and saved UI state: [PRACTICE-MODELS.md](PRACTICE-MODELS.md).
 

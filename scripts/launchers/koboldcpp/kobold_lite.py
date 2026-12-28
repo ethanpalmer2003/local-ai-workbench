@@ -18,6 +18,7 @@ import requests
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
+from scripts.config import project_config as project_cfg
 from scripts.launchers.koboldcpp import external_bridge, speech
 from scripts.launchers.proxy_util import (
     ProxyHandlerMixin,
@@ -178,7 +179,7 @@ def _patch_pr(html: str) -> str:
 
 def streaming_assets(variant: str) -> tuple[Path, ...]:
     folder = Path(__file__).parent
-    shared = (folder.parent / "shared" / "browser" / "pcm_audio.js", folder / "kobold_audio.js")
+    shared = (project_cfg.WORKBENCH_BROWSER_UI_DIR / "pcm_audio.js", folder / "kobold_audio.js")
     return shared + (folder / "kobold_streaming.js",) if variant == "local" else shared
 
 

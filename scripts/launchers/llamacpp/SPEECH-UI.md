@@ -9,7 +9,7 @@
 ## Opening native UI loads
 
 - Opening native UI loads the selected chat model. ASR/TTS remain lazy. One live microphone session per gateway. Capture is silenced during generation/playback. Resumed historical streams, reasoning and tool preambles are not spoken.
-- The gateway serves the locally rebuilt frontend from `frameworks/llm/llamacpp/speech-ui`. Native backend binaries are unchanged. Shared transport: [speech_client.js](../shared/browser/speech_client.js). Bridge: [speech_ui.js](speech-ui/speech_ui.js). Serving: [speech_ui.py](speech_ui.py). PWA workers cannot take over the shared origin.
+- The gateway serves the locally rebuilt frontend from `frameworks/llm/llamacpp/speech-ui`. Native backend binaries are unchanged. Shared transport: [speech_client.js](../workbench/ui/shared/browser/speech_client.js). Bridge: [speech_ui.js](speech-ui/speech_ui.js). Serving: [speech_ui.py](speech_ui.py). PWA workers cannot take over the shared origin.
 
 - Patch and rebuild steps: [llama.cpp UI patch guide](speech-ui/README.md).
 

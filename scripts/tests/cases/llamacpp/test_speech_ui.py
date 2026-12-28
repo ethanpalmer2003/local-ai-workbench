@@ -41,7 +41,7 @@ class SpeechUiTests(unittest.TestCase):
         self.assertTrue(runtime.ready.wait(2))
         self.assertEqual(runtime.loaded, ["llm"])
         html = sent[0][2].decode()
-        self.assertIn("/launchers/shared/browser/speech_client.js", html)
+        self.assertIn("/shared/browser/speech_client.js", html)
         self.assertIn("/llama-speech.js", html)
         self.assertIn("<body>native", html)
 
