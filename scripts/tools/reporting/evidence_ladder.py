@@ -1,9 +1,9 @@
 """Render the inference-engine evidence ladder and its per-engine snapshot.
 
 The page reads benchmark run artifacts under the benchmark output directory: `bug_hunt`, `feature_impl`,
-`coding_agent` and `inference_engines`. Records group by engine and model stack. The highest
-passing rung is current for its stack. Every other passing rung of that stack is superseded by it. The snapshot
-carries one ladder cell per engine for the roster, so the roster page keeps tracked inputs.
+`coding_agent` and `inference_engines`. Records group by engine and model stack, and the roster lists the
+highest passing rung as current while superseding lower passing rungs. The snapshot carries one ladder cell
+per engine, so the roster page keeps tracked inputs.
 """
 
 import json

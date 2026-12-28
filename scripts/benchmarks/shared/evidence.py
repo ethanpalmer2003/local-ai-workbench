@@ -213,7 +213,9 @@ def _record(
 
 def _settings(report: dict[str, Any]) -> dict[str, Any]:
     value = report.get("settings")
-    return value if isinstance(value, dict) else {}
+    if not isinstance(value, dict):
+        return {}
+    return value
 
 
 def _rows(report: dict[str, Any]) -> list[dict[str, Any]]:
