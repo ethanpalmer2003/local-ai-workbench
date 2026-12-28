@@ -76,12 +76,17 @@ function compareSortValues(left, right) {
 /**
  * @param {string[]} columns
  * @param {unknown[][]} rows
- * @param {{ sort?: SortState, defaultOrder?: string }} [options]
+ * @param {{ sort?: SortState, defaultSort?: SortState }} [options]
  */
 export function table(columns, rows, options = {}) {
   /** @type {SortState} */
-  const sort = options.sort ?? { column: null, direction: 'asc' };
-  const defaultOrder = options.defaultOrder ?? 'source order';
+  const defaultSort = options.defaultSort ?? { column: 0, direction: 'asc' };
+  /** @type {SortState} */
+  const sort = options.sort ?? { ...defaultSort };
+  if (sort.column === null) {
+    sort.column = defaultSort.column;
+    sort.direction = defaultSort.direction;
+  }
   const entries = rows.map((row) => ({
     row,
     tr: el('tr', {}, ...row.map((cell) => el('td', {}, sortCellContent(cell)))),
@@ -109,16 +114,19 @@ export function table(columns, rows, options = {}) {
   });
   const headers = columns.map((_, index) => el('th', { scope: 'col', 'aria-sort': 'none' }, buttons[index]));
   const body = el('tbody');
-  const status = el('span', { class: 'muted table-sort-status', text: `Default order: ${defaultOrder}` });
+  const defaultName = columns[defaultSort.column] || 'column';
+  const defaultDirection = defaultSort.direction === 'asc' ? 'ascending' : 'descending';
+  const defaultLabel = `${defaultName} (${defaultDirection})`;
+  const status = el('span', { class: 'muted table-sort-status', text: `Default order: ${defaultLabel}` });
   const reset = el('button', {
     type: 'button',
     class: 'table-reset',
     text: 'Reset sorting',
-    title: `Reset to default order: ${defaultOrder}`,
+    title: `Reset to default order: ${defaultLabel}`,
     disabled: '',
     onclick: () => {
-      sort.column = null;
-      sort.direction = 'asc';
+      sort.column = defaultSort.column;
+      sort.direction = defaultSort.direction;
       draw();
     },
   });
@@ -148,13 +156,13 @@ export function table(columns, rows, options = {}) {
         active ? `Sort by ${name}, ${sort.direction === 'asc' ? 'ascending' : 'descending'}` : `Sort by ${name}`,
       );
     });
-    reset.disabled = sort.column === null;
+    const atDefault = sort.column === defaultSort.column && sort.direction === defaultSort.direction;
+    reset.disabled = atDefault;
     const name = columns[sort.column] || 'column';
     const direction = sort.direction === 'asc' ? 'ascending' : 'descending';
-    status.textContent =
-      sort.column === null
-        ? `Default order: ${defaultOrder}`
-        : `Sorted by ${name} (${direction}); default: ${defaultOrder}`;
+    status.textContent = atDefault
+      ? `Default order: ${defaultLabel}`
+      : `Sorted by ${name} (${direction}); default: ${defaultLabel}`;
   }
 
   const wrap = el(
@@ -201,7 +209,10 @@ export function runCells(run) {
 }
 
 export function runTable(runs, options = {}) {
-  return table(RUN_COLUMNS, runs.map(runCells), { defaultOrder: 'newest modified first', ...options });
+  return table(RUN_COLUMNS, runs.map(runCells), {
+    defaultSort: { column: RUN_COLUMNS.indexOf('modified'), direction: 'desc' },
+    ...options,
+  });
 }
 
 export function empty(text) {

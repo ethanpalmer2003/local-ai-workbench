@@ -150,7 +150,7 @@ export async function render(container) {
             controls(service, state, run),
           ];
         }),
-        { defaultOrder: services.map((service) => service.id).join(' → ') },
+        { defaultSort: { column: 1, direction: 'asc' } },
       ),
     );
     return ui;

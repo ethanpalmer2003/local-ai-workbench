@@ -33,7 +33,7 @@ export async function render(container) {
           ? el(
               'div',
               { class: 'logs-view' },
-              table(['path', 'modified'], rows, { defaultOrder: 'newest modified first' }),
+              table(['path', 'modified'], rows, { defaultSort: { column: 1, direction: 'desc' } }),
               output,
             )
           : el('p', { class: 'muted', text: 'No logs' }),

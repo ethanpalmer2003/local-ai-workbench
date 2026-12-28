@@ -23,13 +23,13 @@ export async function render(container) {
       card(
         'Workbench UIs',
         table(['UI', 'Link', 'Notes'], workbenchRows, {
-          defaultOrder: links.workbench.map((row) => row.label).join(' → '),
+          defaultSort: { column: 0, direction: 'asc' },
         }),
       ),
       card(
         'Framework UIs',
         table(['Framework', 'Gateway (phone)', 'Proxy (PC)', 'Direct (PC)', 'Notes'], serviceRows, {
-          defaultOrder: 'framework link order',
+          defaultSort: { column: 0, direction: 'asc' },
         }),
       ),
     );

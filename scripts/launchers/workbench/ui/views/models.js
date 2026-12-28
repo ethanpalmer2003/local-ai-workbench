@@ -71,7 +71,7 @@ export async function render(container) {
           ? table(
               ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'files', 'notes'],
               mergedRows,
-              { sort: mergedSort, defaultOrder: 'package catalog' },
+              { sort: mergedSort, defaultSort: { column: 0, direction: 'asc' } },
             )
           : el('p', { class: 'muted', text: 'No matching merged models' }),
       );
@@ -80,7 +80,7 @@ export async function render(container) {
           ? table(
               ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'filename', 'notes'],
               unmergedRows,
-              { sort: unmergedSort, defaultOrder: 'category → group → installed → id' },
+              { sort: unmergedSort, defaultSort: { column: 0, direction: 'asc' } },
             )
           : el('p', { class: 'muted', text: 'No matching unmerged models' }),
       );
@@ -89,7 +89,7 @@ export async function render(container) {
           ? table(
               ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'filename', 'notes'],
               modifierRows,
-              { sort: modifierSort, defaultOrder: 'category → group → installed → id' },
+              { sort: modifierSort, defaultSort: { column: 0, direction: 'asc' } },
             )
           : el('p', { class: 'muted', text: 'No matching modifiers' }),
       );
@@ -116,7 +116,7 @@ export async function render(container) {
                 'source',
               ],
               measurementRows,
-              { defaultOrder: 'model → measurement' },
+              { defaultSort: { column: 0, direction: 'asc' } },
             )
           : el('p', { class: 'muted', text: 'No VRAM records' }),
       ),

@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { badge, el, failure, table } from '../components.js';
+import { badge, el, failure, sortCell, table } from '../components.js';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const ACTION_LABELS = {
@@ -78,7 +78,7 @@ export async function render(container) {
           ...defaultRoutes.flatMap((route) => [' ', badge(`default ${route}`, 'neutral')]),
         );
         return [
-          label,
+          sortCell(label, row.label),
           row.interface,
           phoneLink(row, host),
           status,
@@ -88,7 +88,7 @@ export async function render(container) {
       });
       parts.push(
         table(['Harness', 'Interface', 'Phone address', 'Status', 'How it runs', ''], rows, {
-          defaultOrder: payload.harnesses.map((row) => row.label).join(' → '),
+          defaultSort: { column: 0, direction: 'asc' },
         }),
       );
       holder.replaceChildren(...parts);

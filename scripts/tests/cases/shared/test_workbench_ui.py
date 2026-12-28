@@ -58,13 +58,13 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("On the phone open", harness_script)
         self.assertNotIn("bound to loopback", harness_script)
         self.assertNotIn("Gateway links require", links_script)
-        self.assertIn("payload.harnesses.map((row) => row.label).join(' → ')", harness_script)
+        self.assertIn("defaultSort: { column: 0, direction: 'asc' }", harness_script)
 
     def test_tables_name_their_default_order_and_current_sort(self):
         ui_dir = server.UI_DIR
         components = (ui_dir / "components.js").read_text(encoding="utf-8")
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
-        self.assertIn("defaultOrder", components)
+        self.assertIn("defaultSort", components)
         self.assertIn("Default order:", components)
         self.assertIn("Sorted by", components)
         self.assertIn("Reset sorting", components)

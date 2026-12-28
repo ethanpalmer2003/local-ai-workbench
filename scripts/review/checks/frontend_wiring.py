@@ -549,14 +549,14 @@ def _workbench_table_sort_issues() -> list[str]:
     """Every workbench table names its default order and shows current sort beside reset."""
     issues: list[str] = []
     components = _read(WORKBENCH_UI / "components.js")
-    for needle in ("defaultOrder", "Default order:", "Sorted by", "Reset sorting"):
+    for needle in ("defaultSort", "Default order:", "Sorted by", "Reset sorting"):
         if needle not in components:
             issues.append(f"workbench table component must keep {needle!r}")
     for path in sorted((WORKBENCH_UI / "views").glob("*.js")):
         source = path.read_text(encoding="utf-8")
         calls = len(re.findall(r"\btable\(", source))
-        if calls and source.count("defaultOrder") < calls:
-            issues.append(f"{path.name} has a table call without defaultOrder")
+        if calls and source.count("defaultSort") < calls:
+            issues.append(f"{path.name} has a table call without defaultSort")
     return issues
 
 
