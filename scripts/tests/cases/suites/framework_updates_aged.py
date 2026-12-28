@@ -42,6 +42,26 @@ class FrameworkUpdateAged(unittest.TestCase):
             aged: updater.Release = {**fresh, "published_at": (now - timedelta(days=30)).isoformat()}
             self.assertTrue(updater._needs_update(tool, aged, asset, dest, exe))
 
+    def test_a_release_list_adopts_the_newest_release_outside_the_cooldown(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/vulkan")
+        now = datetime.now(UTC)
+        releases = [
+            {
+                "tag_name": "b2",
+                "published_at": (now - timedelta(hours=1)).isoformat(),
+                "prerelease": True,
+                "assets": [{"name": "llama-b2-bin-win-vulkan-x64.zip", "browser_download_url": "https://x/b2"}],
+            },
+            {
+                "tag_name": "b1",
+                "published_at": (now - timedelta(days=5)).isoformat(),
+                "prerelease": True,
+                "assets": [{"name": "llama-b1-bin-win-vulkan-x64.zip", "browser_download_url": "https://x/b1"}],
+            },
+        ]
+        release, asset = updater.get_release(tool, hooks=updater.UpdateHooks(get_json=FakeJson(releases)))
+        self.assertEqual((release["tag_name"], asset["name"]), ("b1", "llama-b1-bin-win-vulkan-x64.zip"))
+
     def _aged_entries(self, aged_days: int = 30) -> list[dict]:
         now = datetime.now(UTC)
         return [

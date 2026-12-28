@@ -387,34 +387,49 @@ def decode_release(raw: object, where: str) -> Release:
     return release
 
 
+def _release_candidates(tool: cfg.ToolSpec, raw_releases: object) -> list[Release]:
+    """Decode the release response into the candidate list this tool type tracks."""
+    if not isinstance(raw_releases, list):
+        if tool.release_type == cfg.ReleaseType.PRERELEASE:
+            raise UpdateError(f"{tool.name}: release list is malformed")
+        return [decode_release(raw_releases, tool.name)]
+    decoded = [decode_release(raw, tool.name) for raw in raw_releases if isinstance(raw, dict)]
+    if tool.release_type == cfg.ReleaseType.PRERELEASE:
+        candidates = [release for release in decoded if release["prerelease"]]
+        if not candidates:
+            raise UpdateError("No prerelease found")
+        return candidates
+    candidates = [release for release in decoded if not release["prerelease"]]
+    if not candidates:
+        raise UpdateError("No release found")
+    return candidates
+
+
+def _matching_asset(tool: cfg.ToolSpec, release: Release) -> Asset | None:
+    pattern = tool.asset_pattern or ""
+    return next((asset for asset in release["assets"] if re.search(pattern, asset["name"])), None)
+
+
 def get_release(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> tuple[Release, Asset]:
-    """a release is visible before all its assets finish uploading, so the newest one can lack this build."""
+    """Newest matching release outside the cooldown window, falling back to the newest asset match."""
     if tool.repo is None or tool.asset_pattern is None:
         raise UpdateError(f"Tool {tool.name} is missing release configuration")
-
-    fetch_json = json_fetcher(hooks)
-    url = f"{github.API}/repos/{tool.repo}/releases"
-    if tool.release_type == cfg.ReleaseType.PRERELEASE:
-        raw_releases = fetch_json(url)
-        if not isinstance(raw_releases, list):
-            raise UpdateError(f"{tool.name}: release list is malformed")
-        releases = []
-        for raw in raw_releases:
-            release = decode_release(raw, tool.name)
-            if release["prerelease"]:
-                releases.append(release)
-        if not releases:
-            raise UpdateError("No prerelease found")
-    else:
-        releases = [decode_release(fetch_json(url + "/latest"), tool.name)]
-
+    releases = _release_candidates(tool, json_fetcher(hooks)(f"{github.API}/repos/{tool.repo}/releases"))
+    matches: list[tuple[Release, Asset]] = []
     for release in releases:
-        asset = next((asset for asset in release["assets"] if re.search(tool.asset_pattern, asset["name"])), None)
+        asset = _matching_asset(tool, release)
         if asset:
-            if release is not releases[0]:
-                print(f"[INFO] Status: {releases[0]['tag_name']} has no matching asset; using {release['tag_name']}")
-            return release, asset
-    raise UpdateError(f"Asset not found. Pattern: {tool.asset_pattern}")
+            matches.append((release, asset))
+    if not matches:
+        raise UpdateError(f"Asset not found. Pattern: {tool.asset_pattern}")
+    selected = next(
+        ((release, asset) for release, asset in matches if not _within_cooldown(tool, release["published_at"])),
+        matches[0],
+    )
+    release, asset = selected
+    if release is not releases[0]:
+        print(f"[INFO] Status: {releases[0]['tag_name']} is not eligible; using {release['tag_name']}")
+    return release, asset
 
 
 def _version_cache(hooks: UpdateHooks | None = None) -> dict[str, dict[str, object]]:
@@ -1062,13 +1077,19 @@ def _age_days(stamp_text: str) -> float | None:
     return (datetime.now(stamp.tzinfo or UTC) - stamp).total_seconds() / 86400
 
 
-def release_too_young(tool: cfg.ToolSpec, published_at: str) -> bool:
-    """True inside the tool's cooldown window. An unparsable stamp never defers an update."""
+def _within_cooldown(tool: cfg.ToolSpec, published_at: str) -> bool:
+    """Whether a release stamp is inside the tool's cooldown window."""
     if tool.cooldown_days <= 0:
         return False
     age_days = _age_days(published_at)
-    if age_days is None or age_days >= tool.cooldown_days:
+    return age_days is not None and age_days < tool.cooldown_days
+
+
+def release_too_young(tool: cfg.ToolSpec, published_at: str) -> bool:
+    """True inside the tool's cooldown window. An unparsable stamp never defers an update."""
+    if not _within_cooldown(tool, published_at):
         return False
+    age_days = _age_days(published_at)
     print(f"[INFO] {tool.name}: release is {age_days:.1f}d old, cooldown {tool.cooldown_days}d; deferred")
     return True
 
