@@ -22,6 +22,7 @@ the private audit rules, the publish order and the local inputs. The gate still 
 | A step failed and would repeat | [failure-modes](skills/custom/failure-modes/SKILL.md) |
 | A harness tool call was denied, or the sandbox behaved oddly | [HARNESS.md](rules/HARNESS.md) |
 | Windows host harness notes | [windows harness](rules/windows/README.md) |
+| Changing workbench UI, tables, filters or shared launch ownership | [WORKBENCH.md](rules/WORKBENCH.md) |
 | A scan was refused before it ran | [DEEP-SCAN-GUARD.md](rules/DEEP-SCAN-GUARD.md) |
 | Forcing index-first retrieval | [AUTO-RAG.md](rules/AUTO-RAG.md) |
 | Running under Codex | [windows/CODEX-HARNESS.md](rules/windows/CODEX-HARNESS.md) |

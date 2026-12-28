@@ -1,0 +1,23 @@
+# Workbench
+
+## Data and rendering
+
+- The backend defines workbench structure and data: views, groups, labels, routes, commands,
+  filters, default flags and section metadata come from `/api/ui` or the source config module.
+  The frontend modules only render.
+- Load data once per page session. Do not poll or use TTL refresh. The header Refresh control
+  and writes are the only cache invalidations.
+- Static UI text is terse fragments, never explanatory sentences.
+- Model labels use basenames, never file paths.
+
+## Tables
+
+- Tables shrink to their content width. Every table declares a real default column sort and shows
+  the current sort with a reset control.
+
+## Changes and launches
+
+- Every workbench behavior change adds or updates a `scripts/review/checks/frontend_wiring.py`
+  audit and its test.
+- Shared launchers replace a previous instance by launch identity through
+  `scripts/shared/launch_guard.py`. Do not add per-launcher takeover code.
