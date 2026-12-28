@@ -73,7 +73,7 @@ def _gateway_port(service_id: str) -> int | None:
 
     Kobold's gateway port is its Lite UI server. Practice never reaches here: mounted paths dispatch in-process.
     """
-    endpoint = api.SERVICE_ENDPOINTS.get(service_id)
+    endpoint = api.ALL_SERVICE_ENDPOINTS.get(service_id)
     if endpoint is None:
         return None
     if service_id == "koboldcpp" and endpoint.internal_port is not None:

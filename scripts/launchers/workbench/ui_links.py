@@ -2,6 +2,8 @@
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
+from scripts.config.coding_agent import clients as coding_clients
+from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 
 UI_ROUTES: dict[str, str] = {
     "practice": "/practice?embed=workbench",
@@ -53,7 +55,8 @@ def ui_links() -> dict[str, list[dict[str, str]]]:
             "note": "KoboldCpp Lite through the gateway",
         },
     ]
-    services = [
+    default_services = set(DEFAULT_FRAMEWORKS.values())
+    all_services = [
         {
             "id": "audiocpp",
             "label": "AudioCpp",
@@ -87,6 +90,14 @@ def ui_links() -> dict[str, list[dict[str, str]]]:
             "note": "Default ComfyUI UI",
         },
         {
+            "id": "polystrata",
+            "label": "PolyStrata",
+            "gateway": "",
+            "proxy": "",
+            "direct": _local_url(coding_clients.POLYSTRATA_SERVICE.port),
+            "note": "Default coding backend UI and API",
+        },
+        {
             "id": "koboldcpp",
             "label": "KoboldCpp",
             "gateway": "/gateway/koboldcpp/",
@@ -105,4 +116,5 @@ def ui_links() -> dict[str, list[dict[str, str]]]:
             "note": "Optional external UI",
         },
     ]
+    services = [row for row in all_services if row["id"] in default_services or row["id"] == "openwebui"]
     return {"workbench": workbench, "services": services}

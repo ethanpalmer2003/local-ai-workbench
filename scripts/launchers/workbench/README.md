@@ -41,7 +41,7 @@ The Harnesses tab lists each harness browser interface and phone gateway. setup 
 | --- | --- |
 | `/api/status` | GPU snapshot, service rows, model counts and five recent runs |
 | `/api/models` | merged package rows, unmerged catalog entries and modifiers with install state, size, framework-agnostic estimate, measured VRAM peaks per framework and stage, category, files and notes |
-| `/api/services` | configured endpoints with model-catalog categories, readiness, listener and PID |
+| `/api/services` | default endpoints with model-catalog categories, readiness, listener and PID |
 | `/api/actions` | owned processes, PIDs and the actions each service supports |
 | `POST /api/action` | one action: `{"service": "...", "action": "start"}` |
 | `POST /api/start-many` | start several managed services in order: `{"services": ["...", "..."]}` |
@@ -83,8 +83,8 @@ Load and unload go to the service that covers the model:
 | `sdcpp` | proxy warmup request for the configured checkpoint | `POST /sdcpp/v1/models/unload` |
 | `llamacpp` | not exposed. The raw server covers its model | stop the service |
 
-- Strata and ComfyUI are not managed here.
-- KoboldCpp, sdcpp and disabled services can be started from Services.
+- PolyStrata and ComfyUI are not managed here.
+- Services lists each category's default framework.
 - ASR, TTS and LLM model picks live in the header beside each stage mode: Preload, Load on first,
   Per request, Evictable, or Unloaded.
 - Unloaded unloads and refuses requests, while Preload loads now and stays resident.
@@ -115,7 +115,7 @@ Model settings embeds speech settings.
 
 Image and video stay separate sections there, in the Images route and backend.
 
-Disabled services still appear and start on demand.
+Default services appear even when disabled and start on demand.
 
 Single actions and start-many batches run one request at a time. A second request while one runs is
 refused. A batch starts its services sequentially in request order. One failure is reported per

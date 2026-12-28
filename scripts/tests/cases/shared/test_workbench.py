@@ -97,8 +97,12 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertTrue(all("label" not in row and "role" not in row for row in rows))
         categories = {row["id"]: row["category"] for row in rows}
         self.assertEqual(categories["audiocpp"], ["asr", "tts"])
-        self.assertEqual(categories["sdcpp"], ["image", "videogen"])
-        self.assertEqual(categories["comfyui"], ["image", "videogen"])
+        self.assertEqual(categories["sdcpp"], ["image"])
+        self.assertEqual(categories["comfyui"], ["videogen"])
+        self.assertEqual(categories["llamacpp"], ["llm-chat"])
+        self.assertEqual(categories["polystrata"], ["llm-coding"])
+        self.assertNotIn("koboldcpp", categories)
+        self.assertNotIn("strata", categories)
         self.assertTrue(all(set(row["category"]) <= set(CATEGORIES) for row in rows))
 
     def test_service_categories_reject_names_outside_the_model_catalog_vocabulary(self):
@@ -116,7 +120,8 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(rows["image"]["model"], base_cfg.SDCPP_SERVICE.model)
         self.assertEqual(rows["image"]["framework"], "sdcpp")
         self.assertEqual(rows["image"]["service_id"], "sdcpp")
-        self.assertEqual(ui["coding"]["framework"], "strata")
+        self.assertEqual(ui["coding"]["framework"], "polystrata")
+        self.assertEqual(ui["coding"]["service_id"], "polystrata")
         self.assertEqual(ui["combinations"], list(speech_stages.COMBINATIONS))
         self.assertEqual(rows["videogen"]["view"], "videogen")
         self.assertIn("bat/windows/browser/comfyui/launch_comfyui.bat", ui["commands"]["videogen"])
@@ -144,9 +149,10 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(services["llamacpp"]["direct"], f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.port}/")
         self.assertEqual(services["comfyui"]["gateway"], "/gateway/comfyui/")
         self.assertEqual(services["comfyui"]["direct"], f"http://127.0.0.1:{base_cfg.COMFYUI_PORT}/")
-        self.assertEqual(services["koboldcpp"]["gateway"], "/gateway/koboldcpp/")
-        self.assertEqual(services["koboldcpp"]["proxy"], "http://127.0.0.1:5001/")
-        self.assertEqual(services["koboldcpp"]["direct"], "http://127.0.0.1:5002/")
+        self.assertEqual(
+            services["polystrata"]["direct"], f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['polystrata'].port}/"
+        )
+        self.assertNotIn("koboldcpp", services)
         self.assertEqual(services["openwebui"]["direct"], "http://127.0.0.1:8080")
 
     def test_recent_runs_reads_the_report_status(self):
@@ -229,16 +235,24 @@ class WorkbenchActionTests(unittest.TestCase):
     def tearDown(self):
         actions._owned.clear()
 
-    def test_koboldcpp_is_a_workbench_managed_service(self):
+    def test_workbench_actions_only_expose_default_services(self):
         from scripts.launchers import launch_all
 
         launches = launch_all.service_launches(include_disabled=True, include_kobold=True)
-        self.assertIn("koboldcpp", launches)
-        self.assertNotIn("koboldcpp", launch_all.service_launches(include_disabled=True))
         rows = actions.snapshot(seams=actions.ActionSeams(launches=lambda **_kwargs: launches))
-        row = next(item for item in rows if item["id"] == "koboldcpp")
-        self.assertEqual(row["actions"], ["start", "stop"])
-        self.assertFalse(row["owned"])
+        ids = {row["id"] for row in rows}
+        self.assertNotIn("koboldcpp", ids)
+        self.assertTrue(ids <= set(api.SERVICE_ENDPOINTS))
+        self.assertIn("sdcpp", ids)
+
+    def test_default_frameworks_cover_catalog_and_coding_uses_default_stack(self):
+        from scripts.config.models.catalog import CATEGORIES
+        from scripts.config.shared import default_stack
+        from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+
+        self.assertEqual(set(DEFAULT_FRAMEWORKS), set(CATEGORIES))
+        backend = default_stack.load().backend.replace(".", "").replace(" ", "").lower()
+        self.assertEqual(DEFAULT_FRAMEWORKS["llm-coding"], backend)
 
     def test_start_owns_the_process_it_launches(self):
         process = SimpleNamespace(pid=4321, poll=lambda: None)

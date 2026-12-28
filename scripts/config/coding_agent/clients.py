@@ -268,6 +268,19 @@ class StrataStartupServiceSettings:
 STRATA_SERVICE = StrataStartupServiceSettings()
 
 
+@dataclass
+class PolyStrataStartupServiceSettings:
+    """The default coding backend's external service endpoint."""
+
+    port: int = 8080
+    launcher: str = project_cfg.repo_relative(
+        project_cfg.component("polystrata").framework_dir / "terminal" / "run-qwen4-ud-iq4_xs.bat"
+    )
+
+
+POLYSTRATA_SERVICE = PolyStrataStartupServiceSettings()
+
+
 LITTLECODER_CLIENT = SharedStartupRequestCodingClientSettings(
     entry=project_cfg.component("coding_agent/littlecoder").framework_dir
     / "node_modules/little-coder/bin/little-coder.mjs",

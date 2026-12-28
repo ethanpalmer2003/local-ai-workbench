@@ -11,6 +11,7 @@ from typing import Any
 from scripts.config import project_config as project_cfg
 from scripts.config.models.gguf_metadata import inspect_metadata, read_metadata
 from scripts.config.shared import contexts
+from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.runtime.resources import resource_snapshot
 from scripts.launchers.shared.services import framework_identity
 
@@ -344,9 +345,8 @@ def _measured_vram_path() -> Path:
 
 
 def _measurement_framework(stage: str) -> str:
-    return {"llm": "llamacpp", "image": "sdcpp", "tts": "audiocpp", "asr": "audiocpp", "videogen": "comfyui"}.get(
-        stage, "unknown"
-    )
+    category = {"llm": "llm-chat", "image": "image", "tts": "tts", "asr": "asr", "videogen": "videogen"}.get(stage)
+    return DEFAULT_FRAMEWORKS.get(category, "unknown") if category else "unknown"
 
 
 def _empty_record() -> Record:

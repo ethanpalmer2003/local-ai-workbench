@@ -11,7 +11,7 @@ import re
 import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -24,6 +24,7 @@ from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import CATEGORIES as MODEL_CATEGORIES
 from scripts.config.models.packages import CPU_ONLY_MODELS, MODIFIER_PREFIXES, PACKAGES
 from scripts.config.shared import contexts
+from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
 from scripts.launchers.shared.services.vram_estimate import (
@@ -68,7 +69,7 @@ ListenerFinder = Callable[..., ListenerMap]
 ReadyProbe = Callable[[tuple[str, ServiceEndpoint]], bool]
 
 COMFYUI_BAT = "bat/windows/browser/comfyui/launch_comfyui.bat"
-SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
+ALL_SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
     "llamacpp": ServiceEndpoint(
         ("llm-chat", "llm-coding"),
         base_cfg.LLAMACPP_SERVICE.port,
@@ -102,10 +103,29 @@ SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         launch="bat/windows/browser/launch_kobold.bat",
         gateway="/gateway/koboldcpp/",
     ),
+    "polystrata": ServiceEndpoint(
+        ("llm-coding",),
+        coding_clients.POLYSTRATA_SERVICE.port,
+        "strata",
+        launch=coding_clients.POLYSTRATA_SERVICE.launcher,
+    ),
     "strata": ServiceEndpoint(
         ("llm-coding",), coding_clients.STRATA_SERVICE.port, "strata", launch="bat/windows/launch_strata_pi_agent.bat"
     ),
 }
+
+
+def _default_endpoints() -> dict[str, ServiceEndpoint]:
+    """Keep each endpoint only for categories where its framework is the default."""
+    selected: dict[str, ServiceEndpoint] = {}
+    for service_id, endpoint in ALL_SERVICE_ENDPOINTS.items():
+        categories = tuple(category for category in endpoint.category if DEFAULT_FRAMEWORKS.get(category) == service_id)
+        if categories:
+            selected[service_id] = replace(endpoint, category=categories)
+    return selected
+
+
+SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = _default_endpoints()
 
 
 class ModelRow(TypedDict):
@@ -640,17 +660,20 @@ def ui_metadata() -> dict[str, object]:
             "control": "select" if stage in SELECT_STAGES else "model",
         }
         if stage == "image":
-            row.update(model=base_cfg.SDCPP_SERVICE.model, framework="sdcpp", service_id="sdcpp", view="images")
+            framework = DEFAULT_FRAMEWORKS["image"]
+            row.update(model=base_cfg.SDCPP_SERVICE.model, framework=framework, service_id=framework, view="images")
         elif stage == "videogen":
-            row.update(model=profile_cfg.default_videogen_model(), framework="comfyui", view="videogen")
+            row.update(
+                model=profile_cfg.default_videogen_model(), framework=DEFAULT_FRAMEWORKS["videogen"], view="videogen"
+            )
         stage_rows.append(row)
     return {
         "stages": stage_rows,
         "coding": {
             "title": "Coding LLM",
             "model": coding_clients.DEFAULT_CODING_AGENT_MODEL,
-            "framework": "strata",
-            "service_id": "strata",
+            "framework": DEFAULT_FRAMEWORKS["llm-coding"],
+            "service_id": DEFAULT_FRAMEWORKS["llm-coding"],
         },
         "combinations": list(stages.COMBINATIONS),
         "commands": {view: list(commands) for view, commands in VIEW_COMMANDS.items()},

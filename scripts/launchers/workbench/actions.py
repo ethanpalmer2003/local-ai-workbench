@@ -147,7 +147,7 @@ def _state(service_id: str, active: ActionSeams) -> dict[str, Any]:
 def snapshot(*, seams: ActionSeams | None = None) -> list[dict[str, Any]]:
     active = _seams(seams)
     launches = _launches(active)(include_disabled=True, include_kobold=True)
-    return [_state(service_id, active) for service_id in launches]
+    return [_state(service_id, active) for service_id in launches if service_id in api.SERVICE_ENDPOINTS]
 
 
 def _teardown_practice() -> None:
