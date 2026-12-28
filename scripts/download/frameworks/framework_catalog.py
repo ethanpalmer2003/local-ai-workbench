@@ -48,3 +48,19 @@ update_shared.SOURCE_DIRTY_CHECK = llamacpp_updates.source_dirty
 update_shared.SOURCE_AHEAD_CHECK = llamacpp_updates.source_ahead
 update_shared.RELEASE_NOTES["llamacpp/rocm-lemonade"] = llamacpp_updates.release_notes
 update_shared.RELEASE_RESOLVERS["llamacpp/vulkan-stable"] = llamacpp_updates.stable_release
+
+
+HARNESS_TOOLS = {
+    "freehand": "coding_agent/freehand",
+    "opencode": "coding_agent/opencode",
+    "pi": "coding_agent/pi",
+    "oppi": "coding_agent/oppi",
+    "goose": "coding_agent/goose",
+    "codex": "coding_agent/codex",
+}
+
+
+def active_harness_ids() -> frozenset[str]:
+    """Harness ids whose framework catalog rows are active (in_use=True)."""
+    active = {tool.name for tool in TOOLS if tool.in_use}
+    return frozenset(harness for harness, tool_name in HARNESS_TOOLS.items() if tool_name in active)

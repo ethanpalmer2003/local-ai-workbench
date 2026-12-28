@@ -5,8 +5,8 @@ the harness discards and the scan guard refuses to walk.
 
 ## Active harness
 
-This host runs OpenCode, Pi, Oppi, Goose, Codex and FreeHand with the shared blockers. OpenChamber is removed.
-Command Code keeps earlier wiring without updates here.
+This host runs OpenCode, Pi, Oppi, Codex and FreeHand with the shared blockers. OpenChamber is removed.
+Goose and Command Code keep earlier wiring without updates here.
 [COVERAGE.md](COVERAGE.md) lists each host's capabilities and the branches each adapter enforces,
 [deferred.yaml](../scripts/config/shared/deferred.yaml) records what stays parked, and
 `python -m scripts.tools.reporting.harness_coverage` regenerates it.

@@ -81,10 +81,12 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertFalse(set(practice_runtime.LIFECYCLE_SERVICE_OWNERS) & set(service_lifecycle.STAGES))
 
     def test_harness_default_provider_is_polystrata(self):
+        from scripts.download.frameworks.framework_catalog import active_harness_ids
         from scripts.launchers import coding_local
 
         self.assertEqual(coding_local.default_framework(), "polystrata")
         self.assertEqual(coding_local.default_provider_id(), "polystrata")
+        self.assertNotIn("goose", active_harness_ids())
 
 
 if __name__ == "__main__":

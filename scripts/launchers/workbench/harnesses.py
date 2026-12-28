@@ -1,7 +1,7 @@
 """Harness start actions for browser interfaces and console harnesses.
 
 Each browser harness web server binds loopback only. token-gated gateways live in `harness_gateway`.
-Pi, Oppi, Goose and Codex have no browser UI and start a console on the PC instead.
+Codex has no browser UI and starts a console on the PC instead.
 """
 
 import atexit

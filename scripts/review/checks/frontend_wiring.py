@@ -10,12 +10,13 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+from scripts.download.frameworks.framework_catalog import active_harness_ids
 from scripts.launchers import coding_local
 from scripts.launchers.shared.services import service_lifecycle
 from scripts.launchers.speech.asr.shared import practice_runtime, stages
 from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 from scripts.launchers.workbench import api as workbench_api
-from scripts.launchers.workbench import ui_links
+from scripts.launchers.workbench import harness_defs, ui_links
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import files_under
 from scripts.shared.section_output import emit_capped
@@ -538,6 +539,10 @@ def _workbench_harness_issues() -> list[str]:
         module_source = _read(project_cfg.BASE_DIR / "scripts" / "launchers" / "coding_agent" / name)
         if "is_local_provider_id" not in module_source:
             issues.append(f"{name} must recognize local provider ids through coding_local")
+    expected = set(active_harness_ids())
+    actual = {row.id for row in harness_defs.WEB_HARNESSES} | set(harness_defs.CLI_IDS)
+    if actual != expected:
+        issues.append(f"workbench harnesses {sorted(actual)} do not match active backend harnesses {sorted(expected)}")
     return issues
 
 

@@ -550,13 +550,15 @@ class HarnessGatewayTests(unittest.TestCase):
             upstream.server_close()
             thread.join(timeout=2)
 
-    def test_harness_actions_reject_paseo_and_unknown_actions(self):
+    def test_harness_actions_reject_inactive_and_unknown_actions(self):
         with self.assertRaisesRegex(ValueError, "Unknown harness: paseo"):
             harnesses.apply_action("paseo", "start_local", "test-token")
+        with self.assertRaisesRegex(ValueError, "Unknown harness: goose"):
+            harnesses.apply_action("goose", "start_local", "test-token")
         with self.assertRaisesRegex(ValueError, "Unknown harness action"):
-            harnesses.apply_action("goose", "bogus", "test-token")
-        with self.assertRaisesRegex(ValueError, "goose is not running"):
-            harnesses.apply_action("goose", "restart", "test-token")
+            harnesses.apply_action("codex", "bogus", "test-token")
+        with self.assertRaisesRegex(ValueError, "codex is not running"):
+            harnesses.apply_action("codex", "restart", "test-token")
 
     def test_harnesses_route_lists_web_and_terminal_harnesses(self):
         httpd = server.ExclusiveThreadingHTTPServer(
@@ -593,8 +595,8 @@ class HarnessGatewayTests(unittest.TestCase):
         self.assertEqual(rows["pi"]["gateway_port"], 5102)
         self.assertTrue(rows["oppi"]["browser"])
         self.assertEqual(rows["oppi"]["gateway_port"], 5103)
-        self.assertFalse(rows["goose"]["browser"])
+        self.assertNotIn("goose", rows)
         self.assertFalse(rows["codex"]["browser"])
-        for harness_id in ("freehand", "opencode", "pi", "oppi", "goose", "codex"):
+        for harness_id in ("freehand", "opencode", "pi", "oppi", "codex"):
             self.assertEqual(rows[harness_id]["actions"][:2], ["start_local", "start_nonlocal"])
         self.assertEqual(bad_action.status_code, 400)

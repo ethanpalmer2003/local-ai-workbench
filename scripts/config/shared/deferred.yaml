@@ -43,14 +43,14 @@
   kind: work
   cause:
     kind: unplanned
-    detail: Pi, Oppi and Goose are the active local clients against Qwen4, so these three launchers and their benchmark arms are kept and not updated
+    detail: Pi and Oppi are the active local clients against Qwen4, and Goose keeps earlier wiring without updates, so these launchers and their benchmark arms are kept and not updated
   revisit: another client becomes active again
   source: scripts/launchers/llamacpp/README.md
 - thing: Legacy harness adapters (Command Code, dsh bundles)
   kind: work
   cause:
     kind: unplanned
-    detail: OpenCode, Pi, Oppi, Goose, Codex and FreeHand are the active harnesses, so the Command Code adapter, the dsh overlay copy and their notes stay in place without updates
+    detail: OpenCode, Pi, Oppi, Codex and FreeHand are the active harnesses. Goose and Command Code keep earlier wiring, so their adapters, the dsh overlay copy and their notes stay in place without updates
   revisit: another harness becomes active here
   source: harness/README.md
 - thing: ASR test execution and Kobold coverage

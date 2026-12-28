@@ -11,6 +11,7 @@ import argparse
 import re
 
 from scripts.config import project_config as project_cfg
+from scripts.download.frameworks.framework_catalog import active_harness_ids
 from scripts.shared import generated_page
 
 BASE_DIR = project_cfg.BASE_DIR
@@ -18,7 +19,18 @@ HARNESS_DIR = BASE_DIR / "harness"
 POLICY_DIR = HARNESS_DIR / "policies"
 PAGE = HARNESS_DIR / "COVERAGE.md"
 PI_GUARDS = project_cfg.PI_GUARDS_EXTENSION.relative_to(BASE_DIR).as_posix()
-ACTIVE = "OpenCode, Pi, Oppi, Goose, Codex and FreeHand"
+HARNESS_TOOL_IDS = {
+    "OpenCode": "opencode",
+    "Pi": "pi",
+    "Oppi": "oppi",
+    "Goose": "goose",
+    "Codex": "codex",
+    "FreeHand": "freehand",
+}
+_ACTIVE_NAMES = [name for name, tool_id in HARNESS_TOOL_IDS.items() if tool_id in active_harness_ids()]
+ACTIVE = (
+    ", ".join(_ACTIVE_NAMES[:-1]) + f" and {_ACTIVE_NAMES[-1]}" if len(_ACTIVE_NAMES) > 1 else "".join(_ACTIVE_NAMES)
+)
 CAPABILITIES = ("shell", "file_tools", "search", "prompt", "after_tool", "turn", "context", "index_visibility")
 ALL_CAPABILITIES = frozenset(CAPABILITIES)
 SUPPORT_MODULES = frozenset({"refusal_chain", "shell_command", "tool_vocabulary", "workspace"})
@@ -46,7 +58,7 @@ HARNESSES: dict[str, tuple[str, list[str], frozenset[str]]] = {
     "Pi": ("active", [PI_GUARDS, "harness/guards/host_guard.js"], ALL_CAPABILITIES),
     "Oppi": ("active", [PI_GUARDS, "harness/guards/host_guard.js"], ALL_CAPABILITIES),
     "Goose": (
-        "active",
+        "wired",
         ["harness/guards/event_guard.mjs", "harness/guards/host_guard.js"],
         ALL_CAPABILITIES - {"context"},
     ),

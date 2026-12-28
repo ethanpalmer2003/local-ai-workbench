@@ -1,8 +1,8 @@
 # Harness browser gateways
 
-The Harnesses tab lists every harness with Start local and Start nonlocal buttons. FreeHand,
-OpenCode, Pi and Oppi have browser interfaces behind token-gated gateway ports. Goose and Codex
-have no browser interface. Goose opens Goose Desktop and Codex opens a console on the PC. Default
+The Harnesses tab lists every harness marked active in the backend framework catalog with Start
+local and Start nonlocal buttons. FreeHand, OpenCode, Pi and Oppi have browser interfaces behind
+token-gated gateway ports. Codex has no browser interface and opens a console on the PC. Default
 local and nonlocal picks live in `scripts/config/coding_agent/clients.py`.
 
 Every row also has a Restart button, active while that harness is running.
@@ -28,9 +28,8 @@ Pi and Oppi use `pi-web` installed under the tools runtime and run entirely on B
 buttons write the chosen provider and default model into the harness agent directory, then restart
 the pi-web session daemon and web server.
 
-Goose and Codex have no browser interface. Their Start buttons open a local or nonlocal console on
-the PC through `scripts.launchers.coding_local` and
-`scripts.launchers.coding_agent.nonlocal_agent`.
+Codex has no browser interface. Its Start button opens a local or nonlocal console on the PC
+through `scripts.launchers.coding_local` and `scripts.launchers.coding_agent.nonlocal_agent`.
 
 `GET /api/harnesses` returns the links, routes and states. `POST /api/harness` takes
 `{"harness": "opencode", "action": "start_local"}` (also `start_nonlocal`, `stop` or `restart`).
