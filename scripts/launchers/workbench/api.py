@@ -102,7 +102,6 @@ WORKBENCH_VIEWS = (
     {"id": "links", "label": "Links", "group": "main"},
     {"id": "models", "label": "Models", "group": "main"},
     {"id": "evidence", "label": "Evidence", "group": "main"},
-    {"id": "benchmarks", "label": "Benchmarks", "group": "main"},
     {"id": "langpractice", "label": "Language practice", "group": "tests"},
     {"id": "fullstacktest", "label": "Full stack test", "group": "tests"},
     {"id": "ttstest", "label": "Compare voices and models", "group": "tests"},

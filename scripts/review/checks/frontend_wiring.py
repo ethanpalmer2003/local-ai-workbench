@@ -559,6 +559,11 @@ def _workbench_table_sort_issues() -> list[str]:
         calls = len(re.findall(r"\btable\(", source))
         if calls and source.count("defaultSort") < calls:
             issues.append(f"{path.name} has a table call without defaultSort")
+    styles = _read(WORKBENCH_UI / "styles.css")
+    if not re.search(r"\.table-wrap\s*\{[^}]*width:\s*fit-content", styles):
+        issues.append("workbench tables must shrink to their content: .table-wrap width fit-content")
+    if not re.search(r"\btable\s*\{[^}]*width:\s*auto", styles):
+        issues.append("workbench tables must shrink to their content: table width auto")
     return issues
 
 

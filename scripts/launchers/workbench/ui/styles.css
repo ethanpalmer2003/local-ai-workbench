@@ -159,8 +159,8 @@ h3 { font-size: 15px; }
 .table-reset { min-height: 30px; padding: 4px 10px; font-size: 13px; }
 .table-reset:disabled { opacity: 0.55; cursor: default; }
 .table-reset:disabled:hover { border-color: var(--line); }
-.table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 9px; }
-table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.35; }
+.table-wrap { width: fit-content; max-width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 9px; }
+table { width: auto; max-width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.35; }
 th, td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 th { padding: 0; color: var(--dim); font-weight: 600; font-size: 12px; }
 th .sort-button {

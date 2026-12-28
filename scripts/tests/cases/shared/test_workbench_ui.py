@@ -70,12 +70,19 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Reset sorting", components)
         self.assertIn(".table-toolbar { display: flex; align-items: center; justify-content: flex-end;", styles)
 
+    def test_tables_shrink_to_their_content(self):
+        styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
+        self.assertIn(".table-wrap { width: fit-content;", styles)
+        self.assertIn("table { width: auto;", styles)
+
     def test_no_not_in_use_tab(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         views = {row["id"]: row for row in api.ui_metadata()["views"]}
         self.assertIn("evidence", views)
         self.assertEqual(views["evidence"]["label"], "Evidence")
+        self.assertNotIn("benchmarks", views)
+        self.assertFalse((ui_dir / "views" / "benchmarks.js").exists())
         self.assertNotIn("not-in-use", views)
         self.assertNotIn("Not in use", {row["label"] for row in views.values()})
         self.assertNotIn("Video", {row["label"] for row in views.values()})

@@ -1,9 +1,10 @@
 import { api } from '../api.js';
-import { card, el, failure, runTable } from '../components.js';
+import { card, commandList, el, failure, runTable } from '../components.js';
 import * as logs from './logs.js';
 
 export async function render(container) {
   try {
+    const [runs, ui] = await Promise.all([api.runs(), api.ui()]);
     const panel = el('div', {});
     const select = el('select', {
       class: 'evidence-kind',
@@ -20,17 +21,22 @@ export async function render(container) {
         await logs.render(panel);
         return;
       }
-      const runs = await api.runs(kind);
+      const kindRuns = await api.runs(kind);
       panel.replaceChildren(
         card(
           kind === 'images' ? 'Image evidence' : 'Video evidence',
-          runs.length ? runTable(runs) : el('p', { class: 'muted', text: `No ${kind} evidence` }),
+          kindRuns.length ? runTable(kindRuns) : el('p', { class: 'muted', text: `No ${kind} evidence` }),
         ),
       );
     }
 
     container.replaceChildren(
       card('Evidence', el('div', { class: 'output-picker' }, el('span', { text: 'Type' }), select), panel),
+      card(
+        'Benchmark and test evidence',
+        runs.length ? runTable(runs) : el('p', { class: 'muted', text: 'No run evidence' }),
+      ),
+      card('Runners', commandList(ui.commands.benchmarks)),
     );
     await show('images');
   } catch (error) {
