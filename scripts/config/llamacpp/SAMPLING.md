@@ -8,7 +8,7 @@ marked as one.
 
 | Profile | INI | Temperature | Top-p | Top-k | Min-p | Thinking | Source |
 | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
-| `qwen4` | `qwen4.ini` | 1.0 | 0.95 | 20 | 0.0 | model default | [Unsloth Qwen4 recipe](https://unsloth.ai/docs/models/qwen4#run-qwen4-in-llama-cpp) |
+| `qwen4` | `qwen4.ini` | 1.0 | 0.95 | 20 | 0.0 | on, low | [Unsloth Qwen4 recipe](https://unsloth.ai/docs/models/qwen4#run-qwen4-in-llama-cpp) |
 
 ## Engine defaults
 
@@ -25,8 +25,9 @@ screen.
 
 ## Reasoning effort
 
-The launcher sends `--reasoning-effort medium`. The coding-agent benchmark defaults to `low` so agent turns stay
-inside their budget. Neither value has been measured against the other.
+Coding profiles default to reasoning on with `--reasoning-effort low`. Chat models default to reasoning off:
+language practice sends `--reasoning off` with `enable_thinking:false`, and the KoboldCpp external server sends
+the same pair.
 
 ## Rule
 

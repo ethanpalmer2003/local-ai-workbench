@@ -32,7 +32,7 @@ class FrameworkClients(unittest.TestCase):
         """the default profile sets its own effort. an ini override replaces it, last value wins."""
         command = llamacpp.LlamaConfig().build_cmd(Path("reasoning-test.log"))
         effort = [command[index + 1] for index, value in enumerate(command) if value == "--reasoning-effort"]
-        self.assertEqual(effort, ["high"])
+        self.assertEqual(effort, ["low"])
         for overrides, expected in (({"reasoning-effort": "low"}, "low"), ({"reasoning-effort": "high"}, "high")):
             command = llamacpp.LlamaConfig(ini_overrides=overrides).build_cmd(Path("reasoning-test.log"))
             indices = [index for index, value in enumerate(command) if value == "--reasoning-effort"]

@@ -28,7 +28,9 @@ def chat_command(model_id: str | None = None, *, device: str | None = None) -> l
     command[command.index("--port") + 1] = str(speech_cfg.LLAMACPP_PRACTICE.internal_port)
     command[command.index("--alias") + 1] = "speech-workspace-chat"
     command[command.index("-c") + 1] = str(contexts.PRACTICE)
-    command.extend(["--reasoning-effort", "none", "--chat-template-kwargs", '{"enable_thinking":false}'])
+    command.extend(
+        ["--reasoning", "off", "--reasoning-effort", "none", "--chat-template-kwargs", '{"enable_thinking":false}']
+    )
     return command
 
 

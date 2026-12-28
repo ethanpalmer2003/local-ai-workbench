@@ -37,6 +37,7 @@ from scripts.launchers.launch_util import (
 )
 from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
+from scripts.launchers.shared.services.vram_estimate import MIB, inspect_model_layout, plan_model_memory
 from scripts.shared.tables import render_table
 
 DRY_RUN_LOG_FILE = project_cfg.component("llamacpp").logs_dir / "llama_server.log"
@@ -183,8 +184,38 @@ class LlamaConfig:
         if profile_extra:
             args += build_cli_args(profile_extra)
         args += list(self.profile.flags)
-
         return [str(self.exe)] + args
+
+    def dense_fit_refusal(self, snapshot: Any | None = None) -> str:
+        """Refuse a dense no-offload profile when free VRAM cannot hold its weights and KV.
+
+        Applies to profiles that set `fit` off and carry no expert or FFN offload flags. The estimate
+        uses the shared memory planner. a host GPU query that is unavailable skips the guard.
+        """
+        if self.profile.ple or any(
+            key in self.profile.extra_args
+            for key in ("n-cpu-moe", "cpu-moe", "n-cpu-ffn", "moe-cache-mib", "moe-cache-fit")
+        ):
+            return ""
+        if str(self.profile.extra_args.get("fit", "")).lower() != "off":
+            return ""
+        layout = inspect_model_layout(self.model)
+        if layout.is_moe:
+            return ""
+        context = int(self.profile.extra_args.get("ctx-size") or self.get_ini().get("ctx-size") or 0)
+        plan = plan_model_memory(layout, context=context)
+        current = get_gpu_memory_snapshot() if snapshot is None else snapshot
+        if current is None or current.total_mb is None or current.used_mb is None:
+            return ""
+        free_mib = current.total_mb - current.used_mb
+        needed_mib = plan.vram_bytes / MIB
+        if needed_mib <= free_mib:
+            return ""
+        return (
+            f"[FAIL] dense profile {self.name} needs {needed_mib:.0f} MiB VRAM at {context} context; "
+            f"{free_mib:.0f} MiB of {current.total_mb:.0f} MiB free. Refusing to spill; free VRAM or "
+            "use a minimum-offload profile"
+        )
 
 
 def _parse_kv_list(pairs: list[str]) -> dict[str, str]:
@@ -363,6 +394,9 @@ def launch(
     build_cmd, so describing a command stays side-effect free.
     """
     conf = conf or LlamaConfig()
+    refusal = conf.dense_fit_refusal()
+    if refusal:
+        raise SystemExit(refusal)
     launch_fn = launch_process if launch_process_fn is None else launch_process_fn
     make_monitor = LlamaMonitor if monitor_factory is None else monitor_factory
     kill = kill_process_tree if kill_tree is None else kill_tree

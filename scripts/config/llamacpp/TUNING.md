@@ -3,7 +3,8 @@
 - Owners: [profiles](profiles.py), [defaults](defaults.ini), [sampling sources](SAMPLING.md), [build selection](../launcher_base.py).
 - `defaults.ini` holds the repeated flags. A model INI keeps its sampling and reasoning, and engine defaults cover the rest. Every sampling value and its source: [sampling](SAMPLING.md).
 - Profile values override INI. The launcher supplies the model. Sampling or reasoning may override startup defaults.
-- Coding default: `qwen4` (Qwen4-35B-A3B UD-IQ4_XS, 128K, Q8 KV, FA on, one slot, benchmark reasoning low, normal launcher medium) on the rolling **vulkan** build, the llama.cpp default for every use ([builds](BUILDS.md)). `glimmer` also defaults to 128K. The Lemonade *server* is a different framework.
+- Coding default: `qwen4` (Qwen4-35B-A3B UD-IQ4_XS, 128K, Q8 KV, FA on, one slot, reasoning on, effort low) on the rolling **vulkan** build, the llama.cpp default for every use ([builds](BUILDS.md)). `glimmer` also defaults to 128K. The Lemonade *server* is a different framework.
+- Profiles: `qwen4` (MoE), `glimmer` (dense, no offload), `glimmer-offload` (one CPU FFN layer). Dense profiles use `--fit off`. `glimmer` refuses launch when free VRAM is short, because WDDM spilling halves decode.
 
 | Choice | Evidence / limitation |
 | --- | --- |
@@ -17,6 +18,14 @@
 | KV offload | Keep KV in VRAM. `--no-kv-offload` (`-nkvo`) is not viable for speed. 2026-12-21, Glimmer 1.5 30B UD-IQ3_XXS on RX 7800 XT 16 GB, Vulkan 13559 (`6a72ead81`), q8_0 KV, FA on, single run. GPU KV vs `-nkvo`: pp512 595 vs 604 tok/s shallow and 543 vs 553 at 4096 depth. Decode 32.1 vs 17.0 tok/s (tg32) and 30.5 vs 13.9 (tg16 at 4096 depth). KV buffers moved from Vulkan0 to CPU. Compute buffers stayed in VRAM. Size context to fit VRAM |
 | Flash Attention | Compatibility only. Speed and quality unmeasured |
 | One slot | Interactive choice. No ngram restriction implied |
+
+## 128K screen, 2026-12-27
+
+| Item | Measurement |
+| --- | --- |
+| MoE cache | Vulkan b13584 (`30b3543c9`), `qwen4` at 128K: `moe-cache-tune.py` at 1664/2368 MiB and shares 0/0.5/0.95 gave 23.6-27.5 tok/s against 44.9 baseline. Keep cache off |
+| MoE split | `--n-cpu-moe 18` gave 24.5 decode / 219.7 prefill on the coding contract against 34.2 / 438.3 for 20. Keep 20 |
+| Dense | Glimmer 1.5 30B UD-IQ3_XXS: `glimmer` no offload 29.0 decode / 514.8 prefill. `glimmer-offload` (`--n-cpu-ffn 1`) 25.4 / 499.5. four FFN layers 17.6 / 483.8. One-layer offload costs 12% decode |
 
 - Faults: [builds](BUILDS.md).
 - Context tiers come from one place, `scripts/config/shared/contexts.py`: `QUICK` 32768 for an

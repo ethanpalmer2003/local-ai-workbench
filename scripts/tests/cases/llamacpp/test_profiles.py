@@ -24,10 +24,34 @@ class Qwen4ProfileTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(profile.extra_args["ctx-size"], str(contexts.REPO_WORK))
 
+    def test_coding_profiles_default_reasoning_on_low(self):
+        for name, profile in profiles.LLAMACPP_PROFILES.items():
+            with self.subTest(name=name):
+                self.assertEqual(profile.extra_args["reasoning-effort"], "low")
+                self.assertEqual(profile.flags[-2:], ("--reasoning", "on"))
+
+    def test_dense_profiles_refuse_fit_adjustment_and_min_offload_one_ffn_layer(self):
+        self.assertEqual(profiles.GLIMMER_DEFAULTS.extra_args["fit"], "off")
+        self.assertNotIn("n-cpu-ffn", profiles.GLIMMER_DEFAULTS.extra_args)
+        self.assertEqual(profiles.GLIMMER_OFFLOAD.extra_args["fit"], "off")
+        self.assertEqual(profiles.GLIMMER_OFFLOAD.extra_args["n-cpu-ffn"], "1")
+
     def test_qwen4_defaults_enable_mtp_and_ngram(self):
         self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args["spec-type"], "draft-mtp,ngram-mod")
         self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args["spec-draft-n-max"], "2")
         self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args["spec-ngram-mod-n-match"], "24")
+
+    def test_dense_no_offload_refuses_when_free_vram_is_short(self):
+        from types import SimpleNamespace
+
+        from scripts.launchers.llamacpp.llamacpp import LlamaConfig
+
+        busy = SimpleNamespace(total_mb=16177, used_mb=2423)
+        idle = SimpleNamespace(total_mb=16177, used_mb=500)
+        self.assertIn("Refusing to spill", LlamaConfig("glimmer").dense_fit_refusal(busy))
+        self.assertEqual(LlamaConfig("glimmer").dense_fit_refusal(idle), "")
+        self.assertEqual(LlamaConfig("qwen4").dense_fit_refusal(busy), "")
+        self.assertEqual(LlamaConfig("glimmer-offload").dense_fit_refusal(busy), "")
 
     def test_model_path_accepts_a_label_a_basename_and_an_absolute_path(self):
         from scripts.config import project_config as project_cfg

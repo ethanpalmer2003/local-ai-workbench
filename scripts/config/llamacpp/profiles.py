@@ -42,7 +42,7 @@ SPECULATION: dict[str, str] = {
 
 
 def _qwen4_profile(label: str) -> LLMProfile:
-    """The shared Qwen4 recipe: mmap, CPU PLE offload, 20 CPU MoE layers, speculation, reasoning on."""
+    """The shared Qwen4 recipe: mmap, CPU PLE offload, 20 CPU MoE layers, speculation, reasoning on low."""
     base = _model_base(label, "qwen4.ini")
     base.ple = "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE"
     return _with_flags(
@@ -54,7 +54,7 @@ def _qwen4_profile(label: str) -> LLMProfile:
                 "-ot": "per_layer_token_embd=CPU",
                 "n-cpu-moe": "20",
                 "ctx-size": str(contexts.REPO_WORK),
-                "reasoning-effort": "high",
+                "reasoning-effort": "low",
                 **SPECULATION,
             },
         ),
@@ -66,8 +66,23 @@ def _qwen4_profile(label: str) -> LLMProfile:
 QWEN4_DEFAULTS = _qwen4_profile("llamacpp/Qwen4-35B-A3B-UD-IQ4_XS")
 
 GLIMMER_BASE = _model_base("llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS", "glimmer.ini")
-GLIMMER_DEFAULTS = _with_extra(GLIMMER_BASE, **{"ctx-size": str(contexts.REPO_WORK)})
+GLIMMER_DEFAULTS = _with_flags(
+    _with_extra(GLIMMER_BASE, **{"ctx-size": str(contexts.REPO_WORK), "reasoning-effort": "low", "fit": "off"}),
+    "--reasoning",
+    "on",
+)
+GLIMMER_OFFLOAD = _with_flags(
+    _with_extra(
+        GLIMMER_BASE, **{"ctx-size": str(contexts.REPO_WORK), "reasoning-effort": "low", "fit": "off", "n-cpu-ffn": "1"}
+    ),
+    "--reasoning",
+    "on",
+)
 
-LLAMACPP_PROFILES: dict[str, LLMProfile] = {"qwen4": QWEN4_DEFAULTS, "glimmer": GLIMMER_DEFAULTS}
+LLAMACPP_PROFILES: dict[str, LLMProfile] = {
+    "qwen4": QWEN4_DEFAULTS,
+    "glimmer": GLIMMER_DEFAULTS,
+    "glimmer-offload": GLIMMER_OFFLOAD,
+}
 
 ALL_LLAMACPP_PROFILES: dict[str, LLMProfile] = dict(LLAMACPP_PROFILES)

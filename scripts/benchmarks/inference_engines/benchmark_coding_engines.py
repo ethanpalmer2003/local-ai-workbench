@@ -73,6 +73,9 @@ def _llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSessi
     if args.profile not in profiles:
         raise ValueError(f"Unknown profile {args.profile}; choose from {', '.join(sorted(profiles))}")
     config = LlamaConfig(args.profile, build_name=args.build, profiles=profiles, context_size=args.context_size)
+    refusal = config.dense_fit_refusal()
+    if refusal:
+        raise ValueError(refusal)
     log_file = output.logs / "llama-server.log"
     process = launch_util.launch_process(
         config.build_cmd(log_file),
