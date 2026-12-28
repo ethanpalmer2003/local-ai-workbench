@@ -85,10 +85,18 @@ class LaunchGuardTests(unittest.TestCase):
 
 class LaunchRunnerTests(unittest.TestCase):
     def test_splits_identity_module_and_arguments(self):
-        identity, module, arguments = launch_runner._split(
+        identity, command = launch_runner._split(
             ["--identity", "AI Workbench", "--", "scripts.demo", "--flag", "value"]
         )
-        self.assertEqual((identity, module, arguments), ("AI Workbench", "scripts.demo", ["--flag", "value"]))
+        self.assertEqual(
+            (identity, command), ("AI Workbench", [sys.executable, "-m", "scripts.demo", "--flag", "value"])
+        )
+
+    def test_splits_an_explicit_command_with_arguments(self):
+        identity, command = launch_runner._split(
+            ["--identity", "ComfyUI", "--", "--exec", "python-custom", "main.py", "--port", "8188"]
+        )
+        self.assertEqual((identity, command), ("ComfyUI", ["python-custom", "main.py", "--port", "8188"]))
 
     def test_rejects_arguments_without_a_module_separator(self):
         with self.assertRaises(SystemExit):

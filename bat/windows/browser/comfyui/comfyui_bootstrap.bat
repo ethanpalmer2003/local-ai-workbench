@@ -191,7 +191,7 @@ for %%P in (comfyui-frontend-package comfyui-workflow-templates comfyui-embedded
 set "DISPLAY_PARAMS=!PARAMS:--=!"
 echo %GREEN%[INFO]%RESET% [comfyui-rocm] %CYAN%!VERSION!%RESET% starting with: [ %CYAN%!DISPLAY_PARAMS!%RESET% ]
 echo.
-"%PYTHON_DIR%/python.exe" main.py !PARAMS! %*
+"%REPO_ROOT%/.venv/Scripts/python.exe" -m scripts.shared.launch_runner --identity "ComfyUI" -- --exec "%PYTHON_DIR%/python.exe" main.py !PARAMS! %*
 set "LAUNCH_EXIT=!ERRORLEVEL!"
 popd
 

@@ -55,7 +55,12 @@ class BatLaunchers(unittest.TestCase):
                 self.assertIsNotNone(importlib.util.find_spec(module), f"{relative}: missing module {module}")
 
     def test_both_shared_runners_use_the_single_instance_launch_registry(self):
-        for relative in ("bat/windows/_run.bat", "bat/linux/_run.sh"):
+        for relative in (
+            "bat/windows/_run.bat",
+            "bat/linux/_run.sh",
+            "bat/windows/browser/comfyui/comfyui_bootstrap.bat",
+            "bat/linux/browser/comfyui/comfyui_bootstrap.sh",
+        ):
             text = (project_cfg.BASE_DIR / relative).read_text(encoding="utf-8")
             self.assertIn("scripts.shared.launch_runner", text, f"{relative}: bypasses the launch registry")
             self.assertIn("--identity", text, f"{relative}: has no launch identity")

@@ -9,7 +9,7 @@ from scripts.shared import launch_guard
 from scripts.shared.platform import api as platform_api
 
 
-def _split(argv: Sequence[str]) -> tuple[str, str, list[str]]:
+def _split(argv: Sequence[str]) -> tuple[str, list[str]]:
     args = list(argv)
     if "--" not in args:
         raise SystemExit("[FAIL] launch_runner needs -- <module> [args...]")
@@ -21,11 +21,15 @@ def _split(argv: Sequence[str]) -> tuple[str, str, list[str]]:
         identity = head[flag + 1] if flag + 1 < len(head) else ""
     if not identity or not tail:
         raise SystemExit("[FAIL] launch_runner needs --identity <name> -- <module> [args...]")
-    return identity, tail[0], tail[1:]
+    if tail[0] == "--exec":
+        if len(tail) < 2:
+            raise SystemExit("[FAIL] launch_runner --exec needs a command")
+        return identity, tail[1:]
+    return identity, [sys.executable, "-m", tail[0], *tail[1:]]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    identity, module, arguments = _split(sys.argv[1:] if argv is None else argv)
+    identity, command = _split(sys.argv[1:] if argv is None else argv)
     key = f"batch:{identity}"
     launch_guard.replace_existing(key)
     host = platform_api.launcher_host()
@@ -33,7 +37,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         key, os.getpid(), host_pid=None if host is None else host[0], host_created=None if host is None else host[1]
     )
     try:
-        process = subprocess.Popen([sys.executable, "-m", module, *arguments])
+        process = subprocess.Popen(command)
         try:
             return process.wait()
         except KeyboardInterrupt:

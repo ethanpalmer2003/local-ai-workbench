@@ -186,5 +186,5 @@ DISPLAY_PARAMS=$(printf '%s' "$PARAMS" | sed 's/--//g')
 printf '%s\n' "${GREEN}[INFO]${RESET} [comfyui-rocm] ${CYAN}$VERSION${RESET} starting with: [ ${CYAN}$DISPLAY_PARAMS${RESET} ]"
 echo ""
 # Intentional word splitting. PARAMS is built as one string, as in the batch mirror.
-"$PYTHON_BIN" main.py $PARAMS "$@"
+"$VENV_PYTHON" -m scripts.shared.launch_runner --identity "ComfyUI" -- --exec "$PYTHON_BIN" main.py $PARAMS "$@"
 exit $?
