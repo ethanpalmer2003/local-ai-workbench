@@ -2,10 +2,11 @@
 
 export const REMINDER_TEXT =
   'Response self-check, before you reply: re-read your draft and cut everything not asked for; ' +
-  'a table only when comparing. Any caveat you can fix yourself now, fix it now instead of handing ' +
-  'it to the user; caveats stay only for what is blocked on their input. Check every load-bearing ' +
-  'claim against evidence you actually ran or read this turn. When a harness blocker fails or ' +
-  'stops serving its purpose, write the failure to `.agents/skills/custom/failure-modes/SKILL.md`.';
+  'a table only when comparing. Fix any caveat you can yourself instead of reporting it. ' +
+  'Caveats stay only for what is blocked on their input. Check every load-bearing claim ' +
+  'against evidence you actually ran or read this turn. When an existing deterministic check, ' +
+  'guard or instruction fails or misses a repeat problem, record it in ' +
+  '`FAILURES.md` in the private local overlay.';
 
 /** One reminder per user turn: armed by a fresh prompt, delivered once, then silent until re-armed. */
 export class ResponseCheck {

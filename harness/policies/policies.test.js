@@ -681,8 +681,8 @@ test('an invalid steer cap is rejected', () => {
 
 test('the response self-check reminder arrives once per turn', () => {
   const check = new ResponseCheck();
-  assert.match(REMINDER_TEXT, /harness blocker fails/);
-  assert.match(REMINDER_TEXT, /failure-modes\/SKILL\.md/);
+  assert.match(REMINDER_TEXT, /Fix any caveat you can yourself/);
+  assert.match(REMINDER_TEXT, /FAILURES\.md` in the private local overlay/);
   assert.equal(check.reminder(), '');
   check.arm('hello there');
   assert.equal(check.reminder(), REMINDER_TEXT);

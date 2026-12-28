@@ -4,6 +4,9 @@ FreeHand's web UI opens one EventSource per session. Mobile browsers can suspend
 tab is backgrounded, which leaves the live turn and its elapsed timer frozen even after the server
 has finished. The patch reloads the open session from its snapshot when the page returns, reconnects,
 or comes back online.
+
+The upstream hook API has no prompt or context event. A second patch adds a prompt hook whose stdout
+is appended to the first model request of each user turn, so the response reminder reaches FreeHand.
 """
 
 from pathlib import Path
@@ -45,4 +48,96 @@ def ensure_web_resume(framework_dir: Path) -> bool:
     if OLD_HANDLER not in text:
         return False
     atomic.write_text(path, text.replace(OLD_HANDLER, NEW_HANDLER, 1))
+    return True
+
+
+HOOKS_EVENTS_OLD = 'EVENTS = ("on_session_start", "pre_bash", "post_bash", "post_turn")'
+HOOKS_EVENTS_NEW = 'EVENTS = ("on_session_start", "pre_bash", "post_bash", "post_turn", "prompt")'
+HOOKS_RUN_SOURCE = '''def run_prompt(payload: dict[str, Any], cwd: Path | None = None) -> str:
+    """Run configured prompt hooks and return their stdout as model context, capped."""
+    texts: list[str] = []
+    for spec in configured("prompt"):
+        try:
+            code, out, _err = _run_shell_json(
+                spec["command"], {"event": "prompt", **payload}, spec["timeout_s"], cwd=cwd
+            )
+        except (subprocess.TimeoutExpired, OSError):
+            continue
+        if code == 0 and out.strip():
+            texts.append(out.strip())
+    return "\\n".join(texts)[:4000]
+
+
+'''
+HOOKS_ATTACH_OLD = """    agent.pre_bash_hook = pre_bash
+    agent.post_bash_hook = post_bash
+    run_event("on_session_start", {"session": sid, "cwd": str(cwd)}, cwd=cwd, blocking=False)"""
+HOOKS_ATTACH_NEW = """    def prompt(text: str) -> str:
+        return run_prompt({"session": sid, "cwd": str(cwd), "prompt": text}, cwd=cwd)
+
+    agent.pre_bash_hook = pre_bash
+    agent.post_bash_hook = post_bash
+    agent.prompt_hook = prompt
+    run_event("on_session_start", {"session": sid, "cwd": str(cwd)}, cwd=cwd, blocking=False)"""
+AGENT_INIT_OLD = """        self.pre_bash_hook: Callable[[str], str | None] | None = None
+        self.post_bash_hook: Callable[[str, int, float], Any] | None = None"""
+AGENT_INIT_NEW = """        self.pre_bash_hook: Callable[[str], str | None] | None = None
+        self.post_bash_hook: Callable[[str, int, float], Any] | None = None
+        self.prompt_hook: Callable[[str], str] | None = None
+        self.prompt_reminder = ""\n"""
+AGENT_SUBMIT_OLD = """                self.flush_notes()
+                self.items.append(self.provider.user([{"type": "input_text", "text": text}, *(images or [])]))"""
+AGENT_SUBMIT_NEW = """                self.flush_notes()
+                self.prompt_reminder = self.prompt_hook(text) if self.prompt_hook else ""
+                self.items.append(self.provider.user([{"type": "input_text", "text": text}, *(images or [])]))"""
+AGENT_SENDING_OLD = '        self._req = self.trace.request(body, key, self.meta["turn"], cache_points)'
+AGENT_SENDING_NEW = """        reminder = self.prompt_reminder
+        if reminder and key in ("input", "messages") and isinstance(body.get(key), list):
+            self.prompt_reminder = ""
+            body[key] = [*body[key], self.provider.note(reminder)]
+        self._req = self.trace.request(body, key, self.meta["turn"], cache_points)"""
+
+
+def _apply(path: Path, replacements: list[tuple[str, str]]) -> str | None:
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    for old, _new in replacements:
+        if old not in text:
+            return None
+    for old, new in replacements:
+        text = text.replace(old, new, 1)
+    return text
+
+
+def ensure_prompt_hook(framework_dir: Path) -> bool:
+    """Add a prompt hook event to FreeHand's hooks and inject its output into each turn."""
+    hooks = framework_dir / "src" / "freehand" / "hooks.py"
+    agent = framework_dir / "src" / "freehand" / "runtime" / "agent.py"
+    if not hooks.is_file() or not agent.is_file():
+        return False
+    hook_text = hooks.read_text(encoding="utf-8")
+    agent_text = agent.read_text(encoding="utf-8")
+    if "agent.prompt_hook = prompt" in hook_text and "self.provider.note(reminder)" in agent_text:
+        return True
+    patched_hooks = _apply(
+        hooks,
+        [
+            (HOOKS_EVENTS_OLD, HOOKS_EVENTS_NEW),
+            ("\n\ndef run_status_line_command(", "\n\n" + HOOKS_RUN_SOURCE + "def run_status_line_command("),
+            (HOOKS_ATTACH_OLD, HOOKS_ATTACH_NEW),
+        ],
+    )
+    patched_agent = _apply(
+        agent,
+        [
+            (AGENT_INIT_OLD, AGENT_INIT_NEW),
+            (AGENT_SUBMIT_OLD, AGENT_SUBMIT_NEW),
+            (AGENT_SENDING_OLD, AGENT_SENDING_NEW),
+        ],
+    )
+    if patched_hooks is None or patched_agent is None:
+        return False
+    atomic.write_text(hooks, patched_hooks)
+    atomic.write_text(agent, patched_agent)
     return True

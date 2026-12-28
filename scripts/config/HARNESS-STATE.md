@@ -69,7 +69,7 @@ Other user-profile installs and runtimes are reported by
 - Environment overrides survive application updates. Starting an app directly instead of its launcher uses the default profile and shows empty history.
 - An installer or major update can replace a junction with a real folder. Strata has an automated check. Recheck Goose links after updates and recreate them if needed.
 - Codex Desktop and its service are the main uncontained store. Codex CLI state is separate only when launched through this repository.
-- The FreeHand web resume patch is applied by the launcher and build. An upstream rewrite of the patched handler stops the match, so verify the mobile reconnect fix after FreeHand updates.
+- The FreeHand web resume and prompt hook patches are applied by the launcher and build. An upstream rewrite of a patched handler stops the match, so verify mobile reconnect and the response reminder after FreeHand updates.
 - Retired harness and Paseo state is left untouched.
 
 ## Backup implication

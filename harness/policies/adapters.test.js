@@ -338,6 +338,13 @@ test('FreeHand pre_bash hooks refuse through the shared refusal chain', () => {
   });
   assert.equal(allowed.status, 0);
   assert.equal(allowed.stderr, '');
+  const prompted = spawnSync(process.execPath, [script], {
+    input: JSON.stringify({ event: 'prompt', session: 'f1', cwd: WORKSPACE, prompt: 'hello' }),
+    encoding: 'utf8',
+  });
+  assert.equal(prompted.status, 0);
+  assert.match(prompted.stdout, /Response self-check/);
+  assert.match(prompted.stdout, /FAILURES\.md` in the private local overlay/);
 });
 
 test('host tool names collapse into the canonical vocabulary', () => {

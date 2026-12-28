@@ -469,27 +469,32 @@ def _write_freehand_compaction(data: dict[str, Any], provider: coding_clients.No
     data["compaction"] = compaction
 
 
-def _write_freehand_hooks(data: dict[str, Any]) -> None:
-    hooks = data.get("hooks")
-    if not isinstance(hooks, dict):
-        hooks = {}
-        data["hooks"] = hooks
-    pre = hooks.get("pre_bash")
-    if isinstance(pre, dict):
-        pre = [pre]
-    elif not isinstance(pre, list):
-        pre = []
-    command = _freehand_guard_command()
+def _write_freehand_hook_event(hooks: dict[str, Any], event: str, command: str) -> None:
+    current = hooks.get(event)
+    if isinstance(current, dict):
+        current = [current]
+    elif not isinstance(current, list):
+        current = []
     kept = [
         item
-        for item in pre
+        for item in current
         if not (
             isinstance(item, dict)
             and isinstance(item.get("command"), str)
             and "harness/guards/freehand_guard.mjs" in item["command"].replace("\\", "/")
         )
     ]
-    hooks["pre_bash"] = [*kept, {"command": command, "timeout_s": 15}]
+    hooks[event] = [*kept, {"command": command, "timeout_s": 15}]
+
+
+def _write_freehand_hooks(data: dict[str, Any]) -> None:
+    hooks = data.get("hooks")
+    if not isinstance(hooks, dict):
+        hooks = {}
+        data["hooks"] = hooks
+    command = _freehand_guard_command()
+    _write_freehand_hook_event(hooks, "pre_bash", command)
+    _write_freehand_hook_event(hooks, "prompt", command)
 
 
 def _freehand_route(provider: coding_clients.NonlocalProviderSettings) -> dict[str, Any]:
@@ -658,6 +663,7 @@ def prepare_freehand(
     write_freehand_config(provider, providers=provider_list, client=selected)
     _write_freehand_keys(selected.home, provider, provider_list, api_key)
     freehand_patch.ensure_web_resume(selected.framework_dir)
+    freehand_patch.ensure_prompt_hook(selected.framework_dir)
     skills_config.sync(selected.home / "skills")
     root = selected.home.parent
     for folder in (root / "appdata", root / "localappdata", selected.home / project_cfg.GUARD_STATE_RELATIVE):

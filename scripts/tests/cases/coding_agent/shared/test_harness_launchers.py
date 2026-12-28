@@ -269,6 +269,9 @@ class HarnessLauncherTests(unittest.TestCase):
             hook = config["hooks"]["pre_bash"][-1]
             self.assertIn("harness/guards/freehand_guard.mjs", hook["command"].replace("\\", "/"))
             self.assertEqual(hook["timeout_s"], 15)
+            prompt = config["hooks"]["prompt"][-1]
+            self.assertIn("harness/guards/freehand_guard.mjs", prompt["command"].replace("\\", "/"))
+            self.assertEqual(prompt["timeout_s"], 15)
             auth = json.loads((client.home / "auth.json").read_text(encoding="utf-8"))
             self.assertEqual(auth["api_keys"][route.provider.key_env], "test-key")
             self.assertEqual(config["context_window"], 1_000_000)
@@ -310,6 +313,7 @@ class HarnessLauncherTests(unittest.TestCase):
                     {"command": "echo user hook", "timeout_s": 5},
                     {"command": "node C:/AI/harness/guards/freehand_guard.mjs"},
                 ],
+                "prompt": ["echo user prompt"],
                 "post_turn": ["echo done"],
             },
         }
@@ -319,6 +323,9 @@ class HarnessLauncherTests(unittest.TestCase):
             pre = config["hooks"]["pre_bash"]
             self.assertEqual(len(pre), 2)
             self.assertEqual(pre[0]["command"], "echo user hook")
+            prompt = config["hooks"]["prompt"]
+            self.assertEqual(len(prompt), 2)
+            self.assertEqual(prompt[0], "echo user prompt")
             self.assertEqual(config["hooks"]["post_turn"], ["echo done"])
 
     def test_freehand_local_route_clears_compaction_threshold(self):
