@@ -6,7 +6,7 @@ from typing import TypedDict
 
 from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets
-from scripts.shared.document_roles import document_role
+from scripts.shared.document_roles import CATEGORY_DEFS, document_category, document_role
 
 
 class DocumentRow(TypedDict):
@@ -16,6 +16,7 @@ class DocumentRow(TypedDict):
     folder: str
     title: str
     role: str
+    category: str
     lines: int
     words: int
     text: str
@@ -50,6 +51,7 @@ def rows(*, base_dir: Path | None = None) -> dict[str, object]:
         text = file_sets.read_text(path, encoding="utf-8-sig", errors="replace")
         relative = path.relative_to(base).as_posix()
         role = document_role(relative) or "unclassified"
+        category = document_category(relative, text)
         roles[role] += 1
         documents.append(
             {
@@ -57,13 +59,23 @@ def rows(*, base_dir: Path | None = None) -> dict[str, object]:
                 "folder": relative.rsplit("/", 1)[0] if "/" in relative else "",
                 "title": _title(text, path),
                 "role": role,
+                "category": category,
                 "lines": len(text.splitlines()),
                 "words": len(text.split()),
                 "text": text,
             }
         )
+    categories = Counter(row["category"] for row in documents)
     return {
         "documents": documents,
+        "categories": [
+            {
+                "id": category,
+                "label": label,
+                "count": len(documents) if category == "all" else categories.get(category, 0),
+            }
+            for category, label in CATEGORY_DEFS
+        ],
         "summary": {
             "total": len(documents),
             "lines": sum(row["lines"] for row in documents),

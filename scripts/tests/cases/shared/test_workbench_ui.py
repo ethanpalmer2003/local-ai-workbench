@@ -121,6 +121,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("label: 'Docs'", app)
         self.assertIn("api.docs()", view)
         self.assertIn("Markdown review", view)
+        self.assertIn("payload.categories", view)
+        self.assertIn("filter-toggle", view)
         self.assertIn("docs: () => getJson('/api/docs')", api_script)
 
     def test_links_tab_lists_workbench_and_framework_uis(self):

@@ -26,8 +26,14 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(summary["words"], sum(row["words"] for row in rows))
         self.assertIn("README.md", by_path)
         self.assertEqual(by_path["README.md"]["role"], "hub")
+        self.assertEqual(by_path["README.md"]["category"], "readme")
+        self.assertEqual(by_path["scripts/config/sdcpp/Q4-MEMORY.md"]["category"], "results")
+        self.assertEqual(by_path["bat/GENERATED-BATCHES.md"]["category"], "generated")
+        self.assertEqual(by_path["harness/COVERAGE.md"]["category"], "generated")
         self.assertTrue(by_path["README.md"]["text"].startswith("#"))
-        self.assertTrue(all(row["text"] is not None for row in rows))
+        categories = {row["id"]: row for row in payload["categories"]}
+        self.assertEqual(categories["all"]["count"], len(rows))
+        self.assertEqual(sum(row["count"] for key, row in categories.items() if key != "all"), len(rows))
 
     def test_models_report_install_and_category_order(self):
         with TemporaryDirectory() as folder:
