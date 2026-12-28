@@ -6,5 +6,6 @@ set "AI_WORKBENCH_CONSOLE=1"
 start "AI Workbench" cmd /c call "%~f0" %*
 exit /b %ERRORLEVEL%
 :run
+set "RUN_NO_PAUSE=1"
 call "%~dp0../_run.bat" --host 0.0.0.0 %*
 exit /b %ERRORLEVEL%

@@ -18,5 +18,5 @@ set "RUN_EXIT=%ERRORLEVEL%"
 popd
 echo.
 echo [DONE] %RUN_MODULE% exit code %RUN_EXIT%
-pause
+if not defined RUN_NO_PAUSE pause
 exit /b %RUN_EXIT%
