@@ -44,7 +44,8 @@ export async function render(container) {
       );
     };
 
-    const filters = categories.map((category) => {
+    const visibleCategories = categories.filter((category) => category.id === 'all' || category.count > 0);
+    const filters = visibleCategories.map((category) => {
       const button = el('button', {
         type: 'button',
         class: 'filter-toggle',

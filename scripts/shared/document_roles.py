@@ -13,7 +13,7 @@ ROLE_RULES = (
     ("generated page", r".*/GENERATED-[A-Z][A-Z0-9-]*\.md"),
     ("running list", "|".join(RUNNING_LIST_PATHS)),
     ("note", r"notes/.*\.md"),
-    ("component guide", r"scripts/(?:[^/]+/)+[A-Z][A-Z0-9-]*\.md"),
+    ("component guide", r"(?:scripts|harness)/(?:[^/]+/)*[A-Z][A-Z0-9-]*\.md"),
 )
 
 

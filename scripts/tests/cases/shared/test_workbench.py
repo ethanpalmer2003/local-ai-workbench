@@ -30,9 +30,12 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(by_path["scripts/config/sdcpp/Q4-MEMORY.md"]["category"], "results")
         self.assertEqual(by_path["bat/GENERATED-BATCHES.md"]["category"], "generated")
         self.assertEqual(by_path["harness/COVERAGE.md"]["category"], "generated")
+        self.assertEqual(by_path["harness/guard-launcher-scripts/DETAIL.md"]["role"], "component guide")
+        self.assertEqual(by_path["harness/guard-launcher-scripts/DETAIL.md"]["category"], "guide")
         self.assertTrue(by_path["README.md"]["text"].startswith("#"))
         categories = {row["id"]: row for row in payload["categories"]}
         self.assertEqual(categories["all"]["count"], len(rows))
+        self.assertEqual(categories["other"]["count"], 0)
         self.assertEqual(sum(row["count"] for key, row in categories.items() if key != "all"), len(rows))
 
     def test_models_report_install_and_category_order(self):

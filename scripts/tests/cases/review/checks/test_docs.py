@@ -75,6 +75,9 @@ class RoleTests(unittest.TestCase):
             "scripts/config/comfyui/TUNING.md": "component guide",
             "scripts/config/comfyui/README.md": "hub",
             "scripts/config/llamacpp/windows/HRX.md": "component guide",
+            "harness/guard-launcher-scripts/DETAIL.md": "component guide",
+            "harness/COVERAGE.md": "component guide",
+            "harness/README.md": "hub",
         }
         for relative, role in cases.items():
             with self.subTest(relative=relative):
