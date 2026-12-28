@@ -58,6 +58,6 @@ def _is_mine_generated(path: Path, base: Path, relative_roots: set[str]) -> bool
     return any(relative == item or relative.startswith(item.rstrip("/") + "/") for item in relative_roots)
 
 
-def human_size(value: int) -> str:
+def human_size(value: int | float) -> str:
     """Bytes as a short unit string, with a dash for nothing measured."""
     return memory_units.human_size(value)

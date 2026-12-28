@@ -51,18 +51,19 @@ def format_memory(value_bytes: float, *, unit: MemoryUnit | None = None, decimal
     return f"{scaled:.{decimals}f} {chosen.value}"
 
 
-def human_size(value: int, *, unit: MemoryUnit | None = None) -> str:
+def human_size(value: int | float, *, unit: MemoryUnit | None = None) -> str:
     """Bytes as a short ladder string. a non-positive count is a dash."""
-    if value <= 0:
+    amount = int(value)
+    if amount <= 0:
         return "-"
     chosen = memory_unit() if unit is None else unit
     ladder = chosen.ladder
     selected = ladder[0]
     for item in ladder[1:]:
-        if value < item[1]:
+        if amount < item[1]:
             break
         selected = item
     name, divisor = selected
     if name == "B":
-        return f"{value} B"
+        return f"{amount} B"
     return f"{value / divisor:.1f} {name}"

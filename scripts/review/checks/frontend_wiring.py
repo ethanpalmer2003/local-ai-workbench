@@ -3,7 +3,7 @@
 import ast
 import os
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -460,7 +460,7 @@ def _link_name_issues(link_id: str, label: str, href: str) -> list[str]:
     return issues
 
 
-def _view_name_issues(views: list[dict[str, object]]) -> tuple[dict[str, str], list[str]]:
+def _view_name_issues(views: Sequence[Mapping[str, object]]) -> tuple[dict[str, str], list[str]]:
     labels: dict[str, str] = {}
     issues: list[str] = []
     for row in views:
@@ -474,9 +474,9 @@ def _view_name_issues(views: list[dict[str, object]]) -> tuple[dict[str, str], l
 
 
 def _link_row_issues(
-    links: list[dict[str, object]], routes: dict[str, object]
-) -> tuple[dict[str, dict[str, object]], list[str]]:
-    rows: dict[str, dict[str, object]] = {}
+    links: Sequence[Mapping[str, object]], routes: Mapping[str, object]
+) -> tuple[dict[str, Mapping[str, object]], list[str]]:
+    rows: dict[str, Mapping[str, object]] = {}
     issues: list[str] = []
     for row in links:
         link_id, label, href = row.get("id"), row.get("label"), row.get("href")
@@ -491,7 +491,7 @@ def _link_row_issues(
     return rows, issues
 
 
-def _service_name_issues(services: list[dict[str, object]]) -> tuple[set[str], list[str]]:
+def _service_name_issues(services: Sequence[Mapping[str, object]]) -> tuple[set[str], list[str]]:
     service_ids: set[str] = set()
     issues: list[str] = []
     for row in services:
@@ -505,7 +505,7 @@ def _service_name_issues(services: list[dict[str, object]]) -> tuple[set[str], l
 
 
 def _route_key_issues(
-    routes: dict[str, object], link_rows: dict[str, dict[str, object]], service_ids: set[str]
+    routes: Mapping[str, object], link_rows: Mapping[str, Mapping[str, object]], service_ids: set[str]
 ) -> list[str]:
     issues: list[str] = []
     for key in routes:
@@ -517,7 +517,7 @@ def _route_key_issues(
 
 
 def _view_link_issues(
-    view_labels: dict[str, str], routes: dict[str, object], link_rows: dict[str, dict[str, object]]
+    view_labels: dict[str, str], routes: Mapping[str, object], link_rows: Mapping[str, Mapping[str, object]]
 ) -> list[str]:
     issues: list[str] = []
     for view_id, label in view_labels.items():
@@ -530,10 +530,10 @@ def _view_link_issues(
 
 
 def _surface_naming_issues(
-    views: list[dict[str, object]],
-    routes: dict[str, object],
-    links: list[dict[str, object]],
-    services: list[dict[str, object]] | None = None,
+    views: Sequence[Mapping[str, object]],
+    routes: Mapping[str, object],
+    links: Sequence[Mapping[str, object]],
+    services: Sequence[Mapping[str, object]] | None = None,
 ) -> list[str]:
     """One canonical name per workbench UI surface across view, route key, label and URL."""
     view_labels, issues = _view_name_issues(views)
@@ -797,20 +797,16 @@ def _nonlocal_provider_literal_issues(view_text: str, providers: list[dict[str, 
     return issues
 
 
-def _workbench_usage_issues() -> list[str]:
-    """Nonlocal key usage and the global memory unit toggle stay backend-driven."""
-    metadata = workbench_api.ui_metadata()
-    html = _read(WORKBENCH_UI / "index.html")
-    app_js = _read(WORKBENCH_UI / "app.js")
-    api_js = _read(WORKBENCH_UI / "api.js")
-    components_js = _read(WORKBENCH_UI / "components.js")
-    view_path = WORKBENCH_UI / "views" / "nonlocal.js"
-    server_path = project_cfg.component("workbench").launcher_dir / "server.py"
-    server_source = _read(server_path)
+def _workbench_unit_toggle_issues(
+    metadata: dict[str, object], html: str, app_js: str, api_js: str, components_js: str
+) -> list[str]:
+    """The global memory unit choice is backend metadata plus one shared formatter."""
     issues: list[str] = []
     if metadata.get("memory_unit") not in ("GiB", "GB"):
         issues.append("workbench /api/ui memory_unit must be GiB or GB")
-    if list(metadata.get("memory_units") or []) != ["GiB", "GB"]:
+    units_value = metadata.get("memory_units")
+    units = units_value if isinstance(units_value, list) else []
+    if units != ["GiB", "GB"]:
         issues.append("workbench /api/ui memory_units must list GiB and GB")
     if 'id="memory-unit-toggle"' not in html:
         issues.append("workbench header needs the memory-unit-toggle button")
@@ -822,15 +818,39 @@ def _workbench_usage_issues() -> list[str]:
         issues.append("workbench components must own the GiB/GB formatter")
     if "GiB used" in app_js:
         issues.append("workbench GPU text must use the shared memory formatter")
+    return issues
+
+
+def _workbench_nonlocal_usage_issues(
+    metadata: dict[str, object], api_js: str, server_source: str, view_source: str
+) -> list[str]:
+    """Nonlocal usage percentages come from the backend route, never view literals."""
+    issues: list[str] = []
     if "/api/nonlocal-usage" not in api_js or "/api/nonlocal-usage" not in server_source:
         issues.append("nonlocal usage route must be served and called by the workbench")
-    view_source = _read(view_path)
     if "api.nonlocalUsage()" not in view_source:
         issues.append("nonlocal view must load percentages from /api/nonlocal-usage")
-    providers = metadata.get("nonlocal_providers")
-    provider_rows = [row for row in providers if isinstance(row, dict)] if isinstance(providers, list) else []
+    providers_value = metadata.get("nonlocal_providers")
+    provider_rows: list[dict[str, object]] = []
+    if isinstance(providers_value, list):
+        provider_rows = [dict(row) for row in providers_value if isinstance(row, dict)]
     issues.extend(_nonlocal_provider_literal_issues(view_source, provider_rows))
     return issues
+
+
+def _workbench_usage_issues() -> list[str]:
+    """Nonlocal key usage and the global memory unit toggle stay backend-driven."""
+    metadata = workbench_api.ui_metadata()
+    html = _read(WORKBENCH_UI / "index.html")
+    app_js = _read(WORKBENCH_UI / "app.js")
+    api_js = _read(WORKBENCH_UI / "api.js")
+    components_js = _read(WORKBENCH_UI / "components.js")
+    view_source = _read(WORKBENCH_UI / "views" / "nonlocal.js")
+    server_source = _read(project_cfg.component("workbench").launcher_dir / "server.py")
+    return [
+        *_workbench_unit_toggle_issues(metadata, html, app_js, api_js, components_js),
+        *_workbench_nonlocal_usage_issues(metadata, api_js, server_source, view_source),
+    ]
 
 
 def _workbench_group_issues() -> list[str]:
