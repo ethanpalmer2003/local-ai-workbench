@@ -237,7 +237,7 @@
     empty?.remove();
     const batch = document.createElement('section');
     const heading = document.createElement('h2');
-    heading.textContent = 'Voice / model comparison';
+    heading.textContent = 'Comparison';
     const input = document.createElement('p');
     input.className = 'text';
     input.textContent = text;

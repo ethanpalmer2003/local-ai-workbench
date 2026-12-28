@@ -88,7 +88,7 @@ def static_get(
             "engine": engine.value if engine is not None else "off",
             "ready": False,
             "chat_runtime": chat_runtime,
-            "test_url": "/test/",
+            "test_url": "/fullstacktest/",
             "on_demand": on_demand,
             "llm_model": llm_model or (speech_cfg.GEMMA_AUDIO_ASR.model.name if on_demand else None),
             "chat_ui_url": chat_ui_url or f"http://127.0.0.1:{chat_port}/",

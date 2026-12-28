@@ -28,7 +28,9 @@ class TtsProfiles(unittest.TestCase):
     def test_page_assets_are_explicit_and_preserve_file_opening_support(self):
         for path in (
             "/practice",
-            "/test/",
+            "/fullstacktest/",
+            "/comparison/",
+            "/speechsettings/",
             "/comparison.js",
             "/speech.css",
             "/practice-models.js",
@@ -44,7 +46,7 @@ class TtsProfiles(unittest.TestCase):
             "/shared/browser/workspace_lifecycle.js",
         ):
             self.assertIsNotNone(tts_proxy.test_asset(path))
-        self.assertIsNone(tts_proxy.test_asset("/test/../../../.env"))
+        self.assertIsNone(tts_proxy.test_asset("/fullstacktest/../../../.env"))
 
     def test_release_executables_use_parallel_short_roots(self):
         self.assertEqual(compare.BUILDS["vulkan"].parent, project_cfg.AUDIOCPP_FRAMEWORK_DIR / "vulkan")

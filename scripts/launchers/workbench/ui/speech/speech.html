@@ -6,11 +6,13 @@
 <title>Full stack test</title>
 <script>
   // Shared document and chat controller; the route selects presentation before first paint.
+  const path = location.pathname.replace(/\/+$/, '');
   const embed = new URLSearchParams(location.search).get('embed');
-  document.documentElement.dataset.view = /^\/practice\/?$/.test(location.pathname) ? 'practice'
-    : embed === 'settings' ? 'settings'
-    : embed === 'comparison' ? 'comparison' : 'test';
-  document.documentElement.dataset.embedded = embed === 'settings' || embed === 'comparison' ? 'true' : 'false';
+  const view = path === '/practice' ? 'practice'
+    : path === '/comparison' ? 'comparison'
+    : path === '/speechsettings' ? 'settings' : 'test';
+  document.documentElement.dataset.view = view;
+  document.documentElement.dataset.embedded = view === 'settings' || view === 'comparison' ? 'true' : 'false';
   document.documentElement.dataset.hosted = embed === 'workbench' ? 'true' : 'false';
   setTimeout(() => {
     document.documentElement.dataset.readyModels = 'true';
@@ -33,7 +35,7 @@
     </div>
     <label id="speaker-picker" class="speaker-picker test-only" hidden>Speaker<select id="speaker" aria-label="Speaker" disabled></select></label>
     <div class="language-pickers">
-      <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true">Language practice prompt</button>
+      <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true">Practice prompt</button>
       <label>Speech language<select id="language" disabled></select></label>
       <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
       <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
@@ -197,7 +199,7 @@
     <button id="clear-metrics" type="button">Clear measurements</button>
   </details>
   <section id="comparison">
-    <h2>Compare voices and models</h2>
+    <h2>Comparison</h2>
     <p class="actions"><button id="comparison-load" type="button">Load configured choices</button></p>
     <label class="comparison-prompt" for="comparison-text">Text to compare</label>
     <div class="composer-shell comparison-composer">

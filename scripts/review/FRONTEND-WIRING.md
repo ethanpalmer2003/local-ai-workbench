@@ -5,7 +5,7 @@ literal-only. It never executes the pages.
 
 - Asset paths: HTML `<script src>`/`<link href>` and JS `path.join`/`path.resolve` calls. A base variable
   derived from `__dirname`, and loop variables bound to a literal array, are resolved. Computed or
-  templated paths are skipped rather than guessed. Because the page is served at a shallow URL (`/test/`),
+  templated paths are skipped rather than guessed. Because the page is served at a shallow URL (`/fullstacktest/`),
   an HTML reference also resolves once its leading `../` segments are stripped and matched under
   `scripts/`.
 - DOM ids: ids an inline script reads via `getElementById`/`querySelector('#id')` must be defined in the

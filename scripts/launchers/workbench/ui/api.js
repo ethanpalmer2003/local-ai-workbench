@@ -154,7 +154,7 @@ export const api = {
   speechModels: () => getJson('/api/speech-models'),
   speechSelect: async (choices) => {
     const routes = (await getJson('/api/ui')).routes || {};
-    return postJson(`${routes.practice_page}/models`, choices);
+    return postJson(`${routes.practice}/models`, choices);
   },
   speechLifecycle: () => getJson('/api/speech-lifecycle'),
   speechStage: (stage, mode) => postJson('/api/speech-stage', { stage, mode }),

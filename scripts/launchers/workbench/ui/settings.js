@@ -403,7 +403,7 @@ async function openEmbed(embed) {
 
 export function init() {
   const backdrop = document.getElementById('settings-backdrop');
-  for (const [id, routeKey] of [['speech-settings', 'speech_settings']]) {
+  for (const [id, routeKey] of [['speech-settings', 'speechsettings']]) {
     const embed = {
       panel: document.getElementById(`${id}-panel`),
       body: document.getElementById(`${id}-body`),

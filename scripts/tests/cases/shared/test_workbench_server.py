@@ -254,7 +254,7 @@ class WorkbenchServerTests(unittest.TestCase):
         with self._serve(seams, lan_ip) as base:
             shell = requests.get(base + "/", timeout=2)
             page = requests.get(base + "/practice", timeout=2)
-            test_page = requests.get(base + "/test/", timeout=2)
+            test_page = requests.get(base + "/fullstacktest/", timeout=2)
             models = requests.get(base + "/practice/models", timeout=2)
             named = requests.post(base + "/v1/audio/speech", json={"model": "some-other-model"}, timeout=2)
             selected = requests.post(
@@ -272,7 +272,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(other_service.status_code, 401)
         self.assertEqual(proxied, [])
 
-    def test_speech_settings_routes_are_token_gated_on_a_lan_bind(self):
+    def test_speechsettings_routes_are_token_gated_on_a_lan_bind(self):
         lan_ip = socket.gethostbyname(socket.gethostname())
         stage_calls: list[tuple[str, str]] = []
         priority_calls: list[list[str]] = []
@@ -373,9 +373,9 @@ class WorkbenchServerTests(unittest.TestCase):
             stylesheet = requests.get(base + "/speech.css", timeout=2)
             browser_module = requests.get(base + "/shared/browser/pcm_audio.js", timeout=2)
             models = requests.get(base + "/practice/models", timeout=2)
-            test_page = requests.get(base + "/test/", timeout=2)
+            test_page = requests.get(base + "/fullstacktest/", timeout=2)
             comparison = requests.get(base + "/comparison.js", timeout=2)
-            allowed_test = requests.get(base + "/test/", headers={"X-Workbench-Token": good}, timeout=2)
+            allowed_test = requests.get(base + "/fullstacktest/", headers={"X-Workbench-Token": good}, timeout=2)
             allowed_comparison = requests.get(base + "/comparison.js", headers={"X-Workbench-Token": good}, timeout=2)
             login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
             cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
@@ -384,7 +384,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(refused_health.status_code, 401)
         self.assertEqual(allowed.status_code, 200)
         self.assertEqual(practice.status_code, 200)
-        self.assertIn("Language practice", practice.text)
+        self.assertIn("Practice prompt", practice.text)
         self.assertEqual(stylesheet.status_code, 200)
         self.assertIn("width:", stylesheet.text)
         self.assertEqual(browser_module.status_code, 200)

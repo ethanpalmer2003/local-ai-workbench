@@ -103,9 +103,9 @@ WORKBENCH_VIEWS = (
     {"id": "links", "label": "Links", "group": "main"},
     {"id": "models", "label": "Models", "group": "main"},
     {"id": "evidence", "label": "Evidence", "group": "main"},
-    {"id": "langpractice", "label": "Language practice", "group": "tests"},
+    {"id": "practice", "label": "Practice", "group": "tests"},
     {"id": "fullstacktest", "label": "Full stack test", "group": "tests"},
-    {"id": "ttstest", "label": "Compare voices and models", "group": "tests"},
+    {"id": "comparison", "label": "Comparison", "group": "tests"},
     {"id": "images", "label": "Images", "group": "tests"},
 )
 IMAGE_RUN_NAME = re.compile(r"sdcpp|comfyui", re.IGNORECASE)

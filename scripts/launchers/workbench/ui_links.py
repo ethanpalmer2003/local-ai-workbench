@@ -4,15 +4,13 @@ from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, ServiceEndpoint, gateway_href
 
 UI_ROUTES: dict[str, str] = {
-    "practice": "/practice?embed=workbench",
-    "practice_page": "/practice",
-    "speech_test": "/test/?embed=workbench",
-    "speech_test_page": "/test/",
-    "tts_comparison": "/test/?embed=comparison",
+    "practice": "/practice",
+    "fullstacktest": "/fullstacktest/",
+    "comparison": "/comparison/",
+    "speechsettings": "/speechsettings/",
     "llama_ui": "/?ui=llama",
-    "open_webui": "http://127.0.0.1:8080",
+    "openwebui": "http://127.0.0.1:8080",
     "kobold_lite": "/gateway/koboldcpp/",
-    "speech_settings": "/test/?embed=settings",
 }
 SERVICE_PRESENTATION: dict[str, tuple[str, str]] = {
     "audiocpp": ("AudioCpp", "Proxy UI and native server UI"),
@@ -47,28 +45,18 @@ def ui_links() -> dict[str, list[dict[str, str]]]:
     """Every workbench UI and every framework UI at gateway, proxy and direct levels."""
     workbench = [
         {"id": "workbench", "label": "Workbench", "href": "/", "note": "This dashboard"},
+        {"id": "practice", "label": "Practice", "href": UI_ROUTES["practice"], "note": "Speech workspace"},
         {
-            "id": "practice",
-            "label": "Language practice",
-            "href": UI_ROUTES["practice_page"],
-            "note": "Speech workspace",
-        },
-        {
-            "id": "speech_test",
+            "id": "fullstacktest",
             "label": "Full stack test",
-            "href": UI_ROUTES["speech_test_page"],
+            "href": UI_ROUTES["fullstacktest"],
             "note": "Speech test page",
         },
+        {"id": "comparison", "label": "Comparison", "href": UI_ROUTES["comparison"], "note": "Voices and models"},
         {
-            "id": "tts_comparison",
-            "label": "Compare voices and models",
-            "href": UI_ROUTES["tts_comparison"],
-            "note": "TTS comparison",
-        },
-        {
-            "id": "speech_settings",
+            "id": "speechsettings",
             "label": "Speech settings",
-            "href": UI_ROUTES["speech_settings"],
+            "href": UI_ROUTES["speechsettings"],
             "note": "Stage settings",
         },
         {"id": "llama_ui", "label": "Llama UI", "href": UI_ROUTES["llama_ui"], "note": "llama.cpp UI with speech"},
@@ -93,7 +81,7 @@ def ui_links() -> dict[str, list[dict[str, str]]]:
             "label": "Open WebUI",
             "gateway": "",
             "proxy": "",
-            "direct": UI_ROUTES["open_webui"],
+            "direct": UI_ROUTES["openwebui"],
             "note": "Optional external UI",
         }
     )

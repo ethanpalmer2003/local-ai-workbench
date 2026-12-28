@@ -464,7 +464,7 @@ class PracticeTests(unittest.TestCase):
                 ids.extend(value for name, value in attrs if name == "id")
 
         practice = tts_proxy.test_asset("/practice")
-        tests = tts_proxy.test_asset("/test/")
+        tests = tts_proxy.test_asset("/fullstacktest/")
         self.assertIsNotNone(practice)
         self.assertEqual(practice, tests)
         assert practice is not None

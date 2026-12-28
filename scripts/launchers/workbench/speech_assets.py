@@ -12,8 +12,12 @@ CSS = "text/css"
 
 ROUTES: dict[str, tuple[Path, str]] = {
     "/practice": (SPEECH_DIR / "speech.html", HTML),
-    "/test": (SPEECH_DIR / "speech.html", HTML),
-    "/test/": (SPEECH_DIR / "speech.html", HTML),
+    "/fullstacktest": (SPEECH_DIR / "speech.html", HTML),
+    "/fullstacktest/": (SPEECH_DIR / "speech.html", HTML),
+    "/comparison": (SPEECH_DIR / "speech.html", HTML),
+    "/comparison/": (SPEECH_DIR / "speech.html", HTML),
+    "/speechsettings": (SPEECH_DIR / "speech.html", HTML),
+    "/speechsettings/": (SPEECH_DIR / "speech.html", HTML),
     "/speech.css": (SPEECH_DIR / "speech.css", CSS),
     "/practice-models.js": (SPEECH_DIR / "practice-models.js", JS),
     "/practice.js": (SPEECH_DIR / "practice.js", JS),

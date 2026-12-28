@@ -1,6 +1,6 @@
 """Local workbench HTTP server: dashboard, actions, and the loopback gateway for phone access.
 
-Language practice is public. Every other workbench and speech workspace route needs the token.
+Practice is public. Every other workbench and speech workspace route needs the token.
 """
 
 import argparse
@@ -111,12 +111,24 @@ def _practice_mount(path: str) -> str | None:
 
 
 NON_PRACTICE_MOUNTED_ROUTES = frozenset(
-    {"/", "/test", "/test/", "/test/comparison.js", "/comparison.js", "/manifest.webmanifest", "/props", "/slots"}
+    {
+        "/",
+        "/fullstacktest",
+        "/fullstacktest/",
+        "/comparison",
+        "/comparison/",
+        "/speechsettings",
+        "/speechsettings/",
+        "/comparison.js",
+        "/manifest.webmanifest",
+        "/props",
+        "/slots",
+    }
 )
 
 
 def _practice_public(mount_path: str) -> bool:
-    """True only for language-practice page assets and speech use, not test pages or management."""
+    """True only for the practice page assets and speech use, not test pages or management."""
     pure = mount_path.split("?", 1)[0]
     return pure not in PRACTICE_MANAGEMENT_ROUTES | NON_PRACTICE_MOUNTED_ROUTES and not pure.startswith("/slots/")
 
@@ -207,11 +219,11 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         return _workbench_token() if self.seams.token is None else self.seams.token()
 
     def _authorized(self) -> bool:
-        """Every workbench route requires the token. Only the public language-practice page bypasses it."""
+        """Every workbench route requires the token. Only the public practice page bypasses it."""
         return hmac.compare_digest(request_token(self.headers), self._token())
 
     def _gateway_authorized(self, path: str) -> bool:
-        """Gateway access: only language practice is public, everything else needs the token."""
+        """Gateway access: only practice is public, everything else needs the token."""
         mount = _practice_mount(path)
         return self._authorized() or (mount is not None and _practice_public(mount))
 

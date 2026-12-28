@@ -5,6 +5,7 @@ import os
 import re
 from collections.abc import Iterable
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
@@ -138,7 +139,7 @@ def _path_candidates(text: str, directory: Path) -> list[tuple[Path, int]]:
 
 
 def _html_target_resolves(path: Path, target: str) -> bool:
-    """The page is served at a shallow URL (/test/, /practice/), so its relative references are.
+    """The page is served at a shallow URL (/fullstacktest/, /practice/), so its relative references are.
 
     resolved by the proxy, not next to the file. Accept a file-relative hit, or the same path
     once its leading "../" segments (clamped at the server root) are stripped.
@@ -441,6 +442,125 @@ def _workbench_view_issues(metadata: dict[str, object]) -> list[str]:
     return issues
 
 
+SURFACE_SEPARATORS = re.compile(r"[^a-z0-9]+")
+
+
+def _canonical_surface_name(value: str) -> str:
+    return SURFACE_SEPARATORS.sub("", value.lower())
+
+
+def _link_name_issues(link_id: str, label: str, href: str) -> list[str]:
+    issues: list[str] = []
+    if _canonical_surface_name(label) != _canonical_surface_name(link_id):
+        issues.append(f"workbench UI {link_id!r} label {label!r} must use the same name")
+    if href.startswith("/") and not href.startswith("/gateway/"):
+        split = urlsplit(href)
+        if not split.query and split.path.strip("/") != link_id:
+            issues.append(f"workbench UI {link_id!r} URL {href!r} must use the same name")
+    return issues
+
+
+def _view_name_issues(views: list[dict[str, object]]) -> tuple[dict[str, str], list[str]]:
+    labels: dict[str, str] = {}
+    issues: list[str] = []
+    for row in views:
+        view_id, label = row.get("id"), row.get("label")
+        if not isinstance(view_id, str) or not isinstance(label, str):
+            continue
+        labels[view_id] = label
+        if _canonical_surface_name(label) != _canonical_surface_name(view_id):
+            issues.append(f"workbench view {view_id!r} label {label!r} must use the same name")
+    return labels, issues
+
+
+def _link_row_issues(
+    links: list[dict[str, object]], routes: dict[str, object]
+) -> tuple[dict[str, dict[str, object]], list[str]]:
+    rows: dict[str, dict[str, object]] = {}
+    issues: list[str] = []
+    for row in links:
+        link_id, label, href = row.get("id"), row.get("label"), row.get("href")
+        if not isinstance(link_id, str) or not isinstance(label, str) or not isinstance(href, str):
+            continue
+        if link_id == "workbench":
+            continue
+        rows[link_id] = row
+        if link_id not in routes:
+            issues.append(f"workbench UI {link_id!r} has no route key")
+        issues.extend(_link_name_issues(link_id, label, href))
+    return rows, issues
+
+
+def _service_name_issues(services: list[dict[str, object]]) -> tuple[set[str], list[str]]:
+    service_ids: set[str] = set()
+    issues: list[str] = []
+    for row in services:
+        service_id, label = row.get("id"), row.get("label")
+        if not isinstance(service_id, str) or not isinstance(label, str):
+            continue
+        service_ids.add(service_id)
+        if _canonical_surface_name(label) != _canonical_surface_name(service_id):
+            issues.append(f"workbench service {service_id!r} label {label!r} must use the same name")
+    return service_ids, issues
+
+
+def _route_key_issues(
+    routes: dict[str, object], link_rows: dict[str, dict[str, object]], service_ids: set[str]
+) -> list[str]:
+    issues: list[str] = []
+    for key in routes:
+        if key not in link_rows and key not in service_ids:
+            issues.append(f"workbench route key {key!r} has no Links row")
+        if key.endswith("_page"):
+            issues.append(f"workbench route key {key!r} is a duplicate page alias")
+    return issues
+
+
+def _view_link_issues(
+    view_labels: dict[str, str], routes: dict[str, object], link_rows: dict[str, dict[str, object]]
+) -> list[str]:
+    issues: list[str] = []
+    for view_id, label in view_labels.items():
+        if view_id not in routes:
+            continue
+        row = link_rows.get(view_id)
+        if row is None or row.get("label") != label:
+            issues.append(f"workbench view {view_id!r} and Links row must use the same name")
+    return issues
+
+
+def _surface_naming_issues(
+    views: list[dict[str, object]],
+    routes: dict[str, object],
+    links: list[dict[str, object]],
+    services: list[dict[str, object]] | None = None,
+) -> list[str]:
+    """One canonical name per workbench UI surface across view, route key, label and URL."""
+    view_labels, issues = _view_name_issues(views)
+    link_rows, link_issues = _link_row_issues(links, routes)
+    service_ids, service_issues = _service_name_issues([] if services is None else services)
+    return (
+        issues
+        + link_issues
+        + service_issues
+        + _route_key_issues(routes, link_rows, service_ids)
+        + _view_link_issues(view_labels, routes, link_rows)
+    )
+
+
+def _workbench_naming_issues(metadata: dict[str, object]) -> list[str]:
+    views = metadata.get("views")
+    routes = metadata.get("routes")
+    link_rows = workbench_api.ui_links()
+    links, services = link_rows.get("workbench", []), link_rows.get("services", [])
+    if not isinstance(views, list) or not isinstance(routes, dict) or not isinstance(links, list):
+        return ["workbench naming audit needs views, routes and Links rows"]
+    typed_views = [row for row in views if isinstance(row, dict)]
+    typed_links = [row for row in links if isinstance(row, dict)]
+    typed_services = [row for row in services if isinstance(row, dict)] if isinstance(services, list) else []
+    return _surface_naming_issues(typed_views, routes, typed_links, typed_services)
+
+
 def _workbench_link_issues() -> list[str]:
     """The Links tab framework rows must be default frameworks."""
     defaults = set(DEFAULT_FRAMEWORKS.values())
@@ -672,6 +792,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_service_issues(),
         *_workbench_stage_issues(metadata),
         *_workbench_view_issues(metadata),
+        *_workbench_naming_issues(metadata),
         *_workbench_link_issues(),
         *_workbench_endpoint_issues(),
         *_workbench_workspace_issues(),

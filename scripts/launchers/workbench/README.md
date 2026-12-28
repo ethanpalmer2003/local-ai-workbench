@@ -4,7 +4,7 @@
   evidence, bounded log tails and explicit service/model actions.
 - Every table sorts from its headers and has a `Reset sorting` control.
 - Model estimates are framework-agnostic weights estimates.
-- The Models page also lists measured process, load and adapter peak VRAM.
+- Models also lists measured process, load and adapter peak VRAM.
 
 ```text
 python -m scripts.launchers.workbench
@@ -15,7 +15,7 @@ bat/windows/browser/launch_workbench.bat
 - The page is served on `WORKBENCH` in [launcher_base.py](../../config/launcher_base.py) . Windows shows a console. re-running reports its URL.
 - Startup loads no model and starts no service.
 - The default bind is loopback. `--host 0.0.0.0` serves the LAN too.
-- The token gates every route on loopback and LAN except public `/practice`. `/test/` and all other speech workspace routes need it.
+- The token gates every route on loopback and LAN except public `/practice`. `/fullstacktest/`, `/comparison/`, `/speechsettings/` and all other speech workspace routes need it.
 
 ## Only public language-practice speech
 
@@ -109,15 +109,14 @@ Load and unload go to the service that covers the model:
 - The `preload` tag marks stages that Load combination preloads.
 - Tabs keep Default combination.
 
-Model settings embeds speech settings.
+Speech settings opens its own panel.
 
-Image and video stay separate sections there, in the Images route and backend.
+Image and video use the Images route and backend.
 
 Default services appear even when disabled and start on demand.
 
-Single actions and start-many batches run one request at a time. A second request while one runs is
-refused. A batch starts its services sequentially in request order. One failure is reported per
-service, without stopping the rest.
+Actions run one request at a time. a concurrent request is refused. Batches start sequentially in
+request order. one failure is reported per service without stopping the rest.
 
 ## Boundaries
 
@@ -128,15 +127,14 @@ service, without stopping the rest.
 - No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots. The action
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
-- `/test/` stays the private owner of full stack requests and measurements. The workbench serves the
-  UI from `ui/speech` and embeds it in the Full stack test tab. Header toggles control active TTS
-  and LLM. one Image button cycles Off, User and LLM response for normal requests.
-- Media settings stay in Model settings. A speaker selector links clone voices to private overlay
+- `/fullstacktest/` stays the private owner of full stack requests and measurements. The workbench
+  serves the UI from `ui/speech` and embeds it in the Full stack test tab. Header toggles control active TTS
+  and LLM. One Image button cycles Off, User and LLM response for normal requests.
+- Media settings stay in Speech settings. A speaker selector links clone voices to private overlay
   descriptions and installed image LoRAs.
 
-### The Compare voices and
+### Comparison
 
-- The Compare voices and models tab embeds `/test/?embed=comparison`. Model picks, combinations,
-  reset, stage modes and load/unload live in the header instead. Model settings embeds only the
-  speech settings control panel.
-- The front end is static ES modules with no build or package manager. Root `tsconfig.json` checks it through `checkJs`.
+- The Comparison tab embeds `/comparison/`. Model picks, combinations, reset, stage modes and
+  load/unload live in the header instead. Speech settings embeds only its control panel.
+- Static ES modules, no build or package manager. root `tsconfig.json` checks it with `checkJs`.

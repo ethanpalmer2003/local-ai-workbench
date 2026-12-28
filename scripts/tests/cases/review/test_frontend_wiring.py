@@ -35,7 +35,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertIn("llm_tts_image", owners)
         self.assertIn("bat/windows/browser/comfyui/launch_comfyui.bat", owners)
         self.assertIn("/gateway/sdcpp/", owners)
-        self.assertIn("/practice?embed=workbench", owners)
+        self.assertIn("/practice", owners)
 
     def test_a_backend_owned_literal_in_workbench_ui_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -70,11 +70,21 @@ class EmittedKeyTests(unittest.TestCase):
 
     def test_workbench_groups_mirror_backend_stages_and_default_frameworks(self):
         self.assertEqual(frontend_wiring._workbench_group_issues(), [])
+        self.assertEqual(frontend_wiring._workbench_naming_issues(frontend_wiring.workbench_api.ui_metadata()), [])
         self.assertEqual(frontend_wiring._workbench_endpoint_issues(), [])
         self.assertEqual(frontend_wiring._workbench_workspace_issues(), [])
         self.assertEqual(frontend_wiring._workbench_harness_issues(), [])
         self.assertEqual(frontend_wiring._workbench_measurement_issues(), [])
         self.assertEqual(frontend_wiring._workbench_evidence_issues(), [])
+
+    def test_surface_name_aliases_are_reported(self):
+        issues = frontend_wiring._surface_naming_issues(
+            [{"id": "practice", "label": "Language practice"}],
+            {"practice": "/practice", "practice_page": "/practice"},
+            [{"id": "practice", "label": "Language practice", "href": "/practice"}],
+        )
+        self.assertTrue(any("must use the same name" in issue for issue in issues))
+        self.assertTrue(any("duplicate page alias" in issue for issue in issues))
 
     def test_workspace_service_owners_are_distinct_from_stage_names(self):
         from scripts.launchers.shared.services import service_lifecycle

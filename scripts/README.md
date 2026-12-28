@@ -8,7 +8,7 @@
 
 ## Two browser pages exist
 
-- Two browser pages exist: the shared `/test/` page and the practice page. A manual tool or check becomes a control there, not a new entry point.
+- Two browser pages exist: `/practice` and `/fullstacktest/`. A manual tool or check becomes a control there, not a new entry point.
 
 | Task | Guide |
 | --- | --- |

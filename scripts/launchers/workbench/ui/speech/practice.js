@@ -128,14 +128,15 @@ function updateAssistantMode() {
 }
 updateAssistantMode();
 const pageView = document.documentElement?.dataset?.view;
-document.title = practiceView
-  ? 'Language practice'
-  : pageView === 'settings'
-    ? 'Model settings'
-    : pageView === 'comparison'
-      ? 'Compare voices and models'
-      : 'Full stack test';
-$('workspace-title').textContent = practiceView ? 'Language practice' : 'Full stack test';
+const viewTitles = {
+  practice: 'Practice',
+  settings: 'Speech settings',
+  comparison: 'Comparison',
+  test: 'Full stack test',
+};
+const viewTitle = viewTitles[pageView] || viewTitles.test;
+document.title = viewTitle;
+$('workspace-title').textContent = viewTitle;
 let lifecycleStages = null;
 function lifecycleChanged(snapshot) {
   lifecycleStages = snapshot?.stages || null;

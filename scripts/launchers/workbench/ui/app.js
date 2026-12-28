@@ -6,7 +6,7 @@ import * as images from './views/images.js';
 import * as links from './views/links.js';
 import * as models from './views/models.js';
 import * as services from './views/services.js';
-import { langPractice, speechTest, ttsTest } from './views/tests.js';
+import { practice as practiceView, speechTest, comparison as comparisonView } from './views/tests.js';
 
 import { el, failure } from './components.js';
 
@@ -16,9 +16,9 @@ const RENDERERS = {
   links: links.render,
   models: models.render,
   evidence: evidence.render,
-  langpractice: langPractice.render,
+  practice: practiceView.render,
   fullstacktest: speechTest.render,
-  ttstest: ttsTest.render,
+  comparison: comparisonView.render,
   images: images.render,
 };
 

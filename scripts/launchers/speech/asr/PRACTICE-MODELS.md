@@ -65,4 +65,4 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
 ## Saved state
 
 - Both routes restore `speech-workspace.preferences.v1` (language, level, corrections, auto-send) and per-view model choices (`practice` for standalone `/practice`, `workbench` for workbench pages). Cached controls stay disabled until re-verified, and restoring never loads a model. Pending choices apply on Send, Listen or Load all enabled. Unavailable choices fall back to the server.
-- `/test/` Settings (overrides, transport, mode, buffer, rate, voice) never persist: each load refetches `/proxy/config` and resets them. Comparison selections are unsaved. Kobold Lite keeps its own `kobold-audio-streaming`.
+- `/speechsettings/` overrides (transport, mode, buffer, rate, voice) never persist: each load refetches `/proxy/config` and resets them. Comparison selections are unsaved. Kobold Lite keeps its own `kobold-audio-streaming`.
