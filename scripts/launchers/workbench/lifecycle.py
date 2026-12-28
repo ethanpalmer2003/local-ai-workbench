@@ -43,6 +43,42 @@ def _launcher_parent(process: _Process) -> int | None:
     return None
 
 
+def _ancestor_pids(process: _Process | None = None) -> set[int]:
+    current = psutil.Process() if process is None else process
+    pids: set[int] = set()
+    while current is not None:
+        pids.add(int(current.pid))
+        parent = current.parent()
+        if parent is None or parent.pid == current.pid:
+            break
+        current = parent
+    return pids
+
+
+def prune_stale_launchers(
+    *,
+    processes: Sequence[_Process] | None = None,
+    protected: set[int] | None = None,
+    kill: Callable[[int], object] | None = None,
+) -> list[int]:
+    """Close every workbench launcher window except the current process's own chain."""
+    candidates = psutil.process_iter() if processes is None else processes
+    keep = _ancestor_pids() if protected is None else protected
+    killer = launch_util.kill_process_tree if kill is None else kill
+    killed: list[int] = []
+    for process in candidates:
+        try:
+            cmdline = " ".join(process.cmdline() or [])
+        except (psutil.Error, OSError):
+            continue
+        pid = int(process.pid)
+        if "launch_workbench.bat" not in cmdline or pid in keep:
+            continue
+        killer(pid)
+        killed.append(pid)
+    return killed
+
+
 def replace_existing(
     port: int,
     *,

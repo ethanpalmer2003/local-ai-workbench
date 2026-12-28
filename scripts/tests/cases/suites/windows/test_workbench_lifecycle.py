@@ -64,6 +64,15 @@ class WorkbenchLifecycleTests(unittest.TestCase):
                 listening=lambda _port: True,
             )
 
+    def test_prunes_stale_launcher_windows_but_keeps_current_chain(self):
+        current = FakeProcess(10, ["cmd.exe", "/c", "launch_workbench.bat"])
+        stale = FakeProcess(11, ["cmd.exe", "/c", "launch_workbench.bat"])
+        other = FakeProcess(12, ["python.exe", "something_else.py"])
+        killed: list[int] = []
+        removed = lifecycle.prune_stale_launchers(processes=[current, stale, other], protected={10}, kill=killed.append)
+        self.assertEqual(removed, [11])
+        self.assertEqual(killed, [11])
+
     def test_reports_no_running_workbench(self):
         self.assertFalse(lifecycle.replace_existing(5099, listener_pids=lambda _port: []))
 

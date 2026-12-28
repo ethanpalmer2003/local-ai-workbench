@@ -685,6 +685,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=base_cfg.WORKBENCH.port)
     parser.add_argument("--no-browser", action="store_true", help="serve without opening the page")
     args = parser.parse_args(argv)
+    lifecycle.prune_stale_launchers()
     try:
         server = ExclusiveThreadingHTTPServer((args.host, args.port), WorkbenchHandler)
     except OSError as error:
