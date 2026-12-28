@@ -125,6 +125,16 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(asset_again.status_code, 304)
         self.assertEqual(asset_again.content, b"")
 
+    def test_docs_route_returns_markdown_inventory_with_the_token(self):
+        with self._serve(server.ServerSeams(token=lambda: "test-token")) as base:
+            refused = requests.get(base + "/api/docs", timeout=2)
+            allowed = requests.get(base + "/api/docs", headers={"X-Workbench-Token": "test-token"}, timeout=2)
+        self.assertEqual(refused.status_code, 401)
+        self.assertEqual(allowed.status_code, 200)
+        payload = allowed.json()
+        self.assertGreater(payload["summary"]["total"], 0)
+        self.assertIn("README.md", {row["path"] for row in payload["documents"]})
+
     def test_the_action_route_refuses_bad_input_and_foreign_origins(self):
         with self._serve(server.ServerSeams(token=lambda: "test-token")) as base:
             token = {"X-Workbench-Token": "test-token"}

@@ -12,10 +12,23 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.launchers.shared.services import service_lifecycle
 from scripts.launchers.speech.asr.shared import stages as speech_stages
-from scripts.launchers.workbench import actions, api
+from scripts.launchers.workbench import actions, api, documents
 
 
 class WorkbenchApiTests(unittest.TestCase):
+    def test_document_review_lists_tracked_markdown_with_text_and_roles(self):
+        payload = documents.rows()
+        rows = payload["documents"]
+        summary = payload["summary"]
+        by_path = {row["path"]: row for row in rows}
+        self.assertEqual(summary["total"], len(rows))
+        self.assertEqual(summary["lines"], sum(row["lines"] for row in rows))
+        self.assertEqual(summary["words"], sum(row["words"] for row in rows))
+        self.assertIn("README.md", by_path)
+        self.assertEqual(by_path["README.md"]["role"], "hub")
+        self.assertTrue(by_path["README.md"]["text"].startswith("#"))
+        self.assertTrue(all(row["text"] is not None for row in rows))
+
     def test_models_report_install_and_category_order(self):
         with TemporaryDirectory() as folder:
             installed = Path(folder) / "active.gguf"

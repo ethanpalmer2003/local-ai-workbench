@@ -3,33 +3,13 @@
 import re
 
 from scripts.review.tools.docs_report import prose_words
+from scripts.shared.document_roles import document_role
 
 TABLE_ROW_LIMIT = 20
 SECTION_WORD_LIMIT = 250
 UNCAPPED = frozenset({".agents/skills/custom/failure-modes/SKILL.md", ".agents/rules/RESTRICTIONS.md"})
-RUNNING_LIST_PATHS = (
-    r"notes/(?:TODO|OPEN-QUESTIONS-RESOLVED|UPSTREAM-INDEX)\.md",
-    r"scripts/tests/notes/(?:STATUS-INDEX|STATUS-EVIDENCE-INDEX|OUTCOMES|ESTIMATES)\.md",
-)
 GENERATED_NAME = re.compile(r"(?:^|/)GENERATED-[A-Z][A-Z0-9-]*\.md$")
 HEADING_LINE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
-ROLE_RULES = (
-    ("hub", r"(?:.*/)?(?:README|AGENTS)\.md"),
-    ("agent rule", r".*AGENTS\.md|\.agents/.*\.md"),
-    ("review record", r"notes/REVIEWS\.md"),
-    ("generated page", r".*/GENERATED-[A-Z][A-Z0-9-]*\.md"),
-    ("running list", "|".join(RUNNING_LIST_PATHS)),
-    ("note", r"notes/.*\.md"),
-    ("component guide", r"scripts/(?:[^/]+/)+[A-Z][A-Z0-9-]*\.md"),
-)
-
-
-def document_role(relative: str) -> str | None:
-    """The role a document's home and basename give it, or None when it matches no known kind."""
-    for role, pattern in ROLE_RULES:
-        if re.fullmatch(pattern, relative):
-            return role
-    return None
 
 
 def table_issues(relative: str, text: str) -> list[str]:

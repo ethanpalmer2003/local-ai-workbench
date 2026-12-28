@@ -110,6 +110,19 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("label: 'Full stack test'", app)
         self.assertNotIn("speechtest", app)
 
+    def test_docs_tab_reviews_tracked_markdown(self):
+        ui_dir = server.UI_DIR
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        view = (ui_dir / "views" / "docs.js").read_text(encoding="utf-8")
+        api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
+        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        self.assertEqual(views["docs"]["label"], "Docs")
+        self.assertEqual(views["docs"]["group"], "main")
+        self.assertNotIn("label: 'Docs'", app)
+        self.assertIn("api.docs()", view)
+        self.assertIn("Markdown review", view)
+        self.assertIn("docs: () => getJson('/api/docs')", api_script)
+
     def test_links_tab_lists_workbench_and_framework_uis(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")

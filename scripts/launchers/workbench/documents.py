@@ -1,0 +1,73 @@
+"""Maintained Markdown inventory and source preview for the Workbench docs review."""
+
+from collections import Counter
+from pathlib import Path
+from typing import TypedDict
+
+from scripts.config import project_config as project_cfg
+from scripts.shared import file_sets
+from scripts.shared.document_roles import document_role
+
+
+class DocumentRow(TypedDict):
+    """One Markdown document shown in the Workbench review table."""
+
+    path: str
+    folder: str
+    title: str
+    role: str
+    lines: int
+    words: int
+    text: str
+
+
+def _markdown_files(base_dir: Path | None = None) -> list[Path]:
+    """Every maintained Markdown file, sorted by its repository path."""
+    base = project_cfg.BASE_DIR if base_dir is None else base_dir
+    files = {path for path in file_sets.maintained_files(base_dir=base) if path.suffix.lower() == ".md"}
+    harness = base / "harness"
+    if harness.is_dir():
+        files.update(file_sets.files_under(harness, {".md"}))
+    return sorted(files, key=lambda path: path.relative_to(base).as_posix())
+
+
+def _title(text: str, path: Path) -> str:
+    """First level-one heading, or the file name when there is none."""
+    for line in text.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip() or path.name
+    return path.name
+
+
+def rows(*, base_dir: Path | None = None) -> dict[str, object]:
+    """Document rows plus totals and role counts for the review view."""
+    base = project_cfg.BASE_DIR if base_dir is None else base_dir
+    documents: list[DocumentRow] = []
+    roles: Counter[str] = Counter()
+    for path in _markdown_files(base):
+        if not path.is_file():
+            continue
+        text = file_sets.read_text(path, encoding="utf-8-sig", errors="replace")
+        relative = path.relative_to(base).as_posix()
+        role = document_role(relative) or "unclassified"
+        roles[role] += 1
+        documents.append(
+            {
+                "path": relative,
+                "folder": relative.rsplit("/", 1)[0] if "/" in relative else "",
+                "title": _title(text, path),
+                "role": role,
+                "lines": len(text.splitlines()),
+                "words": len(text.split()),
+                "text": text,
+            }
+        )
+    return {
+        "documents": documents,
+        "summary": {
+            "total": len(documents),
+            "lines": sum(row["lines"] for row in documents),
+            "words": sum(row["words"] for row in documents),
+            "roles": dict(sorted(roles.items())),
+        },
+    }

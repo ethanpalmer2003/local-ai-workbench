@@ -141,6 +141,7 @@ export const api = {
     return getJson(query ? `/api/runs?${query}` : '/api/runs');
   },
   logs: () => getJson('/api/logs'),
+  docs: () => getJson('/api/docs'),
   outputImages: (folder = '') =>
     getJson(folder ? `/api/output-images?folder=${encodeURIComponent(folder)}` : '/api/output-images'),
   outputImageInfo: (path) => getJson(`/api/output-image-info?path=${encodeURIComponent(path)}`),

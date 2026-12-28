@@ -1,7 +1,7 @@
 # Workbench dashboard
 
 - Local dashboard for services, models, GPU and RAM state, run evidence, logs, harnesses, non-local usage and links.
-- Tabs: Services, Harnesses, Non-local, Links, Models, Evidence, Practice, Full stack test, Comparison and Images.
+- Tabs: Services, Harnesses, Non-local, Links, Models, Evidence, Docs, Practice, Full stack test, Comparison and Images.
 - Every table sorts from headers and keeps a `Reset sorting` control. The header memory-unit control switches every size between GiB and GB.
 - Browser and token rules: [WORKBENCH.md](../../../.agents/rules/WORKBENCH.md).
 
@@ -22,5 +22,5 @@ bat/windows/browser/launch_workbench.bat
 
 - Services lists endpoints, load hints, multistart boxes and per-service controls. Start and stop follow owned processes through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is refused, not adopted.
 - Models shows catalog, package, install, estimate and measured VRAM rows. Harnesses lists each harness interface and gateway setup in [HARNESSES.md](HARNESSES.md).
-- Evidence and Logs query the configured run and log roots. Practice, Full stack test, Comparison and Model settings embed the speech pages.
+- Evidence and Logs query the configured run and log roots. Docs lists every maintained Markdown document with its role, line and word counts. select one to read its source. Practice, Full stack test, Comparison and Model settings embed the speech pages.
 - Routes, actions and metadata come from [server.py](server.py), [api.py](api.py) and [ui_metadata.py](ui_metadata.py). The UI renders them without its handle copies.

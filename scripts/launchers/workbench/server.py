@@ -28,7 +28,16 @@ from scripts.config.shared import memory_units
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.speech.asr.shared import practice_models
-from scripts.launchers.workbench import actions, api, endpoints, harnesses, nonlocal_usage, output_images, speech_assets
+from scripts.launchers.workbench import (
+    actions,
+    api,
+    documents,
+    endpoints,
+    harnesses,
+    nonlocal_usage,
+    output_images,
+    speech_assets,
+)
 
 UI_DIR = project_cfg.WORKBENCH_UI_DIR
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -169,6 +178,7 @@ API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/actions": actions.snapshot,
     "/api/runs": api.recent_runs,
     "/api/logs": api.log_rows,
+    "/api/docs": documents.rows,
     "/api/ui": api.ui_metadata,
     "/api/speech-models": actions.practice_catalog,
     "/api/speech-lifecycle": actions.practice_lifecycle,

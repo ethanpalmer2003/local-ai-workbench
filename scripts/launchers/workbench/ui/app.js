@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { init as initSettings, refresh as refreshSettings } from './settings.js';
+import * as docs from './views/docs.js';
 import * as evidence from './views/evidence.js';
 import * as harnesses from './views/harnesses.js';
 import * as images from './views/images.js';
@@ -18,6 +19,7 @@ const RENDERERS = {
   links: links.render,
   models: models.render,
   evidence: evidence.render,
+  docs: docs.render,
   practice: practiceView.render,
   fullstacktest: speechTest.render,
   comparison: comparisonView.render,
