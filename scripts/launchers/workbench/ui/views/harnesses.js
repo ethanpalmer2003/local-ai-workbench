@@ -9,7 +9,7 @@ const ACTION_LABELS = {
   restart: 'Restart',
 };
 
-function phoneLink(row, host) {
+function localNetworkLink(row, host) {
   if (!row.browser) return el('span', { class: 'muted', text: '-' });
   const href = `${location.protocol}//${host}:${row.gateway_port}${row.path || '/'}`;
   return el('a', {
@@ -80,14 +80,14 @@ export async function render(container) {
         return [
           sortCell(label, row.label),
           row.interface,
-          phoneLink(row, host),
+          localNetworkLink(row, host),
           status,
           row.note || '-',
           buttons.length ? el('div', { class: 'actions' }, ...buttons) : el('span', { class: 'muted', text: '-' }),
         ];
       });
       parts.push(
-        table(['Harness', 'Interface', 'Phone address', 'Status', 'How it runs', ''], rows, {
+        table(['Harness', 'Interface', 'Local network address', 'Status', 'How it runs', ''], rows, {
           defaultSort: { column: 0, direction: 'asc' },
         }),
       );

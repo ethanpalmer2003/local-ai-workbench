@@ -28,7 +28,7 @@ export async function render(container) {
       ),
       card(
         'Framework UIs',
-        table(['Framework', 'Gateway (phone)', 'Proxy (PC)', 'Direct (PC)', 'Notes'], serviceRows, {
+        table(['Framework', 'Gateway (LAN)', 'Proxy (PC)', 'Direct (PC)', 'Notes'], serviceRows, {
           defaultSort: { column: 0, direction: 'asc' },
         }),
       ),

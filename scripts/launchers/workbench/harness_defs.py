@@ -6,7 +6,7 @@ from scripts.config.coding_agent import clients as agent_clients
 from scripts.download.frameworks.framework_catalog import active_harness_ids
 from scripts.launchers.coding_agent import pi_web
 
-OPENCODE_PORT = 8766
+OPENCODE_PORT = 4096
 
 LOGIN_PAGE = (
     b'<!doctype html><html lang="en"><head><meta charset="utf-8"><title></title>'

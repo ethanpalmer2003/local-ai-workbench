@@ -3,6 +3,8 @@
 import os
 from pathlib import Path
 
+from scripts.config.shared import memory_units
+
 
 def tree_usage(root: Path) -> tuple[int, int]:
     """Count files and bytes under one tree, from one scandir pass that follows no links."""
@@ -58,11 +60,4 @@ def _is_mine_generated(path: Path, base: Path, relative_roots: set[str]) -> bool
 
 def human_size(value: int) -> str:
     """Bytes as a short unit string, with a dash for nothing measured."""
-    if value <= 0:
-        return "-"
-    scaled = float(value)
-    for unit in ("B", "KiB", "MiB", "GiB"):
-        if scaled < 1024 or unit == "GiB":
-            return f"{scaled:.1f} {unit}" if unit != "B" else f"{value} B"
-        scaled /= 1024.0
-    return f"{scaled:.1f} GiB"
+    return memory_units.human_size(value)

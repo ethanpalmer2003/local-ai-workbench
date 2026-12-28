@@ -1,5 +1,6 @@
 """Local overlay: every file this repo reads from outside git, reached through this one module."""
 
+import json
 import os
 from pathlib import Path
 from typing import Any, overload
@@ -7,6 +8,7 @@ from typing import Any, overload
 import yaml
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.io import atomic
 
 __all__ = [
     "chat_cards",
@@ -14,8 +16,10 @@ __all__ = [
     "default_voice",
     "model_overlay_path",
     "private_audit_script",
+    "set_ui_setting",
     "setting",
     "speakers",
+    "ui_setting",
     "voice_dir",
     "voice_ids",
     "voice_sources_path",
@@ -221,3 +225,28 @@ def setting(key: str, fallback: object) -> object:
     if isinstance(fallback, float):
         return node if isinstance(node, (int, float)) and not isinstance(node, bool) else fallback
     return node if isinstance(node, dict) else fallback
+
+
+def _ui_settings_path() -> Path:
+    """Small UI/workflow choices kept apart from hand-authored defaults.yaml comments."""
+    return _overlay_dir() / "ui.json"
+
+
+def ui_setting(key: str, fallback: str = "") -> str:
+    """One string from the overlay's ui.json, else the fallback."""
+    path = _ui_settings_path()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return fallback
+    value = payload.get(key) if isinstance(payload, dict) else None
+    return value if isinstance(value, str) else fallback
+
+
+def set_ui_setting(key: str, value: str) -> None:
+    """Persist one string in the overlay's ui.json without touching defaults.yaml."""
+    path = _ui_settings_path()
+    payload = atomic.read_json_object(path)
+    payload[key] = value
+    text = json.dumps(payload, indent=2, sort_keys=True) + "\n"
+    atomic.write_text(path, text)

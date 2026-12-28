@@ -7,16 +7,18 @@ local and nonlocal picks live in `scripts/config/coding_agent/clients.py`.
 
 Every row also has a Restart button, active while that harness is running.
 
-Start the workbench with `--host 0.0.0.0` so the phone can reach it, sign in once with the workbench
+Start the workbench with `--host 0.0.0.0` so another device on the local network can reach it, sign in once with the workbench
 token, and open a harness link. Each browser harness keeps its loopback web server. The workbench
 runs the gateway on the same host.
 
 | Harness | Gateway | Loopback web server |
 | --- | --- | --- |
 | FreeHand | `http://<host>:5100/` | `freehand web --background`, address in `$FREEHAND_HOME/web.json` |
-| OpenCode | `http://<host>:5101/` | `opencode serve` on `127.0.0.1:8766` |
+| OpenCode | `http://<host>:5101/` | `opencode serve` on `127.0.0.1:4096` (its default port) |
 | Pi | `http://<host>:5102/` | `pi-web` on Bun, web `127.0.0.1:8504`, sessiond `8506` |
 | Oppi | `http://<host>:5103/` | `pi-web` on Bun with the Oppi extension, web `8505`, sessiond `8507` |
+
+Upstream ports use framework defaults. gateway ports 5100 to 5103 are workbench-owned.
 
 Every gateway requires the workbench token on the connection. The gateway injects upstream
 credentials itself, so no per-harness token is needed. Start local routes a harness through the

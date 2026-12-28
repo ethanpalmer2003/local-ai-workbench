@@ -5,14 +5,16 @@ import * as harnesses from './views/harnesses.js';
 import * as images from './views/images.js';
 import * as links from './views/links.js';
 import * as models from './views/models.js';
+import * as nonlocal from './views/nonlocal.js';
 import * as services from './views/services.js';
 import { practice as practiceView, speechTest, comparison as comparisonView } from './views/tests.js';
 
-import { el, failure } from './components.js';
+import { bytes, el, failure, setMemoryUnit } from './components.js';
 
 const RENDERERS = {
   services: services.render,
   harnesses: harnesses.render,
+  nonlocal: nonlocal.render,
   links: links.render,
   models: models.render,
   evidence: evidence.render,
@@ -32,6 +34,14 @@ const connection = document.getElementById('connection');
 const removeToken = document.getElementById('remove-token');
 const refreshButton = document.getElementById('refresh-workbench');
 const loadingbar = document.getElementById('loadingbar');
+const memoryUnitButton = document.getElementById('memory-unit-toggle');
+let memoryUnit = 'GiB';
+
+function syncMemoryUnitButton() {
+  if (!(memoryUnitButton instanceof HTMLButtonElement)) return;
+  memoryUnitButton.textContent = memoryUnit;
+  memoryUnitButton.title = `Memory unit: ${memoryUnit}`;
+}
 
 function navButton(item) {
   const button = document.createElement('button');
@@ -71,6 +81,9 @@ async function loadChrome() {
   viewGroups = Array.isArray(ui.view_groups) ? ui.view_groups : [];
   defaultView = ui.default_view || (views[0]?.id ?? '');
   viewsById = new Map(views.map((item) => [item.id, item]));
+  memoryUnit = ui.memory_unit === 'GB' ? 'GB' : 'GiB';
+  setMemoryUnit(memoryUnit);
+  syncMemoryUnitButton();
   tabs = buildTabs();
   return ui;
 }
@@ -122,8 +135,10 @@ async function refreshConnection() {
     connection.dataset.tone = 'success';
     const gpu = status.gpu;
     if (gpuMemory) {
+      const used = gpu ? bytes(gpu.used_mb * 1024 ** 2) : '';
+      const free = gpu ? bytes(gpu.available_mb * 1024 ** 2) : '';
       gpuMemory.textContent = gpu
-        ? `GPU ${(gpu.used_mb / 1024).toFixed(1)} GiB used${gpu.available_mb === null || gpu.available_mb === undefined ? '' : ` · ${(gpu.available_mb / 1024).toFixed(1)} GiB free`}`
+        ? `GPU ${used} used${gpu.available_mb === null || gpu.available_mb === undefined ? '' : ` · ${free} free`}`
         : 'GPU unavailable';
       gpuMemory.title = gpu ? `Adapter ${gpu.adapter_id ?? 'unknown'}` : '';
     }
@@ -152,6 +167,25 @@ async function refreshWorkbench() {
 }
 
 refreshButton?.addEventListener('click', () => void refreshWorkbench());
+async function toggleMemoryUnit() {
+  if (!(memoryUnitButton instanceof HTMLButtonElement)) return;
+  const next = memoryUnit === 'GiB' ? 'GB' : 'GiB';
+  memoryUnitButton.disabled = true;
+  try {
+    const result = await api.setMemoryUnit(next);
+    memoryUnit = result.unit === 'GB' ? 'GB' : 'GiB';
+    setMemoryUnit(memoryUnit);
+    syncMemoryUnitButton();
+    await refreshConnection();
+    await render(currentView());
+  } catch (error) {
+    memoryUnitButton.title = error instanceof Error ? error.message : String(error);
+  } finally {
+    memoryUnitButton.disabled = false;
+  }
+}
+
+memoryUnitButton?.addEventListener('click', () => void toggleMemoryUnit());
 
 removeToken.addEventListener('click', async (event) => {
   const button = event.currentTarget;

@@ -86,7 +86,7 @@ class ModelListingTests(unittest.TestCase):
             )
         self.assertIn("| model", text)
         self.assertIn("speech/both/audiocpp/present", text)
-        self.assertIn("yes, 2 MiB", text)
+        self.assertIn("yes, 2.0 MiB", text)
         self.assertIn("speech/both/audiocpp/absent", text)
         self.assertIn("| no ", text)
         self.assertNotIn("in use", text)
@@ -99,7 +99,7 @@ class ModelListingTests(unittest.TestCase):
             (data / "huggingface/models/audiocpp").mkdir(parents=True)
             (data / "huggingface/models/audiocpp/voice.pt").write_bytes(b"x" * 2048)
             text = self.listing([self.model("speech/both/audiocpp/voice", "voice.pt", data)])
-        self.assertIn("yes, 2 KiB", text)
+        self.assertIn("yes, 2.0 KiB", text)
 
 
 if __name__ == "__main__":

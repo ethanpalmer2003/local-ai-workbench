@@ -33,6 +33,7 @@ from scripts.download.frameworks.llamacpp.hrx.windows import validation as hrx_u
 from scripts.download.frameworks.update_shared import Asset, download_asset
 from scripts.download.frameworks.windows import native_build
 from scripts.shared import processes
+from scripts.shared.io.sizes import human_size
 from scripts.shared.platform import api as platform_api
 
 HRX_ROOT = project_cfg.component("hrx").framework_dir
@@ -232,7 +233,7 @@ def _fetch_prebuilt(
     fetch_asset = download_asset if downloader is None else downloader
     extension = platform_api.EXECUTABLE_SUFFIX if suffix is None else suffix
     tag, asset = lister()
-    print(f"[BUILD] hrx-prebuilt: {asset['name']} ({asset.get('size', 0) / 1_000_000:.0f} MB)", flush=True)
+    print(f"[BUILD] hrx-prebuilt: {asset['name']} ({human_size(int(asset.get('size', 0)))})", flush=True)
     archive = fetch_asset(asset, paths.temp)
     candidate = paths.temp / "prebuilt"
     candidate.mkdir(parents=True, exist_ok=True)

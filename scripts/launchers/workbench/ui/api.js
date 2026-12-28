@@ -130,6 +130,7 @@ export const api = {
   vramMeasurements: () => getJson('/api/vram-measurements'),
   services: () => getJson('/api/services'),
   harnesses: () => getJson('/api/harnesses'),
+  nonlocalUsage: () => getJson('/api/nonlocal-usage'),
   actions: () => getJson('/api/actions'),
   runs: (filters = {}) => {
     const params = new URLSearchParams();
@@ -149,6 +150,7 @@ export const api = {
   logTail: (path, lines = 200) =>
     getJson(`/api/log-tail?path=${encodeURIComponent(path)}&lines=${encodeURIComponent(lines)}`),
   action: (service, action) => postJson('/api/action', { service, action }),
+  setMemoryUnit: (unit) => postJson('/api/memory-unit', { unit }),
   harnessAction: (harness, action) => postJson('/api/harness', { harness, action }),
   startMany: (services) => postJson('/api/start-many', { services }),
   speechModels: () => getJson('/api/speech-models'),

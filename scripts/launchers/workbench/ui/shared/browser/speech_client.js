@@ -313,7 +313,7 @@
           }
           if (choice?.finish_reason === 'stop') completed = true;
         }
-        if (text.length + pending.length > 1048576) throw new Error('Speech reply exceeds 1 MiB');
+        if (text.length + pending.length > 1048576) throw new Error('Speech reply too large');
         if (done) break;
       }
       if (!completed) throw new Error('Chat ended before completion; speech skipped');

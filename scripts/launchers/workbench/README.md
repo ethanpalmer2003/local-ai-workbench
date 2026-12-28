@@ -30,8 +30,8 @@ For an always-on dashboard, register logon autostart once with
 
 ## Harnesses
 
-The Harnesses tab lists each harness browser interface and phone gateway. setup is in
-[HARNESSES.md](HARNESSES.md).
+The Harnesses tab lists each harness browser interface and local network gateway. setup is in
+[HARNESSES.md](HARNESSES.md). The Non-local tab lists each nonlocal provider key with its usage percentage.
 
 ## Routes
 
@@ -42,6 +42,8 @@ The Harnesses tab lists each harness browser interface and phone gateway. setup 
 | `/api/services` | default endpoints with model-catalog categories, readiness, listener and PID |
 | `/api/actions` | owned processes, PIDs and the actions each service supports |
 | `POST /api/action` | one action: `{"service": "...", "action": "start"}` |
+| `/api/nonlocal-usage` | percentage usage for every nonlocal provider key |
+| `POST /api/memory-unit` | persist the global memory unit `{"unit": "GiB"}` or `{"unit": "GB"}` |
 | `POST /api/start-many` | start several managed services in order: `{"services": ["...", "..."]}` |
 | `/api/runs` | newest run folders under the configured evidence roots, optionally filtered by `?view=images` or `?view=video` |
 | `/api/output-images?folder=...` | output image files in one images folder, plus every navigable folder |

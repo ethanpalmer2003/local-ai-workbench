@@ -10,9 +10,11 @@ from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler
 from types import SimpleNamespace
 from typing import Any, cast
+from unittest import mock
 
 import requests
 
+from scripts.config.shared import memory_units
 from scripts.launchers.workbench import api, harnesses, server
 
 
@@ -415,6 +417,38 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(calls, [["sdcpp"]])
         self.assertEqual(bad.status_code, 400)
 
+    def test_memory_unit_route_is_token_gated_and_validates_the_choice(self):
+        received: list[str] = []
+
+        def set_unit(unit: str) -> str:
+            chosen = memory_units.MemoryUnit(unit).value
+            received.append(chosen)
+            return chosen
+
+        seams = server.ServerSeams(token=lambda: "test-token", memory_unit=set_unit)
+        token = {"X-Workbench-Token": "test-token"}
+        with self._serve(seams) as base:
+            refused = requests.post(base + "/api/memory-unit", json={"unit": "GB"}, timeout=2)
+            allowed = requests.post(base + "/api/memory-unit", json={"unit": "GB"}, headers=token, timeout=2)
+            invalid = requests.post(base + "/api/memory-unit", json={"unit": "TB"}, headers=token, timeout=2)
+        self.assertEqual(refused.status_code, 401)
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(allowed.json(), {"unit": "GB"})
+        self.assertEqual(received, ["GB"])
+        self.assertEqual(invalid.status_code, 400)
+
+    def test_nonlocal_usage_route_is_token_gated_and_lists_providers(self):
+        payload = {"providers": [{"id": "openrouter", "label": "OpenRouter", "percent": 50.9}]}
+        seams = server.ServerSeams(token=lambda: "test-token")
+        token = {"X-Workbench-Token": "test-token"}
+        patch = mock.patch.dict(server.API_ROUTES, {"/api/nonlocal-usage": lambda: payload})
+        with patch, self._serve(seams) as base:
+            refused = requests.get(base + "/api/nonlocal-usage", timeout=2)
+            allowed = requests.get(base + "/api/nonlocal-usage", headers=token, timeout=2)
+        self.assertEqual(refused.status_code, 401)
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(allowed.json(), payload)
+
 
 class _EchoUpstream(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -554,8 +588,12 @@ class HarnessGatewayTests(unittest.TestCase):
                 data = b""
                 while b"\r\n\r\n" not in data:
                     data += client.recv(4096)
-                self.assertIn(b" 101 ", data.split(b"\r\n", 1)[0])
-                payload = b""
+                head, _, buffered = data.partition(b"\r\n\r\n")
+                self.assertIn(b" 101 ", head.split(b"\r\n", 1)[0])
+                self.assertIn(b"connection: upgrade", head.lower())
+                self.assertIn(b"upgrade: websocket", head.lower())
+                self.assertNotIn(b"connection: close", head.lower())
+                payload = buffered
                 while len(payload) < len(b"hello"):
                     payload += client.recv(1024)
                 self.assertEqual(payload, b"hello")

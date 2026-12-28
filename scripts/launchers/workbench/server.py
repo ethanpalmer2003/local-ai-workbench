@@ -1,4 +1,4 @@
-"""Local workbench HTTP server: dashboard, actions, and the loopback gateway for phone access.
+"""Local workbench HTTP server: dashboard, actions, and the loopback gateway for local network access.
 
 Practice is public. Every other workbench and speech workspace route needs the token.
 """
@@ -24,10 +24,11 @@ import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import memory_units
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.speech.asr.shared import practice_models
-from scripts.launchers.workbench import actions, api, endpoints, harnesses, output_images, speech_assets
+from scripts.launchers.workbench import actions, api, endpoints, harnesses, nonlocal_usage, output_images, speech_assets
 
 UI_DIR = project_cfg.WORKBENCH_UI_DIR
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -171,6 +172,7 @@ API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/ui": api.ui_metadata,
     "/api/speech-models": actions.practice_catalog,
     "/api/speech-lifecycle": actions.practice_lifecycle,
+    "/api/nonlocal-usage": nonlocal_usage.usage,
 }
 
 
@@ -187,6 +189,7 @@ class ServerSeams:
     practice_load_combination: Callable[[str], dict[str, Any]] | None = None
     practice_default: Callable[[], dict[str, Any]] | None = None
     start_many: Callable[[list[str]], dict[str, Any]] | None = None
+    memory_unit: Callable[[str], str] | None = None
 
 
 @dataclass(frozen=True)
@@ -305,44 +308,38 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             return
         self._dispatch_post(parsed)
 
+    def _authorized_post(self, handler: Callable[[], None]) -> None:
+        """Gate one workbench POST route by token, then map its errors."""
+        if not self._authorized():
+            send_json_error(self, 401, "Workbench token required", "unauthorized")
+            return
+        self._guarded(handler)
+
     def _dispatch_post(self, parsed: SplitResult) -> None:
         """Token-gated workbench POST routes beyond token login."""
-        if parsed.path in (
-            "/api/speech-stage",
-            "/api/speech-combination",
-            "/api/speech-load-combination",
-            "/api/speech-default",
-        ):
-            if not self._authorized():
-                send_json_error(self, 401, "Workbench token required", "unauthorized")
-                return
-            handlers = {
-                "/api/speech-stage": self._speech_stage,
-                "/api/speech-combination": self._speech_combination,
-                "/api/speech-load-combination": self._speech_load_combination,
-                "/api/speech-default": self._speech_default,
-            }
-            self._guarded(handlers[parsed.path])
+        speech_handlers: dict[str, Callable[[], None]] = {
+            "/api/speech-stage": self._speech_stage,
+            "/api/speech-combination": self._speech_combination,
+            "/api/speech-load-combination": self._speech_load_combination,
+            "/api/speech-default": self._speech_default,
+        }
+        speech_handler = speech_handlers.get(parsed.path)
+        if speech_handler is not None:
+            self._authorized_post(speech_handler)
             return
-        if parsed.path == "/api/image-file-info":
-            if not self._authorized():
-                send_json_error(self, 401, "Workbench token required", "unauthorized")
-                return
-            self._guarded(self._image_file_info)
-            return
-        if parsed.path == "/api/generate-image":
-            if not self._authorized():
-                send_json_error(self, 401, "Workbench token required", "unauthorized")
-                return
-            self._guarded(self._generate_image)
+        simple_handlers: dict[str, Callable[[], None]] = {
+            "/api/image-file-info": self._image_file_info,
+            "/api/generate-image": self._generate_image,
+            "/api/memory-unit": self._set_memory_unit,
+        }
+        simple_handler = simple_handlers.get(parsed.path)
+        if simple_handler is not None:
+            self._authorized_post(simple_handler)
             return
         if parsed.path not in ("/api/action", "/api/start-many", "/api/harness"):
             send_json_error(self, 404, f"Unknown API route: {parsed.path}", "not_found")
             return
-        if not self._authorized():
-            send_json_error(self, 401, "Workbench token required", "unauthorized")
-            return
-        self._guarded(lambda: self._dispatch(parsed.path))
+        self._authorized_post(lambda: self._dispatch(parsed.path))
 
     def _guarded(self, run: Callable[[], None]) -> None:
         """Run one POST handler, mapping its failures onto the API error shapes."""
@@ -450,7 +447,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
         Chunked streaming passes through chunk by chunk so generation streams stay live. True
         WebSocket routes are not proxied. Redirects back to the loopback origin are rewritten
-        onto the gateway prefix so a phone never learns a 127.0.0.1 address.
+        onto the gateway prefix so a remote client never learns a 127.0.0.1 address.
         """
         service_id, _, tail = raw_path.removeprefix("/gateway/").partition("/")
         port = _gateway_port(service_id)
@@ -609,6 +606,17 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             raise PermissionError("Cross-origin actions are refused")
         return raw
 
+    def _set_memory_unit(self) -> None:
+        """Persist the global memory unit choice used by the shell and every Python formatter."""
+        body = self._json_body(MAX_ACTION_BYTES)
+        unit = body.get("unit")
+        if not isinstance(unit, str):
+            raise ValueError("Expected a string unit field")
+        setter = memory_units.set_memory_unit if self.seams.memory_unit is None else self.seams.memory_unit
+        chosen = setter(unit)
+        payload = {"unit": chosen}
+        send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
+
     def _image_file_info(self) -> None:
         """Read generation metadata from one uploaded image, bounded and same-origin like JSON actions."""
         payload = output_images.image_file_details(self._bounded_body(output_images.MAX_IMAGE_UPLOAD_BYTES))
@@ -732,7 +740,7 @@ def main(argv: list[str] | None = None) -> int:
     gateway = harnesses.start_gateways(args.host, _workbench_token, args.port)
     if args.host not in LOOPBACK:
         source = "WORKBENCH_TOKEN env" if _workbench_token_env() else f"token in {ENV_FILE}"
-        print(f"[workbench] LAN phone link: http://{_lan_ip()}:{args.port}/ (token from {source})", flush=True)
+        print(f"[workbench] LAN link: http://{_lan_ip()}:{args.port}/ (token from {source})", flush=True)
     threading.Thread(target=actions.autostart_practice, name="speech-workspace", daemon=True).start()
     if not args.no_browser:
         open_browser(url)

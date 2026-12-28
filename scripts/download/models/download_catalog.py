@@ -15,6 +15,7 @@ from scripts.download.models.hub_sources import aged_revision, parse_url, requir
 from scripts.download.models.hub_transfer import download_ranges
 from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
+from scripts.shared.io.sizes import human_size
 from scripts.shared.staleness import content_digest
 from scripts.shared.tables import render_table
 
@@ -69,7 +70,7 @@ def _verify(models: list[ModelDownload], *, data_dir: Path | None = None) -> int
         if not path.is_file():
             rows.append((model.label, "missing", "-", "-"))
             continue
-        size = f"{path.stat().st_size / 2**20:.0f} MiB"
+        size = human_size(path.stat().st_size)
         recorded = (model.sha256 or "").lower()
         if not recorded:
             rows.append((model.label, "no digest", size, "-"))
@@ -117,9 +118,8 @@ def _matches(model: ModelDownload, args: argparse.Namespace) -> bool:
 
 
 def _installed_text(path: Path) -> str:
-    """An installed file's size in the unit that keeps it readable. A voice tensor is not 0 MiB."""
-    size = path.stat().st_size
-    return f"yes, {size / 2**20:.0f} MiB" if size >= 2**20 else f"yes, {size / 1024:.0f} KiB"
+    """An installed file's size in the one configured unit ladder."""
+    return f"yes, {human_size(path.stat().st_size)}"
 
 
 def _print_models(models: list[ModelDownload]) -> None:

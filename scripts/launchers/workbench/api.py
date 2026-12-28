@@ -21,7 +21,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
 from scripts.config.models.packages import CPU_ONLY_MODELS, MODIFIER_PREFIXES, PACKAGES
-from scripts.config.shared import contexts
+from scripts.config.shared import contexts, memory_units
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
@@ -100,6 +100,7 @@ WORKBENCH_VIEW_GROUPS = ({"id": "main", "label": ""}, {"id": "tests", "label": "
 WORKBENCH_VIEWS = (
     {"id": "services", "label": "Services", "group": "main"},
     {"id": "harnesses", "label": "Harnesses", "group": "main"},
+    {"id": "nonlocal", "label": "Non-local", "group": "main"},
     {"id": "links", "label": "Links", "group": "main"},
     {"id": "models", "label": "Models", "group": "main"},
     {"id": "evidence", "label": "Evidence", "group": "main"},
@@ -847,7 +848,13 @@ def ui_metadata() -> dict[str, object]:
         "views": [dict(row) for row in WORKBENCH_VIEWS],
         "view_groups": [dict(row) for row in WORKBENCH_VIEW_GROUPS],
         "default_view": WORKBENCH_VIEWS[0]["id"],
+        "memory_unit": memory_units.memory_unit().value,
+        "memory_units": [unit.value for unit in memory_units.MemoryUnit],
         "links": ui_links(),
+        "nonlocal_providers": [
+            {"id": provider.provider, "label": provider.label}
+            for provider in coding_clients.NONLOCAL_PROVIDERS.values()
+        ],
     }
 
 

@@ -223,10 +223,21 @@ export function failure(error) {
   return el('div', { class: 'error', text: error instanceof Error ? error.message : String(error) });
 }
 
+let memoryUnit = 'GiB';
+
+export function setMemoryUnit(unit) {
+  memoryUnit = unit === 'GB' ? 'GB' : 'GiB';
+}
+
 export function bytes(value) {
   if (value === null || value === undefined) return '-';
-  const gib = value / 1024 ** 3;
-  return `${gib >= 1 ? gib.toFixed(2) : (value / 1024 ** 2).toFixed(0)} ${gib >= 1 ? 'GiB' : 'MiB'}`;
+  const decimal = memoryUnit === 'GB';
+  const large = decimal ? 1e9 : 1024 ** 3;
+  const largeUnit = decimal ? 'GB' : 'GiB';
+  const small = decimal ? 1e6 : 1024 ** 2;
+  const smallUnit = decimal ? 'MB' : 'MiB';
+  const scaled = value / large;
+  return scaled >= 1 ? `${scaled.toFixed(2)} ${largeUnit}` : `${(value / small).toFixed(0)} ${smallUnit}`;
 }
 
 export function timeAgo(seconds) {

@@ -76,6 +76,13 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_wiring._workbench_harness_issues(), [])
         self.assertEqual(frontend_wiring._workbench_measurement_issues(), [])
         self.assertEqual(frontend_wiring._workbench_evidence_issues(), [])
+        self.assertEqual(frontend_wiring._workbench_usage_issues(), [])
+
+    def test_nonlocal_provider_literals_are_reported(self):
+        providers = [{"id": "openrouter", "label": "OpenRouter"}]
+        self.assertEqual(frontend_wiring._nonlocal_provider_literal_issues("row.label", providers), [])
+        issues = frontend_wiring._nonlocal_provider_literal_issues("const label = 'OpenRouter';", providers)
+        self.assertTrue(any("hardcodes provider label" in issue for issue in issues))
 
     def test_surface_name_aliases_are_reported(self):
         issues = frontend_wiring._surface_naming_issues(

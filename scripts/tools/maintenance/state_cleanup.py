@@ -417,7 +417,7 @@ def prune_generated(days: int, log_days: int, cache_days: int, dry_run: bool) ->
         ("old framework updates", _prune_update_logs(dry_run)),
         ("empty model folders", _prune_empty_model_folders(dry_run)),
     )
-    return [f"{label}: {count} item(s), {freed / 1e6:.1f} MB" for label, (count, freed) in steps if count]
+    return [f"{label}: {count} item(s), {sizes.human_size(freed)}" for label, (count, freed) in steps if count]
 
 
 def main() -> int:
@@ -446,7 +446,7 @@ def main() -> int:
             print("[OK] No old temp entries")
         else:
             verb = "[WOULD REMOVE]" if args.dry_run else "[REMOVED]"
-            print(f"[INFO] {verb} {count} temp file(s), {freed / 1_048_576:.1f} MiB")
+            print(f"[INFO] {verb} {count} temp file(s), {sizes.human_size(freed)}")
         return 0
     report = prune_generated(args.days, args.log_days, args.cache_days, args.dry_run)
     if not report:

@@ -10,6 +10,7 @@ import huggingface_hub
 import requests
 
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import memory_units
 from scripts.download.models.hub_sources import HubFile, parse_url
 from scripts.shared.execution_context import ExecutionContext, require_native_execution
 
@@ -62,7 +63,7 @@ def hub_metadata(source: HubFile) -> dict[str, Any]:
             response.raise_for_status()
             data = response.content[: LIMIT + 1]
             if len(data) > LIMIT:
-                raise ValueError("Config exceeds 8 MiB metadata limit")
+                raise ValueError(f"Config exceeds {memory_units.human_size(8 * 1024**2)} metadata limit")
             result["configs"][relative] = json.loads(data)
         except (OSError, ValueError) as error:
             result["errors"].append({"file": relative, "error": str(error)})

@@ -41,7 +41,7 @@
 
 - ASCII punctuation only: `scripts/review/checks/prose/typography.py` rejects dashes, curly quotes, ellipsis, no-break spaces and a spaced dash in prose.
 - YAML scalars are plain unless syntax requires quotes (leading indicator, empty key, or type preservation), and then use double quotes. Single quotes stay out of authored YAML. The yaml style gate section enforces the quote rule and the `.yaml` extension outside tool-owned names.
-- Pick defaults from measured evidence, caveats attached.
+- Pick defaults from evidence. one global GiB/GB unit.
 - Use what the framework or model already reports instead of a copy. A tracked page keeps only what renders with no weight installed.
 
 ## Imports and paths

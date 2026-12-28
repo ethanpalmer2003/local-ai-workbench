@@ -18,6 +18,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
+from scripts.config.shared import memory_units
 from scripts.shared.platform import api as platform_api
 from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot
 
@@ -330,6 +331,11 @@ def _poll_vram_until_stable(before: GpuMemorySnapshot, pid: int) -> tuple[GpuMem
     return current, stable >= GPU_SETTINGS.stable_checks
 
 
+def _mib_text(value: float) -> str:
+    """A MiB snapshot count in the one configured memory unit."""
+    return memory_units.format_memory(value * 1024**2, decimals=1)
+
+
 def report_vram_usage(
     tag: str,
     pid: int,
@@ -348,34 +354,33 @@ def report_vram_usage(
         return None
     current, is_stable = result
     status = "stable" if is_stable else "timeout"
-    delta_gb = (current.used_mb - before.used_mb) / 1024
+    delta = _mib_text(current.used_mb - before.used_mb)
     if current.process_used_mb is None:
         process = "process: unavailable"
     elif current.other_ai_mb is not None and current.other_non_ai_mb is not None:
         process = (
-            f"process: {current.process_used_mb / 1024:.1f} GiB; "
-            f"other AI: {current.other_ai_mb / 1024:.1f} GiB; "
-            f"other non-AI: {current.other_non_ai_mb / 1024:.1f} GiB"
+            f"process: {_mib_text(current.process_used_mb)}; "
+            f"other AI: {_mib_text(current.other_ai_mb)}; "
+            f"other non-AI: {_mib_text(current.other_non_ai_mb)}"
         )
     else:
         other_used = current.other_used_mb
         process = (
             "process: unavailable"
             if other_used is None
-            else f"process: {current.process_used_mb / 1024:.1f} GiB; other: {other_used / 1024:.1f} GiB"
+            else f"process: {_mib_text(current.process_used_mb)}; other: {_mib_text(other_used)}"
         )
-    available = "" if current.available_mb is None else f"; available: {current.available_mb / 1024:.1f} GiB"
+    available = "" if current.available_mb is None else f"; available: {_mib_text(current.available_mb)}"
 
     reported = ""
     if log_file:
         totals = _parse_koboldcpp_buffer_report(log_file)
         if totals:
-            parts = "; ".join(f"{device}: {mib / 1024:.1f} GiB" for device, mib in sorted(totals.items()))
+            parts = "; ".join(f"{device}: {_mib_text(mib)}" for device, mib in sorted(totals.items()))
             reported = f"; reported (from log): {parts}"
 
-    print(
-        f"[{tag}] GPU memory measured ({status}): system allocation change ~{delta_gb:.1f} GiB; allocated: {current.used_mb / 1024:.1f} GiB{available}; {process}{reported}"
-    )
+    measured = f"[{tag}] GPU memory measured ({status}): system allocation change ~{delta}; allocated: {_mib_text(current.used_mb)}"
+    print(f"{measured}{available}; {process}{reported}")
     return GpuMemoryReport(before, current, is_stable)
 
 

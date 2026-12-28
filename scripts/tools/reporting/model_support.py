@@ -22,6 +22,7 @@ from scripts.config.models import api as model_cfg
 from scripts.config.models import catalog
 from scripts.config.models.gguf_metadata import inspect_metadata
 from scripts.config.models.types import ModelDownload
+from scripts.config.shared import memory_units
 from scripts.shared.tables import render_table
 
 ARCH_SOURCE = "https://raw.githubusercontent.com/ggml-org/llama.cpp/{commit}/src/llama-arch.cpp"
@@ -245,8 +246,13 @@ def _fit_report(tensors: Iterable[tuple[str, int]], total_bytes: int, vram_gb: f
 
 def _print_fit(path: Path, report: FitReport, vram_gb: float, headroom_gb: float) -> None:
     """The rows around the first split that fits, so a safety margin is a visible choice."""
-    print(f"[INFO] {path.name}: {report.blocks} blocks, {report.total_bytes / 1e9:.2f} GB of weights")
-    print(f"[INFO] budget: {vram_gb:g} GB - {headroom_gb:g} GB headroom = {report.budget_bytes / 1e9:.2f} GB")
+    unit = memory_units.memory_unit()
+    total = memory_units.format_memory(report.total_bytes, decimals=2)
+    budget = memory_units.format_memory(report.budget_bytes, decimals=2)
+    total_vram = memory_units.format_memory(vram_gb * 1e9, decimals=2)
+    headroom = memory_units.format_memory(headroom_gb * 1e9, decimals=2)
+    print(f"[INFO] {path.name}: {report.blocks} blocks, {total} of weights")
+    print(f"[INFO] budget: {total_vram} - {headroom} headroom = {budget}")
     first = next((row for row in report.rows if row.gpu_bytes <= report.budget_bytes), None)
     if first is None:
         print("[INFO] No n-cpu-moe value fits; move more experts to the CPU or lower the context.")
@@ -254,10 +260,14 @@ def _print_fit(path: Path, report: FitReport, vram_gb: float, headroom_gb: float
     start = max(0, first.n_cpu_moe - 2)
     end = min(len(report.rows), first.n_cpu_moe + 4)
     table = [
-        (str(row.n_cpu_moe), f"{row.gpu_bytes / 1e9:.2f}", "yes" if row.gpu_bytes <= report.budget_bytes else "no")
+        (
+            str(row.n_cpu_moe),
+            f"{row.gpu_bytes / unit.divider:.2f}",
+            "yes" if row.gpu_bytes <= report.budget_bytes else "no",
+        )
         for row in report.rows[start:end]
     ]
-    print(render_table(table, ("n-cpu-moe", "GPU GB", "fits")))
+    print(render_table(table, ("n-cpu-moe", f"GPU {unit.value}", "fits")))
     print(f"[INFO] first fit: {first.n_cpu_moe}")
 
 

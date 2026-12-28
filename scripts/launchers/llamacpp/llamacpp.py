@@ -25,6 +25,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp import profiles as llama_profiles
 from scripts.config.models import api as model_cfg
+from scripts.config.shared import memory_units
 from scripts.launchers.launch_util import (
     build_cli_args,
     kill_process_tree,
@@ -42,6 +43,11 @@ from scripts.shared.tables import render_table
 
 DRY_RUN_LOG_FILE = project_cfg.component("llamacpp").logs_dir / "llama_server.log"
 DENSE_SHARED_SPILL_MB = 1800.0
+
+
+def _mib_text(value: float, decimals: int = 1) -> str:
+    """A MiB count in the one configured memory unit."""
+    return memory_units.format_memory(value * 1024**2, decimals=decimals)
 
 
 def _merge_profile(profile: llama_profiles.LLMProfile, overrides: dict[str, str] | None) -> llama_profiles.LLMProfile:
@@ -223,10 +229,12 @@ class LlamaConfig:
         needed_mib = plan.vram_bytes / MIB
         if needed_mib <= free_mib:
             return ""
+        needed = _mib_text(needed_mib, decimals=0)
+        free = _mib_text(free_mib, decimals=0)
+        total = _mib_text(current.total_mb, decimals=0)
         return (
-            f"[FAIL] dense profile {self.name} needs {needed_mib:.0f} MiB VRAM at {context} context; "
-            f"{free_mib:.0f} MiB of {current.total_mb:.0f} MiB free. Refusing to spill; free VRAM or "
-            "use a minimum-offload profile"
+            f"[FAIL] dense profile {self.name} needs {needed} VRAM at {context} context; "
+            f"{free} of {total} free. Refusing to spill; free VRAM or use a minimum-offload profile"
         )
 
     def dense_spill_refusal(self, before: Any | None, after: Any | None) -> str:
@@ -240,8 +248,9 @@ class LlamaConfig:
         spilled_mib = after_shared - before_shared
         if spilled_mib <= DENSE_SHARED_SPILL_MB:
             return ""
+        spilled = _mib_text(spilled_mib, decimals=0)
         return (
-            f"[FAIL] dense profile {self.name} spilled {spilled_mib:.0f} MiB into shared GPU memory "
+            f"[FAIL] dense profile {self.name} spilled {spilled} into shared GPU memory "
             "(system RAM) after load; dense weights must stay in VRAM. Free VRAM or use a "
             "minimum-offload profile"
         )
@@ -375,11 +384,12 @@ class LlamaMonitor:
         if report.offloaded_layers is not None:
             print(f"  [INFO] > GPU layers: {report.offloaded_layers}/{report.total_layers}")
         if report.projected_mb is not None and report.available_before_mb is not None:
-            print(f"  [INFO] > Estimated VRAM use: {report.projected_mb / 1024:.1f} GiB")
-            print(f"  [INFO] > Available before load: {report.available_before_mb / 1024:.1f} GiB")
-            print(
-                f"  [INFO] > Estimated remaining: {(report.available_before_mb - report.projected_mb) / 1024:.1f} GiB"
-            )
+            projected = _mib_text(report.projected_mb)
+            available = _mib_text(report.available_before_mb)
+            remaining = _mib_text(report.available_before_mb - report.projected_mb)
+            print(f"  [INFO] > Estimated VRAM use: {projected}")
+            print(f"  [INFO] > Available before load: {available}")
+            print(f"  [INFO] > Estimated remaining: {remaining}")
         if report.buffer_lines:
             print(render_table([[line] for line in report.buffer_lines], ("native buffer",)))
 
@@ -576,8 +586,9 @@ def _probe(
         stop.set()
         sampler.join(timeout=2)
         if peak["used"]:
-            total = f" of {peak['total'] / 1024:.1f} GiB" if peak["total"] else ""
-            print(f"  [INFO] vram: {peak['used'] / 1024:.2f} GiB used{total}")
+            total = f" of {_mib_text(peak['total'])}" if peak["total"] else ""
+            used = _mib_text(peak["used"], decimals=2)
+            print(f"  [INFO] vram: {used} used{total}")
         kill(process.pid, ports=conf.port)
 
 

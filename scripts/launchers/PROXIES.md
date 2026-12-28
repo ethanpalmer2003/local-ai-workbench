@@ -35,3 +35,11 @@
   covers every child. An ad-hoc `launch_module` bypasses the port policy and leaves duplicates
   nobody tears down. Leaving the session: close the launcher's window, or run
   `python -m scripts.launchers.kill_all_services`.
+
+## Harness ports
+
+- Upstream harness ports follow the framework default: OpenCode serve 4096, pi-web 8504 (Oppi takes the
+  next free web port 8505), FreeHand web chooses a free loopback port and reports it in `web.json`.
+- Harness gateway listeners bind the LAN-facing side on workbench-owned ports from 5100 upward, next to
+  the workbench at 5099, because upstream harness servers bind loopback only. The mapping lives only in
+  [harness_defs.py](workbench/harness_defs.py).

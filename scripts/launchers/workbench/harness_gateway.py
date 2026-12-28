@@ -159,8 +159,9 @@ class _HarnessGatewayHandler(BaseHTTPRequestHandler):
             if not separator:
                 send_json_error(self, 502, f"{self.harness.label} web closed without a response", "bad_gateway")
                 return
-            if upgrade and b" 101 " in head.split(b"\r\n", 1)[0]:
-                self.wfile.write(head + b"\r\n\r\n" + rest)
+            switching = upgrade and b" 101 " in head.split(b"\r\n", 1)[0]
+            if switching:
+                self.wfile.write(self._response_head(head, port, keep_upgrade=True) + rest)
                 self.wfile.flush()
                 self._tunnel(upstream)
                 return
@@ -178,12 +179,12 @@ class _HarnessGatewayHandler(BaseHTTPRequestHandler):
             upstream.close()
             self.close_connection = True
 
-    def _response_head(self, head: bytes, port: int) -> bytes:
+    def _response_head(self, head: bytes, port: int, *, keep_upgrade: bool = False) -> bytes:
         lines = head.decode("iso-8859-1").split("\r\n")
         output = [lines[0]]
         for line in lines[1:]:
             lower = line.lower()
-            if lower.startswith(("connection:", "keep-alive:")):
+            if not keep_upgrade and lower.startswith(("connection:", "keep-alive:")):
                 continue
             if lower.startswith("location:"):
                 value = line.split(":", 1)[1].strip()
@@ -194,7 +195,8 @@ class _HarnessGatewayHandler(BaseHTTPRequestHandler):
                 output.append(f"Location: {value}")
                 continue
             output.append(line)
-        output.append("Connection: close")
+        if not keep_upgrade:
+            output.append("Connection: close")
         return "\r\n".join(output).encode("iso-8859-1") + b"\r\n\r\n"
 
     def _tunnel(self, upstream: socket.socket) -> None:

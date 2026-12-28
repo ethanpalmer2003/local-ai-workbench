@@ -10,6 +10,7 @@ from typing import Any
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import tracked_files, tracked_text_files
 from scripts.shared.io.paths import display_path
+from scripts.shared.io.sizes import human_size
 from scripts.shared.section_output import emit_capped
 from scripts.tools.maintenance import cleanup, state_cleanup
 
@@ -130,7 +131,7 @@ def _hub_cache_warnings(root: Path | None = None, *, references: str | None = No
             continue
         status = _hub_cache_status(entry, text)
         size = state_cleanup.path_size(entry)
-        warnings.append(f"Hub cache {status}: {display_path(entry)} ({size / 1_000_000:.1f} MB)")
+        warnings.append(f"Hub cache {status}: {display_path(entry)} ({human_size(size)})")
     return warnings
 
 
@@ -139,7 +140,7 @@ def _trash_warnings(trash_root: Path | None = None) -> list[str]:
     return [
         (
             f"Expired trash folder: {folder.relative_to(project_cfg.BASE_DIR).as_posix()} "
-            f"({size / 1_000_000_000:.2f} GB past the {cleanup.TRASH_DAYS} day expiry)"
+            f"({human_size(size)} past the {cleanup.TRASH_DAYS} day expiry)"
         )
         for folder, size in cleanup.expired_trash(trash_root)
     ]

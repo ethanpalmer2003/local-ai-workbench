@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.config.shared import contexts
+from scripts.config.shared import contexts, memory_units
 from scripts.launchers.shared.services.vram_estimate import (
     MIB,
     PLAN_COMPUTE_MIB,
@@ -22,12 +22,11 @@ from scripts.launchers.shared.services.vram_estimate import (
 from scripts.shared.tables import render_table
 
 GB = 1_000_000_000
-GIB = 1024**3
 FUTURE_MODELS = project_cfg.FUTURE_MODELS_PATH
 
 
 def _row(label: str, amount: int) -> list[str]:
-    return [label, f"{amount / GB:.2f}", f"{amount / GIB:.2f}"]
+    return [label, f"{amount / memory_units.memory_unit().divider:.2f}"]
 
 
 def _future_budget(payload: dict[str, object]) -> float:
@@ -70,7 +69,7 @@ def _future_rows(path: Path, context: int) -> tuple[float, list[list[str]]]:
                 f"{active:g}B",
                 f"{main - active:g}B",
                 f"{ngram:g}B",
-                f"{kv_bytes / GB:.2f} GB",
+                memory_units.format_memory(kv_bytes, decimals=2),
                 quant[0] if quant else "none",
             ]
         )
@@ -79,7 +78,7 @@ def _future_rows(path: Path, context: int) -> tuple[float, list[list[str]]]:
 
 def _print_future(path: Path, context: int) -> None:
     budget, rows = _future_rows(path, context)
-    print(f"[INFO] resident budget for weights and KV: {budget / GB:.2f} GB")
+    print(f"[INFO] resident budget for weights and KV: {memory_units.format_memory(budget, decimals=2)}")
     print(render_table(rows, ("expected", "reference", "main", "active", "non-active", "ngram", "KV 128K Q8", "quant")))
 
 
@@ -139,8 +138,8 @@ def _run_gguf(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     ]
     if plan.table_bytes:
         rows.append(_row(f"table ({plan.table_placement})", plan.table_bytes))
-    print(render_table(rows, ("component", "GB", "GiB")))
-    print(f"[INFO] active weights per token: {plan.active_weight_bytes / GB:.2f} GB")
+    print(render_table(rows, ("component", memory_units.memory_unit().value)))
+    print(f"[INFO] active weights per token: {memory_units.format_memory(plan.active_weight_bytes, decimals=2)}")
     return 0
 
 

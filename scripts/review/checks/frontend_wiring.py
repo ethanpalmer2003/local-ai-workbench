@@ -785,6 +785,54 @@ def _workbench_harness_issues() -> list[str]:
     return issues
 
 
+def _nonlocal_provider_literal_issues(view_text: str, providers: list[dict[str, object]]) -> list[str]:
+    """Provider ids and labels come from the backend metadata, not the workbench view."""
+    issues: list[str] = []
+    for row in providers:
+        label, provider_id = row.get("label"), row.get("id")
+        if isinstance(label, str) and label in view_text:
+            issues.append(f"nonlocal view hardcodes provider label {label!r}")
+        if isinstance(provider_id, str) and provider_id in view_text:
+            issues.append(f"nonlocal view hardcodes provider id {provider_id!r}")
+    return issues
+
+
+def _workbench_usage_issues() -> list[str]:
+    """Nonlocal key usage and the global memory unit toggle stay backend-driven."""
+    metadata = workbench_api.ui_metadata()
+    html = _read(WORKBENCH_UI / "index.html")
+    app_js = _read(WORKBENCH_UI / "app.js")
+    api_js = _read(WORKBENCH_UI / "api.js")
+    components_js = _read(WORKBENCH_UI / "components.js")
+    view_path = WORKBENCH_UI / "views" / "nonlocal.js"
+    server_path = project_cfg.component("workbench").launcher_dir / "server.py"
+    server_source = _read(server_path)
+    issues: list[str] = []
+    if metadata.get("memory_unit") not in ("GiB", "GB"):
+        issues.append("workbench /api/ui memory_unit must be GiB or GB")
+    if list(metadata.get("memory_units") or []) != ["GiB", "GB"]:
+        issues.append("workbench /api/ui memory_units must list GiB and GB")
+    if 'id="memory-unit-toggle"' not in html:
+        issues.append("workbench header needs the memory-unit-toggle button")
+    if "ui.memory_unit" not in app_js or "api.setMemoryUnit" not in app_js:
+        issues.append("workbench memory unit toggle must read /api/ui and persist through the API")
+    if "/api/memory-unit" not in api_js:
+        issues.append("workbench api client needs the memory unit POST route")
+    if "setMemoryUnit" not in components_js or "GiB" not in components_js or "GB" not in components_js:
+        issues.append("workbench components must own the GiB/GB formatter")
+    if "GiB used" in app_js:
+        issues.append("workbench GPU text must use the shared memory formatter")
+    if "/api/nonlocal-usage" not in api_js or "/api/nonlocal-usage" not in server_source:
+        issues.append("nonlocal usage route must be served and called by the workbench")
+    view_source = _read(view_path)
+    if "api.nonlocalUsage()" not in view_source:
+        issues.append("nonlocal view must load percentages from /api/nonlocal-usage")
+    providers = metadata.get("nonlocal_providers")
+    provider_rows = [row for row in providers if isinstance(row, dict)] if isinstance(providers, list) else []
+    issues.extend(_nonlocal_provider_literal_issues(view_source, provider_rows))
+    return issues
+
+
 def _workbench_group_issues() -> list[str]:
     """Workbench tabs, endpoints, owners and harness routes must mirror backend ownership."""
     metadata = workbench_api.ui_metadata()
@@ -799,6 +847,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_harness_issues(),
         *_workbench_measurement_issues(),
         *_workbench_evidence_issues(),
+        *_workbench_usage_issues(),
         *_workbench_refresh_issues(),
         *_workbench_prose_issues(),
         *_workbench_table_sort_issues(),

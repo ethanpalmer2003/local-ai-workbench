@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.launchers.workbench import api, server
+from scripts.launchers.workbench import api, harness_defs, server
 
 
 class WorkbenchUiTests(unittest.TestCase):
@@ -109,7 +109,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("label: 'Links'", app)
         self.assertIn("Workbench UIs", view)
         self.assertIn("Framework UIs", view)
-        self.assertIn("Gateway (phone)", view)
+        self.assertIn("Gateway (LAN)", view)
         self.assertIn("Proxy (PC)", view)
         self.assertIn("Direct (PC)", view)
 
@@ -141,6 +141,24 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("text-decoration: underline", css)
         self.assertIn("color: var(--dim)", css)
 
+    def test_nonlocal_tab_and_memory_unit_toggle_are_backend_driven(self):
+        ui_dir = server.UI_DIR
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
+        view = (ui_dir / "views" / "nonlocal.js").read_text(encoding="utf-8")
+        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        self.assertEqual(views["nonlocal"]["label"], "Non-local")
+        self.assertEqual(views["nonlocal"]["group"], "main")
+        self.assertIn("nonlocal: nonlocal.render", app)
+        self.assertIn("/api/nonlocal-usage", api_script)
+        self.assertIn("api.nonlocalUsage()", view)
+        self.assertIn('id="memory-unit-toggle"', html)
+        self.assertIn("api.setMemoryUnit", app)
+        self.assertIn("ui.memory_unit", app)
+        self.assertIn("/api/memory-unit", api_script)
+        self.assertIn(api.ui_metadata()["memory_unit"], ("GiB", "GB"))
+
     def test_harnesses_tab_lists_web_and_terminal_harnesses(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
@@ -151,6 +169,9 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("label: 'Harnesses'", app)
         self.assertIn("/api/harnesses", api_script)
         harness_script = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
+        self.assertIn("Local network address", harness_script)
+        self.assertNotIn("Phone address", harness_script)
+        self.assertEqual(harness_defs.OPENCODE_PORT, 4096)
         self.assertIn("Restart", harness_script)
         self.assertIn("restart.disabled = !running", harness_script)
         self.assertIn("row.default_routes", harness_script)

@@ -16,6 +16,7 @@ from huggingface_hub import ModelInfo
 from scripts.config import project_config as project_cfg
 from scripts.config.models.catalog import MODELS as MODELS
 from scripts.config.models.types import ModelDownload as ModelDownload
+from scripts.config.shared import memory_units
 from scripts.download.models.hub_sources import parse_url
 from scripts.shared.staleness import content_digest
 from scripts.shared.tables import render_table
@@ -44,7 +45,7 @@ class Row:
 
 
 def _size(value: int | None) -> str:
-    return f"{value / 1024**3:.1f} GiB" if value else "-"
+    return memory_units.format_memory(value, decimals=1) if value else "-"
 
 
 class Release(NamedTuple):

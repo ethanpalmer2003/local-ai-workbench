@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, NotRequired, TypedDict
 
 from scripts.config.models.gguf_metadata import inspect_metadata
+from scripts.config.shared import memory_units
 
 JSON_LIMIT = 8 * 1024 * 1024
 
@@ -36,7 +37,8 @@ class Sidecar(TypedDict):
 
 def json_file(path: Path) -> object:
     if path.stat().st_size > JSON_LIMIT:
-        return {"omitted": "JSON exceeds 8 MiB metadata limit", "bytes": path.stat().st_size}
+        omitted = f"JSON exceeds {memory_units.human_size(8 * 1024**2)} metadata limit"
+        return {"omitted": omitted, "bytes": path.stat().st_size}
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 

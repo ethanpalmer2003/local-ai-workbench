@@ -10,6 +10,7 @@ from scripts.benchmarks.shared.paths import cited_run_ids
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.shared.io.paths import display_path
+from scripts.shared.io.sizes import human_size
 from scripts.shared.retention import KEEP_BENCHMARK_RUNS, KEEP_PROBE_RUNS, KEEP_TEST_RUNS
 from scripts.shared.section_output import save_findings
 from scripts.shared.tables import render_table
@@ -245,7 +246,7 @@ def prune_outputs(dry_run: bool, keep: int | None = None, older_days: int | None
 def _empty(older_than: int, dry_run: bool) -> int:
     """Report or delete the dated trash folders older than `older_than` days."""
     if dry_run:
-        days = [(str(folder), f"{size / 1_000_000_000:.2f} GB") for folder, size in _expired_days(older_than)]
+        days = [(str(folder), human_size(size)) for folder, size in _expired_days(older_than)]
         if days:
             print(render_table(days, ("trash day", "size")))
         else:
@@ -305,11 +306,11 @@ def main(arguments: list[str] | None = None, *, pruner: Callable[..., list[str]]
     if not selected:
         print("[INFO] nothing selected; pass --outputs, --state or --empty-trash DAYS")
         all_days = _trash_days()
-        days = [(str(folder), f"{size / 1_000_000_000:.2f} GB") for folder, size in all_days[:10]]
+        days = [(str(folder), human_size(size)) for folder, size in all_days[:10]]
         if days:
             print(render_table(days, ("trash day", "size")))
         if len(all_days) > 10:
-            saved = save_findings([f"{folder}: {size / 1_000_000_000:.2f} GB" for folder, size in all_days])
+            saved = save_findings([f"{folder}: {human_size(size)}" for folder, size in all_days])
             print(
                 f"[WARN] {len(all_days) - 10} further trash day(s) not shown; full list of {len(all_days)}: "
                 f"{display_path(saved)}"
@@ -318,7 +319,7 @@ def main(arguments: list[str] | None = None, *, pruner: Callable[..., list[str]]
     status = 0
     if options.outputs:
         count, freed = prune_outputs(options.dry_run, keep=options.keep, older_days=options.older_than)
-        print(f"[INFO] {count} superseded run(s), {freed / 1e6:.1f} MB")
+        print(f"[INFO] {count} superseded run(s), {human_size(freed)}")
     if options.state:
         prune = state_cleanup.prune_generated if pruner is None else pruner
         for line in prune(7, 30, 30, options.dry_run):
