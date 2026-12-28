@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
+import psutil
+
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
@@ -185,6 +187,23 @@ class GpuRow(TypedDict):
     adapter_id: str | None
 
 
+class RamRow(TypedDict):
+    total_bytes: int
+    used_bytes: int
+    available_bytes: int
+
+
+def _ram_row() -> RamRow | None:
+    """Host RAM totals and usage in bytes, for the header and offload planning."""
+    try:
+        memory = psutil.virtual_memory()
+    except (psutil.Error, OSError):
+        return None
+    total = int(memory.total)
+    available = int(memory.available)
+    return {"total_bytes": total, "used_bytes": max(total - available, 0), "available_bytes": available}
+
+
 _gpu_cache: tuple[float, GpuRow | None] = (0.0, None)
 
 
@@ -215,6 +234,7 @@ class StatusSeams:
     models: Callable[[], list[ModelRow]] | None = None
     services: Callable[[], list[ServiceRow]] | None = None
     gpu: Callable[[], GpuRow | None] | None = None
+    ram: Callable[[], RamRow | None] | None = None
 
 
 _cache: dict[str, tuple[float, Any]] = {}
@@ -871,13 +891,16 @@ def _status(seams: StatusSeams | None = None) -> dict[str, object]:
     model_provider = model_rows if active.models is None else active.models
     service_provider = service_rows if active.services is None else active.services
     gpu_provider = _gpu_row if active.gpu is None else active.gpu
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    ram_provider = _ram_row if active.ram is None else active.ram
+    with ThreadPoolExecutor(max_workers=4) as pool:
         models_future = pool.submit(model_provider)
         gpu_future = pool.submit(gpu_provider)
         services_future = pool.submit(service_provider)
+        ram_future = pool.submit(ram_provider)
         models = models_future.result()
         gpu = gpu_future.result()
         services = services_future.result()
+        ram = ram_future.result()
     return {
         "workbench": {
             "host": base_cfg.WORKBENCH.host,
@@ -886,6 +909,7 @@ def _status(seams: StatusSeams | None = None) -> dict[str, object]:
             "pid": os.getpid(),
         },
         "gpu": gpu,
+        "ram": ram,
         "services": services,
         "models": {"total": len(models), "installed": sum(1 for row in models if row["installed"])},
     }

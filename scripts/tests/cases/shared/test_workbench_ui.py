@@ -61,6 +61,16 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("Gateway links require", links_script)
         self.assertIn("defaultSort: { column: 0, direction: 'asc' }", harness_script)
 
+    def test_header_reports_gpu_and_ram_totals(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        self.assertIn('id="gpu-memory"', html)
+        self.assertIn('id="ram-memory"', html)
+        self.assertIn("gpu.total_mb", app)
+        self.assertIn("status.ram", app)
+        self.assertIn("memorySummary('RAM'", app)
+
     def test_tables_name_their_default_order_and_current_sort(self):
         ui_dir = server.UI_DIR
         components = (ui_dir / "components.js").read_text(encoding="utf-8")

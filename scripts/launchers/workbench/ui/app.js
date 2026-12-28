@@ -127,26 +127,44 @@ async function render(name = currentView()) {
   loadingbar.hidden = true;
 }
 
+function memorySummary(name, used, total, free) {
+  if (total === null || total === undefined) return `${name} unavailable`;
+  const parts = [used, total].filter((value) => value !== null && value !== undefined).map((value) => bytes(value));
+  return `${name} ${parts.join(' / ')} used${free === null || free === undefined ? '' : ` · ${bytes(free)} free`}`;
+}
+
 async function refreshConnection() {
   const gpuMemory = document.getElementById('gpu-memory');
+  const ramMemory = document.getElementById('ram-memory');
   try {
     const status = await api.status({ silent401: true });
     connection.textContent = 'connected';
     connection.dataset.tone = 'success';
     const gpu = status.gpu;
     if (gpuMemory) {
-      const used = gpu ? bytes(gpu.used_mb * 1024 ** 2) : '';
-      const free = gpu ? bytes(gpu.available_mb * 1024 ** 2) : '';
       gpuMemory.textContent = gpu
-        ? `GPU ${used} used${gpu.available_mb === null || gpu.available_mb === undefined ? '' : ` · ${free} free`}`
+        ? memorySummary(
+            'GPU',
+            gpu.used_mb * 1024 ** 2,
+            gpu.total_mb === null || gpu.total_mb === undefined ? null : gpu.total_mb * 1024 ** 2,
+            gpu.available_mb === null || gpu.available_mb === undefined ? null : gpu.available_mb * 1024 ** 2,
+          )
         : 'GPU unavailable';
       gpuMemory.title = gpu ? `Adapter ${gpu.adapter_id ?? 'unknown'}` : '';
+    }
+    const ram = status.ram;
+    if (ramMemory) {
+      ramMemory.textContent = ram
+        ? memorySummary('RAM', ram.used_bytes, ram.total_bytes, ram.available_bytes)
+        : 'RAM unavailable';
+      ramMemory.title = ram ? `RAM total ${bytes(ram.total_bytes)}` : '';
     }
   } catch (error) {
     connection.textContent = 'not connected';
     connection.dataset.tone = 'error';
     connection.title = error instanceof Error ? error.message : String(error);
     if (gpuMemory) gpuMemory.textContent = 'GPU unavailable';
+    if (ramMemory) ramMemory.textContent = 'RAM unavailable';
   }
 }
 

@@ -270,10 +270,12 @@ class WorkbenchApiTests(unittest.TestCase):
 
     def test_status_uses_the_existing_sections(self):
         row = cast(api.ModelRow, cast(object, {"id": "a", "installed": True}))
-        seams = api.StatusSeams(services=lambda: [], models=lambda: [row], gpu=lambda: None)
+        ram = {"total_bytes": 32 * 1024**3, "used_bytes": 8 * 1024**3, "available_bytes": 24 * 1024**3}
+        seams = api.StatusSeams(services=lambda: [], models=lambda: [row], gpu=lambda: None, ram=lambda: ram)
         payload = api.status(seams=seams)
         self.assertEqual(payload["models"], {"total": 1, "installed": 1})
         self.assertEqual(payload["services"], [])
+        self.assertEqual(payload["ram"], ram)
         self.assertIn("workbench", payload)
 
 

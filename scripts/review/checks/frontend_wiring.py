@@ -818,6 +818,8 @@ def _workbench_unit_toggle_issues(
         issues.append("workbench components must own the GiB/GB formatter")
     if "GiB used" in app_js:
         issues.append("workbench GPU text must use the shared memory formatter")
+    if 'id="ram-memory"' not in html or "status.ram" not in app_js or "gpu.total_mb" not in app_js:
+        issues.append("workbench header must report GPU and RAM totals from /api/status")
     return issues
 
 
