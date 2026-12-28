@@ -474,7 +474,7 @@ function refreshCaptureButton() {
 }
 function selectedLanguage() {
   const profile = languageProfiles[$('language').value];
-  if (!profile) throw new Error('Choose an available language for the enabled speech stages.');
+  if (!profile) throw new Error('Choose an available language for enabled stages');
   return profile;
 }
 function practicePrompt() {
@@ -489,12 +489,12 @@ function practicePrompt() {
 }
 function renderPracticePrompt() {
   if (!$('practice-prompt')) return;
-  let shown = 'Uses the model default prompt.';
+  let shown = 'Uses model default prompt';
   if ($('assistant-practice-toggle').checked) {
     try {
       shown = practicePrompt();
     } catch (_) {
-      shown = 'Choose an available speech language first.';
+      shown = 'Choose an available speech language';
     }
   }
   const promptBox = $('practice-prompt');

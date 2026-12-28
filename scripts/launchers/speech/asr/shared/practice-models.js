@@ -151,7 +151,7 @@ async function loadModelChoices() {
       $(id).replaceChildren(new Option(`${label} choices unavailable`, ''));
     if (document.documentElement.dataset.gateway === 'practice')
       $('tts-model').replaceChildren(new Option('TTS choices unavailable', ''));
-    $('model-status').textContent = 'Model choices unavailable.';
+    $('model-status').textContent = 'Model choices unavailable';
     markModelsReady();
     return;
   }
@@ -255,7 +255,7 @@ function imageRequestFor(text) {
 }
 async function applyModels() {
   if (busy) {
-    status('Wait for the reply to finish.');
+    status('Wait for reply');
     return;
   }
   await stopListening();

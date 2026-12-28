@@ -74,12 +74,12 @@ function enabledStages() {
 }
 $('load-enabled-models').onclick = async () => {
   if (busy) {
-    status('Wait for request to finish.');
+    status('Wait for request');
     return;
   }
   const stages = enabledStages();
   if (!stages.length) {
-    status('No enabled stages.');
+    status('No enabled stages');
     return;
   }
   for (const stage of stages) globalThis.SpeechLifecycle?.loading(stage, 'preload', true);
@@ -91,7 +91,7 @@ $('load-enabled-models').onclick = async () => {
   try {
     await stopListening();
     for (const stage of stages) await globalThis.SpeechLifecycle.setMode(stage, 'preload', 'preload');
-    status('Enabled models loaded.');
+    status('Enabled models loaded');
   } catch (error) {
     status(error.message);
   } finally {
@@ -101,7 +101,7 @@ $('load-enabled-models').onclick = async () => {
 };
 $('unload-all').onclick = async () => {
   if (busy) {
-    status('Wait for request to finish.');
+    status('Wait for request');
     return;
   }
   setBusy(true);
@@ -111,7 +111,7 @@ $('unload-all').onclick = async () => {
     for (const id of ['enable-asr', 'enable-llm', 'enable-tts']) $(id).checked = false;
     setImageMode('off');
     refreshLanguages();
-    status('All models unloaded.');
+    status('All models unloaded');
   } catch (error) {
     status(error.message);
   } finally {
@@ -138,7 +138,7 @@ async function refreshPracticeStatus() {
   serviceReady = value.ready;
   automatic = value.automatic_turns;
   capabilities = value.languages;
-  if (!capabilities) throw new Error('Language capabilities unavailable. Restart the service.');
+  if (!capabilities) throw new Error('Language capabilities unavailable, restart service');
   speakerProfiles = Array.isArray(value.speakers) ? value.speakers : [];
   defaultSpeaker = typeof value.default_speaker === 'string' ? value.default_speaker : '';
   refreshTtsVoices();
@@ -154,15 +154,15 @@ async function refreshPracticeStatus() {
       const row = capabilities.multilingual[kind];
       if (!row) continue;
       const names = (row.languages || []).map((entry) => entry.name).join(', ');
-      const detail = names || row.notes || 'Language list not verified.';
+      const detail = names || row.notes || 'Language list not verified';
       $(`${kind}-languages`).textContent = `${label} - ${row.model}: ${detail}`;
     }
     $('language-notes').textContent = '';
   } else {
     $('asr-languages').textContent =
-      `ASR: ${capabilities.asr.model}: ${capabilities.asr.languages.map((row) => row.name).join(', ') || 'Coverage unknown'}.`;
+      `ASR: ${capabilities.asr.model}: ${capabilities.asr.languages.map((row) => row.name).join(', ') || 'Coverage unknown'}`;
     $('tts-languages').textContent =
-      `TTS: ${capabilities.tts.model}: ${capabilities.tts.languages.map((row) => row.name).join(', ')}.`;
+      `TTS: ${capabilities.tts.model}: ${capabilities.tts.languages.map((row) => row.name).join(', ')}`;
     $('llm-languages').textContent = '';
     $('language-notes').textContent = [capabilities.asr.notes, capabilities.tts.notes].filter(Boolean).join(' ');
   }
@@ -288,7 +288,7 @@ loadModelChoices()
     $('language').replaceChildren(new Option('Model default', 'auto'));
     $('language').value = 'auto';
     buttonLabel($('speak'), 'Speak text');
-    status('TTS available; ASR/chat need practice service.');
+    status('TTS available, ASR/chat need practice service');
   });
 window.addEventListener('pagehide', () => {
   if (session) navigator.sendBeacon(`/asr/live/${session}/stop`, new Blob([]));

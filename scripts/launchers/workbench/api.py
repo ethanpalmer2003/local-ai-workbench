@@ -470,7 +470,7 @@ def _model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any] | N
             "measurements": [],
             "modifier": model.label in CPU_ONLY_MODELS or str(model.filename or "").startswith(MODIFIER_PREFIXES),
             "merged_from": None,
-            "filename": model.filename,
+            "filename": Path(model.filename).name if model.filename else None,
             "notes": model.notes,
         }
         key = (model.category, model.group, not installed, model.label.casefold())

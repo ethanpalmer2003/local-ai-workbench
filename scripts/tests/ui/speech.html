@@ -107,7 +107,7 @@
     <details><summary>Streaming and playback</summary>
     <fieldset id="streaming-settings" aria-label="Streaming only">
       <label>Stream transport <select id="transport"><option value="">Launcher default</option><option value="sse">Server-sent audio events (SSE)</option><option value="audio">Raw HTTP audio bytes</option></select></label>
-      <p class="hint">Delivery sets timing; transport sets stream format.</p>
+      <p class="hint">Delivery timing, transport stream format</p>
       <div class="controls">
         <label>Startup / rebuffer (ms)<input id="buffer" type="number" min="0" step="50"></label>
       </div>
@@ -121,14 +121,14 @@
     </fieldset>
     </details>
     <details id="restart-section"><summary>Session settings and restart</summary>
-      <p class="hint">Check changes. Restart reloads the backend and proxy.</p>
+      <p class="hint">Check changes, restart reloads backend and proxy</p>
       <p class="actions"><button id="restart-check" type="button">Check recommendation</button><button id="restart-apply" type="button" disabled>Restart backend and proxy</button></p>
-      <p id="restart-status" class="hint" aria-live="polite">Changes not checked.</p>
+      <p id="restart-status" class="hint" aria-live="polite">Changes not checked</p>
     </details>
     <details><summary>Defaults and diagnostics</summary>
     <p class="actions"><button type="button" id="defaults">Refresh defaults</button> <button type="button" id="discover">Inspect server options</button></p>
     <details><summary>Default sources</summary><ul class="hint"><li>Blank fields inherit defaults</li><li>Packaged defaults use GGUF metadata</li><li>Refresh clears overrides</li><li>Config edits may require restart</li></ul><pre id="default-values">Not loaded.</pre></details>
-    <details><summary>Server capabilities</summary><pre id="capabilities">Inspect for supported options. Values vary by model.</pre></details>
+    <details><summary>Server capabilities</summary><pre id="capabilities">Inspect supported options, values vary by model</pre></details>
     </details>
     </div>
   </details>
@@ -191,7 +191,7 @@
     </fieldset>
   </section>
   <div id="test-diagnostics" class="test-only">
-  <details id="measurements"><summary>Measurements</summary><p class="hint">Server times split startup, model loading and requests. Browser times include network; ASR includes capture/VAD.</p>
+  <details id="measurements"><summary>Measurements</summary><p class="hint">Server times: startup, model load, requests; browser times include network; ASR includes capture/VAD</p>
     <p id="lifecycle-log" class="hint technical"></p>
     <table><thead><tr><th>Stage</th><th>Model</th><th>Wall time</th><th>Result</th></tr></thead><tbody id="measurement-rows"></tbody></table>
     <button id="clear-metrics" type="button">Clear measurements</button>
@@ -537,7 +537,7 @@
           (config.models || []).some(model => model.id === config.practice_model && model.installed);
         choices.value = practiced ? config.practice_model : config.model; choices.disabled = false;
         choices.onchange = loadModelDefaults;
-        document.getElementById('model-status').textContent = 'ASR/chat unavailable on TTS endpoint.';
+        document.getElementById('model-status').textContent = 'ASR/chat unavailable on TTS endpoint';
         // - this response describes the proxy's own model; the practice view starts on another one, so its
         //   voices and defaults come from that model's own response instead
         if (choices.value && choices.value !== (config.selected_model || config.model)) {
@@ -631,7 +631,7 @@
           return;
         }
       }
-      throw new Error('Restart status timed out; inspect the launcher console.');
+      throw new Error('Restart status timed out, inspect launcher console');
     } catch (error) { document.getElementById('restart-status').textContent = `Restart failed: ${error.message}`; }
     finally { button.disabled = false; }
   };
@@ -650,7 +650,7 @@
     requestSettings() { return {payload: settings().payload}; },
     prepare() { context ??= new AudioContext(); return context.resume(); },
     async speak(text, profile, signal) {
-      if (!defaultsLoaded) throw new Error('TTS defaults unavailable. Refresh defaults first.');
+      if (!defaultsLoaded) throw new Error('TTS defaults unavailable, refresh defaults first');
       const config = settings();
       config.measurementModel = activeDefaults?.model_identity || globalThis.SpeechWorkspace?.modelFor('tts');
       config.payload.voice ||= profile.voice;

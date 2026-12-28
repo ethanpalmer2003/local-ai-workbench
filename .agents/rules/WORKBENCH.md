@@ -9,6 +9,8 @@
   and writes are the only cache invalidations.
 - Static UI text is terse fragments, never explanatory sentences.
 - Model labels use basenames, never file paths.
+- Repo-wide audits enforce terse prose, explicit refresh, basename model labels and root launch
+  ownership across every launcher.
 
 ## Tables
 

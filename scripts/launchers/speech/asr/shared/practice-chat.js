@@ -74,7 +74,7 @@ async function decodeTo16k(file) {
 }
 async function replayThroughTurns(file) {
   if (busy || recording || replaying) {
-    status('Wait for the current turn to finish.');
+    status('Wait for current turn');
     return;
   }
   if (!$('enable-asr').checked || !automatic) return;
@@ -116,7 +116,7 @@ async function replayThroughTurns(file) {
       await flushMicrophone(() => (completed = true));
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
-    if (!completed) status('No completed turn detected in that WAV.');
+    if (!completed) status('No completed turn in WAV');
   } catch (error) {
     status(error.message);
   } finally {
@@ -141,7 +141,7 @@ async function startListening() {
     }
     microphone = stream;
     audioContext = new AudioContext({ sampleRate: 16000 });
-    if (audioContext.sampleRate !== 16000) throw new Error('This browser cannot capture at 16 kHz. Use a WAV upload.');
+    if (audioContext.sampleRate !== 16000) throw new Error('Browser cannot capture 16 kHz, use WAV upload');
     await audioContext.audioWorklet.addModule('/practice-worklet.js');
     source = audioContext.createMediaStreamSource(microphone);
     recorder = new AudioWorkletNode(audioContext, 'practice-microphone');
@@ -167,7 +167,7 @@ async function startListening() {
     recorder.port.onmessage = (event) => {
       if (!recording) return;
       if (pendingFrames.length >= 28) {
-        void stopListening().then(() => status('Upload lagged. Restart listening.'));
+        void stopListening().then(() => status('Upload lagged, restart listening'));
         return;
       }
       pendingFrames.push(busy ? new Float32Array(512) : event.data);
@@ -178,7 +178,7 @@ async function startListening() {
     timer = setInterval(flushMicrophone, 128);
     refreshCaptureButton();
     $('language').disabled = true;
-    status('Listening. Pause to finish your turn.');
+    status('Listening, pause to finish turn');
     globalThis.SpeechLifecycle?.refresh().catch(() => {});
   } catch (error) {
     if (epoch !== captureEpoch) return;
@@ -258,7 +258,7 @@ function cancelTurn() {
 }
 async function transcribe(blob) {
   if (busy) {
-    status('Wait for the request to finish.');
+    status('Wait for request');
     return;
   }
   setBusy(true);
@@ -274,7 +274,7 @@ async function transcribe(blob) {
     );
     turnController.signal.throwIfAborted();
     if (typeof value.text !== 'string' || !value.text.trim())
-      throw new Error('No speech recognized. Try a clearer recording.');
+      throw new Error('No speech recognized, try a clearer recording');
     $('box').value = value.text;
     status('Transcript ready.');
     complete = true;
@@ -391,7 +391,7 @@ async function replyTo(text, onText, userMessage = null) {
     ),
   );
   turnController.signal.throwIfAborted();
-  if (typeof reply !== 'string' || !reply.trim()) throw new Error('The model returned no text.');
+  if (typeof reply !== 'string' || !reply.trim()) throw new Error('Model returned no text');
   const cleanedReply = cleanAssistantText(reply).trimEnd();
   messages = [...next, { role: 'assistant', content: cleanedReply }];
   renderConversation();
@@ -486,7 +486,7 @@ async function sendMessage() {
       );
       turnController.signal.throwIfAborted();
     }
-    status(recording ? 'Listening. Pause to finish your next turn.' : 'Ready.');
+    status(recording ? 'Listening, pause to finish next turn' : 'Ready.');
   } catch (error) {
     turnController?.abort();
     speechClient.stop();

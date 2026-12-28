@@ -17,6 +17,7 @@ from scripts.launchers.speech.asr.shared import practice_runtime, stages
 from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 from scripts.launchers.workbench import api as workbench_api
 from scripts.launchers.workbench import harness_defs, ui_links
+from scripts.review.checks import ui_contract
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import files_under
 from scripts.shared.section_output import emit_capped
@@ -679,7 +680,12 @@ def _workbench_group_issues() -> list[str]:
 
 def main() -> int:
     issues = (
-        _path_issues() + _dom_id_issues() + _settings_issues() + _workbench_data_issues() + _workbench_group_issues()
+        _path_issues()
+        + _dom_id_issues()
+        + _settings_issues()
+        + _workbench_data_issues()
+        + _workbench_group_issues()
+        + ui_contract.all_issues()
     )
     emit_capped(issues, MAX_REPORTED)
     print(f"[{'FAIL' if issues else 'OK'}] Front-end wiring: {len(_frontend_files())} files, {len(issues)} issues")

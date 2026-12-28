@@ -75,7 +75,10 @@ export async function render(container) {
         .filter((model) => matches(model, query))
         .map((model) => [
           ...baseCells(model),
-          sortCell(el('span', { class: 'mono', text: model.merged_from.join(', ') }), model.merged_from.join(', ')),
+          sortCell(
+            el('span', { class: 'mono', text: model.merged_from.map((item) => item.split('/').pop()).join(', ') }),
+            model.merged_from.join(', '),
+          ),
           model.notes || '-',
         ]);
       const unmergedRows = unmerged

@@ -150,14 +150,14 @@
       !streaming || panel.querySelector('#kas-text-mode').value !== 'bounded';
     toneTags.disabled = !streaming || !toneAvailable || !['narration', 'sentences'].includes(mode);
     panel.querySelector('#kas-tone-help').textContent = !streaming
-      ? 'Requires Stream OpenAI TTS audio.'
+      ? 'Needs Stream OpenAI TTS audio'
       : !toneAvailable
-        ? 'Tone tags are available with Breeze 2.'
+        ? 'Tone tags need Breeze 2'
         : mode === 'narration'
-          ? "Optional. With Media's Narration streaming on, tags set each sentence's instruction; otherwise the first tag applies to the full reply."
+          ? 'Narration streaming: tags set each sentence instruction; off: first tag covers the full reply'
           : mode === 'sentences'
-            ? 'Optional. Each sentence gets its tagged instruction.'
-            : 'Optional. Requires Follow narration or Separate sentences mode.';
+            ? 'Per-sentence tagged instruction'
+            : 'Needs Follow narration or Separate sentences mode';
     for (const id of ['buffer', 'rate', 'transport', 'policy', 'frames', 'lookahead']) {
       panel.querySelector('#kas-' + id).disabled = !streaming;
     }

@@ -10,7 +10,6 @@
   const loadingContexts = new Map();
   const states = new Map();
   const listeners = new Set();
-  let timer;
   function notify() {
     for (const listener of listeners) {
       try {
@@ -91,7 +90,7 @@
           notify();
           return;
         }
-        $('lifecycle-note').textContent = 'Lifecycle controls unavailable.';
+        $('lifecycle-note').textContent = 'Lifecycle controls unavailable';
         $('load-enabled-models').disabled = true;
         $('unload-all').disabled = true;
         for (const stage of ['asr', 'tts', 'llm', 'image', 'video']) {
@@ -186,7 +185,7 @@
     }
   }
   async function setMode(stage, mode, context = 'request') {
-    if (!available) throw new Error('Service lifecycle is not ready.');
+    if (!available) throw new Error('Service lifecycle not ready');
     if (mode === 'preload') loading(stage, context);
     else {
       statusRevision++;
@@ -196,7 +195,7 @@
     $('status').textContent =
       mode === 'preload'
         ? `${context === 'preload' ? 'Preloading' : 'Loading'} ${stage.toUpperCase()}${context === 'preload' ? '' : ' for request'}...`
-        : `${stage.toUpperCase()} ${mode.replaceAll('_', ' ')}.`;
+        : `${stage.toUpperCase()} ${mode.replaceAll('_', ' ')}`;
     try {
       await SpeechTools.checked(
         await fetch('/workspace/lifecycle', {
@@ -241,7 +240,6 @@
     if (!response.ok) throw new Error(`Proxy configuration returned HTTP ${response.status}`);
     managed = true;
     await refresh();
-    timer = setInterval(() => refresh().catch(() => {}), 2500);
   }
   initialize().catch((error) => {
     $('lifecycle-note').textContent = `Lifecycle unavailable: ${error.message}`;
@@ -250,8 +248,5 @@
       node.dataset.state = 'failed';
       node.textContent = `${stage.toUpperCase()} status unavailable`;
     }
-  });
-  window.addEventListener('pagehide', () => {
-    if (timer) clearInterval(timer);
   });
 })();

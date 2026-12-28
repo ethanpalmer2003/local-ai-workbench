@@ -15,6 +15,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.download.frameworks import framework_catalog as update_config
 from scripts.review.audit.inventory_code import empty_folders
+from scripts.review.checks.launch_ownership import launch_ownership_issues
 from scripts.review.checks.layout_index import index_issues
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files, tracked_files
@@ -734,6 +735,7 @@ def scoped(paths: list[str], *, seams: ScopedSeams | None = None) -> int:
             issues += _batch_issues(path, path.read_text(encoding="utf-8-sig"))
     py_paths = [path.relative_to(base).as_posix() for path in files if path.suffix == ".py"]
     issues += run_index(paths=py_paths)
+    issues += launch_ownership_issues(paths)
     emit_capped(issues, MAX_REPORTED)
     print(f"[{'FAIL' if issues else 'OK'}] Layout: {len(files)} changed file(s), {len(issues)} issues")
     return int(bool(issues))
@@ -749,6 +751,7 @@ def main() -> int:
         + _tracked_placement_issues()
         + _batch_placement_issues()
         + _batch_runner_issues()
+        + launch_ownership_issues()
         + _large_file_issues()
         + _trash_path_issues()
         + _write_target_issues()

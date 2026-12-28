@@ -24,11 +24,10 @@ import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launch_util
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.speech.asr.shared import practice_models
-from scripts.launchers.workbench import actions, api, endpoints, harnesses, lifecycle, output_images
+from scripts.launchers.workbench import actions, api, endpoints, harnesses, output_images
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -708,26 +707,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=base_cfg.WORKBENCH.port)
     parser.add_argument("--no-browser", action="store_true", help="serve without opening the page")
     args = parser.parse_args(argv)
-    lifecycle.prune_stale_launchers()
     try:
         server = ExclusiveThreadingHTTPServer((args.host, args.port), WorkbenchHandler)
     except OSError as error:
-        if not launch_util.port_listening(args.port):
-            print(f"[FAIL] workbench could not bind {args.host}:{args.port}: {error}")
-            return 1
-        try:
-            replaced = lifecycle.replace_existing(args.port)
-        except RuntimeError as replace_error:
-            print(f"[FAIL] {replace_error}")
-            return 1
-        if not replaced:
-            print(f"[FAIL] workbench could not bind {args.host}:{args.port}: {error}")
-            return 1
-        try:
-            server = ExclusiveThreadingHTTPServer((args.host, args.port), WorkbenchHandler)
-        except OSError as retry_error:
-            print(f"[FAIL] workbench could not bind {args.host}:{args.port}: {retry_error}")
-            return 1
+        print(f"[FAIL] workbench could not bind {args.host}:{args.port}: {error}")
+        return 1
     url = f"http://{args.host}:{args.port}/"
     print(f"[workbench] {url}", flush=True)
     _workbench_token()

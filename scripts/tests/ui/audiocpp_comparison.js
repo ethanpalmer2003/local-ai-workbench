@@ -349,7 +349,7 @@
     const text = comparisonText.value.trim();
     const jobs = combinations(selected(voices), selected(models), selected(variants));
     if (!text || !jobs.length) {
-      setStatus('Enter text and select a voice, a reference clip and a model.', 'error');
+      setStatus('Enter text, select voice, reference clip and model', 'error');
       return;
     }
     if (![...document.querySelectorAll('#settings input')].every((input) => input.reportValidity())) return;
@@ -368,7 +368,7 @@
       epoch = generation;
     const cards = createBatch(text, jobs);
     run.disabled = true;
-    status.textContent = `Queued ${jobs.length} WAVs.`;
+    status.textContent = `Queued ${jobs.length} WAVs`;
     pending = pending.then(() => execute(cards, payload, text, batchToken, epoch));
   };
 })();

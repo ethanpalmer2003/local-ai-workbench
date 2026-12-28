@@ -41,7 +41,7 @@
         }),
       );
       const result = (await response.json()).video;
-      if (!result?.b64) throw new Error('ComfyUI returned no video.');
+      if (!result?.b64) throw new Error('ComfyUI returned no video');
       video.src = `data:video/mp4;base64,${result.b64}`;
       video.hidden = false;
       figure.hidden = false;

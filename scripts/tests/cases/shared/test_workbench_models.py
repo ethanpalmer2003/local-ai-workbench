@@ -336,6 +336,7 @@ class WorkbenchModelTests(unittest.TestCase):
             rows = api.model_rows(models=[model], packages=(), measured_reader=lambda: {})
         self.assertTrue(rows[0]["modifier"])
         self.assertIsNone(rows[0]["merged_from"])
+        self.assertEqual(rows[0]["filename"], "lora.bin")
 
 
 if __name__ == "__main__":

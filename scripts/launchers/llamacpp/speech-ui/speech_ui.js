@@ -238,7 +238,7 @@
         ? saved
         : common.find((row) => row.code === 'fr')?.locale || common[0]?.locale || '';
       ready = !!selectedLanguage;
-      status(ready ? '' : 'ASR and TTS have no common language. Change models in /test/.');
+      status(ready ? '' : 'No common ASR/TTS language, change models in /test/');
     } catch (error) {
       ready = false;
       status(error.message);
