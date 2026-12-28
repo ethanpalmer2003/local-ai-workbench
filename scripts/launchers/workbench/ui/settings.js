@@ -11,6 +11,7 @@ let lastLifecycle = null;
 let modelCatalog = null;
 let uiMetadata = null;
 let selectedCombination = '';
+let stageSignature = '';
 const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
 
@@ -131,8 +132,54 @@ async function moveEvictionStage(stage, offset) {
   }
 }
 
+function ensureStageSwitches(lifecycle) {
+  const lifecycleStages = lifecycle?.stages || {};
+  const stages = (uiMetadata?.stages || []).filter((row) => Object.hasOwn(lifecycleStages, row.id));
+  const modes = uiMetadata?.stage_modes || [];
+  const stageKey = stages.map((row) => `${row.id}:${row.title}:${row.control}`).join('|');
+  const modeKey = modes.map((row) => `${row.id}:${row.title}`).join('|');
+  const signature = `${stageKey}::${modeKey}`;
+  if (signature === stageSignature) return;
+  stageSignature = signature;
+  stageSelects = [];
+  stageModelSelects = [];
+  const holder = document.getElementById('stage-switches');
+  if (!holder) return;
+  holder.replaceChildren(
+    ...stages.map((row) => {
+      const label = el('label', { class: 'stage-select' }, row.title);
+      if (row.control === 'select') {
+        const model = el('select', {
+          class: 'stage-model',
+          'data-stage': row.id,
+          'aria-label': `${row.title} model`,
+          disabled: '',
+        });
+        model.addEventListener('change', () => void changeStageModel(model));
+        stageModelSelects.push(model);
+        label.append(model);
+      }
+      const mode = el(
+        'select',
+        {
+          class: 'stage-mode',
+          'data-stage': row.id,
+          'aria-label': `${row.title} mode`,
+          disabled: '',
+        },
+        ...modes.map((item) => el('option', { value: item.id, text: item.title })),
+      );
+      mode.addEventListener('change', () => void changeStageMode(mode));
+      stageSelects.push(mode);
+      label.append(mode);
+      return label;
+    }),
+  );
+}
+
 function syncStageModes(lifecycle) {
   if (lifecycle) lastLifecycle = lifecycle;
+  ensureStageSwitches(lastLifecycle);
   for (const select of stageSelects) {
     const info = lastLifecycle?.stages?.[select.dataset.stage];
     if (!info) {
@@ -290,6 +337,7 @@ async function loadHeader() {
     const [catalog, lifecycle, ui] = await Promise.all([api.speechModels(), api.speechLifecycle(), api.ui()]);
     modelCatalog = catalog;
     uiMetadata = ui;
+    ensureStageSwitches(lifecycle);
     syncHeaderModels(catalog);
     syncCombinations();
     syncStageModes(lifecycle);
@@ -303,15 +351,9 @@ async function loadHeader() {
 }
 
 function initStageSwitches() {
-  stageSelects = [...document.querySelectorAll('.stage-mode[data-stage]')];
-  stageModelSelects = [...document.querySelectorAll('.stage-model[data-stage]')];
   evictionOrderList = document.getElementById('eviction-order-list');
   evictionOrderSummary = document.getElementById('eviction-order-summary');
   combinationSelect = document.getElementById('combination-select');
-  for (const select of stageSelects) select.addEventListener('change', () => void changeStageMode(select));
-  for (const select of stageModelSelects) {
-    select.addEventListener('change', () => void changeStageModel(select));
-  }
   combinationSelect?.addEventListener('change', () => void changeCombination(combinationSelect));
   void loadHeader();
   void refreshStageModes();

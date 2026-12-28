@@ -6,17 +6,21 @@ from scripts.launchers.workbench import server
 
 
 class WorkbenchUiTests(unittest.TestCase):
-    def test_workbench_header_has_short_modes_and_stage_model_picks(self):
+    def test_workbench_header_renders_stages_from_backend_metadata(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
-        for stage in ("asr", "tts", "llm"):
-            self.assertIn(f'class="stage-model" data-stage="{stage}"', html)
+        script = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
+        self.assertIn('id="stage-switches"', html)
         self.assertIn('id="combination-select"', html)
+        self.assertNotIn('data-stage="', html)
+        for label in ("Preload", "Load on first", "Per request", "Evictable", "Unloaded"):
+            self.assertNotIn(f">{label}</option>", html)
+        self.assertIn("uiMetadata?.stages", script)
+        self.assertIn("uiMetadata?.stage_modes", script)
+        self.assertIn("lifecycle?.stages", script)
         for name in ("load-combination", "reset-models", "refresh"):
             self.assertNotIn(f'id="{name}"', html)
         for name in ("settings-panel", "coding-controls", "coding-start", "coding-stop"):
             self.assertNotIn(f'id="{name}"', html)
-        for label in ("Preload", "Load on first", "Per request", "Evictable", "Unloaded"):
-            self.assertIn(f">{label}</option>", html)
         for old in ("on_demand_load", "On demand load", "On demand load and then unload", 'value="loaded"'):
             self.assertNotIn(old, html)
         self.assertNotIn('value="on_demand"', html)

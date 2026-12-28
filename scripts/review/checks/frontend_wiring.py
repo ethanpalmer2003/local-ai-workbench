@@ -1,4 +1,4 @@
-"""Check front-end wiring: HTML/JS asset paths, DOM ids, launcher settings keys and workbench data."""
+"""Check front-end wiring, settings and workbench backend group ownership."""
 
 import ast
 import os
@@ -9,9 +9,12 @@ from pathlib import Path
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
+from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+from scripts.launchers.shared.services import service_lifecycle
 from scripts.launchers.speech.asr.shared import stages
 from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 from scripts.launchers.workbench import api as workbench_api
+from scripts.launchers.workbench import ui_links
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import files_under
 from scripts.shared.section_output import emit_capped
@@ -326,8 +329,98 @@ def _workbench_data_issues() -> list[str]:
     return _literal_issues(files, _backend_owned_literals())
 
 
+def _workbench_service_issues() -> list[str]:
+    """Service categories come from the default framework map, not the workbench endpoint table."""
+    issues: list[str] = []
+    fields = getattr(workbench_api.ServiceEndpoint, "__dataclass_fields__", {})
+    if "category" in fields:
+        issues.append("workbench ServiceEndpoint owns categories; derive them from DEFAULT_FRAMEWORKS")
+    defaults = set(DEFAULT_FRAMEWORKS.values())
+    if set(workbench_api.SERVICE_ENDPOINTS) != defaults:
+        issues.append(
+            f"workbench service endpoints {sorted(workbench_api.SERVICE_ENDPOINTS)} do not match "
+            f"default frameworks {sorted(defaults)}"
+        )
+    for service_id in workbench_api.SERVICE_ENDPOINTS:
+        categories = workbench_api.service_categories(service_id)
+        if not categories:
+            issues.append(f"workbench service {service_id} has no default category")
+        elif any(DEFAULT_FRAMEWORKS.get(category) != service_id for category in categories):
+            issues.append(f"workbench service {service_id} claims a non-default category")
+    return issues
+
+
+def _stage_row_issues(row: object) -> list[str]:
+    """One stage row mirrors the backend title and control."""
+    if not isinstance(row, dict):
+        return []
+    stage = row.get("id")
+    if not isinstance(stage, str):
+        return []
+    issues: list[str] = []
+    if row.get("title") != service_lifecycle.STAGE_TITLES.get(stage):
+        issues.append(f"workbench stage {stage!r} title is not the backend title")
+    expected_control = "select" if stage in service_lifecycle.SELECT_STAGES else "model"
+    if row.get("control") != expected_control:
+        issues.append(f"workbench stage {stage!r} control is not the backend control")
+    return issues
+
+
+def _stage_html_issues() -> list[str]:
+    """Static stage tabs and modes in index.html bypass backend metadata."""
+    index_html = _read(WORKBENCH_UI / "index.html")
+    issues: list[str] = []
+    if re.search(r"\bdata-stage\s*=", index_html):
+        issues.append("workbench index.html hardcodes stage tabs; render them from backend metadata")
+    if "<option" in index_html:
+        issues.append("workbench index.html hardcodes stage options; render them from backend metadata")
+    return issues
+
+
+def _workbench_stage_issues(metadata: dict[str, object]) -> list[str]:
+    """Workbench stage tabs and titles mirror the backend stage owner."""
+    stages = metadata.get("stages")
+    if not isinstance(stages, list):
+        return ["workbench /api/ui metadata has no stages"]
+    issues: list[str] = []
+    ids = [row.get("id") for row in stages if isinstance(row, dict)]
+    expected_stages = list(service_lifecycle.STAGES)
+    if ids != expected_stages:
+        issues.append(f"workbench stages {ids} do not mirror backend stages {expected_stages}")
+    for row in stages:
+        issues.extend(_stage_row_issues(row))
+    expected_modes = [{"id": mode, "title": service_lifecycle.MODE_TITLES[mode]} for mode in service_lifecycle.MODES]
+    if metadata.get("stage_modes") != expected_modes:
+        issues.append("workbench stage modes do not mirror backend MODES and MODE_TITLES")
+    return issues + _stage_html_issues()
+
+
+def _workbench_link_issues() -> list[str]:
+    """The Links tab framework rows must be default frameworks."""
+    defaults = set(DEFAULT_FRAMEWORKS.values())
+    issues: list[str] = []
+    for row in ui_links.ui_links().get("services", []):
+        if not isinstance(row, dict):
+            continue
+        service_id = row.get("id")
+        if service_id not in defaults and service_id != "openwebui":
+            issues.append(f"workbench Links service {service_id!r} is not a default framework")
+    return issues
+
+
+def _workbench_group_issues() -> list[str]:
+    """Workbench tabs and service categories must mirror backend stages and framework defaults."""
+    return [
+        *_workbench_service_issues(),
+        *_workbench_stage_issues(workbench_api.ui_metadata()),
+        *_workbench_link_issues(),
+    ]
+
+
 def main() -> int:
-    issues = _path_issues() + _dom_id_issues() + _settings_issues() + _workbench_data_issues()
+    issues = (
+        _path_issues() + _dom_id_issues() + _settings_issues() + _workbench_data_issues() + _workbench_group_issues()
+    )
     emit_capped(issues, MAX_REPORTED)
     print(f"[{'FAIL' if issues else 'OK'}] Front-end wiring: {len(_frontend_files())} files, {len(issues)} issues")
     return int(bool(issues))

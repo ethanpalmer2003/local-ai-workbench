@@ -6,14 +6,40 @@ import time
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, NamedTuple
 
 from scripts.launchers.shared.services.process import stop_owned
 
 MODES = ("preload", "load_on_first", "per_request", "evictable", "unloaded")
 PRIORITY_VALUES = (1, 2, 3, 4, 5)
 STAGES = ("asr", "tts", "llm", "image", "videogen")
-DEFAULT_PRIORITIES = {"asr": 3, "tts": 4, "llm": 5, "image": 2, "videogen": 1}
+
+
+class StageDefaults(NamedTuple):
+    """One backend stage's title, eviction priority and model-selection control."""
+
+    title: str
+    priority: int
+    selectable: bool
+
+
+STAGE_META = {
+    "asr": StageDefaults("ASR", 3, True),
+    "tts": StageDefaults("TTS", 4, True),
+    "llm": StageDefaults("LLM", 5, True),
+    "image": StageDefaults("Image", 2, False),
+    "videogen": StageDefaults("Video", 1, False),
+}
+STAGE_TITLES = {stage: meta.title for stage, meta in STAGE_META.items()}
+SELECT_STAGES = frozenset(stage for stage, meta in STAGE_META.items() if meta.selectable)
+DEFAULT_PRIORITIES = {stage: meta.priority for stage, meta in STAGE_META.items()}
+MODE_TITLES = {
+    "preload": "Preload",
+    "load_on_first": "Load on first",
+    "per_request": "Per request",
+    "evictable": "Evictable",
+    "unloaded": "Unloaded",
+}
 
 
 @dataclass

@@ -10,6 +10,7 @@ from typing import Any, cast
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
+from scripts.launchers.shared.services import service_lifecycle
 from scripts.launchers.speech.asr.shared import stages as speech_stages
 from scripts.launchers.workbench import actions, api
 
@@ -96,21 +97,25 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual([row["id"] for row in rows], list(api.SERVICE_ENDPOINTS))
         self.assertTrue(all("label" not in row and "role" not in row for row in rows))
         categories = {row["id"]: row["category"] for row in rows}
-        self.assertEqual(categories["audiocpp"], ["asr", "tts"])
+        self.assertEqual(categories["audiocpp"], ["asr", "tts", "tts-multilingual"])
         self.assertEqual(categories["sdcpp"], ["image"])
         self.assertEqual(categories["comfyui"], ["videogen"])
-        self.assertEqual(categories["llamacpp"], ["llm-chat"])
+        self.assertEqual(categories["llamacpp"], ["llm-multilingual", "llm-chat", "llm-projector", "embedding"])
         self.assertEqual(categories["polystrata"], ["llm-coding"])
         self.assertNotIn("koboldcpp", categories)
         self.assertNotIn("strata", categories)
         self.assertTrue(all(set(row["category"]) <= set(CATEGORIES) for row in rows))
 
-    def test_service_categories_reject_names_outside_the_model_catalog_vocabulary(self):
+    def test_service_endpoints_do_not_declare_their_own_categories(self):
         from scripts.config.models.catalog import CATEGORIES
+        from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 
-        self.assertTrue({"asr", "tts", "image", "videogen"} <= set(CATEGORIES))
-        with self.assertRaisesRegex(ValueError, "Unknown model catalog categories"):
-            api.ServiceEndpoint(("speech",), 1234)
+        self.assertTrue(set(DEFAULT_FRAMEWORKS) <= set(CATEGORIES))
+        self.assertNotIn("category", api.ServiceEndpoint.__dataclass_fields__)
+        for service_id in api.SERVICE_ENDPOINTS:
+            categories = api.service_categories(service_id)
+            self.assertTrue(categories)
+            self.assertTrue(all(DEFAULT_FRAMEWORKS[category] == service_id for category in categories))
 
     def test_ui_metadata_owns_stage_models_combinations_and_commands(self):
         ui = cast(dict[str, Any], api.ui_metadata())
@@ -123,6 +128,10 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(ui["coding"]["framework"], "polystrata")
         self.assertEqual(ui["coding"]["service_id"], "polystrata")
         self.assertEqual(ui["combinations"], list(speech_stages.COMBINATIONS))
+        self.assertEqual(
+            ui["stage_modes"],
+            [{"id": mode, "title": service_lifecycle.MODE_TITLES[mode]} for mode in service_lifecycle.MODES],
+        )
         self.assertEqual(rows["videogen"]["view"], "videogen")
         self.assertIn("bat/windows/browser/comfyui/launch_comfyui.bat", ui["commands"]["videogen"])
         self.assertEqual(ui["gateway_links"]["sdcpp"]["href"], "/gateway/sdcpp/v1/models")

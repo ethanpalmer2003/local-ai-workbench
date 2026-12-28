@@ -11,7 +11,7 @@ import re
 import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -21,12 +21,12 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
-from scripts.config.models.catalog import CATEGORIES as MODEL_CATEGORIES
 from scripts.config.models.packages import CPU_ONLY_MODELS, MODIFIER_PREFIXES, PACKAGES
 from scripts.config.shared import contexts
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
+from scripts.launchers.shared.services.service_lifecycle import MODE_TITLES, MODES, SELECT_STAGES, STAGE_TITLES
 from scripts.launchers.shared.services.vram_estimate import (
     gguf_cpu_moe_estimate_mb,
     model_vram_estimate_mb,
@@ -49,19 +49,13 @@ IMAGE_SAMPLERS = ("euler_a", "euler", "heun", "dpmpp_2m", "dpmpp_2m_sde", "dpmpp
 
 @dataclass(frozen=True)
 class ServiceEndpoint:
-    """One configured service endpoint. The single place its categories, port, launcher and gateway live."""
+    """One configured service endpoint. Categories come from the category default frameworks."""
 
-    category: tuple[str, ...]
     port: int
     backend: str | None = None
     internal_port: int | None = None
     launch: str = ""
     gateway: str | None = None
-
-    def __post_init__(self) -> None:
-        unknown = sorted(set(self.category) - set(MODEL_CATEGORIES))
-        if unknown:
-            raise ValueError(f"Unknown model catalog categories for service: {', '.join(unknown)}")
 
 
 ListenerMap = dict[int, list[int]]
@@ -71,32 +65,26 @@ ReadyProbe = Callable[[tuple[str, ServiceEndpoint]], bool]
 COMFYUI_BAT = "bat/windows/browser/comfyui/launch_comfyui.bat"
 ALL_SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
     "llamacpp": ServiceEndpoint(
-        ("llm-chat", "llm-coding"),
         base_cfg.LLAMACPP_SERVICE.port,
         "llamacpp",
         launch="bat/windows/launch_llamacpp_pi_agent.bat",
         gateway="/gateway/llamacpp/v1/models",
     ),
     "audiocpp": ServiceEndpoint(
-        ("asr", "tts"),
         speech_cfg.AUDIOCPP_SERVICE.port,
         "audiocpp",
         speech_cfg.AUDIOCPP_SERVICE.internal_port,
         gateway="/gateway/audiocpp/v1/models",
     ),
     "sdcpp": ServiceEndpoint(
-        ("image", "videogen"),
         base_cfg.SDCPP_SERVICE.port,
         "sdcpp",
         base_cfg.SDCPP_SERVICE.internal_port,
         launch="bat/windows/browser/launch_sdcpp.bat",
         gateway="/gateway/sdcpp/v1/models",
     ),
-    "comfyui": ServiceEndpoint(
-        ("image", "videogen"), base_cfg.COMFYUI_PORT, launch=COMFYUI_BAT, gateway="/gateway/comfyui/"
-    ),
+    "comfyui": ServiceEndpoint(base_cfg.COMFYUI_PORT, launch=COMFYUI_BAT, gateway="/gateway/comfyui/"),
     "koboldcpp": ServiceEndpoint(
-        ("asr", "llm-chat", "tts"),
         speech_cfg.KOBOLDCPP_PORT,
         "koboldcpp",
         speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
@@ -104,28 +92,22 @@ ALL_SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         gateway="/gateway/koboldcpp/",
     ),
     "polystrata": ServiceEndpoint(
-        ("llm-coding",),
-        coding_clients.POLYSTRATA_SERVICE.port,
-        "strata",
-        launch=coding_clients.POLYSTRATA_SERVICE.launcher,
+        coding_clients.POLYSTRATA_SERVICE.port, "strata", launch=coding_clients.POLYSTRATA_SERVICE.launcher
     ),
     "strata": ServiceEndpoint(
-        ("llm-coding",), coding_clients.STRATA_SERVICE.port, "strata", launch="bat/windows/launch_strata_pi_agent.bat"
+        coding_clients.STRATA_SERVICE.port, "strata", launch="bat/windows/launch_strata_pi_agent.bat"
     ),
 }
 
 
-def _default_endpoints() -> dict[str, ServiceEndpoint]:
-    """Keep each endpoint only for categories where its framework is the default."""
-    selected: dict[str, ServiceEndpoint] = {}
-    for service_id, endpoint in ALL_SERVICE_ENDPOINTS.items():
-        categories = tuple(category for category in endpoint.category if DEFAULT_FRAMEWORKS.get(category) == service_id)
-        if categories:
-            selected[service_id] = replace(endpoint, category=categories)
-    return selected
+def service_categories(service_id: str) -> tuple[str, ...]:
+    """The catalog categories whose default framework is one service."""
+    return tuple(category for category, framework in DEFAULT_FRAMEWORKS.items() if framework == service_id)
 
 
-SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = _default_endpoints()
+SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
+    service_id: endpoint for service_id, endpoint in ALL_SERVICE_ENDPOINTS.items() if service_categories(service_id)
+}
 
 
 class ModelRow(TypedDict):
@@ -165,8 +147,6 @@ VIEW_COMMANDS: dict[str, tuple[str, ...]] = {
     "videogen": (SERVICE_BATS["comfyui"], SERVICE_BATS["sdcpp"]),
     "benchmarks": BENCHMARK_BATS,
 }
-STAGE_TITLES = {"asr": "ASR", "tts": "TTS", "llm": "LLM", "image": "Image", "videogen": "Video"}
-SELECT_STAGES = frozenset({"asr", "tts", "llm"})
 GATEWAY_LINKS: dict[str, dict[str, str]] = {
     service_id: {"label": service_id, "href": endpoint.gateway}
     for service_id, endpoint in SERVICE_ENDPOINTS.items()
@@ -427,7 +407,7 @@ def _service_rows(
     return [
         {
             "id": service_id,
-            "category": list(endpoint.category),
+            "category": list(service_categories(service_id)),
             "port": endpoint.port,
             "internal_port": endpoint.internal_port,
             "ready": ready[service_id],
@@ -676,6 +656,7 @@ def ui_metadata() -> dict[str, object]:
             "service_id": DEFAULT_FRAMEWORKS["llm-coding"],
         },
         "combinations": list(stages.COMBINATIONS),
+        "stage_modes": [{"id": mode, "title": MODE_TITLES[mode]} for mode in MODES],
         "commands": {view: list(commands) for view, commands in VIEW_COMMANDS.items()},
         "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
         "image_models": list(base_cfg.SDCPP_PROFILES),

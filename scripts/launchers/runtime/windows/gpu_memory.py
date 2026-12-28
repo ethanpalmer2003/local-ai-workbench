@@ -77,7 +77,9 @@ def _get_windows_memory(pid: int | None) -> GpuMemorySnapshot | None:
     target_pids, process_names = _get_windows_processes(pid) if pid is not None else (set(), {})
     script = (
         "$c = Get-Counter -Counter "
-        "'\\GPU Adapter Memory(*)\\Dedicated Usage','\\GPU Adapter Memory(*)\\Shared Usage','\\GPU Process Memory(*)\\Dedicated Usage'; "
+        "'\\GPU Adapter Memory(*)\\Dedicated Usage',"
+        "'\\GPU Adapter Memory(*)\\Shared Usage',"
+        "'\\GPU Process Memory(*)\\Dedicated Usage'; "
         "$c.CounterSamples | ForEach-Object { [PSCustomObject]@{Path=$_.Path;Value=$_.CookedValue} } | "
         "ConvertTo-Json -Compress"
     )

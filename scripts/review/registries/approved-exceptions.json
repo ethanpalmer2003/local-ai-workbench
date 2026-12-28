@@ -111,7 +111,7 @@
       "owner": "scripts/review/registries/taxonomies.py"
     },
     "Taxonomy non-label exceptions": {
-      "count": 5,
+      "count": 4,
       "kind": "exemption",
       "owner": "scripts/review/registries/taxonomies.py"
     },
