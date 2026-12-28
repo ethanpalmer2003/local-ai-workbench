@@ -5,6 +5,7 @@ import contextlib
 import statistics
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,7 @@ from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.launchers.runtime import gpu_selection
+from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.timing import timed
@@ -57,6 +59,7 @@ class EngineSession:
     process: subprocess.Popen[Any] | None = None
     startup_seconds: float | None = None
     log_file: Path | None = None
+    spill_check: Callable[[], str] | None = None
 
     def stop(self) -> None:
         if self.process is None:
@@ -73,9 +76,18 @@ def _llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSessi
     if args.profile not in profiles:
         raise ValueError(f"Unknown profile {args.profile}; choose from {', '.join(sorted(profiles))}")
     config = LlamaConfig(args.profile, build_name=args.build, profiles=profiles, context_size=args.context_size)
-    refusal = config.dense_fit_refusal()
+    baseline = get_gpu_memory_snapshot() if config.dense_guard_applies else None
+    refusal = config.dense_fit_refusal(baseline)
     if refusal:
         raise ValueError(refusal)
+    spill_check: Callable[[], str] | None = None
+    if baseline is not None:
+
+        def _check_spill() -> str:
+            return config.dense_spill_refusal(baseline, get_gpu_memory_snapshot())
+
+        spill_check = _check_spill
+
     log_file = output.logs / "llama-server.log"
     process = launch_util.launch_process(
         config.build_cmd(log_file),
@@ -93,6 +105,7 @@ def _llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSessi
         features=f"build {args.build or base_cfg.llamacpp_build('coding')}; profile {args.profile}",
         process=process,
         log_file=log_file,
+        spill_check=spill_check,
     )
 
 
@@ -257,6 +270,10 @@ def _run_engine(args: argparse.Namespace, output: RunPaths, context: str) -> dic
                 interval=0.5,
             )
             session.startup_seconds = time.perf_counter() - started
+        if session.spill_check is not None:
+            refusal = session.spill_check()
+            if refusal:
+                raise ValueError(refusal)
         rows = _task_rows(session, args, context)
         result = _summarize(rows)
         result.update(

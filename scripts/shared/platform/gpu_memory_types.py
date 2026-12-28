@@ -28,6 +28,7 @@ class GpuMemorySnapshot:
     other_ai_mb: float | None = None
     other_non_ai_mb: float | None = None
     adapter_id: str | None = None
+    shared_used_mb: float | None = None
 
     @property
     def available_mb(self) -> float | None:

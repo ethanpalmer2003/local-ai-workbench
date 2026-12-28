@@ -41,6 +41,7 @@ from scripts.launchers.shared.services.vram_estimate import MIB, inspect_model_l
 from scripts.shared.tables import render_table
 
 DRY_RUN_LOG_FILE = project_cfg.component("llamacpp").logs_dir / "llama_server.log"
+DENSE_SHARED_SPILL_MB = 1800.0
 
 
 def _merge_profile(profile: llama_profiles.LLMProfile, overrides: dict[str, str] | None) -> llama_profiles.LLMProfile:
@@ -186,22 +187,27 @@ class LlamaConfig:
         args += list(self.profile.flags)
         return [str(self.exe)] + args
 
+    @property
+    def dense_guard_applies(self) -> bool:
+        """Whether this is a dense no-offload profile that must stay in dedicated VRAM."""
+        if self.profile.ple or any(
+            key in self.profile.extra_args
+            for key in ("n-cpu-moe", "cpu-moe", "n-cpu-ffn", "moe-cache-mib", "moe-cache-fit")
+        ):
+            return False
+        if str(self.profile.extra_args.get("fit", "")).lower() != "off":
+            return False
+        return not inspect_model_layout(self.model).is_moe
+
     def dense_fit_refusal(self, snapshot: Any | None = None) -> str:
         """Refuse a dense no-offload profile when free VRAM cannot hold its weights and KV.
 
         Applies to profiles that set `fit` off and carry no expert or FFN offload flags. The estimate
         uses the shared memory planner. a host GPU query that is unavailable skips the guard.
         """
-        if self.profile.ple or any(
-            key in self.profile.extra_args
-            for key in ("n-cpu-moe", "cpu-moe", "n-cpu-ffn", "moe-cache-mib", "moe-cache-fit")
-        ):
-            return ""
-        if str(self.profile.extra_args.get("fit", "")).lower() != "off":
+        if not self.dense_guard_applies:
             return ""
         layout = inspect_model_layout(self.model)
-        if layout.is_moe:
-            return ""
         context = int(self.profile.extra_args.get("ctx-size") or self.get_ini().get("ctx-size") or 0)
         plan = plan_model_memory(layout, context=context)
         current = get_gpu_memory_snapshot() if snapshot is None else snapshot
@@ -215,6 +221,23 @@ class LlamaConfig:
             f"[FAIL] dense profile {self.name} needs {needed_mib:.0f} MiB VRAM at {context} context; "
             f"{free_mib:.0f} MiB of {current.total_mb:.0f} MiB free. Refusing to spill; free VRAM or "
             "use a minimum-offload profile"
+        )
+
+    def dense_spill_refusal(self, before: Any | None, after: Any | None) -> str:
+        """Refuse a dense no-offload profile that put weights in shared GPU memory (system RAM)."""
+        if not self.dense_guard_applies or before is None or after is None:
+            return ""
+        before_shared = getattr(before, "shared_used_mb", None)
+        after_shared = getattr(after, "shared_used_mb", None)
+        if before_shared is None or after_shared is None:
+            return ""
+        spilled_mib = after_shared - before_shared
+        if spilled_mib <= DENSE_SHARED_SPILL_MB:
+            return ""
+        return (
+            f"[FAIL] dense profile {self.name} spilled {spilled_mib:.0f} MiB into shared GPU memory "
+            "(system RAM) after load; dense weights must stay in VRAM. Free VRAM or use a "
+            "minimum-offload profile"
         )
 
 
@@ -394,7 +417,8 @@ def launch(
     build_cmd, so describing a command stays side-effect free.
     """
     conf = conf or LlamaConfig()
-    refusal = conf.dense_fit_refusal()
+    baseline = get_gpu_memory_snapshot() if conf.dense_guard_applies else None
+    refusal = conf.dense_fit_refusal(baseline)
     if refusal:
         raise SystemExit(refusal)
     launch_fn = launch_process if launch_process_fn is None else launch_process_fn
@@ -460,6 +484,11 @@ def launch(
             if code is not None:
                 raise RuntimeError(f"llama-server exited with code {code}; see {monitor.log_file}")
             raise TimeoutError(f"llama-server did not become ready on port {port}; see {monitor.log_file}")
+
+        if baseline is not None:
+            spill = conf.dense_spill_refusal(baseline, get_gpu_memory_snapshot())
+            if spill:
+                raise SystemExit(spill)
 
         _warmup(conf, preload=preload)
         print_ready("llm", port=port, args=cmd, profile=conf.name, model=conf.model.name)

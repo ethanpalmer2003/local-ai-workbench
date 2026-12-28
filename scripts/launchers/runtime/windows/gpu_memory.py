@@ -77,7 +77,7 @@ def _get_windows_memory(pid: int | None) -> GpuMemorySnapshot | None:
     target_pids, process_names = _get_windows_processes(pid) if pid is not None else (set(), {})
     script = (
         "$c = Get-Counter -Counter "
-        "'\\GPU Adapter Memory(*)\\Dedicated Usage','\\GPU Process Memory(*)\\Dedicated Usage'; "
+        "'\\GPU Adapter Memory(*)\\Dedicated Usage','\\GPU Adapter Memory(*)\\Shared Usage','\\GPU Process Memory(*)\\Dedicated Usage'; "
         "$c.CounterSamples | ForEach-Object { [PSCustomObject]@{Path=$_.Path;Value=$_.CookedValue} } | "
         "ConvertTo-Json -Compress"
     )
@@ -99,6 +99,7 @@ class SampleBatch(NamedTuple):
     """Adapter totals in MB and per-process usage rows from one Get-Counter sample."""
 
     adapter_mb: dict[str, float]
+    adapter_shared_mb: dict[str, float]
     process_samples: list[tuple[str, int, float]]
 
 
@@ -106,9 +107,10 @@ def _collect_samples(samples: object) -> SampleBatch:
     """Split Get-Counter JSON into adapter totals (MB) and per-process usage (MB)."""
     entries = [samples] if isinstance(samples, dict) else samples
     adapter_mb: dict[str, float] = {}
+    adapter_shared_mb: dict[str, float] = {}
     process_samples: list[tuple[str, int, float]] = []
     if not isinstance(entries, list):
-        return SampleBatch(adapter_mb, process_samples)
+        return SampleBatch(adapter_mb, adapter_shared_mb, process_samples)
     for sample in entries:
         if not isinstance(sample, dict):
             continue
@@ -121,12 +123,15 @@ def _collect_samples(samples: object) -> SampleBatch:
             continue
         value_mb = float(value) / (1024 * 1024)
         if "gpu adapter memory" in path:
-            adapter_mb[adapter] = adapter_mb.get(adapter, 0.0) + value_mb
+            if "shared usage" in path:
+                adapter_shared_mb[adapter] = adapter_shared_mb.get(adapter, 0.0) + value_mb
+            else:
+                adapter_mb[adapter] = adapter_mb.get(adapter, 0.0) + value_mb
         elif "gpu process memory" in path:
             match = re.search(r"pid_(\d+)", path)
             if match:
                 process_samples.append((adapter, int(match.group(1)), value_mb))
-    return SampleBatch(adapter_mb, process_samples)
+    return SampleBatch(adapter_mb, adapter_shared_mb, process_samples)
 
 
 def _attribute_usage(
@@ -171,14 +176,22 @@ def parse_windows_memory(
     samples: object, target_pids: set[int], process_names: Mapping[int, WindowsProcess]
 ) -> GpuMemorySnapshot | None:
     """Use the adapter-wide counter for the total: the sum of per-process counters can exceed it."""
-    adapter_mb, process_samples = _collect_samples(samples)
+    adapter_mb, adapter_shared_mb, process_samples = _collect_samples(samples)
     if not adapter_mb:
         return None
     selected = _selected_adapter(adapter_mb, _attribute_usage(adapter_mb, process_samples, target_pids))
     process_mb, other_ai_mb, other_non_ai_mb = _split_process_memory(
         process_samples, selected, target_pids, process_names
     )
-    return GpuMemorySnapshot(adapter_mb[selected], None, process_mb, other_ai_mb, other_non_ai_mb, selected)
+    return GpuMemorySnapshot(
+        adapter_mb[selected],
+        None,
+        process_mb,
+        other_ai_mb,
+        other_non_ai_mb,
+        selected,
+        shared_used_mb=adapter_shared_mb.get(selected),
+    )
 
 
 class _AdapterDesc(ctypes.Structure):

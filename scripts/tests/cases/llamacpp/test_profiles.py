@@ -52,6 +52,19 @@ class Qwen4ProfileTests(unittest.TestCase):
         self.assertEqual(LlamaConfig("qwen4").dense_fit_refusal(busy), "")
         self.assertEqual(LlamaConfig("glimmer-offload").dense_fit_refusal(busy), "")
 
+    def test_dense_no_offload_refuses_when_load_spills_into_shared_memory(self):
+        from types import SimpleNamespace
+
+        from scripts.launchers.llamacpp.llamacpp import DENSE_SHARED_SPILL_MB, LlamaConfig
+
+        before = SimpleNamespace(total_mb=16177, used_mb=1036, shared_used_mb=18.0)
+        fast = SimpleNamespace(total_mb=16177, used_mb=14171, shared_used_mb=18.0 + DENSE_SHARED_SPILL_MB - 100)
+        spilled = SimpleNamespace(total_mb=16177, used_mb=12959, shared_used_mb=18.0 + DENSE_SHARED_SPILL_MB + 800)
+        self.assertEqual(LlamaConfig("glimmer").dense_spill_refusal(before, fast), "")
+        self.assertIn("shared GPU memory", LlamaConfig("glimmer").dense_spill_refusal(before, spilled))
+        self.assertEqual(LlamaConfig("qwen4").dense_spill_refusal(before, spilled), "")
+        self.assertEqual(LlamaConfig("glimmer-offload").dense_spill_refusal(before, spilled), "")
+
     def test_model_path_accepts_a_label_a_basename_and_an_absolute_path(self):
         from scripts.config import project_config as project_cfg
         from scripts.launchers.llamacpp.llamacpp import _model_path
