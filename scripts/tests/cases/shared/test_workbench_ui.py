@@ -37,6 +37,16 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Top evicts first. Bottom stays longest.", html)
         self.assertIn("speechPriorityOrder", script)
 
+    def test_tables_name_their_default_order_and_current_sort(self):
+        ui_dir = server.UI_DIR
+        components = (ui_dir / "components.js").read_text(encoding="utf-8")
+        styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("defaultOrder", components)
+        self.assertIn("Default order:", components)
+        self.assertIn("Sorted by", components)
+        self.assertIn("Reset sorting", components)
+        self.assertIn(".table-toolbar { display: flex; align-items: center; justify-content: flex-end;", styles)
+
     def test_no_not_in_use_tab(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")

@@ -154,7 +154,7 @@ h3 { font-size: 15px; }
 .badge[data-tone="error"] { color: var(--bad); border-color: #7d4343; }
 .badge[data-tone="info"] { color: var(--focus); border-color: #3d6592; }
 .table-box { display: grid; width: 100%; max-width: 100%; min-width: 0; gap: 6px; }
-.table-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.table-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .table-sort-status { font-size: 12px; }
 .table-reset { min-height: 30px; padding: 4px 10px; font-size: 13px; }
 .table-reset:disabled { opacity: 0.55; cursor: default; }

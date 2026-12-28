@@ -101,7 +101,11 @@ export async function render(container) {
           buttons.length ? el('div', { class: 'actions' }, ...buttons) : el('span', { class: 'muted', text: '-' }),
         ];
       });
-      parts.push(table(['Harness', 'Interface', 'Phone address', 'Status', 'How it runs', ''], rows));
+      parts.push(
+        table(['Harness', 'Interface', 'Phone address', 'Status', 'How it runs', ''], rows, {
+          defaultOrder: 'configured harness order',
+        }),
+      );
       holder.replaceChildren(...parts);
     } catch (error) {
       holder.replaceChildren(failure(error));

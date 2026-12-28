@@ -150,6 +150,7 @@ export async function render(container) {
             controls(service, state, run),
           ];
         }),
+        { defaultOrder: 'configured endpoint order' },
       ),
     );
     return ui;

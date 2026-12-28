@@ -76,11 +76,12 @@ function compareSortValues(left, right) {
 /**
  * @param {string[]} columns
  * @param {unknown[][]} rows
- * @param {{ sort?: SortState }} [options]
+ * @param {{ sort?: SortState, defaultOrder?: string }} [options]
  */
 export function table(columns, rows, options = {}) {
   /** @type {SortState} */
   const sort = options.sort ?? { column: null, direction: 'asc' };
+  const defaultOrder = options.defaultOrder ?? 'source order';
   const entries = rows.map((row) => ({
     row,
     tr: el('tr', {}, ...row.map((cell) => el('td', {}, sortCellContent(cell)))),
@@ -108,11 +109,12 @@ export function table(columns, rows, options = {}) {
   });
   const headers = columns.map((_, index) => el('th', { scope: 'col', 'aria-sort': 'none' }, buttons[index]));
   const body = el('tbody');
-  const status = el('span', { class: 'muted table-sort-status', text: 'Default order' });
+  const status = el('span', { class: 'muted table-sort-status', text: `Default order: ${defaultOrder}` });
   const reset = el('button', {
     type: 'button',
     class: 'table-reset',
     text: 'Reset sorting',
+    title: `Reset to default order: ${defaultOrder}`,
     disabled: '',
     onclick: () => {
       sort.column = null;
@@ -147,10 +149,12 @@ export function table(columns, rows, options = {}) {
       );
     });
     reset.disabled = sort.column === null;
+    const name = columns[sort.column] || 'column';
+    const direction = sort.direction === 'asc' ? 'ascending' : 'descending';
     status.textContent =
       sort.column === null
-        ? 'Default order'
-        : `Sorted by ${columns[sort.column] || 'column'} (${sort.direction === 'asc' ? 'ascending' : 'descending'})`;
+        ? `Default order: ${defaultOrder}`
+        : `Sorted by ${name} (${direction}); default: ${defaultOrder}`;
   }
 
   const wrap = el(
@@ -196,8 +200,8 @@ export function runCells(run) {
   ];
 }
 
-export function runTable(runs) {
-  return table(RUN_COLUMNS, runs.map(runCells));
+export function runTable(runs, options = {}) {
+  return table(RUN_COLUMNS, runs.map(runCells), { defaultOrder: 'newest modified first', ...options });
 }
 
 export function empty(text) {

@@ -20,8 +20,13 @@ export async function render(container) {
       row.note || '-',
     ]);
     container.replaceChildren(
-      card('Workbench UIs', table(['UI', 'Link', 'Notes'], workbenchRows)),
-      card('Framework UIs', table(['Framework', 'Gateway (phone)', 'Proxy (PC)', 'Direct (PC)', 'Notes'], serviceRows)),
+      card('Workbench UIs', table(['UI', 'Link', 'Notes'], workbenchRows, { defaultOrder: 'workbench page order' })),
+      card(
+        'Framework UIs',
+        table(['Framework', 'Gateway (phone)', 'Proxy (PC)', 'Direct (PC)', 'Notes'], serviceRows, {
+          defaultOrder: 'framework link order',
+        }),
+      ),
       el('p', {
         class: 'muted',
         text: 'Gateway links require the workbench token and forward HTTP only. Direct links work on this PC.',

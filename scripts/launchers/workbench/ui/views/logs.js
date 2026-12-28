@@ -30,7 +30,12 @@ export async function render(container) {
       card(
         'Logs',
         logs.length
-          ? el('div', { class: 'logs-view' }, table(['path', 'modified'], rows), output)
+          ? el(
+              'div',
+              { class: 'logs-view' },
+              table(['path', 'modified'], rows, { defaultOrder: 'newest modified first' }),
+              output,
+            )
           : el('p', { class: 'muted', text: 'No logs found.' }),
       ),
     );

@@ -35,25 +35,25 @@ from scripts.shared.io import atomic
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.speech.both.audiocpp.audiocpp_proxy"]
 
 SERVICE_AUDIOCPP = "audiocpp"
-SERVICE_AUDIOCPP_PROXY = "audiocpp-proxy"
+AUDIOCPP_PROXY_PROCESS = "audiocpp-proxy"
 SERVICE_ASR_ENGINE = "asr-engine"
 SERVICE_LLAMACPP = "llamacpp"
 SERVICE_SDCPP = "sdcpp"
 SERVICE_COMFYUI = "comfyui"
 LIFECYCLE_SERVICE_OWNERS = frozenset(
-    {SERVICE_AUDIOCPP, SERVICE_AUDIOCPP_PROXY, SERVICE_ASR_ENGINE, SERVICE_LLAMACPP, SERVICE_SDCPP, SERVICE_COMFYUI}
+    {SERVICE_AUDIOCPP, SERVICE_ASR_ENGINE, SERVICE_LLAMACPP, SERVICE_SDCPP, SERVICE_COMFYUI}
 )
 
 
 def service_owners(*, shared: bool, gemma: bool, image: bool = False, videogen: bool = False) -> dict[str, str]:
     """Map request stages to the backend service that serves them.
 
-    Stage names describe requests and owner names describe processes. Shared AudioCpp ASR and TTS
-    belong to AudioCpp, while a Gemma LLM reuses the ASR engine process.
+    Owner names describe backend services. proxies and native servers belong to the same owner.
+    Shared AudioCpp ASR and TTS belong to AudioCpp, while a Gemma LLM reuses the ASR engine.
     """
     owners = {
         "asr": SERVICE_AUDIOCPP if shared else SERVICE_ASR_ENGINE,
-        "tts": SERVICE_AUDIOCPP_PROXY,
+        "tts": SERVICE_AUDIOCPP,
         "llm": SERVICE_ASR_ENGINE if gemma else SERVICE_LLAMACPP,
     }
     if image:
@@ -61,6 +61,20 @@ def service_owners(*, shared: bool, gemma: bool, image: bool = False, videogen: 
     if videogen:
         owners["videogen"] = SERVICE_COMFYUI
     return owners
+
+
+def process_groups(*, shared: bool, gemma: bool, image: bool = False, videogen: bool = False) -> dict[str, str]:
+    """Map stages to process-owner keys. the proxy process stays inside the AudioCpp owner."""
+    groups = {
+        "asr": SERVICE_AUDIOCPP if shared else SERVICE_ASR_ENGINE,
+        "tts": AUDIOCPP_PROXY_PROCESS,
+        "llm": SERVICE_ASR_ENGINE if gemma else SERVICE_LLAMACPP,
+    }
+    if image:
+        groups["image"] = SERVICE_SDCPP
+    if videogen:
+        groups["videogen"] = SERVICE_COMFYUI
+    return groups
 
 
 def _adapter_vram() -> tuple[float, float | None] | None:
@@ -186,7 +200,7 @@ class PracticeRuntime:
             SERVICE_AUDIOCPP: audio_factory(shared),
             SERVICE_ASR_ENGINE: Service(lambda: selector.backend(engine).start()),
             SERVICE_LLAMACPP: Service(lambda: self.start_chat(self.controls.llm)),
-            SERVICE_AUDIOCPP_PROXY: Service(_start_tts_proxy),
+            AUDIOCPP_PROXY_PROCESS: Service(_start_tts_proxy),
         }
         models = {"asr": selector.model(engine).name, "tts": self.controls.tts, "llm": self.llm_path().name}
         start_image = self.start_image
@@ -199,7 +213,10 @@ class PracticeRuntime:
         if start_comfyui is not None:
             services[SERVICE_COMFYUI] = Service(start_comfyui)
             models["videogen"] = default_videogen_model()
-        groups = service_owners(
+        groups = process_groups(
+            shared=shared, gemma=gemma, image=start_image is not None, videogen=start_comfyui is not None
+        )
+        owners = service_owners(
             shared=shared, gemma=gemma, image=start_image is not None, videogen=start_comfyui is not None
         )
         return ServiceLifecycle(
@@ -209,6 +226,7 @@ class PracticeRuntime:
             models,
             vram=_adapter_vram,
             estimates=self.static_estimates(start_image is not None),
+            owners=owners,
         )
 
     def stage_for(self, method, path):

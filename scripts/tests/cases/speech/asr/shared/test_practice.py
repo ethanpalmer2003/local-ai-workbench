@@ -122,6 +122,7 @@ class PracticeTests(unittest.TestCase):
         runtime.start_image = lambda: None
         with_image = runtime.build(audio_service=_audio_service)
         self.assertEqual(with_image.groups["image"], "sdcpp")
+        self.assertEqual(with_image.owners["tts"], "audiocpp")
         self.assertEqual(with_image.models["image"], base_cfg.SDCPP_SERVICE.model)
         self.assertIsNone(with_image.services["sdcpp"].load)
         with_image.close()

@@ -495,6 +495,27 @@ def _workbench_workspace_issues() -> list[str]:
     missing = sorted({"audiocpp", "llamacpp", "sdcpp", "comfyui"} - owners)
     if missing:
         issues.append(f"workspace service owners miss backend services: {', '.join(missing)}")
+    proxy_owners = sorted(owner for owner in owners if "proxy" in owner)
+    if proxy_owners:
+        issues.append(f"workspace service owners name proxy processes: {', '.join(proxy_owners)}")
+    processes = practice_runtime.process_groups(shared=True, gemma=True, image=True, videogen=True).values()
+    if not set(processes):
+        issues.append("workspace process groups are empty")
+    return issues
+
+
+def _workbench_table_sort_issues() -> list[str]:
+    """Every workbench table names its default order and shows current sort beside reset."""
+    issues: list[str] = []
+    components = _read(WORKBENCH_UI / "components.js")
+    for needle in ("defaultOrder", "Default order:", "Sorted by", "Reset sorting"):
+        if needle not in components:
+            issues.append(f"workbench table component must keep {needle!r}")
+    for path in sorted((WORKBENCH_UI / "views").glob("*.js")):
+        source = path.read_text(encoding="utf-8")
+        calls = len(re.findall(r"\btable\(", source))
+        if calls and source.count("defaultOrder") < calls:
+            issues.append(f"{path.name} has a table call without defaultOrder")
     return issues
 
 
@@ -531,6 +552,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_endpoint_issues(),
         *_workbench_workspace_issues(),
         *_workbench_harness_issues(),
+        *_workbench_table_sort_issues(),
     ]
 
 

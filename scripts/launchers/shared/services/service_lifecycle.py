@@ -64,8 +64,10 @@ class ServiceLifecycle:
         on_measured: Callable[[str, float], None] | None = None,
         stop: Callable[[Any], None] | None = None,
         clock: Callable[[], float] | None = None,
+        owners: dict[str, str] | None = None,
     ):
         self.services, self.groups, self.sink = services, groups, sink
+        self.owners = dict(groups if owners is None else owners)
         self.models = dict(models or {})
         self.vram = vram
         self.on_measured = on_measured
@@ -94,6 +96,7 @@ class ServiceLifecycle:
             phase=phase,
             model=self.models.get(stage),
             group=self.groups[stage],
+            owner=self.owners.get(stage, self.groups[stage]),
             pid=getattr(service.process, "pid", None),
             owned=not service.external,
             duration_ms=(self.clock() - started) * 1000,
@@ -295,6 +298,7 @@ class ServiceLifecycle:
                         "required_mb": (round(self.requirements[stage], 1) if stage in self.requirements else None),
                         "requirement_source": self.requirement_sources.get(stage),
                         "group": self.groups[stage],
+                        "owner": self.owners.get(stage, self.groups[stage]),
                         "pid": getattr(self.services[self.groups[stage]].process, "pid", None),
                         "owned": not self.services[self.groups[stage]].external,
                     }
