@@ -205,7 +205,7 @@ export async function render(container, viewId) {
     }
 
     async function generate() {
-      genStatus.textContent = 'Generating through the image proxy. This can take up to about 30 seconds.';
+      genStatus.textContent = 'Generating...';
       // The proxy server applies only structured loras, never inline prompt tags (sd-cli alone parses tags).
       const byFile = new Map();
       const putLora = (file, weight) => {
@@ -241,8 +241,8 @@ export async function render(container, viewId) {
       if (samplerInput.value.trim()) payload.sampler_name = samplerInput.value.trim();
       const result = await api.generateImage(payload);
       const encoded = result && result.data && result.data[0] ? result.data[0].b64_json : '';
-      if (!encoded) throw new Error('The proxy returned no image data.');
-      genStatus.textContent = result.saved_path ? `Saved to ${result.saved_path}.` : '';
+      if (!encoded) throw new Error('No image data');
+      genStatus.textContent = result.saved_path ? `Saved: ${result.saved_path}` : '';
       await loadFolder(result.saved_path ? result.saved_path.split('/').slice(0, -1).join('/') : folderSelect.value);
     }
 
@@ -280,9 +280,7 @@ export async function render(container, viewId) {
           (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }),
         );
       grid.replaceChildren(
-        ...(images.length
-          ? images.map(externalThumb)
-          : [el('p', { class: 'muted', text: 'No images in the selected folder.' })]),
+        ...(images.length ? images.map(externalThumb) : [el('p', { class: 'muted', text: 'No images' })]),
       );
     }
 
@@ -326,9 +324,7 @@ export async function render(container, viewId) {
           : [
               el('p', {
                 class: 'muted',
-                text: listedImages.length
-                  ? 'All images here have no metadata. Untick the hide toggle to show them.'
-                  : 'No images in this folder.',
+                text: listedImages.length ? 'No metadata' : 'No images',
               }),
             ]),
       );
@@ -392,7 +388,7 @@ export async function render(container, viewId) {
       el(
         'div',
         { class: 'gen-field' },
-        el('span', { text: 'LoRAs (structured; blank rows omitted)' }),
+        el('span', { text: 'LoRAs' }),
         loraRows,
         el('div', { class: 'actions' }, el('button', { type: 'button', onclick: () => addLoraRow() }, 'Add LoRA')),
       ),

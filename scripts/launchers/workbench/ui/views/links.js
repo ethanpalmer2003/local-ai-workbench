@@ -20,17 +20,18 @@ export async function render(container) {
       row.note || '-',
     ]);
     container.replaceChildren(
-      card('Workbench UIs', table(['UI', 'Link', 'Notes'], workbenchRows, { defaultOrder: 'workbench page order' })),
+      card(
+        'Workbench UIs',
+        table(['UI', 'Link', 'Notes'], workbenchRows, {
+          defaultOrder: links.workbench.map((row) => row.label).join(' → '),
+        }),
+      ),
       card(
         'Framework UIs',
         table(['Framework', 'Gateway (phone)', 'Proxy (PC)', 'Direct (PC)', 'Notes'], serviceRows, {
           defaultOrder: 'framework link order',
         }),
       ),
-      el('p', {
-        class: 'muted',
-        text: 'Gateway links require the workbench token and forward HTTP only. Direct links work on this PC.',
-      }),
     );
   } catch (error) {
     container.replaceChildren(failure(error));

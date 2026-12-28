@@ -4,7 +4,7 @@ import { card, el, failure, sortCell, table, timeAgo } from '../components.js';
 export async function render(container) {
   try {
     const logs = await api.logs();
-    const output = el('pre', { class: 'log-output', text: 'Select a log file.' });
+    const output = el('pre', { class: 'log-output', text: 'Select a log' });
     const open = async (path) => {
       output.textContent = 'Loading...';
       try {
@@ -36,7 +36,7 @@ export async function render(container) {
               table(['path', 'modified'], rows, { defaultOrder: 'newest modified first' }),
               output,
             )
-          : el('p', { class: 'muted', text: 'No logs found.' }),
+          : el('p', { class: 'muted', text: 'No logs' }),
       ),
     );
   } catch (error) {

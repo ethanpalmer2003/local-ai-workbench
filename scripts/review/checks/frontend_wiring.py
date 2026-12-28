@@ -526,6 +526,25 @@ def _workbench_refresh_issues() -> list[str]:
     return issues
 
 
+def _workbench_prose_issues() -> list[str]:
+    """Workbench UI labels stay terse: no explanatory sentences in static literals."""
+    issues: list[str] = []
+    sentence = re.compile(r"[.!?]\s+[A-Z]")
+    literal = re.compile(r"(['\"`])((?:\\.|(?!\1).)*)\1")
+    for path in (*sorted(WORKBENCH_UI.rglob("*.js")), WORKBENCH_UI / "index.html"):
+        source = _read(path)
+        source = re.sub(r"//[^\n]*", "", source)
+        source = re.sub(r"/\*.*?\*/", "", source, flags=re.S)
+        source = re.sub(r"<!--.*?-->", "", source, flags=re.S)
+        for match in literal.finditer(source):
+            value = match.group(2)
+            if value.endswith("..."):
+                continue
+            if sentence.search(value) or (value.endswith((".", "!", "?")) and len(value.split()) >= 3):
+                issues.append(f"{path.name}: explanatory sentence in UI text {value[:60]!r}")
+    return issues
+
+
 def _workbench_table_sort_issues() -> list[str]:
     """Every workbench table names its default order and shows current sort beside reset."""
     issues: list[str] = []
@@ -579,6 +598,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_workspace_issues(),
         *_workbench_harness_issues(),
         *_workbench_refresh_issues(),
+        *_workbench_prose_issues(),
         *_workbench_table_sort_issues(),
     ]
 

@@ -71,27 +71,27 @@ export async function render(container) {
           ? table(
               ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'files', 'notes'],
               mergedRows,
-              { sort: mergedSort, defaultOrder: 'configured package order' },
+              { sort: mergedSort, defaultOrder: 'package catalog' },
             )
-          : el('p', { class: 'muted', text: 'No merged model matches that filter.' }),
+          : el('p', { class: 'muted', text: 'No matching merged models' }),
       );
       unmergedResults.replaceChildren(
         unmergedRows.length
           ? table(
               ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'filename', 'notes'],
               unmergedRows,
-              { sort: unmergedSort, defaultOrder: 'category, group, installed first, id' },
+              { sort: unmergedSort, defaultOrder: 'category → group → installed → id' },
             )
-          : el('p', { class: 'muted', text: 'No unmerged model matches that filter.' }),
+          : el('p', { class: 'muted', text: 'No matching unmerged models' }),
       );
       modifierResults.replaceChildren(
         modifierRows.length
           ? table(
               ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'filename', 'notes'],
               modifierRows,
-              { sort: modifierSort, defaultOrder: 'category, group, installed first, id' },
+              { sort: modifierSort, defaultOrder: 'category → group → installed → id' },
             )
-          : el('p', { class: 'muted', text: 'No modifier matches that filter.' }),
+          : el('p', { class: 'muted', text: 'No matching modifiers' }),
       );
     };
     search.addEventListener('input', draw);
@@ -116,9 +116,9 @@ export async function render(container) {
                 'source',
               ],
               measurementRows,
-              { defaultOrder: 'catalog model and measurement order' },
+              { defaultOrder: 'model → measurement' },
             )
-          : el('p', { class: 'muted', text: 'No real VRAM measurements recorded yet.' }),
+          : el('p', { class: 'muted', text: 'No VRAM records' }),
       ),
       card('Merged models', mergedResults),
       card('Unmerged models', unmergedResults),

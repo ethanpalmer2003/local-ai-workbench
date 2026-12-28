@@ -7,7 +7,7 @@ export async function render(container) {
     container.replaceChildren(
       card(
         'Benchmark and test evidence',
-        runs.length ? runTable(runs) : el('p', { class: 'muted', text: 'No run evidence was found.' }),
+        runs.length ? runTable(runs) : el('p', { class: 'muted', text: 'No run evidence' }),
       ),
       card('Runners', commandList(ui.commands.benchmarks)),
     );

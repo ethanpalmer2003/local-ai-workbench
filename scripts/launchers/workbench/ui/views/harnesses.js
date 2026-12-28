@@ -46,21 +46,6 @@ export async function render(container) {
           : location.hostname
         : location.hostname;
       const parts = [];
-      if (!payload.lan_bound) {
-        parts.push(
-          el('p', {
-            class: 'error',
-            text: 'Workbench is bound to loopback. Restart it with --host 0.0.0.0 to reach these gateways from the phone.',
-          }),
-        );
-      } else if (local && payload.lan_ip) {
-        parts.push(
-          el('p', {
-            class: 'muted',
-            text: `On the phone open http://${payload.lan_ip}:${payload.workbench_port}/#harnesses, sign in with the workbench token, then open a harness.`,
-          }),
-        );
-      }
       const rows = payload.harnesses.map((row) => {
         const actions = Array.isArray(row.actions) ? row.actions : [];
         const running = row.running ?? row.listening;
@@ -103,7 +88,7 @@ export async function render(container) {
       });
       parts.push(
         table(['Harness', 'Interface', 'Phone address', 'Status', 'How it runs', ''], rows, {
-          defaultOrder: 'configured harness order',
+          defaultOrder: payload.harnesses.map((row) => row.label).join(' → '),
         }),
       );
       holder.replaceChildren(...parts);

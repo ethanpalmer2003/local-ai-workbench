@@ -24,7 +24,7 @@ export async function render(container) {
       panel.replaceChildren(
         card(
           kind === 'images' ? 'Image evidence' : 'Video evidence',
-          runs.length ? runTable(runs) : el('p', { class: 'muted', text: `No recent ${kind} evidence was found.` }),
+          runs.length ? runTable(runs) : el('p', { class: 'muted', text: `No ${kind} evidence` }),
         ),
       );
     }

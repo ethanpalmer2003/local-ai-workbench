@@ -94,7 +94,7 @@ async function render(name = currentView()) {
   const selected = viewsById.get(name) ?? viewsById.get(defaultView) ?? views[0];
   if (!selected) {
     loadingbar.hidden = true;
-    view.replaceChildren(failure(new Error('No workbench views are configured.')));
+    view.replaceChildren(failure(new Error('No workbench views')));
     return;
   }
   selectTab(selected.id);
@@ -106,7 +106,7 @@ async function render(name = currentView()) {
   const renderer = RENDERERS[selected.id];
   if (!renderer) {
     loadingbar.hidden = true;
-    view.replaceChildren(failure(new Error(`No renderer for view ${selected.id}.`)));
+    view.replaceChildren(failure(new Error(`No renderer: ${selected.id}`)));
     return;
   }
   const holder = document.createElement('div');

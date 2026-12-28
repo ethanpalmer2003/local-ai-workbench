@@ -34,7 +34,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('id="eviction-order"', html)
         self.assertIn('id="eviction-order-summary"', html)
         self.assertIn('id="eviction-order-list"', html)
-        self.assertIn("Top evicts first. Bottom stays longest.", html)
+        self.assertNotIn("Top evicts first", html)
         self.assertIn("speechPriorityOrder", script)
 
     def test_refresh_reloads_backend_metadata_and_current_view_without_polling(self):
@@ -50,6 +50,15 @@ class WorkbenchUiTests(unittest.TestCase):
         for source in (app, api_script, settings):
             self.assertNotIn("setInterval(", source)
         self.assertNotIn("ttlFor", api_script)
+
+    def test_ui_has_no_explanatory_sentences(self):
+        ui_dir = server.UI_DIR
+        harness_script = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
+        links_script = (ui_dir / "views" / "links.js").read_text(encoding="utf-8")
+        self.assertNotIn("On the phone open", harness_script)
+        self.assertNotIn("bound to loopback", harness_script)
+        self.assertNotIn("Gateway links require", links_script)
+        self.assertIn("payload.harnesses.map((row) => row.label).join(' → ')", harness_script)
 
     def test_tables_name_their_default_order_and_current_sort(self):
         ui_dir = server.UI_DIR

@@ -150,7 +150,7 @@ export async function render(container) {
             controls(service, state, run),
           ];
         }),
-        { defaultOrder: 'configured endpoint order' },
+        { defaultOrder: services.map((service) => service.id).join(' → ') },
       ),
     );
     return ui;
