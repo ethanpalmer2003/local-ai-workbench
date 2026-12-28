@@ -10,6 +10,8 @@ let combinationSelect;
 let lastLifecycle = null;
 let modelCatalog = null;
 let uiMetadata = null;
+let modelPanel = null;
+let modelToggle = null;
 let selectedCombination = '';
 let stageSignature = '';
 const IMAGE_KEY = 'workbench-image-on-demand';
@@ -367,13 +369,28 @@ function setOpen(panelElement, toggleElement, open) {
   toggleElement.setAttribute('aria-expanded', String(open));
 }
 
+function closeModelPanel() {
+  if (modelPanel && modelToggle) setOpen(modelPanel, modelToggle, false);
+}
+
 function closeAll() {
   for (const embed of embeds) {
     embed.opened = false;
     setOpen(embed.panel, embed.toggle, false);
   }
+  closeModelPanel();
   const backdrop = document.getElementById('settings-backdrop');
   if (backdrop) backdrop.hidden = true;
+}
+
+function toggleModelPanel() {
+  if (!modelPanel || !modelToggle) return;
+  const wasOpen = modelPanel.getAttribute('aria-hidden') === 'false';
+  closeAll();
+  if (wasOpen) return;
+  setOpen(modelPanel, modelToggle, true);
+  const backdrop = document.getElementById('settings-backdrop');
+  if (backdrop) backdrop.hidden = false;
 }
 
 async function openEmbed(embed) {
@@ -381,6 +398,7 @@ async function openEmbed(embed) {
     other.opened = false;
     setOpen(other.panel, other.toggle, false);
   }
+  closeModelPanel();
   embed.opened = true;
   setOpen(embed.panel, embed.toggle, true);
   const backdrop = document.getElementById('settings-backdrop');
@@ -403,6 +421,10 @@ async function openEmbed(embed) {
 
 export function init() {
   const backdrop = document.getElementById('settings-backdrop');
+  modelPanel = document.getElementById('model-settings-panel');
+  modelToggle = document.getElementById('model-settings-toggle');
+  modelToggle?.addEventListener('click', () => toggleModelPanel());
+  document.getElementById('model-settings-close')?.addEventListener('click', closeAll);
   for (const [id, routeKey] of [['speech-settings', 'speechsettings']]) {
     const embed = {
       panel: document.getElementById(`${id}-panel`),

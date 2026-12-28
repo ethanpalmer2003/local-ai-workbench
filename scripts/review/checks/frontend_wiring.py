@@ -853,6 +853,34 @@ def _workbench_usage_issues() -> list[str]:
     ]
 
 
+def _settings_layout_issues(html: str, settings_js: str) -> list[str]:
+    """Model and speech settings open from the first tab row, with model controls in their own panel."""
+    issues: list[str] = []
+    before_tests = html.split('<nav id="testtabs"', 1)[0]
+    if 'class="tab-row"' not in before_tests:
+        issues.append("workbench settings need the first tab row wrapper")
+    for toggle in ("model-settings-toggle", "speech-settings-toggle"):
+        if f'id="{toggle}"' not in before_tests:
+            issues.append(f"workbench first tab row needs {toggle}")
+    model_parts = html.split('id="model-settings-panel"', 1)
+    if (
+        len(model_parts) != 2
+        or 'id="stage-switches"' not in model_parts[1]
+        or 'id="combination-select"' not in model_parts[1]
+    ):
+        issues.append("model settings panel must hold stage switches and the combination select")
+    if "model-settings-toggle" not in settings_js or "model-settings-panel" not in settings_js:
+        issues.append("settings.js must wire the model settings toggle and panel")
+    return issues
+
+
+def _workbench_settings_layout_issues() -> list[str]:
+    """Settings controls sit in the first tab row instead of the workbench header."""
+    html = _read(WORKBENCH_UI / "index.html")
+    settings_js = _read(WORKBENCH_UI / "settings.js")
+    return _settings_layout_issues(html, settings_js)
+
+
 def _workbench_group_issues() -> list[str]:
     """Workbench tabs, endpoints, owners and harness routes must mirror backend ownership."""
     metadata = workbench_api.ui_metadata()
@@ -868,6 +896,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_measurement_issues(),
         *_workbench_evidence_issues(),
         *_workbench_usage_issues(),
+        *_workbench_settings_layout_issues(),
         *_workbench_refresh_issues(),
         *_workbench_prose_issues(),
         *_workbench_table_sort_issues(),

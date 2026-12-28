@@ -1,5 +1,6 @@
 """Workbench shell contracts: header controls and view tabs."""
 
+import re
 import unittest
 
 from scripts.launchers.workbench import api, harness_defs, server
@@ -140,6 +141,34 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("#remove-token { min-height: 0; padding: 0; border: 0;", css)
         self.assertIn("text-decoration: underline", css)
         self.assertIn("color: var(--dim)", css)
+
+    def test_model_and_speech_settings_open_from_the_first_tab_row(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
+        first_row = html.split('<nav id="testtabs"', 1)[0]
+        self.assertIn('class="tab-row"', first_row)
+        self.assertIn('id="model-settings-toggle"', first_row)
+        self.assertIn('id="speech-settings-toggle"', first_row)
+        model_panel = html.split('id="model-settings-panel"', 1)[1]
+        self.assertIn('id="stage-switches"', model_panel)
+        self.assertIn('id="combination-select"', model_panel)
+        self.assertIn("model-settings-toggle", settings)
+        self.assertIn("model-settings-panel", settings)
+        self.assertIn("toggleModelPanel", settings)
+
+    def test_every_backend_view_and_test_route_has_a_renderer(self):
+        ui_dir = server.UI_DIR
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        tests = (ui_dir / "views" / "tests.js").read_text(encoding="utf-8")
+        metadata = api.ui_metadata()
+        views = {row["id"] for row in metadata["views"]}
+        renderer_block = app.split("const RENDERERS = {", 1)[1].split("};", 1)[0]
+        renderers = set(re.findall(r"(\w+)\s*:", renderer_block))
+        self.assertEqual(renderers, views)
+        for route_key in ("practice", "fullstacktest", "comparison"):
+            self.assertIn(route_key, metadata["routes"])
+            self.assertIn(f"'{route_key}'", tests)
 
     def test_nonlocal_tab_and_memory_unit_toggle_are_backend_driven(self):
         ui_dir = server.UI_DIR

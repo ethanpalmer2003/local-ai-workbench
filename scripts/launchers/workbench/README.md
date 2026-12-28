@@ -104,14 +104,14 @@ Load and unload go to the service that covers the model:
 - A load first frees evictable idle stages when free VRAM is short.
 - It then evicts the lowest-priority idle evictable resident and retries if it still fails.
 
-- The header also holds the combination select, which applies on selection. Default resets picks.
+- Model settings holds the combination select, which applies on selection. Default resets picks.
 - Selecting a combination applies its picks and stage modes, releasing stages it excludes.
 - Combination names mark Load on first stages unmarked and Evictable stages with the `evictable`
   label.
 - The `preload` tag marks stages that Load combination preloads.
 - Tabs keep Default combination.
 
-Speech settings opens its own panel.
+Model settings opens stage controls. Speech settings opens its panel. Both sit first row.
 
 Image and video use the Images route and backend.
 
@@ -137,6 +137,6 @@ request order. one failure is reported per service without stopping the rest.
 
 ### Comparison
 
-- The Comparison tab embeds `/comparison/`. Model picks, combinations, reset, stage modes and
-  load/unload live in the header instead. Speech settings embeds only its control panel.
+- The Comparison tab embeds `/comparison/`. Model picks, combinations, stage modes and load/unload live in Model settings. Speech settings
+  embeds only its control panel.
 - Static ES modules, no build or package manager. root `tsconfig.json` checks it with `checkJs`.
