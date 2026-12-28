@@ -37,6 +37,20 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Top evicts first. Bottom stays longest.", html)
         self.assertIn("speechPriorityOrder", script)
 
+    def test_refresh_reloads_backend_metadata_and_current_view_without_polling(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
+        self.assertIn('id="refresh-workbench"', html)
+        self.assertIn("api.refresh()", app)
+        self.assertIn("refreshSettings", app)
+        self.assertIn("export async function refresh", settings)
+        for source in (app, api_script, settings):
+            self.assertNotIn("setInterval(", source)
+        self.assertNotIn("ttlFor", api_script)
+
     def test_tables_name_their_default_order_and_current_sort(self):
         ui_dir = server.UI_DIR
         components = (ui_dir / "components.js").read_text(encoding="utf-8")

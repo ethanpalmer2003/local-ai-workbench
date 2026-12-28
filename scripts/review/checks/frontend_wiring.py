@@ -505,6 +505,27 @@ def _workbench_workspace_issues() -> list[str]:
     return issues
 
 
+def _workbench_refresh_issues() -> list[str]:
+    """Workbench data loads once and refreshes on demand, with no background polling."""
+    html = _read(WORKBENCH_UI / "index.html")
+    app_js = _read(WORKBENCH_UI / "app.js")
+    api_js = _read(WORKBENCH_UI / "api.js")
+    settings_js = _read(WORKBENCH_UI / "settings.js")
+    issues: list[str] = []
+    if 'id="refresh-workbench"' not in html:
+        issues.append("workbench header needs the refresh-workbench button")
+    for name, source in (("app.js", app_js), ("api.js", api_js), ("settings.js", settings_js)):
+        if "setInterval(" in source:
+            issues.append(f"{name} must refresh on demand, not poll with setInterval")
+    if "api.refresh()" not in app_js or "refresh-workbench" not in app_js:
+        issues.append("workbench refresh button must clear the API cache and reload the view")
+    if "ttlFor" in api_js:
+        issues.append("workbench API cache must last until refresh or a write action")
+    if "export async function refresh" not in settings_js:
+        issues.append("settings header needs an exported refresh for the shared refresh button")
+    return issues
+
+
 def _workbench_table_sort_issues() -> list[str]:
     """Every workbench table names its default order and shows current sort beside reset."""
     issues: list[str] = []
@@ -557,6 +578,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_endpoint_issues(),
         *_workbench_workspace_issues(),
         *_workbench_harness_issues(),
+        *_workbench_refresh_issues(),
         *_workbench_table_sort_issues(),
     ]
 

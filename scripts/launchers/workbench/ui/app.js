@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { init as initSettings } from './settings.js';
+import { init as initSettings, refresh as refreshSettings } from './settings.js';
 import * as benchmarks from './views/benchmarks.js';
 import * as evidence from './views/evidence.js';
 import * as harnesses from './views/harnesses.js';
@@ -32,6 +32,7 @@ let tabs = [];
 const view = document.getElementById('view');
 const connection = document.getElementById('connection');
 const removeToken = document.getElementById('remove-token');
+const refreshButton = document.getElementById('refresh-workbench');
 const loadingbar = document.getElementById('loadingbar');
 
 function navButton(item) {
@@ -136,6 +137,24 @@ async function refreshConnection() {
   }
 }
 
+async function refreshWorkbench() {
+  if (!(refreshButton instanceof HTMLButtonElement)) return;
+  refreshButton.disabled = true;
+  try {
+    api.refresh();
+    await loadChrome();
+    await refreshSettings();
+    await refreshConnection();
+    await render(currentView());
+  } catch (error) {
+    view.replaceChildren(failure(error));
+  } finally {
+    refreshButton.disabled = false;
+  }
+}
+
+refreshButton?.addEventListener('click', () => void refreshWorkbench());
+
 removeToken.addEventListener('click', async (event) => {
   const button = event.currentTarget;
   if (!(button instanceof HTMLButtonElement)) return;
@@ -172,4 +191,3 @@ async function initialRender() {
 initSettings();
 void initialRender();
 void refreshConnection();
-setInterval(refreshConnection, 10000);

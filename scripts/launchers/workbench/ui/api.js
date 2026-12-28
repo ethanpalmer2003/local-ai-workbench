@@ -42,23 +42,12 @@ async function askToken() {
 
 const cache = new Map();
 
-function ttlFor(path) {
-  if (path.startsWith('/api/log-tail')) return 0;
-  if (path === '/api/ui') return 300000;
-  if (path === '/api/harnesses') return 0;
-  if (path.startsWith('/api/models')) return 0;
-  if (path === '/api/speech-lifecycle') return 0;
-  if (path.startsWith('/api/services') || path.startsWith('/api/actions') || path === '/api/status') return 15000;
-  return 30000;
-}
-
 /** @param {string} path @param {RequestInit & { silent401?: boolean }} [options] */
 async function request(path, options = {}) {
   const { silent401 = false, ...fetchOptions } = options;
   const isGet = !fetchOptions.method || fetchOptions.method === 'GET';
-  const ttl = isGet ? ttlFor(path) : 0;
-  const hit = ttl > 0 ? cache.get(path) : null;
-  if (hit && Date.now() - hit.at < ttl) return hit.data;
+  const hit = isGet ? cache.get(path) : null;
+  if (hit) return hit.data;
   const send = () =>
     fetch(path, {
       ...fetchOptions,
@@ -84,7 +73,7 @@ async function request(path, options = {}) {
   }
   const data = await response.json();
   if (isGet) {
-    if (ttl > 0) cache.set(path, { at: Date.now(), data, etag: response.headers.get('ETag') || undefined });
+    cache.set(path, { data });
   } else {
     cache.clear();
   }
@@ -131,6 +120,9 @@ async function postBytes(path, file) {
 }
 
 export const api = {
+  refresh: () => {
+    cache.clear();
+  },
   health: () => getJson('/api/health'),
   ui: () => getJson('/api/ui'),
   status: (options) => getJson('/api/status', options),

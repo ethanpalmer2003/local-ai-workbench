@@ -356,8 +356,10 @@ function initStageSwitches() {
   combinationSelect = document.getElementById('combination-select');
   combinationSelect?.addEventListener('change', () => void changeCombination(combinationSelect));
   void loadHeader();
-  void refreshStageModes();
-  setInterval(() => void refreshStageModes(), 5000);
+}
+
+export async function refresh() {
+  await loadHeader();
 }
 
 function setOpen(panelElement, toggleElement, open) {
