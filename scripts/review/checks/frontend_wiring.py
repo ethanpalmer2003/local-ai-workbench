@@ -266,7 +266,7 @@ def _add_values(owners: dict[str, str], values: Iterable[str], label: str) -> No
 def _add_fields(owners: dict[str, str], mapping: dict[str, object], fields: tuple[str, ...], label: str) -> None:
     for field in fields:
         value = mapping.get(field)
-        if isinstance(value, str):
+        if isinstance(value, str) and value:
             owners[value] = label
 
 
@@ -395,6 +395,40 @@ def _workbench_stage_issues(metadata: dict[str, object]) -> list[str]:
     return issues + _stage_html_issues()
 
 
+def _workbench_view_issues(metadata: dict[str, object]) -> list[str]:
+    """Workbench nav tabs and labels come from /api/ui views, not an app.js list."""
+    views = metadata.get("views")
+    groups = metadata.get("view_groups")
+    if not isinstance(views, list) or not isinstance(groups, list):
+        return ["workbench /api/ui metadata has no views or view_groups"]
+    issues: list[str] = []
+    group_ids = {row.get("id") for row in groups if isinstance(row, dict)}
+    ids: list[str] = []
+    for row in views:
+        if not isinstance(row, dict):
+            issues.append("workbench view entry is not an object")
+            continue
+        view_id, label, group = row.get("id"), row.get("label"), row.get("group")
+        if not isinstance(view_id, str) or not isinstance(label, str):
+            issues.append("workbench view needs string id and label")
+            continue
+        if group not in group_ids:
+            issues.append(f"workbench view {view_id!r} names unknown group {group!r}")
+        ids.append(view_id)
+    if len(set(ids)) != len(ids):
+        issues.append("workbench views contain duplicate ids")
+    if metadata.get("default_view") not in ids:
+        issues.append("workbench default_view is not a backend view id")
+    app_js = _read(WORKBENCH_UI / "app.js")
+    match = re.search(r"const RENDERERS = \{([^}]*)\}", app_js)
+    renderers = set(re.findall(r"(\w+)\s*:", match.group(1))) if match else set()
+    if renderers != set(ids):
+        issues.append(f"workbench renderers {sorted(renderers)} do not match backend views {sorted(ids)}")
+    if "const VIEWS =" in app_js:
+        issues.append("workbench app.js declares its own VIEWS; render tabs from /api/ui views")
+    return issues
+
+
 def _workbench_link_issues() -> list[str]:
     """The Links tab framework rows must be default frameworks."""
     defaults = set(DEFAULT_FRAMEWORKS.values())
@@ -410,9 +444,11 @@ def _workbench_link_issues() -> list[str]:
 
 def _workbench_group_issues() -> list[str]:
     """Workbench tabs and service categories must mirror backend stages and framework defaults."""
+    metadata = workbench_api.ui_metadata()
     return [
         *_workbench_service_issues(),
-        *_workbench_stage_issues(workbench_api.ui_metadata()),
+        *_workbench_stage_issues(metadata),
+        *_workbench_view_issues(metadata),
         *_workbench_link_issues(),
     ]
 

@@ -152,6 +152,19 @@ GATEWAY_LINKS: dict[str, dict[str, str]] = {
     for service_id, endpoint in SERVICE_ENDPOINTS.items()
     if endpoint.gateway
 }
+WORKBENCH_VIEW_GROUPS = ({"id": "main", "label": ""}, {"id": "tests", "label": "Tests"})
+WORKBENCH_VIEWS = (
+    {"id": "services", "label": "Services", "group": "main"},
+    {"id": "harnesses", "label": "Harnesses", "group": "main"},
+    {"id": "links", "label": "Links", "group": "main"},
+    {"id": "models", "label": "Models", "group": "main"},
+    {"id": "evidence", "label": "Evidence", "group": "main"},
+    {"id": "benchmarks", "label": "Benchmarks", "group": "main"},
+    {"id": "langpractice", "label": "Language practice", "group": "tests"},
+    {"id": "fullstacktest", "label": "Full stack test", "group": "tests"},
+    {"id": "ttstest", "label": "Compare voices and models", "group": "tests"},
+    {"id": "images", "label": "Images", "group": "tests"},
+)
 IMAGE_RUN_NAME = re.compile(r"sdcpp|comfyui", re.IGNORECASE)
 VIDEO_RUN_NAME = re.compile(r"video|ltx", re.IGNORECASE)
 
@@ -680,6 +693,9 @@ def ui_metadata() -> dict[str, object]:
             else []
         ),
         "routes": dict(UI_ROUTES),
+        "views": [dict(row) for row in WORKBENCH_VIEWS],
+        "view_groups": [dict(row) for row in WORKBENCH_VIEW_GROUPS],
+        "default_view": WORKBENCH_VIEWS[0]["id"],
         "links": ui_links(),
     }
 

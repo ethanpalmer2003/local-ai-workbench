@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.launchers.workbench import server
+from scripts.launchers.workbench import api, server
 
 
 class WorkbenchUiTests(unittest.TestCase):
@@ -40,22 +40,33 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_no_not_in_use_tab(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        self.assertIn("evidence", views)
+        self.assertEqual(views["evidence"]["label"], "Evidence")
+        self.assertNotIn("not-in-use", views)
+        self.assertNotIn("Not in use", {row["label"] for row in views.values()})
+        self.assertNotIn("Video", {row["label"] for row in views.values()})
         self.assertNotIn("label: 'Not in use'", app)
         self.assertNotIn("label: 'Video'", app)
-        self.assertIn("{ id: 'evidence', label: 'Evidence', group: 'main'", app)
         self.assertFalse((ui_dir / "views" / "notinuse.js").exists())
         self.assertFalse((ui_dir / "views" / "video.js").exists())
 
     def test_full_stack_test_tab_id_matches_its_label(self):
         app = (server.UI_DIR / "app.js").read_text(encoding="utf-8")
-        self.assertIn("{ id: 'fullstacktest', label: 'Full stack test', group: 'tests'", app)
+        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        self.assertEqual(views["fullstacktest"]["label"], "Full stack test")
+        self.assertEqual(views["fullstacktest"]["group"], "tests")
+        self.assertNotIn("label: 'Full stack test'", app)
         self.assertNotIn("speechtest", app)
 
     def test_links_tab_lists_workbench_and_framework_uis(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         view = (ui_dir / "views" / "links.js").read_text(encoding="utf-8")
-        self.assertIn("{ id: 'links', label: 'Links', group: 'main'", app)
+        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        self.assertEqual(views["links"]["label"], "Links")
+        self.assertEqual(views["links"]["group"], "main")
+        self.assertNotIn("label: 'Links'", app)
         self.assertIn("Workbench UIs", view)
         self.assertIn("Framework UIs", view)
         self.assertIn("Gateway (phone)", view)
@@ -94,7 +105,10 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
-        self.assertIn("{ id: 'harnesses', label: 'Harnesses', group: 'main'", app)
+        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        self.assertEqual(views["harnesses"]["label"], "Harnesses")
+        self.assertEqual(views["harnesses"]["group"], "main")
+        self.assertNotIn("label: 'Harnesses'", app)
         self.assertIn("/api/harnesses", api_script)
         harness_script = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
         self.assertIn("Restart", harness_script)

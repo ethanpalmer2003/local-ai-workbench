@@ -9,20 +9,26 @@ import * as models from './views/models.js';
 import * as services from './views/services.js';
 import { langPractice, speechTest, ttsTest } from './views/tests.js';
 
-/** @type {{ id: string, label: string, group: 'main' | 'tests', render: (container: HTMLElement, viewId: string, label: string) => unknown }[]} */
-const VIEWS = [
-  { id: 'services', label: 'Services', group: 'main', render: services.render },
-  { id: 'harnesses', label: 'Harnesses', group: 'main', render: harnesses.render },
-  { id: 'links', label: 'Links', group: 'main', render: links.render },
-  { id: 'models', label: 'Models', group: 'main', render: models.render },
-  { id: 'evidence', label: 'Evidence', group: 'main', render: evidence.render },
-  { id: 'benchmarks', label: 'Benchmarks', group: 'main', render: benchmarks.render },
-  { id: 'langpractice', label: 'Language practice', group: 'tests', render: langPractice.render },
-  { id: 'fullstacktest', label: 'Full stack test', group: 'tests', render: speechTest.render },
-  { id: 'ttstest', label: 'Compare voices and models', group: 'tests', render: ttsTest.render },
-  { id: 'images', label: 'Images', group: 'tests', render: images.render },
-];
-const viewsById = new Map(VIEWS.map((view) => [view.id, view]));
+import { el, failure } from './components.js';
+
+const RENDERERS = {
+  services: services.render,
+  harnesses: harnesses.render,
+  links: links.render,
+  models: models.render,
+  evidence: evidence.render,
+  benchmarks: benchmarks.render,
+  langpractice: langPractice.render,
+  fullstacktest: speechTest.render,
+  ttstest: ttsTest.render,
+  images: images.render,
+};
+
+let views = [];
+let viewsById = new Map();
+let viewGroups = [];
+let defaultView = '';
+let tabs = [];
 const view = document.getElementById('view');
 const connection = document.getElementById('connection');
 const removeToken = document.getElementById('remove-token');
@@ -40,23 +46,39 @@ function navButton(item) {
 }
 
 function buildTabs() {
-  const mainNav = document.getElementById('tabs');
-  const testNav = document.getElementById('testtabs');
-  const main = VIEWS.filter((item) => item.group === 'main');
-  const tests = VIEWS.filter((item) => item.group === 'tests');
-  mainNav.replaceChildren(...main.map(navButton));
-  const label = document.createElement('span');
-  label.className = 'muted';
-  label.textContent = 'Tests';
-  testNav.replaceChildren(label, ...tests.map(navButton));
-  return [...mainNav.children, ...testNav.querySelectorAll('button')];
+  const navs = [document.getElementById('tabs'), document.getElementById('testtabs')];
+  const anchor = navs[1] || navs[0];
+  const buttons = [];
+  viewGroups.forEach((group, index) => {
+    let nav = navs[index];
+    if (!nav && anchor) {
+      nav = document.createElement('nav');
+      nav.id = `view-group-${group.id}`;
+      nav.setAttribute('aria-label', group.label || group.id);
+      anchor.after(nav);
+    }
+    if (!nav) return;
+    const label = group.label ? el('span', { class: 'muted', text: group.label }) : null;
+    const entries = views.filter((item) => item.group === group.id).map(navButton);
+    nav.replaceChildren(...(label ? [label] : []), ...entries);
+    buttons.push(...entries);
+  });
+  return buttons;
 }
 
-const tabs = buildTabs();
+async function loadChrome() {
+  const ui = await api.ui();
+  views = Array.isArray(ui.views) ? ui.views : [];
+  viewGroups = Array.isArray(ui.view_groups) ? ui.view_groups : [];
+  defaultView = ui.default_view || (views[0]?.id ?? '');
+  viewsById = new Map(views.map((item) => [item.id, item]));
+  tabs = buildTabs();
+  return ui;
+}
 
 function currentView() {
-  const name = location.hash.replace('#', '') || 'services';
-  return viewsById.has(name) ? name : 'services';
+  const name = location.hash.replace('#', '') || defaultView;
+  return viewsById.has(name) ? name : defaultView;
 }
 
 function selectTab(name) {
@@ -66,16 +88,28 @@ function selectTab(name) {
 let renderSeq = 0;
 
 async function render(name = currentView()) {
+  if (!views.length) await loadChrome();
   const seq = ++renderSeq;
-  const selected = viewsById.get(name) ?? viewsById.get('services');
-  selectTab(name);
+  const selected = viewsById.get(name) ?? viewsById.get(defaultView) ?? views[0];
+  if (!selected) {
+    loadingbar.hidden = true;
+    view.replaceChildren(failure(new Error('No workbench views are configured.')));
+    return;
+  }
+  selectTab(selected.id);
   loadingbar.hidden = false;
   const loading = document.createElement('p');
   loading.className = 'muted';
   loading.textContent = `Loading ${selected.label}...`;
   view.replaceChildren(loading);
+  const renderer = RENDERERS[selected.id];
+  if (!renderer) {
+    loadingbar.hidden = true;
+    view.replaceChildren(failure(new Error(`No renderer for view ${selected.id}.`)));
+    return;
+  }
   const holder = document.createElement('div');
-  await selected.render(holder, selected.id, selected.label);
+  await renderer(holder, selected.id, selected.label);
   if (seq !== renderSeq) return;
   view.replaceChildren(...holder.childNodes);
   loadingbar.hidden = true;
@@ -120,13 +154,19 @@ removeToken.addEventListener('click', async (event) => {
 window.addEventListener('hashchange', () => void render());
 
 async function initialRender() {
+  try {
+    await loadChrome();
+  } catch (error) {
+    view.replaceChildren(failure(error));
+    return;
+  }
   if (location.hash) return render();
   try {
     await api.status({ silent401: true });
-    return render('services');
   } catch {
-    return render('langpractice');
+    // The view renderer asks for the workbench token when status is unauthorized.
   }
+  return render(defaultView);
 }
 
 initSettings();
