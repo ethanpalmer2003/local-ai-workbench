@@ -499,7 +499,9 @@ def _workbench_workspace_issues() -> list[str]:
     proxy_owners = sorted(owner for owner in owners if "proxy" in owner)
     if proxy_owners:
         issues.append(f"workspace service owners name proxy processes: {', '.join(proxy_owners)}")
-    processes = practice_runtime.process_groups(shared=True, gemma=True, image=True, videogen=True).values()
+    processes = practice_runtime.service_owners(
+        shared=True, gemma=True, image=True, videogen=True, processes=True
+    ).values()
     if not set(processes):
         issues.append("workspace process groups are empty")
     return issues

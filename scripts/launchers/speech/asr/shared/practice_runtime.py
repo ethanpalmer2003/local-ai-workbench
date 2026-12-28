@@ -45,15 +45,17 @@ LIFECYCLE_SERVICE_OWNERS = frozenset(
 )
 
 
-def service_owners(*, shared: bool, gemma: bool, image: bool = False, videogen: bool = False) -> dict[str, str]:
-    """Map request stages to the backend service that serves them.
+def service_owners(
+    *, shared: bool, gemma: bool, image: bool = False, videogen: bool = False, processes: bool = False
+) -> dict[str, str]:
+    """Map request stages to backend service owners, or to process keys for lifecycle groups.
 
     Owner names describe backend services. proxies and native servers belong to the same owner.
     Shared AudioCpp ASR and TTS belong to AudioCpp, while a Gemma LLM reuses the ASR engine.
     """
     owners = {
         "asr": SERVICE_AUDIOCPP if shared else SERVICE_ASR_ENGINE,
-        "tts": SERVICE_AUDIOCPP,
+        "tts": AUDIOCPP_PROXY_PROCESS if processes else SERVICE_AUDIOCPP,
         "llm": SERVICE_ASR_ENGINE if gemma else SERVICE_LLAMACPP,
     }
     if image:
@@ -61,20 +63,6 @@ def service_owners(*, shared: bool, gemma: bool, image: bool = False, videogen: 
     if videogen:
         owners["videogen"] = SERVICE_COMFYUI
     return owners
-
-
-def process_groups(*, shared: bool, gemma: bool, image: bool = False, videogen: bool = False) -> dict[str, str]:
-    """Map stages to process-owner keys. the proxy process stays inside the AudioCpp owner."""
-    groups = {
-        "asr": SERVICE_AUDIOCPP if shared else SERVICE_ASR_ENGINE,
-        "tts": AUDIOCPP_PROXY_PROCESS,
-        "llm": SERVICE_ASR_ENGINE if gemma else SERVICE_LLAMACPP,
-    }
-    if image:
-        groups["image"] = SERVICE_SDCPP
-    if videogen:
-        groups["videogen"] = SERVICE_COMFYUI
-    return groups
 
 
 def _adapter_vram() -> tuple[float, float | None] | None:
@@ -213,8 +201,12 @@ class PracticeRuntime:
         if start_comfyui is not None:
             services[SERVICE_COMFYUI] = Service(start_comfyui)
             models["videogen"] = default_videogen_model()
-        groups = process_groups(
-            shared=shared, gemma=gemma, image=start_image is not None, videogen=start_comfyui is not None
+        groups = service_owners(
+            shared=shared,
+            gemma=gemma,
+            image=start_image is not None,
+            videogen=start_comfyui is not None,
+            processes=True,
         )
         owners = service_owners(
             shared=shared, gemma=gemma, image=start_image is not None, videogen=start_comfyui is not None
