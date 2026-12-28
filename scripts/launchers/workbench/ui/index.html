@@ -19,20 +19,6 @@
     <button id="memory-unit-toggle" type="button" aria-label="Memory unit" title="Memory unit">GiB</button>
     <span id="connection" class="badge" data-tone="neutral">connecting</span>
     <button id="refresh-workbench" type="button" title="Reload backend metadata and the current view">Refresh</button>
-  </div>
-</header>
-<div class="tab-row">
-  <nav id="tabs" aria-label="Workbench sections"></nav>
-  <div id="tab-actions" class="tab-actions" role="group" aria-label="Settings">
-    <button id="model-settings-toggle" type="button" aria-expanded="false" aria-controls="model-settings-panel">Model settings</button>
-    <button id="speech-settings-toggle" type="button" aria-expanded="false" aria-controls="speech-settings-panel">Speech settings</button>
-  </div>
-</div>
-<nav id="testtabs" aria-label="Test pages"></nav>
-<div id="settings-backdrop" hidden></div>
-<aside id="model-settings-panel" aria-label="Model settings" aria-hidden="true">
-  <div class="panel-head"><h2>Model settings</h2><button type="button" id="model-settings-close">Close</button></div>
-  <div id="model-settings-body">
     <div id="stage-switches" class="stage-switches" role="group" aria-label="Speech stages"></div>
     <details id="eviction-order" class="eviction-order">
       <summary id="eviction-order-summary" title="Eviction order">Eviction order</summary>
@@ -42,10 +28,18 @@
     </details>
     <label class="header-combination">Combination<select id="combination-select" aria-label="Model combination" disabled></select></label>
   </div>
-</aside>
-<aside id="speech-settings-panel" aria-label="Speech settings" aria-hidden="true">
-  <div class="panel-head"><h2>Speech settings</h2><button type="button" id="speech-settings-close">Close</button></div>
-  <div id="speech-settings-body"></div>
+</header>
+<div class="tab-row">
+  <nav id="tabs" aria-label="Workbench sections"></nav>
+  <div id="tab-actions" class="tab-actions" role="group" aria-label="Settings">
+    <button id="model-settings-toggle" type="button" aria-expanded="false" aria-controls="model-settings-panel">Model settings</button>
+  </div>
+</div>
+<nav id="testtabs" aria-label="Test pages"></nav>
+<div id="settings-backdrop" hidden></div>
+<aside id="model-settings-panel" aria-label="Model settings" aria-hidden="true">
+  <div class="panel-head"><h2>Model settings</h2><button type="button" id="model-settings-close">Close</button></div>
+  <div id="model-settings-body"></div>
 </aside>
 <main id="view" aria-live="polite"></main>
 <script type="module" src="app.js"></script>

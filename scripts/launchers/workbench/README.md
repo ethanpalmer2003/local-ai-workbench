@@ -15,7 +15,7 @@ bat/windows/browser/launch_workbench.bat
 - The page is served on `WORKBENCH` in [launcher_base.py](../../config/launcher_base.py) . Windows shows a console. re-running reports its URL.
 - Startup loads no model and starts no service.
 - The default bind is loopback. `--host 0.0.0.0` serves the LAN too.
-- The token gates every route on loopback and LAN except public `/practice`. `/fullstacktest/`, `/comparison/`, `/speechsettings/` and all other speech workspace routes need it.
+- The token gates every route on loopback and LAN except public `/practice`. `/fullstacktest/`, `/comparison/`, `/modelsettings/` and all other speech workspace routes need it.
 
 ## Only public language-practice speech
 
@@ -111,7 +111,7 @@ Load and unload go to the service that covers the model:
 - The `preload` tag marks stages that Load combination preloads.
 - Tabs keep Default combination.
 
-Model settings opens stage controls. Speech settings opens its panel. Both sit first row.
+Model settings opens its panel from the first row.
 
 Image and video use the Images route and backend.
 
@@ -132,11 +132,11 @@ request order. one failure is reported per service without stopping the rest.
 - `/fullstacktest/` stays the private owner of full stack requests and measurements. The workbench
   serves the UI from `ui/speech` and embeds it in the Full stack test tab. Header toggles control active TTS
   and LLM. One Image button cycles Off, User and LLM response for normal requests.
-- Media settings stay in Speech settings. A speaker selector links clone voices to private overlay
+- Media settings stay in Model settings. A speaker selector links clone voices to private overlay
   descriptions and installed image LoRAs.
 
 ### Comparison
 
-- The Comparison tab embeds `/comparison/`. Model picks, combinations, stage modes and load/unload live in Model settings. Speech settings
-  embeds only its control panel.
+- The Comparison tab embeds `/comparison/`. Model picks, combinations, stage modes and load/unload
+  live in the header. Model settings embeds only its control panel.
 - Static ES modules, no build or package manager. root `tsconfig.json` checks it with `checkJs`.

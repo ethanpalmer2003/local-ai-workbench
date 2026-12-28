@@ -10,7 +10,7 @@
   const embed = new URLSearchParams(location.search).get('embed');
   const view = path === '/practice' ? 'practice'
     : path === '/comparison' ? 'comparison'
-    : path === '/speechsettings' ? 'settings' : 'test';
+    : path === '/modelsettings' ? 'settings' : 'test';
   document.documentElement.dataset.view = view;
   document.documentElement.dataset.embedded = view === 'settings' || view === 'comparison' ? 'true' : 'false';
   document.documentElement.dataset.hosted = embed === 'workbench' ? 'true' : 'false';

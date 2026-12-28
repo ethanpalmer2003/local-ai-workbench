@@ -5,10 +5,10 @@
 - `/fullstacktest/` is the Full stack test page with conversation, header toggles for TTS and LLM plus an
   Image button cycling Off, User and LLM, and Measurements.
 - ASR is input only and has no active toggle.
-- Image and video settings live in Speech settings.
+- Model settings carries image and video settings.
 - Each message has TTS and image action icons.
 
-`/comparison/` is the Comparison view with only the comparison tool. Speech settings
+`/comparison/` is the Comparison view with only the comparison tool. Model settings
 embeds the page in settings-only mode with stage runtime and model, voice, delivery, image, video and advanced
 TTS controls, without conversation or diagnostics. Views share one [HTML](../../workbench/ui/speech/speech.html) document
 and chat controller. Hiding controls changes no model lifecycle or measurements.

@@ -854,22 +854,20 @@ def _workbench_usage_issues() -> list[str]:
 
 
 def _settings_layout_issues(html: str, settings_js: str) -> list[str]:
-    """Model and speech settings open from the first tab row, with model controls in their own panel."""
+    """Model settings opens from the first tab row as one embedded panel."""
     issues: list[str] = []
     before_tests = html.split('<nav id="testtabs"', 1)[0]
     if 'class="tab-row"' not in before_tests:
         issues.append("workbench settings need the first tab row wrapper")
-    for toggle in ("model-settings-toggle", "speech-settings-toggle"):
-        if f'id="{toggle}"' not in before_tests:
-            issues.append(f"workbench first tab row needs {toggle}")
-    model_parts = html.split('id="model-settings-panel"', 1)
-    if (
-        len(model_parts) != 2
-        or 'id="stage-switches"' not in model_parts[1]
-        or 'id="combination-select"' not in model_parts[1]
-    ):
-        issues.append("model settings panel must hold stage switches and the combination select")
-    if "model-settings-toggle" not in settings_js or "model-settings-panel" not in settings_js:
+    marker = 'class="tab-row"'
+    row = before_tests.split(marker, 1)[1] if marker in before_tests else ""
+    if 'id="model-settings-toggle"' not in row:
+        issues.append("workbench first tab row needs model-settings-toggle")
+    if 'id="speech-settings-toggle"' in before_tests:
+        issues.append("speech settings is named model settings")
+    if 'id="model-settings-panel"' not in html or 'id="model-settings-body"' not in html:
+        issues.append("workbench needs the model settings embed panel")
+    if "model-settings" not in settings_js or "modelsettings" not in settings_js:
         issues.append("settings.js must wire the model settings toggle and panel")
     return issues
 

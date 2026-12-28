@@ -58,7 +58,7 @@ index 000000000..6760a02cd
 +			</Drawer.Header>
 +			{#if open}
 +				<iframe
-+					src="/speechsettings/"
++					src="/modelsettings/"
 +					title="Workspace settings and tests"
 +					allow="microphone"
 +					class="min-h-0 w-full flex-1 border-0"

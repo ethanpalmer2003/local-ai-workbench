@@ -30,7 +30,7 @@ class TtsProfiles(unittest.TestCase):
             "/practice",
             "/fullstacktest/",
             "/comparison/",
-            "/speechsettings/",
+            "/modelsettings/",
             "/comparison.js",
             "/speech.css",
             "/practice-models.js",

@@ -274,7 +274,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(other_service.status_code, 401)
         self.assertEqual(proxied, [])
 
-    def test_speechsettings_routes_are_token_gated_on_a_lan_bind(self):
+    def test_modelsettings_routes_are_token_gated_on_a_lan_bind(self):
         lan_ip = socket.gethostbyname(socket.gethostname())
         stage_calls: list[tuple[str, str]] = []
         priority_calls: list[list[str]] = []

@@ -130,7 +130,7 @@ updateAssistantMode();
 const pageView = document.documentElement?.dataset?.view;
 const viewTitles = {
   practice: 'Practice',
-  settings: 'Speech settings',
+  settings: 'Model settings',
   comparison: 'Comparison',
   test: 'Full stack test',
 };

@@ -80,7 +80,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_wiring._workbench_settings_layout_issues(), [])
 
     def test_settings_outside_the_first_row_are_reported(self):
-        html = '<header><button id="speech-settings-toggle"></button></header><nav id="testtabs"></nav>'
+        html = '<header><button id="model-settings-toggle"></button></header><nav id="testtabs"></nav>'
         issues = frontend_wiring._settings_layout_issues(html, "settings.js")
         self.assertTrue(any("first tab row wrapper" in issue for issue in issues))
         self.assertTrue(any("model-settings-toggle" in issue for issue in issues))

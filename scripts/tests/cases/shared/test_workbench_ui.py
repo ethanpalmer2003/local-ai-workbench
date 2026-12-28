@@ -142,20 +142,17 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("text-decoration: underline", css)
         self.assertIn("color: var(--dim)", css)
 
-    def test_model_and_speech_settings_open_from_the_first_tab_row(self):
+    def test_model_settings_opens_from_the_first_tab_row(self):
         ui_dir = server.UI_DIR
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         first_row = html.split('<nav id="testtabs"', 1)[0]
         self.assertIn('class="tab-row"', first_row)
         self.assertIn('id="model-settings-toggle"', first_row)
-        self.assertIn('id="speech-settings-toggle"', first_row)
-        model_panel = html.split('id="model-settings-panel"', 1)[1]
-        self.assertIn('id="stage-switches"', model_panel)
-        self.assertIn('id="combination-select"', model_panel)
-        self.assertIn("model-settings-toggle", settings)
-        self.assertIn("model-settings-panel", settings)
-        self.assertIn("toggleModelPanel", settings)
+        self.assertNotIn("speech-settings-toggle", html)
+        self.assertIn('id="model-settings-panel"', html)
+        self.assertIn("modelsettings", settings)
+        self.assertIn("'model-settings'", settings)
 
     def test_every_backend_view_and_test_route_has_a_renderer(self):
         ui_dir = server.UI_DIR
