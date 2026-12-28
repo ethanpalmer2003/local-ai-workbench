@@ -53,9 +53,11 @@ class LocalProvider:
 
 
 def _model_context(model: dict[str, Any]) -> tuple[int, tuple[str, ...]]:
-    meta = model.get("meta") if isinstance(model.get("meta"), dict) else {}
+    raw_meta = model.get("meta")
+    meta: dict[str, Any] = raw_meta if isinstance(raw_meta, dict) else {}
     context = int(meta.get("n_ctx") or meta.get("context_length") or contexts.REPO_WORK)
-    arch = model.get("architecture") if isinstance(model.get("architecture"), dict) else {}
+    raw_arch = model.get("architecture")
+    arch: dict[str, Any] = raw_arch if isinstance(raw_arch, dict) else {}
     modalities = tuple(str(item) for item in arch.get("input_modalities") or ("text",))
     return context, modalities
 
