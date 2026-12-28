@@ -32,25 +32,17 @@ def _model_base(model: str, ini: str) -> LLMProfile:
     return LLMProfile(model=model, ini=ini)
 
 
-SPECULATION: dict[str, str] = {
-    "spec-type": "draft-mtp,ngram-mod",
-    "spec-draft-n-max": "2",
-    "spec-ngram-mod-n-min": "48",
-    "spec-ngram-mod-n-max": "64",
-    "spec-ngram-mod-n-match": "24",
-}
+SPECULATION: dict[str, str] = {"spec-type": "draft-mtp,ngram-mod", "spec-draft-n-max": "2"}
 
 
 def _qwen4_profile(label: str) -> LLMProfile:
-    """The shared Qwen4 recipe: mmap, CPU PLE offload, 20 CPU MoE layers, speculation, reasoning on low."""
+    """The shared Qwen4 recipe: CPU PLE offload, 20 CPU MoE layers, speculation, reasoning on low."""
     base = _model_base(label, "qwen4.ini")
     base.ple = "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE"
     return _with_flags(
         _with_extra(
             base,
             **{
-                "load-mode": "mmap",
-                "lazy-mode": "on",
                 "-ot": "per_layer_token_embd=CPU",
                 "n-cpu-moe": "20",
                 "ctx-size": str(contexts.REPO_WORK),

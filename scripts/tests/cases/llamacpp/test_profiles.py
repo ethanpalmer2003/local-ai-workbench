@@ -39,7 +39,6 @@ class Qwen4ProfileTests(unittest.TestCase):
     def test_qwen4_defaults_enable_mtp_and_ngram(self):
         self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args["spec-type"], "draft-mtp,ngram-mod")
         self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args["spec-draft-n-max"], "2")
-        self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args["spec-ngram-mod-n-match"], "24")
 
     def test_dense_no_offload_refuses_when_free_vram_is_short(self):
         from types import SimpleNamespace

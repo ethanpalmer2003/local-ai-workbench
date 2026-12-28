@@ -9,6 +9,7 @@ marked as one.
 | Profile | INI | Temperature | Top-p | Top-k | Min-p | Thinking | Source |
 | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
 | `qwen4` | `qwen4.ini` | 1.0 | 0.95 | 20 | 0.0 | on, low | [Unsloth Qwen4 recipe](https://unsloth.ai/docs/models/qwen4#run-qwen4-in-llama-cpp) |
+| `glimmer` | `glimmer.ini` | engine | engine | engine | engine | on, low | No model-card recipe. framework defaults |
 
 ## Engine defaults
 
@@ -18,10 +19,8 @@ marked as one.
 | `cache-type-k`, `cache-type-v` | `q8_0` | Faster decode than f16 on ROCm (59.6 against 35.1 tok/s at 32K). Quality unmeasured |
 | `flash-attn` | on | Compatibility only. Speed and quality unmeasured |
 | `parallel` | 1 | Interactive choice. No ngram restriction implied |
-| `jinja` | on | The chat templates of these models need it. No alternative was tested |
 
-Evidence and limitations for the first four: [tuning](TUNING.md). `jinja` is a llama.cpp switch with no local
-screen.
+Evidence and limitations for these: [tuning](TUNING.md).
 
 ## Reasoning effort
 
@@ -31,6 +30,6 @@ the same pair.
 
 ## Rule
 
-A profile INI covers its model's sampling, and a benchmark sends a temperature only when the run passes
-`--temperature`. Otherwise the server applies the INI. That keeps a measured row attached to the preset it names
-instead of a hidden greedy default.
+A profile INI covers its model's sampling when a sourced recipe exists. otherwise llama.cpp defaults apply. A
+benchmark sends a temperature only when the run passes `--temperature`. Otherwise the server applies its preset.
+That keeps a measured row attached to the preset it names instead of a hidden greedy default.
