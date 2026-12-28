@@ -104,6 +104,8 @@ class LlamaConfig:
         self.build_env = dict(build.env)
         self.unsupported_server_args = build.unsupported_server_args
         self.model: Path = _model_path(self.profile.model)
+        if self.dense_model:
+            self.build_env.setdefault("GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM", "1")
         self.exe: Path = self.build_dir / project_cfg.exe_name("llama-server")
         self.ini_path: Path = base_cfg.LLAMACPP_INI_DIR / self.profile.ini
         self.skip_ini: bool = skip_ini
@@ -188,16 +190,20 @@ class LlamaConfig:
         return [str(self.exe)] + args
 
     @property
-    def dense_guard_applies(self) -> bool:
-        """Whether this is a dense no-offload profile that must stay in dedicated VRAM."""
+    def dense_model(self) -> bool:
+        """Whether the profile is a dense model whose weights must stay in VRAM."""
         if self.profile.ple or any(
-            key in self.profile.extra_args
-            for key in ("n-cpu-moe", "cpu-moe", "n-cpu-ffn", "moe-cache-mib", "moe-cache-fit")
+            key in self.profile.extra_args for key in ("n-cpu-moe", "cpu-moe", "moe-cache-mib", "moe-cache-fit")
         ):
             return False
-        if str(self.profile.extra_args.get("fit", "")).lower() != "off":
-            return False
         return not inspect_model_layout(self.model).is_moe
+
+    @property
+    def dense_guard_applies(self) -> bool:
+        """Whether this is a dense no-offload profile that must stay in dedicated VRAM."""
+        if not self.dense_model or "n-cpu-ffn" in self.profile.extra_args:
+            return False
+        return str(self.profile.extra_args.get("fit", "")).lower() == "off"
 
     def dense_fit_refusal(self, snapshot: Any | None = None) -> str:
         """Refuse a dense no-offload profile when free VRAM cannot hold its weights and KV.
@@ -225,7 +231,7 @@ class LlamaConfig:
 
     def dense_spill_refusal(self, before: Any | None, after: Any | None) -> str:
         """Refuse a dense no-offload profile that put weights in shared GPU memory (system RAM)."""
-        if not self.dense_guard_applies or before is None or after is None:
+        if not self.dense_model or before is None or after is None:
             return ""
         before_shared = getattr(before, "shared_used_mb", None)
         after_shared = getattr(after, "shared_used_mb", None)

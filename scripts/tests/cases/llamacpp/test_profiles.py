@@ -52,7 +52,7 @@ class Qwen4ProfileTests(unittest.TestCase):
         self.assertEqual(LlamaConfig("qwen4").dense_fit_refusal(busy), "")
         self.assertEqual(LlamaConfig("glimmer-offload").dense_fit_refusal(busy), "")
 
-    def test_dense_no_offload_refuses_when_load_spills_into_shared_memory(self):
+    def test_dense_profiles_refuse_when_load_spills_into_shared_memory(self):
         from types import SimpleNamespace
 
         from scripts.launchers.llamacpp.llamacpp import DENSE_SHARED_SPILL_MB, LlamaConfig
@@ -63,7 +63,14 @@ class Qwen4ProfileTests(unittest.TestCase):
         self.assertEqual(LlamaConfig("glimmer").dense_spill_refusal(before, fast), "")
         self.assertIn("shared GPU memory", LlamaConfig("glimmer").dense_spill_refusal(before, spilled))
         self.assertEqual(LlamaConfig("qwen4").dense_spill_refusal(before, spilled), "")
-        self.assertEqual(LlamaConfig("glimmer-offload").dense_spill_refusal(before, spilled), "")
+        self.assertIn("shared GPU memory", LlamaConfig("glimmer-offload").dense_spill_refusal(before, spilled))
+
+    def test_dense_profiles_forbid_host_visible_vulkan_device_memory(self):
+        from scripts.launchers.llamacpp.llamacpp import LlamaConfig
+
+        self.assertEqual(LlamaConfig("glimmer").build_env.get("GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM"), "1")
+        self.assertEqual(LlamaConfig("glimmer-offload").build_env.get("GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM"), "1")
+        self.assertNotIn("GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM", LlamaConfig("qwen4").build_env)
 
     def test_model_path_accepts_a_label_a_basename_and_an_absolute_path(self):
         from scripts.config import project_config as project_cfg
