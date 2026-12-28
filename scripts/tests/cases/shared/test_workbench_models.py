@@ -112,6 +112,51 @@ class WorkbenchModelTests(unittest.TestCase):
         ]
         rows = api.measurement_rows(measurements)
         self.assertEqual([row["default"] for row in rows], [True, True, True, False, False])
+        self.assertEqual([row["default_model"] for row in rows], [False, False, False, False, False])
+
+    def test_real_vram_usage_sections_cover_defaults_matrix(self):
+        from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+
+        cases = [
+            (
+                DEFAULT_FRAMEWORKS["asr"],
+                "asr",
+                "cohere-transcribe-2.0-q8_0",
+                True,
+                True,
+                "default_framework_default_model",
+            ),
+            (DEFAULT_FRAMEWORKS["tts"], "tts", "other-tts", True, False, "default_framework_other_model"),
+            ("other-framework", "image", "nova3d-xl", False, True, "other_framework_default_model"),
+            ("other-framework", "image", "other-model", False, False, "no_defaults"),
+        ]
+        measurements = [
+            {"model_id": f"{framework}/{model}", "framework": framework, "stage": stage}
+            for framework, stage, model, _default, _default_model, _section in cases
+        ]
+        rows = api.measurement_rows(measurements)
+        self.assertEqual(
+            [(row["default"], row["default_model"], row["section"]) for row in rows],
+            [
+                (default, default_model, section)
+                for _framework, _stage, _model, default, default_model, section in cases
+            ],
+        )
+        self.assertIn("cohere-transcribe-2.0-q8_0", api._default_model_names_for_stage("asr"))
+        self.assertIn("nova3d-xl", api._default_model_names_for_stage("image"))
+
+    def test_ui_metadata_lists_the_four_real_vram_sections(self):
+        sections = api.ui_metadata()["measurement_sections"]
+        self.assertEqual(len(sections), 4)
+        self.assertEqual(
+            [section["id"] for section in sections],
+            [
+                "default_framework_default_model",
+                "default_framework_other_model",
+                "other_framework_default_model",
+                "no_defaults",
+            ],
+        )
 
     def test_measurements_record_canonical_vram_fields_per_model_and_framework(self):
         from scripts.launchers.shared.services import vram_estimate

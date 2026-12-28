@@ -578,12 +578,17 @@ def _workbench_measurement_issues() -> list[str]:
     )
     if [row.get("default") for row in rows] != [True, False]:
         issues.append("workbench measurement rows must flag default frameworks per stage")
+    sections = workbench_api.ui_metadata().get("measurement_sections")
+    if not isinstance(sections, list) or [row.get("id") for row in sections if isinstance(row, dict)] != [
+        "default_framework_default_model",
+        "default_framework_other_model",
+        "other_framework_default_model",
+        "no_defaults",
+    ]:
+        issues.append("workbench measurement_sections must define the four default matrices")
     source = _read(WORKBENCH_UI / "views" / "models.js")
-    if "row.default" not in source or "!row.default" not in source:
-        issues.append("models view must split VRAM tables on the backend default flag")
-    for label in ("Real VRAM usage (default frameworks)", "Real VRAM usage (non-default frameworks)"):
-        if label not in source:
-            issues.append(f"models view needs the {label!r} table")
+    if "measurement_sections" not in source or "section.id" not in source or "row.section" not in source:
+        issues.append("models view must render VRAM tables from backend measurement sections")
     return issues
 
 

@@ -5,7 +5,7 @@ const vram = (mb) => bytes(mb === null || mb === undefined ? null : mb * 1024 * 
 
 export async function render(container) {
   try {
-    const [models, measurements] = await Promise.all([api.models(), api.vramMeasurements()]);
+    const [models, measurements, ui] = await Promise.all([api.models(), api.vramMeasurements(), api.ui()]);
     const merged = models.filter((model) => Array.isArray(model.merged_from));
     const modifiers = models.filter((model) => !Array.isArray(model.merged_from) && model.modifier);
     const unmerged = models.filter((model) => !Array.isArray(model.merged_from) && !model.modifier);
@@ -46,8 +46,7 @@ export async function render(container) {
       rows.length
         ? table(measurementColumns, rows, { defaultSort: { column: 0, direction: 'asc' } })
         : el('p', { class: 'muted', text: empty });
-    const defaultMeasurementRows = measurements.filter((row) => row.default).map(measurementRow);
-    const otherMeasurementRows = measurements.filter((row) => !row.default).map(measurementRow);
+    const measurementSections = Array.isArray(ui.measurement_sections) ? ui.measurement_sections : [];
     const mergedResults = el('div');
     const unmergedResults = el('div');
     const modifierResults = el('div');
@@ -116,10 +115,14 @@ export async function render(container) {
     search.addEventListener('input', draw);
     container.replaceChildren(
       card('Catalog models', el('div', { class: 'toolbar' }, search, status)),
-      card('Real VRAM usage (default frameworks)', measurementTable(defaultMeasurementRows, 'No default VRAM records')),
-      card(
-        'Real VRAM usage (non-default frameworks)',
-        measurementTable(otherMeasurementRows, 'No non-default VRAM records'),
+      ...measurementSections.map((section) =>
+        card(
+          `Real VRAM usage (${section.label})`,
+          measurementTable(
+            measurements.filter((row) => row.section === section.id).map(measurementRow),
+            'No VRAM records',
+          ),
+        ),
       ),
       card('Merged models', mergedResults),
       card('Unmerged models', unmergedResults),

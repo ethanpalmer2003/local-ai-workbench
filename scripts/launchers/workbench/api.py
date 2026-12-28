@@ -33,6 +33,7 @@ from scripts.launchers.shared.services.vram_estimate import (
     read_vram_measurements,
     stage_default_framework,
 )
+from scripts.launchers.speech.asr import selector as asr_selector
 from scripts.launchers.speech.asr.shared import stages
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, ServiceEndpoint, gateway_href, service_categories
 from scripts.launchers.workbench.ui_links import UI_ROUTES, ui_links
@@ -122,6 +123,14 @@ class EvidenceFilterGroup(TypedDict):
     defaults: list[str]
     empty: str
     options: tuple[EvidenceFilterOption, ...]
+
+
+MEASUREMENT_SECTIONS: tuple[dict[str, str], ...] = (
+    {"id": "default_framework_default_model", "label": "Default frameworks, default models"},
+    {"id": "default_framework_other_model", "label": "Default frameworks, non-default models"},
+    {"id": "other_framework_default_model", "label": "Default models, non-default frameworks"},
+    {"id": "no_defaults", "label": "No defaults"},
+)
 
 
 EVIDENCE_FILTERS: tuple[EvidenceFilterGroup, ...] = (
@@ -236,15 +245,64 @@ def _measurement_model_name(model_id: str) -> str:
     return model_id.rsplit("/", 1)[-1]
 
 
+def _default_model_names_for_stage(stage: str) -> set[str]:
+    """Model basenames the backend treats as defaults for one measurement stage."""
+    if stage == "asr":
+        label = model_cfg.label_for_path(asr_selector.model(profile_cfg.DEFAULT_ASR))
+        labels = [label] if label else []
+    elif stage == "tts":
+        labels = [profile_cfg.DEFAULT_TTS, profile_cfg.DEFAULT_MULTILINGUAL_TTS]
+    elif stage == "llm":
+        labels = [
+            profile_cfg.DEFAULT_LLM,
+            profile_cfg.DEFAULT_MULTILINGUAL_LLM,
+            coding_clients.DEFAULT_CODING_AGENT_MODEL,
+        ]
+    elif stage == "image":
+        path = Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])
+        label = model_cfg.label_for_path(path)
+        labels = [label] if label else []
+    elif stage == "videogen":
+        labels = [profile_cfg.default_videogen_model()]
+    else:
+        return set()
+    names: set[str] = set()
+    for label in labels:
+        names.add(label.rsplit("/", 1)[-1])
+        for package in PACKAGES:
+            if label in package.members:
+                names.add(package.id.rsplit("/", 1)[-1])
+    return names
+
+
+def _measurement_section(default_framework: bool, default_model: bool) -> str:
+    if default_framework and default_model:
+        return "default_framework_default_model"
+    if default_framework:
+        return "default_framework_other_model"
+    if default_model:
+        return "other_framework_default_model"
+    return "no_defaults"
+
+
 def measurement_rows(measurements: Sequence[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Every recorded VRAM measurement with a basename-only model label and default flag."""
     source = read_vram_measurements() if measurements is None else measurements
     rows: list[dict[str, Any]] = []
+    defaults_by_stage: dict[str, set[str]] = {}
     for item in source:
         row = dict(item)
-        row["model"] = _measurement_model_name(str(row.get("model_id") or ""))
+        model = _measurement_model_name(str(row.get("model_id") or ""))
+        row["model"] = model
         framework = str(row.get("framework") or "")
-        row["default"] = bool(framework) and framework == stage_default_framework(str(row.get("stage") or ""))
+        stage = str(row.get("stage") or "")
+        default = bool(framework) and framework == stage_default_framework(stage)
+        if stage not in defaults_by_stage:
+            defaults_by_stage[stage] = _default_model_names_for_stage(stage)
+        default_model = model in defaults_by_stage[stage]
+        row["default"] = default
+        row["default_model"] = default_model
+        row["section"] = _measurement_section(default, default_model)
         rows.append(row)
     return rows
 
@@ -756,6 +814,7 @@ def ui_metadata() -> dict[str, object]:
         "combinations": list(stages.COMBINATIONS),
         "stage_modes": [{"id": mode, "title": MODE_TITLES[mode]} for mode in MODES],
         "commands": {view: list(commands) for view, commands in VIEW_COMMANDS.items()},
+        "measurement_sections": [dict(section) for section in MEASUREMENT_SECTIONS],
         "evidence_filters": [
             {
                 **{key: value for key, value in group.items() if key != "options"},
