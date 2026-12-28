@@ -8,7 +8,7 @@ TABLE_ROW_LIMIT = 20
 SECTION_WORD_LIMIT = 250
 UNCAPPED = frozenset({".agents/skills/custom/failure-modes/SKILL.md", ".agents/rules/RESTRICTIONS.md"})
 RUNNING_LIST_PATHS = (
-    r"notes/(?:TODO|OPEN-QUESTIONS-RESOLVED|UPSTREAM-INDEX|GROUPINGS-INDEX)\.md",
+    r"notes/(?:TODO|OPEN-QUESTIONS-RESOLVED|UPSTREAM-INDEX)\.md",
     r"scripts/tests/notes/(?:STATUS-INDEX|STATUS-EVIDENCE-INDEX|OUTCOMES|ESTIMATES)\.md",
 )
 GENERATED_NAME = re.compile(r"(?:^|/)GENERATED-[A-Z][A-Z0-9-]*\.md$")

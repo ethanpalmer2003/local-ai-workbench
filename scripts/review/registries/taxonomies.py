@@ -3,7 +3,7 @@
 Every taxonomy names its code owner and reads its members from that owner. The gate also
 discovers label-named module-level slug collections and string enums under `scripts/` outside
 tests, so a new vocabulary fails until it is registered here or named in KNOWN_NON_LABELS. Kinds
-follow notes/GROUPINGS-INDEX.md. main() diffs every pair for shared members and keeps the
+follow notes/GENERATED-GROUPINGS.md. main() diffs every pair for shared members and keeps the
 index's family table honest.
 """
 
@@ -29,7 +29,7 @@ from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 from scripts.tools.reporting import capability_matrix
 
-GROUPINGS_INDEX = project_cfg.NOTES_DIR / "GROUPINGS-INDEX.md"
+GROUPINGS_INDEX = project_cfg.NOTES_DIR / "GENERATED-GROUPINGS.md"
 ENTRY_POINTS_OWNER = (project_cfg.REGISTRIES_DIR / "entry_points.py").relative_to(project_cfg.BASE_DIR).as_posix()
 VOCABULARY_NAME = re.compile(
     r"(?:^|_)(?:ACTIONS?|BACKENDS?|CATEGORIES|CATEGORY|CAUSES?|CHOICES?|CLASSES|CLASS|CLIENTS?|"

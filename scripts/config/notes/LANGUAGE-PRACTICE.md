@@ -1,6 +1,6 @@
 # Language practice
 
-- Practice selections follow the `LANGUAGE_PRACTICE` profile in [launcher_profiles.py](../launcher_profiles.py), `ASR_SERVICE` in [launcher_speech.py](../launcher_speech.py) and the AudioCpp model defaults in [server.json](../speech/both/audiocpp/server.json). Active values and their owners: [defaults map](DEFAULTS.md).
+- Practice selections follow the `LANGUAGE_PRACTICE` profile in [launcher_profiles.py](../launcher_profiles.py), `ASR_SERVICE` in [launcher_speech.py](../launcher_speech.py) and the AudioCpp model defaults in [server.json](../speech/both/audiocpp/server.json). Active values and their owners: [defaults map](../README.md#defaults-and-overlay).
 - Why llama.cpp serves Qwen3-ASR: it answers one request 1.8x faster, and AudioCpp is the only one of the two that emits text before the utterance ends.
 - Language lists put the target languages first (`en`, `es`, `fr`, `ja`, `de`) and keep the model's own order after them. The language corpus covers the first four. German has only live synthesis checks.
 - Canonical commands, implementations and limits: [ASR guide](../../launchers/speech/asr/README.md).

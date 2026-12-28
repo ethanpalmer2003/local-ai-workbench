@@ -29,7 +29,7 @@ exists.
 ## Multilingual LLM options
 
 MMMLU is the working indication of multilingual ability. Scores below are Google's Gemma 4
-card figures. Active selections live in the [defaults map](../notes/DEFAULTS.md). Every option fits
+card figures. Active selections live in the [defaults map](../README.md#defaults-and-overlay). Every option fits
 16 GB VRAM and 32 GB RAM at the listed quant.
 
 | Option | MMMLU | Size here | Note |

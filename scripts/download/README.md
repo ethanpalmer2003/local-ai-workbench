@@ -94,4 +94,4 @@ separated), GitHub stars for framework and inference-engine repos, and registry 
 `runs/shared-state/shared/popularity.json`, then prints ranked tables with quartile bands. Raw metrics only. tiers
 are assigned by hand from the ranking.
 
-Speech checkpoint language counts/lists: [offline catalog](../config/notes/MODEL-LANGUAGES.md).
+Speech checkpoint language counts/lists: [offline catalog](../config/notes/GENERATED-LANGUAGE-MATRIX.md).

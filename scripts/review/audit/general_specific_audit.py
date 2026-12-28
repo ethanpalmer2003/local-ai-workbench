@@ -47,7 +47,7 @@ GENERAL_CODE_ROOTS = (
 
 KNOWN_DOC_EXEMPTIONS: dict[tuple[str, str], str] = {
     (".agents/rules/FOLDERS.md", "asr"): "the speech principle names the two members it groups",
-    ("notes/GROUPINGS-INDEX.md", "asr"): "the Specifics table names the ASR coverage scope it indexes",
+    ("notes/GENERATED-GROUPINGS.md", "asr"): "the Specifics table names the ASR coverage scope it indexes",
     (".agents/rules/FOLDERS.md", "llama.cpp"): "the exceptions sentence names the shared installs it excepts",
     (".agents/SKILLS.md", "strata"): "the skill index names the skills it lists",
     ("scripts/README.md", "llama.cpp"): "the task index names the domain guides it points to",
@@ -110,7 +110,7 @@ def _general_docs() -> list[Path]:
 
     Skills are excluded: each skill is domain-specific by design, so its name may say so.
     """
-    docs = [project_cfg.BASE_DIR / "notes/GROUPINGS-INDEX.md"]
+    docs = [project_cfg.BASE_DIR / "notes/GENERATED-GROUPINGS.md"]
     docs += [path for path in sorted((project_cfg.BASE_DIR / ".agents").rglob("*.md")) if "skills" not in path.parts]
     for relative in ("scripts/README.md", "scripts/benchmarks/README.md", "scripts/review/README.md"):
         docs.append(project_cfg.BASE_DIR / relative)

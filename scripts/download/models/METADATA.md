@@ -17,7 +17,7 @@ Catalog identity: [models/catalog.json](../../config/models/catalog.json). Owner
 ```
 
 Offline inspection reads GGUF, safetensors and legacy Whisper headers, ONNX
-metadata, adjacent JSON and the reviewed [language catalog](../../config/notes/MODEL-LANGUAGES.md).
+metadata, adjacent JSON and the reviewed [language catalog](../../config/notes/GENERATED-LANGUAGE-MATRIX.md).
 No inference, pickle execution or remote model code. Missing downloads remain explicit.
 
 `--hub` refreshes public cards/configs with resolved revisions, without weights.

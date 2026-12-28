@@ -5,7 +5,7 @@ description: Use when a step fails and could repeat, or when recording a missing
 
 # Failure modes
 
-- Two kinds: content failures are caught by the suite and gate, while process failures have no natural check and live here.
+- Content failures are caught by the suite and gate. Record process failures in `data/local_overlay/.agents/rules/FAILURES.md`. The tables below hold public guard patterns.
 - When a step fails, name its root cause before continuing, and add a deterministic guard when one exists. A rule alone is the fallback, never the first answer.
 - A routine step needing hand edits across layers is a process failure even when it finishes. Record its guard gap here.
 - **Guarded** rows name a deterministic guard. **Unguarded** rows name the missing guard and the repeated risk.
@@ -57,10 +57,6 @@ description: Use when a step fails and could repeat, or when recording a missing
 | A scratch splitter looped unseen after its shell timeout expired | The timeout ended the foreground wait and parked the child as a background job. A hung job never completes, so no completion notice ever arrived to expose it | [probe_scripts.js](../../../../harness/policies/probe_scripts.js) refuses a direct `runs/temp/` script run foreground or background. Scratch runs through [probe_runner.py](../../../../scripts/tools/probe_runner.py) `--script`, which kills the whole tree at its deadline and returns 124 |
 | A retrieval-gate denial blocked writes and edits after a code-shaped prompt | The gate refused every non-retrieval tool, so file changes waited on an index lookup they did not need | [retrieval_gate.js](../../../../harness/policies/retrieval_gate.js) gates only search tools. Direct reads, writes, edits and shells pass, and the policy tests cover both sides |
 | A direct read of a known file after a code-shaped prompt was blocked | The gate treated read tools like searches, so opening a file waited on an index lookup | [retrieval_gate.js](../../../../harness/policies/retrieval_gate.js) gates only searches. Direct reads, writes, edits and shells pass while armed |
-| A live Workbench kept serving old modules after code changed | The long-running process kept its startup imports, and the old launch was not replaced through launch_runner | [launch_guard.py](../../../../scripts/shared/launch_guard.py) replaces the previous launch identity and process tree, so relaunching through launch_runner serves current code |
-| Moving review modules required hand edits across registries, docs links, tests and config paths | `git mv` moved files without repointing references that no single owner derives | [rename_path.py](../../../../scripts/tools/maintenance/rename_path.py) moves tracked files and rewrites paths, dotted module names and imports from one plan |
-| A feature commit grew a review folder past 20 items and an API module past 800 lines, failing only at push | Folder and file-size caps run in the periodic full push, after the commit landed | [inventory_code.py](../../../../scripts/review/audit/inventory_code.py) rejects capped folders and files at push. Keep grouping and splitting in feature commits |
-| An area README repeated root onboarding and TODO navigation links | Area hubs had no rule separating root navigation from task guides | [docs.py](../../../../scripts/review/checks/docs.py) rejects area-hub links to root onboarding and TODO pages, with tests |
 
 ## Unguarded
 
@@ -77,7 +73,6 @@ description: Use when a step fails and could repeat, or when recording a missing
 
 | Symptom | Root cause | Replacement | Why no check |
 | --- | --- | --- | --- |
-| A per-turn response reminder never arrived under FreeHand | FreeHand exposes only a pre_bash hook, so response_check has no prompt or context event to ride | Use Codex, OpenCode, Goose, Pi or Oppi for per-turn reminders, or add a FreeHand prompt hook when supported | `agent process`: host capability decides whether prompt context is delivered |
 | The same command re-run three times with the same failure | No root cause was named before the retry | Stop, read the message once, name the cause, then change the command | `agent process`: retry history spans calls |
 | A new test fails on first run against the author's own helper | Asserted an imagined outcome instead of tracing the logic | Hand-trace the kept and removed sets, then assert the exact list | `judgment`: expected output needs the author's reasoning |
 | Implemented a placement, then reverted it on stated preference | Guessed at a judgment call (junction vs real dir) instead of asking | When two placements both work, ask with the question tool before implementing | `judgment`: placement needs user preference |

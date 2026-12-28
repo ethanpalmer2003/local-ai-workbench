@@ -10,7 +10,7 @@ The patch set targets `frameworks/llm/llamacpp/source/ui/apps/chat`:
 From the llama.cpp checkout, apply the additions patch first and `speech_ui.patch` second. Skip either patch if it is already applied.
 
 From that source directory, install dependencies, check, and build with the default JS toolchain
-(see [defaults](../../../config/notes/DEFAULTS.md)), with `LLAMA_UI_OUT_DIR` set to
+(see [defaults](../../../config/README.md#defaults-and-overlay)), with `LLAMA_UI_OUT_DIR` set to
 `<repo>/frameworks/llm/llamacpp/speech-ui` for the build.
 
 The gateway serves the output from `frameworks/llm/llamacpp/speech-ui`. Rebuilding does not update backend binaries or models.

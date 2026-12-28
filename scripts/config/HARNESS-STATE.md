@@ -1,9 +1,9 @@
-# Harness and app state locations
+# Harness, app state and external pointers
 
 Most coding harnesses default to a folder under the user profile. This checkout redirects them into
 `<repo>/runs/...`, mostly with environment variables set by each launcher. Six fixed paths also use
-NTFS directory junctions, listed in [External pointers](EXTERNAL-POINTERS.md). Real session files are
-therefore inside `<repo>` and are not covered by a OneDrive backup of the user profile.
+NTFS directory junctions, listed below. Real session files are therefore inside `<repo>` and are not
+covered by a OneDrive backup of the user profile.
 
 ## Where the state lives
 
@@ -30,21 +30,39 @@ therefore inside `<repo>` and are not covered by a OneDrive backup of the user p
 OpenCode moved from `runs/state/opencode` to `runs/framework-state/coding_agent/opencode` on 2026-12-26.
 Every harness now keeps state under one root. `runs/state` holds shared tools and services, not harness sessions.
 
-## Session stores
+## External pointers into the workspace
 
-Counts were measured on 2026-12-26. Files means files unless stated.
+Six NTFS directory junctions outside `<repo>` point into it. Their real files live under `<repo>`.
+The outside path is only the fixed location an app expects. Keep these links and their targets
+together when moving or restoring state.
 
-| Store | Location | Observed |
+| Outside pointer | Target inside `<repo>` | Owner / purpose |
 | --- | --- | --- |
-| FreeHand | `runs/framework-state/coding_agent/freehand/home/sessions` | 1 session folder, 1,426 files total |
-| OpenCode | `runs/framework-state/coding_agent/opencode/data/opencode/opencode.db` | 11 sessions, 10 v2 sessions, 32,089 messages |
-| Pi | `runs/framework-state/coding_agent/pi/agent/sessions` | 54 JSONL session files |
-| Oppi web | `runs/framework-state/coding_agent/oppi/web-agent/sessions` | 54 JSONL session files |
-| Goose | `runs/framework-state/coding_agent/goose/data/sessions/sessions.db` | 1,485 session rows |
-| Codex CLI | `runs/framework-state/coding_agent/codex/home` | Config, hooks and skills. No session directory yet. |
-| Codex Desktop | `<home>\.codex\sessions` | 58 JSONL session files and 6 archived files |
-| Strata | `runs/framework-state/strata/home/data` | Chats, agent data and workspaces, 29 files |
-| Paseo | `runs/framework-state/coding_agent/paseo` | 21 files, inactive |
+| `%LOCALAPPDATA%\Strata` | `runs/framework-state/strata/desktop` | Strata desktop profile |
+| `%LOCALAPPDATA%\ai.strata.desktop` | `runs/framework-state/strata/webview` | Strata WebView2 profile |
+| `<user profile>\.strata` | `runs/framework-state/strata/home` | Strata agent home data |
+| `<user profile>\.freehand` | `runs/framework-state/coding_agent/freehand/home` | FreeHand agent home data |
+| `%APPDATA%\Goose` | `runs/framework-state/coding_agent/goose/desktop/roaming/Goose` | Goose Desktop app data |
+| `%LOCALAPPDATA%\Goose` | `runs/framework-state/coding_agent/goose/desktop/local/Goose` | Goose Desktop local data |
+
+Strata's profile links are checked by `python -m scripts.review.audit.windows.strata_profile` and
+repaired with `--fix` or `bat/windows/manage/manage_strata_profile.bat --fix`. The Goose links are
+created as NTFS directory junctions. Goose Desktop also receives `APPDATA`, `LOCALAPPDATA` and temp paths inside
+its state directory.
+
+The `pi` command is a Bun launcher under `runs/state/tools/bin`. the old npm global prefix and cache
+are retired in `trash/`.
+
+Bun fetches JavaScript packages from the npm registry by design, but installs and caches them inside
+`<repo>`.
+
+Codex Desktop was reverted because its Windows service locks `~/.codex`. Codex uses its isolated state
+under `runs/framework-state/coding_agent/codex`. Environment-redirected stores, session counts and update
+risks are below and in the update risks.
+
+Other user-profile installs and runtimes are reported by
+`python -m scripts.review.audit.windows.external_assets`.
+
 
 ## Update risk
 

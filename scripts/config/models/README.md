@@ -45,7 +45,7 @@ still runs `replace` warns when the new model is not installed.
 ## Model families to track
 
 Track the local LLM families in one place. The catalog covers installed weights and the profiles own runtime
-settings. Active defaults live in the [defaults map](../notes/DEFAULTS.md).
+settings. Active defaults live in the [defaults map](../README.md#defaults-and-overlay).
 
 | Family | Current local model | Status | Watch |
 | --- | --- | --- | --- |

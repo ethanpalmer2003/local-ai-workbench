@@ -41,7 +41,7 @@
 
 ### A failed step names
 
-- A failed step names its cause and the guard that prevents a repeat. A routine operation needing hand edits across layers is a failure, not a long task. Process failures: [failure modes](skills/custom/failure-modes/SKILL.md).
+- A failed step names its cause and the guard that prevents a repeat. Record every public or private failure in `data/local_overlay/.agents/rules/FAILURES.md`. Process failure patterns: [failure modes](skills/custom/failure-modes/SKILL.md).
 - A convoluted repeatable command becomes a repo tool with test and README line. One-offs stay in `runs/temp/scratch`, then deleted.
 - A published artifact is downloaded, not rebuilt. Check the published pack for the tensor or quant before writing a converter.
 - A broken or blocked claim names its date and version or commit.
@@ -66,7 +66,7 @@
 - Harness behavior: [.agents/rules/HARNESS.md](rules/HARNESS.md) covers what holds under any harness, and [Codex](rules/windows/CODEX-HARNESS.md) keeps its own mechanics.
 
 ## Guides and checks
-- One owner per procedure, implementation, fact or document. Every other mention links to it, including defaults, current picks and counts, even in tables. Budgets and the review list: [notes conventions](rules/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](../notes/GROUPINGS-INDEX.md).
+- One owner per procedure, implementation, fact or document. Every other mention links to it, including defaults, current picks and counts, even in tables. Budgets and the review list: [notes conventions](rules/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](../notes/GENERATED-GROUPINGS.md).
 - One way per job: one canonical implementation and entry point. A second helper, writer or schema is a defect. [code](rules/CODE.md), [audit](../scripts/review/tools/one_way.py).
 - Less is more in documentation: duplicated or stale-unread information costs more than it saves.
 - Run the structure and docs checks plus allowed import/type checks after structural edits. Commands and levels are in [checks](rules/CHECKS.md). Live, slow or paid checks are opt-in. Model-free checks are the default.
