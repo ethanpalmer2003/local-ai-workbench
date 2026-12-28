@@ -55,19 +55,23 @@ def launch_options(
 
 def launcher_host() -> tuple[int, float] | None:
     """The dedicated cmd /c window hosting this process, when the launcher has one."""
+    current = psutil.Process()
     try:
-        parent = psutil.Process().parent()
-        if parent is None:
-            return None
-        name = parent.name().lower()
-        cmdline = [part.lower() for part in parent.cmdline() or []]
-        created = float(parent.create_time())
-        pid = int(parent.pid)
+        while True:
+            parent = current.parent()
+            if parent is None or parent.pid == current.pid:
+                return None
+            name = parent.name().lower()
+            cmdline = [part.lower() for part in parent.cmdline() or []]
+            if name in {"cmd", "cmd.exe"}:
+                if "/c" not in cmdline:
+                    return None
+                return int(parent.pid), float(parent.create_time())
+            if name not in {"python", "python.exe", "pythonw", "pythonw.exe"}:
+                return None
+            current = parent
     except (psutil.Error, OSError):
         return None
-    if name not in {"cmd", "cmd.exe"} or "/c" not in cmdline:
-        return None
-    return pid, created
 
 
 def binary_lookup_command() -> str:
