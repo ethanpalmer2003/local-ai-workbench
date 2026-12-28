@@ -96,7 +96,7 @@
       "owner": "scripts/review/checks/docs.py"
     },
     "Single-file layouts": {
-      "count": 3,
+      "count": 2,
       "kind": "allowlist",
       "owner": "scripts/review/audit/inventory_code.py"
     },

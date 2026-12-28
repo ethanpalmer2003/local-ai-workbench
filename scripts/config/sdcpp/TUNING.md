@@ -1,8 +1,7 @@
 # SD.cpp tuning
 
 Image stack configuration, RX 7800 XT. Selection and launch: [backend configuration](README.md).
-Screens: [quantized memory](Q4-MEMORY.md), [full-precision memory](MEMORY.md),
-[quantized checkpoint](QUANTIZED.md).
+Screens: [quantized memory](Q4-MEMORY.md), [quantized checkpoint](QUANTIZED.md).
 
 ## What is in use
 

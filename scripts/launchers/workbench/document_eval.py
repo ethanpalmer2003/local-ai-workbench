@@ -93,11 +93,14 @@ def _merge_candidates(rows: list[DocumentRow]) -> list[dict[str, Any]]:
     """Document pairs with substantial shared lines or wording, strongest first."""
     line_sets = {row["path"]: _content_lines(row["text"]) for row in rows}
     word_sets = {row["path"]: _words(row["text"]) for row in rows}
+    categories = {row["path"]: row["category"] for row in rows}
     paths = sorted(line_sets)
     found: list[dict[str, Any]] = []
     for index, left in enumerate(paths):
         left_lines, left_words = line_sets[left], word_sets[left]
         for right in paths[index + 1 :]:
+            if categories[left] == "rule" or categories[right] == "rule":
+                continue
             right_lines, right_words = line_sets[right], word_sets[right]
             if not left_words or not right_words:
                 continue

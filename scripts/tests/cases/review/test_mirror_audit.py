@@ -29,6 +29,11 @@ class MirrorAuditTests(unittest.TestCase):
             }
         )
 
+    def test_benchmark_split_without_audiocpp_runners_is_allowed(self):
+        rows = mirror_audit._rows(project_cfg.COMPONENTS, project_cfg.BASE_DIR)
+        findings = mirror_audit._findings(rows, project_cfg.COMPONENTS, project_cfg.BASE_DIR)
+        self.assertFalse([item for item in findings if item.detail.startswith("speech members split in benchmarks")])
+
     def test_test_purpose_folders_are_exempt(self):
         rows = mirror_audit._rows(project_cfg.COMPONENTS, project_cfg.BASE_DIR)
         findings = mirror_audit._findings(rows, project_cfg.COMPONENTS, project_cfg.BASE_DIR)

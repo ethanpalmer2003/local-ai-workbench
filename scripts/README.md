@@ -29,7 +29,7 @@
 - `frameworks/<component>/`: third-party installations, under `llm/` for language models and `asr/` for speech recognition.
 - `data/<component>/`: weights and runtime data, derived from `project_config.COMPONENTS`.
 - `scripts/{config,launchers}/<component>/`: owned configuration and code.
-- `scripts/shared/`: helpers a launcher, benchmark and test all call.
+- `scripts/shared/`: helpers a launcher, benchmark and test all call. Host checks live in [platform/selection.py](shared/platform/selection.py). callers import [platform/api.py](shared/platform/api.py) instead of branching on OS names, and OS-specific modules stay under `windows/` or `linux/`.
 ### Test and runtime paths
 
 - `scripts/tests/{cases,ui}/<component>/`: test sources and assets. Results mirror cases under `runs/tests/`.

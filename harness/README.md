@@ -26,6 +26,11 @@ categories the policies read, and the other shared support modules live beside i
 input, reads no harness API, and returns a reason string or a boolean, so an adapter only translates that answer
 into its host's denial. Behavior: [deep scan](../.agents/rules/DEEP-SCAN-GUARD.md),
 [retrieval gate](../.agents/rules/AUTO-RAG.md), [launcher script](guard-launcher-scripts/DETAIL.md).
+
+Locale bundles use one contract: `locale/en.json` supplies `meta.title`, `meta.description` and `meta.detail`.
+a translation adds `de.json`, and `package.json` exports `./locale/*.json`. The linked rule or guard page describes
+the behavior.
+
 The smoke follows the periodic window in `scripts/tools/push_schedule.py`.
 
 ## Shared host guard and command-hook hosts

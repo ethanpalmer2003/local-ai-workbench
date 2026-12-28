@@ -12,6 +12,7 @@ from scripts.shared.tables import render_table
 SPEECH_MEMBERS = ("speech/asr", "speech/both/audiocpp")
 FRAMEWORK_GENERALS = frozenset({"llm", "speech", "coding_agent"})
 SPEECH_BUCKETS = frozenset({"asr", "tts", "both"})
+SPEECH_SPLIT_ALLOWED = frozenset({("benchmarks", "speech/both/audiocpp")})
 SPEECH_BUCKET_OF = {
     "speech/asr": "asr",
     "speech/asr/audiocpp": "asr",
@@ -260,7 +261,9 @@ def _speech_findings(
         if root == "models":
             continue
         member_present = [row.component for row in member_rows if root in row.present]
-        if 0 < len(member_present) < len(member_rows):
+        missing = [row.component for row in member_rows if root not in row.present]
+        allowed = all((root, member) in SPEECH_SPLIT_ALLOWED for member in missing)
+        if 0 < len(member_present) < len(member_rows) and not allowed:
             paths = tuple(
                 _paths_for(member, components, base)[root].relative_to(base).as_posix()
                 for member in member_present

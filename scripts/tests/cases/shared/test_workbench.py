@@ -41,7 +41,9 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(evaluation["keep"] + evaluation["review"], len(rows))
         self.assertIn("keep", {row["action"] for row in rows if row["category"] == "generated"})
         self.assertIn("review", {row["action"] for row in rows if row["category"] == "results"})
-        self.assertTrue(any("locale/README.md" in pair["documents"][0] for pair in evaluation["merge_candidates"]))
+        self.assertFalse(
+            any(".agents/templates/" in path for pair in evaluation["merge_candidates"] for path in pair["documents"])
+        )
 
     def test_models_report_install_and_category_order(self):
         with TemporaryDirectory() as folder:
