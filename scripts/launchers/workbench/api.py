@@ -108,7 +108,23 @@ WORKBENCH_VIEWS = (
     {"id": "images", "label": "Images", "group": "tests"},
 )
 IMAGE_RUN_NAME = re.compile(r"sdcpp|comfyui", re.IGNORECASE)
-EVIDENCE_FILTERS: tuple[dict[str, object], ...] = (
+
+
+class EvidenceFilterOption(TypedDict):
+    id: str
+    label: str
+    source: str
+
+
+class EvidenceFilterGroup(TypedDict):
+    id: str
+    label: str
+    defaults: list[str]
+    empty: str
+    options: tuple[EvidenceFilterOption, ...]
+
+
+EVIDENCE_FILTERS: tuple[EvidenceFilterGroup, ...] = (
     {
         "id": "content",
         "label": "Content type",
