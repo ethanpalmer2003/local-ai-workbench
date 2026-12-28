@@ -20,7 +20,8 @@ runs the gateway on the same host.
 
 Every gateway requires the workbench token on the connection. The gateway injects upstream
 credentials itself, so no per-harness token is needed. Start local routes a harness through the
-local Qwen4 Strata service. Start nonlocal routes it through the configured nonlocal provider.
+default coding backend from the framework defaults (PolyStrata today). Start nonlocal routes it
+through the configured nonlocal provider.
 Paseo is not included and its daemon is left stopped.
 
 Pi and Oppi use `pi-web` installed under the tools runtime and run entirely on Bun. Their Start
@@ -28,7 +29,7 @@ buttons write the chosen provider and default model into the harness agent direc
 the pi-web session daemon and web server.
 
 Goose and Codex have no browser interface. Their Start buttons open a local or nonlocal console on
-the PC through `scripts.launchers.strata.strata_pi` and
+the PC through `scripts.launchers.coding_local` and
 `scripts.launchers.coding_agent.nonlocal_agent`.
 
 `GET /api/harnesses` returns the links, routes and states. `POST /api/harness` takes

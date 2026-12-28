@@ -245,7 +245,7 @@ def practice_default() -> dict[str, Any]:
 
 
 def practice_lifecycle() -> dict[str, Any]:
-    """Lifecycle snapshot of the hosted workspace plus the Strata coding profile model it does not own."""
+    """Lifecycle snapshot of the hosted workspace plus the default coding profile model it does not own."""
     payload: dict[str, Any] = _practice_runtime.snapshot() if _practice_runtime is not None else {"loaded": False}
     payload["coding_model"] = coding_clients.DEFAULT_CODING_AGENT_MODEL
     return payload

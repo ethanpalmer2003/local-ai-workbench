@@ -2,7 +2,7 @@
 
 ## Launchers
 
-- Local Qwen4: `bat/windows/launch_strata_pi_agent.bat --client pi|oppi|goose` runs against Strata Qwen4, and `bat/windows/launch_llamacpp_pi_agent.bat --client pi|oppi|goose` runs against literal llama.cpp `qwen4`.
+- Local default backend: `python -m scripts.launchers.coding_local --client pi|oppi|goose|codex` follows `DEFAULT_FRAMEWORKS["llm-coding"]` (PolyStrata today). `bat/windows/launch_strata_pi_agent.bat --client pi|oppi|goose` remains the explicit Strata route, and `bat/windows/launch_llamacpp_pi_agent.bat --client pi|oppi|goose` runs against literal llama.cpp `qwen4`.
 - Nonlocal coding agent: `bat/windows/launch_nonlocal_agent.bat --harness pi|oppi|goose|codex|opencode|freehand` reads `NONLOCAL_PROVIDER` and its entry in `NONLOCAL_PROVIDERS` in [clients.py](../../config/coding_agent/clients.py), which carries the base URL, key names and model. FreeHand and OpenCode also offer every provider in their pickers. Goose, Codex and FreeHand keep state under `runs/framework-state/coding_agent/`. Codex asks for one-time hook trust via `/hooks`.
 - OpenCode desktop: run `<repo>/python -m scripts.launchers.coding_agent.opencode` or point the desktop shortcut at that command. Shared MCP servers (`graphify`, `qmd`) and skill copies come from `scripts/config/coding_agent/mcp.py` and `skills.py` for every MCP-capable harness.
 - FreeHand desktop: run `<repo>/python -m scripts.launchers.coding_agent.freehand` or point the desktop shortcut at that command. It writes the nonlocal route and `pre_bash` guard hook into the isolated `FREEHAND_HOME` and launches the managed Electron app under `frameworks/coding_agent/freehand/desktop/dist/win-unpacked/`.

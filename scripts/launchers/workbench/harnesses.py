@@ -22,10 +22,9 @@ import requests
 
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
-from scripts.launchers import coding_clients, launch_util
+from scripts.launchers import coding_clients, coding_local, launch_util
 from scripts.launchers.coding_agent import opencode as opencode_launcher
 from scripts.launchers.coding_agent import pi_web
-from scripts.launchers.strata import strata_pi
 from scripts.launchers.workbench.harness_defs import (
     CLI_IDS,
     DEFAULT_HARNESSES,
@@ -102,7 +101,7 @@ def _freehand_route_name() -> str | None:
     except (OSError, ValueError):
         return None
     active = data.get("active_connection") if isinstance(data, dict) else None
-    if active == "strata":
+    if coding_local.is_local_provider_id(active):
         return "local"
     if active == agent_clients.NONLOCAL_CODING_AGENT.provider.provider:
         return "nonlocal"
@@ -206,7 +205,7 @@ def _start_opencode(token: str, provider: agent_clients.NonlocalProviderSettings
                 raise RuntimeError(f"OpenCode web exited with status {process.returncode}; see {log}")
             if launch_util.port_listening(OPENCODE_PORT):
                 _PROCESSES["opencode"] = process
-                _ROUTES["opencode"] = "local" if provider.provider == "strata" else "nonlocal"
+                _ROUTES["opencode"] = "local" if coding_local.is_local_provider_id(provider.provider) else "nonlocal"
                 return
             time.sleep(0.1)
         launch_util.kill_process_tree(process.pid)
@@ -296,19 +295,19 @@ def _start_pi_web(harness_id: str, provider: agent_clients.NonlocalProviderSetti
                 process = _spawn_pi_web(harness_id, env, script, port, label)
                 started.append((key, process))
                 _PROCESSES[key] = process
-            _ROUTES[harness_id] = "local" if provider.provider == "strata" else "nonlocal"
+            _ROUTES[harness_id] = "local" if coding_local.is_local_provider_id(provider.provider) else "nonlocal"
         except Exception:
             _cleanup_pi_web(started)
             raise
 
 
 def _ensure_local_provider() -> tuple[agent_clients.NonlocalProviderSettings, str]:
-    result = strata_pi.ensure_local_model()
+    result = coding_local.ensure_local_provider()
     if result.process is not None:
         _PROCESSES["local-model"] = result.process
     elif not _alive("local-model"):
         _PROCESSES.pop("local-model", None)
-    return strata_pi.local_provider(result.connection, result.model), strata_pi.local_api_key(result.connection)
+    return result.provider, result.api_key
 
 
 def _alive(harness_id: str) -> bool:
@@ -361,9 +360,7 @@ def _start_cli(harness_id: str, route: str) -> None:
         if _alive(harness_id):
             _stop_cli(harness_id)
         module = (
-            "scripts.launchers.strata.strata_pi"
-            if route == "local"
-            else "scripts.launchers.coding_agent.nonlocal_agent"
+            "scripts.launchers.coding_local" if route == "local" else "scripts.launchers.coding_agent.nonlocal_agent"
         )
         flag = "--client" if route == "local" else "--harness"
         process = subprocess.Popen(

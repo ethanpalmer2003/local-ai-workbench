@@ -10,8 +10,9 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+from scripts.launchers import coding_local
 from scripts.launchers.shared.services import service_lifecycle
-from scripts.launchers.speech.asr.shared import stages
+from scripts.launchers.speech.asr.shared import practice_runtime, stages
 from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 from scripts.launchers.workbench import api as workbench_api
 from scripts.launchers.workbench import ui_links
@@ -442,14 +443,94 @@ def _workbench_link_issues() -> list[str]:
     return issues
 
 
+def _endpoint_link_issues(row: dict[str, str], endpoints: dict[str, workbench_api.ServiceEndpoint]) -> list[str]:
+    service_id = row["id"]
+    if service_id == "openwebui":
+        return []
+    endpoint = endpoints.get(service_id)
+    if endpoint is None:
+        return [f"Links row {service_id!r} has no workbench endpoint"]
+    issues: list[str] = []
+    direct_port = endpoint.internal_port if endpoint.internal_port is not None else endpoint.port
+    expected_direct = f"http://127.0.0.1:{direct_port}/"
+    expected_proxy = f"http://127.0.0.1:{endpoint.port}/" if endpoint.internal_port is not None else ""
+    if row["direct"] != expected_direct:
+        issues.append(f"Links row {service_id!r} direct URL must derive from its endpoint")
+    if row["proxy"] != expected_proxy:
+        issues.append(f"Links row {service_id!r} proxy URL must derive from its endpoint")
+    expected_gateway = workbench_api.gateway_href(service_id)
+    if row["gateway"] != expected_gateway:
+        issues.append(f"Links row {service_id!r} gateway must derive from its endpoint")
+    return issues
+
+
+def _workbench_endpoint_issues() -> list[str]:
+    """Endpoints own ports, gateway exposure and URL rows. the Links tab only renders them."""
+    endpoints = workbench_api.SERVICE_ENDPOINTS
+    issues: list[str] = []
+    for row in workbench_api.ui_links()["services"]:
+        issues.extend(_endpoint_link_issues(row, endpoints))
+    for service_id, link in workbench_api.GATEWAY_LINKS.items():
+        expected = workbench_api.gateway_href(service_id)
+        if not expected or link["href"] != expected:
+            issues.append(f"gateway link for {service_id!r} must be its /gateway/<id>/ UI root")
+    for service_id, endpoint in endpoints.items():
+        if not isinstance(endpoint.gateway, bool):
+            issues.append(f"endpoint {service_id!r} gateway must be a bool exposure flag")
+    return issues
+
+
+def _workbench_workspace_issues() -> list[str]:
+    """Lifecycle group names are backend service owners, never stage names."""
+    owners = set(practice_runtime.LIFECYCLE_SERVICE_OWNERS)
+    used = set(practice_runtime.service_owners(shared=True, gemma=True, image=True, videogen=True).values()) | set(
+        practice_runtime.service_owners(shared=False, gemma=False).values()
+    )
+    issues: list[str] = []
+    if used != owners:
+        issues.append("workspace service owner list and stage mapping disagree")
+    overlap = sorted(owners & set(service_lifecycle.STAGES))
+    if overlap:
+        issues.append(f"workspace service owners reuse stage names: {', '.join(overlap)}")
+    missing = sorted({"audiocpp", "llamacpp", "sdcpp", "comfyui"} - owners)
+    if missing:
+        issues.append(f"workspace service owners miss backend services: {', '.join(missing)}")
+    return issues
+
+
+def _workbench_harness_issues() -> list[str]:
+    """Harness local routes must use the default coding backend through coding_local."""
+    issues: list[str] = []
+    framework = coding_local.default_framework()
+    if framework != DEFAULT_FRAMEWORKS["llm-coding"]:
+        issues.append("harness local backend must follow DEFAULT_FRAMEWORKS['llm-coding']")
+    if framework not in coding_local.FRAMEWORK_PROVIDERS:
+        issues.append(f"default coding backend {framework!r} has no local harness provider")
+    if not coding_local.is_local_provider_id(coding_local.default_provider_id()):
+        issues.append("default local coding provider is not recognized as a local route")
+    source = _read(project_cfg.component("workbench").launcher_dir / "harnesses.py")
+    if "strata_pi" in source:
+        issues.append("workbench harnesses must not hardcode strata_pi for local routes")
+    if "coding_local" not in source:
+        issues.append("workbench harnesses must route local starts through coding_local")
+    for name in ("pi_web.py", "opencode.py"):
+        module_source = _read(project_cfg.BASE_DIR / "scripts" / "launchers" / "coding_agent" / name)
+        if "is_local_provider_id" not in module_source:
+            issues.append(f"{name} must recognize local provider ids through coding_local")
+    return issues
+
+
 def _workbench_group_issues() -> list[str]:
-    """Workbench tabs and service categories must mirror backend stages and framework defaults."""
+    """Workbench tabs, endpoints, owners and harness routes must mirror backend ownership."""
     metadata = workbench_api.ui_metadata()
     return [
         *_workbench_service_issues(),
         *_workbench_stage_issues(metadata),
         *_workbench_view_issues(metadata),
         *_workbench_link_issues(),
+        *_workbench_endpoint_issues(),
+        *_workbench_workspace_issues(),
+        *_workbench_harness_issues(),
     ]
 
 

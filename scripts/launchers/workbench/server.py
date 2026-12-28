@@ -28,7 +28,7 @@ from scripts.launchers import launch_util
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.speech.asr.shared import practice_models
-from scripts.launchers.workbench import actions, api, harnesses, output_images
+from scripts.launchers.workbench import actions, api, endpoints, harnesses, output_images
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -73,8 +73,8 @@ def _gateway_port(service_id: str) -> int | None:
 
     Kobold's gateway port is its Lite UI server. Practice never reaches here: mounted paths dispatch in-process.
     """
-    endpoint = api.ALL_SERVICE_ENDPOINTS.get(service_id)
-    if endpoint is None:
+    endpoint = endpoints.ALL_SERVICE_ENDPOINTS.get(service_id)
+    if endpoint is None or not endpoint.gateway:
         return None
     if service_id == "koboldcpp" and endpoint.internal_port is not None:
         return endpoint.internal_port

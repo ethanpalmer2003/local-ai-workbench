@@ -17,6 +17,7 @@ ROUTES = {
     "sdcpp": "/v1/models",
     "koboldcpp": "/api/v1/model",
     "strata": "/v1/models",
+    "polystrata": "/v1/models",
 }
 
 

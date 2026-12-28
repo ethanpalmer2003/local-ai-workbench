@@ -34,7 +34,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertIn(profile_cfg.default_videogen_model(), owners)
         self.assertIn("llm_tts_image", owners)
         self.assertIn("bat/windows/browser/comfyui/launch_comfyui.bat", owners)
-        self.assertIn("/gateway/sdcpp/v1/models", owners)
+        self.assertIn("/gateway/sdcpp/", owners)
         self.assertIn("/practice?embed=workbench", owners)
 
     def test_a_backend_owned_literal_in_workbench_ui_is_reported(self):
@@ -70,6 +70,21 @@ class EmittedKeyTests(unittest.TestCase):
 
     def test_workbench_groups_mirror_backend_stages_and_default_frameworks(self):
         self.assertEqual(frontend_wiring._workbench_group_issues(), [])
+        self.assertEqual(frontend_wiring._workbench_endpoint_issues(), [])
+        self.assertEqual(frontend_wiring._workbench_workspace_issues(), [])
+        self.assertEqual(frontend_wiring._workbench_harness_issues(), [])
+
+    def test_workspace_service_owners_are_distinct_from_stage_names(self):
+        from scripts.launchers.shared.services import service_lifecycle
+        from scripts.launchers.speech.asr.shared import practice_runtime
+
+        self.assertFalse(set(practice_runtime.LIFECYCLE_SERVICE_OWNERS) & set(service_lifecycle.STAGES))
+
+    def test_harness_default_provider_is_polystrata(self):
+        from scripts.launchers import coding_local
+
+        self.assertEqual(coding_local.default_framework(), "polystrata")
+        self.assertEqual(coding_local.default_provider_id(), "polystrata")
 
 
 if __name__ == "__main__":

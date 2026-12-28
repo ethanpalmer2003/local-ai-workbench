@@ -121,9 +121,9 @@ class PracticeTests(unittest.TestCase):
         self.assertNotIn("image", plain.groups)
         runtime.start_image = lambda: None
         with_image = runtime.build(audio_service=_audio_service)
-        self.assertEqual(with_image.groups["image"], "image")
+        self.assertEqual(with_image.groups["image"], "sdcpp")
         self.assertEqual(with_image.models["image"], base_cfg.SDCPP_SERVICE.model)
-        self.assertIsNone(with_image.services["image"].load)
+        self.assertIsNone(with_image.services["sdcpp"].load)
         with_image.close()
 
     def test_the_image_service_load_waits_for_the_model_warmup(self):
@@ -132,7 +132,7 @@ class PracticeTests(unittest.TestCase):
         calls: list[bool] = []
         runtime.load_image = lambda: calls.append(True)
         lifecycle = runtime.build(audio_service=_audio_service)
-        service = lifecycle.services["image"]
+        service = lifecycle.services["sdcpp"]
         self.assertIsNotNone(service.load)
         assert service.load is not None
         service.load("image")
@@ -201,7 +201,7 @@ class PracticeTests(unittest.TestCase):
         self.assertNotIn("videogen", plain.groups)
         runtime.start_comfyui = lambda: None
         with_comfyui = runtime.build(audio_service=_audio_service)
-        self.assertEqual(with_comfyui.groups["videogen"], "videogen")
+        self.assertEqual(with_comfyui.groups["videogen"], "comfyui")
         self.assertIsNotNone(runtime.video_url())
         runtime.start_comfyui = None
         self.assertIsNone(runtime.video_url())
@@ -263,7 +263,7 @@ class PracticeTests(unittest.TestCase):
     def test_per_request_defers_a_session_until_its_next_request(self):
         process = running_process(pid=321)
         stops: list[object] = []
-        manager = ServiceLifecycle({"audio": Service(lambda: process)}, {"asr": "audio"}, stop=stops.append)
+        manager = ServiceLifecycle({"audiocpp": Service(lambda: process)}, {"asr": "audiocpp"}, stop=stops.append)
         manager.modes["asr"] = "per_request"
         try:
             with manager.use("asr", "session_open"):

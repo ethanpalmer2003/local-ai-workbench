@@ -17,7 +17,6 @@ from typing import Any, TypedDict
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
-from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
@@ -34,6 +33,7 @@ from scripts.launchers.shared.services.vram_estimate import (
     read_vram_measurements,
 )
 from scripts.launchers.speech.asr.shared import stages
+from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, ServiceEndpoint, gateway_href, service_categories
 from scripts.launchers.workbench.ui_links import UI_ROUTES, ui_links
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
@@ -47,67 +47,9 @@ MAX_LOG_DEPTH = 4
 IMAGE_SAMPLERS = ("euler_a", "euler", "heun", "dpmpp_2m", "dpmpp_2m_sde", "dpmpp_3m_sde", "uni_pc", "lcm")
 
 
-@dataclass(frozen=True)
-class ServiceEndpoint:
-    """One configured service endpoint. Categories come from the category default frameworks."""
-
-    port: int
-    backend: str | None = None
-    internal_port: int | None = None
-    launch: str = ""
-    gateway: str | None = None
-
-
 ListenerMap = dict[int, list[int]]
 ListenerFinder = Callable[..., ListenerMap]
 ReadyProbe = Callable[[tuple[str, ServiceEndpoint]], bool]
-
-COMFYUI_BAT = "bat/windows/browser/comfyui/launch_comfyui.bat"
-ALL_SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
-    "llamacpp": ServiceEndpoint(
-        base_cfg.LLAMACPP_SERVICE.port,
-        "llamacpp",
-        launch="bat/windows/launch_llamacpp_pi_agent.bat",
-        gateway="/gateway/llamacpp/v1/models",
-    ),
-    "audiocpp": ServiceEndpoint(
-        speech_cfg.AUDIOCPP_SERVICE.port,
-        "audiocpp",
-        speech_cfg.AUDIOCPP_SERVICE.internal_port,
-        gateway="/gateway/audiocpp/v1/models",
-    ),
-    "sdcpp": ServiceEndpoint(
-        base_cfg.SDCPP_SERVICE.port,
-        "sdcpp",
-        base_cfg.SDCPP_SERVICE.internal_port,
-        launch="bat/windows/browser/launch_sdcpp.bat",
-        gateway="/gateway/sdcpp/v1/models",
-    ),
-    "comfyui": ServiceEndpoint(base_cfg.COMFYUI_PORT, launch=COMFYUI_BAT, gateway="/gateway/comfyui/"),
-    "koboldcpp": ServiceEndpoint(
-        speech_cfg.KOBOLDCPP_PORT,
-        "koboldcpp",
-        speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
-        launch="bat/windows/browser/launch_kobold.bat",
-        gateway="/gateway/koboldcpp/",
-    ),
-    "polystrata": ServiceEndpoint(
-        coding_clients.POLYSTRATA_SERVICE.port, "strata", launch=coding_clients.POLYSTRATA_SERVICE.launcher
-    ),
-    "strata": ServiceEndpoint(
-        coding_clients.STRATA_SERVICE.port, "strata", launch="bat/windows/launch_strata_pi_agent.bat"
-    ),
-}
-
-
-def service_categories(service_id: str) -> tuple[str, ...]:
-    """The catalog categories whose default framework is one service."""
-    return tuple(category for category, framework in DEFAULT_FRAMEWORKS.items() if framework == service_id)
-
-
-SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
-    service_id: endpoint for service_id, endpoint in ALL_SERVICE_ENDPOINTS.items() if service_categories(service_id)
-}
 
 
 class ModelRow(TypedDict):
@@ -148,7 +90,7 @@ VIEW_COMMANDS: dict[str, tuple[str, ...]] = {
     "benchmarks": BENCHMARK_BATS,
 }
 GATEWAY_LINKS: dict[str, dict[str, str]] = {
-    service_id: {"label": service_id, "href": endpoint.gateway}
+    service_id: {"label": service_id, "href": gateway_href(service_id)}
     for service_id, endpoint in SERVICE_ENDPOINTS.items()
     if endpoint.gateway
 }

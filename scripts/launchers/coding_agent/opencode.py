@@ -11,7 +11,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.config.coding_agent import mcp as mcp_config
 from scripts.config.coding_agent import skills as skills_config
-from scripts.launchers import coding_clients, launch_util
+from scripts.launchers import coding_clients, coding_local, launch_util
 from scripts.shared.io import atomic
 
 ROOT = project_cfg.OPENCODE_RUNTIME_DIR
@@ -127,7 +127,7 @@ def active_route(root: Path | None = None) -> str | None:
     if not isinstance(model, str):
         return None
     provider = model.split("/", 1)[0]
-    if provider == "strata":
+    if coding_local.is_local_provider_id(provider):
         return "local"
     if provider == agent_settings.NONLOCAL_CODING_AGENT.provider.provider:
         return "nonlocal"

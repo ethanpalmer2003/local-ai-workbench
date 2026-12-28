@@ -268,6 +268,9 @@ class StrataStartupServiceSettings:
 STRATA_SERVICE = StrataStartupServiceSettings()
 
 
+POLYSTRATA_API_KEY_ENV = "POLYSTRATA_API_KEY"
+
+
 @dataclass
 class PolyStrataStartupServiceSettings:
     """The default coding backend's external service endpoint."""
@@ -276,6 +279,7 @@ class PolyStrataStartupServiceSettings:
     launcher: str = project_cfg.repo_relative(
         project_cfg.component("polystrata").framework_dir / "terminal" / "run-qwen4-ud-iq4_xs.bat"
     )
+    startup_timeout_s: float = 180
 
 
 POLYSTRATA_SERVICE = PolyStrataStartupServiceSettings()

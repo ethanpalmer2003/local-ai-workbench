@@ -34,6 +34,34 @@ from scripts.shared.io import atomic
 
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.speech.both.audiocpp.audiocpp_proxy"]
 
+SERVICE_AUDIOCPP = "audiocpp"
+SERVICE_AUDIOCPP_PROXY = "audiocpp-proxy"
+SERVICE_ASR_ENGINE = "asr-engine"
+SERVICE_LLAMACPP = "llamacpp"
+SERVICE_SDCPP = "sdcpp"
+SERVICE_COMFYUI = "comfyui"
+LIFECYCLE_SERVICE_OWNERS = frozenset(
+    {SERVICE_AUDIOCPP, SERVICE_AUDIOCPP_PROXY, SERVICE_ASR_ENGINE, SERVICE_LLAMACPP, SERVICE_SDCPP, SERVICE_COMFYUI}
+)
+
+
+def service_owners(*, shared: bool, gemma: bool, image: bool = False, videogen: bool = False) -> dict[str, str]:
+    """Map request stages to the backend service that serves them.
+
+    Stage names describe requests and owner names describe processes. Shared AudioCpp ASR and TTS
+    belong to AudioCpp, while a Gemma LLM reuses the ASR engine process.
+    """
+    owners = {
+        "asr": SERVICE_AUDIOCPP if shared else SERVICE_ASR_ENGINE,
+        "tts": SERVICE_AUDIOCPP_PROXY,
+        "llm": SERVICE_ASR_ENGINE if gemma else SERVICE_LLAMACPP,
+    }
+    if image:
+        owners["image"] = SERVICE_SDCPP
+    if videogen:
+        owners["videogen"] = SERVICE_COMFYUI
+    return owners
+
 
 def _adapter_vram() -> tuple[float, float | None] | None:
     snapshot = get_adapter_snapshot() or get_gpu_memory_snapshot()
@@ -155,25 +183,25 @@ class PracticeRuntime:
         gemma = self.shares_gemma()
         audio_factory = self.audio_service if audio_service is None else audio_service
         services = {
-            "audio": audio_factory(shared),
-            "asr": Service(lambda: selector.backend(engine).start()),
-            "llm": Service(lambda: self.start_chat(self.controls.llm)),
-            "tts": Service(_start_tts_proxy),
+            SERVICE_AUDIOCPP: audio_factory(shared),
+            SERVICE_ASR_ENGINE: Service(lambda: selector.backend(engine).start()),
+            SERVICE_LLAMACPP: Service(lambda: self.start_chat(self.controls.llm)),
+            SERVICE_AUDIOCPP_PROXY: Service(_start_tts_proxy),
         }
-        groups = {"asr": "audio" if shared else "asr", "tts": "tts", "llm": "asr" if gemma else "llm"}
         models = {"asr": selector.model(engine).name, "tts": self.controls.tts, "llm": self.llm_path().name}
         start_image = self.start_image
         if start_image is not None:
             load_image = self.load_image
             image_load = (lambda _stage: load_image()) if load_image is not None else None
-            services["image"] = Service(start_image, image_load)
-            groups["image"] = "image"
+            services[SERVICE_SDCPP] = Service(start_image, image_load)
             models["image"] = base_cfg.SDCPP_SERVICE.model
         start_comfyui = getattr(self, "start_comfyui", None)
         if start_comfyui is not None:
-            services["videogen"] = Service(start_comfyui)
-            groups["videogen"] = "videogen"
+            services[SERVICE_COMFYUI] = Service(start_comfyui)
             models["videogen"] = default_videogen_model()
+        groups = service_owners(
+            shared=shared, gemma=gemma, image=start_image is not None, videogen=start_comfyui is not None
+        )
         return ServiceLifecycle(
             services,
             groups,

@@ -12,7 +12,7 @@ from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
-from scripts.launchers import coding_clients
+from scripts.launchers import coding_clients, coding_local
 from scripts.launchers.llamacpp import llamacpp_coding
 from scripts.shared.io import atomic
 
@@ -123,7 +123,7 @@ def route(
     except (OSError, ValueError):
         return None
     provider = data.get("defaultProvider") if isinstance(data, dict) else None
-    if provider == "strata":
+    if coding_local.is_local_provider_id(provider):
         return "local"
     if provider == agent_clients.NONLOCAL_CODING_AGENT.provider.provider:
         return "nonlocal"
