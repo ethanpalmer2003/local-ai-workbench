@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { card, el, failure, sortCell, table } from '../components.js';
+import { renderMarkdown } from '../markdown.js';
 
 export async function render(container) {
   try {
@@ -10,18 +11,67 @@ export async function render(container) {
     const merges = Array.isArray(evaluation.merge_candidates) ? evaluation.merge_candidates : [];
     const summary = payload.summary || {};
     const labels = new Map(categories.map((category) => [category.id, category.label]));
+    const known = new Set(documents.map((item) => item.path));
     const note = el('p', { class: 'muted', text: 'Select a document' });
-    const preview = el('pre', { class: 'log-output', text: '' });
+    const rawToggle = el('button', { type: 'button', class: 'link-button', text: 'Raw', hidden: '' });
+    const rendered = el('div', { class: 'markdown-body log-output', hidden: '' });
+    const raw = el('pre', { class: 'log-output', hidden: '' });
+    const preview = el(
+      'div',
+      { class: 'preview-panel' },
+      el('div', { class: 'preview-header' }, note, rawToggle),
+      rendered,
+      raw,
+    );
     const tableHolder = el('div', {});
     let active = 'all';
+    let rawMode = false;
+
+    const resolveLink = (fromPath, href) => {
+      const trimmed = href.trim();
+      if (/^(https?:|mailto:)/i.test(trimmed)) return { href: trimmed };
+      const target = trimmed.split('#')[0].split('?')[0];
+      if (!target.endsWith('.md')) return {};
+      const parts = fromPath.split('/').slice(0, -1);
+      for (const piece of target.split('/')) {
+        if (!piece || piece === '.') continue;
+        if (piece === '..') parts.pop();
+        else parts.push(piece);
+      }
+      const candidate = parts.join('/');
+      return known.has(candidate) ? { doc: candidate } : {};
+    };
+
+    const setRawMode = (next) => {
+      rawMode = next;
+      rawToggle.textContent = rawMode ? 'Rendered' : 'Raw';
+      rendered.hidden = rawMode;
+      raw.hidden = !rawMode;
+    };
 
     const open = (path) => {
       const document = documents.find((item) => item.path === path);
-      note.textContent = document
-        ? `${document.path} - ${document.reason} · ${document.inbound_links} inbound links`
-        : 'Select a document';
-      preview.textContent = document?.text || '(empty file)';
+      if (!document) {
+        note.textContent = 'Select a document';
+        rawToggle.hidden = true;
+        rendered.hidden = true;
+        raw.hidden = true;
+        return;
+      }
+      note.textContent = `${document.path} - ${document.reason} - ${document.inbound_links} inbound links`;
+      rawToggle.hidden = false;
+      rendered.innerHTML = renderMarkdown(document.text, (href) => resolveLink(document.path, href));
+      for (const link of rendered.querySelectorAll('a[data-doc]')) {
+        link.addEventListener('click', (event) => {
+          event.preventDefault();
+          open(link.getAttribute('data-doc'));
+        });
+      }
+      raw.textContent = document.text || '(empty file)';
+      setRawMode(rawMode);
     };
+
+    rawToggle.addEventListener('click', () => setRawMode(!rawMode));
 
     const documentCells = (document) => [
       sortCell(
