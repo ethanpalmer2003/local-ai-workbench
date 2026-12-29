@@ -5,6 +5,7 @@
 - Local default backend: `python -m scripts.launchers.coding_local --client pi|oppi|codex` follows `DEFAULT_FRAMEWORKS["llm-coding"]` (PolyStrata today). `bat/windows/launch_strata_pi_agent.bat --client pi|oppi|codex` remains the explicit Strata route, and `bat/windows/launch_llamacpp_pi_agent.bat --client pi|oppi` runs against literal llama.cpp `qwen4`.
 - Nonlocal coding agent: `bat/windows/launch_nonlocal_agent.bat --harness pi|oppi|codex|freehand` reads `NONLOCAL_PROVIDER` and its entry in `NONLOCAL_PROVIDERS` in [clients.py](../../config/coding_agent/clients.py), which carries the base URL, key names and model. FreeHand offers every provider in its picker. Codex and FreeHand keep state under `runs/framework-state/coding_agent/`. Codex asks for one-time hook trust via `/hooks`.
 - FreeHand desktop: run `<repo>/python -m scripts.launchers.coding_agent.freehand` or point the desktop shortcut at that command. It writes the nonlocal route and `pre_bash` guard hook into the isolated `FREEHAND_HOME` and launches the managed Electron app under `frameworks/coding_agent/freehand/desktop/dist/win-unpacked/`.
+- FreeHand compaction keeps the same session and summarizes older history at half the model window. Local routes now use their 131072-token window with a 65536-token threshold. Nonlocal routes use 1000000 with 500000. Existing sessions keep their own saved settings until changed in Settings > Context.
 
 ## FreeHand web resume
 

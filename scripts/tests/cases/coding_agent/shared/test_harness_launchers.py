@@ -313,19 +313,23 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(prompt[0], "echo user prompt")
             self.assertEqual(config["hooks"]["post_turn"], ["echo done"])
 
-    def test_freehand_local_route_clears_compaction_threshold(self):
+    def test_freehand_local_route_compacts_at_half_its_context_window(self):
         with CasePaths(__file__).temporary_directory() as folder:
             client = self.freehand_client(folder)
             (client.home / "config.json").write_text(
                 json.dumps({"context_window": 1_000_000, "compaction": {"enabled": True, "threshold_tokens": 500_000}}),
                 encoding="utf-8",
             )
-            local = replace(agent_settings.NONLOCAL_CODING_AGENT.provider, provider="strata")
+            local = coding_clients.local_provider_settings()[0]
             coding_clients.write_freehand_config(local, client=client)
             config = json.loads((client.home / "config.json").read_text(encoding="utf-8"))
-            self.assertNotIn("context_window", config)
-            self.assertFalse(config["compaction"]["enabled"])
-            self.assertNotIn("threshold_tokens", config["compaction"])
+            self.assertEqual(config["context_window"], local.context_window)
+            self.assertTrue(config["compaction"]["enabled"])
+            self.assertEqual(
+                config["compaction"]["threshold_tokens"],
+                int(local.context_window * agent_settings.NONLOCAL_COMPACTION_FRACTION),
+            )
+            self.assertEqual(config["connections"]["polystrata"]["config"]["context_window"], local.context_window)
 
     def test_pi_prepare_exposes_both_local_connections(self):
         with CasePaths(__file__).temporary_directory() as folder:

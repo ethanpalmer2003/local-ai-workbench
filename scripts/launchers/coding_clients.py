@@ -366,16 +366,16 @@ def _write_freehand_mcp(data: dict[str, Any]) -> None:
 
 
 def _write_freehand_compaction(data: dict[str, Any], provider: coding_clients.NonlocalProviderSettings) -> None:
-    """Compact nonlocal FreeHand routes at half their model window. local routes set no threshold."""
+    """Compact FreeHand routes at half their model window, including local routes."""
     compaction = data.get("compaction")
     if not isinstance(compaction, dict):
         compaction = {}
-    nonlocal_route = provider.provider in coding_clients.NONLOCAL_PROVIDERS
-    compaction["enabled"] = nonlocal_route
-    if nonlocal_route:
-        window = int(provider.context_window or coding_clients.NONLOCAL_CONTEXT_WINDOW)
+    if provider.context_window:
+        window = int(provider.context_window)
+        compaction["enabled"] = True
         compaction["threshold_tokens"] = int(window * coding_clients.NONLOCAL_COMPACTION_FRACTION)
     else:
+        compaction["enabled"] = False
         compaction.pop("threshold_tokens", None)
     data["compaction"] = compaction
 
@@ -409,13 +409,16 @@ def _write_freehand_hooks(data: dict[str, Any]) -> None:
 
 
 def _freehand_route(provider: coding_clients.NonlocalProviderSettings) -> dict[str, Any]:
-    return {
+    route: dict[str, Any] = {
         "provider": "openai-chat",
         "model": provider.model,
         "api_base": provider.base_url,
         "api_key_env": provider.key_env,
         "auth": "api_key",
     }
+    if provider.context_window:
+        route["context_window"] = int(provider.context_window)
+    return route
 
 
 def _freehand_connection(
@@ -519,9 +522,8 @@ def write_freehand_config(
     _freehand_projects(data)
     _write_freehand_mcp(data)
     _write_freehand_compaction(data, provider)
-    if provider.provider in coding_clients.NONLOCAL_PROVIDERS:
-        if provider.context_window:
-            data["context_window"] = provider.context_window
+    if provider.context_window:
+        data["context_window"] = int(provider.context_window)
     else:
         data.pop("context_window", None)
     _write_freehand_hooks(data)
