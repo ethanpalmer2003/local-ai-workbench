@@ -19,9 +19,6 @@ DELEGATES = {
         "scripts/benchmarks/media_inputs/sdcpp/sdcpp_backend_compare.py"
     ),
     "scripts.download.models.download_models": "scripts/download/models/download_catalog.py",
-    "scripts.launchers.llamacpp.llamacpp_littlecoder": "scripts/launchers/llamacpp/llamacpp_coding.py",
-    "scripts.launchers.llamacpp.llamacpp_nanocoder": "scripts/launchers/llamacpp/llamacpp_coding.py",
-    "scripts.launchers.llamacpp.llamacpp_ohmypi": "scripts/launchers/llamacpp/llamacpp_coding.py",
     "scripts.launchers.llamacpp.llamacpp_pi": "scripts/launchers/llamacpp/llamacpp_coding.py",
     "scripts.launchers.workbench": "scripts/launchers/workbench/server.py",
 }

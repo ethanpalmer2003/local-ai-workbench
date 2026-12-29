@@ -1,4 +1,4 @@
-"""Local qwen4 and nonlocal DeepSeek harness setup without starting a server or model."""
+"""Local qwen4 and nonlocal harness setup without starting a server or model."""
 
 import json
 import os
@@ -7,12 +7,10 @@ from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
-import yaml
-
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import coding_clients
-from scripts.launchers.coding_agent import opencode, paseo, paseo_provider, pi_web
+from scripts.launchers.coding_agent import pi_web
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.tests.shared.paths import CasePaths
 
@@ -102,93 +100,16 @@ class HarnessLauncherTests(unittest.TestCase):
         )
         return json.loads((client.home / "config.json").read_text(encoding="utf-8"))
 
-    def test_goose_local_qwen4_writes_provider_plugin_and_hooks(self):
-        with CasePaths(__file__).temporary_directory() as folder:
-            home = Path(folder) / "goose"
-            client = agent_settings.GooseStartupRequestClientSettings(home=home, exe=Path("goose"))
-            command, env = coding_clients.prepare_goose(
-                "qwen4-35b-a3b-ud-iq4_xs", "http://127.0.0.1:18501/v1", "test-key", context_window=131072, client=client
-            )
-            self.assertEqual(command, ["goose", "session"])
-            self.assertEqual(env["GOOSE_PATH_ROOT"], str(home))
-            self.assertEqual(env["GOOSE_PROVIDER"], "openai")
-            self.assertEqual(env["GOOSE_MODEL"], "qwen4-35b-a3b-ud-iq4_xs")
-            self.assertEqual(env["OPENAI_HOST"], "http://127.0.0.1:18501")
-            self.assertEqual(env["OPENAI_BASE_PATH"], "v1/chat/completions")
-            self.assertEqual(env["OPENAI_API_KEY"], "test-key")
-            self.assertEqual(env["GOOSE_CONTEXT_LIMIT"], "131072")
-            self.assertNotIn("GOOSE_AUTO_COMPACT_THRESHOLD", env)
-            config = yaml.safe_load((home / "config" / "config.yaml").read_text(encoding="utf-8"))
-            self.assertEqual(config["active_provider"], "openai")
-            self.assertEqual(config["providers"]["openai"]["model"], "qwen4-35b-a3b-ud-iq4_xs")
-            hooks = json.loads((home / ".agents/plugins/project-guards/hooks/hooks.json").read_text(encoding="utf-8"))
-            self.assertEqual(set(hooks["hooks"]), {"UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"})
-            action = hooks["hooks"]["PreToolUse"][0]["hooks"][0]
-            self.assertEqual(action["on_failure"], "block")
-            self.assertIn("--host", action["command"])
-            self.assertIn("goose", action["command"])
-            self.assertIn("harness/guards/event_guard.mjs", action["command"].replace("\\", "/"))
-            self.assertTrue((home / ".agents/plugins/project-guards/plugin.json").is_file())
-
     def test_every_coding_agent_keeps_state_under_the_coding_agent_root(self):
         root = project_cfg.FRAMEWORK_STATE_DIR / "coding_agent"
         keys = [key for key in project_cfg.COMPONENTS if key.startswith("coding_agent/")]
         for key in keys:
             expected = root / key.removeprefix("coding_agent/")
             self.assertEqual(project_cfg.component(key).state_dir, expected, key)
-        self.assertTrue(project_cfg.OPENCODE_RUNTIME_DIR.is_relative_to(root))
 
     def test_default_harness_routes_are_oppi_local_and_freehand_nonlocal(self):
         self.assertEqual(agent_settings.DEFAULT_LOCAL_HARNESS, "oppi")
         self.assertEqual(agent_settings.DEFAULT_NONLOCAL_HARNESS, "freehand")
-
-    def test_goose_desktop_uses_portable_app_and_same_config(self):
-        with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            framework = root / "goose"
-            desktop = framework / "desktop" / "dist-windows"
-            desktop.mkdir(parents=True)
-            executable = desktop / project_cfg.exe_name("Goose")
-            executable.write_bytes(b"exe")
-            client = agent_settings.GooseStartupRequestClientSettings(
-                home=root / "home", exe=framework / project_cfg.exe_name("goose")
-            )
-            command, env = coding_clients.prepare_goose(
-                "qwen4-35b-a3b-ud-iq4_xs", "http://127.0.0.1:18501/v1", "test-key", client=client, desktop=True
-            )
-            self.assertEqual(command, [str(executable)])
-            self.assertEqual(env["GOOSE_PATH_ROOT"], str(client.home))
-            self.assertEqual(env["APPDATA"], str(client.home / "desktop" / "roaming"))
-            self.assertEqual(env["LOCALAPPDATA"], str(client.home / "desktop" / "local"))
-            self.assertEqual(env["TEMP"], str(client.home / "desktop" / "temp"))
-            self.assertEqual(env["GOOSE_PROVIDER"], "openai")
-            config = yaml.safe_load((client.home / "config" / "config.yaml").read_text(encoding="utf-8"))
-            self.assertEqual(config["active_provider"], "openai")
-
-    def test_goose_nonlocal_route_uses_active_provider_without_session_header(self):
-        route = agent_settings.NONLOCAL_CODING_AGENT
-        host, base_path = coding_clients._host_for_url(route.provider.base_url)
-        with CasePaths(__file__).temporary_directory() as folder:
-            home = Path(folder) / "goose"
-            client = agent_settings.GooseStartupRequestClientSettings(home=home, exe=Path("goose"))
-            command, env = coding_clients.prepare_goose(
-                route.model,
-                route.provider.base_url,
-                "test-key",
-                headers=route.provider.goose_headers(),
-                context_window=agent_settings.NONLOCAL_CONTEXT_WINDOW,
-                client=client,
-                nonlocal_route=True,
-            )
-            self.assertEqual(command, ["goose", "session"])
-            self.assertEqual(env["GOOSE_MODEL"], route.model)
-            self.assertEqual(env["OPENAI_HOST"], host)
-            self.assertEqual(env["OPENAI_BASE_PATH"], base_path)
-            headers = env["OPENAI_CUSTOM_HEADERS"]
-            self.assertIn("User-Agent=goose", headers)
-            self.assertNotIn("x-opencode-session", headers)
-            self.assertEqual(env["GOOSE_CONTEXT_LIMIT"], "1000000")
-            self.assertEqual(env["GOOSE_AUTO_COMPACT_THRESHOLD"], "0.5")
 
     def test_nonlocal_compaction_uses_the_model_context_window(self):
         self.assertEqual(agent_settings.NONLOCAL_CONTEXT_WINDOW, 1_000_000)
@@ -204,12 +125,11 @@ class HarnessLauncherTests(unittest.TestCase):
         self.assertEqual(route.label, route.provider.model_label)
         self.assertIn("commandcode", agent_settings.NONLOCAL_PROVIDERS)
 
-    def test_opencode_go_route_adds_a_session_header(self):
+    def test_opencode_go_provider_keeps_its_session_header_and_model(self):
         provider = agent_settings.NONLOCAL_PROVIDERS["opencode-go"]
-        headers = provider.goose_headers()
-        self.assertIn("x-opencode-session", headers)
-        self.assertEqual(headers["User-Agent"], "goose")
         self.assertEqual(provider.provider, "opencode-go")
+        self.assertEqual(provider.session_header, "x-opencode-session")
+        self.assertEqual(provider.model, "deepseek-v4.1-flash")
 
     def test_nonlocal_route_reads_the_provider_key_and_fallback(self):
         route = agent_settings.NONLOCAL_CODING_AGENT
@@ -268,35 +188,6 @@ class HarnessLauncherTests(unittest.TestCase):
             managed.write_bytes(b"exe")
             client = replace(agent_settings.CODEX_CLIENT, home=Path(folder) / "home", framework_dir=framework)
             self.assertEqual(client.exe, managed)
-
-    def test_paseo_config_routes_providers_and_preserves_explicit_settings(self):
-        with CasePaths(__file__).temporary_directory() as folder:
-            home = Path(folder) / "paseo"
-            home.mkdir()
-            (home / "config.json").write_text(
-                json.dumps({"daemon": {"relay": {"enabled": False}}, "features": {"dictation": {"enabled": True}}}),
-                encoding="utf-8",
-            )
-            data = json.loads(paseo._write_config(home).read_text(encoding="utf-8"))
-            self.assertFalse(data["daemon"]["relay"]["enabled"])
-            self.assertTrue(data["features"]["dictation"]["enabled"])
-            self.assertFalse(data["features"]["voiceMode"]["enabled"])
-            self.assertTrue(data["features"]["webUi"]["enabled"])
-            providers = data["agents"]["providers"]
-            route = agent_settings.NONLOCAL_CODING_AGENT
-            self.assertIn("paseo_provider", " ".join(providers["goose"]["command"]))
-            self.assertEqual(providers["goose"]["models"][0]["id"], f"openai/{route.model}")
-            self.assertEqual(providers["codex"]["models"][0]["id"], route.model)
-            self.assertEqual(providers["opencode"]["models"][0]["id"], route.opencode_model)
-            self.assertEqual(providers["goose"]["env"]["GOOSE_PATH_ROOT"], str(agent_settings.GOOSE_CLIENT.home))
-            self.assertFalse(providers["pi"]["enabled"])
-
-    def test_paseo_provider_wrapper_rejects_unknown_harness(self):
-        with self.assertRaises(ValueError):
-            paseo_provider._provider_command("unknown", [])
-        with self.assertRaises(SystemExit) as error:
-            paseo_provider.main(["unknown"])
-        self.assertEqual(error.exception.code, 2)
 
     def test_freehand_config_writes_route_hooks_and_isolated_state(self):
         route = agent_settings.NONLOCAL_CODING_AGENT
@@ -410,56 +301,6 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertFalse(config["compaction"]["enabled"])
             self.assertNotIn("threshold_tokens", config["compaction"])
 
-    def test_opencode_config_adds_custom_provider_and_active_model(self):
-        route = agent_settings.NONLOCAL_CODING_AGENT
-        with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            config_dir = root / "config" / "opencode"
-            config_dir.mkdir(parents=True)
-            (config_dir / "opencode.jsonc").write_text(
-                '// comment\n{\n  "$schema": "https://opencode.ai/config.json",\n'
-                '  "plugins": ["C:/AI/harness/opencode/guards"],\n'
-                '  "provider": {"mock": {"name": "Mock"}},\n}\n',
-                encoding="utf-8",
-            )
-            path = opencode.write_provider_config(root=root)
-            data = json.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(data["plugins"], ["C:/AI/harness/opencode/guards"])
-            self.assertEqual(data["provider"]["mock"]["name"], "Mock")
-            self.assertEqual(data["model"], route.opencode_model)
-            for provider in agent_settings.NONLOCAL_PROVIDERS.values():
-                if provider.provider in opencode.BUILTIN_PROVIDERS:
-                    continue
-                entry = data["provider"][provider.provider]
-                self.assertEqual(entry["options"]["baseURL"], provider.base_url)
-                self.assertEqual(entry["options"]["apiKey"], "{env:" + provider.key_env + "}")
-                self.assertIn(provider.model, entry["models"])
-                self.assertEqual(entry["models"][provider.model]["limit"]["context"], 1_000_000)
-            self.assertEqual(data["compaction"], {"buffer": "50%"})
-            self.assertIn("instructions", data)
-            self.assertEqual(data["permissions"][0]["action"], "external_directory")
-
-    def test_opencode_config_can_activate_the_local_strata_provider(self):
-        local = agent_settings.NonlocalProviderSettings(
-            provider="strata",
-            label="Local Qwen4",
-            base_url="http://127.0.0.1:18501/v1",
-            key_envs=("STRATA_API_KEY",),
-            model="qwen4",
-            model_label="Qwen4",
-        )
-        with CasePaths(__file__).temporary_directory() as folder:
-            config_dir = Path(folder) / "config" / "opencode"
-            config_dir.mkdir(parents=True)
-            (config_dir / "opencode.jsonc").write_text(json.dumps({"compaction": {"buffer": "50%"}}), encoding="utf-8")
-            path = opencode.write_provider_config(local, root=Path(folder))
-            data = json.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(data["model"], "strata/qwen4")
-            self.assertEqual(data["provider"]["strata"]["options"]["baseURL"], "http://127.0.0.1:18501/v1")
-            self.assertEqual(data["provider"]["strata"]["options"]["apiKey"], "{env:STRATA_API_KEY}")
-            self.assertIn("qwen4", data["provider"]["strata"]["models"])
-            self.assertNotIn("compaction", data)
-
     def test_pi_provider_writes_env_key_reference_and_command(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
@@ -508,23 +349,6 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(env["XDG_CONFIG_HOME"], str(root / "config"))
             self.assertEqual(env["XDG_CACHE_HOME"], str(root / "cache"))
             self.assertEqual(pi_web.route("pi", client=client), "nonlocal")
-
-    def test_opencode_active_route_reads_local_and_nonlocal_model(self):
-        route = agent_settings.NONLOCAL_CODING_AGENT
-        local = agent_settings.NonlocalProviderSettings(
-            provider="strata",
-            label="Local Qwen4",
-            base_url="http://127.0.0.1:18501/v1",
-            key_envs=("STRATA_API_KEY",),
-            model="qwen4",
-            model_label="Qwen4",
-        )
-        with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            opencode.write_provider_config(route.provider, root=root)
-            self.assertEqual(opencode.active_route(root=root), "nonlocal")
-            opencode.write_provider_config(local, root=root)
-            self.assertEqual(opencode.active_route(root=root), "local")
 
     def test_oppi_local_command_uses_pi_runtime_and_oppi_extension(self):
         with CasePaths(__file__).temporary_directory() as folder:

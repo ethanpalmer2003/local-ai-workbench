@@ -487,7 +487,7 @@ def _workbench_harness_issues() -> list[str]:
         issues.append("workbench harnesses must not hardcode strata_pi for local routes")
     if "coding_local" not in source:
         issues.append("workbench harnesses must route local starts through coding_local")
-    for name in ("pi_web.py", "opencode.py"):
+    for name in ("pi_web.py",):
         module_source = read(project_cfg.BASE_DIR / "scripts" / "launchers" / "coding_agent" / name)
         if "is_local_provider_id" not in module_source:
             issues.append(f"{name} must recognize local provider ids through coding_local")

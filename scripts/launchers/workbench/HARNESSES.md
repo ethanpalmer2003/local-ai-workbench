@@ -1,7 +1,7 @@
 # Harness browser gateways
 
 The Harnesses tab lists every harness marked active in the backend framework catalog with Start
-local and Start nonlocal buttons. FreeHand, OpenCode, Pi and Oppi have browser interfaces behind
+local and Start nonlocal buttons. FreeHand, Pi and Oppi have browser interfaces behind
 token-gated gateway ports. Codex has no browser interface and opens a console on the PC. Default
 local and nonlocal picks live in `scripts/config/coding_agent/clients.py`.
 
@@ -14,7 +14,6 @@ runs the gateway on the same host.
 | Harness | Gateway | Loopback web server |
 | --- | --- | --- |
 | FreeHand | `http://<host>:5100/` | `freehand web --background`, address in `$FREEHAND_HOME/web.json` |
-| OpenCode | `http://<host>:5101/` | `opencode serve` on `127.0.0.1:4096` (its default port) |
 | Pi | `http://<host>:5102/` | `pi-web` on Bun, web `127.0.0.1:8504`, sessiond `8506` |
 | Oppi | `http://<host>:5103/` | `pi-web` on Bun with the Oppi extension, web `8505`, sessiond `8507` |
 
@@ -24,7 +23,6 @@ Every gateway requires the workbench token on the connection. The gateway inject
 credentials itself, so no per-harness token is needed. Start local routes a harness through the
 default coding backend from the framework defaults (PolyStrata today). Start nonlocal routes it
 through the configured nonlocal provider.
-Paseo is not included and its daemon is left stopped.
 
 Pi and Oppi use `pi-web` installed under the tools runtime and run entirely on Bun. Their Start
 buttons write the chosen provider and default model into the harness agent directory, then restart
@@ -34,4 +32,4 @@ Codex has no browser interface. Its Start button opens a local or nonlocal conso
 through `scripts.launchers.coding_local` and `scripts.launchers.coding_agent.nonlocal_agent`.
 
 `GET /api/harnesses` returns the links, routes and states. `POST /api/harness` takes
-`{"harness": "opencode", "action": "start_local"}` (also `start_nonlocal`, `stop` or `restart`).
+`{"harness": "pi", "action": "start_local"}` (also `start_nonlocal`, `stop` or `restart`).

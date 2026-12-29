@@ -37,7 +37,6 @@ PREFIX_BUCKETS: tuple[tuple[tuple[str, ...], tuple[str, str]], ...] = (
     (FRAMEWORK_STATE_REL + ("strata", "desktop"), ("Strata desktop other", "app")),
     (FRAMEWORK_STATE_REL + ("strata", "webview"), ("Strata webview cache", "app")),
     (FRAMEWORK_STATE_REL + ("strata",), ("Strata app config and logs", "app")),
-    (FRAMEWORK_STATE_REL + ("coding_agent", "deepseek"), ("DeepSeek client runtime", "app")),
     (FRAMEWORK_STATE_REL + ("coding_agent", "pi"), ("Pi client state and sessions", "app")),
     (FRAMEWORK_STATE_REL + ("coding_agent",), ("other coding-client state", "app")),
     (CACHE_REL, ("tool caches", "ours")),

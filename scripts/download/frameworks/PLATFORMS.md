@@ -47,10 +47,8 @@ LLM engine status and verdict:
 | sd.cpp Vulkan | Windows and Linux, any GPU | Vulkan | Image generation |
 | ComfyUI ROCm | Windows and Linux, AMD | AMD | Media generation |
 | Avalon | Windows, AMD (HIP) or NVIDIA (CUDA) | RX 7800 XT HIP build | Behind stable llama.cpp on performance. |
-| Pi, Little Coder, Nanocoder, OpenCode, Codex | any, CPU | none | Coding clients over HTTP |
-| Goose | Windows and Linux, CPU | none | Coding client over HTTP |
+| Pi, Codex | any, CPU | none | Coding clients over HTTP |
 | Oppi | any, CPU | none | Pi extension harness over HTTP |
-| oh-my-pi | Windows, CPU | none | Coding client over HTTP |
 | FreeHand | Windows app, CPU | none | Coding client over HTTP, built from source |
 | Benchmark harnesses, `club-rdna16` | any, CPU | none | Corpus and metrics only |
 

@@ -5,7 +5,6 @@ Codex has no browser UI and starts a console on the PC instead.
 """
 
 import atexit
-import base64
 import contextlib
 import json
 import os
@@ -16,20 +15,18 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 
 import requests
 
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
 from scripts.launchers import coding_clients, coding_local, launch_util
-from scripts.launchers.coding_agent import opencode as opencode_launcher
 from scripts.launchers.coding_agent import pi_web
 from scripts.launchers.workbench.harness_defs import (
     CLI_IDS,
     DEFAULT_HARNESSES,
     NO_WEB_HARNESSES,
-    OPENCODE_PORT,
     ROUTES,
     START_ACTIONS,
     WEB_HARNESSES,
@@ -172,56 +169,6 @@ def _start_freehand(
         raise RuntimeError("FreeHand web started but its loopback address did not answer")
 
 
-def _opencode_environment(token: str, provider: agent_clients.NonlocalProviderSettings, api_key: str) -> dict[str, str]:
-    root = opencode_launcher.ROOT
-    for sub in ("config", "data", "state", "cache", "temp", "bin", "localappdata", "desktop/appdata"):
-        (root / sub).mkdir(parents=True, exist_ok=True)
-    env = opencode_launcher.launch_environment({provider.key_env: api_key})
-    env["OPENCODE_SERVER_PASSWORD"] = token
-    return env
-
-
-def _start_opencode(token: str, provider: agent_clients.NonlocalProviderSettings, api_key: str) -> None:
-    with _LOCK:
-        if launch_util.port_listening(OPENCODE_PORT):
-            if not _alive("opencode"):
-                raise RuntimeError("OpenCode web is already running outside the workbench; stop it first.")
-            _stop_opencode()
-        opencode_launcher.write_provider_config(provider)
-        exe = project_cfg.component("coding_agent/opencode").framework_dir / project_cfg.exe_name("opencode-cli")
-        log = _log_path("opencode-web.log")
-        with log.open("ab") as stream:
-            process = subprocess.Popen(
-                [str(exe), "serve", "--hostname", "127.0.0.1", "--port", str(OPENCODE_PORT)],
-                cwd=str(project_cfg.BASE_DIR),
-                env=_opencode_environment(token, provider, api_key),
-                stdin=subprocess.DEVNULL,
-                stdout=stream,
-                stderr=subprocess.STDOUT,
-            )
-        deadline = time.monotonic() + 20
-        while time.monotonic() < deadline:
-            if process.poll() is not None:
-                raise RuntimeError(f"OpenCode web exited with status {process.returncode}; see {log}")
-            if launch_util.port_listening(OPENCODE_PORT):
-                _PROCESSES["opencode"] = process
-                _ROUTES["opencode"] = "local" if coding_local.is_local_provider_id(provider.provider) else "nonlocal"
-                return
-            time.sleep(0.1)
-        launch_util.kill_process_tree(process.pid)
-        raise RuntimeError(f"OpenCode web did not listen on 127.0.0.1:{OPENCODE_PORT} in time; see {log}")
-
-
-def _stop_opencode() -> None:
-    with _LOCK:
-        process = _PROCESSES.pop("opencode", None)
-        _ROUTES.pop("opencode", None)
-        if process is None or process.poll() is not None:
-            raise ValueError("OpenCode web was not started by the workbench")
-        launch_util.kill_process_tree(process.pid)
-        process.wait(timeout=10)
-
-
 def _web_managed(harness_id: str) -> bool:
     return any(_alive(key) for key in WEB_MANAGED_KEYS.get(harness_id, ()))
 
@@ -332,29 +279,6 @@ def _stop_cli(harness_id: str) -> None:
         process.wait(timeout=10)
 
 
-def _start_goose_desktop(route: str) -> None:
-    with _LOCK:
-        if _alive("goose"):
-            _stop_cli("goose")
-        provider, api_key = _route_provider(route)
-        command, env = coding_clients.prepare_goose(
-            provider.model,
-            provider.base_url,
-            api_key,
-            headers=provider.goose_headers(),
-            context_window=agent_clients.NONLOCAL_CONTEXT_WINDOW if route == "nonlocal" else None,
-            client=agent_clients.GOOSE_CLIENT,
-            desktop=True,
-            nonlocal_route=route == "nonlocal",
-        )
-        process = subprocess.Popen(command, cwd=str(project_cfg.BASE_DIR), env=env, close_fds=True)
-        time.sleep(0.8)
-        if process.poll() is not None:
-            raise RuntimeError(f"Goose Desktop exited with status {process.returncode}")
-        _PROCESSES["goose"] = process
-        _ROUTES["goose"] = route
-
-
 def _start_cli(harness_id: str, route: str) -> None:
     with _LOCK:
         if _alive(harness_id):
@@ -406,8 +330,6 @@ def _harness_running(harness_id: str) -> bool:
 def _harness_route(harness_id: str) -> str | None:
     if harness_id == "freehand":
         return _freehand_route_name() or _ROUTES.get(harness_id)
-    if harness_id == "opencode":
-        return opencode_launcher.active_route() or _ROUTES.get(harness_id)
     if harness_id in pi_web.HARNESSES:
         return pi_web.route(harness_id) or _ROUTES.get(harness_id)
     return _ROUTES.get(harness_id)
@@ -416,8 +338,6 @@ def _harness_route(harness_id: str) -> str | None:
 def _stop_harness(harness_id: str) -> None:
     if harness_id == "freehand":
         _shutdown_freehand()
-    elif harness_id == "opencode":
-        _stop_opencode()
     elif harness_id in pi_web.HARNESSES:
         _stop_pi_web(harness_id)
     else:
@@ -425,17 +345,12 @@ def _stop_harness(harness_id: str) -> None:
 
 
 def _start_harness(harness_id: str, route: str, token: str) -> None:
-    if harness_id == "goose":
-        _start_goose_desktop(route)
-        return
     if harness_id in CLI_IDS:
         _start_cli(harness_id, route)
         return
     provider, api_key = _route_provider(route)
     if harness_id == "freehand":
         _start_freehand(provider, api_key, tuple(agent_clients.NONLOCAL_PROVIDERS.values()))
-    elif harness_id == "opencode":
-        _start_opencode(token, provider, api_key)
     else:
         _start_pi_web(harness_id, provider, api_key)
 
@@ -472,7 +387,7 @@ def _payload_row(harness: HarnessWeb, token: str) -> dict[str, Any]:
     actions = list(START_ACTIONS)
     if running and (harness.id == "freehand" or managed):
         actions.append("stop")
-    path = "/?password=" + quote(token, safe="") if harness.id == "opencode" else "/"
+    path = "/"
     return {
         "id": harness.id,
         "label": harness.label,
@@ -530,11 +445,6 @@ def _upstream(harness: HarnessWeb, token: str) -> tuple[int, str] | None:
     if harness.id == "freehand":
         state = _freehand_upstream()
         return None if state is None else (state[0], f"Bearer {state[1]}")
-    if harness.id == "opencode":
-        if not launch_util.port_listening(OPENCODE_PORT):
-            return None
-        basic = base64.b64encode(f"opencode:{token}".encode()).decode()
-        return OPENCODE_PORT, f"Basic {basic}"
     if harness.upstream_port and launch_util.port_listening(harness.upstream_port):
         return harness.upstream_port, ""
     return None

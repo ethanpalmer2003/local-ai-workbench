@@ -621,6 +621,8 @@ class HarnessGatewayTests(unittest.TestCase):
             thread.join(timeout=2)
 
     def test_harness_actions_reject_inactive_and_unknown_actions(self):
+        with self.assertRaisesRegex(ValueError, "Unknown harness: opencode"):
+            harnesses.apply_action("opencode", "start_local", "test-token")
         with self.assertRaisesRegex(ValueError, "Unknown harness: paseo"):
             harnesses.apply_action("paseo", "start_local", "test-token")
         with self.assertRaisesRegex(ValueError, "Unknown harness: goose"):
@@ -653,13 +655,11 @@ class HarnessGatewayTests(unittest.TestCase):
         payload = allowed.json()
         rows = {row["id"]: row for row in payload["harnesses"]}
         self.assertFalse(payload["lan_bound"])
-        self.assertEqual(rows["opencode"]["interface"], "Web UI")
-        self.assertTrue(rows["opencode"]["path"].startswith("/?password="))
         self.assertEqual(rows["freehand"]["gateway_port"], 5100)
         self.assertEqual(payload["defaults"], {"local": "oppi", "nonlocal": "freehand"})
         self.assertEqual(rows["oppi"]["default_routes"], ["local"])
         self.assertEqual(rows["freehand"]["default_routes"], ["nonlocal"])
-        self.assertEqual(rows["opencode"]["default_routes"], [])
+        self.assertNotIn("opencode", rows)
         self.assertNotIn("paseo", rows)
         self.assertTrue(rows["pi"]["browser"])
         self.assertEqual(rows["pi"]["gateway_port"], 5102)
@@ -667,6 +667,6 @@ class HarnessGatewayTests(unittest.TestCase):
         self.assertEqual(rows["oppi"]["gateway_port"], 5103)
         self.assertNotIn("goose", rows)
         self.assertFalse(rows["codex"]["browser"])
-        for harness_id in ("freehand", "opencode", "pi", "oppi", "codex"):
+        for harness_id in ("freehand", "pi", "oppi", "codex"):
             self.assertEqual(rows[harness_id]["actions"][:2], ["start_local", "start_nonlocal"])
         self.assertEqual(bad_action.status_code, 400)

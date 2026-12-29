@@ -62,11 +62,7 @@ DISPLAY_NAMES: dict[str, str] = {
     "speechcpp": "SpeechCpp",
     "nemo-speechcpp": "NemoSpeechCpp",
     "coding_agent": "Coding agents",
-    "deepseek": "DeepSeek",
     "pi": "Pi",
-    "littlecoder": "LittleCoder",
-    "ohmypi": "OhMyPi",
-    "nanocoder": "NanoCoder",
 }
 
 DOMINANT_SHARE = 0.6

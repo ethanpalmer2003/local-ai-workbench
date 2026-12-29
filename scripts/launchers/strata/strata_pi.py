@@ -280,7 +280,7 @@ def main(argv: list[str] | None = None, *, seams: MainSeams | None = None) -> No
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--client",
-        choices=("pi", "oppi", "goose", "codex"),
+        choices=("pi", "oppi", "codex"),
         default=agent_clients.DEFAULT_LOCAL_HARNESS,
         help="Coding harness to run after the Strata model is ready.",
     )
@@ -329,10 +329,7 @@ def main(argv: list[str] | None = None, *, seams: MainSeams | None = None) -> No
                 client=agent_clients.CODEX_CLIENT,
             )
         else:
-            context_limit = int(model.get("meta", {}).get("n_ctx") or contexts.REPO_WORK)
-            command, env = coding_clients.prepare_goose(
-                model["id"], connection.base_url, api_key, context_window=context_limit, desktop=True
-            )
+            raise ValueError(f"Unsupported client: {args.client}")
         client_args = args.client_args[1:] if args.client_args[:1] == ["--"] else args.client_args
         run_client([*command, *client_args], cwd=project_cfg.BASE_DIR, env=env, check=True)
     finally:

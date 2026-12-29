@@ -28,15 +28,7 @@ from scripts.shared.platform import api as platform_api
 ROOT = project_cfg.BASE_DIR.resolve()
 EXTRA_SERVICE_PORTS = {5551, 8080, 8188}
 PROJECT_RUNTIMES = {project_cfg.exe_name(name).casefold() for name in ("python", "pythonw", "node", "uv")}
-AGENT_MARKERS = (
-    "coding_agent",
-    "command-code",
-    "@earendil-works/pi-coding-agent",
-    "little-coder",
-    "@nanocollective/nanocoder",
-    "omp-windows-x64",
-    "deepseek harness",
-)
+AGENT_MARKERS = ("coding_agent", "command-code", "@earendil-works/pi-coding-agent")
 
 PortKey = tuple[str, int]
 Ports = set[PortKey]
@@ -78,14 +70,7 @@ def _agent_roots() -> list[Path]:
         project_cfg.component("llamacpp").framework_dir,
         project_cfg.component("strata").framework_dir,
     ]
-    for client in (
-        coding_clients.PI_CLIENT,
-        coding_clients.LITTLECODER_CLIENT,
-        coding_clients.OHMYPI_CLIENT,
-        coding_clients.NANOCODER_CLIENT,
-    ):
-        roots.extend((client.entry, client.agent_dir))
-    roots.extend((coding_clients.DEEPSEEK_CLIENT.exe, coding_clients.DEEPSEEK_CLIENT.home))
+    roots.extend((coding_clients.PI_CLIENT.entry, coding_clients.PI_CLIENT.agent_dir))
     return [root.resolve() for root in roots]
 
 

@@ -2,7 +2,7 @@
 
 The `auto-rag` profile bundle forces code questions through the index first. Behavior lives in
 `harness/policies/retrieval_gate.js` . [auto-rag](../../harness/auto-rag/index.js) and
-[opencode/guards](../../harness/opencode/guards/index.js) adapt it. This page is only the readable account.
+the shared host guard adapts it. This page is only the readable account.
 
 1. A fresh user message arms the gate when it uses code/architecture/debug/test wording (a code verb is required, so a bare filename mention in plain discussion does not arm it).
 2. While armed, code search tools are denied until one of the index tools runs: CBM (`cbm_*`), graphify graph tools, MCP resource reads or a RAG skill load. Direct reads, writes, edits, shells and web search tools stay available. Web search never counts as index retrieval, so it does not unlock searches. One successful lookup disarms the gate.
@@ -21,7 +21,7 @@ Limits:
 ## The turn-steer cap means
 
 - The turn-steer cap means a stubborn answer eventually goes through.
-- The OpenCode adapter needs a retrieval tool of its own.
+- Each active adapter needs a visible retrieval tool.
 - `graphify-mcp` serves the same `graphify-out/graph.json`, namespaced as `tools.graphify.*`.
 - The gate allows the Code Mode `execute` call that carries it.
 - Config: `maxSteers` (default 2), `extraAllow` tool names, `extraRetrieval` regex sources.

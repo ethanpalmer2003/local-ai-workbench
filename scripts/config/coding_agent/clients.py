@@ -1,24 +1,18 @@
-"""Coding client settings: Pi, the smaller harnesses, DeepSeek, and the Strata service they drive.
+"""Coding client settings for Pi, Oppi, Codex, FreeHand and the Strata service they drive.
 
 The one named coding-agent default model is stored here. The profile file records which saved
-runtime it names. DeepSeek Harness ships @deepseek-ai/dsh-llm-pi-ai mounted dormant: it registers no
-provider routes until a `providers` section names them.
-
-`DSH_*` below is the local llama.cpp route that makes a running llama-server selectable from the
-harness model picker, alongside the DeepSeek routes. `default_context_window` is the shared repo
-context size from the config contexts module, the `ctx-size` active `LLAMACPP_PROFILES` entries launch with.
+runtime it names. `default_context_window` is the shared repo context size from the config contexts
+module, the `ctx-size` active `LLAMACPP_PROFILES` entries launch with.
 """
 
 import os
 import shutil
-import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import paths as config_paths
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent.pi import packages as pi_packages
-from scripts.config.launcher_base import LLAMACPP_API_KEY_ENV
 from scripts.config.shared import contexts
 from scripts.shared.platform import api as platform_api
 
@@ -74,18 +68,6 @@ OPPI_CLIENT = SharedStartupRequestCodingClientSettings(
 
 
 @dataclass
-class GooseStartupRequestClientSettings:
-    """Isolated goose state root and the installed executable."""
-
-    home: Path = project_cfg.component("coding_agent/goose").state_dir
-    exe: Path = project_cfg.component("coding_agent/goose").framework_dir / project_cfg.exe_name("goose")
-
-    @property
-    def desktop_exe(self) -> Path:
-        return self.exe.parent / "desktop" / "dist-windows" / project_cfg.exe_name("Goose")
-
-
-@dataclass
 class CodexStartupRequestClientSettings:
     """CODEX_HOME under the coding-agent state tree, with hooks and provider config generated there."""
 
@@ -102,8 +84,6 @@ class CodexStartupRequestClientSettings:
             raise FileNotFoundError("Codex CLI not found; set CODEX_CLI or install Codex")
         return found
 
-
-GOOSE_CLIENT = GooseStartupRequestClientSettings()
 
 CODEX_CLIENT = CodexStartupRequestClientSettings()
 
@@ -169,12 +149,6 @@ class NonlocalProviderSettings:
         location = project_cfg.ENV_FILE.relative_to(project_cfg.BASE_DIR).as_posix()
         raise RuntimeError(f"{self.label} API key missing: set {missing} in {location} for nonlocal harnesses")
 
-    def goose_headers(self) -> dict[str, str]:
-        headers = {"User-Agent": "goose"}
-        if self.session_header:
-            headers[self.session_header] = str(uuid.uuid4())
-        return headers
-
 
 @dataclass(frozen=True)
 class NonlocalRouteSettings:
@@ -183,10 +157,6 @@ class NonlocalRouteSettings:
     provider: NonlocalProviderSettings
     model: str
     label: str
-
-    @property
-    def opencode_model(self) -> str:
-        return f"{self.provider.provider}/{self.model}"
 
     def api_key(self) -> str:
         return self.provider.api_key()
@@ -283,46 +253,3 @@ class PolyStrataStartupServiceSettings:
 
 
 POLYSTRATA_SERVICE = PolyStrataStartupServiceSettings()
-
-
-LITTLECODER_CLIENT = SharedStartupRequestCodingClientSettings(
-    entry=project_cfg.component("coding_agent/littlecoder").framework_dir
-    / "node_modules/little-coder/bin/little-coder.mjs",
-    agent_dir=project_cfg.component("coding_agent/littlecoder").state_dir / "agent",
-)
-
-
-OHMYPI_CLIENT = SharedStartupRequestCodingClientSettings(
-    entry=project_cfg.component("coding_agent/ohmypi").framework_dir / "omp-windows-x64.exe",
-    agent_dir=project_cfg.component("coding_agent/ohmypi").state_dir / "agent",
-)
-NANOCODER_CLIENT = SharedStartupRequestCodingClientSettings(
-    entry=project_cfg.component("coding_agent/nanocoder").framework_dir
-    / "node_modules/@nanocollective/nanocoder/dist/cli.js",
-    agent_dir=project_cfg.component("coding_agent/nanocoder").state_dir,
-)
-
-
-@dataclass
-class DeepseekStartupRequestClientSettings:
-    """the idle timeout covers the gap before the first token, which is where a.
-
-    lazily started server spends its whole load. The adapter's own 5 minute
-    default is not enough headroom for a cold 27B.
-    """
-
-    home: Path = project_cfg.component("coding_agent/deepseek").state_dir
-    exe: Path = project_cfg.component("coding_agent/deepseek").framework_dir / "DeepSeek Harness.exe"
-    profile: str = "desktop"
-    route: str = "llamacpp"
-    display_name: str = "llama.cpp (local)"
-    api_key_env: str = LLAMACPP_API_KEY_ENV
-    default_context_window: int = contexts.REPO_WORK
-    default_max_tokens: int = 32768
-    stream_idle_timeout_ms: int = 600000
-
-    def patch_path(self, profile: str | None = None) -> Path:
-        return self.home / "profiles" / (profile or self.profile) / "cordis.patch.yml"
-
-
-DEEPSEEK_CLIENT = DeepseekStartupRequestClientSettings()

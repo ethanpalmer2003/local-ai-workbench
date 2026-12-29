@@ -6,7 +6,6 @@
 
 # Editor and tool state stays local.
 /.zed/
-/.opencode/
 # Command Code project state (taste, agents, mods); this host's personal config.
 /.commandcode/
 # a `cmd mcp add --scope project` entry lands here, and this host's server paths are machine settings

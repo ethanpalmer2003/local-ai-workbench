@@ -1,4 +1,4 @@
-/** dsh adapter for the shared retrieval-gate policy. */
+/** Shared policy adapter for the retrieval gate. */
 
 import { randomUUID } from 'node:crypto';
 

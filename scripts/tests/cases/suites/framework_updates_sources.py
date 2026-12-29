@@ -55,19 +55,16 @@ class FrameworkUpdateSources(unittest.TestCase):
     pi_tool = next(tool for tool in cfg.TOOLS if tool.package == "@earendil-works/pi-coding-agent")
     feed_yaml = (
         "version: 0.2.2-rc.1\n"
-        "path: https://example.test/deepseek-harness-0.2.2-rc.1-win-x64.exe\n"
+        "path: https://example.test/demo-0.2.2-rc.1-win-x64.exe\n"
         "sha512: abc\n"
         "files:\n"
-        "  - url: https://example.test/deepseek-harness-0.2.2-rc.1-win-x64.exe\n"
+        "  - url: https://example.test/demo-0.2.2-rc.1-win-x64.exe\n"
         "    sha512: abc\n"
         "    size: 293425336\n"
     )
 
     def _comfyui_tool(self):
         return next(tool for tool in cfg.TOOLS if tool.name == "comfyui/rocm")
-
-    def _desktop_tool(self):
-        return next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/deepseek")
 
     def test_local_commit_in_a_dirty_tree_still_reports_a_merge(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "avalon")
@@ -97,65 +94,6 @@ class FrameworkUpdateSources(unittest.TestCase):
             target = Path(folder) / "cache" / "desktop"
             downloaded = updater.download_asset(asset, target, hooks=hooks)
             self.assertEqual(downloaded.read_bytes(), b"installer")
-
-    def test_closed_desktop_app_is_queued_for_a_silent_install(self):
-        tool = self._desktop_tool()
-        urls: list[str] = []
-
-        def get(url, **_kwargs):
-            urls.append(url)
-            return FakeTextResponse(self.feed_yaml)
-
-        hooks = updater.UpdateHooks(
-            http_get=get, installed_version=lambda _tool, _dest: "0.2.1-rc.5", app_running=lambda _dest: False
-        )
-        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
-            summary = updater.UpdateSummary()
-            other_updates.process_desktop(tool, Path(folder), True, summary, hooks=hooks)
-        self.assertEqual(urls, ["https://download.deepseek.com/dsh-desk/feeds/win-x64/nightly.yml"])
-        self.assertIn("Status: UPDATE AVAILABLE", output.getvalue())
-        self.assertEqual(summary.available, [tool.name])
-        self.assertIn(tool.name, summary.apply_keys)
-
-    def test_running_desktop_app_is_stopped_and_then_installed(self):
-        tool = self._desktop_tool()
-        stopped: list[Path] = []
-        hooks = updater.UpdateHooks(
-            http_get=lambda _url, **_kwargs: FakeTextResponse(self.feed_yaml),
-            installed_version=lambda _tool, _dest: "0.2.1-rc.5",
-            app_running=lambda _dest: True,
-            stop_application=stopped.append,
-        )
-        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
-            summary = updater.UpdateSummary()
-            other_updates.process_desktop(tool, Path(folder), True, summary, hooks=hooks)
-        self.assertEqual(len(stopped), 1)
-        self.assertIn("Status: UPDATE AVAILABLE", output.getvalue())
-        self.assertEqual(summary.available, [tool.name])
-        self.assertIn(tool.name, summary.apply_keys)
-
-    def test_desktop_installer_runs_silently_and_verifies_the_version(self):
-        tool = self._desktop_tool()
-        installer = Path("C:/cache/deepseek-harness-0.2.2-rc.1-win-x64.exe")
-        versions = ["0.2.1-rc.5", "0.2.2-rc.1"]
-
-        def installed(_tool, _dest):
-            return versions.pop(0)
-
-        run = FakeRun([FakeResult(returncode=0)])
-        hooks = updater.UpdateHooks(
-            http_get=lambda _url, **_kwargs: FakeTextResponse(self.feed_yaml),
-            installed_version=installed,
-            app_running=lambda _dest: False,
-            download_installer=lambda _tool, _details: installer,
-            run=run,
-        )
-        with CasePaths(__file__).temporary_directory() as folder:
-            summary = updater.UpdateSummary()
-            with contextlib.redirect_stdout(io.StringIO()):
-                other_updates.process_desktop(tool, Path(folder), False, summary, hooks=hooks)
-        self.assertEqual(run.calls[0][0], [str(installer), "/S", f"/D={Path(folder)}"])
-        self.assertEqual(summary.available, [tool.name])
 
     def test_missing_source_check_only_does_not_clone(self):
         run = FakeRun([])
@@ -291,19 +229,7 @@ class FrameworkUpdateSources(unittest.TestCase):
         }
         installed = {path.name for path in project_cfg.FRAMEWORKS_DIR.iterdir() if path.is_dir()}
         self.assertFalse(installed - covered - SELF_UPDATING_ROOTS)
-        self.assertEqual(
-            {tool.name for tool in cfg.TOOLS if not tool.in_use},
-            {
-                "llamacpp/source",
-                "coding_agent/littlecoder",
-                "coding_agent/nanocoder",
-                "coding_agent/ohmypi",
-                "coding_agent/deepseek",
-                "coding_agent/goose",
-                "coding_agent/paseo",
-                "coding_agent/gaiacpp",
-            },
-        )
+        self.assertEqual({tool.name for tool in cfg.TOOLS if not tool.in_use}, {"llamacpp/source"})
 
     def test_unused_tools_do_not_query_or_run(self):
         calls: list[str] = []
@@ -503,31 +429,6 @@ class FrameworkUpdateSources(unittest.TestCase):
             (dest / updater.ASSET_MARKER_NAME).write_text(asset["name"], encoding="utf-8")
             self.assertFalse(updater._needs_update(tool, release, asset, dest, exe))
 
-    def test_a_fresh_desktop_feed_is_deferred_without_stopping_the_app(self):
-        """a feed inside the window records current and never reaches the running check."""
-        fresh = (datetime.now(UTC) - timedelta(days=1)).isoformat()
-        feed = self.feed_yaml + f"releaseDate: '{fresh}'\n"
-        running_calls: list[Path] = []
-        tool = self._desktop_tool()
-        hooks = updater.UpdateHooks(
-            http_get=lambda _url, **_kwargs: FakeTextResponse(feed),
-            installed_version=lambda _tool, _dest: "0.2.1-rc.5",
-            app_running=lambda dest: running_calls.append(dest) or False,
-        )
-        summary = updater.UpdateSummary()
-        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
-            other_updates.process_desktop(tool, Path(folder), False, summary, hooks=hooks)
-        self.assertEqual(running_calls, [])
-        self.assertEqual(summary.current, [tool.name])
-        self.assertEqual(summary.available, [])
-
-    def test_the_gaiacpp_catalog_tracks_the_standalone_windows_zip(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/gaiacpp")
-        self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
-        self.assertEqual(tool.asset_pattern, r"^gaiacpp-windows-x64\.zip$")
-        self.assertEqual(tool.exe, "gaiacpp.exe")
-        self.assertFalse(tool.in_use)
-
     def test_the_loom_sdk_install_records_where_pip_put_the_console_script(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
@@ -583,11 +484,6 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(tool.release_type, cfg.ReleaseType.SNAPSHOT)
 
     def test_active_harnesses_track_github_updates(self):
-        goose = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/goose")
-        self.assertEqual(
-            (goose.repo, goose.release_type, goose.in_use), ("aaif-goose/goose", cfg.ReleaseType.RELEASE, False)
-        )
-        self.assertTrue(goose.asset_pattern)
         oppi = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/oppi")
         self.assertEqual(
             (oppi.repo, oppi.release_type, oppi.in_use), ("huggingface/oppi", cfg.ReleaseType.SNAPSHOT, True)
@@ -598,21 +494,11 @@ class FrameworkUpdateSources(unittest.TestCase):
             ("openai/codex", cfg.ReleaseType.RELEASE, "rust-v", 3),
         )
         self.assertTrue(codex.asset_pattern)
-        opencode = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/opencode")
-        self.assertEqual(
-            (opencode.repo, opencode.release_type, opencode.version_file, opencode.cooldown_days),
-            ("anomalyco/opencode", cfg.ReleaseType.DESKTOP, "opencode-cli.version", 3),
-        )
-        paseo = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/paseo")
-        self.assertEqual(
-            (paseo.package, paseo.release_type, paseo.in_use), ("@getpaseo/cli", cfg.ReleaseType.NPM, False)
-        )
         freehand = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/freehand")
         self.assertEqual(
             (freehand.repo, freehand.branch, freehand.release_type, freehand.rebuild_required, freehand.in_use),
             ("microsoft/FreeHand", "main", cfg.ReleaseType.SOURCE, True, True),
         )
-        self.assertIn("--silent", opencode.installer_args)
         rusting = next(tool for tool in cfg.TOOLS if tool.name == "rustingstrata")
         self.assertEqual(
             (rusting.repo, rusting.release_type, rusting.in_use),

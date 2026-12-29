@@ -71,7 +71,6 @@ HARNESS_DIR = BASE_DIR / "harness"
 HEAVY_TREES_FILE = HARNESS_DIR / "policies" / "heavy_trees.json"
 EVENT_GUARD = HARNESS_DIR / "guards" / "event_guard.mjs"
 FREEHAND_GUARD = HARNESS_DIR / "guards" / "freehand_guard.mjs"
-OPENCODE_GUARDS_DIR = HARNESS_DIR / "opencode" / "guards"
 GUARD_STATE_RELATIVE = Path("state") / "guards"
 LAUNCH_OWNERS_FILE = STATE_DIR / "launches" / "owners.json"
 TOOL_RUNTIME_DIR = STATE_DIR / "tools"
@@ -258,20 +257,12 @@ COMPONENTS = {
         "speech/both/audiocpp/additions/mecab",
         "llamacpp",
         "coding_agent/pi",
-        "coding_agent/goose",
         "coding_agent/freehand",
-        "coding_agent/paseo",
         "coding_agent/oppi",
-        "coding_agent/opencode",
         "coding_agent/codex",
-        "coding_agent/deepseek",
-        "coding_agent/ohmypi",
-        "coding_agent/littlecoder",
-        "coding_agent/nanocoder",
         "coding_agent/shared",
         "coding_agent/commandcode",
         "shared",
-        "coding_agent/gaiacpp",
     )
 }
 COMPONENTS.update(
@@ -335,9 +326,6 @@ MODEL_DISCOVERY_SUBDIRS: dict[str, str] = {}
 
 def component(key: str) -> ComponentPaths:
     return COMPONENTS[key]
-
-
-OPENCODE_RUNTIME_DIR = component("coding_agent/opencode").state_dir
 
 
 def framework_install_dir(name: str) -> Path:

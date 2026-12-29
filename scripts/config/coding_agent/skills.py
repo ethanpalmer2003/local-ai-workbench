@@ -1,8 +1,8 @@
 """Copy the repository's skills into each harness's user skills directory.
 
-Skills live once under ``.agents/skills/{custom,third-party}/<name>/SKILL.md``. OpenCode, Pi,
-Goose and Codex read that tree natively. a harness that only looks one level deep (FreeHand) or
-needs a user-level copy gets a flattened copy of each skill directory here.
+Skills live once under ``.agents/skills/{custom,third-party}/<name>/SKILL.md``. Pi, Oppi and Codex
+read that tree natively. A harness that only looks one level deep (FreeHand) or needs a user-level
+copy gets a flattened copy of each skill directory here.
 """
 
 import json

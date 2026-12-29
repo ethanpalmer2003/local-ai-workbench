@@ -3,8 +3,8 @@
 One target per user-facing launch entry. Backend probes cover engines/models
   that launchers do not exercise. The two sets must stay disjoint.
 
-the processes a launcher target may need in its own console. `dsh` is the desktop client the
-  headless target drives, and `practice` runs in this process instead of spawning a worker
+the processes a launcher target may need in its own console. `practice` runs in this process
+instead of spawning a worker
 the installed tree each target launches from, so a moved build marks the row stale
 """
 

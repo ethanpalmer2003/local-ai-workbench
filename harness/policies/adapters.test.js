@@ -1,4 +1,4 @@
-/** Checks the dsh adapters register the shared policies and answer with their decisions. */
+/** Checks the shared adapters register the policies and answer with their decisions. */
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -17,7 +17,6 @@ import { canonicalTool } from '../policies/support/tool_vocabulary.js';
 import { POWERSHELL_COMMAND_TOOL, POWERSHELL_TOOL } from '../windows/tool_names.js';
 import * as autoRag from '../auto-rag/index.js';
 import commandcodeGuards from '../commandcode/guards/index.js';
-import opencodeGuards from '../opencode/guards/index.js';
 import * as deepScan from '../guard-deep-scan/index.js';
 import * as launcher from '../guard-launcher-scripts/index.js';
 
@@ -27,7 +26,7 @@ const WORKSPACE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUTSIDE = join(WORKSPACE, '..', 'scratch', 'start.py');
 const HEAVY = heavyLists(WORKSPACE);
 
-/** A dsh context stand-in that records hooks and returns the guard function. */
+/** A Command Code context stand-in that records hooks and returns the guard function. */
 function fakeContext() {
   const handlers = new Map();
   let guarded;
@@ -220,88 +219,6 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
   assert.equal(hooks.onStop(), undefined);
 });
 
-/** An OpenCode V2 context stand-in that records hooks. */
-function fakeOpenCode() {
-  const hooks = new Map();
-  const ctx = {
-    session: {
-      hook: async (name, callback) => hooks.set(`session:${name}`, callback),
-    },
-    tool: {
-      hook: async (name, callback) => hooks.set(`tool:${name}`, callback),
-      list: async () => [{ name: 'cbm_search' }],
-    },
-  };
-  return { ctx, hook: (name) => hooks.get(name) };
-}
-
-test('the OpenCode adapter refuses, gates and steers through its V2 hooks', async () => {
-  const { ctx, hook } = fakeOpenCode();
-  await opencodeGuards.setup(ctx);
-  const before = hook('tool:execute.before');
-  const after = hook('tool:execute.after');
-  const prompt = hook('session:prompt');
-  const context = hook('session:context');
-  const sessionID = 'ses_test';
-
-  await assert.rejects(
-    async () => before({ tool: 'shell', input: { command: 'Get-ChildItem data -Recurse' }, sessionID }),
-    /Scan of a local heavy tree/,
-  );
-  await assert.rejects(
-    async () => before({ tool: 'shell', input: { command: 'Remove-Item notes/TODO.md' }, sessionID }),
-    /File deletion refused/,
-  );
-  await assert.rejects(
-    async () => before({ tool: 'write', input: { path: OUTSIDE, content: 'import launch_module' }, sessionID }),
-    /Ad-hoc stack script refused/,
-  );
-  await assert.rejects(
-    async () =>
-      before({ tool: 'shell', input: { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` }, sessionID }),
-    /Progress-hiding pipe/,
-  );
-  await assert.rejects(
-    async () => before({ tool: 'shell', input: { command: 'python -m scripts.review --all' }, sessionID }),
-    /hook-only/,
-  );
-  await assert.rejects(
-    async () =>
-      before({
-        tool: 'write',
-        input: { path: join(WORKSPACE, 'frameworks', 'llama', 'source', 'x.cpp'), content: 'x' },
-        sessionID,
-      }),
-    /Ignored third-party tree write refused/,
-  );
-
-  await prompt({ sessionID, prompt: { text: 'where is the caller of launch_module' } });
-  await before({ tool: 'read', input: { path: 'README.md' }, sessionID });
-  await assert.rejects(
-    async () => before({ tool: 'glob', input: { pattern: '*.py', path: 'scripts' }, sessionID }),
-    /Retrieval gate/,
-  );
-  await before({ tool: 'web_search_exa', input: { query: 'launch_module' }, sessionID });
-  await assert.rejects(
-    async () => before({ tool: 'grep', input: { pattern: 'x', path: 'scripts' }, sessionID }),
-    /Retrieval gate/,
-  );
-  // - Code Mode carries the index call inside one execute, so that call stays allowed
-  await before({ tool: 'execute', input: { code: 'return await tools.graphify.graph_stats()' }, sessionID });
-  await after({ sessionID, tool: 'cbm_search', status: 'completed', input: {}, result: { content: 'hit' } });
-  await before({ tool: 'grep', input: { pattern: 'x', path: 'scripts' }, sessionID });
-
-  const system = [];
-  await prompt({ sessionID: 'ses_steer', prompt: { text: 'explain the architecture' } });
-  await context({ sessionID: 'ses_steer', system });
-  assert.equal(system.length, 2);
-  assert.match(system[0].text, /Retrieval gate/);
-  assert.match(system[1].text, /Response self-check/);
-  await context({ sessionID: 'ses_steer', system });
-  assert.equal(system.length, 3);
-  assert.match(system[2].text, /Retrieval gate/);
-});
-
 test('FreeHand pre_bash hooks refuse through the shared refusal chain', () => {
   assert.match(
     preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'Get-ChildItem data -Recurse' }),
@@ -356,15 +273,11 @@ test('host tool names collapse into the canonical vocabulary', () => {
   assert.equal(canonicalTool('graphify_query'), 'graphify_query');
 });
 
-test('Pi, Oppi, Goose and Codex tool names translate into the shared vocabulary', () => {
+test('Pi, Oppi and Codex tool names translate into the shared vocabulary', () => {
   assert.deepEqual(translateCall('pi', 'bg_run', { command: 'ls' }), { tool: 'shell', input: { command: 'ls' } });
   assert.deepEqual(translateCall('oppi', 'write', { path: 'x.py', content: 'x' }), {
     tool: 'write',
     input: { path: 'x.py', content: 'x' },
-  });
-  assert.deepEqual(translateCall('goose', 'tree', { path: 'scripts' }), {
-    tool: 'search',
-    input: { path: 'scripts' },
   });
   assert.deepEqual(translateCall('codex', 'Bash', { command: 'git status' }), {
     tool: 'shell',
@@ -399,65 +312,9 @@ test('the shared host guard runs refusals, the retrieval gate and the reminder f
   assert.equal(guard.steer(), '');
 });
 
-test('Goose and Codex command hooks share the guards and persist state per session', () => {
+test('Codex command hooks share the guards and persist state per session', () => {
   const folder = mkdtempSync(join(tmpdir(), 'harness-guard-'));
   try {
-    const options = { host: 'goose', workspace: WORKSPACE, stateDir: folder, retrievalVisible: true };
-    assert.equal(
-      processEvent({ event: 'UserPromptSubmit', session_id: 'g1', message: 'where is the caller' }, options),
-      '',
-    );
-    assert.match(
-      processEvent(
-        {
-          event: 'PreToolUse',
-          session_id: 'g1',
-          tool_name: 'shell',
-          tool_input: { command: 'Remove-Item notes/TODO.md' },
-        },
-        options,
-      ),
-      /File deletion refused/,
-    );
-    assert.match(
-      processEvent(
-        {
-          event: 'PreToolUse',
-          session_id: 'g1',
-          tool_name: 'shell',
-          tool_input: { command: 'Get-ChildItem data -Recurse' },
-        },
-        options,
-      ),
-      /Scan of a local heavy tree/,
-    );
-    assert.match(
-      processEvent(
-        { event: 'PreToolUse', session_id: 'g1', tool_name: 'tree', tool_input: { path: 'scripts' } },
-        options,
-      ),
-      /Retrieval gate/,
-    );
-    assert.equal(
-      processEvent(
-        {
-          event: 'PostToolUse',
-          session_id: 'g1',
-          tool_name: 'graphify__query_graph',
-          tool_input: {},
-          tool_output: { content: [{ type: 'text', text: 'hit' }], isError: false },
-        },
-        options,
-      ),
-      '',
-    );
-    assert.equal(
-      processEvent(
-        { event: 'PreToolUse', session_id: 'g1', tool_name: 'shell', tool_input: { command: 'git status' } },
-        options,
-      ),
-      '',
-    );
     const codex = { host: 'codex', workspace: WORKSPACE, stateDir: folder, retrievalVisible: true };
     assert.match(
       processEvent({ hook_event_name: 'UserPromptSubmit', session_id: 'c1', prompt: 'where is the caller' }, codex),

@@ -207,7 +207,7 @@ def prepare_workspace(
     if require_clean and not _repo_clean():
         raise RuntimeError("The real checkout is dirty; commit or stash it before an exercise run.")
     commit = _repo_commit()
-    home = Path(tempfile.gettempdir()) / "opencode" / "exercise" / f"{name}-{uuid4().hex[:10]}"
+    home = Path(tempfile.gettempdir()) / "harness-exercise" / f"{name}-{uuid4().hex[:10]}"
     home.mkdir(parents=True)
     root = home / "workspace"
     root.mkdir()

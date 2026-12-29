@@ -90,7 +90,7 @@ class BenchmarkBackendsTests(unittest.TestCase):
             endpoint = backends.BenchmarkEndpoint("strata", "qwen4", "http://127.0.0.1:19999/v1", "noop")
             clients = {
                 name: replace(getattr(coding_clients, name.upper() + "_CLIENT"), agent_dir=root / name / "agent")
-                for name in ("pi", "littlecoder", "ohmypi", "nanocoder")
+                for name in ("pi",)
             }
             for name in clients:
                 clients[name].agent_dir.mkdir(parents=True, exist_ok=True)
@@ -100,11 +100,9 @@ class BenchmarkBackendsTests(unittest.TestCase):
                 command, env = client_command(name, benchmark_config(), endpoint, state, sources=clients)
                 self.assertEqual(command[command.index("--provider") + 1], "strata")
                 self.assertEqual(command[command.index("--model") + 1], "qwen4")
-                if name in ("pi", "littlecoder"):
-                    model = json.loads((state / "models.json").read_text())["providers"]["strata"]
-                    self.assertEqual(model["baseUrl"], endpoint.base_url)
-                elif name == "nanocoder":
-                    self.assertEqual(json.loads(env["NANOCODER_PROVIDERS"])[0]["baseUrl"], endpoint.base_url)
+                model = json.loads((state / "models.json").read_text())["providers"]["strata"]
+                self.assertEqual(model["baseUrl"], endpoint.base_url)
+                self.assertEqual(env["PI_CODING_AGENT_DIR"], str(state))
                 self.assertEqual(json.loads(marker.read_text()), {"providers": {"existing": {}}})
 
 

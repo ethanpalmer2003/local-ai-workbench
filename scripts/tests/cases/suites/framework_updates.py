@@ -775,19 +775,6 @@ class FrameworkUpdates(unittest.TestCase):
             self.assertEqual(summary.manual_rebuild, ["avalon"])
             self.assertEqual(summary.source_build, [])
 
-    feed_yaml = (
-        "version: 0.2.2-rc.1\n"
-        "path: https://example.test/deepseek-harness-0.2.2-rc.1-win-x64.exe\n"
-        "sha512: abc\n"
-        "files:\n"
-        "  - url: https://example.test/deepseek-harness-0.2.2-rc.1-win-x64.exe\n"
-        "    sha512: abc\n"
-        "    size: 293425336\n"
-    )
-
-    def _desktop_tool(self):
-        return next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/deepseek")
-
 
 if __name__ == "__main__":
     with timed("shared/framework_updates"):

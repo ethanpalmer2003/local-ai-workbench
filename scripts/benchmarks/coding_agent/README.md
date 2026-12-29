@@ -2,9 +2,8 @@
 
 - Runner: `scripts.benchmarks.coding_agent.shared.benchmark_agents`. Regression tests remain in `scripts/tests/cases/coding_agent/`.
 - Results: `scripts.benchmarks.coding_agent.shared.agent_results` covers the `Result` record and writes `results.json`, `summary.json`, `results.csv` and `comparison.md` while a run is still going.
-- Shared runners compare models on identical English/code tasks, with Pi as the only client.
-  LittleCoder, Oh My Pi and NanoCoder stay wired but are disabled. So `--clients` offers `pi` alone,
-  and a benchmark run cannot select them.
+- Shared runners compare models on identical English/code tasks, with Pi as the only client. `--clients`
+  offers `pi` alone.
 
 ```text
 <repo>/bat/windows/benchmarks/benchmark_coding_agent.bat
@@ -23,4 +22,4 @@
 - Results: new `data/benchmarks/coding_agent/shared/benchmark_agents/`. Historical `benchmark_frameworks/` and `runs/tests/harnesses/` were superseded and retired to trash.
 - Read compact summaries while waiting. Preserve incomplete evidence. [Test rules](../../tests/README.md).
 - Additional grids/technical-Markdown workloads remain in the [TODO](../../../notes/TODO.md). No automatic resumption.
-- External reference: the [Harness Leaderboard](https://huggingface.co/spaces/harness-hub/harness-leaderboard) compares coding-agent harnesses, including Goose and Oppi, on the same model and weights. Its headline score is macro resolve rate across Terminal-Bench 2.1 and DeepSWE v1.1 through Harbor, shown beside cost. Model-filtered views cover the [local default](https://huggingface.co/spaces/harness-hub/harness-leaderboard?model=qwen4-35b-a3b-fp8&effort=high&x=cost&y=terminal-bench-2.1&weight=50) and the [nonlocal default](https://huggingface.co/spaces/harness-hub/harness-leaderboard?model=deepseek-v4.1-flash&effort=high&x=cost&y=terminal-bench-2.1&weight=50) at high effort.
+- External reference: the [Harness Leaderboard](https://huggingface.co/spaces/harness-hub/harness-leaderboard) compares coding-agent harnesses, including Oppi, on the same model and weights. Its headline score is macro resolve rate across Terminal-Bench 2.1 and DeepSWE v1.1 through Harbor, shown beside cost. Model-filtered views cover the [local default](https://huggingface.co/spaces/harness-hub/harness-leaderboard?model=qwen4-35b-a3b-fp8&effort=high&x=cost&y=terminal-bench-2.1&weight=50) and the [nonlocal default](https://huggingface.co/spaces/harness-hub/harness-leaderboard?model=deepseek-v4.1-flash&effort=high&x=cost&y=terminal-bench-2.1&weight=50) at high effort.

@@ -27,7 +27,7 @@ class BenchmarkMatrixTests(unittest.TestCase):
             reasoning_budget=2048,
             seed=42,
             backends=["llamacpp", "strata"],
-            clients=["pi", "ohmypi"],
+            clients=["pi"],
             repeats=2,
             strata_config=None,
             max_output_tokens=4096,
@@ -107,10 +107,10 @@ class BenchmarkMatrixTests(unittest.TestCase):
             output.create()
             results = benchmark._run_matrix(args, [TASKS[0]], benchmark_llama_config({}), output, {}, hooks=hooks)
         self.assertEqual(starts, ["llamacpp", "strata", "strata", "llamacpp"])
-        self.assertEqual(len(results), 8)
-        self.assertEqual(trials[:2], [("llamacpp", "pi", 1), ("llamacpp", "ohmypi", 1)])
-        self.assertEqual(trials[4:6], [("strata", "ohmypi", 2), ("strata", "pi", 2)])
-        self.assertEqual(len(saved), 9)
+        self.assertEqual(len(results), 4)
+        self.assertEqual(trials[:2], [("llamacpp", "pi", 1), ("strata", "pi", 1)])
+        self.assertEqual(trials[2:], [("strata", "pi", 2), ("llamacpp", "pi", 2)])
+        self.assertEqual(len(saved), 5)
 
     def test_strata_report_does_not_claim_a_llama_build_or_zero_missing_tokens(self):
         with CasePaths(__file__).temporary_directory() as folder:

@@ -103,8 +103,6 @@ class PopularityTests(unittest.TestCase):
             packages = {(row["source"], row["name"]): row.get("monthly_downloads") for row in payload["packages"]}
             self.assertEqual(packages[("pypi", "requests")], 7)
             self.assertTrue(any(name == "typescript" for _source, name in packages))
-            unrankable = {entry["name"] for entry in payload["unrankable"]}
-            self.assertIn("coding_agent/deepseek", unrankable)
             expected_civitai = {m.label for m in MODELS if m.source_page and "civitai.com/models/" in m.source_page}
             covered = {label for row in payload["civitai"] for label in row["labels"]}
             self.assertEqual(covered, expected_civitai)

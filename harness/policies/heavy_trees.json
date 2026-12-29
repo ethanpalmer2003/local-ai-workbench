@@ -14,7 +14,6 @@
     "runs/framework-state/coding_agent",
     "runs/framework-state/strata",
     "runs/shared-state/cache",
-    "runs/framework-state/coding_agent/opencode",
     "runs/state/tools",
     "trash"
   ]

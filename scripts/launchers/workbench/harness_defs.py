@@ -6,8 +6,6 @@ from scripts.config.coding_agent import clients as agent_clients
 from scripts.download.frameworks.framework_catalog import active_harness_ids
 from scripts.launchers.coding_agent import pi_web
 
-OPENCODE_PORT = 4096
-
 LOGIN_PAGE = (
     b'<!doctype html><html lang="en"><head><meta charset="utf-8"><title></title>'
     b"<style>html,body{margin:0;min-height:100%;background:#11151c}</style></head><body><script>"
@@ -35,7 +33,6 @@ WEB_HARNESSES: tuple[HarnessWeb, ...] = tuple(
     row
     for row in (
         HarnessWeb("freehand", "FreeHand", 5100, None, "FreeHand web UI"),
-        HarnessWeb("opencode", "OpenCode", 5101, OPENCODE_PORT, "OpenCode web UI"),
         HarnessWeb("pi", "Pi", 5102, pi_web.WEB_PORTS["pi"], "Pi Web UI (pi-web on Bun)"),
         HarnessWeb("oppi", "Oppi", 5103, pi_web.WEB_PORTS["oppi"], "Oppi Web UI (pi-web on Bun)"),
     )
@@ -43,14 +40,11 @@ WEB_HARNESSES: tuple[HarnessWeb, ...] = tuple(
 )
 NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = tuple(
     row
-    for row in (
-        ("goose", "Goose", "Desktop app", "Goose Desktop on the PC; no browser UI"),
-        ("codex", "Codex", "Terminal / app", "No browser UI; starts a Codex console on the PC"),
-    )
+    for row in (("codex", "Codex", "Terminal / app", "No browser UI; starts a Codex console on the PC"),)
     if row[0] in _ACTIVE_HARNESSES
 )
 CLI_IDS = frozenset(item[0] for item in NO_WEB_HARNESSES)
-WEB_MANAGED_KEYS = {"opencode": ("opencode",), "pi": ("pi-web", "pi-sessiond"), "oppi": ("oppi-web", "oppi-sessiond")}
+WEB_MANAGED_KEYS = {"pi": ("pi-web", "pi-sessiond"), "oppi": ("oppi-web", "oppi-sessiond")}
 DEFAULT_HARNESSES = {"local": agent_clients.DEFAULT_LOCAL_HARNESS, "nonlocal": agent_clients.DEFAULT_NONLOCAL_HARNESS}
 START_ACTIONS: tuple[str, ...] = ("start_local", "start_nonlocal")
 ROUTES = {"start_local": "local", "start_nonlocal": "nonlocal"}

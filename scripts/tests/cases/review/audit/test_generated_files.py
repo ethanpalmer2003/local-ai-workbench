@@ -33,10 +33,7 @@ class GeneratedFilesTests(unittest.TestCase):
             ),
             rel(*FRAMEWORK_STATE_REL, "strata", "desktop", "other.txt"): ("Strata desktop other", "app"),
             rel(*FRAMEWORK_STATE_REL, "strata", "home", "config.json"): ("Strata app config and logs", "app"),
-            rel(*FRAMEWORK_STATE_REL, "coding_agent", "deepseek", "runtime", "x.js"): (
-                "DeepSeek client runtime",
-                "app",
-            ),
+            rel(*FRAMEWORK_STATE_REL, "coding_agent", "demo", "runtime", "x.js"): ("other coding-client state", "app"),
             rel(*FRAMEWORK_STATE_REL, "coding_agent", "pi", "agent", "session.jsonl"): (
                 "Pi client state and sessions",
                 "app",

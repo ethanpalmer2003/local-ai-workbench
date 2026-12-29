@@ -19,7 +19,6 @@ APPROVED_DIRECT_SPAWN = {
     "scripts/launchers/speech/asr/shared/streaming/websocket_stream.py": "per-stream ASR worker",
     "scripts/launchers/coding_agent/freehand.py": "desktop harness child under workbench or batch ownership",
     "scripts/launchers/coding_agent/nonlocal_agent.py": "desktop harness child under workbench or batch ownership",
-    "scripts/launchers/coding_agent/opencode.py": "desktop harness child under workbench or batch ownership",
 }
 ROOT_RUNNERS = {
     "bat/windows/_run.bat": "scripts.shared.launch_runner",

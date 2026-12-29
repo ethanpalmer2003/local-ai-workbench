@@ -9,7 +9,6 @@ import hashlib
 import json
 import shutil
 import statistics
-import subprocess
 import sys
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
@@ -142,12 +141,7 @@ def _package_version(directory: Path) -> str | None:
 
 
 def client_sources() -> dict[str, coding_clients.SharedStartupRequestCodingClientSettings]:
-    return {
-        "pi": coding_clients.PI_CLIENT,
-        "littlecoder": coding_clients.LITTLECODER_CLIENT,
-        "ohmypi": coding_clients.OHMYPI_CLIENT,
-        "nanocoder": coding_clients.NANOCODER_CLIENT,
-    }
+    return {"pi": coding_clients.PI_CLIENT}
 
 
 def _result_row(result: Result) -> ResultRow:
@@ -191,18 +185,13 @@ def save_results(
     versions = {}
     for name in dict.fromkeys(result.client for result in results):
         entry = clients[name].entry
-        if name == "ohmypi":
-            versions[name] = subprocess.check_output(
-                [str(entry), "--version"], text=True, encoding="utf-8", timeout=10
-            ).strip()
-        else:
-            manifest = json.loads((entry.parent.parent / "package.json").read_text(encoding="utf-8"))
-            if not isinstance(manifest, dict):
-                raise ValueError("Expected a JSON object")
-            version = manifest.get("version")
-            if not isinstance(version, str):
-                raise ValueError("Expected a string package version")
-            versions[name] = version
+        manifest = json.loads((entry.parent.parent / "package.json").read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict):
+            raise ValueError("Expected a JSON object")
+        version = manifest.get("version")
+        if not isinstance(version, str):
+            raise ValueError("Expected a string package version")
+        versions[name] = version
     payload: ResultsPayload = {
         "python_executable": str(project_cfg.VENV_PYTHON),
         "python_version": sys.version.split()[0],
@@ -232,10 +221,7 @@ def save_results(
                     ClientExtension(
                         path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
                     )
-                    for path in (
-                        *clients[name].extensions,
-                        *((Path(__file__).with_name("turn_budget.mjs"),) if name != "nanocoder" else ()),
-                    )
+                    for path in (*clients[name].extensions, Path(__file__).with_name("turn_budget.mjs"))
                 ],
             )
             for name in versions

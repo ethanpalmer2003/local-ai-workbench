@@ -86,7 +86,7 @@
       "owner": "scripts/review/tools/platform_audit.py"
     },
     "Root batches": {
-      "count": 9,
+      "count": 8,
       "kind": "allowlist",
       "owner": "scripts/review/checks/layout.py"
     },

@@ -7,12 +7,13 @@ from scripts.benchmarks.language import framework_compare
 
 
 class ParkedDefaultsTests(unittest.TestCase):
-    def test_coding_benchmark_runs_pi_by_default_but_keeps_the_others_nameable(self):
+    def test_coding_benchmark_runs_pi_only(self):
         self.assertEqual(benchmark_agents.DEFAULT_CLIENTS, ("pi",))
-        self.assertEqual(set(benchmark_agents.CLIENTS), {"pi", "littlecoder", "ohmypi", "nanocoder"})
+        self.assertEqual(set(benchmark_agents.CLIENTS), {"pi"})
         parser = benchmark_agents._build_parser()
         self.assertEqual(parser.parse_args([]).clients, ["pi"])
-        self.assertEqual(parser.parse_args(["--clients", "nanocoder"]).clients, ["nanocoder"])
+        with self.assertRaises(SystemExit):
+            parser.parse_args(["--clients", "nanocoder"])
 
     def test_framework_compare_keeps_the_parked_lemonade_stack_out_of_its_default(self):
         self.assertNotIn("lemonade", framework_compare.DEFAULT_BACKENDS)

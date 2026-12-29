@@ -436,12 +436,6 @@ def _prepare_freehand(root: Path, stub: StubModel) -> Launch:
     return Launch([str(agent_clients.FREEHAND_CLIENT.cli), "-p", PROMPT, "--json"], env, project_cfg.BASE_DIR)
 
 
-def _prepare_goose(root: Path, stub: StubModel) -> Launch:
-    client = replace(agent_clients.GOOSE_CLIENT, home=root / "home")
-    command, env = coding_clients.prepare_goose("mock", stub.base_url, "mock", client=client)
-    return Launch([command[0], "run", "--no-session", "-t", PROMPT], env, project_cfg.BASE_DIR)
-
-
 def _prepare_codex(root: Path, stub: StubModel) -> Launch:
     client = replace(agent_clients.CODEX_CLIENT, home=root / "home")
     _command, env = coding_clients.prepare_codex("mock", stub.base_url, "MOCK_KEY", api_key="mock", client=client)
@@ -456,54 +450,11 @@ def _prepare_codex(root: Path, stub: StubModel) -> Launch:
     return Launch(command, env, project_cfg.BASE_DIR)
 
 
-def _prepare_opencode(root: Path, stub: StubModel) -> Launch:
-    home = root / "home"
-    folders = {
-        "XDG_CONFIG_HOME": home / "config",
-        "XDG_DATA_HOME": home / "data",
-        "XDG_STATE_HOME": home / "state",
-        "XDG_CACHE_HOME": home / "cache",
-        "APPDATA": home / "appdata",
-        "LOCALAPPDATA": home / "localappdata",
-        "TEMP": home / "temp",
-        "TMP": home / "temp",
-        "TMPDIR": home / "temp",
-    }
-    for folder in folders.values():
-        folder.mkdir(parents=True, exist_ok=True)
-    config = {
-        "$schema": "https://opencode.ai/config.json",
-        "plugins": [project_cfg.OPENCODE_GUARDS_DIR.as_posix()],
-        "provider": {
-            "mock": {
-                "npm": "@ai-sdk/openai-compatible",
-                "name": "Mock",
-                "options": {"baseURL": stub.base_url, "apiKey": "mock"},
-                "models": {"mock": {"name": "Mock"}},
-            }
-        },
-        "model": "mock/mock",
-    }
-    config_path = folders["XDG_CONFIG_HOME"] / "opencode" / "opencode.jsonc"
-    config_path.parent.mkdir(parents=True, exist_ok=True)
-    config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
-    env = _base_env()
-    env.update({key: str(value) for key, value in folders.items()})
-    env["PATH"] = os.pathsep.join(
-        [str(project_cfg.TOOL_BIN_DIR), str(project_cfg.VENV_PYTHON.parent), env.get("PATH", "")]
-    )
-    exe = project_cfg.component("coding_agent/opencode").framework_dir / project_cfg.exe_name("opencode-cli")
-    command = [str(exe), "--standalone", "run", "--auto", "--model", "mock/mock", "--format", "json", PROMPT]
-    return Launch(command, env, root)
-
-
 HOSTS: dict[str, Callable[[Path, StubModel], Launch]] = {
     "pi": _prepare_pi,
     "oppi": _prepare_oppi,
     "freehand": _prepare_freehand,
-    "goose": _prepare_goose,
     "codex": _prepare_codex,
-    "opencode": _prepare_opencode,
 }
 
 

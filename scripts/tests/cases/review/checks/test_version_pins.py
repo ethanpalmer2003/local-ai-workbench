@@ -21,12 +21,9 @@ class VersionPinTests(unittest.TestCase):
         self.assertEqual(version_pins._npm_pin("left-pad", "1.3.0"), "left-pad@1.3.0")
         self.assertIsNone(version_pins._npm_pin("left-pad", "^1.3.0"))
         self.assertIsNone(version_pins._npm_pin("owner/repo", "github:owner/repo#main"))
-        self.assertEqual(
-            version_pins._plugin_pin("github:atvari-eu/opencode-decisions@37de07c"),
-            "github:atvari-eu/opencode-decisions@37de07c",
-        )
+        self.assertEqual(version_pins._plugin_pin("github:example/plugin@37de07c"), "github:example/plugin@37de07c")
         self.assertEqual(version_pins._plugin_pin("@scope/plugin@1.2.3"), "@scope/plugin@1.2.3")
-        self.assertIsNone(version_pins._plugin_pin("github:atvari-eu/opencode-decisions"))
+        self.assertIsNone(version_pins._plugin_pin("github:example/plugin"))
 
     def test_manifest_and_receipt_detectors_find_exact_pins(self):
         with CasePaths(__file__).temporary_directory() as folder:

@@ -52,10 +52,8 @@ update_shared.RELEASE_RESOLVERS["llamacpp/vulkan-stable"] = llamacpp_updates.sta
 
 HARNESS_TOOLS = {
     "freehand": "coding_agent/freehand",
-    "opencode": "coding_agent/opencode",
     "pi": "coding_agent/pi",
     "oppi": "coding_agent/oppi",
-    "goose": "coding_agent/goose",
     "codex": "coding_agent/codex",
 }
 

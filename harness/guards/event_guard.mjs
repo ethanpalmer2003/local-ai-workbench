@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-/** Command-hook bridge for goose and Codex over the shared host guard. */
+/** Command-hook bridge for Codex over the shared host guard. */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { HostGuard } from './host_guard.js';
 
 function parseOptions(argv) {
-  const options = { host: 'goose', workspace: process.cwd(), stateDir: '', retrievalVisible: true };
+  const options = { host: 'codex', workspace: process.cwd(), stateDir: '', retrievalVisible: true };
   for (let index = 0; index < argv.length; index += 1) {
     const name = argv[index];
     const value = argv[index + 1];
@@ -35,14 +35,6 @@ function parseOptions(argv) {
 function stateFile(directory, sessionId) {
   const safe = String(sessionId ?? 'default').replace(/[^a-zA-Z0-9._-]/g, '_') || 'default';
   return join(directory, `${safe}.json`);
-}
-
-function gooseResult(output) {
-  if (!output || typeof output !== 'object') {
-    return { isError: false, content: output == null ? [] : [output] };
-  }
-  const content = Array.isArray(output.content) ? output.content : [];
-  return { isError: output.isError === true, content };
 }
 
 function codexResult(payload) {
@@ -74,19 +66,7 @@ export function processEvent(payload, options) {
   }
   const event = payload.hook_event_name ?? payload.event;
   let output = '';
-  if (host === 'goose') {
-    if (event === 'UserPromptSubmit') {
-      guard.arm(payload.message ?? payload.matcher_context ?? '');
-    } else if (event === 'PreToolUse') {
-      const reason = guard.beforeTool(payload.tool_name ?? '', payload.tool_input ?? {}, retrievalVisible);
-      if (reason) output = outputText({ decision: 'block', reason });
-    } else if (event === 'PostToolUse') {
-      guard.afterTool(payload.tool_name ?? '', payload.tool_input ?? {}, gooseResult(payload.tool_output));
-    } else if (event === 'Stop') {
-      const reason = guard.steer();
-      if (reason) output = outputText({ decision: 'block', reason });
-    }
-  } else if (host === 'codex') {
+  if (host === 'codex') {
     if (event === 'UserPromptSubmit') {
       guard.arm(payload.prompt ?? '');
       const reminder = guard.reminder();

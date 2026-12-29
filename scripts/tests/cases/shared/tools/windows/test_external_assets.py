@@ -16,7 +16,7 @@ class ExternalAssetTests(unittest.TestCase):
     def test_specs_cover_harness_state_store_apps_and_dependencies(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            app = root / "AppData" / "Local" / "Programs" / "ai.opencode.desktop"
+            app = root / "AppData" / "Roaming" / "Command Code"
             app.mkdir(parents=True)
             (root / ".commandcode").mkdir()
             store_app = root / "ProgramFiles" / "WindowsApps" / "OpenAI.Codex_26.1_x64__abc"
@@ -42,14 +42,14 @@ class ExternalAssetTests(unittest.TestCase):
             root = Path(folder)
             app = root / "app"
             (app / "bin").mkdir(parents=True)
-            (app / "bin" / "opencode.exe").write_bytes(b"exe")
+            (app / "bin" / "commandcode.exe").write_bytes(b"exe")
             (app / "data.txt").write_bytes(b"12345")
             specs = [
-                external_assets.AssetSpec("app", "OpenCode", app),
+                external_assets.AssetSpec("app", "Command Code", app),
                 external_assets.AssetSpec("state", "Missing", root / "missing"),
             ]
             process = external_assets.ProcessRow(
-                7, "opencode-desktop.exe", str(app / "bin" / "opencode.exe"), str(app / "bin" / "opencode.exe")
+                7, "commandcode-desktop.exe", str(app / "bin" / "commandcode.exe"), str(app / "bin" / "commandcode.exe")
             )
             rows = external_assets._rows(specs, [process])
         self.assertEqual(len(rows), 1)
@@ -76,24 +76,24 @@ class ExternalAssetTests(unittest.TestCase):
         base = Path("C:/AI")
         processes = [
             external_assets.ProcessRow(
-                1, "opencode-cli.exe", "C:/AI/runs/framework-state/coding_agent/opencode/opencode-cli.exe"
+                1, "commandcode-cli.exe", "C:/AI/runs/framework-state/coding_agent/commandcode/commandcode-cli.exe"
             ),
-            external_assets.ProcessRow(2, "opencode-desktop.exe", "D:/OpenCode/opencode-desktop.exe"),
+            external_assets.ProcessRow(2, "commandcode-desktop.exe", "D:/Command Code/commandcode-desktop.exe"),
             external_assets.ProcessRow(3, "codex-windows-sandbox-service.exe", ""),
         ]
         outside = external_assets._outside_processes(processes, base)
-        self.assertEqual([process.name for process in outside], ["opencode-desktop.exe"])
+        self.assertEqual([process.name for process in outside], ["commandcode-desktop.exe"])
 
     def test_harness_process_names_exclude_unrelated_programs(self) -> None:
         self.assertTrue(external_assets._matches_harness("Command Code.exe"))
-        self.assertTrue(external_assets._matches_harness("opencode-desktop.exe"))
+        self.assertTrue(external_assets._matches_harness("commandcode-desktop.exe"))
         self.assertTrue(external_assets._matches_harness("codex-windows-sandbox-service.exe"))
         self.assertTrue(external_assets._matches_harness("pi.exe"))
         self.assertFalse(external_assets._matches_harness("notepad.exe"))
 
     def test_main_prints_assets_and_outside_processes(self) -> None:
-        row = external_assets.AssetRow("app", "OpenCode", "D:/OpenCode", 1, "3 B", 3, "2026-01-02 03:04", True)
-        process = external_assets.ProcessRow(4, "opencode-desktop.exe", "D:/OpenCode/opencode-desktop.exe")
+        row = external_assets.AssetRow("app", "Command Code", "D:/Command Code", 1, "3 B", 3, "2026-01-02 03:04", True)
+        process = external_assets.ProcessRow(4, "commandcode-desktop.exe", "D:/Command Code/commandcode-desktop.exe")
         output = io.StringIO()
         with (
             patch("scripts.review.audit.windows.external_assets._specs", return_value=[]),
@@ -103,13 +103,13 @@ class ExternalAssetTests(unittest.TestCase):
         ):
             status = external_assets.main([])
         self.assertEqual(status, 0)
-        self.assertIn("OpenCode", output.getvalue())
-        self.assertIn("opencode-desktop.exe", output.getvalue())
+        self.assertIn("Command Code", output.getvalue())
+        self.assertIn("commandcode-desktop.exe", output.getvalue())
         self.assertIn("external_assets=1", output.getvalue())
 
     def test_main_json_lists_assets_and_outside_processes(self) -> None:
-        row = external_assets.AssetRow("app", "OpenCode", "X", 1, "3 B", 3, "2026-01-02 03:04", False)
-        process = external_assets.ProcessRow(4, "opencode-desktop.exe", "X")
+        row = external_assets.AssetRow("app", "Command Code", "X", 1, "3 B", 3, "2026-01-02 03:04", False)
+        process = external_assets.ProcessRow(4, "commandcode-desktop.exe", "X")
         output = io.StringIO()
         with (
             patch("scripts.review.audit.windows.external_assets._specs", return_value=[]),
@@ -120,8 +120,8 @@ class ExternalAssetTests(unittest.TestCase):
             status = external_assets.main(["--json"])
         payload = json.loads(output.getvalue())
         self.assertEqual(status, 0)
-        self.assertEqual(payload["assets"][0]["purpose"], "OpenCode")
-        self.assertEqual(payload["outside_processes"][0]["name"], "opencode-desktop.exe")
+        self.assertEqual(payload["assets"][0]["purpose"], "Command Code")
+        self.assertEqual(payload["outside_processes"][0]["name"], "commandcode-desktop.exe")
 
 
 if __name__ == "__main__":

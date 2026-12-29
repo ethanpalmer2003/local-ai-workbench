@@ -120,7 +120,8 @@ class EmittedKeyTests(unittest.TestCase):
 
         self.assertEqual(coding_local.default_framework(), "polystrata")
         self.assertEqual(coding_local.default_provider_id(), "polystrata")
-        self.assertNotIn("goose", active_harness_ids())
+        for removed in ("goose", "opencode", "paseo"):
+            self.assertNotIn(removed, active_harness_ids())
 
 
 if __name__ == "__main__":

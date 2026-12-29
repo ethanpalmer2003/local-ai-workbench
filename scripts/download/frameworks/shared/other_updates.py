@@ -133,31 +133,9 @@ TOOLS = [
     ),
     *pi_tools(),
     ToolSpec(
-        "coding_agent/goose",
-        project_cfg.exe_name("goose"),
-        ReleaseType.RELEASE,
-        repo="aaif-goose/goose",
-        asset_pattern=_SPEC["goose_asset"],
-        version_regex=r"(\d+\.\d+\.\d+)",
-        version_prefix="v",
-        in_use=False,
-    ),
-    ToolSpec(
         "coding_agent/freehand", "", ReleaseType.SOURCE, repo="microsoft/FreeHand", branch="main", rebuild_required=True
     ),
-    ToolSpec("coding_agent/paseo", "", ReleaseType.NPM, package="@getpaseo/cli", in_use=False),
     ToolSpec("coding_agent/oppi", "", ReleaseType.SNAPSHOT, repo="huggingface/oppi"),
-    ToolSpec(
-        "coding_agent/opencode",
-        project_cfg.exe_name("opencode-desktop"),
-        ReleaseType.DESKTOP,
-        repo="anomalyco/opencode",
-        asset_pattern=_SPEC["opencode_asset"],
-        version_file="opencode-cli.version",
-        installer_args=("--silent", "--dir", "{dest}"),
-        in_use=_SPEC["opencode_in_use"],
-        deferred_reason=_SPEC["opencode_deferred"],
-    ),
     ToolSpec(
         "coding_agent/codex",
         project_cfg.exe_name("codex"),
@@ -183,36 +161,6 @@ TOOLS = [
     ),
     ToolSpec(
         "tools/open-webui", project_cfg.exe_name("open-webui"), ReleaseType.UV_TOOL, package="open-webui", python="3.11"
-    ),
-    ToolSpec("coding_agent/littlecoder", "", ReleaseType.NPM, package="little-coder", in_use=False),
-    ToolSpec("coding_agent/nanocoder", "", ReleaseType.NPM, package="@nanocollective/nanocoder", in_use=False),
-    ToolSpec(
-        "coding_agent/ohmypi",
-        _SPEC["omp_exe"],
-        ReleaseType.RELEASE,
-        repo="can1357/oh-my-pi",
-        asset_pattern=_SPEC["omp_asset"],
-        version_regex=r"(\d+\.\d+\.\d+)",
-        version_prefix="v",
-        in_use=False,
-    ),
-    ToolSpec(
-        "coding_agent/deepseek",
-        "DeepSeek Harness.exe",
-        ReleaseType.DESKTOP,
-        feed=_SPEC["deepseek_feed"],
-        channel="nightly",
-        in_use=False,
-        deferred_reason=_SPEC["deepseek_deferred"],
-    ),
-    ToolSpec(
-        name="coding_agent/gaiacpp",
-        exe=project_cfg.exe_name("gaiacpp"),
-        release_type=ReleaseType.DATE,
-        repo="amd/gaia",
-        asset_pattern=_SPEC["gaiacpp"],
-        cooldown_days=14,
-        in_use=False,
     ),
     ToolSpec(
         name=project_cfg.SDCPP_ROCM_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix(),

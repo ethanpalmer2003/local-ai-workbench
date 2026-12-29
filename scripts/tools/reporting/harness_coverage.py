@@ -19,14 +19,7 @@ HARNESS_DIR = BASE_DIR / "harness"
 POLICY_DIR = HARNESS_DIR / "policies"
 PAGE = HARNESS_DIR / "COVERAGE.md"
 PI_GUARDS = project_cfg.PI_GUARDS_EXTENSION.relative_to(BASE_DIR).as_posix()
-HARNESS_TOOL_IDS = {
-    "OpenCode": "opencode",
-    "Pi": "pi",
-    "Oppi": "oppi",
-    "Goose": "goose",
-    "Codex": "codex",
-    "FreeHand": "freehand",
-}
+HARNESS_TOOL_IDS = {"Pi": "pi", "Oppi": "oppi", "Codex": "codex", "FreeHand": "freehand"}
 _ACTIVE_NAMES = [name for name, tool_id in HARNESS_TOOL_IDS.items() if tool_id in active_harness_ids()]
 ACTIVE = (
     ", ".join(_ACTIVE_NAMES[:-1]) + f" and {_ACTIVE_NAMES[-1]}" if len(_ACTIVE_NAMES) > 1 else "".join(_ACTIVE_NAMES)
@@ -54,14 +47,8 @@ POLICY_BRANCHES: dict[str, tuple[frozenset[str], ...]] = {
     "use_bun": (frozenset({"shell"}),),
 }
 HARNESSES: dict[str, tuple[str, list[str], frozenset[str]]] = {
-    "OpenCode": ("active", ["harness/opencode/guards/index.js"], ALL_CAPABILITIES),
     "Pi": ("active", [PI_GUARDS, "harness/guards/host_guard.js"], ALL_CAPABILITIES),
     "Oppi": ("active", [PI_GUARDS, "harness/guards/host_guard.js"], ALL_CAPABILITIES),
-    "Goose": (
-        "wired",
-        ["harness/guards/event_guard.mjs", "harness/guards/host_guard.js"],
-        ALL_CAPABILITIES - {"context"},
-    ),
     "Codex": (
         "active",
         ["harness/guards/event_guard.mjs", "harness/guards/host_guard.js"],

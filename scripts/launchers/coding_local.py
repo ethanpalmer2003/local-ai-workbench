@@ -214,22 +214,14 @@ def _client_command(local: LocalProvider, client_name: str) -> tuple[list[str], 
             provider_name=provider.label,
             client=agent_clients.CODEX_CLIENT,
         )
-    _command, env = coding_clients.prepare_goose(
-        provider.model,
-        provider.base_url,
-        local.api_key,
-        headers=provider.goose_headers(),
-        context_window=local.context_window or contexts.REPO_WORK,
-        desktop=True,
-    )
-    return _command, env
+    raise ValueError(f"Unsupported coding client: {client_name}")
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--client",
-        choices=("pi", "oppi", "goose", "codex"),
+        choices=("pi", "oppi", "codex"),
         default=agent_clients.DEFAULT_LOCAL_HARNESS,
         help="Coding harness to run after the default local model is ready.",
     )

@@ -40,7 +40,7 @@ class LabelVocabularyTests(unittest.TestCase):
         or one test would own two names
         """
         self.assertEqual(SUITES, ("launchers", "backends", "all"))
-        self.assertLessEqual(set(live_frameworks.WORKER_TARGETS) - {"dsh"}, set(live_frameworks.LAUNCHER_TARGETS))
+        self.assertLessEqual(set(live_frameworks.WORKER_TARGETS), set(live_frameworks.LAUNCHER_TARGETS))
         self.assertFalse(set(live_frameworks.LAUNCHER_TARGETS) & set(quick_validation.PROBES))
 
     def test_profiles_are_declared_by_the_stacks_that_run_them(self):

@@ -1,4 +1,4 @@
-/** dsh adapter for the shared launcher-script policy. */
+/** Shared policy adapter for launcher scripts. */
 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

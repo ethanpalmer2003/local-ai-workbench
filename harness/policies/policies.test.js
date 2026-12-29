@@ -38,7 +38,7 @@ const HEAVY = {
     'frameworks/llm/llamacpp',
     'frameworks/comfyui',
     'graphify-out/cache',
-    'runs/framework-state/coding_agent/opencode',
+    'runs/framework-state/strata/desktop',
     'trash',
   ],
   ignored: IGNORED,
@@ -157,12 +157,8 @@ test('a recursive shell scan of a heavy tree is refused', () => {
 
 test('a refusal names the matched scan tree or repeating folder', () => {
   assert.equal(
-    unboundedScan(
-      'Get-ChildItem runs/framework-state/coding_agent/opencode/temp/opencode/template_unzip -Recurse',
-      WORKSPACE,
-      HEAVY,
-    ),
-    'it names runs/framework-state/coding_agent/opencode/temp/opencode/template_unzip, inside the heavy scan tree runs/framework-state/coding_agent/opencode',
+    unboundedScan('Get-ChildItem runs/framework-state/strata/desktop/temp/template_unzip -Recurse', WORKSPACE, HEAVY),
+    'it names runs/framework-state/strata/desktop/temp/template_unzip, inside the heavy scan tree runs/framework-state/strata/desktop',
   );
   assert.equal(
     unboundedScan('Get-ChildItem scripts\\.venv -Recurse', WORKSPACE, HEAVY),

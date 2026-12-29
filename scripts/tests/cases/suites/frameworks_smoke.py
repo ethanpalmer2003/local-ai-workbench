@@ -86,13 +86,7 @@ class DefaultPaths(unittest.TestCase):
 
     def test_llamacpp_coding_default_files(self):
         conf = llamacpp.LlamaConfig()
-        for path in (
-            conf.exe,
-            conf.model,
-            conf.ini_path,
-            coding_clients.LITTLECODER_CLIENT.entry,
-            coding_clients.PI_CLIENT.entry,
-        ):
+        for path in (conf.exe, conf.model, conf.ini_path, coding_clients.PI_CLIENT.entry):
             self.assertTrue(path.is_file(), str(path))
         self.assertIsNotNone(shutil.which(coding_clients.PI_CLIENT.runtime_cmd), "JS runtime missing")
         self.assertTrue(conf.get_ini(), "default INI is empty or unreadable")
@@ -103,10 +97,6 @@ class DefaultPaths(unittest.TestCase):
             speech_cfg.KOBOLDCPP_SERVICE.config,
             speech_cfg.kobold_chat_model_path(),
         ):
-            self.assertTrue(path.is_file(), str(path))
-
-    def test_dsh_default_files(self):
-        for path in (coding_clients.DEEPSEEK_CLIENT.exe, coding_clients.DEEPSEEK_CLIENT.patch_path()):
             self.assertTrue(path.is_file(), str(path))
 
 
@@ -207,9 +197,9 @@ class StateAndReadiness(unittest.TestCase):
             (old / "settings.json").write_text('{"theme":"dark"}', encoding="utf-8")
             (old / "sessions" / "history.jsonl").write_text("history", encoding="utf-8")
             client = replace(coding_clients.PI_CLIENT, agent_dir=new)
-            supplied_env = {"PI_CODING_AGENT_DIR": str(old), "LITTLE_CODER_BASH_ALLOW": "custom-command"}
+            supplied_env = {"PI_CODING_AGENT_DIR": str(old), "HARNESS_TEST_MARKER": "custom-command"}
             env = llamacpp_coding.prepare_pi_env(client=client, env=supplied_env)
-            self.assertIn("custom-command", env["LITTLE_CODER_BASH_ALLOW"])
+            self.assertEqual(env["HARNESS_TEST_MARKER"], "custom-command")
             self.assertEqual((new / "sessions" / "history.jsonl").read_text(encoding="utf-8"), "history")
             (new / "settings.json").write_text('{"theme":"light"}', encoding="utf-8")
             llamacpp_coding.prepare_pi_env(client=client, env=supplied_env)

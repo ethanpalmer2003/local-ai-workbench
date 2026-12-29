@@ -36,7 +36,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.shared import contexts
-from scripts.launchers import coding_clients, launch_util
+from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.runtime.service_identity import endpoint_identity
 from scripts.shared import consent
@@ -46,7 +46,7 @@ from scripts.shared.io.json_values import object_value
 from scripts.shared.tables import render_table
 from scripts.shared.timing import timed
 
-CLIENTS = ("pi", "littlecoder", "ohmypi", "nanocoder")
+CLIENTS = ("pi",)
 DEFAULT_CLIENTS = ("pi",)
 PROFILES = dict(LLAMACPP_PROFILES)
 
@@ -88,20 +88,6 @@ def client_command(
         client = replace(client, packages=(), extensions=(), additional_tools=(), cli_args=("--no-extensions",))
     provider = endpoint.provider() if endpoint else None
     provider_name = endpoint.backend if endpoint else "llamacpp"
-    if name == "ohmypi":
-        cmd, env = (
-            coding_clients.prepare_ohmypi(conf, provider, provider_name, client)
-            if endpoint
-            else coding_clients.prepare_ohmypi(conf)
-        )
-        return [*cmd, "--no-title", "--auto-approve", "--mode", "json", "-p"], env
-    if name == "nanocoder":
-        cmd, env = (
-            coding_clients.prepare_nanocoder(conf, provider, provider_name, client)
-            if endpoint
-            else coding_clients.prepare_nanocoder(conf)
-        )
-        return [*cmd, "--plain", "--json", "--trust-directory", "--mode", "yolo", "run"], env
     env = (
         llamacpp_coding.prepare_pi_env(client, seed_dir=client.agent_dir)
         if state_dir
@@ -114,8 +100,6 @@ def client_command(
         settings["packages"] = []
         settings.pop("defaultTools", None)
         settings_path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
-    if name == "littlecoder":
-        env["LITTLE_CODER_MODELS_FILE"] = str(client.agent_dir / "models.json")
     if endpoint:
         path = client.agent_dir / "models.json"
         loaded = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
@@ -223,11 +207,8 @@ def _run_task(
     if client == "pi" and not pi_extensions:
         for extension in agent_settings.PI_CLIENT.extensions:
             cmd.extend(["--extension", str(extension)])
-    if client == "nanocoder":
-        env["NANOCODER_MAX_TURNS"] = str(max_turns)
-    else:
-        env["HARNESS_BENCHMARK_MAX_TURNS"] = str(max_turns)
-        cmd.extend(["--extension", str(Path(__file__).with_name("turn_budget.mjs"))])
+    env["HARNESS_BENCHMARK_MAX_TURNS"] = str(max_turns)
+    cmd.extend(["--extension", str(Path(__file__).with_name("turn_budget.mjs"))])
     configure_python_env(env)
     env.pop("PYTHONHOME", None)
     prompt = task.prompt + " Edit the files in the working directory, then stop. Do not merely show a proposed patch."

@@ -5,7 +5,7 @@ whoami /all
 # the checkout this script sits in, three folders above scripts/tests/cases/suites
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path.Replace('/', '/')
 
-foreach ($name in @('llamacpp', 'pi', 'littlecoder', 'ohmypi')) {
+foreach ($name in @('llamacpp', 'pi', 'oppi', 'freehand')) {
     $root = "$repo/frameworks/$name"
     $probe = "$root/.permission-probe-$([guid]::NewGuid().ToString('N'))"
     try {
@@ -20,7 +20,7 @@ foreach ($name in @('llamacpp', 'pi', 'littlecoder', 'ohmypi')) {
 $python = @"
 from pathlib import Path
 import uuid
-for name in ('llamacpp', 'pi', 'littlecoder', 'ohmypi'):
+for name in ('llamacpp', 'pi', 'oppi', 'freehand'):
     path = Path('$repo/frameworks') / name / ('.permission-probe-' + uuid.uuid4().hex)
     try:
         path.mkdir()
@@ -34,7 +34,7 @@ for name in ('llamacpp', 'pi', 'littlecoder', 'ohmypi'):
 $javascript = @"
 const fs = require('fs');
 const crypto = require('crypto');
-for (const name of ['llamacpp', 'pi', 'littlecoder', 'ohmypi']) {
+for (const name of ['llamacpp', 'pi', 'oppi', 'freehand']) {
     const path = '$repo/frameworks/' + name + '/.permission-probe-' + crypto.randomUUID();
     try {
         fs.mkdirSync(path);

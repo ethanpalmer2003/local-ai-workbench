@@ -1,4 +1,3 @@
-import json
 import subprocess
 import unittest
 from dataclasses import replace
@@ -6,11 +5,9 @@ from pathlib import Path
 
 from scripts.benchmarks.coding_agent.shared import benchmark_agents as benchmark
 from scripts.benchmarks.coding_agent.shared.framework_tasks import TASKS
-from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
-from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import coding_clients
-from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
+from scripts.launchers.llamacpp import llamacpp
 from scripts.shared.timing import timed
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths, RunPaths
@@ -45,59 +42,6 @@ class FrameworkClients(unittest.TestCase):
         self.assertEqual(command[command.index("--reasoning") + 1], "off")
         self.assertEqual(command[command.index("--reasoning-budget") + 1], "0")
         self.assertFalse(coding_clients.model_provider(conf)["models"][0]["compat"]["supportsReasoningEffort"])
-
-    def test_provider_and_state_isolation(self):
-        with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            omp = replace(agent_settings.OHMYPI_CLIENT, agent_dir=root / "omp" / "agent")
-            nano = replace(agent_settings.NANOCODER_CLIENT, agent_dir=root / "nano")
-            conf = llamacpp.LlamaConfig(port=54321)
-            cmd, env = coding_clients.prepare_ohmypi(conf, client=omp)
-            self.assertEqual(cmd[0], str(omp.entry))
-            self.assertEqual(env["PI_CODING_AGENT_DIR"], str(omp.agent_dir))
-            self.assertEqual((Path.home() / env["PI_CONFIG_DIR"]).resolve(), omp.agent_dir.parent.resolve())
-            self.assertTrue((Path(env["XDG_DATA_HOME"]) / "omp").is_dir())
-            cmd, env = coding_clients.prepare_nanocoder(conf, client=nano)
-            provider = json.loads(env["NANOCODER_PROVIDERS"])[0]
-            self.assertEqual(provider["baseUrl"], "http://127.0.0.1:54321/v1")
-            self.assertEqual(provider["models"], [conf.alias])
-            self.assertEqual(env["NANOCODER_CONFIG_DIR"], str(nano.agent_dir))
-            self.assertNotEqual(nano.agent_dir, omp.agent_dir)
-
-    def test_new_client_launchers_use_shared_server_flow(self):
-        for name in ("ohmypi", "nanocoder"):
-            with self.subTest(client=name), CasePaths(__file__).temporary_directory() as folder:
-                client = replace(getattr(agent_settings, name.upper() + "_CLIENT"), agent_dir=Path(folder) / name)
-                launches: list[dict[str, object]] = []
-                runs: list[tuple[list[str], dict[str, object]]] = []
-
-                def launch(_launches: list[dict[str, object]] = launches, **kwargs: object) -> None:
-                    _launches.append(kwargs)
-
-                def run(
-                    command: list[str], _runs: list[tuple[list[str], dict[str, object]]] = runs, **kwargs: object
-                ) -> None:
-                    _runs.append((command, kwargs))
-
-                llamacpp_coding.main(
-                    default_client=name,
-                    argv=["--", "--help"],
-                    clients={name: client},
-                    launch_fn=launch,
-                    run_cmd=run,
-                    service=replace(base_cfg.LLAMACPP_SERVICE, mode=base_cfg.ServiceMode.SERVER),
-                )
-                self.assertEqual(len(launches), 1)
-                command, options = runs[0]
-                self.assertIn(str(client.entry), command)
-                self.assertEqual(command[-1], "--help")
-                env = options["env"]
-                assert isinstance(env, dict)
-                if name == "ohmypi":
-                    self.assertEqual(env["PI_CODING_AGENT_DIR"], str(client.agent_dir))
-                else:
-                    self.assertEqual(env["NANOCODER_CONFIG_DIR"], str(client.agent_dir))
-                self.assertTrue(options["check"])
 
     @fixture_processes()
     def test_verifier_rejects_broken_fixture_and_accepts_real_fix(self):

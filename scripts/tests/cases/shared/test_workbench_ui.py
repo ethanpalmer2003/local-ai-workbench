@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from scripts.launchers.workbench import api, harness_defs, server
+from scripts.launchers.workbench import api, server
 
 
 class WorkbenchUiTests(unittest.TestCase):
@@ -271,7 +271,6 @@ class WorkbenchUiTests(unittest.TestCase):
         harness_script = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
         self.assertIn("Local network address", harness_script)
         self.assertNotIn("Phone address", harness_script)
-        self.assertEqual(harness_defs.OPENCODE_PORT, 4096)
         self.assertIn("Restart", harness_script)
         self.assertIn("restart.disabled = !running", harness_script)
         self.assertIn("row.default_routes", harness_script)

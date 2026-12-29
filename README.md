@@ -29,7 +29,7 @@ bat/windows/models/check_installed_models.bat
 
 ## Updates outside update_frameworks
 
-`update_frameworks` covers its catalog, including OpenCode Desktop, Codex CLI and the uv tools. A full run also
+`update_frameworks` covers its catalog, including Codex CLI and the uv tools. A full run also
 updates npm, bun, uv and pip in its toolchains section. `--only` and `--category` skip that section.
 
 ### Automatic elsewhere
@@ -49,11 +49,10 @@ updates npm, bun, uv and pip in its toolchains section. `--only` and `--category
 | Strata packs and native configs | `strata_pack_admin` and edits to `strata.json` stay manual. [Tools](scripts/tools/README.md) |
 | Lemonade Server | Uses its own launcher and runner, with no catalog row. Update through Lemonade. [Inference engines](scripts/config/shared/inference_engines.yaml) |
 | Optional engines | Untested, behind, paused and blocked engines have no catalog row. [Inference engines](scripts/config/shared/inference_engines.yaml) |
-| OpenCode plugin config | Edit the host-local `.opencode/opencode.jsonc`. Shared MCP, skills and compaction come from the launcher. |
 | Host tools | Git, the Node runtime, Visual Studio Build Tools and the Vulkan SDK follow their own installers. |
 | ComfyUI patches | The vendor updater handles ComfyUI. The tokenizer patch and custom node fixes are manual. [Upstream index](notes/UPSTREAM-INDEX.md), [ComfyUI](scripts/config/comfyui/README.md) |
 | Personal inputs | Local overlay clips, transcripts, cards and extra model entries are never restored by downloads. [Inputs](scripts/config/notes/INPUTS.md) |
-| Deferred catalog rows | `littlecoder`, `nanocoder`, `ohmypi` and `llamacpp/source` are `in_use=False`, so routine runs skip them. [Deferred](scripts/config/shared/deferred.yaml) |
+| Deferred catalog rows | `llamacpp/source` is `in_use=False`, so routine runs skip it. [Deferred](scripts/config/shared/deferred.yaml) |
 
 ## Personal inputs
 

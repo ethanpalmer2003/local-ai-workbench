@@ -21,11 +21,8 @@ from scripts.shared.io.sizes import human_size
 from scripts.shared.tables import render_table
 
 HARNESS_PROCESS_PREFIXES = (
-    "opencode",
     "command code",
     "commandcode",
-    "deepseek",
-    "dsh",
     "claude",
     "codex",
     "strata",
@@ -163,13 +160,9 @@ def _specs(
     local = home / "AppData" / "Local"
     roaming = home / "AppData" / "Roaming"
     specs = [
-        AssetSpec("app", "OpenCode Desktop install (launcher target)", local / "Programs" / "ai.opencode.desktop"),
         AssetSpec("state", "Command Code app state", roaming / "Command Code"),
         AssetSpec("state", "Command Code CLI and gate settings", home / ".commandcode"),
         AssetSpec("updater", "Command Code updater cache", local / "@commandcodedesktop-updater"),
-        AssetSpec("state", "DeepSeek Harness home (profiles, bundles, sessions)", home / ".dsh"),
-        AssetSpec("state", "DeepSeek Harness desktop config", roaming / "@deepseek-ai"),
-        AssetSpec("updater", "DeepSeek Harness updater cache", local / "@deepseek-aidsh-desktop-updater"),
         AssetSpec("state", "Codex home (sessions, sandbox, config)", home / ".codex"),
         AssetSpec("state", "Claude Code home (settings, sessions)", home / ".claude"),
         AssetSpec("state", "Claude Code user config", home / ".claude.json"),
@@ -177,11 +170,7 @@ def _specs(
         AssetSpec("state", "Claude desktop data", local / "Claude-Data"),
         AssetSpec("state", "Pi legacy home", home / ".pi"),
         AssetSpec("state", "Pi Lens legacy home", home / ".pi-lens"),
-        AssetSpec("state", "Oh My Pi home", home / ".omp"),
-        AssetSpec("state", "Little Coder config", home / ".config" / "little-coder"),
-        AssetSpec("state", "Little Coder cache", home / ".cache" / "little-coder"),
-        AssetSpec("state", "NanoCoder cache", home / ".cache" / "nanocoder"),
-        AssetSpec("cli", "npm global prefix (Pi, Command Code, Little Coder, Bun)", roaming / "npm"),
+        AssetSpec("cli", "npm global prefix (Pi, Command Code, Bun)", roaming / "npm"),
         AssetSpec("cli", "User CLI shims (Claude, uv, hf, indexers)", home / ".local" / "bin"),
         AssetSpec("runtime", "Bun home and install cache", home / ".bun"),
         AssetSpec("runtime", "uv package cache", local / "uv" / "cache"),
@@ -195,9 +184,6 @@ def _specs(
         AssetSpec("state", "Strata settings", roaming / "Strata"),
         AssetSpec("cache", "Hugging Face CLI config", home / ".config" / "huggingface"),
         AssetSpec("engine", "Hipfire parked engine cache", home / ".hipfire"),
-        AssetSpec("retired", "OpenCode pre-restart state", home / ".local" / "state" / "opencode"),
-        AssetSpec("retired", "OpenCode pre-restart local app data", local / "co.anomaly.opencode"),
-        AssetSpec("retired", "OpenCode pre-restart cache", local / "rune-opencode.stable"),
     ]
     for path in sorted(local.glob("cbm-daemon-*")):
         specs.append(AssetSpec("cache", "Codebase Memory daemon state", path))

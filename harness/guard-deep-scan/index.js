@@ -1,4 +1,4 @@
-/** dsh adapter for the shared deep-scan policy. */
+/** Shared policy adapter for deep scans. */
 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

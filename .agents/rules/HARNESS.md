@@ -9,15 +9,12 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
 
 - A denial is a policy, not a bug: escalate that exact operation once, then report it. A retry, a wrapper or a
   second shell is not a fix, and the denial stays in force.
-- OpenCode asks before any path outside this repository through the launcher-written `external_directory` permission in its generated config. Shell commands still run with host authority, so this is a prompt, not an OS sandbox.
 - The sandbox is per invocation. `python -m scripts.shared.execution_context` names the host context. A confined
   sandbox can make a piped child process, a loopback socket or a `0700` temp directory fail while the same work
   succeeds outside. Say which context a result came from. A sandboxed socket error is inconclusive, not a
   service that is down.
-- [The OpenCode launcher](../../scripts/launchers/coding_agent/opencode.py) roots OpenCode state, caches, and local
-  app data under `runs/framework-state/coding_agent/opencode`. Shared uv, Bun and QMD tooling lives under
-  `runs/state/tools`, and QMD
-  models live under `data/qmd/models`.
+- Harness launchers keep state under `runs/framework-state/coding_agent/<harness>`. Shared uv, Bun and QMD
+  tooling lives under `runs/state/tools`, and QMD models live under `data/qmd/models`.
 
 ### OS access backstop
 
@@ -36,9 +33,8 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
 
 - Non-local LLMs compact at half their model context window. DeepSeek V4.1 Flash is 1,000,000 tokens,
   so automatic compaction starts at 500,000. Local routes set no compaction threshold and follow their
-  memory and context budget instead. Each active harness launcher applies the rule: OpenCode
-  `compaction.buffer`, Pi/Oppi compaction reserve, Goose auto-compact threshold, Codex auto-compact
-  token limit, and FreeHand compaction threshold.
+  memory and context budget instead. Each active harness launcher applies the rule: Pi/Oppi compaction reserve,
+  Codex auto-compact token limit, and FreeHand compaction threshold.
 
 ## Shell
 

@@ -1,7 +1,7 @@
 """Launch a coding harness against the configured nonlocal coding agent route.
 
-Pi, Oppi, Goose and Codex receive an isolated workspace state home with provider config and the
-shared guard hooks. OpenCode and FreeHand use their desktop launchers.
+Pi, Oppi and Codex receive an isolated workspace state home with provider config and the shared
+guard hooks. FreeHand uses its desktop launcher.
 """
 
 import argparse
@@ -10,7 +10,7 @@ import subprocess
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import coding_clients
-from scripts.launchers.coding_agent import freehand, opencode
+from scripts.launchers.coding_agent import freehand
 from scripts.launchers.llamacpp import llamacpp_coding
 
 
@@ -19,18 +19,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--harness",
-        choices=("pi", "oppi", "goose", "codex", "opencode", "freehand"),
+        choices=("pi", "oppi", "codex", "freehand"),
         default=agent_settings.DEFAULT_NONLOCAL_HARNESS,
         help=f"Harness to run against {route.label} through {route.provider.label} (default: {agent_settings.DEFAULT_NONLOCAL_HARNESS}).",
     )
     parser.add_argument("client_args", nargs=argparse.REMAINDER, help="Client options after --.")
     args = parser.parse_args(argv)
     client_args = args.client_args[1:] if args.client_args[:1] == ["--"] else args.client_args
-    if args.harness == "opencode":
-        if client_args:
-            parser.error("OpenCode launcher takes no extra arguments")
-        extra = {**coding_clients.nonlocal_provider_env(), route.provider.key_env: route.api_key()}
-        return opencode.main([], extra_env=extra)
     if args.harness == "freehand":
         if client_args:
             parser.error("FreeHand launcher takes no extra arguments")
@@ -49,19 +44,6 @@ def main(argv: list[str] | None = None) -> int:
         env = llamacpp_coding.prepare_pi_env(client)
         env[route.provider.key_env] = key
         subprocess.run([*command, *client_args], cwd=project_cfg.BASE_DIR, env=env, check=True)
-        return 0
-    if args.harness == "goose":
-        command, env = coding_clients.prepare_goose(
-            route.model,
-            route.provider.base_url,
-            key,
-            headers=route.provider.goose_headers(),
-            context_window=agent_settings.NONLOCAL_CONTEXT_WINDOW,
-            client=agent_settings.GOOSE_CLIENT,
-            desktop=True,
-            nonlocal_route=True,
-        )
-        subprocess.Popen(command, cwd=project_cfg.BASE_DIR, env=env, close_fds=True)
         return 0
     command, env = coding_clients.prepare_codex(
         route.model,

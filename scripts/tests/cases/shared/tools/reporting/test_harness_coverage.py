@@ -21,8 +21,8 @@ class HarnessCoverageTests(unittest.TestCase):
         self.assertEqual(harness_coverage._status("retrieval_gate", adapters, capabilities), "no")
 
     def test_lifecycle_capabilities_gate_the_turn_policies(self):
-        _, goose_adapters, goose_capabilities = harness_coverage.HARNESSES["Goose"]
-        self.assertEqual(harness_coverage._status("response_check", goose_adapters, goose_capabilities), "no")
+        _, freehand_adapters, freehand_capabilities = harness_coverage.HARNESSES["FreeHand"]
+        self.assertEqual(harness_coverage._status("response_check", freehand_adapters, freehand_capabilities), "no")
         _, codex_adapters, codex_capabilities = harness_coverage.HARNESSES["Codex"]
         self.assertEqual(harness_coverage._status("response_check", codex_adapters, codex_capabilities), "yes")
         self.assertEqual(harness_coverage._status("retrieval_gate", codex_adapters, codex_capabilities), "yes")

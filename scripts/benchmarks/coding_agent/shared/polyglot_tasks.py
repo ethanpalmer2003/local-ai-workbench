@@ -5,7 +5,6 @@ from scripts.config import project_config as project_cfg
 
 
 def load_tasks() -> tuple[CodingTask, ...]:
-    """optional reference triggers LittleCoder's research classifier on this offline task."""
     root = project_cfg.BENCHMARK_TOOLS_DIR / "aider-polyglot/python/exercises/practice"
     tasks = []
     for name in ("wordy", "transpose", "phone-number", "proverb", "grade-school"):
