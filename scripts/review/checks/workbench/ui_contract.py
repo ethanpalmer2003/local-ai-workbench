@@ -164,10 +164,11 @@ def _static_view_issues() -> list[str]:
         issues.append("speech pages need three option rows below the header")
     if "html[data-hosted=true] .page-head" not in speech_css or "html[data-hosted=true] .workspace" not in speech_css:
         issues.append("hosted static frames must inherit the workbench card header and background")
-    if "align-items:stretch" not in speech_css or "flex-direction:column" not in speech_css:
-        issues.append("comparison options must stack in rows below the header")
-    if ".output-browser { display: flex; flex-direction: column" not in ui_css:
-        issues.append("images options must stack in rows above the gallery")
+    io_columns = "grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start;"
+    if speech_css.count(io_columns) < 2:
+        issues.append("practice, full stack test and comparison need side-by-side input and output columns")
+    if "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start;" not in ui_css:
+        issues.append("images need side-by-side input and output columns")
     issues.extend(_static_layout_issues(speech_css, ui_css))
     return issues
 

@@ -383,8 +383,11 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("html[data-hosted=true] .page-head", speech_css)
         self.assertIn("html[data-hosted=true] .workspace", speech_css)
         self.assertIn("html[data-hosted=true] body { background:transparent; }", speech_css)
-        self.assertIn("html[data-view=comparison] #comparison { display:flex; flex-direction:column;", speech_css)
-        self.assertIn(".output-browser { display: flex; flex-direction: column;", styles)
+        io_columns = "grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start;"
+        self.assertGreaterEqual(speech_css.count(io_columns), 2)
+        self.assertIn(".comparison-input {", speech_css)
+        self.assertIn('class="comparison-input"', speech)
+        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start;", styles)
 
     def test_review_tab_shows_code_counts_by_type_and_section(self):
         ui_dir = server.UI_DIR
