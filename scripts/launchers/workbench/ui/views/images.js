@@ -415,7 +415,7 @@ export async function render(container, viewId) {
     fillGrid(outputs.images);
     container.replaceChildren(
       card(
-        'Output images',
+        'Images',
         el(
           'div',
           { class: 'output-browser' },

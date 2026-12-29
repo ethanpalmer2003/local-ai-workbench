@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { el, failure } from '../components.js';
+import { card, el, failure } from '../components.js';
 
 function fitFrame(view) {
   const document = view.contentDocument;
@@ -36,12 +36,14 @@ function frame(container, src, label) {
 }
 
 async function renderFrame(container, routeKey, label) {
+  const holder = el('div');
+  container.replaceChildren(card(label, holder));
   try {
     const ui = await api.ui();
     const route = ui.routes[routeKey];
-    frame(container, `${route}?embed=workbench`, label);
+    frame(holder, `${route}?embed=workbench`, label);
   } catch (error) {
-    container.replaceChildren(failure(error));
+    holder.replaceChildren(failure(error));
   }
 }
 

@@ -142,5 +142,41 @@ def _model_label_issues() -> list[str]:
     return issues
 
 
+def _static_view_issues() -> list[str]:
+    """The four Static views share one card header with options in rows below it."""
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    tests = _read(root / "views" / "tests.js")
+    images = _read(root / "views" / "images.js")
+    speech = _read(root / "speech" / "speech.html")
+    speech_css = _read(root / "speech" / "speech.css")
+    ui_css = _read(root / "styles.css")
+    issues: list[str] = []
+    if "card(" not in tests or "frame(holder" not in tests:
+        issues.append("static frame views must render inside the shared card header")
+    if "'Images'" not in images or "'Output images'" in images:
+        issues.append("images view must use the shared Images card title")
+    if 'class="page-head"' not in speech or 'class="page-options"' not in speech:
+        issues.append("speech pages must separate the header from the option rows")
+    head = speech.split('<header class="page-head">', 1)[-1].split("</header>", 1)[0]
+    if any(name in head for name in ("stage-toggles", "language-pickers", "multilingual-pickers")):
+        issues.append("speech page header must contain only the title")
+    if speech.count('class="option-row') != 3:
+        issues.append("speech pages need three option rows below the header")
+    if "html[data-hosted=true] .page-head" not in speech_css or "html[data-hosted=true] .workspace" not in speech_css:
+        issues.append("hosted static frames must inherit the workbench card header and background")
+    if "align-items:stretch" not in speech_css or "flex-direction:column" not in speech_css:
+        issues.append("comparison options must stack in rows below the header")
+    if ".output-browser { display: flex; flex-direction: column" not in ui_css:
+        issues.append("images options must stack in rows above the gallery")
+    if (
+        "flex-direction: column" not in ui_css.split(".topbar {", 1)[1].split("}", 1)[0]
+        or "justify-content: flex-start" not in ui_css.split(".topbar-row {", 1)[1].split("}", 1)[0]
+        or "left: 0" not in ui_css.split("#settings-panel, #model-settings-panel {", 1)[1].split("}", 1)[0]
+        or "margin-left: auto" in ui_css.split(".tab-actions {", 1)[1].split("}", 1)[0]
+    ):
+        issues.append("workbench settings controls and panels must align left")
+    return issues
+
+
 def all_issues() -> list[str]:
-    return _prose_issues() + _polling_issues() + _model_label_issues()
+    return _prose_issues() + _polling_issues() + _model_label_issues() + _static_view_issues()

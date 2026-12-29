@@ -28,24 +28,32 @@
       <button type="button" id="settings-toggle" aria-expanded="false" aria-controls="settings-panel">Settings</button>
     </div>
     <div class="page-title"><h1 id="workspace-title">Full stack test</h1><span id="restart-workspace-status" class="hint" role="status" aria-live="polite"></span></div>
-    <div class="stage-toggles test-only" role="group" aria-label="Active stages">
-      <button type="button" class="toggle" id="enable-tts" aria-pressed="true">TTS</button>
-      <button type="button" class="toggle" id="enable-llm" aria-pressed="true">LLM</button>
-      <button type="button" class="toggle" id="enable-image" aria-pressed="true" aria-label="Image source: LLM response" title="Image source: LLM response">Image: LLM</button>
-    </div>
-    <label id="speaker-picker" class="speaker-picker test-only" hidden>Speaker<select id="speaker" aria-label="Speaker" disabled></select></label>
-    <div class="language-pickers">
-      <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true">Practice prompt</button>
-      <label>Speech language<select id="language" disabled></select></label>
-      <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
-      <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
-    </div>
-    <div class="multilingual-pickers">
-      <label>Multilingual ASR<select id="practice-multilingual-asr"></select></label>
-      <label>Multilingual TTS<select id="practice-multilingual-tts"></select></label>
-      <label>Multilingual LLM<select id="practice-multilingual-llm"></select></label>
-    </div>
   </header>
+  <div class="page-options">
+    <div class="option-row stage-option-row">
+      <div class="stage-toggles test-only" role="group" aria-label="Active stages">
+        <button type="button" class="toggle" id="enable-tts" aria-pressed="true">TTS</button>
+        <button type="button" class="toggle" id="enable-llm" aria-pressed="true">LLM</button>
+        <button type="button" class="toggle" id="enable-image" aria-pressed="true" aria-label="Image source: LLM response" title="Image source: LLM response">Image: LLM</button>
+      </div>
+      <label id="speaker-picker" class="speaker-picker test-only" hidden>Speaker<select id="speaker" aria-label="Speaker" disabled></select></label>
+    </div>
+    <div class="option-row language-option-row">
+      <div class="language-pickers">
+        <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true">Practice prompt</button>
+        <label>Speech language<select id="language" disabled></select></label>
+        <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
+        <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
+      </div>
+    </div>
+    <div class="option-row multilingual-option-row">
+      <div class="multilingual-pickers">
+        <label>Multilingual ASR<select id="practice-multilingual-asr"></select></label>
+        <label>Multilingual TTS<select id="practice-multilingual-tts"></select></label>
+        <label>Multilingual LLM<select id="practice-multilingual-llm"></select></label>
+      </div>
+    </div>
+  </div>
   <div id="settings-backdrop" hidden></div>
   <aside id="settings-panel" aria-label="Settings" aria-hidden="true">
     <div class="panel-head"><h2>Settings</h2><button type="button" id="settings-close">Close</button></div>

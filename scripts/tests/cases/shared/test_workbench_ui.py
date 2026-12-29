@@ -96,7 +96,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Default order:", components)
         self.assertIn("Sorted by", components)
         self.assertIn("Reset sorting", components)
-        self.assertIn(".table-toolbar { display: flex; align-items: center; justify-content: flex-end;", styles)
+        self.assertIn(".table-toolbar { display: flex; align-items: center; justify-content: flex-start;", styles)
 
     def test_tables_shrink_to_their_content(self):
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
@@ -318,18 +318,35 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("API unavailable", app)
         self.assertNotIn("connection.textContent = 'connected'", app)
 
-    def test_header_status_readouts_use_two_rows_above_stage_controls(self):
+    def test_header_status_readouts_use_two_rows_above_settings_rows(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         actions = html.split('<div class="topbar-actions">', 1)[1].split("</header>", 1)[0]
         rows = actions.split('<div class="topbar-row">')[1:]
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(rows), 4)
         self.assertIn('id="stage-readiness"', rows[0])
         self.assertIn('id="services-ready"', rows[0])
         self.assertIn('id="gpu-memory"', rows[1])
         self.assertIn('id="connection"', rows[1])
         self.assertIn('id="stage-switches"', rows[2])
+        self.assertIn('id="eviction-order"', rows[3])
+        self.assertIn('id="combination-select"', rows[3])
+        self.assertNotIn('id="eviction-order"', rows[2])
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn("flex-direction: column", css.split(".topbar-actions", 1)[1].split("}", 1)[0])
+
+    def test_settings_controls_and_panels_are_left_aligned(self):
+        css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
+        topbar = css.split(".topbar {", 1)[1].split("}", 1)[0]
+        row = css.split(".topbar-row {", 1)[1].split("}", 1)[0]
+        actions = css.split(".tab-actions {", 1)[1].split("}", 1)[0]
+        panel = css.split("#settings-panel, #model-settings-panel {", 1)[1].split("}", 1)[0]
+        self.assertIn("flex-direction: column", topbar)
+        self.assertIn("align-items: flex-start", topbar)
+        self.assertIn("justify-content: flex-start", row)
+        self.assertNotIn("margin-left: auto", actions)
+        self.assertIn("left: 0", panel)
+        self.assertIn("border-right: 1px solid var(--line)", panel)
+        self.assertIn("justify-content: flex-start", css.split(".table-toolbar {", 1)[1].split("}", 1)[0])
 
     def test_service_model_and_workbench_summary_are_global_header_readouts(self):
         ui_dir = server.UI_DIR
@@ -344,6 +361,29 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("status.workbench", app)
         self.assertNotIn("Services ready", services)
         self.assertNotIn("Models installed", services)
+
+    def test_static_views_use_a_title_only_header_and_option_rows(self):
+        ui_dir = server.UI_DIR
+        tests = (ui_dir / "views" / "tests.js").read_text(encoding="utf-8")
+        images = (ui_dir / "views" / "images.js").read_text(encoding="utf-8")
+        speech = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")
+        speech_css = (ui_dir / "speech" / "speech.css").read_text(encoding="utf-8")
+        styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("card(label, holder)", tests)
+        self.assertIn("frame(holder,", tests)
+        self.assertIn("'Images'", images)
+        self.assertNotIn("'Output images'", images)
+        head = speech.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]
+        self.assertIn('id="workspace-title"', head)
+        self.assertNotIn("stage-toggles", head)
+        self.assertNotIn("language-pickers", head)
+        self.assertNotIn("multilingual-pickers", head)
+        self.assertEqual(speech.count('class="option-row'), 3)
+        self.assertIn("html[data-hosted=true] .page-head", speech_css)
+        self.assertIn("html[data-hosted=true] .workspace", speech_css)
+        self.assertIn("html[data-hosted=true] body { background:transparent; }", speech_css)
+        self.assertIn("html[data-view=comparison] #comparison { display:flex; flex-direction:column;", speech_css)
+        self.assertIn(".output-browser { display: flex; flex-direction: column;", styles)
 
     def test_review_tab_shows_code_counts_by_type_and_section(self):
         ui_dir = server.UI_DIR

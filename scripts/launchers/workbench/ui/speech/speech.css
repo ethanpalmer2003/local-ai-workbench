@@ -4,7 +4,11 @@
   body { margin:0; min-height:100vh; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
   html:not([data-ready-models="true"][data-ready-languages="true"]) .workspace { visibility:hidden; }
   .workspace { width:min(1120px,100%); margin:auto; padding:24px; }
-  .workspace header { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-wrap:wrap; padding-bottom:18px; border-bottom:1px solid var(--line); margin-bottom:22px; }
+  .workspace header { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-wrap:wrap; padding-bottom:0; border-bottom:0; margin-bottom:12px; }
+  .page-options { display:flex; flex-direction:column; gap:10px; padding-bottom:14px; margin-bottom:18px; border-bottom:1px solid var(--line); }
+  .option-row { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-wrap:wrap; }
+  html[data-view=practice] .stage-option-row,
+  html:not([data-view=practice]) :is(.language-option-row,.multilingual-option-row) { display:none!important; }
   .page-head h1 { margin:0; }
   h1 { margin:0 0 6px; font-size:26px; } h2 { margin:22px 0 12px; font-size:18px; }
   a { color:var(--focus); }
@@ -112,7 +116,7 @@
   .stage-toggles .toggle { min-height:32px; padding:4px 10px; font-size:13px; }
   .speaker-picker { display:flex; align-items:center; gap:4px; font-size:12px; }
   .speaker-picker select { width:auto; min-width:7rem; max-width:12rem; min-height:32px; padding:4px 8px; font-size:13px; }
-  .language-pickers { display:flex; align-items:flex-end; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
+  .language-pickers { display:flex; align-items:flex-end; justify-content:flex-start; flex-wrap:wrap; gap:10px; }
   .language-pickers label { font-size:12px; gap:4px; min-width:0; }
   .language-pickers select { width:auto; min-width:0; min-height:32px; padding:4px 8px; font-size:13px; }
   .language-pickers #language { width:auto; min-width:7.5rem; max-width:11rem; }
@@ -158,8 +162,16 @@
   .text { display:inline-block; max-width:100%; padding:10px 14px; border-radius:10px; background:var(--bubble); white-space:pre-wrap; overflow-wrap:anywhere; }
   audio { display:block; width:100%; margin-top:10px; } pre { font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
   html[data-embedded=true] .workspace header { display:none; }
+  html[data-embedded=true] .page-options,
+  html[data-view=comparison] .page-options,
+  html[data-view=settings] .page-options { display:none!important; }
   html[data-embedded=true] .workspace { padding:16px; }
+  html[data-hosted=true] { background:transparent; }
   html[data-hosted=true] body, html[data-embedded=true] body { min-height:0; }
+  html[data-hosted=true] body { background:transparent; }
+  html[data-hosted=true] .workspace { width:100%; margin:0; padding:0; }
+  html[data-hosted=true] .page-head { display:none!important; }
+  html[data-hosted=true][data-view=comparison] #comparison > h2 { display:none!important; }
   /* Workbench tabs reach settings from the header Model settings button, not from inside the frame. */
   html[data-hosted=true] #settings-toggle, html[data-hosted=true] #settings-panel, html[data-hosted=true] #settings-backdrop { display:none!important; }
   /* Residency state and lifecycle notes live in the workbench Model panel. */
@@ -212,16 +224,16 @@
   html[data-view=test] #comparison { display:none!important; }
   html[data-view=test] #media-test { display:none!important; }
   html[data-view=settings] #media-test .media-action { display:none!important; }
-  html[data-view=comparison] #comparison { display:grid; grid-template-columns:minmax(560px,640px) minmax(0,1fr); gap:8px; align-items:start; background:transparent; }
-  #comparison-status { margin:4px 0 0; }
-  html[data-view=comparison] #comparison > h2 { grid-column:1/-1; margin:0; font-size:18px; }
+  html[data-view=comparison] #comparison { display:flex; flex-direction:column; align-items:stretch; gap:12px; background:transparent; }
+  #comparison-status { margin:0; }
+  html[data-view=comparison] #comparison > h2 { margin:0; font-size:18px; }
+  html[data-view=comparison] #comparison > .actions { margin:0; }
   #comparison-text { field-sizing:content; min-height:0; height:auto; }
-  html[data-view=comparison] #comparison > :not(summary):not(#comparison-results) { grid-column:1; }
-  html[data-view=comparison] #comparison-results { grid-column:2; grid-row:2; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:14px; }
-  .results-head { display:flex; justify-content:flex-end; margin-bottom:10px; }
+  html[data-view=comparison] #comparison-results { min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:14px; }
+  .results-head { display:flex; justify-content:flex-start; margin-bottom:10px; }
   html[data-view=comparison] .comparison-choices { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
   html[data-view=comparison] .comparison-choices select { width:100%; min-width:0; }
-  @media(max-width:820px) { html[data-view=comparison] #comparison { grid-template-columns:1fr; } html[data-view=comparison] #comparison-results { grid-column:1; grid-row:auto; } }
+  @media(max-width:820px) { html[data-view=comparison] .comparison-choices { grid-template-columns:1fr; } }
   html[data-view=comparison] .page-head,
   html[data-view=comparison] #settings-toggle,
   html[data-view=comparison] #settings-panel,
