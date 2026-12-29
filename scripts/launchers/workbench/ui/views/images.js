@@ -416,7 +416,7 @@ export async function render(container, viewId) {
         'Images',
         el(
           'div',
-          { class: 'output-browser' },
+          { class: 'output-browser io-columns' },
           el('div', { class: 'output-left' }, promptField, generateForm, pickerRow),
           el('div', { class: 'output-right' }, grid),
         ),

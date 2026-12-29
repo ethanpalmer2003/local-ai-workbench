@@ -36,6 +36,8 @@ Upstream releases to screen when they land. Model families are tracked in [NEW-M
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
+- [ ] Audit Workbench CSS for duplicate layout rules and keep shared styles in one owner. [Workbench](../scripts/launchers/workbench/README.md). ~1 h
+
 - [ ] Deferred: prove the [OS access backstop](../.agents/rules/HARNESS.md) in a shell: one area for outside-repo paths and deep-scan trees, on Windows and Linux. ~2 h
 
 

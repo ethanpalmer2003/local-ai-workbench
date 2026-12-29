@@ -79,16 +79,11 @@
   #interim-transcript,#status { margin:10px 0; } #status { min-height:24px; }
   form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; width:100%; margin:14px 0; }
   #form { flex-direction:column; align-items:stretch; gap:10px; margin:14px 0; }
-  .composer-footer { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
   .conversation-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
   .conversation-head h2 { margin:0; }
   .conversation-actions { gap:8px; }
   .conversation-actions button { height:38px; min-height:38px; padding:7px 10px; }
   .composer-actions { margin-left:auto; }
-  .composer-shell { display:flex; flex-direction:column; gap:8px; padding:10px; background:var(--bg); border:1px solid var(--line); border-radius:10px; }
-  .composer-shell:has(textarea:focus) { border-color:var(--focus); }
-  #box, #comparison-text { flex:none; width:100%; min-height:76px; margin:0; padding:4px; border:0; border-radius:0; }
-  #box:focus, #comparison-text:focus { outline:none; }
   /* - the test panels sit beside the chat column, so they take its width and position */
   .workspace > .test-only { width:min(760px,100%); margin:0 auto; }
   #test-diagnostics { width:100%; margin:0; }
@@ -96,7 +91,7 @@
   .composer-actions button { height:38px; min-height:38px; padding:7px 12px; }
   .composer-actions .icon-button { display:inline-flex; align-items:center; justify-content:center; width:38px; padding:8px; }
   .icon-button svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-  .chat-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; margin:14px 0; }
+  .chat-layout { margin:14px 0; }
   .chat-composer { min-width:0; }
   .chat-composer #form { margin:0; }
   #practice-audio { margin:12px 0 0; }
@@ -121,7 +116,7 @@
   .language-pickers select { width:auto; min-width:0; min-height:32px; padding:4px 8px; font-size:13px; }
   .language-pickers #language { width:auto; min-width:7.5rem; max-width:11rem; }
   .language-pickers .toggle { min-height:32px; padding:4px 8px; font-size:12px; }
-  @media(max-width:820px) { html[data-view=practice] .page-head { align-items:flex-start; } .language-pickers { justify-content:flex-start; } .chat-layout { grid-template-columns:1fr; } }
+  @media(max-width:820px) { html[data-view=practice] .page-head { align-items:flex-start; } .language-pickers { justify-content:flex-start; } }
   .chat-composer #language-settings { margin-top:14px; }
   #language-settings>h2 { margin:0 0 12px; font-size:18px; }
   #language-settings .prompt-preview textarea { width:100%; min-height:0; height:auto; field-sizing:content; }
@@ -171,6 +166,7 @@
   html[data-hosted=true] body, html[data-embedded=true] body { min-height:0; }
   html[data-hosted=true] body { background:transparent; }
   html[data-hosted=true] .workspace { width:100%; margin:0; padding:0; }
+  html[data-hosted=true] .chat { width:100%; margin:0; }
   html[data-hosted=true] .page-head { display:none!important; }
   html[data-hosted=true][data-view=comparison] #comparison > h2 { display:none!important; }
   /* Workbench tabs reach settings from the header Model settings button, not from inside the frame. */
@@ -225,7 +221,7 @@
   html[data-view=test] #comparison { display:none!important; }
   html[data-view=test] #media-test { display:none!important; }
   html[data-view=settings] #media-test .media-action { display:none!important; }
-  html[data-view=comparison] #comparison { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; background:transparent; }
+  html[data-view=comparison] #comparison { background:transparent; }
   .comparison-input { display:flex; flex-direction:column; gap:12px; min-width:0; }
   #comparison-status { margin:0; }
   html[data-view=comparison] #comparison > h2 { grid-column:1/-1; margin:0; font-size:18px; }
@@ -234,7 +230,7 @@
   .results-head { display:flex; justify-content:flex-start; margin-bottom:10px; }
   html[data-view=comparison] .comparison-choices { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
   html[data-view=comparison] .comparison-choices select { width:100%; min-width:0; }
-  @media(max-width:820px) { html[data-view=comparison] #comparison { grid-template-columns:1fr; } html[data-view=comparison] .comparison-choices { grid-template-columns:1fr; } }
+  @media(max-width:820px) { html[data-view=comparison] .comparison-choices { grid-template-columns:1fr; } }
   html[data-view=comparison] .page-head,
   html[data-view=comparison] #settings-toggle,
   html[data-view=comparison] #settings-panel,

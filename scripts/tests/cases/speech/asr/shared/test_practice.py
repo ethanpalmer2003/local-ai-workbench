@@ -491,14 +491,18 @@ class PracticeTests(unittest.TestCase):
         self.assertNotIn("show-metrics", ids)
         self.assertIn("document.documentElement.dataset.view", html)
         self.assertNotIn("capture-stop", ids)
-        self.assertIn('class="chat-layout"', html)
+        self.assertIn('class="chat-layout io-columns"', html)
+        self.assertIn('<link rel="stylesheet" href="/shared/io.css">', html)
         self.assertIn('<link rel="stylesheet" href="/speech.css">', html)
         self.assertLess(html.index('<form id="form">'), html.index('id="conversation-history"'))
         stylesheet = tts_proxy.test_asset("/speech.css")
         self.assertIsNotNone(stylesheet)
         assert stylesheet is not None
         css = stylesheet[0].decode("utf-8")
-        self.assertIn(".chat-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr)", css)
+        shared = tts_proxy.test_asset("/shared/io.css")
+        self.assertIsNotNone(shared)
+        assert shared is not None
+        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", shared[0].decode("utf-8"))
         composer = html.split('<form id="form">', 1)[1].split("</form>", 1)[0]
         conversation = html.split('<section id="conversation-history"', 1)[1].split("</section>", 1)[0]
         self.assertIn('id="record"', composer)
@@ -534,14 +538,18 @@ class PracticeTests(unittest.TestCase):
         self.assertNotIn('<details id="language-settings">', html)
         self.assertNotIn("Adds language and correction guidance.", html)
         header = html.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]
-        self.assertIn('class="language-pickers"', header)
+        self.assertIn('id="workspace-title"', header)
+        self.assertNotIn('class="language-pickers"', header)
+        self.assertNotIn('id="enable-tts"', header)
+        options = html.split('<div class="page-options">', 1)[1].split('<div id="settings-backdrop"', 1)[0]
+        self.assertIn('class="language-pickers"', options)
         for name in ("assistant-practice-toggle", "language", "learning-level", "correction-mode"):
-            self.assertIn(f'id="{name}"', header)
+            self.assertIn(f'id="{name}"', options)
         for name in ("enable-tts", "enable-llm", "enable-image", "speaker-picker", "speaker"):
-            self.assertIn(f'id="{name}"', header)
-        self.assertIn('id="enable-image" aria-pressed="true" aria-label="Image source: LLM response"', header)
-        self.assertIn(">Image: LLM</button>", header)
-        self.assertNotIn('id="enable-asr"', header)
+            self.assertIn(f'id="{name}"', options)
+        self.assertIn('id="enable-image" aria-pressed="true" aria-label="Image source: LLM response"', options)
+        self.assertIn(">Image: LLM</button>", options)
+        self.assertNotIn('id="enable-asr"', options)
         self.assertIn('id="enable-asr" aria-pressed="true" hidden', html)
         self.assertGreater(html.index('id="language-settings"'), html.index("</aside>"))
         self.assertGreater(html.index('id="measurements"'), html.index("</aside>"))

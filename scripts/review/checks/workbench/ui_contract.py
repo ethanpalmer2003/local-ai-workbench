@@ -150,16 +150,10 @@ def _static_view_issues() -> list[str]:
     speech = _read(root / "speech" / "speech.html")
     speech_css = _read(root / "speech" / "speech.css")
     ui_css = _read(root / "styles.css")
+    shared_css = _read(root / "shared" / "io.css")
+    index = _read(root / "index.html")
+    output_browser = ui_css.split(".output-browser {", 1)[1].split("}", 1)[0]
     head = speech.split('<header class="page-head">', 1)[-1].split("</header>", 1)[0]
-    io_columns = "grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start;"
-    speech_shell = (
-        ".composer-shell { display:flex; flex-direction:column; gap:8px; padding:10px; "
-        "background:var(--bg); border:1px solid var(--line); border-radius:10px; }"
-    )
-    ui_shell = (
-        ".composer-shell { display: flex; flex-direction: column; gap: 8px; padding: 10px; "
-        "background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }"
-    )
     checks = (
         ("card(" in tests and "frame(holder" in tests, "static frame views must render inside the shared card header"),
         ("'Images'" in images and "'Output images'" not in images, "images view must use the shared Images card title"),
@@ -177,12 +171,20 @@ def _static_view_issues() -> list[str]:
             "hosted static frames must inherit the workbench card header and background",
         ),
         (
-            speech_css.count(io_columns) >= 2,
-            "practice, full stack test and comparison need side-by-side input and output columns",
+            "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);" in shared_css
+            and 'class="chat-layout io-columns"' in speech
+            and 'class="io-columns"' in speech
+            and "output-browser io-columns" in images,
+            "all four Static views must use the shared 50/50 input and output columns",
         ),
         (
-            "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start;" in ui_css,
-            "images need side-by-side input and output columns",
+            '<link rel="stylesheet" href="/shared/io.css">' in speech
+            and '<link rel="stylesheet" href="/shared/io.css">' in index,
+            "Workbench and speech pages must load the one shared stylesheet",
+        ),
+        (
+            "html[data-hosted=true] .chat { width:100%; margin:0; }" in speech_css,
+            "hosted practice and full stack test must fill the card without centered side padding",
         ),
         (
             "el('div', { class: 'output-left' }, promptField, generateForm, pickerRow)" in images,
@@ -197,11 +199,13 @@ def _static_view_issues() -> list[str]:
             "images prompt and negative prompt must rely on placeholders only",
         ),
         (
-            speech_shell in speech_css
-            and ui_shell in ui_css
-            and "min-height:76px" in speech_css
-            and "min-height: 76px" in ui_css,
-            "all four input columns must share the same composer textbox styling",
+            ".composer-shell {" in shared_css
+            and "min-height: 76px;" in shared_css
+            and ".composer-shell {" not in speech_css
+            and ".composer-shell {" not in ui_css
+            and "grid-template-columns:minmax(0,1fr)" not in speech_css
+            and "grid-template-columns" not in output_browser,
+            "all four input columns must share one composer and column stylesheet with no duplicates",
         ),
     )
     issues = [message for passed, message in checks if not passed]

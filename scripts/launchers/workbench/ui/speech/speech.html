@@ -19,6 +19,7 @@
     document.documentElement.dataset.readyLanguages = 'true';
   }, 8000);
 </script>
+<link rel="stylesheet" href="/shared/io.css">
 <link rel="stylesheet" href="/speech.css">
 </head>
 <body>
@@ -145,7 +146,7 @@
   </aside>
   <main class="chat">
   <p id="status" role="status" aria-live="polite"></p>
-  <div class="chat-layout">
+  <div class="chat-layout io-columns">
   <div class="chat-composer">
   <form id="form">
     <div class="composer-shell">
@@ -207,7 +208,7 @@
     <table><thead><tr><th>Stage</th><th>Model</th><th>Wall time</th><th>Result</th></tr></thead><tbody id="measurement-rows"></tbody></table>
     <button id="clear-metrics" type="button">Clear measurements</button>
   </details>
-  <section id="comparison">
+  <section id="comparison" class="io-columns">
     <h2>Comparison</h2>
     <div class="comparison-input">
       <div class="composer-shell comparison-composer">

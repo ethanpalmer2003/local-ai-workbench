@@ -6,6 +6,7 @@ from scripts.config import project_config as project_cfg
 
 SPEECH_DIR = project_cfg.WORKBENCH_SPEECH_UI_DIR
 BROWSER_DIR = project_cfg.WORKBENCH_BROWSER_UI_DIR
+SHARED_DIR = project_cfg.WORKBENCH_UI_DIR / "shared"
 HTML = "text/html; charset=utf-8"
 JS = "text/javascript"
 CSS = "text/css"
@@ -19,6 +20,7 @@ ROUTES: dict[str, tuple[Path, str]] = {
     "/modelsettings": (SPEECH_DIR / "speech.html", HTML),
     "/modelsettings/": (SPEECH_DIR / "speech.html", HTML),
     "/speech.css": (SPEECH_DIR / "speech.css", CSS),
+    "/shared/io.css": (SHARED_DIR / "io.css", CSS),
     "/practice-models.js": (SPEECH_DIR / "practice-models.js", JS),
     "/practice.js": (SPEECH_DIR / "practice.js", JS),
     "/practice-chat.js": (SPEECH_DIR / "practice-chat.js", JS),

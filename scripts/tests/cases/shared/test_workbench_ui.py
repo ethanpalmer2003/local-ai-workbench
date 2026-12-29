@@ -369,6 +369,8 @@ class WorkbenchUiTests(unittest.TestCase):
         speech = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")
         speech_css = (ui_dir / "speech" / "speech.css").read_text(encoding="utf-8")
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
+        shared = (ui_dir / "shared" / "io.css").read_text(encoding="utf-8")
+        index = (ui_dir / "index.html").read_text(encoding="utf-8")
         self.assertIn("card(label, holder)", tests)
         self.assertIn("frame(holder,", tests)
         self.assertIn("'Images'", images)
@@ -383,9 +385,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('id="language-settings"', composer)
         self.assertLess(composer.index('id="box"'), composer.index('id="language-settings"'))
         self.assertLess(composer.index('<form id="form">'), composer.index('id="language-settings"'))
-        comparison = speech.split('<div class="comparison-input">', 1)[1].split('<section id="comparison-results"', 1)[
-            0
-        ]
+        comparison = speech.split('<div class="comparison-input">', 1)[1]
+        comparison = comparison.split('<section id="comparison-results"', 1)[0]
         self.assertLess(comparison.index("comparison-composer"), comparison.index("comparison-load"))
         self.assertLess(comparison.index("comparison-text"), comparison.index("comparison-choices"))
         self.assertIn("el('div', { class: 'output-left' }, promptField, generateForm, pickerRow)", images)
@@ -393,9 +394,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn(".option-row { display:flex; align-items:flex-end;", speech_css)
         self.assertIn("html[data-hosted=true] .page-head", speech_css)
         self.assertIn("html[data-hosted=true] .workspace", speech_css)
+        self.assertIn("html[data-hosted=true] .chat { width:100%; margin:0; }", speech_css)
         self.assertIn("html[data-hosted=true] body { background:transparent; }", speech_css)
-        io_columns = "grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start;"
-        self.assertGreaterEqual(speech_css.count(io_columns), 2)
         self.assertIn(".comparison-input {", speech_css)
         self.assertNotIn("comparison-prompt", speech)
         self.assertNotIn("Text to compare</label>", speech)
@@ -403,18 +403,20 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("field('Negative prompt'", images)
         self.assertIn("placeholder: 'Prompt'", images)
         self.assertIn("placeholder: 'Negative prompt'", images)
-        self.assertIn(
-            ".composer-shell { display:flex; flex-direction:column; gap:8px; padding:10px; "
-            "background:var(--bg); border:1px solid var(--line); border-radius:10px; }",
-            speech_css,
-        )
-        self.assertIn(
-            ".composer-shell { display: flex; flex-direction: column; gap: 8px; padding: 10px; "
-            "background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }",
-            styles,
-        )
         self.assertIn('class="comparison-input"', speech)
-        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start;", styles)
+        self.assertIn('<link rel="stylesheet" href="/shared/io.css">', speech)
+        self.assertIn('<link rel="stylesheet" href="/shared/io.css">', index)
+        self.assertIn('class="chat-layout io-columns"', speech)
+        self.assertIn('class="io-columns"', speech)
+        self.assertIn("'output-browser io-columns'", images)
+        self.assertIn(".composer-shell {", shared)
+        self.assertIn("min-height: 76px;", shared)
+        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", shared)
+        self.assertNotIn(".composer-shell {", speech_css)
+        self.assertNotIn(".composer-shell {", styles)
+        self.assertNotIn("grid-template-columns:minmax(0,1fr)", speech_css)
+        output_browser = styles.split(".output-browser {", 1)[1].split("}", 1)[0]
+        self.assertNotIn("grid-template-columns", output_browser)
 
     def test_review_tab_shows_code_counts_by_type_and_section(self):
         ui_dir = server.UI_DIR
