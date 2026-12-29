@@ -185,7 +185,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("openwebui", links_api)
 
     def test_services_tab_does_not_repeat_links_tab_gateway_links(self):
-        services = (server.UI_DIR / "views" / "services.js").read_text(encoding="utf-8")
+        ui_dir = server.UI_DIR
+        services = (ui_dir / "views" / "services.js").read_text(encoding="utf-8")
         self.assertNotIn("gatewayCell", services)
         self.assertNotIn("gateway_links", services)
         self.assertNotIn("'gateway'", services)
