@@ -11,15 +11,13 @@ from typing import Any
 
 import requests
 
-from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
 from scripts.config.shared import contexts
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
-from scripts.launchers import coding_clients, launch_util
+from scripts.launchers import coding_clients, launch_util, polystrata_lazy
 from scripts.launchers.llamacpp.llamacpp_coding import prepare_pi_env
 from scripts.launchers.strata import strata_pi
-from scripts.shared.platform import api as platform_api
 
 FRAMEWORK_PROVIDERS = {"polystrata": "polystrata", "strata": "strata"}
 LOCAL_PROVIDER_IDS = frozenset({*FRAMEWORK_PROVIDERS.values(), agent_clients.LLAMACPP_PROVIDER_ID})
@@ -101,18 +99,7 @@ def _polystrata_log() -> Path:
 
 
 def _start_polystrata() -> subprocess.Popen[Any]:
-    settings = agent_clients.POLYSTRATA_SERVICE
-    launcher = project_cfg.BASE_DIR / settings.launcher
-    if not launcher.is_file():
-        raise FileNotFoundError(f"PolyStrata launcher was not found: {launcher}")
-    command = [*platform_api.batch_shell_prefix(), str(launcher)]
-    return launch_util.launch_process(
-        command,
-        title="PolyStrata backend",
-        cwd=str(project_cfg.BASE_DIR),
-        mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
-        log_file=str(_polystrata_log()),
-    )
+    return polystrata_lazy.launch(log_file=_polystrata_log())
 
 
 def _wait_polystrata(port: int, process: subprocess.Popen[Any]) -> dict[str, Any]:

@@ -9,11 +9,13 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest import mock
 
 from scripts.config import project_config as project_cfg
 from scripts.download.models import cli_download
-from scripts.launchers import proxy_util
+from scripts.launchers import polystrata_lazy, proxy_util
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 from scripts.launchers.runtime import gpu_memory
 from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib
@@ -211,6 +213,93 @@ class SharedContracts(unittest.TestCase):
             "llama.attention.value_length": 128,
         }
         self.assertEqual(_kv_cache_mib(metadata, 1024, 2), 4.0)
+
+    def test_polystrata_lazy_command_sets_lazy_idle_and_switch_flags(self):
+        from scripts.config.coding_agent import clients as agent_clients
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            terminal = Path(folder)
+            python = polystrata_lazy.python_path(terminal)
+            server = terminal / "serve" / "server.py"
+            config = terminal / agent_clients.POLYSTRATA_SERVICE.config_name
+            for path in (python, server, config):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("", encoding="utf-8")
+            with mock.patch("scripts.launchers.polystrata_lazy.terminal_dir", return_value=terminal):
+                command = polystrata_lazy.command()
+        self.assertIn("--lazy", command)
+        self.assertEqual(
+            command[command.index("--idle-unload") + 1], str(agent_clients.POLYSTRATA_SERVICE.idle_timeout_s)
+        )
+        self.assertIn("--switch-on-request", command)
+
+    def test_polystrata_lazy_launch_clears_inherited_api_key(self):
+        captured: dict[str, Any] = {}
+
+        def launch_process(command: list[str], **kwargs: Any) -> object:
+            captured["command"] = command
+            captured.update(kwargs)
+            return object()
+
+        with (
+            mock.patch("scripts.launchers.polystrata_lazy.command", return_value=["python", "server.py"]),
+            mock.patch("scripts.launchers.polystrata_lazy.terminal_dir", return_value=Path(".")),
+            mock.patch("scripts.launchers.polystrata_lazy.log_path", return_value=Path("polystrata.log")),
+            mock.patch("scripts.launchers.polystrata_lazy.launch_util.launch_process", side_effect=launch_process),
+        ):
+            polystrata_lazy.launch()
+        self.assertEqual(captured["env"], {"STRATA_API_KEY": None})
+
+    def test_proxy_request_model_reads_json_body(self):
+        self.assertEqual(llamacpp_proxy._request_model(b'{"model": "Muse-Glimmer"}'), "Muse-Glimmer")
+        self.assertIsNone(llamacpp_proxy._request_model(b"not json"))
+        self.assertIsNone(llamacpp_proxy._request_model(b'{"messages": []}'))
+
+    def test_proxy_lists_distinct_model_aliases_and_resolves_each(self):
+        qwen = SimpleNamespace(name="qwen4", alias="Qwen4-35B", port=9991)
+        glimmer = SimpleNamespace(name="glimmer", alias="Muse-Glimmer-1.5-30B", port=9991)
+        duplicate = SimpleNamespace(name="glimmer-offload", alias="Muse-Glimmer-1.5-30B", port=9991)
+        backend = llamacpp_proxy.Backend([qwen, glimmer, duplicate], 60)
+        self.assertEqual(backend.model_ids, ["Qwen4-35B", "Muse-Glimmer-1.5-30B"])
+        self.assertIs(backend.resolve("muse-glimmer-1.5-30b"), glimmer)
+        self.assertIs(backend.resolve("glimmer"), glimmer)
+        self.assertIs(backend.resolve(None), qwen)
+        with self.assertRaises(llamacpp_proxy.UnknownModelError) as caught:
+            backend.resolve("missing-model")
+        self.assertEqual(caught.exception.available, backend.model_ids)
+
+    def test_proxy_switches_profile_on_request_and_starts_requested_one(self):
+        qwen = SimpleNamespace(name="qwen4", alias="Qwen4-35B", port=9991)
+        glimmer = SimpleNamespace(name="glimmer", alias="Muse-Glimmer-1.5-30B", port=9991)
+        started: list[SimpleNamespace] = []
+        stopped: list[str] = []
+
+        class FakeProcess:
+            pid = 1234
+
+            def poll(self):
+                return None
+
+        def launch(*, conf: Any, mode: object) -> FakeProcess:
+            started.append(conf)
+            return FakeProcess()
+
+        def stop(self: llamacpp_proxy.Backend) -> None:
+            stopped.append(self.conf.name)
+            self._proc = None
+
+        backend = llamacpp_proxy.Backend([qwen, glimmer], 60)
+        with (
+            mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.llamacpp.launch", side_effect=launch),
+            mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.Backend._stop", stop),
+        ):
+            backend.acquire("Qwen4-35B")
+            backend.release()
+            backend.acquire("Muse-Glimmer-1.5-30B")
+            backend.release()
+        self.assertEqual([conf.name for conf in started], ["qwen4", "glimmer"])
+        self.assertEqual(stopped, ["qwen4"])
+        self.assertEqual(backend.conf.name, "glimmer")
 
     def test_proxy_start_forwards_custom_port(self):
         calls: list[tuple[str, str, list[str] | None]] = []

@@ -257,6 +257,8 @@ class PolyStrataStartupServiceSettings:
         project_cfg.component("polystrata").framework_dir / "terminal" / "run-qwen4-ud-iq4_xs.bat"
     )
     startup_timeout_s: float = 180
+    idle_timeout_s: int = 900
+    config_name: str = "strata-qwen4-ud-iq4_xs.json"
 
 
 POLYSTRATA_SERVICE = PolyStrataStartupServiceSettings()

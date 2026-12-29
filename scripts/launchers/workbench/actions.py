@@ -271,6 +271,34 @@ def autostart_practice(*, seams: ActionSeams | None = None) -> None:
         print(f"[FAIL] speech workspace autostart failed: {error}", flush=True)
 
 
+AUTOSTART_LOCAL_LISTENERS = ("llamacpp", "polystrata")
+
+
+def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
+    """Start the lazy local model listeners when Workbench starts and their ports are free.
+
+    Both listeners answer discovery without loading weights. The model loads on the
+    first harness request and unloads after idle time, so Workbench can sit listening
+    for FreeHand or any other harness without holding VRAM.
+    """
+    active = _seams(seams)
+    listening = launch_util.port_listening if active.port_listening is None else active.port_listening
+    for service_id in AUTOSTART_LOCAL_LISTENERS:
+        endpoint = api.SERVICE_ENDPOINTS.get(service_id)
+        if endpoint is None:
+            continue
+        try:
+            if listening(endpoint.port):
+                continue
+            if active.start is not None:
+                active.start(service_id)
+            else:
+                _start(service_id, seams=active)
+            print(f"[workbench] lazy listener {service_id} listening on port {endpoint.port}", flush=True)
+        except Exception as error:
+            print(f"[FAIL] {service_id} listener autostart failed: {error}", flush=True)
+
+
 def _start(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     active = _seams(seams)
     title, launch = _managed(service_id, active)

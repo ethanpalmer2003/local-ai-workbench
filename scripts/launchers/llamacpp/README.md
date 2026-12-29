@@ -15,7 +15,7 @@
 - Profiles supply model/context/speculation defaults over native INI. [Settings rationale](../../config/llamacpp/TUNING.md), [HRX](../../config/llamacpp/windows/HRX.md). The browser llama-ui with workspace speech: [llama-ui speech](SPEECH-UI.md).
 - CLI overrides such as `--llama-cpp-build`, `--ini-profile`, client choice and startup options apply to a new server. Existing matching proxy reuse retains its settings.
 - `launch_test_llm.bat` opens `/fullstacktest/` with only the LLM stage enabled.
-- The API proxy module uses public/internal ports from `LLAMACPP_SERVICE`. Health/model-list responses do not establish a loaded model.
+- The API proxy module uses public/internal ports from `LLAMACPP_SERVICE`. It lists every distinct coding profile model id and selects the profile from the request `model`, unloading a different loaded profile first. Health/model-list responses do not establish a loaded model. Workbench starts the proxy with its lazy listeners.
 - Existing service handling follows the [shared port policy](../shared/README.md).
 
 ## Shared readiness/restart/lifetime helpers handle

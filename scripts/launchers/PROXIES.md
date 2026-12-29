@@ -8,8 +8,11 @@
 | [AudioCpp](speech/both/audiocpp/audiocpp_proxy.py) | 8888 | 8889 | Tone/text cleanup, voice cloning and streaming, backend switching, restart control |
 | [sd.cpp](sdcpp/proxy.py) | 1234 | 1235 | Single UI/API door for the sd.cpp server plus backend lifecycle and restart control |
 | [KoboldCpp Lite](koboldcpp/kobold_lite.py) | 5001 | 5002 | Serves the installed Lite page patched at request time: streaming audio, tone tags, external transcription and the no-model endpoint seed |
-| [llama.cpp](llamacpp/llamacpp_proxy.py) | 9931 | 9932 | Lazy model: answers `/health` and `/v1/models` from configuration, loads on the first real request, unloads after idle so the VRAM comes back |
+| [llama.cpp](llamacpp/llamacpp_proxy.py) | 9931 | 9932 | Lazy models: answers `/health` and `/v1/models` from every coding profile, loads the requested model on its first real request, swaps profiles when the request names another model, and unloads after idle so the VRAM comes back |
 
+## PolyStrata uses its own lazy mode
+
+- PolyStrata needs no extra proxy. [polystrata_lazy.py](polystrata_lazy.py) launches its server with `--lazy`, `--idle-unload` and `--switch-on-request`. The API listens on 8080 while the engine stays unloaded until a request arrives. Workbench starts that listener with the llama.cpp proxy so harness connections always have a local endpoint to call.
 
 ## llama.cpp needs a proxy
 

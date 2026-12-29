@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest import mock
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
@@ -226,16 +227,20 @@ class LaunchCommands(unittest.TestCase):
     def test_oppi_default_client_command(self):
         with CasePaths(__file__).temporary_directory() as folder:
             client = replace(coding_clients.OPPI_CLIENT, agent_dir=Path(folder) / "agent")
-            launched: list[dict[str, object]] = []
+            proxy_args: list[object] = []
             runs: list[tuple[list[str], dict[str, object]]] = []
 
-            def launch_fn(**kwargs: object) -> None:
-                launched.append(kwargs)
+            def start_proxy(args: object) -> None:
+                proxy_args.append(args)
 
             def run_cmd(command: list[str], **kwargs: object) -> None:
                 runs.append((command, kwargs))
 
-            llamacpp_coding.main(argv=[], clients={"oppi": client}, launch_fn=launch_fn, run_cmd=run_cmd)
+            with (
+                mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.running", side_effect=[False, True]),
+                mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.start", side_effect=start_proxy),
+            ):
+                llamacpp_coding.main(argv=[], clients={"oppi": client}, run_cmd=run_cmd)
             cmd, run_kwargs = runs[0]
             self.assertEqual(cmd[:2], [client.runtime_cmd, str(client.entry)])
             self.assertEqual(cmd[cmd.index("--model") + 1], llamacpp.LlamaConfig().alias)
@@ -247,7 +252,7 @@ class LaunchCommands(unittest.TestCase):
             assert isinstance(env, dict)
             self.assertEqual(env["PI_CODING_AGENT_DIR"], str(client.agent_dir))
             self.assertTrue(run_kwargs["check"])
-            self.assertEqual(len(launched), 1)
+            self.assertEqual(len(proxy_args), 1)
 
     def test_kobold_native_config_and_cli_launch(self):
         """the chat stack asks for no transcription, so the built-in Whisper weight stays off."""

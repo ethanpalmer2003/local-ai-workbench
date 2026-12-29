@@ -170,7 +170,7 @@ class LlamacppStartupServiceSettings(GenericStartupServiceSettings):
 
 
 LLAMACPP_SERVICE = LlamacppStartupServiceSettings(
-    mode=ServiceMode.SERVER, listen_ip="127.0.0.1", port=9931, internal_port=9932
+    mode=ServiceMode.PROXY, listen_ip="127.0.0.1", port=9931, internal_port=9932
 )
 
 

@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
@@ -195,6 +196,11 @@ def main(
                 print(f"[INFO] {tag} server-config flags ignored; stop the proxy to relaunch it", file=sys.stderr)
         else:
             llamacpp_proxy.start(args)
+            deadline = time.monotonic() + base_cfg.LLAMACPP_SERVICE.ready_timeout_s
+            while not llamacpp_proxy.running():
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("llama.cpp proxy did not start listening")
+                time.sleep(0.25)
     else:
         launch = llamacpp.launch if launch_fn is None else launch_fn
         launch(conf=conf)

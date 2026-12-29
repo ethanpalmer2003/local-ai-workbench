@@ -227,7 +227,8 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(services["sdcpp"]["proxy"], "http://127.0.0.1:1234/")
         self.assertEqual(services["sdcpp"]["direct"], "http://127.0.0.1:1235/")
         self.assertEqual(services["llamacpp"]["gateway"], "/gateway/llamacpp/")
-        self.assertEqual(services["llamacpp"]["direct"], f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.port}/")
+        self.assertEqual(services["llamacpp"]["proxy"], f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.port}/")
+        self.assertEqual(services["llamacpp"]["direct"], f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.internal_port}/")
         self.assertEqual(services["comfyui"]["gateway"], "/gateway/comfyui/")
         self.assertEqual(services["comfyui"]["direct"], f"http://127.0.0.1:{base_cfg.COMFYUI_PORT}/")
         self.assertEqual(
@@ -365,6 +366,29 @@ class WorkbenchActionTests(unittest.TestCase):
         )
         with self.assertRaises(RuntimeError):
             actions._start("sdcpp", seams=seams)
+
+    def test_local_listeners_autostart_starts_free_local_services(self):
+        started: list[str] = []
+
+        def start(service_id: str) -> dict[str, Any]:
+            started.append(service_id)
+            return {"id": service_id}
+
+        seams = actions.ActionSeams(port_listening=lambda _port: False, start=start)
+        actions.autostart_local_listeners(seams=seams)
+        self.assertEqual(started, list(actions.AUTOSTART_LOCAL_LISTENERS))
+
+    def test_local_listeners_autostart_leaves_a_listening_service_alone(self):
+        started: list[str] = []
+        busy = api.SERVICE_ENDPOINTS["polystrata"].port
+
+        def start(service_id: str) -> dict[str, Any]:
+            started.append(service_id)
+            return {"id": service_id}
+
+        seams = actions.ActionSeams(port_listening=lambda port: port == busy, start=start)
+        actions.autostart_local_listeners(seams=seams)
+        self.assertEqual(started, ["llamacpp"])
 
     def test_practice_autostart_hosts_the_workspace_in_this_process(self):
         closed: list[str] = []

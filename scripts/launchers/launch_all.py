@@ -10,6 +10,7 @@ from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
+from scripts.launchers import polystrata_lazy
 from scripts.launchers.launch_util import launch_module
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 from scripts.launchers.speech.both.audiocpp import audiocpp
@@ -54,6 +55,8 @@ def service_launches(
             )
         elif base_cfg.SDCPP_SERVICE.mode == base_cfg.ServiceMode.PROXY:
             services["sdcpp"] = ("SdCpp Proxy", lambda: launch_module("scripts.launchers.sdcpp.proxy", "SdCpp Proxy"))
+
+    services["polystrata"] = ("PolyStrata", polystrata_lazy.launch)
 
     if include_kobold:
         services["koboldcpp"] = ("KoboldCpp", lambda: launch_module("scripts.launchers.koboldcpp.kobold", "KoboldCpp"))
