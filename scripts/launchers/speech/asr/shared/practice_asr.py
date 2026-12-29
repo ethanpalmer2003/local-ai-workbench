@@ -50,6 +50,7 @@ def asr_models() -> list[dict[str, Any]]:
                 "framework": framework,
                 "label": label,
                 "model_id": key,
+                "port": selector.port(engine),
                 "available": available,
                 "reason": "" if available else "Model or framework is not installed",
             }

@@ -432,7 +432,7 @@ class PracticeTests(unittest.TestCase):
                 "videogen": "unloaded",
             },
         )
-        self.assertEqual(runtime.lifecycle.releases, ["asr", "image", "llm", "tts", "videogen"])
+        self.assertEqual(runtime.lifecycle.releases, ["asr", "llm", "image", "tts", "videogen"])
         self.assertEqual(runtime.loads, [])
         self.assertEqual(sessions.resets, [runtime.controls.engine])
         self.assertEqual(

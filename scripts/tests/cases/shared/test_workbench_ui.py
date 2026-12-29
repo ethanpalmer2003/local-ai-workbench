@@ -419,13 +419,16 @@ class WorkbenchUiTests(unittest.TestCase):
 
     def test_stage_row_combines_controls_framework_and_model_status(self):
         settings = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
+        self.assertIn("function stageHeaderRow", settings)
+        for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Model state"):
+            self.assertIn(f"text: '{label}'", settings)
         self.assertIn("function stageRowElement", settings)
         self.assertIn("stageModelSelects.push(model)", settings)
         self.assertIn("stageSelects.push(mode)", settings)
-        self.assertIn("element.append(status)", settings)
         self.assertIn("function fillRuntime", settings)
-        self.assertIn("framework active", settings)
-        self.assertIn("model loaded", settings)
+        self.assertIn("selectedAsrPort", settings)
+        self.assertIn("coding-mode", settings)
+        self.assertIn("row.mode", settings)
         self.assertIn("service?.loaded", settings)
         self.assertIn("syncStatus", settings)
         self.assertIn("coding-model", settings)

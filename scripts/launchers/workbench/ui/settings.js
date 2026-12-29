@@ -26,11 +26,11 @@ const STAGE_MODEL_STATES = {
   unloaded: 'unloaded',
 };
 const MODEL_STATE_LABELS = {
-  loaded: 'model loaded',
-  loading: 'model loading',
-  failed: 'model failed',
-  unloaded: 'model unloaded',
-  unknown: 'model unknown',
+  loaded: 'loaded',
+  loading: 'loading',
+  failed: 'failed',
+  unloaded: 'unloaded',
+  unknown: 'unknown',
   none: 'no model',
 };
 
@@ -63,6 +63,12 @@ function selectedAsrFramework() {
   return row?.framework || '';
 }
 
+function selectedAsrPort() {
+  const selected = modelCatalog?.selected?.asr;
+  const row = (modelCatalog?.asr || []).find((item) => item.id === selected);
+  return row?.port || '';
+}
+
 function stageRuntime(stage, services) {
   const info = lastLifecycle?.stages?.[stage] || {};
   const owner = info.owner || info.group || '';
@@ -71,8 +77,9 @@ function stageRuntime(stage, services) {
   const active = Boolean(service?.ready || service?.listening) || STAGE_ACTIVE_STATES.has(info.state);
   const fallback = stage === 'asr' ? selectedAsrFramework() || owner : owner;
   const label = (uiMetadata?.service_labels || {})[owner] || fallback;
+  const port = stage === 'asr' ? selectedAsrPort() : service?.port;
   return {
-    framework: service ? `${label} :${service.port}` : label || 'none',
+    framework: port ? `${label} :${port}` : label || 'none',
     frameworkActive: active,
     modelState: state,
   };
@@ -89,18 +96,17 @@ function codingRuntime(coding, services) {
   };
 }
 
-function fillRuntime(holder, runtime) {
+function fillRuntime(ref, runtime) {
   const frameworkState = runtime.frameworkActive ? 'active' : 'inactive';
-  const frameworkText = runtime.frameworkActive ? 'framework active' : 'framework inactive';
-  const modelText = MODEL_STATE_LABELS[runtime.modelState] || `model ${runtime.modelState}`;
-  holder.dataset.framework = frameworkState;
-  holder.dataset.model = runtime.modelState;
-  holder.title = `${runtime.framework}; ${frameworkText}; ${modelText}`;
-  holder.replaceChildren(
-    el('span', { class: 'runtime-framework', text: runtime.framework }),
-    el('span', { class: 'runtime-state', 'data-kind': 'framework', 'data-state': frameworkState, text: frameworkText }),
-    el('span', { class: 'runtime-state', 'data-kind': 'model', 'data-state': runtime.modelState, text: modelText }),
-  );
+  ref.framework.textContent = runtime.framework;
+  ref.listener.dataset.state = frameworkState;
+  ref.listener.textContent = frameworkState;
+  ref.modelState.dataset.state = runtime.modelState;
+  ref.modelState.textContent = MODEL_STATE_LABELS[runtime.modelState] || runtime.modelState;
+  ref.element.dataset.framework = frameworkState;
+  ref.element.dataset.model = runtime.modelState;
+  const modelText = MODEL_STATE_LABELS[runtime.modelState] || runtime.modelState;
+  ref.element.title = `${runtime.framework}; listener ${frameworkState}; model ${modelText}`;
 }
 
 function syncStageStatuses() {
@@ -108,9 +114,7 @@ function syncStageStatuses() {
   const services = new Map((lastStatus?.services || []).map((row) => [row.id, row]));
   for (const ref of stageRowRefs) {
     const runtime = ref.kind === 'stage' ? stageRuntime(ref.id, services) : codingRuntime(ref.spec, services);
-    fillRuntime(ref.status, runtime);
-    ref.row.dataset.framework = ref.status.dataset.framework;
-    ref.row.dataset.model = ref.status.dataset.model;
+    fillRuntime(ref, runtime);
   }
 }
 
@@ -200,10 +204,23 @@ async function moveEvictionStage(stage, offset) {
   }
 }
 
+function stageHeaderRow() {
+  return el(
+    'div',
+    { class: 'stage-row stage-head' },
+    el('span', { class: 'stage-purpose', text: 'Purpose' }),
+    el('span', { class: 'stage-column', text: 'Model' }),
+    el('span', { class: 'stage-column', text: 'Mode' }),
+    el('span', { class: 'stage-column', text: 'Framework' }),
+    el('span', { class: 'stage-column', text: 'Listener' }),
+    el('span', { class: 'stage-column', text: 'Model state' }),
+  );
+}
+
 function stageRowElement(row, modes) {
   const element = el('div', { class: 'stage-row', 'data-purpose': row.id });
+  element.append(el('span', { class: 'stage-purpose', text: row.title }));
   if (row.kind === 'stage') {
-    element.append(el('span', { class: 'stage-purpose', text: row.title }));
     if (row.control === 'select') {
       const model = el('select', {
         class: 'stage-model',
@@ -237,32 +254,43 @@ function stageRowElement(row, modes) {
     stageSelects.push(mode);
     element.append(mode);
   } else {
-    element.append(el('span', { class: 'stage-purpose', text: row.title }));
-    if (row.kind === 'coding') {
-      const choices = row.models || [];
-      const model = el(
-        'select',
-        {
-          class: 'stage-model coding-model',
-          'data-coding': row.id,
-          'aria-label': `${row.title} model`,
-          disabled: choices.length ? null : '',
-        },
-        ...choices.map((item) =>
-          el('option', {
-            value: item.id,
-            text: item.label + (item.available === false ? ' (unavailable)' : ''),
-            disabled: item.available === false ? '' : null,
-          }),
-        ),
-      );
-      if (row.model) model.value = row.model;
-      element.append(model);
-    }
+    const choices = row.models || [];
+    const model = el(
+      'select',
+      {
+        class: 'stage-model coding-model',
+        'data-coding': row.id,
+        'aria-label': `${row.title} model`,
+        disabled: choices.length ? null : '',
+      },
+      ...choices.map((item) =>
+        el('option', {
+          value: item.id,
+          text: item.label + (item.available === false ? ' (unavailable)' : ''),
+          disabled: item.available === false ? '' : null,
+        }),
+      ),
+    );
+    if (row.model) model.value = row.model;
+    element.append(model);
+    const modeId = row.mode || 'load_on_first';
+    const mode = el(
+      'select',
+      {
+        class: 'stage-mode coding-mode',
+        'data-coding': row.id,
+        'aria-label': `${row.title} mode`,
+        title: 'Models load on first harness request and unload after idle',
+      },
+      ...modes.filter((item) => item.id === modeId).map((item) => el('option', { value: item.id, text: item.title })),
+    );
+    element.append(mode);
   }
-  const status = el('span', { class: 'stage-runtime' });
-  element.append(status);
-  return { element, status };
+  const framework = el('span', { class: 'stage-cell runtime-framework' });
+  const listener = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework' });
+  const modelState = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'model' });
+  element.append(framework, listener, modelState);
+  return { element, framework, listener, modelState };
 }
 
 function ensureStageSwitches(lifecycle) {
@@ -278,7 +306,7 @@ function ensureStageSwitches(lifecycle) {
   const stageKey = entries
     .map((row) => {
       const models = (row.models || []).map((item) => item.id).join(',');
-      return `${row.kind}:${row.id}:${row.title}:${row.control || ''}:${row.model || ''}:${models}`;
+      return `${row.kind}:${row.id}:${row.title}:${row.control || ''}:${row.model || ''}:${row.mode || ''}:${models}`;
     })
     .join('|');
   const modeKey = modes.map((row) => `${row.id}:${row.title}`).join('|');
@@ -291,9 +319,10 @@ function ensureStageSwitches(lifecycle) {
   const holder = document.getElementById('stage-rows');
   if (!holder) return;
   holder.replaceChildren(
+    stageHeaderRow(),
     ...entries.map((row) => {
-      const { element, status } = stageRowElement(row, modes);
-      stageRowRefs.push({ id: row.id, kind: row.kind, spec: row, row: element, status });
+      const { element, framework, listener, modelState } = stageRowElement(row, modes);
+      stageRowRefs.push({ id: row.id, kind: row.kind, spec: row, element, framework, listener, modelState });
       return element;
     }),
   );

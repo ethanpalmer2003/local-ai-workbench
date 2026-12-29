@@ -70,6 +70,24 @@ def backend(
     return backends[engine or speech_cfg.ASR_SERVICE.engine]
 
 
+def port(engine: profile_cfg.AsrStartupEngine | None = None) -> int:
+    """The listener port of the selected ASR engine."""
+    selected = engine or speech_cfg.ASR_SERVICE.engine
+    return {
+        profile_cfg.AsrStartupEngine.COHERE: speech_cfg.COHERE_ASR.port,
+        profile_cfg.AsrStartupEngine.AUDIOCPP: speech_cfg.AUDIOCPP_VAD.server_port,
+        profile_cfg.AsrStartupEngine.NEMO: speech_cfg.NEMO_SPEECHCPP_ASR.port,
+        profile_cfg.AsrStartupEngine.PARAKEET_STREAM: speech_cfg.PARAKEETCPP_STREAM_ASR.port,
+        profile_cfg.AsrStartupEngine.SPEECHCPP: speech_cfg.SPEECHCPP_ASR.port,
+        profile_cfg.AsrStartupEngine.PARAKEET_V3: speech_cfg.PARAKEETCPP_V3_ASR.port,
+        profile_cfg.AsrStartupEngine.PARAKEET_FLUID: speech_cfg.PARAKEETCPP_FLUID_ASR.port,
+        profile_cfg.AsrStartupEngine.WHISPER_VULKAN: speech_cfg.WHISPERCPP_ASR.port,
+        profile_cfg.AsrStartupEngine.QWEN3_ASR: speech_cfg.QWEN3_ASR.port,
+        profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: speech_cfg.AUDIOCPP_VAD.server_port,
+        profile_cfg.AsrStartupEngine.GEMMA_AUDIO: speech_cfg.GEMMA_AUDIO_ASR.port,
+    }[selected]
+
+
 def model(engine: profile_cfg.AsrStartupEngine | None = None) -> Path:
     return {
         profile_cfg.AsrStartupEngine.COHERE: ResidentBackend(speech_cfg.COHERE_ASR).model(),

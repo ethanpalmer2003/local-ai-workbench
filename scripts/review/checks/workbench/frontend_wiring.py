@@ -79,8 +79,9 @@ def _stage_row_issues(row: object) -> list[str]:
     if not isinstance(stage, str):
         return []
     issues: list[str] = []
-    if row.get("title") != service_lifecycle.STAGE_TITLES.get(stage):
-        issues.append(f"workbench stage {stage!r} title is not the backend title")
+    expected_title = model_cfg.category_label(service_lifecycle.STAGE_CATEGORIES.get(stage, ""))
+    if row.get("title") != expected_title:
+        issues.append(f"workbench stage {stage!r} title is not the backend category title")
     expected_control = "select" if stage in service_lifecycle.SELECT_STAGES else "model"
     if row.get("control") != expected_control:
         issues.append(f"workbench stage {stage!r} control is not the backend control")

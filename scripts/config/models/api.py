@@ -4,9 +4,11 @@ Consumers import this module, not category catalogs. The package itself is a mar
 """
 
 from .catalog import CATALOG_PATH as CATALOG_PATH
+from .catalog import CATEGORY_LABELS as CATEGORY_LABELS
 from .catalog import CHAT_CATEGORIES as CHAT_CATEGORIES
 from .catalog import IDS_PATH as IDS_PATH
 from .catalog import MODELS as MODELS
+from .catalog import category_label as category_label
 from .catalog import destination as destination
 from .catalog import filename as filename
 from .catalog import first_by_filename_prefix as first_by_filename_prefix

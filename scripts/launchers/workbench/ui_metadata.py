@@ -9,7 +9,7 @@ from scripts.config.llamacpp import profiles as llamacpp_profiles
 from scripts.config.models import api as model_cfg
 from scripts.config.shared import memory_units
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
-from scripts.launchers.shared.services.service_lifecycle import MODE_TITLES, MODES, SELECT_STAGES, STAGE_TITLES
+from scripts.launchers.shared.services.service_lifecycle import MODE_TITLES, MODES, SELECT_STAGES, STAGE_CATEGORIES
 from scripts.launchers.speech.asr.shared import stages
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, gateway_href
 from scripts.launchers.workbench.ui_links import SERVICE_PRESENTATION, UI_ROUTES, ui_links
@@ -122,20 +122,24 @@ def _coding_rows() -> list[dict[str, object]]:
     dense_models = _dense_coding_models()
     rows: list[dict[str, object]] = [
         {
-            "id": "dense-coding",
-            "title": "Dense coding LLM",
+            "id": "llm-coding-dense",
+            "category": "llm-coding-dense",
+            "title": model_cfg.category_label("llm-coding-dense"),
             "framework": coding_clients.LLAMACPP_PROVIDER_ID,
             "service_id": coding_clients.LLAMACPP_PROVIDER_ID,
             "model": dense_models[0]["id"] if dense_models else "",
             "models": dense_models,
+            "mode": "load_on_first",
         },
         {
-            "id": "moe-coding",
-            "title": "MoE coding LLM",
+            "id": "llm-coding-moe",
+            "category": "llm-coding-moe",
+            "title": model_cfg.category_label("llm-coding-moe"),
             "framework": DEFAULT_FRAMEWORKS["llm-coding"],
             "service_id": DEFAULT_FRAMEWORKS["llm-coding"],
             "model": moe_models[0]["id"] if moe_models else "",
             "models": moe_models,
+            "mode": "load_on_first",
         },
     ]
     return sorted(rows, key=lambda row: str(row["title"]).casefold())
@@ -147,7 +151,8 @@ def ui_metadata() -> dict[str, Any]:
     for stage in stages.STAGES:
         row: dict[str, object] = {
             "id": stage,
-            "title": STAGE_TITLES[stage],
+            "category": STAGE_CATEGORIES[stage],
+            "title": model_cfg.category_label(STAGE_CATEGORIES[stage]),
             "control": "select" if stage in SELECT_STAGES else "model",
         }
         if stage == "image":

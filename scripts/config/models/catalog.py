@@ -31,6 +31,25 @@ CATEGORIES = (
     "embedding",
 )
 CHAT_CATEGORIES = ("llm-chat", "llm-multilingual")
+CATEGORY_LABELS: dict[str, str] = {
+    "asr": "ASR",
+    "embedding": "Embedding",
+    "image": "Image",
+    "llm-chat": "Chat LLM",
+    "llm-coding": "Coding LLM",
+    "llm-coding-dense": "Dense coding LLM",
+    "llm-coding-moe": "MoE coding LLM",
+    "llm-multilingual": "Multilingual LLM",
+    "llm-projector": "LLM projector",
+    "tts": "TTS",
+    "tts-multilingual": "Multilingual TTS",
+    "videogen": "Video",
+}
+
+
+def category_label(category: str) -> str:
+    """The frontend label for a backend model category."""
+    return CATEGORY_LABELS.get(category, category.replace("-", " ").title())
 
 
 class SpeechClass(str, Enum):

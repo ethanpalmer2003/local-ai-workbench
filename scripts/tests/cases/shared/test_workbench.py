@@ -47,6 +47,8 @@ class WorkbenchApiTests(unittest.TestCase):
         target = "scripts.launchers.speech.asr.shared.practice_asr.selector.backend"
         with patch(target, return_value=backend):
             rows = practice_asr.asr_models()
+        self.assertTrue(all(row["port"] for row in rows))
+        self.assertEqual({row["id"]: row["port"] for row in rows}["audiocpp-cohere2"], 8901)
         asr_keys = [(row["label"].casefold(), row["framework"].casefold()) for row in rows]
         self.assertEqual(asr_keys, sorted(asr_keys))
         tts_labels = [str(row["label"]).casefold() for row in practice_models.tts_models()]
@@ -232,7 +234,9 @@ class WorkbenchApiTests(unittest.TestCase):
 
     def test_ui_metadata_owns_stage_models_combinations_and_commands(self):
         ui = cast(dict[str, Any], api.ui_metadata())
-        self.assertEqual([row["id"] for row in ui["stages"]], ["asr", "image", "llm", "tts", "videogen"])
+        self.assertEqual([row["id"] for row in ui["stages"]], ["asr", "llm", "image", "tts", "videogen"])
+        self.assertEqual([row["title"] for row in ui["stages"]], ["ASR", "Chat LLM", "Image", "TTS", "Video"])
+        self.assertEqual([row["category"] for row in ui["stages"]], ["asr", "llm-chat", "image", "tts", "videogen"])
         rows = {row["id"]: row for row in ui["stages"]}
         self.assertEqual(rows["videogen"]["model"], profile_cfg.default_videogen_model())
         self.assertEqual(rows["videogen"]["framework"], "comfyui")
@@ -241,14 +245,17 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(rows["image"]["service_id"], "sdcpp")
         coding = {row["id"]: row for row in ui["coding"]}
         self.assertEqual([row["title"] for row in ui["coding"]], ["Dense coding LLM", "MoE coding LLM"])
-        self.assertEqual(coding["moe-coding"]["framework"], "polystrata")
-        self.assertEqual(coding["moe-coding"]["service_id"], "polystrata")
-        self.assertEqual(coding["moe-coding"]["model"], "qwen4-35b-a3b-ud-iq4_xs")
-        self.assertEqual(coding["moe-coding"]["models"][0]["id"], "qwen4-35b-a3b-ud-iq4_xs")
-        self.assertEqual(coding["dense-coding"]["framework"], "llamacpp")
-        self.assertEqual(coding["dense-coding"]["service_id"], "llamacpp")
-        self.assertEqual(coding["dense-coding"]["model"], "Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
-        self.assertEqual(coding["dense-coding"]["models"][0]["id"], "Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
+        self.assertEqual([row["category"] for row in ui["coding"]], ["llm-coding-dense", "llm-coding-moe"])
+        self.assertEqual(coding["llm-coding-moe"]["framework"], "polystrata")
+        self.assertEqual(coding["llm-coding-moe"]["service_id"], "polystrata")
+        self.assertEqual(coding["llm-coding-moe"]["mode"], "load_on_first")
+        self.assertEqual(coding["llm-coding-moe"]["model"], "qwen4-35b-a3b-ud-iq4_xs")
+        self.assertEqual(coding["llm-coding-moe"]["models"][0]["id"], "qwen4-35b-a3b-ud-iq4_xs")
+        self.assertEqual(coding["llm-coding-dense"]["framework"], "llamacpp")
+        self.assertEqual(coding["llm-coding-dense"]["service_id"], "llamacpp")
+        self.assertEqual(coding["llm-coding-dense"]["mode"], "load_on_first")
+        self.assertEqual(coding["llm-coding-dense"]["model"], "Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
+        self.assertEqual(coding["llm-coding-dense"]["models"][0]["id"], "Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
         self.assertEqual(ui["combinations"], sorted(speech_stages.COMBINATIONS, key=str.casefold))
         self.assertEqual(
             ui["stage_modes"],
