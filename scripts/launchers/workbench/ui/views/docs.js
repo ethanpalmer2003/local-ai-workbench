@@ -135,7 +135,7 @@ export async function render(container) {
     });
     const noteText = `${summary.total ?? documents.length} documents · ${summary.lines ?? 0} lines · ${summary.words ?? 0} words`;
     drawTable();
-    container.replaceChildren(
+    const sections = [
       card(
         'Markdown review',
         el('p', { class: 'muted', text: noteText }),
@@ -145,15 +145,18 @@ export async function render(container) {
           ? el('div', { class: 'logs-view' }, tableHolder, el('div', {}, note, preview))
           : el('p', { class: 'muted', text: 'No Markdown documents' }),
       ),
-      merges.length
-        ? card(
-            'Merge candidates',
-            table(MERGE_COLUMNS, mergeRows, {
-              defaultSort: { column: 3, direction: 'desc' },
-            }),
-          )
-        : null,
-    );
+    ];
+    if (merges.length) {
+      sections.push(
+        card(
+          'Merge candidates',
+          table(MERGE_COLUMNS, mergeRows, {
+            defaultSort: { column: 3, direction: 'desc' },
+          }),
+        ),
+      );
+    }
+    container.replaceChildren(...sections);
   } catch (error) {
     container.replaceChildren(failure(error));
   }
