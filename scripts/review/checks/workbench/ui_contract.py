@@ -274,6 +274,7 @@ def _ordering_issues() -> list[str]:
     samplers = list(ui.get("image_samplers", []))
     image_models = list(ui.get("image_models", []))
     providers = [row["label"] for row in ui.get("nonlocal_providers", [])]
+    coding = [row["title"] for row in ui.get("coding", [])]
     views = list(ui.get("views", []))
     groups = list(ui.get("view_groups", []))
     ordered_groups = all(
@@ -287,6 +288,7 @@ def _ordering_issues() -> list[str]:
         (samplers == sorted(samplers, key=str.casefold), "image sampler list must be alphabetical"),
         (image_models == sorted(image_models, key=str.casefold), "image model list must be alphabetical"),
         (providers == sorted(providers, key=str.casefold), "nonlocal provider list must be alphabetical"),
+        (coding == sorted(coding, key=str.casefold), "coding rows must be alphabetical"),
         (ordered_groups, "tab lists must be alphabetical within each group"),
         ("Object.keys(stages).sort" in settings, "stage readiness must be alphabetical"),
         ("[...status.services].sort" in app, "service listener list must be alphabetical"),
@@ -345,8 +347,12 @@ def _listener_marker_issues() -> list[str]:
             "workbench header needs one stage row container",
         ),
         (
-            "stage-row" in settings and "runtime-framework" in settings and "runtime-state" in settings,
-            "each stage row must show the framework listener and model state",
+            "stage-row" in settings
+            and "runtime-framework" in settings
+            and "runtime-state" in settings
+            and "coding-model" in settings
+            and "row.models" in settings,
+            "each stage row must show the framework listener, model state and coding model select",
         ),
         (
             "service.port" in settings and "service?.loaded" in settings and "status.workbench?.port" in app,

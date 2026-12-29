@@ -18,6 +18,7 @@ class LLMProfile:
     extra_args: dict[str, str] = field(default_factory=dict)
     flags: tuple[str, ...] = ()
     ple: str | None = None
+    dense: bool = False
 
 
 def _with_extra(base: LLMProfile, **extra: str) -> LLMProfile:
@@ -57,7 +58,7 @@ def _qwen4_profile(label: str) -> LLMProfile:
 
 QWEN4_DEFAULTS = _qwen4_profile("llamacpp/Qwen4-35B-A3B-UD-IQ4_XS")
 
-GLIMMER_BASE = _model_base("llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS", "glimmer.ini")
+GLIMMER_BASE = replace(_model_base("llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS", "glimmer.ini"), dense=True)
 GLIMMER_DEFAULTS = _with_flags(
     _with_extra(GLIMMER_BASE, **{"ctx-size": str(contexts.REPO_WORK), "reasoning-effort": "low", "fit": "off"}),
     "--reasoning",

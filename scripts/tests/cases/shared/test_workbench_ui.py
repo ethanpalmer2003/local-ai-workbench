@@ -414,7 +414,6 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("runtime-framework", settings)
         self.assertIn("runtime-state", settings)
         self.assertIn("status.workbench?.port", app)
-        self.assertIn("lastStatus?.workbench?.port", settings)
         self.assertIn("service.port", settings)
         self.assertIn("service?.loaded", settings)
 
@@ -429,6 +428,12 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("model loaded", settings)
         self.assertIn("service?.loaded", settings)
         self.assertIn("syncStatus", settings)
+        self.assertIn("coding-model", settings)
+        self.assertIn("row.models", settings)
+        self.assertIn("Dense coding LLM", api.ui_metadata()["coding"][0]["title"])
+        self.assertIn("MoE coding LLM", api.ui_metadata()["coding"][1]["title"])
+        self.assertNotIn("workbenchRuntime", settings)
+        self.assertNotIn("id: 'workbench'", settings)
 
     def test_service_model_and_workbench_summary_are_global_header_readouts(self):
         ui_dir = server.UI_DIR

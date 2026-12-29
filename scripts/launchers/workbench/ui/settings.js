@@ -78,8 +78,7 @@ function stageRuntime(stage, services) {
   };
 }
 
-function codingRuntime(services) {
-  const coding = uiMetadata?.coding;
+function codingRuntime(coding, services) {
   const service = coding?.service_id ? services.get(coding.service_id) : null;
   const state = service?.loaded === true ? 'loaded' : service?.loaded === false ? 'unloaded' : 'unknown';
   const label = (uiMetadata?.service_labels || {})[coding?.service_id] || coding?.service_id || 'Coding';
@@ -87,15 +86,6 @@ function codingRuntime(services) {
     framework: service ? `${label} :${service.port}` : label,
     frameworkActive: Boolean(service?.ready || service?.listening),
     modelState: state,
-  };
-}
-
-function workbenchRuntime() {
-  const port = lastStatus?.workbench?.port;
-  return {
-    framework: port ? `Workbench :${port}` : 'Workbench',
-    frameworkActive: Boolean(port),
-    modelState: 'none',
   };
 }
 
@@ -117,12 +107,7 @@ function syncStageStatuses() {
   if (!stageRowRefs.length) return;
   const services = new Map((lastStatus?.services || []).map((row) => [row.id, row]));
   for (const ref of stageRowRefs) {
-    const runtime =
-      ref.kind === 'stage'
-        ? stageRuntime(ref.id, services)
-        : ref.kind === 'coding'
-          ? codingRuntime(services)
-          : workbenchRuntime();
+    const runtime = ref.kind === 'stage' ? stageRuntime(ref.id, services) : codingRuntime(ref.spec, services);
     fillRuntime(ref.status, runtime);
     ref.row.dataset.framework = ref.status.dataset.framework;
     ref.row.dataset.model = ref.status.dataset.model;
@@ -253,6 +238,27 @@ function stageRowElement(row, modes) {
     element.append(mode);
   } else {
     element.append(el('span', { class: 'stage-purpose', text: row.title }));
+    if (row.kind === 'coding') {
+      const choices = row.models || [];
+      const model = el(
+        'select',
+        {
+          class: 'stage-model coding-model',
+          'data-coding': row.id,
+          'aria-label': `${row.title} model`,
+          disabled: choices.length ? null : '',
+        },
+        ...choices.map((item) =>
+          el('option', {
+            value: item.id,
+            text: item.label + (item.available === false ? ' (unavailable)' : ''),
+            disabled: item.available === false ? '' : null,
+          }),
+        ),
+      );
+      if (row.model) model.value = row.model;
+      element.append(model);
+    }
   }
   const status = el('span', { class: 'stage-runtime' });
   element.append(status);
@@ -265,16 +271,15 @@ function ensureStageSwitches(lifecycle) {
     const row = (uiMetadata?.stages || []).find((item) => item.id === id) || { id, title: stageTitle(id) };
     return { ...row, kind: 'stage' };
   });
-  const extraEntries = [];
-  if (uiMetadata?.coding) {
-    extraEntries.push({ id: 'coding', title: uiMetadata.coding.title || 'Coding', kind: 'coding' });
-  }
-  extraEntries.push({ id: 'workbench', title: 'Workbench', kind: 'workbench' });
+  const extraEntries = (uiMetadata?.coding || []).map((row) => ({ ...row, kind: 'coding' }));
   const entries = [...stageEntries, ...extraEntries].sort((left, right) =>
     String(left.title).localeCompare(String(right.title), undefined, { numeric: true, sensitivity: 'base' }),
   );
   const stageKey = entries
-    .map((row) => `${row.kind}:${row.id}:${row.title}:${row.control || ''}:${row.model || ''}`)
+    .map((row) => {
+      const models = (row.models || []).map((item) => item.id).join(',');
+      return `${row.kind}:${row.id}:${row.title}:${row.control || ''}:${row.model || ''}:${models}`;
+    })
     .join('|');
   const modeKey = modes.map((row) => `${row.id}:${row.title}`).join('|');
   const signature = `${stageKey}::${modeKey}`;
@@ -288,7 +293,7 @@ function ensureStageSwitches(lifecycle) {
   holder.replaceChildren(
     ...entries.map((row) => {
       const { element, status } = stageRowElement(row, modes);
-      stageRowRefs.push({ id: row.id, kind: row.kind, row: element, status });
+      stageRowRefs.push({ id: row.id, kind: row.kind, spec: row, row: element, status });
       return element;
     }),
   );

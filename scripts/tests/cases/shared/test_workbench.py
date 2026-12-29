@@ -239,8 +239,16 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(rows["image"]["model"], base_cfg.SDCPP_SERVICE.model)
         self.assertEqual(rows["image"]["framework"], "sdcpp")
         self.assertEqual(rows["image"]["service_id"], "sdcpp")
-        self.assertEqual(ui["coding"]["framework"], "polystrata")
-        self.assertEqual(ui["coding"]["service_id"], "polystrata")
+        coding = {row["id"]: row for row in ui["coding"]}
+        self.assertEqual([row["title"] for row in ui["coding"]], ["Dense coding LLM", "MoE coding LLM"])
+        self.assertEqual(coding["moe-coding"]["framework"], "polystrata")
+        self.assertEqual(coding["moe-coding"]["service_id"], "polystrata")
+        self.assertEqual(coding["moe-coding"]["model"], "qwen4-35b-a3b-ud-iq4_xs")
+        self.assertEqual(coding["moe-coding"]["models"][0]["id"], "qwen4-35b-a3b-ud-iq4_xs")
+        self.assertEqual(coding["dense-coding"]["framework"], "llamacpp")
+        self.assertEqual(coding["dense-coding"]["service_id"], "llamacpp")
+        self.assertEqual(coding["dense-coding"]["model"], "Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
+        self.assertEqual(coding["dense-coding"]["models"][0]["id"], "Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
         self.assertEqual(ui["combinations"], sorted(speech_stages.COMBINATIONS, key=str.casefold))
         self.assertEqual(
             ui["stage_modes"],

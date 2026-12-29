@@ -5,6 +5,8 @@ from typing import Any, TypedDict
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config.coding_agent import clients as coding_clients
+from scripts.config.llamacpp import profiles as llamacpp_profiles
+from scripts.config.models import api as model_cfg
 from scripts.config.shared import memory_units
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.shared.services.service_lifecycle import MODE_TITLES, MODES, SELECT_STAGES, STAGE_TITLES
@@ -95,6 +97,50 @@ MEASUREMENT_SECTIONS: tuple[dict[str, str], ...] = (
 )
 
 
+def _catalog_model_choice(label: str) -> dict[str, object]:
+    row = next((item for item in model_cfg.MODELS if item.label == label), None)
+    name = row.path.stem if row is not None else label.rsplit("/", 1)[-1]
+    return {"id": name, "label": name, "available": bool(row and row.path.is_file())}
+
+
+def _moe_coding_models() -> list[dict[str, object]]:
+    name = coding_clients.POLYSTRATA_MODEL_NAME
+    row = next((item for item in model_cfg.MODELS if item.path.stem.casefold() == name.casefold()), None)
+    label = row.path.stem if row is not None else name
+    return [{"id": name, "label": label, "available": bool(row and row.path.is_file())}]
+
+
+def _dense_coding_models() -> list[dict[str, object]]:
+    labels = sorted(
+        {profile.model for profile in llamacpp_profiles.LLAMACPP_PROFILES.values() if profile.dense}, key=str.casefold
+    )
+    return [_catalog_model_choice(label) for label in labels]
+
+
+def _coding_rows() -> list[dict[str, object]]:
+    moe_models = _moe_coding_models()
+    dense_models = _dense_coding_models()
+    rows: list[dict[str, object]] = [
+        {
+            "id": "dense-coding",
+            "title": "Dense coding LLM",
+            "framework": coding_clients.LLAMACPP_PROVIDER_ID,
+            "service_id": coding_clients.LLAMACPP_PROVIDER_ID,
+            "model": dense_models[0]["id"] if dense_models else "",
+            "models": dense_models,
+        },
+        {
+            "id": "moe-coding",
+            "title": "MoE coding LLM",
+            "framework": DEFAULT_FRAMEWORKS["llm-coding"],
+            "service_id": DEFAULT_FRAMEWORKS["llm-coding"],
+            "model": moe_models[0]["id"] if moe_models else "",
+            "models": moe_models,
+        },
+    ]
+    return sorted(rows, key=lambda row: str(row["title"]).casefold())
+
+
 def ui_metadata() -> dict[str, Any]:
     """Backend-owned workbench labels, stage models, combinations and launch commands."""
     stage_rows: list[dict[str, object]] = []
@@ -114,12 +160,7 @@ def ui_metadata() -> dict[str, Any]:
         stage_rows.append(row)
     return {
         "stages": stage_rows,
-        "coding": {
-            "title": "Coding LLM",
-            "model": coding_clients.DEFAULT_CODING_AGENT_MODEL,
-            "framework": DEFAULT_FRAMEWORKS["llm-coding"],
-            "service_id": DEFAULT_FRAMEWORKS["llm-coding"],
-        },
+        "coding": _coding_rows(),
         "combinations": sorted(stages.COMBINATIONS, key=str.casefold),
         "stage_modes": [{"id": mode, "title": MODE_TITLES[mode]} for mode in MODES],
         "commands": {view: sorted(commands, key=str.casefold) for view, commands in VIEW_COMMANDS.items()},
