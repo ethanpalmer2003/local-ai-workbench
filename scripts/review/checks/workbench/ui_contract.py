@@ -150,32 +150,66 @@ def _static_view_issues() -> list[str]:
     speech = _read(root / "speech" / "speech.html")
     speech_css = _read(root / "speech" / "speech.css")
     ui_css = _read(root / "styles.css")
-    issues: list[str] = []
-    if "card(" not in tests or "frame(holder" not in tests:
-        issues.append("static frame views must render inside the shared card header")
-    if "'Images'" not in images or "'Output images'" in images:
-        issues.append("images view must use the shared Images card title")
-    if 'class="page-head"' not in speech or 'class="page-options"' not in speech:
-        issues.append("speech pages must separate the header from the option rows")
     head = speech.split('<header class="page-head">', 1)[-1].split("</header>", 1)[0]
-    if any(name in head for name in ("stage-toggles", "language-pickers", "multilingual-pickers")):
-        issues.append("speech page header must contain only the title")
-    if speech.count('class="option-row') != 3:
-        issues.append("speech pages need three option rows below the header")
-    if "html[data-hosted=true] .page-head" not in speech_css or "html[data-hosted=true] .workspace" not in speech_css:
-        issues.append("hosted static frames must inherit the workbench card header and background")
     io_columns = "grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start;"
-    if speech_css.count(io_columns) < 2:
-        issues.append("practice, full stack test and comparison need side-by-side input and output columns")
-    if "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start;" not in ui_css:
-        issues.append("images need side-by-side input and output columns")
-    if "el('div', { class: 'output-left' }, promptField, generateForm, pickerRow)" not in images:
-        issues.append("images prompt textbox must sit at the top of the input column")
-    issues.extend(_static_layout_issues(speech, speech_css, ui_css))
+    speech_shell = (
+        ".composer-shell { display:flex; flex-direction:column; gap:8px; padding:10px; "
+        "background:var(--bg); border:1px solid var(--line); border-radius:10px; }"
+    )
+    ui_shell = (
+        ".composer-shell { display: flex; flex-direction: column; gap: 8px; padding: 10px; "
+        "background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }"
+    )
+    checks = (
+        ("card(" in tests and "frame(holder" in tests, "static frame views must render inside the shared card header"),
+        ("'Images'" in images and "'Output images'" not in images, "images view must use the shared Images card title"),
+        (
+            'class="page-head"' in speech and 'class="page-options"' in speech,
+            "speech pages must separate the header from the option rows",
+        ),
+        (
+            not any(name in head for name in ("stage-toggles", "language-pickers", "multilingual-pickers")),
+            "speech page header must contain only the title",
+        ),
+        (speech.count('class="option-row') == 3, "speech pages need three option rows below the header"),
+        (
+            "html[data-hosted=true] .page-head" in speech_css and "html[data-hosted=true] .workspace" in speech_css,
+            "hosted static frames must inherit the workbench card header and background",
+        ),
+        (
+            speech_css.count(io_columns) >= 2,
+            "practice, full stack test and comparison need side-by-side input and output columns",
+        ),
+        (
+            "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start;" in ui_css,
+            "images need side-by-side input and output columns",
+        ),
+        (
+            "el('div', { class: 'output-left' }, promptField, generateForm, pickerRow)" in images,
+            "images prompt textbox must sit at the top of the input column",
+        ),
+        (
+            "comparison-prompt" not in speech and "Text to compare</label>" not in speech,
+            "comparison textbox must rely on its placeholder, not a duplicate label",
+        ),
+        (
+            "el('span', { text: 'Prompt' })" not in images and "field('Negative prompt'" not in images,
+            "images prompt and negative prompt must rely on placeholders only",
+        ),
+        (
+            speech_shell in speech_css
+            and ui_shell in ui_css
+            and "min-height:76px" in speech_css
+            and "min-height: 76px" in ui_css,
+            "all four input columns must share the same composer textbox styling",
+        ),
+    )
+    issues = [message for passed, message in checks if not passed]
+    issues.extend(_static_layout_issues(speech, speech_css, ui_css, images))
     return issues
 
 
-def _static_layout_issues(speech: str, speech_css: str, ui_css: str) -> list[str]:
+def _static_layout_issues(speech: str, speech_css: str, ui_css: str, images: str) -> list[str]:
     issues: list[str] = []
     if ".option-row { display:flex; align-items:flex-end;" not in speech_css:
         issues.append("speech option rows must align selects and buttons on the same bottom line")

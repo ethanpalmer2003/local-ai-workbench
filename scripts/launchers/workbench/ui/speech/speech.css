@@ -79,7 +79,7 @@
   #interim-transcript,#status { margin:10px 0; } #status { min-height:24px; }
   form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; width:100%; margin:14px 0; }
   #form { flex-direction:column; align-items:stretch; gap:10px; margin:14px 0; }
-  .composer-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  .composer-footer { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
   .conversation-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
   .conversation-head h2 { margin:0; }
   .conversation-actions { gap:8px; }
@@ -92,7 +92,6 @@
   /* - the test panels sit beside the chat column, so they take its width and position */
   .workspace > .test-only { width:min(760px,100%); margin:0 auto; }
   #test-diagnostics { width:100%; margin:0; }
-  .comparison-prompt { display:block; margin:8px 0 4px; font-size:13px; }
   .composer-actions { justify-content:flex-end; }
   .composer-actions button { height:38px; min-height:38px; padding:7px 12px; }
   .composer-actions .icon-button { display:inline-flex; align-items:center; justify-content:center; width:38px; padding:8px; }
@@ -231,7 +230,6 @@
   #comparison-status { margin:0; }
   html[data-view=comparison] #comparison > h2 { grid-column:1/-1; margin:0; font-size:18px; }
   html[data-view=comparison] .comparison-input > .actions { margin:0; }
-  #comparison-text { field-sizing:content; min-height:0; height:auto; }
   html[data-view=comparison] #comparison-results { min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:14px; }
   .results-head { display:flex; justify-content:flex-start; margin-bottom:10px; }
   html[data-view=comparison] .comparison-choices { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }

@@ -116,8 +116,8 @@ export async function render(container, viewId) {
     let listedFolders = [];
     let listedMetaFolders = [];
     const loraRows = el('div', { class: 'lora-rows' });
-    const promptBox = el('textarea', { rows: 4, placeholder: 'Prompt' });
-    const negativeBox = el('textarea', { rows: 2, placeholder: 'Negative prompt (empty means none)' });
+    const promptBox = el('textarea', { rows: 4, placeholder: 'Prompt', 'aria-label': 'Prompt' });
+    const negativeBox = el('textarea', { rows: 2, placeholder: 'Negative prompt', 'aria-label': 'Negative prompt' });
     const samplerValues = ui.image_samplers && ui.image_samplers.length ? ui.image_samplers : ['euler_a'];
     const samplerInput = el(
       'select',
@@ -346,7 +346,6 @@ export async function render(container, viewId) {
     const promptField = el(
       'div',
       { class: 'gen-field' },
-      el('span', { text: 'Prompt' }),
       el(
         'div',
         { class: 'composer-shell' },
@@ -371,7 +370,7 @@ export async function render(container, viewId) {
     const generateForm = el(
       'div',
       { class: 'gen-form' },
-      field('Negative prompt', negativeBox),
+      el('div', { class: 'gen-field' }, negativeBox),
       el(
         'div',
         { class: 'gen-row' },

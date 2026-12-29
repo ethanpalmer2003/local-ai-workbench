@@ -397,6 +397,22 @@ class WorkbenchUiTests(unittest.TestCase):
         io_columns = "grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start;"
         self.assertGreaterEqual(speech_css.count(io_columns), 2)
         self.assertIn(".comparison-input {", speech_css)
+        self.assertNotIn("comparison-prompt", speech)
+        self.assertNotIn("Text to compare</label>", speech)
+        self.assertNotIn("el('span', { text: 'Prompt' })", images)
+        self.assertNotIn("field('Negative prompt'", images)
+        self.assertIn("placeholder: 'Prompt'", images)
+        self.assertIn("placeholder: 'Negative prompt'", images)
+        self.assertIn(
+            ".composer-shell { display:flex; flex-direction:column; gap:8px; padding:10px; "
+            "background:var(--bg); border:1px solid var(--line); border-radius:10px; }",
+            speech_css,
+        )
+        self.assertIn(
+            ".composer-shell { display: flex; flex-direction: column; gap: 8px; padding: 10px; "
+            "background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }",
+            styles,
+        )
         self.assertIn('class="comparison-input"', speech)
         self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start;", styles)
 
