@@ -62,7 +62,7 @@ def _model_context(model: dict[str, Any]) -> tuple[int, tuple[str, ...]]:
     return context, modalities
 
 
-def polystrata_ready_model(port: int, *, getter: Callable[..., Any] | None = None) -> dict[str, Any] | None:
+def _polystrata_ready_model(port: int, *, getter: Callable[..., Any] | None = None) -> dict[str, Any] | None:
     """The loaded PolyStrata model, or None while the server is absent or loading."""
     get = requests.get if getter is None else getter
     try:
@@ -80,7 +80,7 @@ def polystrata_ready_model(port: int, *, getter: Callable[..., Any] | None = Non
     return next((item for item in models if isinstance(item, dict) and item.get("id")), None)
 
 
-def polystrata_provider(port: int, model: dict[str, Any]) -> agent_clients.NonlocalProviderSettings:
+def _polystrata_provider(port: int, model: dict[str, Any]) -> agent_clients.NonlocalProviderSettings:
     """OpenAI-compatible provider settings for the PolyStrata model."""
     context, _modalities = _model_context(model)
     return agent_clients.NonlocalProviderSettings(
@@ -121,7 +121,7 @@ def _wait_polystrata(port: int, process: subprocess.Popen[Any]) -> dict[str, Any
     while time.monotonic() < deadline:
         if process.poll() is not None:
             raise RuntimeError(f"PolyStrata exited with code {process.returncode}; see {log}")
-        model = polystrata_ready_model(port)
+        model = _polystrata_ready_model(port)
         if model:
             return model
         time.sleep(1)
@@ -130,11 +130,11 @@ def _wait_polystrata(port: int, process: subprocess.Popen[Any]) -> dict[str, Any
 
 def _ensure_polystrata() -> LocalProvider:
     port = agent_clients.POLYSTRATA_SERVICE.port
-    model = polystrata_ready_model(port)
+    model = _polystrata_ready_model(port)
     if model is not None:
         context, modalities = _model_context(model)
         return LocalProvider(
-            polystrata_provider(port, model), "noop", port=port, context_window=context, input_modalities=modalities
+            _polystrata_provider(port, model), "noop", port=port, context_window=context, input_modalities=modalities
         )
     if launch_util.port_listening(port):
         raise RuntimeError(f"Port {port} is occupied but PolyStrata is not ready.")
@@ -149,7 +149,7 @@ def _ensure_polystrata() -> LocalProvider:
         raise
     context, modalities = _model_context(model)
     return LocalProvider(
-        polystrata_provider(port, model),
+        _polystrata_provider(port, model),
         "noop",
         process=process,
         port=port,

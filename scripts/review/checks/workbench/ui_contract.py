@@ -26,7 +26,7 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8-sig", errors="replace")
 
 
-def served_ui_files() -> list[Path]:
+def _served_ui_files() -> list[Path]:
     """Every served UI asset under the launcher, shared browser and hosted test UI trees."""
     files: list[Path] = []
     for root in UI_ROOTS:
@@ -72,10 +72,10 @@ def _html_text_issues(path: Path, text: str) -> list[str]:
     return issues
 
 
-def prose_issues(paths: list[Path] | None = None) -> list[str]:
+def _prose_issues(paths: list[Path] | None = None) -> list[str]:
     """Static UI text stays terse across every served UI asset."""
     issues: list[str] = []
-    files = served_ui_files() if paths is None else paths
+    files = _served_ui_files() if paths is None else paths
     for path in files:
         text = _read(path)
         source = _without_comments(text)
@@ -88,10 +88,10 @@ def prose_issues(paths: list[Path] | None = None) -> list[str]:
     return issues
 
 
-def polling_issues(paths: list[Path] | None = None) -> list[str]:
+def _polling_issues(paths: list[Path] | None = None) -> list[str]:
     """No UI polls backend data. repeated timers stay for audio flushing only."""
     issues: list[str] = []
-    files = served_ui_files() if paths is None else paths
+    files = _served_ui_files() if paths is None else paths
     for path in files:
         if path.suffix not in {".js", ".cjs", ".html"}:
             continue
@@ -105,7 +105,7 @@ def _pathlike(value: object) -> bool:
     return isinstance(value, str) and ("/" in value or "\\" in value or ":" in value)
 
 
-def model_label_issues() -> list[str]:
+def _model_label_issues() -> list[str]:
     """Model columns carry basenames, not filesystem paths."""
     issues: list[str] = []
     sample = SimpleNamespace(
@@ -116,7 +116,9 @@ def model_label_issues() -> list[str]:
         filename="nested/dir/weights.gguf",
         notes="",
     )
-    rows = workbench_api._model_rows([sample], ())
+    rows = workbench_api.model_rows(
+        models=[sample], packages=(), measured_reader=lambda: {}, measurement_reader=lambda: []
+    )
     filename = rows[0].get("filename")
     if _pathlike(filename):
         issues.append("workbench model filename column must use a basename")
@@ -141,4 +143,4 @@ def model_label_issues() -> list[str]:
 
 
 def all_issues() -> list[str]:
-    return prose_issues() + polling_issues() + model_label_issues()
+    return _prose_issues() + _polling_issues() + _model_label_issues()

@@ -12,11 +12,11 @@ INDEX = project_cfg.NOTES_DIR / "GENERATED-GROUPINGS.md"
 
 class WorkQueueRegistryTests(unittest.TestCase):
     def test_every_registered_queue_exists(self):
-        for queue in work_queues._queues():
+        for queue in work_queues.queues():
             self.assertTrue((project_cfg.BASE_DIR / queue.path).is_file(), queue.path)
 
     def test_states_come_from_their_owners(self):
-        by_path = {queue.path: queue for queue in work_queues._queues()}
+        by_path = {queue.path: queue for queue in work_queues.queues()}
         deferred_states = by_path["scripts/config/shared/deferred.yaml"].states
         for item in (*parked.DeferredKind, *parked.CauseKind):
             self.assertIn(item.value, deferred_states)
@@ -27,11 +27,11 @@ class WorkQueueRegistryTests(unittest.TestCase):
         self.assertIn("Guarded", by_path[".agents/skills/custom/failure-modes/SKILL.md"].states)
 
     def test_needs_classifies_every_section(self):
-        by_path = {queue.path: queue for queue in work_queues._queues()}
+        by_path = {queue.path: queue for queue in work_queues.queues()}
         self.assertIn("Work on my own code: self", by_path["notes/TODO.md"].needs)
         self.assertIn("Watch for releases: authorization", by_path["notes/TODO.md"].needs)
         self.assertEqual(by_path["scripts/config/shared/deferred.yaml"].needs, "external condition")
-        for queue in work_queues._queues():
+        for queue in work_queues.queues():
             sections = work_queues.SECTION_NEEDS.get(queue.path)
             if sections is None:
                 continue
@@ -42,7 +42,7 @@ class WorkQueueRegistryTests(unittest.TestCase):
     def test_the_groupings_index_names_the_registry_and_every_queue(self):
         text = INDEX.read_text(encoding="utf-8")
         self.assertIn("work_queues.py", text)
-        for queue in work_queues._queues():
+        for queue in work_queues.queues():
             self.assertIn(queue.path, text)
 
 

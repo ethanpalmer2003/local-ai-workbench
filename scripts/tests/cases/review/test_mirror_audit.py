@@ -42,7 +42,7 @@ class MirrorAuditTests(unittest.TestCase):
             self.assertNotIn(f"scripts/tests/cases/{name}", flagged)
 
     def test_every_taxonomy_owner_exists(self):
-        self.assertEqual(taxonomies._stale_owners(taxonomies._build_taxonomies()), [])
+        self.assertEqual(taxonomies._stale_owners(taxonomies.build_taxonomies()), [])
 
     def test_a_missing_models_mirror_is_not_a_finding(self):
         from pathlib import Path

@@ -197,13 +197,13 @@ def _render_checks() -> str:
 
 def _render_groupings() -> str:
     """Label families and work queues from their registries, with no hand-kept copy."""
-    known = taxonomies._build_taxonomies()
+    known = taxonomies.build_taxonomies()
     labels = sorted((name, item) for name, item in known.items() if item.kind == "label")
     others = sorted((name, item) for name, item in known.items() if item.kind != "label")
     family_rows = [[name, item.kind, f"[owner](../{item.owner})"] for name, item in labels]
     other_rows = [[name, item.kind, f"[owner](../{item.owner})"] for name, item in others]
     queue_rows = [
-        [f"`{queue.path}`", queue.holds, queue.needs, queue.states.replace(";", ",")] for queue in work_queues._queues()
+        [f"`{queue.path}`", queue.holds, queue.needs, queue.states.replace(";", ",")] for queue in work_queues.queues()
     ]
     return "\n".join(
         [

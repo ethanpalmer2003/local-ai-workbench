@@ -39,7 +39,7 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SHARD = re.compile(r"-\d{5}-of-\d{5}(?=\.gguf|$)")
 
 
-def canonical_engine(value: object) -> str | None:
+def _canonical_engine(value: object) -> str | None:
     """The roster engine name for a runner alias, or the trimmed original when it is unknown."""
     if not value:
         return None
@@ -47,7 +47,7 @@ def canonical_engine(value: object) -> str | None:
     return ENGINE_ALIASES.get(text.lower(), text)
 
 
-def canonical_model(value: object) -> str | None:
+def _canonical_model(value: object) -> str | None:
     """A model label without a folder or a shard suffix, so split GGUFs read as one model."""
     if not value:
         return None
@@ -91,7 +91,7 @@ class Resolution:
     failed: tuple[Evidence, ...]
 
 
-def evidence_block(
+def _evidence_block(
     *,
     kind: str,
     passed: bool,
@@ -103,8 +103,8 @@ def evidence_block(
     """The schema a runner writes under `evidence` in its report.json."""
     return {
         "schema": 1,
-        "engine": canonical_engine(engine),
-        "model": canonical_model(model),
+        "engine": _canonical_engine(engine),
+        "model": _canonical_model(model),
         "kind": kind,
         "rung": rung_for(kind, context_window).value,
         "passed": bool(passed),
@@ -169,8 +169,8 @@ def _from_block(block: dict[str, Any], identity: tuple[str, str, str], path: Pat
     rung_name = str(block.get("rung") or "")
     rung = Rung(rung_name) if rung_name in {item.value for item in Rung} else rung_for(kind, context_window)
     return Evidence(
-        engine=canonical_engine(block.get("engine")),
-        model=canonical_model(block.get("model")),
+        engine=_canonical_engine(block.get("engine")),
+        model=_canonical_model(block.get("model")),
         kind=kind,
         rung=rung,
         passed=bool(block["passed"]),
@@ -197,8 +197,8 @@ def _record(
 ) -> Evidence:
     outcome, day, run_id = identity
     return Evidence(
-        engine=canonical_engine(engine),
-        model=canonical_model(model),
+        engine=_canonical_engine(engine),
+        model=_canonical_model(model),
         kind=kind,
         rung=rung_for(kind, context_window),
         passed=passed,
@@ -246,7 +246,7 @@ def _agent_task(
     settings = _settings(report)
     rows = _rows(report)
     raw_model = settings.get("model") or next((row.get("model") for row in rows if row.get("model")), None)
-    model = canonical_model(raw_model)
+    model = _canonical_model(raw_model)
     if not model or not rows:
         return []
     passed, detail = _agent_detail(kind, settings, rows)
@@ -463,7 +463,7 @@ def superseded_rungs(resolution: Resolution) -> list[str]:
     return sorted({item.rung.value for item in resolution.superseded}, key=lambda name: RANK[Rung(name)], reverse=True)
 
 
-def ladder_cells(records: list[Evidence] | None = None) -> dict[str, str]:
+def _ladder_cells(records: list[Evidence] | None = None) -> dict[str, str]:
     """One compact cell per engine for the roster: the current rung and the rungs it supersedes."""
     source = collect() if records is None else records
     cells: dict[str, str] = {}

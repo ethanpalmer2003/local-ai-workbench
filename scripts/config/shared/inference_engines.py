@@ -186,7 +186,7 @@ def _named(engine: str) -> Engine | None:
     return next((entry for entry in engines() if entry.engine == engine), None)
 
 
-def status_for(
+def _status_for(
     engine: Engine, *, os: str | None = None, build: str | None = None, gpu: str | None = None
 ) -> EngineStatus:
     """Resolve a scope's status. the most specific matching variant wins over the row status."""

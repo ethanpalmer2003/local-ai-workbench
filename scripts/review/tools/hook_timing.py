@@ -35,17 +35,17 @@ def _settings() -> dict[str, Any]:
     return values
 
 
-def active_path(stage: str) -> Path:
+def _active_path(stage: str) -> Path:
     """The in-progress state file for one hook stage."""
     return project_cfg.SHARED_CACHE_DIR / f"hook-timing-active-{stage}.json"
 
 
-def history_path(stage: str) -> Path:
+def _history_path(stage: str) -> Path:
     """The latest ten completed runs for one hook stage."""
     return project_cfg.SHARED_LOGS_DIR / f"hook-timing-{stage}.json"
 
 
-def full_history_path() -> Path:
+def _full_history_path() -> Path:
     """Every completed full-run push, retained without trimming."""
     return project_cfg.SHARED_LOGS_DIR / "hook-timing-full.json"
 
@@ -81,30 +81,30 @@ def _full_marker() -> list[Any]:
 
 def begin(stage: str, *, fresh: bool = False) -> dict[str, Any]:
     """Start a hook stage, reusing an active run unless *fresh* asks to restart it."""
-    current = None if fresh else _read_json(active_path(stage))
+    current = None if fresh else _read_json(_active_path(stage))
     if current and current.get("stage") == stage and "started_at" in current and not current.get("finished_at"):
         return current
     data: dict[str, Any] = {"stage": stage, "started_at": time.time(), "parts": []}
     if stage == "push":
         data["full_marker"] = _full_marker()
-    _write_json(active_path(stage), data)
+    _write_json(_active_path(stage), data)
     return data
 
 
 def add(stage: str, name: str, seconds: float) -> None:
     """Record one named part of the current hook stage."""
-    data = _read_json(active_path(stage))
+    data = _read_json(_active_path(stage))
     if not data or data.get("stage") != stage or data.get("finished_at") or "started_at" not in data:
         data = begin(stage)
     parts = data.setdefault("parts", [])
     if isinstance(parts, list):
         parts.append({"name": name, "seconds": round(float(seconds), 2)})
-    _write_json(active_path(stage), data)
+    _write_json(_active_path(stage), data)
 
 
 def finish(stage: str) -> dict[str, Any] | None:
     """Append the stage total and slowest parts to history. announce when the configured limit is exceeded."""
-    data = _read_json(active_path(stage))
+    data = _read_json(_active_path(stage))
     if not data or data.get("stage") != stage or "started_at" not in data:
         return None
     total = max(0.0, time.time() - float(data["started_at"]))
@@ -128,21 +128,21 @@ def finish(stage: str) -> dict[str, Any] | None:
         "slowest": entries[:top],
         "full_run": stage == "push" and data.get("full_marker") != _full_marker(),
     }
-    history = _history_records(history_path(stage))
+    history = _history_records(_history_path(stage))
     history.append(summary)
-    _write_json(history_path(stage), {"records": history[-HISTORY_LIMIT:]})
+    _write_json(_history_path(stage), {"records": history[-HISTORY_LIMIT:]})
     if summary["full_run"]:
-        full = _history_records(full_history_path())
+        full = _history_records(_full_history_path())
         full.append(summary)
-        _write_json(full_history_path(), {"records": full})
-    _write_json(active_path(stage), summary)
+        _write_json(_full_history_path(), {"records": full})
+    _write_json(_active_path(stage), summary)
     if total >= threshold:
         text = ", ".join(f"{item['name']} {float(item.get('seconds', 0)):.1f}s" for item in entries[:top])
         print(f"[SLOW] {stage} {total:.1f}s exceeds {threshold:g}s; slowest: {text}", flush=True)
     return summary
 
 
-def run_command(stage: str, name: str, command: list[str]) -> int:
+def _run_command(stage: str, name: str, command: list[str]) -> int:
     """Run one child hook command and record its elapsed seconds."""
     begin(stage)
     if command and command[0] in {"python", "python3"}:
@@ -172,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
         command = command[1:]
     if not command:
         parser.error("run needs a command")
-    return run_command(args.stage, args.name, command)
+    return _run_command(args.stage, args.name, command)
 
 
 if __name__ == "__main__":

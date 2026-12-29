@@ -35,7 +35,7 @@ def _skill_name(skill_file: Path) -> str:
     return skill_file.parent.name
 
 
-def folders() -> dict[str, Path]:
+def _folders() -> dict[str, Path]:
     """Map each skill name to its source directory, recursively under .agents/skills."""
     result: dict[str, Path] = {}
     if not SOURCE.is_dir():
@@ -67,7 +67,7 @@ def sync(target: Path) -> list[str]:
             loaded = []
         if isinstance(loaded, list):
             previous = {str(item) for item in loaded}
-    current = folders()
+    current = _folders()
     for name, source in current.items():
         destination = target / name
         if destination.exists():

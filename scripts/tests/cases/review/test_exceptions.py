@@ -44,7 +44,7 @@ class ExceptionInventoryTests(unittest.TestCase):
                 self.assertTrue(row.detail.strip())
 
     def test_the_approved_snapshot_matches_the_live_families(self):
-        self.assertEqual(exceptions.approval_findings(), [])
+        self.assertEqual(exceptions._approval_findings(), [])
         self.assertEqual(exceptions.check_main([]), 0)
 
     def test_a_new_or_expanded_exception_needs_user_approval(self):
@@ -53,10 +53,10 @@ class ExceptionInventoryTests(unittest.TestCase):
             path = Path(folder) / "approved-exceptions.json"
             exceptions._write_approved(rows, path=path)
             grown = [dataclasses.replace(rows[0], count=rows[0].count + 1), *rows[1:]]
-            findings = exceptions.approval_findings(grown, path)
+            findings = exceptions._approval_findings(grown, path)
             self.assertTrue(any("explicit user approval" in finding for finding in findings))
             added = [*rows, dataclasses.replace(rows[0], name="New exception")]
-            findings = exceptions.approval_findings(added, path)
+            findings = exceptions._approval_findings(added, path)
             self.assertTrue(any("new exception family" in finding for finding in findings))
 
 

@@ -17,6 +17,7 @@ SUITE_REFERENCES: tuple[tuple[str, str], ...] = (
     ("scripts.tests.cases.coding_agent.shared.framework_clients", "FrameworkClients"),
     ("scripts.tests.cases.koboldcpp.kobold_lite_streaming", "StreamingPatch"),
     ("scripts.tests.cases.suites.framework_update_additions", "FrameworkUpdateAdditions"),
+    ("scripts.tests.cases.suites.framework_updates_cli", "FrameworkUpdateCli"),
     ("scripts.tests.cases.suites.framework_updates", "FrameworkUpdates"),
     ("scripts.tests.cases.suites.framework_updates_sources", "FrameworkUpdateSources"),
     ("scripts.tests.cases.suites.framework_update_archives", "FrameworkUpdateArchives"),

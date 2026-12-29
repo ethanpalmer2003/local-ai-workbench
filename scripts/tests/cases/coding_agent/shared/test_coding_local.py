@@ -33,7 +33,7 @@ class CodingLocalTests(unittest.TestCase):
         self.assertFalse(coding_local.is_local_provider_id("openrouter"))
 
     def test_polystrata_provider_reads_its_model_and_context(self):
-        provider = coding_local.polystrata_provider(8080, MODEL)
+        provider = coding_local._polystrata_provider(8080, MODEL)
         self.assertEqual(provider.provider, "polystrata")
         self.assertEqual(provider.base_url, "http://127.0.0.1:8080/v1")
         self.assertEqual(provider.key_env, agent_clients.POLYSTRATA_API_KEY_ENV)
@@ -42,17 +42,17 @@ class CodingLocalTests(unittest.TestCase):
 
     def test_polystrata_ready_model_accepts_loading_and_rejects_bad_status(self):
         self.assertEqual(
-            coding_local.polystrata_ready_model(8080, getter=lambda *_a, **_k: response({"data": [MODEL]})), MODEL
+            coding_local._polystrata_ready_model(8080, getter=lambda *_a, **_k: response({"data": [MODEL]})), MODEL
         )
-        self.assertIsNone(coding_local.polystrata_ready_model(8080, getter=lambda *_a, **_k: response({}, 503)))
-        self.assertIsNone(coding_local.polystrata_ready_model(8080, getter=lambda *_a, **_k: response({"data": []})))
+        self.assertIsNone(coding_local._polystrata_ready_model(8080, getter=lambda *_a, **_k: response({}, 503)))
+        self.assertIsNone(coding_local._polystrata_ready_model(8080, getter=lambda *_a, **_k: response({"data": []})))
         with self.assertRaisesRegex(RuntimeError, "HTTP 401"):
-            coding_local.polystrata_ready_model(8080, getter=lambda *_a, **_k: response({}, 401))
+            coding_local._polystrata_ready_model(8080, getter=lambda *_a, **_k: response({}, 401))
 
     def test_ensure_uses_a_ready_polystrata_without_starting_it(self):
         with (
             mock.patch("scripts.launchers.coding_local.default_framework", return_value="polystrata"),
-            mock.patch("scripts.launchers.coding_local.polystrata_ready_model", return_value=MODEL),
+            mock.patch("scripts.launchers.coding_local._polystrata_ready_model", return_value=MODEL),
         ):
             local = coding_local.ensure_local_provider()
         self.assertEqual(local.provider.provider, "polystrata")
@@ -64,7 +64,7 @@ class CodingLocalTests(unittest.TestCase):
         process = running_process(pid=42)
         with (
             mock.patch("scripts.launchers.coding_local.default_framework", return_value="polystrata"),
-            mock.patch("scripts.launchers.coding_local.polystrata_ready_model", return_value=None),
+            mock.patch("scripts.launchers.coding_local._polystrata_ready_model", return_value=None),
             mock.patch("scripts.launchers.launch_util.port_listening", return_value=False),
             mock.patch("scripts.launchers.coding_local._start_polystrata", return_value=process),
             mock.patch("scripts.launchers.coding_local._wait_polystrata", return_value=MODEL),
@@ -76,7 +76,7 @@ class CodingLocalTests(unittest.TestCase):
     def test_ensure_refuses_an_occupied_non_polystrata_port(self):
         with (
             mock.patch("scripts.launchers.coding_local.default_framework", return_value="polystrata"),
-            mock.patch("scripts.launchers.coding_local.polystrata_ready_model", return_value=None),
+            mock.patch("scripts.launchers.coding_local._polystrata_ready_model", return_value=None),
             mock.patch("scripts.launchers.launch_util.port_listening", return_value=True),
             self.assertRaisesRegex(RuntimeError, "occupied"),
         ):

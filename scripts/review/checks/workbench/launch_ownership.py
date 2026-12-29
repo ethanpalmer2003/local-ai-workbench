@@ -48,7 +48,7 @@ def _python_files() -> list[Path]:
     return sorted(files)
 
 
-def file_issues(relative: str, text: str) -> list[str]:
+def _file_issues(relative: str, text: str) -> list[str]:
     """One scoped source file against the shared launch ownership rules."""
     issues: list[str] = []
     if POP.search(text) and relative not in APPROVED_DIRECT_SPAWN:
@@ -92,5 +92,5 @@ def launch_ownership_issues(paths: Sequence[str] | None = None) -> list[str]:
     issues: list[str] = []
     for path in sorted(set(_targets(paths))):
         relative = _relative(path)
-        issues.extend(file_issues(relative, path.read_text(encoding="utf-8", errors="replace")))
+        issues.extend(_file_issues(relative, path.read_text(encoding="utf-8", errors="replace")))
     return issues

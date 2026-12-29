@@ -379,8 +379,8 @@ def report_vram_usage(
             parts = "; ".join(f"{device}: {_mib_text(mib)}" for device, mib in sorted(totals.items()))
             reported = f"; reported (from log): {parts}"
 
-    measured = f"[{tag}] GPU memory measured ({status}): system allocation change ~{delta}; allocated: {_mib_text(current.used_mb)}"
-    print(f"{measured}{available}; {process}{reported}")
+    measured = f"system allocation change ~{delta}; allocated: {_mib_text(current.used_mb)}"
+    print(f"[{tag}] GPU memory measured ({status}): {measured}{available}; {process}{reported}")
     return GpuMemoryReport(before, current, is_stable)
 
 

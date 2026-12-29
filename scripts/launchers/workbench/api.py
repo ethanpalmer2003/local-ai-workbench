@@ -307,7 +307,7 @@ def model_rows(
             tuple((package.id, package.members) for package in package_entries),
         )
     )
-    rows = _cached(key, 300, lambda: _model_rows(model_entries, package_entries))
+    rows = _cached(key, 300, lambda: _raw_model_rows(model_entries, package_entries))
     measured = read_measured_vram() if measured_reader is None else measured_reader()
     measurements = read_vram_measurements() if measurement_reader is None else measurement_reader()
     by_model = _measurements_by_model(rows, measurements)
@@ -393,7 +393,7 @@ def _package_rows(
     return package_rows
 
 
-def _model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any] | None = None) -> list[ModelRow]:
+def _raw_model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any] | None = None) -> list[ModelRow]:
     model_entries = model_cfg.MODELS if models is None else models
     package_entries = PACKAGES if packages is None else packages
     entries: list[tuple[tuple[str, str, bool, str], ModelRow]] = []

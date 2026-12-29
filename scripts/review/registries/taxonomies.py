@@ -72,7 +72,7 @@ class Vocabulary:
     members: frozenset[str]
 
 
-def _build_taxonomies() -> dict[str, Taxonomy]:
+def build_taxonomies() -> dict[str, Taxonomy]:
     """Every known taxonomy, read from its owner."""
     rows = coverage()
     return {
@@ -561,7 +561,7 @@ def main(argv: list[str] | None = None) -> int:
     """Diff every taxonomy pair and the index, and reject unregistered vocabularies and stale owners."""
     args = check_parser(__doc__, "Python files to check (default: every production module)").parse_args(argv)
     selected = [project_cfg.BASE_DIR / value for value in args.paths] if args.paths else None
-    known = _build_taxonomies()
+    known = build_taxonomies()
     status = 0
     stale = _stale_owners(known)
     emit_findings(stale)
@@ -590,7 +590,7 @@ def main(argv: list[str] | None = None) -> int:
         status = 1
     if status:
         print(
-            "[NEXT] register each vocabulary in _build_taxonomies or KNOWN_NON_LABELS, "
+            "[NEXT] register each vocabulary in build_taxonomies or KNOWN_NON_LABELS, "
             "record an intended overlap in KNOWN_OVERLAPS, or rename one side"
         )
         return 1

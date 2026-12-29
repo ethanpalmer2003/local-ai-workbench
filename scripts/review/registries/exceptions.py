@@ -277,7 +277,7 @@ def _write_approved(rows: list[ExceptionFamily], path: Path = APPROVED_PATH) -> 
     path.write_text(json.dumps(_approved_document(rows), indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def approval_findings(rows: list[ExceptionFamily] | None = None, path: Path = APPROVED_PATH) -> list[str]:
+def _approval_findings(rows: list[ExceptionFamily] | None = None, path: Path = APPROVED_PATH) -> list[str]:
     """Differences from the approved snapshot. new or expanded families need user approval."""
     live = _families() if rows is None else list(rows)
     expected = _load_approved(path)
@@ -335,7 +335,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[OK] Approved exception snapshot updated: {len(rows)} family(ies)")
         return 0
     _report(rows)
-    findings = approval_findings(rows)
+    findings = _approval_findings(rows)
     if findings:
         emit_findings(findings)
         return 1
@@ -346,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
 def check_main(argv: list[str] | None = None) -> int:
     """Gate check: fail on any unapproved change to the exception inventory."""
     argparse.ArgumentParser(description="Verify audit exceptions against approved-exceptions.json").parse_args(argv)
-    findings = approval_findings()
+    findings = _approval_findings()
     if findings:
         emit_findings(findings)
         print(f"[FAIL] Audit exceptions: {len(findings)} change(s) need review")

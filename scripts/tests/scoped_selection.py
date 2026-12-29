@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.code_changes import TextSources, _paths_with_code_changes, top_level_constant_changes
+from scripts.shared.code_changes import TextSources, _paths_with_code_changes, _top_level_constant_changes
 from scripts.shared.file_sets import NoUpstreamError, changed_since_head, changed_since_upstream, staged_since_head
 from scripts.shared.import_graph import REACH_DEPTH, ImportGraph, _find_affected_modules, _module_names, import_graph
 from scripts.tests.registry import test_module, test_qualname
@@ -113,7 +113,7 @@ def select_test_classes(
     graph_builder = import_graph if active.import_graph is None else active.import_graph
     edges = graph_builder(root)
     cap = HOP_CLASS_CAP if active.hop_class_cap is None else active.hop_class_cap
-    constants = top_level_constant_changes(python_code_changes, root, staged, sources=active.text_sources)
+    constants = _top_level_constant_changes(python_code_changes, root, staged, sources=active.text_sources)
     changed_modules, narrowed = _selection_modules(
         python_code_changes, constants, edges, root, {test_module(item) for item in test_classes}
     )

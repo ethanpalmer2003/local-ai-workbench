@@ -12,7 +12,7 @@ from scripts.config import project_config as project_cfg
 RECORDS_PATH = project_cfg.component("shared").cache_dir / "benchmark-reruns.json"
 
 
-def measurement_key(name: str, settings: Mapping[str, Any]) -> str:
+def _measurement_key(name: str, settings: Mapping[str, Any]) -> str:
     payload = json.dumps({"name": name, "settings": settings}, sort_keys=True, default=str)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
@@ -40,7 +40,7 @@ def _save(path: Path, records: dict[str, dict[str, Any]]) -> None:
 
 def check(name: str, settings: Mapping[str, Any], *, rerun: bool = False, path: Path = RECORDS_PATH) -> str:
     """Return the measurement key, refusing an identical recorded arm unless rerun is true."""
-    key = measurement_key(name, settings)
+    key = _measurement_key(name, settings)
     previous = _records(path).get(key)
     if previous and not rerun:
         raise SystemExit(
@@ -52,7 +52,7 @@ def check(name: str, settings: Mapping[str, Any], *, rerun: bool = False, path: 
 
 def record(name: str, settings: Mapping[str, Any], *, path: Path = RECORDS_PATH) -> None:
     records = _records(path)
-    records[measurement_key(name, settings)] = {
+    records[_measurement_key(name, settings)] = {
         "name": name,
         "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }

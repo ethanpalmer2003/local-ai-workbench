@@ -1,7 +1,7 @@
 {
   "families": {
     "Accepted long lines": {
-      "count": 87,
+      "count": 86,
       "kind": "derived",
       "owner": "scripts/review/checks/style/line_length.py"
     },

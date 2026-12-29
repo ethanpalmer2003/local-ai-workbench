@@ -69,7 +69,7 @@ class TaxonomyDiffTests(unittest.TestCase):
             self.assertEqual(taxonomies._index_drift(_registry(), path), {"Beta", "Extra"})
 
     def test_live_registry_matches_the_index_and_holds_only_known_overlaps(self):
-        known = taxonomies._build_taxonomies()
+        known = taxonomies.build_taxonomies()
         self.assertEqual(taxonomies._index_drift(known), set())
         names = sorted(known)
         raw = set()
@@ -80,7 +80,7 @@ class TaxonomyDiffTests(unittest.TestCase):
         self.assertEqual(raw, set(taxonomies.KNOWN_OVERLAPS))
 
     def test_every_discovered_vocabulary_is_registered_or_named_non_label(self):
-        self.assertEqual(taxonomies._unregistered(taxonomies._build_taxonomies()), [])
+        self.assertEqual(taxonomies._unregistered(taxonomies.build_taxonomies()), [])
 
 
 if __name__ == "__main__":

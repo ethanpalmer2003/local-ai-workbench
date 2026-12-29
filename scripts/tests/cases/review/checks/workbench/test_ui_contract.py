@@ -12,7 +12,7 @@ class UiContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "view.js"
             path.write_text("const label = 'This sentence explains the control.';\n", encoding="utf-8")
-            issues = ui_contract.prose_issues([path])
+            issues = ui_contract._prose_issues([path])
         self.assertEqual(len(issues), 1)
         self.assertIn("explanatory UI sentence", issues[0])
 
@@ -20,7 +20,7 @@ class UiContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "practice.js"
             path.write_text("const prompt = 'Offer at most one brief correction when useful.';\n", encoding="utf-8")
-            issues = ui_contract.prose_issues([path])
+            issues = ui_contract._prose_issues([path])
         self.assertEqual(issues, [])
 
     def test_polling_audit_flags_data_refresh_and_allows_audio_flush(self):
@@ -31,14 +31,14 @@ class UiContractTests(unittest.TestCase):
                 "timer = setInterval(flushMicrophone, 128);\n",
                 encoding="utf-8",
             )
-            issues = ui_contract.polling_issues([path])
+            issues = ui_contract._polling_issues([path])
         self.assertEqual(len(issues), 1)
         self.assertIn("explicit refresh", issues[0])
 
     def test_live_ui_contract_audits_pass(self):
-        self.assertEqual(ui_contract.prose_issues(), [])
-        self.assertEqual(ui_contract.polling_issues(), [])
-        self.assertEqual(ui_contract.model_label_issues(), [])
+        self.assertEqual(ui_contract._prose_issues(), [])
+        self.assertEqual(ui_contract._polling_issues(), [])
+        self.assertEqual(ui_contract._model_label_issues(), [])
 
 
 if __name__ == "__main__":

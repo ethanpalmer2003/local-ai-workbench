@@ -22,14 +22,14 @@ from scripts.review.checks.workbench.frontend_core import (
     SETTINGS_OPTIONAL,
     SETTINGS_READ,
     WORKBENCH_UI,
-    _dom_id_issues,
-    _frontend_files,
-    _line_at,
-    _literal_issues,
-    _literal_keys,
-    _path_issues,
-    _read,
     _relative,
+    dom_id_issues,
+    frontend_files,
+    line_at,
+    literal_issues,
+    literal_keys,
+    path_issues,
+    read,
 )
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.section_output import emit_capped
@@ -40,14 +40,14 @@ def _workbench_shell_files() -> list[Path]:
     hosted = (WORKBENCH_UI / "speech", WORKBENCH_UI / "shared")
     return [
         path
-        for path in _frontend_files()
+        for path in frontend_files()
         if path.is_relative_to(WORKBENCH_UI) and not any(path.is_relative_to(folder) for folder in hosted)
     ]
 
 
 def _workbench_data_issues() -> list[str]:
     """Workbench shell UI data comes from the backend API, not repeated literals."""
-    return _literal_issues(_workbench_shell_files(), _backend_owned_literals())
+    return literal_issues(_workbench_shell_files(), _backend_owned_literals())
 
 
 def _workbench_service_issues() -> list[str]:
@@ -89,7 +89,7 @@ def _stage_row_issues(row: object) -> list[str]:
 
 def _stage_html_issues() -> list[str]:
     """Static stage tabs and modes in index.html bypass backend metadata."""
-    index_html = _read(WORKBENCH_UI / "index.html")
+    index_html = read(WORKBENCH_UI / "index.html")
     issues: list[str] = []
     if re.search(r"\bdata-stage\s*=", index_html):
         issues.append("workbench index.html hardcodes stage tabs; render them from backend metadata")
@@ -140,7 +140,7 @@ def _workbench_view_issues(metadata: dict[str, object]) -> list[str]:
         issues.append("workbench views contain duplicate ids")
     if metadata.get("default_view") not in ids:
         issues.append("workbench default_view is not a backend view id")
-    app_js = _read(WORKBENCH_UI / "app.js")
+    app_js = read(WORKBENCH_UI / "app.js")
     match = re.search(r"const RENDERERS = \{([^}]*)\}", app_js)
     renderers = set(re.findall(r"(\w+)\s*:", match.group(1))) if match else set()
     if renderers != set(ids):
@@ -352,10 +352,10 @@ def _workbench_workspace_issues() -> list[str]:
 
 def _workbench_refresh_issues() -> list[str]:
     """Workbench data loads once and refreshes on demand, with no background polling."""
-    html = _read(WORKBENCH_UI / "index.html")
-    app_js = _read(WORKBENCH_UI / "app.js")
-    api_js = _read(WORKBENCH_UI / "api.js")
-    settings_js = _read(WORKBENCH_UI / "settings.js")
+    html = read(WORKBENCH_UI / "index.html")
+    app_js = read(WORKBENCH_UI / "app.js")
+    api_js = read(WORKBENCH_UI / "api.js")
+    settings_js = read(WORKBENCH_UI / "settings.js")
     issues: list[str] = []
     if 'id="refresh-workbench"' not in html:
         issues.append("workbench header needs the refresh-workbench button")
@@ -376,7 +376,7 @@ def _workbench_prose_issues() -> list[str]:
     issues: list[str] = []
     literal = re.compile(r"(['\"`])((?:\\.|(?!\1).)*)\1")
     for path in (*sorted(WORKBENCH_UI.rglob("*.js")), WORKBENCH_UI / "index.html"):
-        source = _read(path)
+        source = read(path)
         source = re.sub(r"//[^\n]*", "", source)
         source = re.sub(r"/\*.*?\*/", "", source, flags=re.S)
         source = re.sub(r"<!--.*?-->", "", source, flags=re.S)
@@ -390,7 +390,7 @@ def _workbench_prose_issues() -> list[str]:
 def _workbench_table_sort_issues() -> list[str]:
     """Every workbench table names its default order and shows current sort beside reset."""
     issues: list[str] = []
-    components = _read(WORKBENCH_UI / "components.js")
+    components = read(WORKBENCH_UI / "components.js")
     for needle in ("defaultSort", "Default order:", "Sorted by", "Reset sorting"):
         if needle not in components:
             issues.append(f"workbench table component must keep {needle!r}")
@@ -399,7 +399,7 @@ def _workbench_table_sort_issues() -> list[str]:
         calls = len(re.findall(r"\btable\(", source))
         if calls and source.count("defaultSort") < calls:
             issues.append(f"{path.name} has a table call without defaultSort")
-    styles = _read(WORKBENCH_UI / "styles.css")
+    styles = read(WORKBENCH_UI / "styles.css")
     if not re.search(r"\.table-wrap\s*\{[^}]*width:\s*fit-content", styles):
         issues.append("workbench tables must shrink to their content: .table-wrap width fit-content")
     if not re.search(r"\btable\s*\{[^}]*width:\s*auto", styles):
@@ -426,7 +426,7 @@ def _workbench_measurement_issues() -> list[str]:
         "no_defaults",
     ]:
         issues.append("workbench measurement_sections must define the four default matrices")
-    source = _read(WORKBENCH_UI / "views" / "models.js")
+    source = read(WORKBENCH_UI / "views" / "models.js")
     if "measurement_sections" not in source or "section.id" not in source or "row.section" not in source:
         issues.append("models view must render VRAM tables from backend measurement sections")
     return issues
@@ -464,7 +464,7 @@ def _workbench_evidence_issues() -> list[str]:
     for field in ("content_type", "media_types"):
         if field not in annotations:
             issues.append(f"workbench run rows must expose {field}")
-    source = _read(WORKBENCH_UI / "views" / "evidence.js")
+    source = read(WORKBENCH_UI / "views" / "evidence.js")
     if "evidence_filters" not in source or "aria-pressed" not in source:
         issues.append("evidence view must render backend filter toggles")
     if "<select" in source or "Benchmark and test evidence" in source:
@@ -482,13 +482,13 @@ def _workbench_harness_issues() -> list[str]:
         issues.append(f"default coding backend {framework!r} has no local harness provider")
     if not coding_local.is_local_provider_id(coding_local.default_provider_id()):
         issues.append("default local coding provider is not recognized as a local route")
-    source = _read(project_cfg.component("workbench").launcher_dir / "harnesses.py")
+    source = read(project_cfg.component("workbench").launcher_dir / "harnesses.py")
     if "strata_pi" in source:
         issues.append("workbench harnesses must not hardcode strata_pi for local routes")
     if "coding_local" not in source:
         issues.append("workbench harnesses must route local starts through coding_local")
     for name in ("pi_web.py", "opencode.py"):
-        module_source = _read(project_cfg.BASE_DIR / "scripts" / "launchers" / "coding_agent" / name)
+        module_source = read(project_cfg.BASE_DIR / "scripts" / "launchers" / "coding_agent" / name)
         if "is_local_provider_id" not in module_source:
             issues.append(f"{name} must recognize local provider ids through coding_local")
     expected = set(active_harness_ids())
@@ -556,12 +556,12 @@ def _workbench_nonlocal_usage_issues(
 def _workbench_usage_issues() -> list[str]:
     """Nonlocal key usage and the global memory unit toggle stay backend-driven."""
     metadata = workbench_api.ui_metadata()
-    html = _read(WORKBENCH_UI / "index.html")
-    app_js = _read(WORKBENCH_UI / "app.js")
-    api_js = _read(WORKBENCH_UI / "api.js")
-    components_js = _read(WORKBENCH_UI / "components.js")
-    view_source = _read(WORKBENCH_UI / "views" / "nonlocal.js")
-    server_source = _read(project_cfg.component("workbench").launcher_dir / "server.py")
+    html = read(WORKBENCH_UI / "index.html")
+    app_js = read(WORKBENCH_UI / "app.js")
+    api_js = read(WORKBENCH_UI / "api.js")
+    components_js = read(WORKBENCH_UI / "components.js")
+    view_source = read(WORKBENCH_UI / "views" / "nonlocal.js")
+    server_source = read(project_cfg.component("workbench").launcher_dir / "server.py")
     return [
         *_workbench_unit_toggle_issues(metadata, html, app_js, api_js, components_js),
         *_workbench_nonlocal_usage_issues(metadata, api_js, server_source, view_source),
@@ -589,8 +589,8 @@ def _settings_layout_issues(html: str, settings_js: str) -> list[str]:
 
 def _workbench_settings_layout_issues() -> list[str]:
     """Settings controls sit in the first tab row instead of the workbench header."""
-    html = _read(WORKBENCH_UI / "index.html")
-    settings_js = _read(WORKBENCH_UI / "settings.js")
+    html = read(WORKBENCH_UI / "index.html")
+    settings_js = read(WORKBENCH_UI / "settings.js")
     return _settings_layout_issues(html, settings_js)
 
 
@@ -618,14 +618,14 @@ def _workbench_group_issues() -> list[str]:
 
 def _emitted_keys(launcher: str) -> set[str]:
     """Keys of the settings object the launcher emits, plus the keys of a `**` expansion."""
-    keys, expands = _literal_keys(_read(project_cfg.BASE_DIR / launcher))
+    keys, expands = literal_keys(read(project_cfg.BASE_DIR / launcher))
     if expands:
         keys |= set(audiocpp_catalog.streaming_defaults(speech_cfg.AUDIOCPP_SERVICE))
     return keys
 
 
 def _fixture_keys(path: Path, name: str) -> set[str]:
-    text = _read(path)
+    text = read(path)
     keys = set()
     block = re.search(rf"{name}\s*:\s*\{{([^}}]*)\}}", text)
     if block:
@@ -641,19 +641,19 @@ def _settings_issues() -> list[str]:
         optional: set[str] = set()
         read_at: dict[str, tuple[str, int]] = {}
         for relative in readers:
-            text = _read(project_cfg.BASE_DIR / relative)
+            text = read(project_cfg.BASE_DIR / relative)
             for match in SETTINGS_READ.finditer(text):
                 reads.add(match.group(1))
-                read_at.setdefault(match.group(1), (relative, _line_at(text, match.start())))
+                read_at.setdefault(match.group(1), (relative, line_at(text, match.start())))
             optional |= set(SETTINGS_OPTIONAL.findall(text))
         for key in sorted(reads - _emitted_keys(launcher)):
             where, number = read_at[key]
             issues.append(f"{where}:{number}: '{name}.{key}' is read but never emitted")
         fixture = project_cfg.BASE_DIR / fixture_path
-        fixture_text = _read(fixture)
+        fixture_text = read(fixture)
         block = re.search(rf"{name}\s*:\s*\{{", fixture_text)
         for key in sorted((reads - optional) - _fixture_keys(fixture, name)):
-            place = f"{_relative(fixture)}:{_line_at(fixture_text, block.start())}" if block else _relative(fixture)
+            place = f"{_relative(fixture)}:{line_at(fixture_text, block.start())}" if block else _relative(fixture)
             issues.append(f"{place}: '{name}.{key}' is read by the script but not provided")
     return issues
 
@@ -705,15 +705,15 @@ def _backend_owned_literals() -> dict[str, str]:
 
 def main() -> int:
     issues = (
-        _path_issues()
-        + _dom_id_issues()
+        path_issues()
+        + dom_id_issues()
         + _settings_issues()
         + _workbench_data_issues()
         + _workbench_group_issues()
         + ui_contract.all_issues()
     )
     emit_capped(issues, MAX_REPORTED)
-    print(f"[{'FAIL' if issues else 'OK'}] Front-end wiring: {len(_frontend_files())} files, {len(issues)} issues")
+    print(f"[{'FAIL' if issues else 'OK'}] Front-end wiring: {len(frontend_files())} files, {len(issues)} issues")
     return int(bool(issues))
 
 

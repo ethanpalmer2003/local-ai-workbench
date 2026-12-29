@@ -53,15 +53,15 @@ ROUTE_PATH = re.compile(r"""["'`]/(?:practice|test/|\?ui=llama)""")
 DATA_VIEW_ATTR = re.compile(r"\bdata-view\s*=")
 
 
-def _read(path: Path) -> str:
+def read(path: Path) -> str:
     return path.read_text(encoding="utf-8-sig", errors="replace")
 
 
-def _line_at(text: str, offset: int) -> int:
+def line_at(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
-def _frontend_files() -> list[Path]:
+def frontend_files() -> list[Path]:
     return sorted(files_under(project_cfg.SCRIPTS_DIR, SUFFIXES, EXCLUDED))
 
 
@@ -113,7 +113,7 @@ def _path_candidates(text: str, directory: Path) -> list[tuple[Path, int]]:
             expansions = [prefix + [literal] for prefix in (expansions or []) for literal in literals]
         if expansions is None:
             continue
-        candidates += [(_join(base, segments), _line_at(text, match.start())) for segments in expansions]
+        candidates += [(_join(base, segments), line_at(text, match.start())) for segments in expansions]
     return candidates
 
 
@@ -138,14 +138,14 @@ def _html_asset_issues(path: Path, text: str) -> list[str]:
         if target.startswith(("http:", "https:", "//", "/", "#", "data:")) or "${" in target or "{{" in target:
             continue
         if not _html_target_resolves(path, target):
-            issues.append(f"{_relative(path)}:{_line_at(text, match.start())}: missing asset {target}")
+            issues.append(f"{_relative(path)}:{line_at(text, match.start())}: missing asset {target}")
     return issues
 
 
-def _path_issues() -> list[str]:
+def path_issues() -> list[str]:
     issues = []
-    for path in _frontend_files():
-        text = _read(path)
+    for path in frontend_files():
+        text = read(path)
         if path.suffix == ".html":
             issues += _html_asset_issues(path, text)
             continue
@@ -155,12 +155,12 @@ def _path_issues() -> list[str]:
     return issues
 
 
-def _dom_id_issues() -> list[str]:
+def dom_id_issues() -> list[str]:
     issues = []
-    for path in _frontend_files():
+    for path in frontend_files():
         if path.suffix != ".html":
             continue
-        text = _read(path)
+        text = read(path)
         defined = set(HTML_ID.findall(text))
         for block_match in INLINE_SCRIPT.finditer(text):
             block = block_match.group(1)
@@ -168,12 +168,12 @@ def _dom_id_issues() -> list[str]:
                 name, selector = dom_match.groups()
                 reference = name or selector
                 if reference and reference not in defined:
-                    number = _line_at(text, block_match.start(1) + dom_match.start())
+                    number = line_at(text, block_match.start(1) + dom_match.start())
                     issues.append(f"{_relative(path)}:{number}: unknown element id '{reference}'")
     return issues
 
 
-def _literal_keys(text: str) -> tuple[set[str], bool]:
+def literal_keys(text: str) -> tuple[set[str], bool]:
     """Top-level keys of the first `json.dumps({...})` in this source, and whether it expands a mapping.
 
     Parsed as a tree, so a nested dict does not cut the block short the way a `.*?}` match would.
@@ -199,12 +199,12 @@ def _literal_keys(text: str) -> tuple[set[str], bool]:
     return keys, False
 
 
-def _literal_issues(paths: list[Path], owners: dict[str, str]) -> list[str]:
+def literal_issues(paths: list[Path], owners: dict[str, str]) -> list[str]:
     """Backend-owned literals, raw API paths and HTML view tabs copied into workbench UI files."""
     found: list[str] = []
     for path in paths:
         relative = _relative(path)
-        for number, line in enumerate(_read(path).splitlines(), start=1):
+        for number, line in enumerate(read(path).splitlines(), start=1):
             for token, owner in owners.items():
                 if token in line:
                     found.append(

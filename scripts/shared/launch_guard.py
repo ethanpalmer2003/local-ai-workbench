@@ -51,7 +51,7 @@ def _entry_target(entry: Mapping[str, Any], key: str) -> tuple[int, float] | Non
     return pid, float(created)
 
 
-def ancestor_pids(process: psutil.Process | None = None) -> set[int]:
+def _ancestor_pids(process: psutil.Process | None = None) -> set[int]:
     """The current process and every parent above it, so a launch never kills its own chain."""
     current = psutil.Process() if process is None else process
     pids: set[int] = set()
@@ -101,7 +101,7 @@ def replace_existing(
     entry = owners.get(identity)
     if entry is None:
         return None
-    keep = ancestor_pids() if protected is None else set(protected)
+    keep = _ancestor_pids() if protected is None else set(protected)
     is_alive = _alive if alive is None else alive
     killer = kill_process_tree if kill is None else kill
     target = _target_pid(entry, is_alive, keep)

@@ -44,8 +44,8 @@ class EngineRosterTests(unittest.TestCase):
         hrx = engines._named("HRX")
         self.assertIsNotNone(hrx)
         assert hrx is not None
-        self.assertIs(engines.status_for(hrx, os="windows"), engines.EngineStatus.BROKEN)
-        self.assertIs(engines.status_for(hrx, os="linux"), engines.EngineStatus.UNTESTED)
+        self.assertIs(engines._status_for(hrx, os="windows"), engines.EngineStatus.BROKEN)
+        self.assertIs(engines._status_for(hrx, os="linux"), engines.EngineStatus.UNTESTED)
         self.assertIn("linux: untested", roster._render([hrx], {}))
 
     def test_the_ladder_column_renders_a_snapshot_cell(self):

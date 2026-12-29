@@ -74,7 +74,7 @@ def _staged_code_changes(paths: list[str], readable: list[str], root: Path | Non
     ]
 
 
-def top_level_constant_changes(
+def _top_level_constant_changes(
     paths: list[str], root: Path | None = None, staged: bool = False, *, sources: TextSources | None = None
 ) -> dict[str, set[str] | None]:
     """Changed top-level constant names per Python path, or None for paths with other code changes.

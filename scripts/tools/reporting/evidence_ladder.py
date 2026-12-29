@@ -58,7 +58,7 @@ def _engine_entries(records: list[evidence.Evidence]) -> dict[str, dict[str, Any
     return dict(sorted(entries.items()))
 
 
-def snapshot_text(records: list[evidence.Evidence]) -> str:
+def _snapshot_text(records: list[evidence.Evidence]) -> str:
     """The tracked per-engine ladder snapshot the roster renders."""
     payload = {
         "_generated_by": "python -m scripts.tools.reporting.evidence_ladder",
@@ -75,7 +75,7 @@ def ladder_cell(entry: dict[str, Any]) -> str:
     return text
 
 
-def render(records: list[evidence.Evidence]) -> str:
+def _render(records: list[evidence.Evidence]) -> str:
     """The ladder page for every collected record."""
     resolutions = evidence.resolve(records)
     current_rows = [
@@ -156,9 +156,9 @@ def render(records: list[evidence.Evidence]) -> str:
 def main(argv: list[str] | None = None) -> int:
     args = page_arguments(__doc__, argv)
     records = evidence.collect()
-    status = publish(OUTPUT, render(records), args.check, "scripts.tools.reporting.evidence_ladder")
+    status = publish(OUTPUT, _render(records), args.check, "scripts.tools.reporting.evidence_ladder")
     status = max(
-        status, publish(SNAPSHOT, snapshot_text(records), args.check, "scripts.tools.reporting.evidence_ladder")
+        status, publish(SNAPSHOT, _snapshot_text(records), args.check, "scripts.tools.reporting.evidence_ladder")
     )
     if status == 0 and not args.check:
         print(f"[INFO] {len(records)} evidence records")
