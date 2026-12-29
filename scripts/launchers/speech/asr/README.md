@@ -2,7 +2,7 @@
 
 - [Speech workspace](PRACTICE-WORKSPACE.md) covers routes, conversation and measurements. [interactive speech-model selection](PRACTICE-MODELS.md) covers ASR framework/model and TTS model choice.
 
-- [Picks and reasons](../../../../notes/asr/ASR-EVALUATION.md). [language lists/counts](../../../config/notes/GENERATED-LANGUAGE-MATRIX.md).
+- [Picks and reasons](../../../../notes/ASR-EVALUATION.md). [language lists/counts](../../../config/notes/GENERATED-LANGUAGE-MATRIX.md).
 - [Generated ASR engine inventory](GENERATED-ASR-ENGINES.md) lists startup choices, file profiles and coverage. [Capability notes](CAPABILITIES-NOTES.md) own terminology and pacing status.
 - [Capabilities](CAPABILITIES.md), [file engines](FILE-ENGINES.md), [Nemotron streaming](NEMOTRON-STREAMING.md) and [Parakeet setup](PARAKEET.md) cover detailed profiles and commands.
 - [Multi-use layouts](MULTIUSE.md): shared Gemma, multiple AudioCpp/llama.cpp servers, concurrency limits and staged test matrix. Its [workload scenarios](MULTIUSE-SCENARIOS.md) own the measurement contract.

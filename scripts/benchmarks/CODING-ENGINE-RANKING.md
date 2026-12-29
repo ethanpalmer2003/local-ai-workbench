@@ -6,7 +6,8 @@
 
 ## Method
 
-Sampling comes from the arm's profile. Times include harness startup and tools. Rows are dated snapshots for their stated build, not claims about later builds.
+Sampling comes from the arm's profile. Times include harness startup and tools. Rows are dated
+snapshots for their stated build, not claims about later builds.
 
 ## Results
 
@@ -20,7 +21,8 @@ Use `vulkan` as the default coding engine, `vulkan-stable` as the fallback, and 
 
 ## Limits
 
-One repeat per task means a few seconds of noise, not a ranking gap. Treat a number as reliable for its stated build and date only, and re-run the pair when the build changes.
+One repeat per task means a few seconds of noise, not a ranking gap. Treat a number as reliable for
+its stated build and date only, and re-run the pair when the build changes.
 
 ## Related
 

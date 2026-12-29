@@ -59,6 +59,10 @@ class FolderRuleTests(unittest.TestCase):
         ends = inventory_code.folder_validation([folder(".agents/skills/custom/docs-writing", 1, 0)])
         self.assertEqual(ends.single, [])
 
+    def test_a_harness_locale_bundle_may_hold_one_file(self):
+        ends = inventory_code.folder_validation([folder("harness/auto-rag/locale", 1, 0)])
+        self.assertEqual(ends.single, [])
+
     def test_an_os_area_may_hold_one_platform_file(self):
         ends = inventory_code.folder_validation(
             [folder("scripts/launchers/runtime/linux", 1, 0), folder("notes/linux", 1, 0)]

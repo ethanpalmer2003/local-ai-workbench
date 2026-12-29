@@ -17,7 +17,7 @@ from scripts.launchers.runtime.resources import start_resource_watcher, summariz
 MEMORY_SOURCE = "Windows dedicated-memory counters; per-process allocations and whole-adapter usage are distinct"
 VRAM_CAVEATS = [
     line[2:].strip()
-    for line in (project_cfg.REPORT_TEMPLATES_DIR / "VRAM-CAVEATS.md").read_text(encoding="utf-8").splitlines()
+    for line in (project_cfg.TEMPLATES_DIR / "VRAM-CAVEATS.md").read_text(encoding="utf-8").splitlines()
     if line.startswith("- ")
 ]
 

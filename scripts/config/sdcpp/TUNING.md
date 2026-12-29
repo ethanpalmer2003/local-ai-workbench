@@ -15,7 +15,7 @@ Screens: [quantized memory](Q4-MEMORY.md), [quantized checkpoint](QUANTIZED.md).
 - CPU text encoding and smaller VAE tiles trade host RAM and decode time for VRAM. Neither is
   default. Trade-offs: memory screens above.
 - Quantized checkpoint is the default. Full-precision numbers are historical. They do not describe it.
-- Image comparisons live in [images](../images/TUNING.md): backend records, the offload screen,
+- Image comparisons live in [images](../notes/IMAGE-TUNING.md): backend records, the offload screen,
   and the ComfyUI placement screen.
 - Three-way image-to-video comparison, 2026-12-11:
   - Setup: ComfyUI / sd.cpp Vulkan / sd.cpp ROCm, one shared first frame, 640x352, 121 frames at

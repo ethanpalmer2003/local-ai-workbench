@@ -22,5 +22,8 @@ bat/windows/browser/launch_workbench.bat
 
 - Services lists endpoints, load hints, multistart boxes and per-service controls. Start and stop follow owned processes through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is refused, not adopted.
 - Models shows catalog, package, install, estimate and measured VRAM rows. Harnesses lists each harness interface and gateway setup in [HARNESSES.md](HARNESSES.md).
-- Evidence and Logs query the configured run and log roots. Docs groups maintained Markdown and YAML under Readmes, Generated, Results, Guides, Agent rules, Notes, Running lists, YAML and Other, tags each document Keep or Review, shows inbound link counts and lists merge candidates. select one to read rendered Markdown or its raw source. Practice, Full stack test, Comparison and Model settings embed the speech pages.
+- Evidence and Logs query configured run and log roots. Docs groups maintained Markdown and YAML
+  into the named categories, tags each Keep or Review, and lists merge candidates. Docs shows inbound
+  link counts and opens rendered or raw source. Practice, Full stack test, Comparison and Model settings
+  embed speech pages.
 - Routes, actions and metadata come from [server.py](server.py), [api.py](api.py) and [ui_metadata.py](ui_metadata.py). The UI renders them without its handle copies.

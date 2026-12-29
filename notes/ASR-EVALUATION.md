@@ -1,8 +1,8 @@
 # ASR selection rationale
 
 The configured engines and models are owned by `launcher_profiles` and `launcher_speech`. This page records why each option exists.
-The comparison runner and limits are in [ASR comparison runner](../../scripts/tests/cases/speech/asr/RUNNER.md), installs and models in
-[ASR file engines](../../scripts/launchers/speech/asr/FILE-ENGINES.md) and the engine wiring in [ASR launcher guide](../../scripts/launchers/speech/asr/README.md).
+The comparison runner and limits are in [ASR comparison runner](../scripts/tests/cases/speech/asr/RUNNER.md), installs and models in
+[ASR file engines](../scripts/launchers/speech/asr/FILE-ENGINES.md) and the engine wiring in [ASR launcher guide](../scripts/launchers/speech/asr/README.md).
 
 Goal: English/French/Spanish conversation with Gemma E4B and Supertonic. Language
 quality and runtime behavior are separate. Synthetic English checks do not rank
@@ -33,7 +33,7 @@ latency and resources. Separate CPU/GPU, loading, first partial and final text
 label failures, unsupported languages and untested quality distinctly.
 
 Evidence: Cohere resident check
-(../../runs/tests/asr/shared/resident_compare/unreviewed/1793254500105109300/artifacts/report.json),
-[capabilities](../../scripts/launchers/speech/asr/CAPABILITIES.md) ,
-[language coverage](../../scripts/config/notes/GENERATED-LANGUAGE-MATRIX.md) . TTS framework selection is separate:
-AudioCpp is the choice ([overview](../../scripts/launchers/speech/both/audiocpp/README.md)).
+(../runs/tests/asr/shared/resident_compare/unreviewed/1793254500105109300/artifacts/report.json),
+[capabilities](../scripts/launchers/speech/asr/CAPABILITIES.md) ,
+[language coverage](../scripts/config/notes/GENERATED-LANGUAGE-MATRIX.md) . TTS framework selection is separate:
+AudioCpp is the choice ([overview](../scripts/launchers/speech/both/audiocpp/README.md)).

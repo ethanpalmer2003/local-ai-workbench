@@ -40,7 +40,9 @@
 
 ### Qwen4: PolyStrata against Strata on the RX 7800 XT
 
-The 2026-12-26 run used Unsloth UD-IQ4_XS, shared Q8_0 PLE, 131072 context, temperature 0, seed 42, reasoning off and one request at a time: the tracked Strata profile against PolyStrata's generated setup, not defaults against defaults.
+The 2026-12-26 run used Unsloth UD-IQ4_XS, shared Q8_0 PLE, 131072 context, temperature 0, seed 42,
+reasoning off and one request at a time. It compared tracked Strata against PolyStrata's
+generated setup, not defaults against defaults.
 
 | Setting | PolyStrata | Strata |
 | --- | --- | --- |
@@ -52,13 +54,21 @@ The 2026-12-26 run used Unsloth UD-IQ4_XS, shared Q8_0 PLE, 131072 context, temp
 | MTP | embedded 2-bit shortlist, 152 MiB | separate Q8_0 runtime, 1041 MiB |
 | Measured | 88.5 decode, 2080 prefill | 74.6 decode, 1398 prefill |
 
-PolyStrata got `--context 131072` and `--kv q8_0`. its setup added `--kv-whole`, 1280 MiB WDDM reserve and a 7 GiB RAM keep. Strata uses this repo's tracked profile with `--prefill 4096`, `--kv int8`, 1024 MiB reserve and the MTP runtime, not engine defaults. A 131072/Q8-KV RustingStrata comparison measured Vulkan 81.5 decode and 872 prefill against the existing PolyStrata arm at 88.5 decode and 2080 prefill.
+PolyStrata got `--context 131072` and `--kv q8_0`. Its setup added `--kv-whole`, 1280 MiB WDDM reserve
+and a 7 GiB RAM keep. Strata uses this repo's tracked profile with `--prefill 4096`, `--kv int8`,
+1024 MiB reserve and the MTP runtime, not engine defaults. A 131072/Q8-KV RustingStrata comparison
+measured Vulkan 81.5 decode and 872 prefill against the existing PolyStrata arm at 88.5 decode and
+2080 prefill.
 
-Strata's log reports its 23.25 GiB expert arena did not fit in about 17-18 GiB free RAM, and 598 of 837 prompt-lend slots read from disk per chunk. `--prefill auto` reached 78.2 decode and 1614 prefill but still read all 1171 lend slots. PolyStrata kept 5.7 GiB of cold experts mapped.
+Strata's log reports its 23.25 GiB expert arena did not fit in about 17-18 GiB free RAM, and 598 of 837
+prompt-lend slots read from disk per chunk. `--prefill auto` reached 78.2 decode and 1614 prefill but
+still read all 1171 lend slots. PolyStrata kept 5.7 GiB of cold experts mapped.
 
 ## Decision
 
-PolyStrata is the tracked default backend: decode ties within run variance, prefill is faster, load is about 9 s against 37-40 s, and it needs no conversion or hardlink. Strata may close the gap with `--prefill auto` and more RAM. Strata's converted model files are retired.
+PolyStrata is the tracked default backend: decode ties within run variance, prefill is faster,
+load is about 9 s against 37-40 s, and it needs no conversion or hardlink. Strata may close the gap
+with `--prefill auto` and more RAM. Strata's converted model files are retired.
 
 ## Limits
 

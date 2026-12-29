@@ -67,7 +67,6 @@ AGENTS_SKILLS_DIR = AGENTS_DIR / "skills"
 TEMPLATES_DIR = AGENTS_DIR / "templates"
 REVIEW_TEMPLATES_DIR = TEMPLATES_DIR / "review"
 BENCHMARK_TEMPLATES_DIR = TEMPLATES_DIR / "benchmarks"
-REPORT_TEMPLATES_DIR = TEMPLATES_DIR / "reports"
 HARNESS_DIR = BASE_DIR / "harness"
 HEAVY_TREES_FILE = HARNESS_DIR / "policies" / "heavy_trees.json"
 EVENT_GUARD = HARNESS_DIR / "guards" / "event_guard.mjs"
@@ -324,7 +323,6 @@ COMPONENTS.update(
         "coding_agent/commandcode": ComponentPaths("coding_agent/commandcode"),
         "tools": ComponentPaths("tools", mirrors=("state",)),
         "qmd": ComponentPaths("qmd", models_override="qmd/models", mirrors=("models",)),
-        "images": ComponentPaths("images", mirrors=("config",)),
         "speech/asr/llamacpp": ComponentPaths(
             "speech/asr/llamacpp",
             framework_override="llm/llamacpp",

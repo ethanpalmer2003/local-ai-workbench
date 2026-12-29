@@ -462,8 +462,11 @@ def empty_folders(roots: Iterable[Path]) -> list[Path]:
 
 
 def _single_file_layout(directory: str) -> bool:
-    """Whether a one-file folder is the required shape: a skill package or an OS area."""
-    return directory.startswith(SINGLE_FILE_LAYOUTS) or bool(PLATFORM_LAYOUT_NAMES & set(Path(directory).parts))
+    """Whether a one-file folder is required: a skill package, harness locale bundle or OS area."""
+    parts = Path(directory).parts
+    if len(parts) == 3 and parts[0] == "harness" and parts[2] == "locale":
+        return True
+    return directory.startswith(SINGLE_FILE_LAYOUTS) or bool(PLATFORM_LAYOUT_NAMES & set(parts))
 
 
 def folder_validation(folders: list[FolderRecord]) -> FolderEnds:
