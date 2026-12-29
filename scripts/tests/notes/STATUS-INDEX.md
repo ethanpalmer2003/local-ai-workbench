@@ -2,7 +2,7 @@
 
 Index only: one line per checked area. Run artifacts hold the measurements behind these lines.
 
-- TTS framework selection is AudioCpp. Piper, Sherpa and Kobold embedded TTS stay alternatives, and further comparisons are closed. Sherpa ASR stays in scope.
+- TTS framework selection is AudioCpp. Piper, Sherpa and Kobold embedded TTS stay alternatives, and further comparisons are closed.
 
 - Language recognition selection follows the [defaults map](../../config/README.md#defaults-and-overlay). Whisper Vulkan is the measured faster alternate. Report (output/shared/framework_compare/unreviewed/1794123067862277200/artifacts/report.json).
 

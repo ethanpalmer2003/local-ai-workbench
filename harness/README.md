@@ -8,11 +8,11 @@ the harness discards and the scan guard refuses to walk.
 This host runs Pi, Oppi, Codex and FreeHand with the shared blockers. Command Code keeps earlier wiring without
 updates here.
 
-## Retired harnesses
+## Retired inventory
 
-Fully removed on 2026-12-28, not disabled rows in `update_frameworks`: OpenCode, Goose, Paseo, DeepSeek
-Harness, LittleCoder, NanoCoder, Oh My Pi and gaiacpp. OpenChamber was removed earlier. They have no catalog
-entry, download spec, launcher, adapter, settings or state path here, so nothing installs, updates or selects them.
+Retired models, harnesses and frameworks are named only in [RETIRED.md](../notes/RETIRED.md), with the reason each
+was retired. Removed harnesses have no catalog entry, download spec, launcher, adapter, settings or state path here,
+so `update_frameworks` neither checks nor updates them.
 [COVERAGE.md](COVERAGE.md) lists each host's capabilities and the branches each adapter enforces,
 [deferred.yaml](../scripts/config/shared/deferred.yaml) records what stays parked, and
 `python -m scripts.tools.reporting.harness_coverage` regenerates it.

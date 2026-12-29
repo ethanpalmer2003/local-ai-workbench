@@ -1,4 +1,4 @@
-"""Check maintained Markdown: placement, roles, budgets, links and model-name policy."""
+"""Check maintained Markdown: placement, roles, budgets, links, model and retired-name policy."""
 
 import argparse
 import importlib.util
@@ -79,7 +79,7 @@ def _tracked_target(destination: Path) -> bool:
 
 
 UNTRACKED_PARTS = frozenset({"output", "old", "retired", "trash"})
-RUNNING_LISTS = frozenset({"TODO.md", "OPEN-QUESTIONS-RESOLVED.md", "UPSTREAM-INDEX.md"})
+RUNNING_LISTS = frozenset({"TODO.md", "OPEN-QUESTIONS-RESOLVED.md", "UPSTREAM-INDEX.md", "RETIRED.md"})
 POLICY_NUMBERS = (
     (
         r"\b(?:700|1000|1400)\s+words\b|\b(?:large|medium|long),\s*(?:700|1000|1400)\b",
@@ -674,6 +674,55 @@ def _importable(module: str) -> bool:
         return False
 
 
+RETIRED_LOG = project_cfg.NOTES_DIR / "RETIRED.md"
+
+
+def _retired_entries() -> list[tuple[str, tuple[str, ...]]]:
+    """The retired names and explicit aliases listed in the retirement log."""
+    if not RETIRED_LOG.is_file():
+        return []
+    entries: list[tuple[str, tuple[str, ...]]] = []
+    for line in RETIRED_LOG.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) != 4:
+            continue
+        name, aliases_cell, _date, _reason = cells
+        if not name or name.lower() == "retired" or set(name) <= {"-", ":"}:
+            continue
+        entries.append((name, tuple(re.findall(r"`([^`]+)`", aliases_cell))))
+    return entries
+
+
+def _retired_terms() -> list[tuple[str, re.Pattern[str]]]:
+    """One compiled matcher per retired entry, covering its name and written aliases."""
+    terms = []
+    for name, aliases in _retired_entries():
+        alternatives = []
+        for term in (name, *aliases):
+            alternatives.append(re.escape(term).replace(r"\ ", r"\s+"))
+        pattern = re.compile(r"(?<![A-Za-z0-9_])(?:" + "|".join(alternatives) + r")(?![A-Za-z0-9_])", re.IGNORECASE)
+        terms.append((name, pattern))
+    return terms
+
+
+def _retired_name_issues(files: list[Path]) -> list[str]:
+    """Retired entries belong only in the retirement log, with their reason."""
+    issues = []
+    for path in files:
+        if path.suffix != ".md" or path.resolve() == RETIRED_LOG.resolve():
+            continue
+        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
+        text = _cached_text(path)
+        for name, pattern in _retired_terms():
+            match = pattern.search(text)
+            if match:
+                place = f"{relative}:{_line_at(text, match.start())}"
+                issues.append(f"{place}: names retired entry {name}; move it to notes/RETIRED.md with the reason")
+    return issues
+
+
 def _model_names_skipped(relative: str) -> bool:
     """The catalog, dated evidence and native layouts may name an instance."""
     return relative.startswith(MODEL_NAME_ALLOWED)
@@ -748,6 +797,7 @@ def main(argv: list[str] | None = None) -> int:
         _root_document_issues()
         + _role_issues(files)
         + _model_name_issues(files)
+        + _retired_name_issues(files)
         + _cap_table_issues()
         + _guard_reference_issues()
         + _hub_sibling_issues(files)

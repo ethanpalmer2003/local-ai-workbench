@@ -21,8 +21,8 @@ weights. `--output transcript.txt` is available for NeMo and AudioCpp. Other CLI
 Existing output files are refused.
 
 `--mode live` explicitly activates microphone capture for NeMo or speech.cpp. speech.cpp's VAD-driven
-utterance recognition differs from Nemotron's stateful streaming. Sherpa's ASR profile was retired on
-2026-11-08 with its framework and weights.
+utterance recognition differs from Nemotron's stateful streaming. Retired local profiles are recorded in
+[RETIRED.md](../../../../notes/RETIRED.md).
 
 Model restore: `download_models.bat --group asr --download`. AudioCpp reads its speech model from
 the catalog. Native auto-fetch caches stay inside canonical model roots.

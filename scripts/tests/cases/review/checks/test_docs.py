@@ -50,6 +50,7 @@ class RoleTests(unittest.TestCase):
             "notes/TODO.md",
             "notes/OPEN-QUESTIONS-RESOLVED.md",
             "notes/UPSTREAM-INDEX.md",
+            "notes/RETIRED.md",
             "scripts/tests/notes/STATUS-INDEX.md",
             "scripts/tests/notes/OUTCOMES.md",
             ".agents/skills/custom/failure-modes/SKILL.md",
@@ -67,6 +68,7 @@ class RoleTests(unittest.TestCase):
             ".agents/rules/CHECKS.md": "agent rule",
             ".agents/rules/CODE.md": "agent rule",
             "notes/TODO.md": "running list",
+            "notes/RETIRED.md": "running list",
             "notes/REVIEWS.md": "review record",
             "notes/ONBOARDING.md": "note",
             "scripts/tests/notes/STATUS-INDEX.md": "running list",
@@ -135,6 +137,21 @@ class RoleTests(unittest.TestCase):
 
     def test_documented_caps_match_the_gate(self):
         self.assertEqual(docs._cap_table_issues(), [])
+
+
+class RetiredNameTests(unittest.TestCase):
+    def test_the_log_is_allowed_and_a_retired_name_elsewhere_is_reported(self):
+        log = project_cfg.NOTES_DIR / "RETIRED.md"
+        self.assertTrue(log.is_file())
+        self.assertEqual(docs._retired_name_issues([log]), [])
+        probe = project_cfg.NOTES_DIR / "RETIRED-PROBE.md"
+        probe.write_text("# Probe\n\nUnsloth's fork is listed here.\n", encoding="utf-8")
+        try:
+            issues = docs._retired_name_issues([probe])
+        finally:
+            probe.unlink()
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn("notes/RETIRED.md", issues[0])
 
 
 class PointerTests(unittest.TestCase):
