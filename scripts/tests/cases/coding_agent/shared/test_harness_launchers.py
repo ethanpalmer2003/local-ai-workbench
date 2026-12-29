@@ -18,6 +18,33 @@ from scripts.tests.shared.paths import CasePaths
 
 
 class HarnessLauncherTests(unittest.TestCase):
+    def test_freehand_web_resume_patches_source_and_packaged_bundles(self):
+        from scripts.config.coding_agent import freehand_patch
+
+        old = freehand_patch.OLD_HANDLER
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            source = root / "src" / "freehand" / "web" / "app.js"
+            packaged = (
+                root
+                / "desktop"
+                / "dist"
+                / "win-unpacked"
+                / "resources"
+                / "freehand"
+                / "_internal"
+                / "freehand"
+                / "web"
+                / "app.js"
+            )
+            for path in (source, packaged):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(old, encoding="utf-8")
+            self.assertTrue(freehand_patch.ensure_web_resume(root))
+            self.assertIn("function resyncOpenSession()", source.read_text(encoding="utf-8"))
+            self.assertIn("function resyncOpenSession()", packaged.read_text(encoding="utf-8"))
+            self.assertTrue(freehand_patch.ensure_web_resume(root))
+
     @staticmethod
     def freehand_client(folder: str) -> agent_settings.FreehandStartupRequestClientSettings:
         client = replace(

@@ -37,18 +37,31 @@ window.addEventListener("online", resyncOpenSession);
 """
 
 
+def _web_resume_targets(framework_dir: Path) -> list[Path]:
+    """Source web app plus packaged desktop bundles that serve the same page."""
+    targets = [framework_dir / "src" / "freehand" / "web" / "app.js"]
+    dist = framework_dir / "desktop" / "dist"
+    if dist.is_dir():
+        targets.extend(sorted(dist.glob("*-unpacked/resources/freehand/_internal/freehand/web/app.js")))
+    return targets
+
+
 def ensure_web_resume(framework_dir: Path) -> bool:
-    """Apply the web-UI reconnect patch once. return True when the source is patched."""
-    path = framework_dir / "src" / "freehand" / "web" / "app.js"
-    if not path.is_file():
+    """Apply the web-UI reconnect patch to source and packaged bundles."""
+    targets = [path for path in _web_resume_targets(framework_dir) if path.is_file()]
+    if not targets:
         return False
-    text = path.read_text(encoding="utf-8")
-    if "function resyncOpenSession()" in text:
-        return True
-    if OLD_HANDLER not in text:
-        return False
-    atomic.write_text(path, text.replace(OLD_HANDLER, NEW_HANDLER, 1))
-    return True
+    patched = False
+    for path in targets:
+        text = path.read_text(encoding="utf-8")
+        if "function resyncOpenSession()" in text:
+            patched = True
+            continue
+        if OLD_HANDLER not in text:
+            return False
+        atomic.write_text(path, text.replace(OLD_HANDLER, NEW_HANDLER, 1))
+        patched = True
+    return patched
 
 
 HOOKS_EVENTS_OLD = 'EVENTS = ("on_session_start", "pre_bash", "post_bash", "post_turn")'
