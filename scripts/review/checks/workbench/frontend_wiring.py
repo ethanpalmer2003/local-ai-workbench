@@ -530,10 +530,10 @@ def _workbench_unit_toggle_issues(
         issues.append("workbench components must own the GiB/GB formatter")
     if "GiB used" in app_js:
         issues.append("workbench GPU text must use the shared memory formatter")
-    header_ids = ("ram-memory", "services-ready", "models-installed", "workbench-platform")
+    header_ids = ("ram-memory", "listener-count", "models-installed", "workbench-platform")
     missing_headers = any(f'id="{name}"' not in html for name in header_ids)
     if missing_headers or "status.ram" not in app_js or "status.services" not in app_js:
-        issues.append("workbench header must report GPU, RAM, services, models and platform from /api/status")
+        issues.append("workbench header must report GPU, RAM, listeners, models and platform from /api/status")
     return issues
 
 

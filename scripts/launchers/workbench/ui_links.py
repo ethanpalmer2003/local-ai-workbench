@@ -1,7 +1,12 @@
 """Workbench Links tab rows: local UI routes, gateways, proxies and direct URLs."""
 
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
-from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, ServiceEndpoint, gateway_href
+from scripts.launchers.workbench.endpoints import (
+    ALL_SERVICE_ENDPOINTS,
+    SERVICE_ENDPOINTS,
+    ServiceEndpoint,
+    gateway_href,
+)
 
 UI_ROUTES: dict[str, str] = {
     "practice": "/practice",
@@ -42,6 +47,21 @@ def _service_row(service_id: str, endpoint: ServiceEndpoint) -> dict[str, str]:
     }
 
 
+def _kobold_lite_row() -> dict[str, str]:
+    endpoint = ALL_SERVICE_ENDPOINTS["koboldcpp"]
+    proxy = _local_url(endpoint.internal_port) if endpoint.internal_port is not None else ""
+    return {
+        "id": "kobold_lite",
+        "label": "Kobold Lite",
+        "service": "koboldcpp",
+        "href": UI_ROUTES["kobold_lite"],
+        "gateway": gateway_href("koboldcpp"),
+        "proxy": proxy,
+        "direct": _local_url(endpoint.port),
+        "note": "Lite proxy UI and native KoboldCpp UI",
+    }
+
+
 def ui_links() -> dict[str, list[dict[str, str]]]:
     """Every workbench UI and every framework UI at gateway, proxy and direct levels."""
     workbench = [
@@ -52,13 +72,7 @@ def ui_links() -> dict[str, list[dict[str, str]]]:
             "href": UI_ROUTES["llama_ui"],
             "note": "llama.cpp UI with speech",
         },
-        {
-            "id": "kobold_lite",
-            "label": "Kobold Lite",
-            "service": "koboldcpp",
-            "href": UI_ROUTES["kobold_lite"],
-            "note": "KoboldCpp Lite through the gateway",
-        },
+        _kobold_lite_row(),
     ]
     default_services = set(DEFAULT_FRAMEWORKS.values())
     ordered_ids = [service_id for service_id in SERVICE_PRESENTATION if service_id in SERVICE_ENDPOINTS]

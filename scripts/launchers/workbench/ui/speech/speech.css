@@ -111,6 +111,7 @@
   #measurements { margin-top:20px; overflow-x:auto; }
   #measurements table { width:100%; border-collapse:collapse; text-align:left; }
   #measurements :is(td,th) { padding:8px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  #measurements #clear-metrics { margin-top:12px; }
   #measurements tbody tr[data-state=failed] { color:var(--bad); background:rgba(255,133,133,.08); }
   #measurements tbody tr[data-state=failed] td:last-child { font-weight:600; }
   #measurements tbody tr[data-state=canceled] { color:var(--dim); }

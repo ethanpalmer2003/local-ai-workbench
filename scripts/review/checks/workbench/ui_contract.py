@@ -223,6 +223,10 @@ def _static_layout_issues(speech: str, speech_css: str, ui_css: str, shared_css:
     comparison = speech.split('<div class="comparison-input">', 1)[-1].split('<section id="comparison-results"', 1)[0]
     if comparison.index("comparison-composer") > comparison.index("comparison-load"):
         issues.append("comparison textbox must sit at the top of the input column")
+    if ".gen-field > textarea" not in ui_css or ".gen-field textarea" in ui_css:
+        issues.append("image fields must not override the shared composer textarea background")
+    if "#measurements #clear-metrics { margin-top:" not in speech_css:
+        issues.append("clear measurements must have top spacing below the column header")
     if (
         "flex-direction: column" not in ui_css.split(".topbar {", 1)[1].split("}", 1)[0]
         or "justify-content: flex-start" not in ui_css.split(".topbar-row {", 1)[1].split("}", 1)[0]
@@ -333,12 +337,23 @@ def _listener_marker_issues() -> list[str]:
     root = project_cfg.component("workbench").launcher_dir / "ui"
     html = _read(root / "index.html")
     app = _read(root / "app.js")
+    css = _read(root / "styles.css")
     checks = (
         ('id="service-listeners"' in html, "workbench header needs a service listeners marker row"),
         ("getElementById('service-listeners')" in app, "workbench must wire the service listeners row"),
         (
             "listener-chip" in app and "service.port" in app and "status.workbench?.port" in app,
             "listener markers must include the workbench and service listener ports",
+        ),
+        (
+            'id="listener-count"' in html and "getElementById('listener-count')" in app and "Services ready" not in app,
+            "workbench must show one listener active/total count, not a separate services ready readout",
+        ),
+        (
+            "'data-ready': String(Boolean(service.ready))" in app
+            and '.ready-chip[data-state="listening"]::before { background: var(--warn); }' in css
+            and '.listener-chip[data-state="stopped"]::before { background: transparent; }' in css,
+            "listener chips must use blank stopped, yellow listening and green ready markers",
         ),
     )
     return [message for passed, message in checks if not passed]

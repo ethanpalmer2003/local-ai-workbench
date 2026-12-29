@@ -34,9 +34,9 @@ let viewGroups = [];
 let defaultView = '';
 let tabs = [];
 const view = document.getElementById('view');
-const servicesReady = document.getElementById('services-ready');
 const modelsInstalled = document.getElementById('models-installed');
 const workbenchPlatform = document.getElementById('workbench-platform');
+const listenerCount = document.getElementById('listener-count');
 const serviceListeners = document.getElementById('service-listeners');
 const removeToken = document.getElementById('remove-token');
 const refreshButton = document.getElementById('refresh-workbench');
@@ -152,11 +152,6 @@ async function refreshConnection() {
     const serviceRows = Array.isArray(status.services)
       ? [...status.services].sort((left, right) => String(left.id).localeCompare(String(right.id)))
       : [];
-    const servicesUp = serviceRows.filter((service) => service.ready).length;
-    if (servicesReady) {
-      servicesReady.textContent = `Services ready ${servicesUp}/${serviceRows.length}`;
-      servicesReady.title = `Services ready: ${servicesUp} of ${serviceRows.length} configured endpoints`;
-    }
     const modelCounts = status.models || {};
     if (modelsInstalled) {
       modelsInstalled.textContent = `Models installed ${modelCounts.installed ?? 0}/${modelCounts.total ?? 0}`;
@@ -175,13 +170,18 @@ async function refreshConnection() {
           : []),
         ...serviceRows,
       ];
+      const activeListeners = listeners.filter((service) => service.ready || service.listening).length;
+      if (listenerCount) {
+        listenerCount.textContent = `Listeners ${activeListeners}/${listeners.length}`;
+        listenerCount.title = `Active service listeners: ${activeListeners} of ${listeners.length}`;
+      }
       serviceListeners.replaceChildren(
         ...listeners.map((service) => {
           const state = service.ready ? 'ready' : service.listening ? 'listening' : 'stopped';
           return el('span', {
             class: 'ready-chip listener-chip',
             'data-state': state,
-            'data-ready': String(Boolean(service.ready || service.listening)),
+            'data-ready': String(Boolean(service.ready)),
             title: `${service.id}: ${state} on port ${service.port}`,
             text: `${service.id} :${service.port}`,
           });
@@ -208,7 +208,7 @@ async function refreshConnection() {
       ramMemory.title = ram ? `RAM total ${bytes(ram.total_bytes)}` : '';
     }
   } catch (error) {
-    if (servicesReady) servicesReady.textContent = 'Services unavailable';
+    if (listenerCount) listenerCount.textContent = 'Listeners unavailable';
     if (modelsInstalled) modelsInstalled.textContent = 'Models unavailable';
     if (workbenchPlatform) workbenchPlatform.textContent = 'Workbench unavailable';
     if (serviceListeners) {

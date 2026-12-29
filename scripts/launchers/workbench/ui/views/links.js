@@ -50,7 +50,7 @@ export async function render(container) {
           row.note ? el('span', { class: 'muted', text: row.note }) : null,
         );
         const address =
-          row.kind === 'Framework UIs'
+          row.kind === 'Framework UIs' || row.gateway || row.proxy || row.direct
             ? addressCell([
                 ['Gateway (LAN)', row.gateway],
                 ['Proxy (PC)', row.proxy],

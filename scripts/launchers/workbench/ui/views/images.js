@@ -350,7 +350,7 @@ export async function render(container, viewId) {
     arrow.append(arrowPath);
     const promptField = el(
       'div',
-      { class: 'gen-field' },
+      {},
       el(
         'div',
         { class: 'composer-shell' },
