@@ -34,6 +34,7 @@ from scripts.launchers.shared.transport.multipart import audio_upload
 from scripts.launchers.speech.asr import selector as asr_selector
 from scripts.launchers.speech.asr.shared import stages as speech_stages
 from scripts.launchers.workbench import actions, server
+from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.native_suites import native_policy, refuse_existing_sessions, service_ports
 from scripts.tests.shared.paths import CasePaths, RunPaths
@@ -154,7 +155,7 @@ def _send_chat(
         "chat_template_kwargs": {"enable_thinking": False},
     }
     started = time.perf_counter()
-    response = _api(session, "POST", base, "/gateway/practice/v1/chat/completions", payload, timeout=180)
+    response = _api(session, "POST", base, "/v1/chat/completions", payload, timeout=180)
     reply = response["choices"][0]["message"]["content"].strip()
     if not reply:
         raise RuntimeError(f"LLM returned an empty reply: {response}")
@@ -184,7 +185,7 @@ def _send_image(
     payload = image_request_payload(reply, description, loras)
     _set_stage(adapter, monitors, "image_request")
     started = time.perf_counter()
-    response = _api(session, "POST", base, "/gateway/practice/v1/images/generations", payload, timeout=240)
+    response = _api(session, "POST", base, "/v1/images/generations", payload, timeout=240)
     data = response.get("data") or []
     if not data or not data[0].get("b64_json"):
         raise RuntimeError(f"Image response carried no b64_json: {str(response)[:240]}")
@@ -311,10 +312,7 @@ def _send_tts(
     payload = {"input": "Hello there, this is a short voice test.", "response_format": "wav", "stream": False}
     started = time.perf_counter()
     response = session.post(
-        base + "/gateway/practice/v1/audio/speech",
-        json=payload,
-        headers={**HEADERS, "Content-Type": "application/json"},
-        timeout=180,
+        base + "/v1/audio/speech", json=payload, headers={**HEADERS, "Content-Type": "application/json"}, timeout=180
     )
     if not response.ok:
         raise RuntimeError(f"TTS request answered {response.status_code}: {response.text[:300]}")
@@ -347,10 +345,7 @@ def _send_asr(
     _set_stage(adapter, monitors, "asr_request")
     started = time.perf_counter()
     response = session.post(
-        base + "/gateway/practice/v1/audio/transcriptions",
-        data=body,
-        headers={**HEADERS, "Content-Type": content_type},
-        timeout=180,
+        base + "/v1/audio/transcriptions", data=body, headers={**HEADERS, "Content-Type": content_type}, timeout=180
     )
     if not response.ok:
         raise RuntimeError(f"ASR request answered {response.status_code}: {response.text[:300]}")
@@ -374,7 +369,7 @@ def _send_video(
     _set_stage(adapter, monitors, "video_request")
     payload = {"backend": "comfyui-video", "prompt": prompt}
     started = time.perf_counter()
-    response = _api(session, "POST", base, "/gateway/practice/workspace/generate", payload, timeout=900)
+    response = _api(session, "POST", base, "/workspace/generate", payload, timeout=900)
     result = response.get("videogen") or response.get("image") or {}
     if not isinstance(result, dict) or not result.get("b64"):
         raise RuntimeError(f"ComfyUI video response carried no video: {str(response)[:300]}")
@@ -645,7 +640,10 @@ def main() -> int:
     parser.add_argument(
         "--defaults", action="store_true", help="Measure generation peaks for plain workbench defaults, excluding video"
     )
+    consent.flag(parser)
     args = parser.parse_args()
+    if not consent.ask("Workbench VRAM measurement", 600, args.yes, always=True):
+        return 1
     context = dict(require_native_execution("Workbench VRAM measurement"))
     run = CasePaths(__file__).new_run()
     state = project_cfg.component("speech/asr/shared").state_dir / "practice_models.json"
