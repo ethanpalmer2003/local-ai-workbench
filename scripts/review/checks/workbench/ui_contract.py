@@ -337,23 +337,37 @@ def _listener_marker_issues() -> list[str]:
     root = project_cfg.component("workbench").launcher_dir / "ui"
     html = _read(root / "index.html")
     app = _read(root / "app.js")
+    settings = _read(root / "settings.js")
     css = _read(root / "styles.css")
     checks = (
-        ('id="service-listeners"' in html, "workbench header needs a service listeners marker row"),
-        ("getElementById('service-listeners')" in app, "workbench must wire the service listeners row"),
         (
-            "listener-chip" in app and "service.port" in app and "status.workbench?.port" in app,
-            "listener markers must include the workbench and service listener ports",
+            'id="stage-rows"' in html and "getElementById('stage-rows')" in settings,
+            "workbench header needs one stage row container",
+        ),
+        (
+            "stage-row" in settings and "runtime-framework" in settings and "runtime-state" in settings,
+            "each stage row must show the framework listener and model state",
+        ),
+        (
+            "service.port" in settings and "service?.loaded" in settings and "status.workbench?.port" in app,
+            "runtime rows must report framework ports and loaded model state",
         ),
         (
             'id="listener-count"' in html and "getElementById('listener-count')" in app and "Services ready" not in app,
             "workbench must show one listener active/total count, not a separate services ready readout",
         ),
         (
-            "'data-ready': String(Boolean(service.ready))" in app
-            and '.ready-chip[data-state="listening"]::before { background: var(--warn); }' in css
-            and '.listener-chip[data-state="stopped"]::before { background: transparent; }' in css,
-            "listener chips must use blank stopped, yellow listening and green ready markers",
+            'id="service-listeners"' not in html
+            and 'id="stage-readiness"' not in html
+            and 'id="stage-switches"' not in html,
+            "workbench must not duplicate stages and listeners in separate rows",
+        ),
+        (
+            '.runtime-state[data-state="active"]::before, '
+            '.runtime-state[data-state="loaded"]::before { background: var(--ok); }'
+            in css
+            and '.runtime-state[data-state="loading"]::before { background: var(--warn); }' in css,
+            "runtime rows must distinguish framework active and model loaded states",
         ),
     )
     return [message for passed, message in checks if not passed]

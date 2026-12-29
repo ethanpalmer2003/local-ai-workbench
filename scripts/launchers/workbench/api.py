@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 import psutil
+import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
@@ -57,6 +58,8 @@ gateway_href = ui_metadata_mod.gateway_href
 ListenerMap = dict[int, list[int]]
 ListenerFinder = Callable[..., ListenerMap]
 ReadyProbe = Callable[[tuple[str, ServiceEndpoint]], bool]
+LoadedProbe = Callable[[tuple[str, ServiceEndpoint]], bool | None]
+LAZY_MODEL_SERVICES = frozenset({"llamacpp", "polystrata"})
 
 
 class ModelRow(TypedDict):
@@ -80,6 +83,7 @@ class ServiceRow(TypedDict):
     internal_port: int | None
     ready: bool
     listening: bool
+    loaded: bool | None
     pid: int | None
     launch: str
 
@@ -438,6 +442,22 @@ def _ready(item: tuple[str, ServiceEndpoint]) -> bool:
     return http_ready(url, timeout=0.4)
 
 
+def _loaded_state(item: tuple[str, ServiceEndpoint]) -> bool | None:
+    """Whether a lazy proxy currently has a model backend loaded, or None when not probed."""
+    service_id, endpoint = item
+    if service_id not in LAZY_MODEL_SERVICES:
+        return None
+    try:
+        response = requests.get(f"http://127.0.0.1:{endpoint.port}/health", timeout=0.4)
+        if not response.ok:
+            return None
+        payload = response.json()
+    except (requests.RequestException, ValueError):
+        return None
+    backend = payload.get("backend") if isinstance(payload, dict) else None
+    return backend == "loaded" if isinstance(backend, str) else None
+
+
 def service_endpoint(service_id: str) -> str:
     """The readiness URL of one configured service."""
     endpoint = SERVICE_ENDPOINTS[service_id]
@@ -456,13 +476,18 @@ def service_rows() -> list[ServiceRow]:
 
 
 def _service_rows(
-    *, listening: ListenerFinder | None = None, ready_probe: ReadyProbe | None = None
+    *,
+    listening: ListenerFinder | None = None,
+    ready_probe: ReadyProbe | None = None,
+    loaded_probe: LoadedProbe | None = None,
 ) -> list[ServiceRow]:
     finder = launch_util.listening_pids_by_port if listening is None else listening
     probe = _ready if ready_probe is None else ready_probe
+    loaded_probe_fn = _loaded_state if loaded_probe is None else loaded_probe
     listeners = finder(endpoint.port for endpoint in SERVICE_ENDPOINTS.values())
     with ThreadPoolExecutor(max_workers=len(SERVICE_ENDPOINTS)) as pool:
         ready = dict(zip(SERVICE_ENDPOINTS, pool.map(probe, SERVICE_ENDPOINTS.items()), strict=True))
+        loaded = dict(zip(SERVICE_ENDPOINTS, pool.map(loaded_probe_fn, SERVICE_ENDPOINTS.items()), strict=True))
     return [
         {
             "id": service_id,
@@ -471,6 +496,7 @@ def _service_rows(
             "internal_port": endpoint.internal_port,
             "ready": ready[service_id],
             "listening": bool(listeners.get(endpoint.port)),
+            "loaded": loaded[service_id],
             "pid": (listeners.get(endpoint.port) or [None])[0],
             "launch": SERVICE_BATS.get(service_id, ""),
         }

@@ -16,14 +16,10 @@
   </div>
   <div class="topbar-actions">
     <div class="topbar-row">
-      <span class="group-label">Stages</span>
-      <div id="stage-readiness" class="stage-readiness" role="status" aria-label="Stage readiness"></div>
+      <span class="group-label" title="Model stages, framework listeners and model load state">Runtime</span>
+      <span id="listener-count" class="gpu-memory" role="status" title="Active service listeners">Listeners -</span>
       <span id="models-installed" class="gpu-memory" role="status" title="Models installed">Models -</span>
       <span id="workbench-platform" class="gpu-memory" role="status" title="Workbench platform">Workbench -</span>
-    </div>
-    <div class="topbar-row">
-      <span id="listener-count" class="group-label" role="status" title="Active service listeners">Listeners</span>
-      <div id="service-listeners" class="stage-readiness listener-readiness" role="status" aria-label="Service listeners"></div>
     </div>
     <div class="topbar-row">
       <span id="gpu-memory" class="gpu-memory" role="status">GPU unavailable</span>
@@ -31,9 +27,7 @@
       <button id="memory-unit-toggle" type="button" aria-label="Memory unit" title="Memory unit">GiB</button>
       <button id="refresh-workbench" type="button" title="Reload backend metadata and the current view">Refresh</button>
     </div>
-    <div class="topbar-row">
-      <div id="stage-switches" class="stage-switches" role="group" aria-label="Speech stages"></div>
-    </div>
+    <div id="stage-rows" class="stage-rows" role="group" aria-label="Model stages"></div>
     <div class="topbar-row">
       <details id="eviction-order" class="eviction-order">
         <summary id="eviction-order-summary" title="Eviction order">Eviction order</summary>

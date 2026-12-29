@@ -199,8 +199,15 @@ class WorkbenchApiTests(unittest.TestCase):
     def test_service_rows_use_their_ids_without_a_separate_label(self):
         from scripts.config.models.catalog import CATEGORIES
 
-        rows = api._service_rows(listening=lambda *_args: {}, ready_probe=lambda _item: False)
+        rows = api._service_rows(
+            listening=lambda *_args: {},
+            ready_probe=lambda _item: False,
+            loaded_probe=lambda item: True if item[0] == "polystrata" else None,
+        )
         self.assertEqual([row["id"] for row in rows], list(api.SERVICE_ENDPOINTS))
+        loaded = {row["id"]: row["loaded"] for row in rows}
+        self.assertEqual(loaded["polystrata"], True)
+        self.assertIsNone(loaded["comfyui"])
         self.assertTrue(all("label" not in row and "role" not in row for row in rows))
         categories = {row["id"]: row["category"] for row in rows}
         self.assertEqual(categories["audiocpp"], ["asr", "tts", "tts-multilingual"])

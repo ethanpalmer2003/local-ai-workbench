@@ -11,7 +11,7 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_workbench_header_renders_stages_from_backend_metadata(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         script = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
-        self.assertIn('id="stage-switches"', html)
+        self.assertIn('id="stage-rows"', html)
         self.assertIn('id="combination-select"', html)
         self.assertNotIn('data-stage="', html)
         for label in ("Preload", "Load on first", "Per request", "Evictable", "Unloaded"):
@@ -36,7 +36,7 @@ class WorkbenchUiTests(unittest.TestCase):
         for stage in ("image", "videogen"):
             self.assertEqual(rows[stage]["control"], "select")
             self.assertTrue(rows[stage]["model"])
-        self.assertIn('id="stage-switches"', html)
+        self.assertIn('id="stage-rows"', html)
         self.assertIn("row.control === 'select'", script)
         self.assertIn("row.control === 'model'", script)
         self.assertIn('id="image-backend"', speech_html)
@@ -323,25 +323,26 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn('id="connection"', html)
         self.assertNotIn("API checking", html)
         self.assertNotIn("API connected", app)
-        self.assertIn("Workbench API unavailable", app)
+        self.assertIn("Listeners unavailable", app)
         self.assertIn("status.workbench?.port", app)
 
-    def test_header_status_readouts_use_two_rows_above_settings_rows(self):
+    def test_header_status_readouts_and_stage_rows_are_single_rows(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         actions = html.split('<div class="topbar-actions">', 1)[1].split("</header>", 1)[0]
         rows = actions.split('<div class="topbar-row">')[1:]
-        self.assertEqual(len(rows), 5)
-        self.assertIn('id="stage-readiness"', rows[0])
+        self.assertEqual(len(rows), 3)
+        self.assertNotIn('id="stage-readiness"', html)
+        self.assertNotIn('id="service-listeners"', html)
+        self.assertNotIn('id="stage-switches"', html)
         self.assertNotIn('id="services-ready"', html)
-        self.assertIn('id="listener-count"', rows[1])
-        self.assertIn('id="service-listeners"', rows[1])
-        self.assertIn(">Listeners<", rows[1])
-        self.assertIn('id="gpu-memory"', rows[2])
-        self.assertIn('id="refresh-workbench"', rows[2])
-        self.assertIn('id="stage-switches"', rows[3])
-        self.assertIn('id="eviction-order"', rows[4])
-        self.assertIn('id="combination-select"', rows[4])
-        self.assertNotIn('id="eviction-order"', rows[3])
+        self.assertIn('id="listener-count"', rows[0])
+        self.assertIn('id="models-installed"', rows[0])
+        self.assertIn(">Runtime<", rows[0])
+        self.assertIn('id="gpu-memory"', rows[1])
+        self.assertIn('id="refresh-workbench"', rows[1])
+        self.assertIn('id="stage-rows"', actions)
+        self.assertIn('id="eviction-order"', rows[2])
+        self.assertIn('id="combination-select"', rows[2])
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn("flex-direction: column", css.split(".topbar-actions", 1)[1].split("}", 1)[0])
 
@@ -376,13 +377,22 @@ class WorkbenchUiTests(unittest.TestCase):
         shared = project_cfg.WORKBENCH_SHARED_CSS.read_text(encoding="utf-8")
         speech_css = (ui_dir / "speech" / "speech.css").read_text(encoding="utf-8")
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
-        self.assertIn('class="group-label">Stages<', html)
+        self.assertIn(">Runtime<", html)
         self.assertIn('id="listener-count"', html)
         self.assertNotIn("Services ready", app)
         self.assertIn("Listeners ${activeListeners}/${listeners.length}", app)
         self.assertIn("Models installed ", app)
-        self.assertIn('.ready-chip[data-state="listening"]::before { background: var(--warn); }', styles)
-        self.assertIn('.listener-chip[data-state="stopped"]::before { background: transparent; }', styles)
+        self.assertIn(
+            ".runtime-state::before { content: ''; width: 7px; height: 7px; "
+            "border-radius: 50%; background: transparent; }",
+            styles,
+        )
+        self.assertIn(
+            '.runtime-state[data-state="active"]::before, '
+            '.runtime-state[data-state="loaded"]::before { background: var(--ok); }',
+            styles,
+        )
+        self.assertIn('.runtime-state[data-state="loading"]::before { background: var(--warn); }', styles)
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         self.assertIn("row.framework ? `${row.label} (${row.framework})` : row.label", settings)
         self.assertIn("--stop-bg:", shared)
@@ -396,14 +406,29 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
-        self.assertIn('id="service-listeners"', html)
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
+        self.assertIn('id="stage-rows"', html)
         self.assertIn('id="listener-count"', html)
-        self.assertIn("getElementById('service-listeners')", app)
+        self.assertIn("getElementById('stage-rows')", settings)
         self.assertIn("getElementById('listener-count')", app)
-        self.assertIn("listener-chip", app)
+        self.assertIn("runtime-framework", settings)
+        self.assertIn("runtime-state", settings)
         self.assertIn("status.workbench?.port", app)
-        self.assertIn("service.port", app)
-        self.assertIn("service.id", app)
+        self.assertIn("lastStatus?.workbench?.port", settings)
+        self.assertIn("service.port", settings)
+        self.assertIn("service?.loaded", settings)
+
+    def test_stage_row_combines_controls_framework_and_model_status(self):
+        settings = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
+        self.assertIn("function stageRowElement", settings)
+        self.assertIn("stageModelSelects.push(model)", settings)
+        self.assertIn("stageSelects.push(mode)", settings)
+        self.assertIn("element.append(status)", settings)
+        self.assertIn("function fillRuntime", settings)
+        self.assertIn("framework active", settings)
+        self.assertIn("model loaded", settings)
+        self.assertIn("service?.loaded", settings)
+        self.assertIn("syncStatus", settings)
 
     def test_service_model_and_workbench_summary_are_global_header_readouts(self):
         ui_dir = server.UI_DIR

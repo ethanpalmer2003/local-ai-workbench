@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { init as initSettings, refresh as refreshSettings } from './settings.js';
+import { init as initSettings, refresh as refreshSettings, syncStatus as syncRuntimeStatus } from './settings.js';
 import * as docs from './views/docs.js';
 import * as evidence from './views/evidence.js';
 import * as harnesses from './views/harnesses.js';
@@ -37,13 +37,11 @@ const view = document.getElementById('view');
 const modelsInstalled = document.getElementById('models-installed');
 const workbenchPlatform = document.getElementById('workbench-platform');
 const listenerCount = document.getElementById('listener-count');
-const serviceListeners = document.getElementById('service-listeners');
 const removeToken = document.getElementById('remove-token');
 const refreshButton = document.getElementById('refresh-workbench');
 const loadingbar = document.getElementById('loadingbar');
 const memoryUnitButton = document.getElementById('memory-unit-toggle');
 let memoryUnit = 'GiB';
-
 function syncMemoryUnitButton() {
   if (!(memoryUnitButton instanceof HTMLButtonElement)) return;
   memoryUnitButton.textContent = memoryUnit;
@@ -163,31 +161,18 @@ async function refreshConnection() {
         ? `Workbench ${status.workbench.platform}`
         : 'Workbench platform';
     }
-    if (serviceListeners) {
-      const listeners = [
-        ...(status.workbench?.port
-          ? [{ id: 'workbench', port: status.workbench.port, ready: true, listening: true }]
-          : []),
-        ...serviceRows,
-      ];
-      const activeListeners = listeners.filter((service) => service.ready || service.listening).length;
-      if (listenerCount) {
-        listenerCount.textContent = `Listeners ${activeListeners}/${listeners.length}`;
-        listenerCount.title = `Active service listeners: ${activeListeners} of ${listeners.length}`;
-      }
-      serviceListeners.replaceChildren(
-        ...listeners.map((service) => {
-          const state = service.ready ? 'ready' : service.listening ? 'listening' : 'stopped';
-          return el('span', {
-            class: 'ready-chip listener-chip',
-            'data-state': state,
-            'data-ready': String(Boolean(service.ready)),
-            title: `${service.id}: ${state} on port ${service.port}`,
-            text: `${service.id} :${service.port}`,
-          });
-        }),
-      );
+    const listeners = [
+      ...(status.workbench?.port
+        ? [{ id: 'workbench', port: status.workbench.port, ready: true, listening: true }]
+        : []),
+      ...serviceRows,
+    ];
+    const activeListeners = listeners.filter((service) => service.ready || service.listening).length;
+    if (listenerCount) {
+      listenerCount.textContent = `Listeners ${activeListeners}/${listeners.length}`;
+      listenerCount.title = `Active service listeners: ${activeListeners} of ${listeners.length}`;
     }
+    syncRuntimeStatus(status);
     const gpu = status.gpu;
     if (gpuMemory) {
       gpuMemory.textContent = gpu
@@ -211,11 +196,6 @@ async function refreshConnection() {
     if (listenerCount) listenerCount.textContent = 'Listeners unavailable';
     if (modelsInstalled) modelsInstalled.textContent = 'Models unavailable';
     if (workbenchPlatform) workbenchPlatform.textContent = 'Workbench unavailable';
-    if (serviceListeners) {
-      const unavailable = el('span', { class: 'muted', text: 'Workbench API unavailable' });
-      unavailable.title = error instanceof Error ? error.message : String(error);
-      serviceListeners.replaceChildren(unavailable);
-    }
     if (gpuMemory) gpuMemory.textContent = 'GPU unavailable';
     if (ramMemory) ramMemory.textContent = 'RAM unavailable';
   }
@@ -266,10 +246,9 @@ removeToken.addEventListener('click', async (event) => {
     await api.clearToken();
     location.reload();
   } catch (error) {
-    if (serviceListeners) {
-      const failed = el('span', { class: 'muted', text: 'Token clear failed' });
-      failed.title = error instanceof Error ? error.message : String(error);
-      serviceListeners.replaceChildren(failed);
+    if (listenerCount) {
+      listenerCount.textContent = 'Token clear failed';
+      listenerCount.title = error instanceof Error ? error.message : String(error);
     }
   } finally {
     button.disabled = false;

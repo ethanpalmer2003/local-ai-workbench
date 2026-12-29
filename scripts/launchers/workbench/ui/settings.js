@@ -4,6 +4,8 @@ import { el } from './components.js';
 let stageBusy = false;
 let stageSelects = [];
 let stageModelSelects = [];
+let stageRowRefs = [];
+let lastStatus = null;
 let evictionOrderList;
 let evictionOrderSummary;
 let combinationSelect;
@@ -14,6 +16,23 @@ let selectedCombination = '';
 let stageSignature = '';
 const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
+const STAGE_ACTIVE_STATES = new Set(['loaded', 'external', 'shared resident', 'loading']);
+const STAGE_MODEL_STATES = {
+  loaded: 'loaded',
+  external: 'loaded',
+  'shared resident': 'loaded',
+  loading: 'loading',
+  failed: 'failed',
+  unloaded: 'unloaded',
+};
+const MODEL_STATE_LABELS = {
+  loaded: 'model loaded',
+  loading: 'model loading',
+  failed: 'model failed',
+  unloaded: 'model unloaded',
+  unknown: 'model unknown',
+  none: 'no model',
+};
 
 const busy = () => stageBusy;
 
@@ -26,32 +45,93 @@ function syncImageAvailability(lifecycle) {
   }
 }
 
-const STAGE_READY_STATES = new Set(['loaded', 'external', 'shared resident']);
-
-function syncReadiness(lifecycle) {
-  const holder = document.getElementById('stage-readiness');
-  if (!holder) return;
-  const stages = lifecycle?.stages || {};
-  const ordered = Object.keys(stages).sort((left, right) =>
-    stageTitle(left).localeCompare(stageTitle(right), undefined, { numeric: true, sensitivity: 'base' }),
-  );
-  holder.replaceChildren(
-    ...ordered.map((stage) => {
-      const state = stages[stage]?.state || 'unloaded';
-      return el('span', {
-        class: 'ready-chip',
-        'data-state': state,
-        'data-ready': String(STAGE_READY_STATES.has(state)),
-        title: `${stageTitle(stage)}: ${state}`,
-        text: stageTitle(stage),
-      });
-    }),
-  );
-}
-
 function stageTitle(stage) {
   const row = (uiMetadata?.stages || []).find((item) => item.id === stage);
   return row?.title || stage.toUpperCase();
+}
+
+function orderedStages(lifecycle) {
+  const stages = lifecycle?.stages || {};
+  return Object.keys(stages).sort((left, right) =>
+    stageTitle(left).localeCompare(stageTitle(right), undefined, { numeric: true, sensitivity: 'base' }),
+  );
+}
+
+function selectedAsrFramework() {
+  const selected = modelCatalog?.selected?.asr;
+  const row = (modelCatalog?.asr || []).find((item) => item.id === selected);
+  return row?.framework || '';
+}
+
+function stageRuntime(stage, services) {
+  const info = lastLifecycle?.stages?.[stage] || {};
+  const owner = info.owner || info.group || '';
+  const service = services.get(owner);
+  const state = STAGE_MODEL_STATES[info.state] || 'unloaded';
+  const active = Boolean(service?.ready || service?.listening) || STAGE_ACTIVE_STATES.has(info.state);
+  const fallback = stage === 'asr' ? selectedAsrFramework() || owner : owner;
+  const label = (uiMetadata?.service_labels || {})[owner] || fallback;
+  return {
+    framework: service ? `${label} :${service.port}` : label || 'none',
+    frameworkActive: active,
+    modelState: state,
+  };
+}
+
+function codingRuntime(services) {
+  const coding = uiMetadata?.coding;
+  const service = coding?.service_id ? services.get(coding.service_id) : null;
+  const state = service?.loaded === true ? 'loaded' : service?.loaded === false ? 'unloaded' : 'unknown';
+  const label = (uiMetadata?.service_labels || {})[coding?.service_id] || coding?.service_id || 'Coding';
+  return {
+    framework: service ? `${label} :${service.port}` : label,
+    frameworkActive: Boolean(service?.ready || service?.listening),
+    modelState: state,
+  };
+}
+
+function workbenchRuntime() {
+  const port = lastStatus?.workbench?.port;
+  return {
+    framework: port ? `Workbench :${port}` : 'Workbench',
+    frameworkActive: Boolean(port),
+    modelState: 'none',
+  };
+}
+
+function fillRuntime(holder, runtime) {
+  const frameworkState = runtime.frameworkActive ? 'active' : 'inactive';
+  const frameworkText = runtime.frameworkActive ? 'framework active' : 'framework inactive';
+  const modelText = MODEL_STATE_LABELS[runtime.modelState] || `model ${runtime.modelState}`;
+  holder.dataset.framework = frameworkState;
+  holder.dataset.model = runtime.modelState;
+  holder.title = `${runtime.framework}; ${frameworkText}; ${modelText}`;
+  holder.replaceChildren(
+    el('span', { class: 'runtime-framework', text: runtime.framework }),
+    el('span', { class: 'runtime-state', 'data-kind': 'framework', 'data-state': frameworkState, text: frameworkText }),
+    el('span', { class: 'runtime-state', 'data-kind': 'model', 'data-state': runtime.modelState, text: modelText }),
+  );
+}
+
+function syncStageStatuses() {
+  if (!stageRowRefs.length) return;
+  const services = new Map((lastStatus?.services || []).map((row) => [row.id, row]));
+  for (const ref of stageRowRefs) {
+    const runtime =
+      ref.kind === 'stage'
+        ? stageRuntime(ref.id, services)
+        : ref.kind === 'coding'
+          ? codingRuntime(services)
+          : workbenchRuntime();
+    fillRuntime(ref.status, runtime);
+    ref.row.dataset.framework = ref.status.dataset.framework;
+    ref.row.dataset.model = ref.status.dataset.model;
+  }
+}
+
+export function syncStatus(status) {
+  lastStatus = status;
+  syncStageStatuses();
 }
 
 function orderedEvictionStages() {
@@ -135,55 +215,81 @@ async function moveEvictionStage(stage, offset) {
   }
 }
 
+function stageRowElement(row, modes) {
+  const element = el('div', { class: 'stage-row', 'data-purpose': row.id });
+  if (row.kind === 'stage') {
+    element.append(el('span', { class: 'stage-purpose', text: row.title }));
+    if (row.control === 'select') {
+      const model = el('select', {
+        class: 'stage-model',
+        'data-stage': row.id,
+        'aria-label': `${row.title} model`,
+        disabled: '',
+      });
+      model.addEventListener('change', () => void changeStageModel(model));
+      stageModelSelects.push(model);
+      element.append(model);
+    } else if (row.control === 'model' && row.model) {
+      element.append(
+        el('span', {
+          class: 'stage-model stage-model-display',
+          title: String(row.model),
+          text: String(row.model),
+        }),
+      );
+    }
+    const mode = el(
+      'select',
+      {
+        class: 'stage-mode',
+        'data-stage': row.id,
+        'aria-label': `${row.title} mode`,
+        disabled: '',
+      },
+      ...modes.map((item) => el('option', { value: item.id, text: item.title })),
+    );
+    mode.addEventListener('change', () => void changeStageMode(mode));
+    stageSelects.push(mode);
+    element.append(mode);
+  } else {
+    element.append(el('span', { class: 'stage-purpose', text: row.title }));
+  }
+  const status = el('span', { class: 'stage-runtime' });
+  element.append(status);
+  return { element, status };
+}
+
 function ensureStageSwitches(lifecycle) {
-  const lifecycleStages = lifecycle?.stages || {};
-  const stages = (uiMetadata?.stages || []).filter((row) => Object.hasOwn(lifecycleStages, row.id));
   const modes = uiMetadata?.stage_modes || [];
-  const stageKey = stages.map((row) => `${row.id}:${row.title}:${row.control}:${row.model || ''}`).join('|');
+  const stageEntries = orderedStages(lifecycle).map((id) => {
+    const row = (uiMetadata?.stages || []).find((item) => item.id === id) || { id, title: stageTitle(id) };
+    return { ...row, kind: 'stage' };
+  });
+  const extraEntries = [];
+  if (uiMetadata?.coding) {
+    extraEntries.push({ id: 'coding', title: uiMetadata.coding.title || 'Coding', kind: 'coding' });
+  }
+  extraEntries.push({ id: 'workbench', title: 'Workbench', kind: 'workbench' });
+  const entries = [...stageEntries, ...extraEntries].sort((left, right) =>
+    String(left.title).localeCompare(String(right.title), undefined, { numeric: true, sensitivity: 'base' }),
+  );
+  const stageKey = entries
+    .map((row) => `${row.kind}:${row.id}:${row.title}:${row.control || ''}:${row.model || ''}`)
+    .join('|');
   const modeKey = modes.map((row) => `${row.id}:${row.title}`).join('|');
   const signature = `${stageKey}::${modeKey}`;
   if (signature === stageSignature) return;
   stageSignature = signature;
   stageSelects = [];
   stageModelSelects = [];
-  const holder = document.getElementById('stage-switches');
+  stageRowRefs = [];
+  const holder = document.getElementById('stage-rows');
   if (!holder) return;
   holder.replaceChildren(
-    ...stages.map((row) => {
-      const label = el('label', { class: 'stage-select' }, row.title);
-      if (row.control === 'select') {
-        const model = el('select', {
-          class: 'stage-model',
-          'data-stage': row.id,
-          'aria-label': `${row.title} model`,
-          disabled: '',
-        });
-        model.addEventListener('change', () => void changeStageModel(model));
-        stageModelSelects.push(model);
-        label.append(model);
-      } else if (row.control === 'model' && row.model) {
-        label.append(
-          el('span', {
-            class: 'stage-model stage-model-display',
-            title: String(row.model),
-            text: String(row.model),
-          }),
-        );
-      }
-      const mode = el(
-        'select',
-        {
-          class: 'stage-mode',
-          'data-stage': row.id,
-          'aria-label': `${row.title} mode`,
-          disabled: '',
-        },
-        ...modes.map((item) => el('option', { value: item.id, text: item.title })),
-      );
-      mode.addEventListener('change', () => void changeStageMode(mode));
-      stageSelects.push(mode);
-      label.append(mode);
-      return label;
+    ...entries.map((row) => {
+      const { element, status } = stageRowElement(row, modes);
+      stageRowRefs.push({ id: row.id, kind: row.kind, row: element, status });
+      return element;
     }),
   );
 }
@@ -208,7 +314,7 @@ function syncStageModes(lifecycle) {
     combinationSelect.disabled = busy() || !uiMetadata?.combinations?.length;
   }
   syncEvictionOrder();
-  syncReadiness(lastLifecycle);
+  syncStageStatuses();
   syncImageAvailability(lastLifecycle);
 }
 

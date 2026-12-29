@@ -10,7 +10,7 @@ from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.shared.services.service_lifecycle import MODE_TITLES, MODES, SELECT_STAGES, STAGE_TITLES
 from scripts.launchers.speech.asr.shared import stages
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, gateway_href
-from scripts.launchers.workbench.ui_links import UI_ROUTES, ui_links
+from scripts.launchers.workbench.ui_links import SERVICE_PRESENTATION, UI_ROUTES, ui_links
 
 
 class EvidenceFilterOption(TypedDict):
@@ -153,6 +153,7 @@ def ui_metadata() -> dict[str, Any]:
             else []
         ),
         "routes": dict(UI_ROUTES),
+        "service_labels": {service_id: label for service_id, (label, _note) in SERVICE_PRESENTATION.items()},
         "views": [dict(row) for row in WORKBENCH_VIEWS],
         "view_groups": [dict(row) for row in WORKBENCH_VIEW_GROUPS],
         "default_view": "services",
