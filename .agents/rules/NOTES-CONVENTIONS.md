@@ -18,6 +18,22 @@
 - An index page says so in its first line and names what it indexes. The values stay with their owners, so a reader never expects a second copy here.
 - A folder's hub (`README.md` or `AGENTS.md`) links every other document beside it, and the gate fails a sibling it omits.
 
+## Templates
+
+New hand-written documents start from the matching template under [documents](../templates/documents/). Omit a
+section only when it does not apply. Generated pages come from their generator, and YAML is data rather than a
+document template.
+
+| Shape | Template |
+| --- | --- |
+| Folder hub / README | [HUB.md](../templates/documents/HUB.md) |
+| Component guide | [GUIDE.md](../templates/documents/GUIDE.md) |
+| Agent rule or skill | [AGENT-RULE.md](../templates/documents/AGENT-RULE.md) |
+| Measurement result report | [RESULT-REPORT.md](../templates/documents/RESULT-REPORT.md) |
+| Operational runbook | [RUNBOOK.md](../templates/documents/RUNBOOK.md) |
+| Register or index table | [REGISTER.md](../templates/documents/REGISTER.md) |
+| Living list | [LIVING-LIST.md](../templates/documents/LIVING-LIST.md) |
+
 ## A page that does
 
 - A page that does restate a data file's values names that file as the owner and is regenerated, never hand-edited, so a reader knows which copy wins.
