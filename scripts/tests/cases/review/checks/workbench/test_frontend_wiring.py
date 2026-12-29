@@ -82,6 +82,10 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_wiring._workbench_shared_table_issues(), [])
         self.assertEqual(frontend_wiring._workbench_review_issues(), [])
         self.assertEqual(frontend_wiring._workbench_media_choice_issues(), [])
+        missing = frontend_wiring._workbench_unit_toggle_issues(
+            frontend_wiring.workbench_api.ui_metadata(), "<html>", "", "", ""
+        )
+        self.assertTrue(any("header" in issue for issue in missing))
 
     def test_settings_outside_the_first_row_are_reported(self):
         html = '<header><button id="model-settings-toggle"></button></header><nav id="testtabs"></nav>'

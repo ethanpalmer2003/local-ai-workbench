@@ -15,10 +15,13 @@
   </div>
   <div class="topbar-actions">
     <div id="stage-readiness" class="stage-readiness" role="status" aria-label="Stage readiness"></div>
+    <span id="services-ready" class="gpu-memory" role="status" title="Services ready">Services -</span>
+    <span id="models-installed" class="gpu-memory" role="status" title="Models installed">Models -</span>
+    <span id="workbench-platform" class="gpu-memory" role="status" title="Workbench platform">Workbench -</span>
     <span id="gpu-memory" class="gpu-memory" role="status">GPU unavailable</span>
     <span id="ram-memory" class="gpu-memory" role="status">RAM unavailable</span>
     <button id="memory-unit-toggle" type="button" aria-label="Memory unit" title="Memory unit">GiB</button>
-    <span id="connection" class="badge" data-tone="neutral">connecting</span>
+    <span id="connection" class="badge" data-tone="neutral" role="status" title="Workbench status API">API checking</span>
     <button id="refresh-workbench" type="button" title="Reload backend metadata and the current view">Refresh</button>
     <div id="stage-switches" class="stage-switches" role="group" aria-label="Speech stages"></div>
     <details id="eviction-order" class="eviction-order">

@@ -513,7 +513,6 @@ def _nonlocal_provider_literal_issues(view_text: str, providers: list[dict[str, 
 def _workbench_unit_toggle_issues(
     metadata: dict[str, object], html: str, app_js: str, api_js: str, components_js: str
 ) -> list[str]:
-    """The global memory unit choice is backend metadata plus one shared formatter."""
     issues: list[str] = []
     if metadata.get("memory_unit") not in ("GiB", "GB"):
         issues.append("workbench /api/ui memory_unit must be GiB or GB")
@@ -531,8 +530,10 @@ def _workbench_unit_toggle_issues(
         issues.append("workbench components must own the GiB/GB formatter")
     if "GiB used" in app_js:
         issues.append("workbench GPU text must use the shared memory formatter")
-    if 'id="ram-memory"' not in html or "status.ram" not in app_js or "gpu.total_mb" not in app_js:
-        issues.append("workbench header must report GPU and RAM totals from /api/status")
+    header_ids = ("ram-memory", "services-ready", "models-installed", "workbench-platform")
+    missing_headers = any(f'id="{name}"' not in html for name in header_ids)
+    if missing_headers or "status.ram" not in app_js or "status.services" not in app_js:
+        issues.append("workbench header must report GPU, RAM, services, models and platform from /api/status")
     return issues
 
 

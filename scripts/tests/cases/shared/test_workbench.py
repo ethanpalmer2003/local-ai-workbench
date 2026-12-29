@@ -351,6 +351,7 @@ class WorkbenchActionTests(unittest.TestCase):
         self.assertNotIn("koboldcpp", ids)
         self.assertTrue(ids <= set(api.SERVICE_ENDPOINTS))
         self.assertIn("sdcpp", ids)
+        self.assertIn("comfyui", ids)
 
     def test_default_frameworks_cover_catalog_and_coding_uses_default_stack(self):
         from scripts.config.models.catalog import CATEGORIES

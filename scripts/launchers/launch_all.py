@@ -10,10 +10,12 @@ from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
+from scripts.config import project_config as project_cfg
 from scripts.launchers import polystrata_proxy
-from scripts.launchers.launch_util import launch_module
+from scripts.launchers.launch_util import launch_module, launch_process
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 from scripts.launchers.speech.both.audiocpp import audiocpp
+from scripts.shared.platform import api as platform_api
 
 
 def service_launches(
@@ -65,6 +67,14 @@ def service_launches(
         "PolyStrata Proxy",
         lambda: launch_module(
             polystrata_proxy.MODULE, polystrata_proxy.TITLE, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE
+        ),
+    )
+
+    comfyui_launcher = project_cfg.BAT_DIR / "windows/browser/comfyui/launch_comfyui.bat"
+    services["comfyui"] = (
+        "ComfyUI",
+        lambda: launch_process(
+            [*platform_api.batch_shell_prefix(), str(comfyui_launcher)], "ComfyUI", cwd=str(project_cfg.BASE_DIR)
         ),
     )
 

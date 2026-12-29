@@ -1,22 +1,11 @@
 import { api } from '../api.js';
-import {
-  badge,
-  card,
-  el,
-  failure,
-  resourceTable,
-  serviceActionButtons,
-  serviceTone,
-  sortCell,
-  stat,
-} from '../components.js';
+import { badge, card, el, failure, resourceTable, serviceActionButtons, serviceTone, sortCell } from '../components.js';
 
 function selectable(service, state) {
   return Boolean(state && state.actions.includes('start') && !service.listening);
 }
 
 export async function render(container) {
-  const stats = el('section', { class: 'grid' });
   const host = el('div');
   const selected = new Set();
   const startSelected = el('button', { type: 'button', text: 'Start selected (0)', disabled: '' });
@@ -90,23 +79,12 @@ export async function render(container) {
   const load = async () => {
     const [statusPayload, states] = await Promise.all([api.status(), api.actions()]);
     const services = statusPayload.services;
-    const up = services.filter((service) => service.ready).length;
-    const installed = statusPayload.models.installed;
     const byId = new Map(states.map((state) => [state.id, state]));
     for (const id of [...selected]) {
       const service = services.find((candidate) => candidate.id === id);
       if (!service || !selectable(service, byId.get(id))) selected.delete(id);
     }
     syncStartSelected();
-    stats.replaceChildren(
-      stat('Services ready', `${up} / ${services.length}`, 'configured endpoints'),
-      stat(
-        'Models installed',
-        `${installed} / ${statusPayload.models.total}`,
-        `${statusPayload.models.total - installed} not installed`,
-      ),
-      stat('Workbench', statusPayload.workbench.platform),
-    );
     const rows = services.map((service) => {
       const state = byId.get(service.id);
       const box = selectable(service, state)
@@ -154,7 +132,7 @@ export async function render(container) {
 
   try {
     await load();
-    container.replaceChildren(stats, card('Services', el('div', { class: 'toolbar' }, startSelected, status), host));
+    container.replaceChildren(card('Services', el('div', { class: 'toolbar' }, startSelected, status), host));
   } catch (error) {
     container.replaceChildren(failure(error));
   }

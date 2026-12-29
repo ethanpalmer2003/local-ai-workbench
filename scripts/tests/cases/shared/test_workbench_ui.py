@@ -307,6 +307,30 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("serviceActionButtons", services)
         self.assertIn("serviceActionButtons", links)
 
+    def test_connection_badge_names_the_workbench_api(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        self.assertIn('id="connection"', html)
+        self.assertIn("API checking", html)
+        self.assertIn("API connected", app)
+        self.assertIn("API unavailable", app)
+        self.assertNotIn("connection.textContent = 'connected'", app)
+
+    def test_service_model_and_workbench_summary_are_global_header_readouts(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        services = (ui_dir / "views" / "services.js").read_text(encoding="utf-8")
+        for name in ("services-ready", "models-installed", "workbench-platform"):
+            self.assertIn(f'id="{name}"', html)
+            self.assertIn(f"getElementById('{name}')", app)
+        self.assertIn("status.services", app)
+        self.assertIn("status.models", app)
+        self.assertIn("status.workbench", app)
+        self.assertNotIn("Services ready", services)
+        self.assertNotIn("Models installed", services)
+
     def test_review_tab_shows_code_counts_by_type_and_section(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")

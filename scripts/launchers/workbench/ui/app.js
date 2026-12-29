@@ -35,6 +35,9 @@ let defaultView = '';
 let tabs = [];
 const view = document.getElementById('view');
 const connection = document.getElementById('connection');
+const servicesReady = document.getElementById('services-ready');
+const modelsInstalled = document.getElementById('models-installed');
+const workbenchPlatform = document.getElementById('workbench-platform');
 const removeToken = document.getElementById('remove-token');
 const refreshButton = document.getElementById('refresh-workbench');
 const loadingbar = document.getElementById('loadingbar');
@@ -146,8 +149,25 @@ async function refreshConnection() {
   const ramMemory = document.getElementById('ram-memory');
   try {
     const status = await api.status({ silent401: true });
-    connection.textContent = 'connected';
+    connection.textContent = 'API connected';
     connection.dataset.tone = 'success';
+    const serviceRows = Array.isArray(status.services) ? status.services : [];
+    const servicesUp = serviceRows.filter((service) => service.ready).length;
+    if (servicesReady) {
+      servicesReady.textContent = `Services ${servicesUp}/${serviceRows.length}`;
+      servicesReady.title = `Services ready: ${servicesUp} of ${serviceRows.length} configured endpoints`;
+    }
+    const modelCounts = status.models || {};
+    if (modelsInstalled) {
+      modelsInstalled.textContent = `Models ${modelCounts.installed ?? 0}/${modelCounts.total ?? 0}`;
+      modelsInstalled.title = `Models installed: ${modelCounts.installed ?? 0} of ${modelCounts.total ?? 0}`;
+    }
+    if (workbenchPlatform) {
+      workbenchPlatform.textContent = status.workbench?.platform || 'Workbench';
+      workbenchPlatform.title = status.workbench?.platform
+        ? `Workbench ${status.workbench.platform}`
+        : 'Workbench platform';
+    }
     const gpu = status.gpu;
     if (gpuMemory) {
       gpuMemory.textContent = gpu
@@ -168,9 +188,12 @@ async function refreshConnection() {
       ramMemory.title = ram ? `RAM total ${bytes(ram.total_bytes)}` : '';
     }
   } catch (error) {
-    connection.textContent = 'not connected';
+    connection.textContent = 'API unavailable';
     connection.dataset.tone = 'error';
     connection.title = error instanceof Error ? error.message : String(error);
+    if (servicesReady) servicesReady.textContent = 'Services unavailable';
+    if (modelsInstalled) modelsInstalled.textContent = 'Models unavailable';
+    if (workbenchPlatform) workbenchPlatform.textContent = 'Workbench unavailable';
     if (gpuMemory) gpuMemory.textContent = 'GPU unavailable';
     if (ramMemory) ramMemory.textContent = 'RAM unavailable';
   }
