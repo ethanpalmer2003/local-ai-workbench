@@ -1,4 +1,79 @@
-/* Shared input/output columns and composer controls for all four Static views. */
+/* Shared Workbench tokens, primitives, input/output columns and composer controls. */
+:root {
+  color-scheme: dark;
+  --bg: #11151c;
+  --panel: #1b2330;
+  --panel-2: #151c26;
+  --bubble: #17202b;
+  --fg: #e9edf4;
+  --dim: #a9b6c7;
+  --line: #364354;
+  --focus: #86b7ff;
+  --accent-bg: #265f9e;
+  --accent-border: #4383c8;
+  --ok: #72d6a0;
+  --ok-line: #2f7658;
+  --warn: #ffd166;
+  --warn-line: #806d3a;
+  --bad: #ff8585;
+  --bad-line: #7d4343;
+  --info-line: #3d6592;
+  --input-line: #303b49;
+  --stop-line: #92545f;
+  --on-bg: #214d40;
+  --on-border: #62b793;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+button, input, select, textarea { font: inherit; color: var(--fg); }
+button {
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--focus); }
+button:disabled { opacity: .45; cursor: default; }
+:is(button, input, textarea, select, summary, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+a { color: var(--focus); }
+h1, h2, h3 { margin: 0; }
+h1 { font-size: 24px; }
+h2 { font-size: 18px; }
+h3 { font-size: 15px; }
+input::placeholder, textarea::placeholder { color: var(--dim); opacity: .65; }
+.toolbar, .actions, .composer-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+.icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#settings-panel, #model-settings-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  padding: 18px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+#settings-backdrop { position: fixed; inset: 0; background: rgba(8, 11, 15, .55); }
 .io-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -14,9 +89,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.composer-shell:has(textarea:focus) {
-  border-color: var(--focus);
-}
+.composer-shell:has(textarea:focus) { border-color: var(--focus); }
 .composer-shell textarea,
 #box,
 #comparison-text {
@@ -24,7 +97,7 @@
   align-self: stretch;
   width: 100%;
   min-height: 76px;
-   max-height: 40vh;
+  max-height: 40vh;
   margin: 0;
   padding: 4px;
   border: 0;
@@ -33,9 +106,7 @@
   resize: vertical;
 }
 #box:focus,
-#comparison-text:focus {
-  outline: none;
-}
+#comparison-text:focus { outline: none; }
 .composer-footer {
   display: flex;
   align-items: center;
@@ -45,4 +116,7 @@
 }
 @media (max-width: 820px) {
   .io-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  button { min-height: 44px; padding: 10px 14px; }
 }

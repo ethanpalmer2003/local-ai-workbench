@@ -1,7 +1,3 @@
-  :root { color-scheme:dark; --bg:#11151c; --panel:#1b2330; --bubble:#17202b; --fg:#e9edf4; --dim:#a9b6c7; --line:#364354; --focus:#86b7ff; }
-  * { box-sizing:border-box; }
-  [hidden] { display:none!important; }
-  body { margin:0; min-height:100vh; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
   html:not([data-ready-models="true"][data-ready-languages="true"]) .workspace { visibility:hidden; }
   .workspace { width:min(1120px,100%); margin:auto; padding:24px; }
   .workspace header { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-wrap:wrap; padding-bottom:0; border-bottom:0; margin-bottom:12px; }
@@ -11,9 +7,7 @@
   html[data-view=practice] .stage-option-row,
   html:not([data-view=practice]) :is(.language-option-row,.multilingual-option-row) { display:none!important; }
   .page-head h1 { margin:0; }
-  h1 { margin:0 0 6px; font-size:26px; } h2 { margin:22px 0 12px; font-size:18px; }
-  a { color:var(--focus); }
-  .toolbar,.actions,.composer-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  h1 { margin:0 0 6px; } h2 { margin:22px 0 12px; }
   /* Shared controls: views only decide which controls are visible. */
   #workspace-options { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
   #workspace-options>:is(header,h2,p,section,details) { flex-basis:100%; }
@@ -36,22 +30,21 @@
   legend { padding:0 6px; font-weight:600; } .pipeline legend { font-size:15px; }
   .pipeline .technical { min-height:20px; overflow-wrap:anywhere; }
   .residency { display:inline-flex; align-items:center; gap:7px; }
-  .residency[data-state=loading] { color:#ffd166; font-weight:600; }
-  .residency[data-state=loading]::before { content:""; width:11px; height:11px; flex:none; border:2px solid #806d3a; border-top-color:#ffd166; border-radius:50%; animation:residency-spin .8s linear infinite; }
-  .residency[data-state=loaded],.residency[data-state="shared resident"],.residency[data-state=external] { color:#72d6a0; }
-  .residency[data-state=failed] { color:#ff8585; }
-  #status[data-state=loading] { display:flex; align-items:center; gap:8px; color:#ffd166; font-weight:600; }
-  #status[data-state=loading]::before { content:""; width:11px; height:11px; flex:none; border:2px solid #806d3a; border-top-color:#ffd166; border-radius:50%; animation:residency-spin .8s linear infinite; }
+  .residency[data-state=loading] { color:var(--warn); font-weight:600; }
+  .residency[data-state=loading]::before { content:""; width:11px; height:11px; flex:none; border:2px solid var(--warn-line); border-top-color:var(--warn); border-radius:50%; animation:residency-spin .8s linear infinite; }
+  .residency[data-state=loaded],.residency[data-state="shared resident"],.residency[data-state=external] { color:var(--ok); }
+  .residency[data-state=failed] { color:var(--bad); }
+  #status[data-state=loading] { display:flex; align-items:center; gap:8px; color:var(--warn); font-weight:600; }
+  #status[data-state=loading]::before { content:""; width:11px; height:11px; flex:none; border:2px solid var(--warn-line); border-top-color:var(--warn); border-radius:50%; animation:residency-spin .8s linear infinite; }
   @keyframes residency-spin { to { transform:rotate(360deg); } }
   @media(prefers-reduced-motion:reduce) { :is(.residency,#status)[data-state=loading]::before { animation:none; } }
   label { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--fg); }
   button.toggle { min-height:36px; padding:6px 10px; font-size:13px; }
-  button.toggle[aria-pressed=true] { background:#214d40; border-color:#62b793; }
+  button.toggle[aria-pressed=true] { background:var(--on-bg); border-color:var(--on-border); }
   button.toggle::after { content:"Off"; margin-left:8px; font-size:12px; opacity:.8; }
   button.toggle[aria-pressed=true]::after { content:"On"; }
-  input,select,textarea,button { font:inherit; color:var(--fg); }
   input,select,.framework-display { width:fit-content; min-width:0; max-width:100%; min-height:40px; padding:8px 10px; background:var(--bg); border:1px solid var(--line); border-radius:7px; }
-  input:read-only { color:var(--dim); background:var(--panel); border-color:#303b49; cursor:default; }
+  input:read-only { color:var(--dim); background:var(--panel); border-color:var(--input-line); cursor:default; }
   select { min-height:36px; padding:6px 9px; text-overflow:ellipsis; }
   :is(#asr-framework,#language) { width:11rem; }
   #load-enabled-models,#unload-all { min-height:36px; padding:6px 12px; }
@@ -59,18 +52,13 @@
   #workspace-options .toggle { min-width:10rem; }
   #workspace-options legend .toggle { min-width:0; height:auto; min-height:0; padding:2px 10px; font-size:12px; line-height:18px; }
   #workspace-options legend .lifecycle-toggle { min-width:0; height:auto; min-height:0; padding:2px 10px; font-size:12px; line-height:18px; }
-  .framework-display { display:flex; align-items:center; color:var(--dim); background:rgba(169,182,199,.08); border-color:#303b49; width:11rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:default; }
+  .framework-display { display:flex; align-items:center; color:var(--dim); background:rgba(169,182,199,.08); border-color:var(--input-line); width:11rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:default; }
   .fixed-fields { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
   .fixed-fields label { flex:0 1 auto; min-width:0; }
   .fixed-fields .framework-display { width:auto; max-width:22rem; }
   .pipeline select { min-width:0; text-overflow:ellipsis; }
-  input::placeholder,textarea::placeholder { color:var(--dim); opacity:.65; }
-  button { min-height:40px; padding:8px 14px; border:1px solid var(--line); border-radius:7px; background:transparent; cursor:pointer; }
-  button:hover:not(:disabled) { border-color:var(--focus); }
-  button:disabled { opacity:.45; cursor:default; }
-  :is(button,input,textarea,select,summary,a):focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
-  #speak,#comparison-run { background:#265f9e; border-color:#4383c8; } #stop,#comparison-stop { border-color:#92545f; }
-  #record[aria-pressed=true] { background:#214d40; border-color:#62b793; }
+  #stop,#comparison-stop { border-color:var(--stop-line); }
+  #record[aria-pressed=true] { background:var(--on-bg); border-color:var(--on-border); }
   .upload-button { display:inline-flex; align-items:center; height:38px; min-height:38px; padding:7px 12px; border:1px solid var(--line); border-radius:7px; cursor:pointer; }
   .upload-button:hover { border-color:var(--focus); }
   .upload-input { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap; }
@@ -83,14 +71,10 @@
   .conversation-head h2 { margin:0; }
   .conversation-actions { gap:8px; }
   .conversation-actions button { height:38px; min-height:38px; padding:7px 10px; }
-  .composer-actions { margin-left:auto; }
+  .composer-actions { margin-left:auto; justify-content:flex-end; }
   /* - the test panels sit beside the chat column, so they take its width and position */
   .workspace > .test-only { width:min(760px,100%); margin:0 auto; }
   #test-diagnostics { width:100%; margin:0; }
-  .composer-actions { justify-content:flex-end; }
-  .composer-actions button { height:38px; min-height:38px; padding:7px 12px; }
-  .composer-actions .icon-button { display:inline-flex; align-items:center; justify-content:center; width:38px; padding:8px; }
-  .icon-button svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
   .chat-layout { margin:14px 0; }
   .chat-composer { min-width:0; }
   .chat-composer #form { margin:0; }
@@ -127,7 +111,7 @@
   #measurements { margin-top:20px; overflow-x:auto; }
   #measurements table { width:100%; border-collapse:collapse; text-align:left; }
   #measurements :is(td,th) { padding:8px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
-  #measurements tbody tr[data-state=failed] { color:#ff8585; background:rgba(255,133,133,.08); }
+  #measurements tbody tr[data-state=failed] { color:var(--bad); background:rgba(255,133,133,.08); }
   #measurements tbody tr[data-state=failed] td:last-child { font-weight:600; }
   #measurements tbody tr[data-state=canceled] { color:var(--dim); }
   .comparison-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:8px; }
@@ -143,9 +127,9 @@
   /* - the voice list is the long one: it holds every configured voice, so it gets the height */
   #comparison-voices { min-height:180px; }
   .comparison-choices .actions { margin:4px 0 0; }
-  #comparison-status[data-state=loading] { color:#ffd166; }
-  #comparison-status[data-state=success] { color:#72d6a0; }
-  #comparison-status[data-state=error] { color:#ff8585; }
+  #comparison-status[data-state=loading] { color:var(--warn); }
+  #comparison-status[data-state=success] { color:var(--ok); }
+  #comparison-status[data-state=error] { color:var(--bad); }
   .comparison-table .status { margin:0; font-size:12px; }
   #log { width:100%; margin:16px 0; } #empty { color:var(--dim); } .msg { margin-bottom:16px; }
   .msg-row { display:flex; align-items:flex-start; gap:6px; }
@@ -177,8 +161,8 @@
   .chat { width:min(1120px,100%); margin:0 auto; }
   .workspace .page-head { align-items:flex-end; justify-content:flex-start; }
   .rail { display:flex; flex-direction:column; gap:8px; }
-  #settings-backdrop { position:fixed; inset:0; background:rgba(8,11,15,.55); z-index:30; }
-  #settings-panel { position:fixed; top:0; bottom:0; left:0; width:min(880px,100%); padding:20px; overflow-y:auto; background:var(--panel); border-right:1px solid var(--line); z-index:40; transform:translateX(-102%); visibility:hidden; transition:transform .2s ease, visibility .2s; }
+  #settings-backdrop { z-index:30; }
+  #settings-panel { width:min(880px,100%); padding:20px; z-index:40; transform:translateX(-102%); visibility:hidden; transition:transform .2s ease, visibility .2s; }
   #settings-panel.open { transform:none; visibility:visible; }
   /* Practice keeps only the conversation and the inline language and prompt section. */
   html[data-view=practice] .test-only,

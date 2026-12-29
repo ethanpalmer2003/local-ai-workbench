@@ -336,10 +336,11 @@ class WorkbenchUiTests(unittest.TestCase):
 
     def test_settings_controls_and_panels_are_left_aligned(self):
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
+        shared = (server.UI_DIR / "shared" / "io.css").read_text(encoding="utf-8")
         topbar = css.split(".topbar {", 1)[1].split("}", 1)[0]
         row = css.split(".topbar-row {", 1)[1].split("}", 1)[0]
         actions = css.split(".tab-actions {", 1)[1].split("}", 1)[0]
-        panel = css.split("#settings-panel, #model-settings-panel {", 1)[1].split("}", 1)[0]
+        panel = shared.split("#settings-panel, #model-settings-panel {", 1)[1].split("}", 1)[0]
         self.assertIn("flex-direction: column", topbar)
         self.assertIn("align-items: flex-start", topbar)
         self.assertIn("justify-content: flex-start", row)
@@ -347,6 +348,17 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("left: 0", panel)
         self.assertIn("border-right: 1px solid var(--line)", panel)
         self.assertIn("justify-content: flex-start", css.split(".table-toolbar {", 1)[1].split("}", 1)[0])
+
+    def test_header_marks_all_service_listeners_with_ports(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        self.assertIn('id="service-listeners"', html)
+        self.assertIn("getElementById('service-listeners')", app)
+        self.assertIn("listener-chip", app)
+        self.assertIn("status.workbench?.port", app)
+        self.assertIn("service.port", app)
+        self.assertIn("service.id", app)
 
     def test_service_model_and_workbench_summary_are_global_header_readouts(self):
         ui_dir = server.UI_DIR

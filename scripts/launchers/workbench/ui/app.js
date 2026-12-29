@@ -38,6 +38,7 @@ const connection = document.getElementById('connection');
 const servicesReady = document.getElementById('services-ready');
 const modelsInstalled = document.getElementById('models-installed');
 const workbenchPlatform = document.getElementById('workbench-platform');
+const serviceListeners = document.getElementById('service-listeners');
 const removeToken = document.getElementById('remove-token');
 const refreshButton = document.getElementById('refresh-workbench');
 const loadingbar = document.getElementById('loadingbar');
@@ -168,6 +169,26 @@ async function refreshConnection() {
         ? `Workbench ${status.workbench.platform}`
         : 'Workbench platform';
     }
+    if (serviceListeners) {
+      const listeners = [
+        ...(status.workbench?.port
+          ? [{ id: 'workbench', port: status.workbench.port, ready: true, listening: true }]
+          : []),
+        ...serviceRows,
+      ];
+      serviceListeners.replaceChildren(
+        ...listeners.map((service) => {
+          const state = service.ready ? 'ready' : service.listening ? 'listening' : 'stopped';
+          return el('span', {
+            class: 'ready-chip listener-chip',
+            'data-state': state,
+            'data-ready': String(Boolean(service.ready || service.listening)),
+            title: `${service.id}: ${state} on port ${service.port}`,
+            text: `${service.id} :${service.port}`,
+          });
+        }),
+      );
+    }
     const gpu = status.gpu;
     if (gpuMemory) {
       gpuMemory.textContent = gpu
@@ -194,6 +215,8 @@ async function refreshConnection() {
     if (servicesReady) servicesReady.textContent = 'Services unavailable';
     if (modelsInstalled) modelsInstalled.textContent = 'Models unavailable';
     if (workbenchPlatform) workbenchPlatform.textContent = 'Workbench unavailable';
+    if (serviceListeners)
+      serviceListeners.replaceChildren(el('span', { class: 'muted', text: 'Listeners unavailable' }));
     if (gpuMemory) gpuMemory.textContent = 'GPU unavailable';
     if (ramMemory) ramMemory.textContent = 'RAM unavailable';
   }

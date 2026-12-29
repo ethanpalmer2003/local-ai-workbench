@@ -40,6 +40,8 @@ class UiContractTests(unittest.TestCase):
         self.assertEqual(ui_contract._polling_issues(), [])
         self.assertEqual(ui_contract._model_label_issues(), [])
         self.assertEqual(ui_contract._static_view_issues(), [])
+        self.assertEqual(ui_contract._css_redundancy_issues(), [])
+        self.assertEqual(ui_contract._listener_marker_issues(), [])
 
 
 if __name__ == "__main__":

@@ -209,11 +209,11 @@ def _static_view_issues() -> list[str]:
         ),
     )
     issues = [message for passed, message in checks if not passed]
-    issues.extend(_static_layout_issues(speech, speech_css, ui_css, images))
+    issues.extend(_static_layout_issues(speech, speech_css, ui_css, shared_css, images))
     return issues
 
 
-def _static_layout_issues(speech: str, speech_css: str, ui_css: str, images: str) -> list[str]:
+def _static_layout_issues(speech: str, speech_css: str, ui_css: str, shared_css: str, images: str) -> list[str]:
     issues: list[str] = []
     if ".option-row { display:flex; align-items:flex-end;" not in speech_css:
         issues.append("speech option rows must align selects and buttons on the same bottom line")
@@ -226,12 +226,61 @@ def _static_layout_issues(speech: str, speech_css: str, ui_css: str, images: str
     if (
         "flex-direction: column" not in ui_css.split(".topbar {", 1)[1].split("}", 1)[0]
         or "justify-content: flex-start" not in ui_css.split(".topbar-row {", 1)[1].split("}", 1)[0]
-        or "left: 0" not in ui_css.split("#settings-panel, #model-settings-panel {", 1)[1].split("}", 1)[0]
+        or "left: 0" not in shared_css.split("#settings-panel, #model-settings-panel {", 1)[1].split("}", 1)[0]
         or "margin-left: auto" in ui_css.split(".tab-actions {", 1)[1].split("}", 1)[0]
     ):
         issues.append("workbench settings controls and panels must align left")
     return issues
 
 
+def _css_redundancy_issues() -> list[str]:
+    """Shared tokens and primitives stay in one stylesheet. Page CSS keeps only its specifics."""
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    speech_css = _read(root / "speech" / "speech.css")
+    ui_css = _read(root / "styles.css")
+    shared_css = _read(root / "shared" / "io.css")
+    settings_override = ui_css.split("#settings-panel, #model-settings-panel {", 1)[-1].split("}", 1)[0]
+
+    def only_shared(needle: str) -> bool:
+        return needle in shared_css and needle not in speech_css and needle not in ui_css
+
+    checks = (
+        (only_shared(":root {"), "palette tokens must live in shared CSS"),
+        (only_shared("* { box-sizing: border-box; }"), "box sizing must live in shared CSS"),
+        (only_shared("\nbody {"), "body base must live in shared CSS"),
+        (only_shared("\nbutton {"), "button base must live in shared CSS"),
+        (only_shared("\n.panel-head {"), "panel head must live in shared CSS"),
+        (only_shared("\n.icon-button {"), "icon button must live in shared CSS"),
+        (".toolbar, .actions, .composer-actions" in shared_css, "toolbar and action rows must share one rule"),
+        (
+            "#settings-panel, #model-settings-panel {" in shared_css and "position: fixed" not in settings_override,
+            "settings panel base must live in shared CSS",
+        ),
+    )
+    return [message for passed, message in checks if not passed]
+
+
+def _listener_marker_issues() -> list[str]:
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    html = _read(root / "index.html")
+    app = _read(root / "app.js")
+    checks = (
+        ('id="service-listeners"' in html, "workbench header needs a service listeners marker row"),
+        ("getElementById('service-listeners')" in app, "workbench must wire the service listeners row"),
+        (
+            "listener-chip" in app and "service.port" in app and "status.workbench?.port" in app,
+            "listener markers must include the workbench and service listener ports",
+        ),
+    )
+    return [message for passed, message in checks if not passed]
+
+
 def all_issues() -> list[str]:
-    return _prose_issues() + _polling_issues() + _model_label_issues() + _static_view_issues()
+    return (
+        _prose_issues()
+        + _polling_issues()
+        + _model_label_issues()
+        + _static_view_issues()
+        + _css_redundancy_issues()
+        + _listener_marker_issues()
+    )
