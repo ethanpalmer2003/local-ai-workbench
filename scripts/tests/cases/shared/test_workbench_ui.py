@@ -97,6 +97,13 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Default order:", components)
         self.assertIn("Sorted by", components)
         self.assertIn("Reset sorting", components)
+        self.assertIn("table-search", components)
+        self.assertIn("Filter rows", components)
+        self.assertIn("search.addEventListener('input', draw)", components)
+        self.assertIn("entry.searchText.includes(query)", components)
+        self.assertIn("No matching rows", components)
+        models = (ui_dir / "views" / "models.js").read_text(encoding="utf-8")
+        self.assertNotIn("type: 'search'", models)
         self.assertIn(".table-toolbar { display: flex; align-items: center; justify-content: flex-start;", styles)
 
     def test_tables_shrink_to_their_content(self):
@@ -309,15 +316,15 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("serviceActionButtons", services)
         self.assertIn("serviceActionButtons", links)
 
-    def test_connection_badge_names_the_workbench_api(self):
+    def test_workbench_api_status_lives_on_the_workbench_listener_chip(self):
         ui_dir = server.UI_DIR
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
-        self.assertIn('id="connection"', html)
-        self.assertIn("API checking", html)
-        self.assertIn("API connected", app)
-        self.assertIn("API unavailable", app)
-        self.assertNotIn("connection.textContent = 'connected'", app)
+        self.assertNotIn('id="connection"', html)
+        self.assertNotIn("API checking", html)
+        self.assertNotIn("API connected", app)
+        self.assertIn("Workbench API unavailable", app)
+        self.assertIn("status.workbench?.port", app)
 
     def test_header_status_readouts_use_two_rows_above_settings_rows(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
@@ -327,7 +334,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('id="stage-readiness"', rows[0])
         self.assertIn('id="services-ready"', rows[0])
         self.assertIn('id="gpu-memory"', rows[1])
-        self.assertIn('id="connection"', rows[1])
+        self.assertIn('id="service-listeners"', rows[0])
         self.assertIn('id="stage-switches"', rows[2])
         self.assertIn('id="eviction-order"', rows[3])
         self.assertIn('id="combination-select"', rows[3])
@@ -349,6 +356,23 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("left: 0", panel)
         self.assertIn("border-right: 1px solid var(--line)", panel)
         self.assertIn("justify-content: flex-start", css.split(".table-toolbar {", 1)[1].split("}", 1)[0])
+
+    def test_header_groups_and_composer_button_colors(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        shared = project_cfg.WORKBENCH_SHARED_CSS.read_text(encoding="utf-8")
+        speech_css = (ui_dir / "speech" / "speech.css").read_text(encoding="utf-8")
+        self.assertIn('class="group-label">Stages<', html)
+        self.assertIn('class="group-label">Listeners<', html)
+        self.assertIn("Services ready ", app)
+        self.assertIn("Models installed ", app)
+        self.assertIn("--stop-bg:", shared)
+        icon_button = shared.split(".icon-button {", 1)[1].split("}", 1)[0]
+        self.assertIn("background: var(--on-bg);", icon_button)
+        self.assertIn("border-color: var(--on-border);", icon_button)
+        self.assertIn("#stop,#comparison-stop { background:var(--stop-bg);", speech_css)
+        self.assertIn("#record,#record[aria-pressed=true] { background:var(--accent-bg);", speech_css)
 
     def test_header_marks_all_service_listeners_with_ports(self):
         ui_dir = server.UI_DIR
@@ -444,6 +468,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("api.review()", view)
         self.assertIn("By file type", view)
         self.assertIn("By section", view)
+        self.assertIn("File count review", view)
+        self.assertIn("AREA_COLUMNS", view)
         self.assertIn("totals.classes", view)
         self.assertIn("totals.functions", view)
         self.assertIn("totals.files", view)

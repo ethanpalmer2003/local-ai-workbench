@@ -34,7 +34,6 @@ let viewGroups = [];
 let defaultView = '';
 let tabs = [];
 const view = document.getElementById('view');
-const connection = document.getElementById('connection');
 const servicesReady = document.getElementById('services-ready');
 const modelsInstalled = document.getElementById('models-installed');
 const workbenchPlatform = document.getElementById('workbench-platform');
@@ -150,17 +149,15 @@ async function refreshConnection() {
   const ramMemory = document.getElementById('ram-memory');
   try {
     const status = await api.status({ silent401: true });
-    connection.textContent = 'API connected';
-    connection.dataset.tone = 'success';
     const serviceRows = Array.isArray(status.services) ? status.services : [];
     const servicesUp = serviceRows.filter((service) => service.ready).length;
     if (servicesReady) {
-      servicesReady.textContent = `Services ${servicesUp}/${serviceRows.length}`;
+      servicesReady.textContent = `Services ready ${servicesUp}/${serviceRows.length}`;
       servicesReady.title = `Services ready: ${servicesUp} of ${serviceRows.length} configured endpoints`;
     }
     const modelCounts = status.models || {};
     if (modelsInstalled) {
-      modelsInstalled.textContent = `Models ${modelCounts.installed ?? 0}/${modelCounts.total ?? 0}`;
+      modelsInstalled.textContent = `Models installed ${modelCounts.installed ?? 0}/${modelCounts.total ?? 0}`;
       modelsInstalled.title = `Models installed: ${modelCounts.installed ?? 0} of ${modelCounts.total ?? 0}`;
     }
     if (workbenchPlatform) {
@@ -209,14 +206,14 @@ async function refreshConnection() {
       ramMemory.title = ram ? `RAM total ${bytes(ram.total_bytes)}` : '';
     }
   } catch (error) {
-    connection.textContent = 'API unavailable';
-    connection.dataset.tone = 'error';
-    connection.title = error instanceof Error ? error.message : String(error);
     if (servicesReady) servicesReady.textContent = 'Services unavailable';
     if (modelsInstalled) modelsInstalled.textContent = 'Models unavailable';
     if (workbenchPlatform) workbenchPlatform.textContent = 'Workbench unavailable';
-    if (serviceListeners)
-      serviceListeners.replaceChildren(el('span', { class: 'muted', text: 'Listeners unavailable' }));
+    if (serviceListeners) {
+      const unavailable = el('span', { class: 'muted', text: 'Workbench API unavailable' });
+      unavailable.title = error instanceof Error ? error.message : String(error);
+      serviceListeners.replaceChildren(unavailable);
+    }
     if (gpuMemory) gpuMemory.textContent = 'GPU unavailable';
     if (ramMemory) ramMemory.textContent = 'RAM unavailable';
   }
@@ -267,9 +264,11 @@ removeToken.addEventListener('click', async (event) => {
     await api.clearToken();
     location.reload();
   } catch (error) {
-    connection.textContent = 'token clear failed';
-    connection.dataset.tone = 'error';
-    connection.title = error instanceof Error ? error.message : String(error);
+    if (serviceListeners) {
+      const failed = el('span', { class: 'muted', text: 'Token clear failed' });
+      failed.title = error instanceof Error ? error.message : String(error);
+      serviceListeners.replaceChildren(failed);
+    }
   } finally {
     button.disabled = false;
   }

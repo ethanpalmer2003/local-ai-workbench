@@ -27,13 +27,31 @@ def _section(path: str) -> str:
     return parts[0] if len(parts) > 1 else "root"
 
 
+def _area(directory: str) -> str:
+    return "root" if directory == "." else directory.split("/", 1)[0]
+
+
 def rows(*, root: Path | None = None) -> dict[str, Any]:
-    """Source-file counts from the shared code inventory, split by file type and section."""
+    """Source-file and maintained-file counts from the shared code inventory."""
     base = project_cfg.BASE_DIR if root is None else root
-    _folders, source_files = inventory_code.repository_inventory(base)
+    folders, source_files = inventory_code.repository_inventory(base)
     types: dict[str, dict[str, Any]] = {}
     sections: dict[str, dict[str, Any]] = {}
-    totals = {"files": 0, "lines": 0, "classes": 0, "functions": 0}
+    areas: dict[str, dict[str, Any]] = {}
+    for folder in folders:
+        name = _area(str(folder["directory"]))
+        bucket = areas.setdefault(name, {"files": 0, "folders": 0, "markdown_files": 0, "python_modules": 0})
+        bucket["files"] += int(folder["files"])
+        bucket["folders"] += 1
+        bucket["markdown_files"] += int(folder["markdown_files"])
+        bucket["python_modules"] += int(folder["python_modules"])
+    totals = {
+        "files": 0,
+        "all_files": sum(int(folder["files"]) for folder in folders),
+        "lines": 0,
+        "classes": 0,
+        "functions": 0,
+    }
     for item in source_files:
         relative = str(item["path"])
         kind = str(item["type"])
@@ -56,4 +74,9 @@ def rows(*, root: Path | None = None) -> dict[str, Any]:
             for name, counts in sorted(values.items(), key=lambda pair: (-pair[1]["files"], pair[0]))
         ]
 
-    return {"totals": totals, "by_type": _table("type", types), "by_section": _table("section", sections)}
+    return {
+        "totals": totals,
+        "by_type": _table("type", types),
+        "by_section": _table("section", sections),
+        "by_area": _table("area", areas),
+    }

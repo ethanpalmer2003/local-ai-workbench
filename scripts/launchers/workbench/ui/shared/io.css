@@ -19,7 +19,8 @@
   --bad-line: #7d4343;
   --info-line: #3d6592;
   --input-line: #303b49;
-  --stop-line: #92545f;
+  --stop-bg: #7d4343;
+  --stop-border: #a85560;
   --on-bg: #214d40;
   --on-border: #62b793;
 }
@@ -59,8 +60,8 @@ input::placeholder, textarea::placeholder { color: var(--dim); opacity: .65; }
   width: 38px;
   height: 38px;
   padding: 8px;
-  background: var(--accent-bg);
-  border-color: var(--accent-border);
+  background: var(--on-bg);
+  border-color: var(--on-border);
 }
 .icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #settings-panel, #model-settings-panel {

@@ -260,6 +260,34 @@ def _css_redundancy_issues() -> list[str]:
     return [message for passed, message in checks if not passed]
 
 
+def _table_search_issues() -> list[str]:
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    components = _read(root / "components.js")
+    models = _read(root / "views" / "models.js")
+    checks = (
+        (
+            "table-search" in components
+            and "search.addEventListener('input', draw)" in components
+            and "entry.searchText.includes(query)" in components
+            and "No matching rows" in components,
+            "every shared table must carry its own search filter",
+        ),
+        ("type: 'search'" not in models, "models must not add a separate table search"),
+    )
+    return [message for passed, message in checks if not passed]
+
+
+def _review_file_count_issues() -> list[str]:
+    root = project_cfg.component("workbench").launcher_dir
+    view = _read(root / "ui" / "views" / "review.js")
+    source = _read(root / "code_review.py")
+    checks = (
+        ("File count review" in view and "AREA_COLUMNS" in view, "review view needs the file count review table"),
+        ("by_area" in source and "all_files" in source, "code review needs all-file counts by area"),
+    )
+    return [message for passed, message in checks if not passed]
+
+
 def _listener_marker_issues() -> list[str]:
     root = project_cfg.component("workbench").launcher_dir / "ui"
     html = _read(root / "index.html")
@@ -283,4 +311,6 @@ def all_issues() -> list[str]:
         + _static_view_issues()
         + _css_redundancy_issues()
         + _listener_marker_issues()
+        + _table_search_issues()
+        + _review_file_count_issues()
     )

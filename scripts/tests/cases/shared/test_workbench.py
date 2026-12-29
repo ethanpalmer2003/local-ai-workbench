@@ -26,13 +26,16 @@ class WorkbenchApiTests(unittest.TestCase):
             )
             (root / "notes.md").write_text("# Notes\n\nText.\n", encoding="utf-8")
             payload = code_review.rows(root=root)
-        self.assertEqual(payload["totals"], {"files": 2, "lines": 9, "classes": 1, "functions": 2})
+        self.assertEqual(payload["totals"], {"files": 2, "all_files": 2, "lines": 9, "classes": 1, "functions": 2})
         by_type = {row["type"]: row for row in payload["by_type"]}
         self.assertEqual(by_type["py"]["classes"], 1)
         self.assertEqual(by_type["py"]["functions"], 2)
         self.assertEqual(by_type["md"]["functions"], 0)
         self.assertEqual(sum(row["files"] for row in payload["by_type"]), 2)
         self.assertEqual(sum(row["files"] for row in payload["by_section"]), 2)
+        self.assertEqual(payload["totals"]["all_files"], 2)
+        self.assertEqual(sum(row["files"] for row in payload["by_area"]), 2)
+        self.assertEqual(payload["by_area"][0]["area"], "root")
 
     def test_document_review_lists_tracked_markdown_with_text_and_roles(self):
         payload = documents.rows()

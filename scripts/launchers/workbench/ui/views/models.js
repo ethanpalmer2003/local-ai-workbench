@@ -30,7 +30,6 @@ export async function render(container) {
       class: 'muted',
       text: `${merged.length} merged, ${unmerged.length} unmerged, ${modifiers.length} modifiers`,
     });
-    const search = el('input', { type: 'search', placeholder: 'Filter models, categories, files or notes' });
     const measurementRow = (row) => [
       sortCell(el('span', { class: 'mono', text: row.model }), row.model),
       row.framework || '-',
@@ -50,9 +49,6 @@ export async function render(container) {
         ? table(MEASUREMENT_COLUMNS, rows, { defaultSort: { column: 0, direction: 'asc' } })
         : el('p', { class: 'muted', text: empty });
     const measurementSections = Array.isArray(ui.measurement_sections) ? ui.measurement_sections : [];
-    const mergedResults = el('div');
-    const unmergedResults = el('div');
-    const modifierResults = el('div');
     const baseCells = (model) => [
       sortCell(el('span', { class: 'mono', text: model.id }), model.id),
       model.category,
@@ -61,48 +57,18 @@ export async function render(container) {
       sortCell(vram(model.estimated_vram_mb), model.estimated_vram_mb),
       sortCell(vram(model.real_vram_mb), model.real_vram_mb),
     ];
-    const matches = (model, query) =>
-      [model.id, model.category, model.filename, ...(model.merged_from || []), model.notes]
-        .join(' ')
-        .toLowerCase()
-        .includes(query);
-    const draw = () => {
-      const query = search.value.trim().toLowerCase();
-      const mergedRows = merged
-        .filter((model) => matches(model, query))
-        .map((model) => [
-          ...baseCells(model),
-          sortCell(
-            el('span', { class: 'mono', text: model.merged_from.map((item) => item.split('/').pop()).join(', ') }),
-            model.merged_from.join(', '),
-          ),
-          model.notes || '-',
-        ]);
-      const unmergedRows = unmerged
-        .filter((model) => matches(model, query))
-        .map((model) => [...baseCells(model), model.filename || '-', model.notes || '-']);
-      const modifierRows = modifiers
-        .filter((model) => matches(model, query))
-        .map((model) => [...baseCells(model), model.filename || '-', model.notes || '-']);
-      mergedResults.replaceChildren(
-        mergedRows.length
-          ? table(MERGED_MODEL_COLUMNS, mergedRows, { defaultSort: { column: 0, direction: 'asc' } })
-          : el('p', { class: 'muted', text: 'No matching merged models' }),
-      );
-      unmergedResults.replaceChildren(
-        unmergedRows.length
-          ? table(UNMERGED_MODEL_COLUMNS, unmergedRows, { defaultSort: { column: 0, direction: 'asc' } })
-          : el('p', { class: 'muted', text: 'No matching unmerged models' }),
-      );
-      modifierResults.replaceChildren(
-        modifierRows.length
-          ? table(UNMERGED_MODEL_COLUMNS, modifierRows, { defaultSort: { column: 0, direction: 'asc' } })
-          : el('p', { class: 'muted', text: 'No matching modifiers' }),
-      );
-    };
-    search.addEventListener('input', draw);
+    const mergedRows = merged.map((model) => [
+      ...baseCells(model),
+      sortCell(
+        el('span', { class: 'mono', text: model.merged_from.map((item) => item.split('/').pop()).join(', ') }),
+        model.merged_from.join(', '),
+      ),
+      model.notes || '-',
+    ]);
+    const unmergedRows = unmerged.map((model) => [...baseCells(model), model.filename || '-', model.notes || '-']);
+    const modifierRows = modifiers.map((model) => [...baseCells(model), model.filename || '-', model.notes || '-']);
     container.replaceChildren(
-      card('Catalog models', el('div', { class: 'toolbar' }, search, status)),
+      card('Catalog models', el('div', { class: 'toolbar' }, status)),
       ...measurementSections.map((section) =>
         card(
           `Real VRAM usage (${section.label})`,
@@ -112,11 +78,25 @@ export async function render(container) {
           ),
         ),
       ),
-      card('Merged models', mergedResults),
-      card('Unmerged models', unmergedResults),
-      card('Modifiers and helpers', modifierResults),
+      card(
+        'Merged models',
+        mergedRows.length
+          ? table(MERGED_MODEL_COLUMNS, mergedRows, { defaultSort: { column: 0, direction: 'asc' } })
+          : el('p', { class: 'muted', text: 'No merged models' }),
+      ),
+      card(
+        'Unmerged models',
+        unmergedRows.length
+          ? table(UNMERGED_MODEL_COLUMNS, unmergedRows, { defaultSort: { column: 0, direction: 'asc' } })
+          : el('p', { class: 'muted', text: 'No unmerged models' }),
+      ),
+      card(
+        'Modifiers and helpers',
+        modifierRows.length
+          ? table(UNMERGED_MODEL_COLUMNS, modifierRows, { defaultSort: { column: 0, direction: 'asc' } })
+          : el('p', { class: 'muted', text: 'No modifiers' }),
+      ),
     );
-    draw();
   } catch (error) {
     container.replaceChildren(failure(error));
   }

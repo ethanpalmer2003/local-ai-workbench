@@ -60,6 +60,11 @@ function cellSortValue(cell) {
   return text.trim();
 }
 
+function cellSearchText(cell) {
+  const value = cellSortValue(cell);
+  return value === null || value === undefined ? '' : String(value);
+}
+
 function isBlank(value) {
   return value === null || value === undefined || value === '' || value === '-';
 }
@@ -110,6 +115,7 @@ export function table(columns, rows, options = {}) {
   const entries = rows.map((row) => ({
     row,
     tr: el('tr', {}, ...row.map((cell) => el('td', {}, sortCellContent(cell)))),
+    searchText: row.map(cellSearchText).join(' ').toLowerCase(),
   }));
   const buttons = labels.map((column, index) => {
     const indicator = el('span', { class: 'sort-indicator', 'aria-hidden': 'true' });
@@ -137,6 +143,12 @@ export function table(columns, rows, options = {}) {
   const defaultName = labels[schemaDefault.column] || 'column';
   const defaultDirection = schemaDefault.direction === 'asc' ? 'ascending' : 'descending';
   const defaultLabel = `${defaultName} (${defaultDirection})`;
+  const search = el('input', {
+    type: 'search',
+    class: 'table-search',
+    placeholder: 'Filter rows',
+    'aria-label': 'Filter rows',
+  });
   const status = el('span', { class: 'muted table-sort-status', text: `Default order: ${defaultLabel}` });
   const reset = el('button', {
     type: 'button',
@@ -151,8 +163,12 @@ export function table(columns, rows, options = {}) {
     },
   });
 
+  search.addEventListener('input', draw);
+
   function draw() {
-    const ordered = [...entries];
+    const query = search.value.trim().toLowerCase();
+    const matching = query ? entries.filter((entry) => entry.searchText.includes(query)) : entries;
+    const ordered = [...matching];
     if (sort.column !== null) {
       const column = sort.column;
       const descending = sort.direction === 'desc';
@@ -165,6 +181,9 @@ export function table(columns, rows, options = {}) {
       });
     }
     body.replaceChildren(...ordered.map((entry) => entry.tr));
+    if (!ordered.length) {
+      body.append(el('tr', {}, el('td', { class: 'muted', colspan: String(labels.length), text: 'No matching rows' })));
+    }
     headers.forEach((header, index) => {
       const active = sort.column === index;
       header.setAttribute('aria-sort', active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none');
@@ -188,7 +207,7 @@ export function table(columns, rows, options = {}) {
   const wrap = el(
     'div',
     { class: 'table-box' },
-    el('div', { class: 'table-toolbar' }, status, reset),
+    el('div', { class: 'table-toolbar' }, search, status, reset),
     el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...headers)), body)),
   );
   schema.listeners.add({ draw, node: wrap });
