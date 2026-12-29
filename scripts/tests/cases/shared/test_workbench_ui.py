@@ -379,9 +379,17 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("language-pickers", head)
         self.assertNotIn("multilingual-pickers", head)
         self.assertEqual(speech.count('class="option-row'), 3)
-        composer = speech.split('<div class="chat-composer">', 1)[1].split('<form id="form">', 1)[0]
+        composer = speech.split('<div class="chat-composer">', 1)[1].split('<section id="conversation-history"', 1)[0]
         self.assertIn('id="language-settings"', composer)
-        self.assertLess(speech.index('id="language-settings"'), speech.index('id="conversation-history"'))
+        self.assertLess(composer.index('id="box"'), composer.index('id="language-settings"'))
+        self.assertLess(composer.index('<form id="form">'), composer.index('id="language-settings"'))
+        comparison = speech.split('<div class="comparison-input">', 1)[1].split('<section id="comparison-results"', 1)[
+            0
+        ]
+        self.assertLess(comparison.index("comparison-composer"), comparison.index("comparison-load"))
+        self.assertLess(comparison.index("comparison-text"), comparison.index("comparison-choices"))
+        self.assertIn("el('div', { class: 'output-left' }, promptField, generateForm, pickerRow)", images)
+        self.assertLess(images.index("const promptField"), images.index("const generateForm"))
         self.assertIn(".option-row { display:flex; align-items:flex-end;", speech_css)
         self.assertIn("html[data-hosted=true] .page-head", speech_css)
         self.assertIn("html[data-hosted=true] .workspace", speech_css)

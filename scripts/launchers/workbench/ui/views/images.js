@@ -343,35 +343,34 @@ export async function render(container, viewId) {
     const arrowPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     arrowPath.setAttribute('d', 'm5 10 7-7 7 7M12 3v18');
     arrow.append(arrowPath);
-    const generateForm = el(
+    const promptField = el(
       'div',
-      { class: 'gen-form' },
-      el('h3', { text: 'Generate from these settings' }),
+      { class: 'gen-field' },
+      el('span', { text: 'Prompt' }),
       el(
         'div',
-        { class: 'gen-field' },
-        el('span', { text: 'Prompt' }),
+        { class: 'composer-shell' },
+        promptBox,
         el(
           'div',
-          { class: 'composer-shell' },
-          promptBox,
+          { class: 'composer-footer' },
           el(
-            'div',
-            { class: 'composer-footer' },
-            el(
-              'button',
-              {
-                type: 'button',
-                class: 'icon-button',
-                title: 'Generate',
-                'aria-label': 'Generate',
-                onclick: () => generate().catch((error) => showError(error)),
-              },
-              arrow,
-            ),
+            'button',
+            {
+              type: 'button',
+              class: 'icon-button',
+              title: 'Generate',
+              'aria-label': 'Generate',
+              onclick: () => generate().catch((error) => showError(error)),
+            },
+            arrow,
           ),
         ),
       ),
+    );
+    const generateForm = el(
+      'div',
+      { class: 'gen-form' },
       field('Negative prompt', negativeBox),
       el(
         'div',
@@ -419,7 +418,7 @@ export async function render(container, viewId) {
         el(
           'div',
           { class: 'output-browser' },
-          el('div', { class: 'output-left' }, pickerRow, generateForm),
+          el('div', { class: 'output-left' }, promptField, generateForm, pickerRow),
           el('div', { class: 'output-right' }, grid),
         ),
       ),

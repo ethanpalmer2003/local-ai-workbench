@@ -169,6 +169,8 @@ def _static_view_issues() -> list[str]:
         issues.append("practice, full stack test and comparison need side-by-side input and output columns")
     if "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start;" not in ui_css:
         issues.append("images need side-by-side input and output columns")
+    if "el('div', { class: 'output-left' }, promptField, generateForm, pickerRow)" not in images:
+        issues.append("images prompt textbox must sit at the top of the input column")
     issues.extend(_static_layout_issues(speech, speech_css, ui_css))
     return issues
 
@@ -177,9 +179,12 @@ def _static_layout_issues(speech: str, speech_css: str, ui_css: str) -> list[str
     issues: list[str] = []
     if ".option-row { display:flex; align-items:flex-end;" not in speech_css:
         issues.append("speech option rows must align selects and buttons on the same bottom line")
-    composer = speech.split('<div class="chat-composer">', 1)[-1].split('<form id="form">', 1)[0]
-    if 'id="language-settings"' not in composer:
-        issues.append("practice prompt and supported languages must sit in the input column")
+    chat = speech.split('<div class="chat-composer">', 1)[-1].split('<section id="conversation-history"', 1)[0]
+    if 'id="language-settings"' not in chat or chat.index('<form id="form">') > chat.index('id="language-settings"'):
+        issues.append("practice textbox must sit above the prompt and language details in the input column")
+    comparison = speech.split('<div class="comparison-input">', 1)[-1].split('<section id="comparison-results"', 1)[0]
+    if comparison.index("comparison-composer") > comparison.index("comparison-load"):
+        issues.append("comparison textbox must sit at the top of the input column")
     if (
         "flex-direction: column" not in ui_css.split(".topbar {", 1)[1].split("}", 1)[0]
         or "justify-content: flex-start" not in ui_css.split(".topbar-row {", 1)[1].split("}", 1)[0]
