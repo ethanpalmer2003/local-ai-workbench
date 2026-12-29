@@ -2,6 +2,23 @@ import { api } from '../api.js';
 import { bytes, card, el, failure, flag, sortCell, table } from '../components.js';
 
 const vram = (mb) => bytes(mb === null || mb === undefined ? null : mb * 1024 * 1024);
+const MEASUREMENT_COLUMNS = [
+  'model',
+  'framework',
+  'build',
+  'version',
+  'stage',
+  'process_peak_mb',
+  'load_peak_mb',
+  'request_peak_mb',
+  'adapter_peak_mb',
+  'samples',
+  'updated',
+  'source',
+];
+const MODEL_COLUMNS = ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb'];
+const MERGED_MODEL_COLUMNS = [...MODEL_COLUMNS, 'files', 'notes'];
+const UNMERGED_MODEL_COLUMNS = [...MODEL_COLUMNS, 'filename', 'notes'];
 
 export async function render(container) {
   try {
@@ -14,20 +31,6 @@ export async function render(container) {
       text: `${merged.length} merged, ${unmerged.length} unmerged, ${modifiers.length} modifiers`,
     });
     const search = el('input', { type: 'search', placeholder: 'Filter models, categories, files or notes' });
-    const measurementColumns = [
-      'model',
-      'framework',
-      'build',
-      'version',
-      'stage',
-      'process_peak_mb',
-      'load_peak_mb',
-      'request_peak_mb',
-      'adapter_peak_mb',
-      'samples',
-      'updated',
-      'source',
-    ];
     const measurementRow = (row) => [
       sortCell(el('span', { class: 'mono', text: row.model }), row.model),
       row.framework || '-',
@@ -44,18 +47,12 @@ export async function render(container) {
     ];
     const measurementTable = (rows, empty) =>
       rows.length
-        ? table(measurementColumns, rows, { defaultSort: { column: 0, direction: 'asc' } })
+        ? table(MEASUREMENT_COLUMNS, rows, { defaultSort: { column: 0, direction: 'asc' } })
         : el('p', { class: 'muted', text: empty });
     const measurementSections = Array.isArray(ui.measurement_sections) ? ui.measurement_sections : [];
     const mergedResults = el('div');
     const unmergedResults = el('div');
     const modifierResults = el('div');
-    /** @type {{ column: number | null, direction: 'asc' | 'desc' }} */
-    const mergedSort = { column: null, direction: 'asc' };
-    /** @type {{ column: number | null, direction: 'asc' | 'desc' }} */
-    const unmergedSort = { column: null, direction: 'asc' };
-    /** @type {{ column: number | null, direction: 'asc' | 'desc' }} */
-    const modifierSort = { column: null, direction: 'asc' };
     const baseCells = (model) => [
       sortCell(el('span', { class: 'mono', text: model.id }), model.id),
       model.category,
@@ -89,29 +86,17 @@ export async function render(container) {
         .map((model) => [...baseCells(model), model.filename || '-', model.notes || '-']);
       mergedResults.replaceChildren(
         mergedRows.length
-          ? table(
-              ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'files', 'notes'],
-              mergedRows,
-              { sort: mergedSort, defaultSort: { column: 0, direction: 'asc' } },
-            )
+          ? table(MERGED_MODEL_COLUMNS, mergedRows, { defaultSort: { column: 0, direction: 'asc' } })
           : el('p', { class: 'muted', text: 'No matching merged models' }),
       );
       unmergedResults.replaceChildren(
         unmergedRows.length
-          ? table(
-              ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'filename', 'notes'],
-              unmergedRows,
-              { sort: unmergedSort, defaultSort: { column: 0, direction: 'asc' } },
-            )
+          ? table(UNMERGED_MODEL_COLUMNS, unmergedRows, { defaultSort: { column: 0, direction: 'asc' } })
           : el('p', { class: 'muted', text: 'No matching unmerged models' }),
       );
       modifierResults.replaceChildren(
         modifierRows.length
-          ? table(
-              ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'filename', 'notes'],
-              modifierRows,
-              { sort: modifierSort, defaultSort: { column: 0, direction: 'asc' } },
-            )
+          ? table(UNMERGED_MODEL_COLUMNS, modifierRows, { defaultSort: { column: 0, direction: 'asc' } })
           : el('p', { class: 'muted', text: 'No matching modifiers' }),
       );
     };

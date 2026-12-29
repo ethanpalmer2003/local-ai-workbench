@@ -2,6 +2,9 @@ import { api } from '../api.js';
 import { card, el, failure, sortCell, table } from '../components.js';
 import { renderMarkdown } from '../markdown.js';
 
+const DOCUMENT_COLUMNS = ['document', 'category', 'eval', 'links', 'lines', 'words'];
+const MERGE_COLUMNS = ['document a', 'document b', 'shared lines', 'similarity', 'reason'];
+
 export async function render(container) {
   try {
     const payload = await api.docs();
@@ -94,7 +97,7 @@ export async function render(container) {
       const shown = active === 'all' ? documents : documents.filter((document) => document.category === active);
       tableHolder.replaceChildren(
         shown.length
-          ? table(['document', 'category', 'eval', 'links', 'lines', 'words'], shown.map(documentCells), {
+          ? table(DOCUMENT_COLUMNS, shown.map(documentCells), {
               defaultSort: { column: 4, direction: 'desc' },
             })
           : el('p', { class: 'muted', text: 'No documents in this category' }),
@@ -145,7 +148,7 @@ export async function render(container) {
       merges.length
         ? card(
             'Merge candidates',
-            table(['document a', 'document b', 'shared lines', 'similarity', 'reason'], mergeRows, {
+            table(MERGE_COLUMNS, mergeRows, {
               defaultSort: { column: 3, direction: 'desc' },
             }),
           )

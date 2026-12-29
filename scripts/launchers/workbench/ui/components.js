@@ -73,25 +73,45 @@ function compareSortValues(left, right) {
   return collator.compare(String(left), String(right));
 }
 
+const TABLE_SCHEMAS = new Map();
+
+function schemaFor(columns, defaultSort) {
+  const key = `${columns.join('\u001f')}|${defaultSort.column}:${defaultSort.direction}`;
+  const existing = TABLE_SCHEMAS.get(key);
+  if (existing) return existing;
+  const schema = {
+    columns,
+    defaultSort: { ...defaultSort },
+    sort: { ...defaultSort },
+    listeners: new Set(),
+  };
+  TABLE_SCHEMAS.set(key, schema);
+  return schema;
+}
+
+function redrawSchema(schema) {
+  for (const listener of [...schema.listeners]) {
+    if (listener.node.isConnected) listener.draw();
+    else schema.listeners.delete(listener);
+  }
+}
+
 /**
  * @param {string[]} columns
  * @param {unknown[][]} rows
- * @param {{ sort?: SortState, defaultSort?: SortState }} [options]
+ * @param {{ defaultSort?: SortState }} [options]
  */
 export function table(columns, rows, options = {}) {
-  /** @type {SortState} */
   const defaultSort = options.defaultSort ?? { column: 0, direction: 'asc' };
-  /** @type {SortState} */
-  const sort = options.sort ?? { ...defaultSort };
-  if (sort.column === null) {
-    sort.column = defaultSort.column;
-    sort.direction = defaultSort.direction;
-  }
+  const schema = schemaFor(columns, defaultSort);
+  const labels = schema.columns;
+  const schemaDefault = schema.defaultSort;
+  const sort = schema.sort;
   const entries = rows.map((row) => ({
     row,
     tr: el('tr', {}, ...row.map((cell) => el('td', {}, sortCellContent(cell)))),
   }));
-  const buttons = columns.map((column, index) => {
+  const buttons = labels.map((column, index) => {
     const indicator = el('span', { class: 'sort-indicator', 'aria-hidden': 'true' });
     return el(
       'button',
@@ -105,17 +125,17 @@ export function table(columns, rows, options = {}) {
             sort.column = index;
             sort.direction = 'asc';
           }
-          draw();
+          redrawSchema(schema);
         },
       },
       column || '',
       indicator,
     );
   });
-  const headers = columns.map((_, index) => el('th', { scope: 'col', 'aria-sort': 'none' }, buttons[index]));
+  const headers = labels.map((_, index) => el('th', { scope: 'col', 'aria-sort': 'none' }, buttons[index]));
   const body = el('tbody');
-  const defaultName = columns[defaultSort.column] || 'column';
-  const defaultDirection = defaultSort.direction === 'asc' ? 'ascending' : 'descending';
+  const defaultName = labels[schemaDefault.column] || 'column';
+  const defaultDirection = schemaDefault.direction === 'asc' ? 'ascending' : 'descending';
   const defaultLabel = `${defaultName} (${defaultDirection})`;
   const status = el('span', { class: 'muted table-sort-status', text: `Default order: ${defaultLabel}` });
   const reset = el('button', {
@@ -125,9 +145,9 @@ export function table(columns, rows, options = {}) {
     title: `Reset to default order: ${defaultLabel}`,
     disabled: '',
     onclick: () => {
-      sort.column = defaultSort.column;
-      sort.direction = defaultSort.direction;
-      draw();
+      sort.column = schemaDefault.column;
+      sort.direction = schemaDefault.direction;
+      redrawSchema(schema);
     },
   });
 
@@ -150,15 +170,15 @@ export function table(columns, rows, options = {}) {
       header.setAttribute('aria-sort', active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none');
       const button = buttons[index];
       button.dataset.direction = active ? sort.direction : '';
-      const name = columns[index] || 'column';
+      const name = labels[index] || 'column';
       button.setAttribute(
         'aria-label',
         active ? `Sort by ${name}, ${sort.direction === 'asc' ? 'ascending' : 'descending'}` : `Sort by ${name}`,
       );
     });
-    const atDefault = sort.column === defaultSort.column && sort.direction === defaultSort.direction;
+    const atDefault = sort.column === schemaDefault.column && sort.direction === schemaDefault.direction;
     reset.disabled = atDefault;
-    const name = columns[sort.column] || 'column';
+    const name = labels[sort.column] || 'column';
     const direction = sort.direction === 'asc' ? 'ascending' : 'descending';
     status.textContent = atDefault
       ? `Default order: ${defaultLabel}`
@@ -171,6 +191,7 @@ export function table(columns, rows, options = {}) {
     el('div', { class: 'table-toolbar' }, status, reset),
     el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...headers)), body)),
   );
+  schema.listeners.add({ draw, node: wrap });
   draw();
   return wrap;
 }

@@ -2,7 +2,7 @@
 
 - Local dashboard for services, models, GPU and RAM state, run evidence, logs, harnesses, non-local usage and links.
 - Tabs: Services, Harnesses, Non-local, Links, Models, Evidence, Docs, Practice, Full stack test, Comparison and Images.
-- Every table sorts from headers and keeps a `Reset sorting` control. The header memory-unit control switches every size between GiB and GB.
+- Every table sorts from headers and keeps a `Reset sorting` control. tables sharing a column schema share one sort state. The header memory-unit control switches every size between GiB and GB.
 - Browser and token rules: [WORKBENCH.md](../../../.agents/rules/WORKBENCH.md).
 
 ## Launch

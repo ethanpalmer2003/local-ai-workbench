@@ -75,6 +75,8 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         components = (ui_dir / "components.js").read_text(encoding="utf-8")
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("TABLE_SCHEMAS", components)
+        self.assertIn("redrawSchema", components)
         self.assertIn("defaultSort", components)
         self.assertIn("Default order:", components)
         self.assertIn("Sorted by", components)
@@ -85,6 +87,17 @@ class WorkbenchUiTests(unittest.TestCase):
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn(".table-wrap { width: fit-content;", styles)
         self.assertIn("table { width: auto;", styles)
+
+    def test_repeated_table_columns_are_defined_once(self):
+        ui_dir = server.UI_DIR
+        models = (ui_dir / "views" / "models.js").read_text(encoding="utf-8")
+        docs = (ui_dir / "views" / "docs.js").read_text(encoding="utf-8")
+        self.assertIn("MEASUREMENT_COLUMNS", models)
+        self.assertIn("MODEL_COLUMNS", models)
+        self.assertIn("MERGED_MODEL_COLUMNS", models)
+        self.assertIn("UNMERGED_MODEL_COLUMNS", models)
+        self.assertIn("DOCUMENT_COLUMNS", docs)
+        self.assertIn("MERGE_COLUMNS", docs)
 
     def test_no_not_in_use_tab(self):
         ui_dir = server.UI_DIR
