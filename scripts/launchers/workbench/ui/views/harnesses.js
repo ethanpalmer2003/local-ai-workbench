@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { actionButtons, badge, el, failure, resourceTable, sortCell } from '../components.js';
+import { actionButtons, badge, card, el, failure, resourceTable, sortCell } from '../components.js';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const ACTION_LABELS = {
@@ -93,6 +93,6 @@ export async function render(container) {
     }
   };
 
-  container.append(holder, message);
+  container.replaceChildren(card('Harnesses', holder, message));
   await load();
 }

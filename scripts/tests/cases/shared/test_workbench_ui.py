@@ -271,6 +271,7 @@ class WorkbenchUiTests(unittest.TestCase):
         harness_script = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
         self.assertIn("resourceTable", harness_script)
         self.assertIn("actionButtons", harness_script)
+        self.assertIn("card('Harnesses'", harness_script)
         self.assertNotIn("Phone address", harness_script)
         self.assertIn("Restart", harness_script)
         self.assertIn("disabled: !running", harness_script)
@@ -316,6 +317,19 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("API connected", app)
         self.assertIn("API unavailable", app)
         self.assertNotIn("connection.textContent = 'connected'", app)
+
+    def test_header_status_readouts_use_two_rows_above_stage_controls(self):
+        html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
+        actions = html.split('<div class="topbar-actions">', 1)[1].split("</header>", 1)[0]
+        rows = actions.split('<div class="topbar-row">')[1:]
+        self.assertEqual(len(rows), 3)
+        self.assertIn('id="stage-readiness"', rows[0])
+        self.assertIn('id="services-ready"', rows[0])
+        self.assertIn('id="gpu-memory"', rows[1])
+        self.assertIn('id="connection"', rows[1])
+        self.assertIn('id="stage-switches"', rows[2])
+        css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("flex-direction: column", css.split(".topbar-actions", 1)[1].split("}", 1)[0])
 
     def test_service_model_and_workbench_summary_are_global_header_readouts(self):
         ui_dir = server.UI_DIR

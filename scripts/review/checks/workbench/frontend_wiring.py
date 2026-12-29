@@ -622,10 +622,10 @@ def _workbench_shared_table_issues() -> list[str]:
         if needle not in components
     ]
     for name in ("services.js", "harnesses.js", "links.js"):
-        if "resourceTable" not in read(WORKBENCH_UI / "views" / name):
-            issues.append(f"workbench {name} must render through the shared resource table")
-    for name in ("services.js", "links.js"):
-        if "serviceActionButtons" not in read(WORKBENCH_UI / "views" / name):
+        view = read(WORKBENCH_UI / "views" / name)
+        if "resourceTable" not in view or "card(" not in view:
+            issues.append(f"workbench {name} must render through the shared resource table in a card")
+        if name != "harnesses.js" and "serviceActionButtons" not in view:
             issues.append(f"workbench {name} must use the shared service action controls")
     return issues
 
