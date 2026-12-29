@@ -6,7 +6,7 @@ about the commit. Tuning lives in [TUNING.md](TUNING.md). Symptoms: [upstream](.
 | Build | Symptom | Response | Source |
 | --- | --- | --- | --- |
 | Vulkan b12590 (2026-11-20) | Clean on the embedding fault: a 24-text `/v1/embeddings` request returns 200 with 24 vectors | Now the default (`vulkan`). The regression was fixed after b12422 | |
-| Vulkan b12421, b12422 (2026-11-15) | A multi-text `/v1/embeddings` request exits with `0xC0000005` (access violation) four inputs in, on both tags. Single-text requests of the same strings run 400 times, and generation is untested against them | The embedding server ran ROCm instead. [similarity](../../review/SIMILARITY.md) | |
+| Vulkan b12421, b12422 (2026-11-15) | A multi-text `/v1/embeddings` request exits with `0xC0000005` (access violation) four inputs in, on both tags. Single-text requests of the same strings run 400 times, and generation is untested against them | The embedding server ran ROCm instead. [similarity](../../review/TOOLS.md#duplicate-screen) | |
 | Vulkan 1.2.0 (b13368, 2026-12-16) | Stable tag with no binaries. Its release names the official nightly build b13368. Unscreened here on the embedding fault | Installed as `vulkan-stable`, the fallback | [release](https://github.com/ggml-org/llama.cpp/releases/tag/v1.2.0) |
 | Vulkan 1.1.0 (b12774, 2026-11-26) | Clean on the embedding fault on 2026-11-27: a 24-text `/v1/embeddings` request returned 200 with 24 vectors | Retired versioned fallback, replaced by `vulkan-stable` | [release](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.0) |
 | Vulkan b12363 (2026-11-13) | No fault seen in six 512-token generations at 16k and 32k. The build before it froze on the fourth 256-token generation | Request budget stays the guard. | |

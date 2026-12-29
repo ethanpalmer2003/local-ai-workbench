@@ -70,4 +70,4 @@ python -m scripts.download.frameworks.llamacpp.hrx.windows.build --merge --insta
 
 ASR-only catalog: [speech/asr/updates.py](speech/asr/updates.py) , selected with `--category asr` or `--only asr` .
 NeMo-Speech.cpp, speech.cpp, CrispASR and FunASR use official stable Windows Vulkan releases under
-`frameworks/asr/<runtime>/vulkan/` . [Installed versions and limits](../../../notes/asr/ASR-DOWNLOADS.md) .
+`frameworks/asr/<runtime>/vulkan/` . [Installed versions and limits](../../launchers/speech/asr/FILE-ENGINES.md#downloads-and-models) .

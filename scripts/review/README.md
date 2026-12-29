@@ -12,10 +12,10 @@
 - [GENERATED-COMPLEXITY-DEBT.md](registries/GENERATED-COMPLEXITY-DEBT.md) lists suppressed McCabe debt.
 - [EXAMPLES.md](EXAMPLES.md) gives one mistake per check, its printed line and the fix.
 - [TOOLS.md](TOOLS.md) covers levels, commands and owners. [LIBRARIES.md](LIBRARIES.md) covers tool boundaries.
-- [HANDOFF.md](HANDOFF.md) covers handoff bundles. [PORTABILITY.md](PORTABILITY.md) covers another repository.
+- [HANDOFF.md](HANDOFF.md) covers handoff bundles.
 ### Policy and exceptions
 
-- [PSTACK.md](PSTACK.md) records ported rules. [SIMILARITY.md](SIMILARITY.md) covers the optional duplicate screen.
+- [PSTACK.md](PSTACK.md) records ported rules. [TOOLS.md](TOOLS.md) covers the optional duplicate screen.
 - [checks policy](../../.agents/rules/CHECKS.md) defines scopes, levels and consent. [Markdown rules](../../.agents/rules/NOTES-CONVENTIONS.md) define documents.
 - `python -m scripts.review.registries.exceptions` gates exception families against `registries/approved-exceptions.json`. New exceptions need user approval.
 
