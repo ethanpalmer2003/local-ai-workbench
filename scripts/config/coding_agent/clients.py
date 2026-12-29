@@ -239,6 +239,12 @@ STRATA_SERVICE = StrataStartupServiceSettings()
 
 
 POLYSTRATA_API_KEY_ENV = "POLYSTRATA_API_KEY"
+POLYSTRATA_PROVIDER_ID = "polystrata"
+POLYSTRATA_MODEL_NAME = "qwen4-35b-a3b-ud-iq4_xs"
+POLYSTRATA_LABEL = "Local Qwen4 (PolyStrata)"
+LLAMACPP_PROVIDER_ID = "llamacpp"
+LLAMACPP_LABEL = "Local Qwen4 (llama.cpp)"
+LOCAL_NOOP_KEY = "noop"
 
 
 @dataclass

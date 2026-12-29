@@ -89,7 +89,7 @@ def _export_env(
     env["TEMP"] = str(base_cfg.LAUNCH.temp_dir)
     env["TMP"] = str(base_cfg.LAUNCH.temp_dir)
     env["LLAMACPP_BASE_URL"] = base_cfg.llama_base_url()
-    env[base_cfg.LLAMACPP_API_KEY_ENV] = base_cfg.LLAMACPP_API_KEY_NOOP
+    env.update(coding_clients.local_provider_env())
     return env
 
 
@@ -114,6 +114,7 @@ def prepare_pi_env(
         _install_extensions(agent_dir, client)
     if client.packages or client.additional_tools:
         _merge_settings(agent_dir, client)
+    coding_clients.write_pi_local_providers(client)
     coding_clients.write_pi_mcp(agent_dir)
     skills_config.sync(agent_dir / "skills")
     _probe_writes(agent_dir, sessions_dir)

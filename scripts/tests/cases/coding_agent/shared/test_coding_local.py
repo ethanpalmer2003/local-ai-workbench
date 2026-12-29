@@ -30,6 +30,7 @@ class CodingLocalTests(unittest.TestCase):
         self.assertEqual(coding_local.default_provider_id(), "polystrata")
         self.assertTrue(coding_local.is_local_provider_id("polystrata"))
         self.assertTrue(coding_local.is_local_provider_id("strata"))
+        self.assertTrue(coding_local.is_local_provider_id("llamacpp"))
         self.assertFalse(coding_local.is_local_provider_id("openrouter"))
 
     def test_polystrata_provider_reads_its_model_and_context(self):

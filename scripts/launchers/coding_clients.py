@@ -18,6 +18,40 @@ type LaunchResult = tuple[list[str], dict[str, str]]
 type ClientChoice = coding_clients.SharedStartupRequestCodingClientSettings | None
 
 
+def local_provider_settings() -> tuple[coding_clients.NonlocalProviderSettings, ...]:
+    """The two local OpenAI-compatible connections every harness exposes."""
+    conf = llamacpp.LlamaConfig()
+    context = int({**conf.get_ini(), **conf.profile.extra_args}.get("ctx-size", str(contexts.REPO_WORK)))
+    return (
+        coding_clients.NonlocalProviderSettings(
+            provider=coding_clients.POLYSTRATA_PROVIDER_ID,
+            label=coding_clients.POLYSTRATA_LABEL,
+            base_url=f"http://127.0.0.1:{coding_clients.POLYSTRATA_SERVICE.port}/v1",
+            key_envs=(coding_clients.POLYSTRATA_API_KEY_ENV,),
+            model=coding_clients.POLYSTRATA_MODEL_NAME,
+            model_label="Qwen4",
+            context_window=contexts.REPO_WORK,
+        ),
+        coding_clients.NonlocalProviderSettings(
+            provider=coding_clients.LLAMACPP_PROVIDER_ID,
+            label=coding_clients.LLAMACPP_LABEL,
+            base_url=f"http://127.0.0.1:{conf.port}/v1",
+            key_envs=(base_cfg.LLAMACPP_API_KEY_ENV,),
+            model=conf.alias,
+            model_label=conf.alias,
+            context_window=context,
+        ),
+    )
+
+
+def local_provider_env() -> dict[str, str]:
+    """No-op bearer values the local PolyStrata and llama.cpp servers accept."""
+    return {
+        coding_clients.POLYSTRATA_API_KEY_ENV: coding_clients.LOCAL_NOOP_KEY,
+        base_cfg.LLAMACPP_API_KEY_ENV: base_cfg.LLAMACPP_API_KEY_NOOP,
+    }
+
+
 def model_provider(conf: llamacpp.LlamaConfig) -> dict[str, Any]:
     return {
         "baseUrl": f"http://127.0.0.1:{conf.port}/v1",
@@ -121,6 +155,20 @@ def write_pi_provider(
     return [client.runtime_cmd, str(client.entry), *client.cli_args, "--provider", provider, "--model", model_id]
 
 
+def write_pi_local_providers(client: coding_clients.SharedStartupRequestCodingClientSettings) -> None:
+    """Merge both local connections into Pi's models.json without changing the active route."""
+    for item in local_provider_settings():
+        write_pi_provider(
+            client,
+            item.provider,
+            item.base_url,
+            item.key_env,
+            item.model,
+            item.model_label,
+            context_window=item.context_window,
+        )
+
+
 def write_pi_mcp(directory: Path) -> Path:
     """Merge the shared MCP servers into one Pi agent directory's mcp.json."""
     path = directory / "mcp.json"
@@ -219,6 +267,16 @@ def prepare_codex(
         f"env_key = {_toml_string(api_key_env)}",
         'wire_api = "responses"',
     ]
+    locals_to_add = [item for item in local_provider_settings() if item.provider != provider]
+    for item in locals_to_add:
+        config_lines += [
+            "",
+            f"[model_providers.{item.provider}]",
+            f"name = {_toml_string(item.label)}",
+            f"base_url = {_toml_string(item.base_url)}",
+            f"env_key = {_toml_string(item.key_env)}",
+            'wire_api = "responses"',
+        ]
     for server in mcp_config.servers().values():
         args = ", ".join(_toml_string(item) for item in server.args)
         config_lines += [
@@ -231,6 +289,11 @@ def prepare_codex(
             config_lines += ["", f"[mcp_servers.{server.name}.env]"]
             config_lines += [f"{key} = {_toml_string(value)}" for key, value in server.env]
     atomic.write_text(home / "config.toml", "\n".join(config_lines) + "\n")
+    for item in local_provider_settings():
+        profile_lines = [f"model = {_toml_string(item.model)}", f"model_provider = {_toml_string(item.provider)}"]
+        if item.context_window:
+            profile_lines.append(f"model_context_window = {item.context_window}")
+        atomic.write_text(home / f"{item.provider}.config.toml", "\n".join(profile_lines) + "\n")
     command = _guard_command("codex", project_cfg.BASE_DIR, state_dir)
     events = ("UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop")
     handler = {"type": "command", "command": command, "commandWindows": command, "timeout": 30}
@@ -238,6 +301,7 @@ def prepare_codex(
     atomic.write_text(home / "hooks.json", json.dumps(hooks, indent=2) + "\n")
     env = _hook_environment(os.environ.copy())
     env["CODEX_HOME"] = str(home)
+    env.update(local_provider_env())
     if api_key:
         env[api_key_env] = api_key
     return [str(selected.exe)], env
@@ -400,7 +464,7 @@ def write_freehand_config(
     connections = _freehand_connections(data)
     _freehand_active_config(connections, data)
     ordered: list[coding_clients.NonlocalProviderSettings] = [provider]
-    for item in providers:
+    for item in (*providers, *local_provider_settings()):
         if all(existing.provider != item.provider for existing in ordered):
             ordered.append(item)
     active_cid = ""
@@ -455,6 +519,8 @@ def _write_freehand_keys(
         value = item.available_key()
         if value:
             keys[item.key_env] = value
+    for name, value in local_provider_env().items():
+        keys.setdefault(name, value)
     atomic.write_text(path, json.dumps(data, indent=1) + "\n")
 
 
@@ -484,6 +550,7 @@ def prepare_freehand(
             "LOCALAPPDATA": str(root / "localappdata"),
         }
     )
+    env.update(local_provider_env())
     for item in (provider, *provider_list):
         if item.provider == provider.provider:
             continue

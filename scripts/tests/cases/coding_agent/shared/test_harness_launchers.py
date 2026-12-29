@@ -164,6 +164,12 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertIn(f'base_url = "{route.provider.base_url}"', config)
             self.assertIn(f'env_key = "{route.provider.key_env}"', config)
             self.assertIn('wire_api = "responses"', config)
+            for cid, key_name in (("polystrata", "POLYSTRATA_API_KEY"), ("llamacpp", "LLAMACPP_API_KEY")):
+                self.assertIn(f"[model_providers.{cid}]", config)
+                profile = (home / f"{cid}.config.toml").read_text(encoding="utf-8")
+                self.assertIn(f'model_provider = "{cid}"', profile)
+                self.assertIn('model = "', profile)
+                self.assertEqual(env[key_name], "noop")
             self.assertIn(f"model_context_window = {agent_settings.NONLOCAL_CONTEXT_WINDOW}", config)
             self.assertIn(f"model_auto_compact_token_limit = {agent_settings.NONLOCAL_COMPACTION_LIMIT}", config)
             hooks = json.loads((home / "hooks.json").read_text(encoding="utf-8"))
@@ -233,6 +239,17 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(prompt["timeout_s"], 15)
             auth = json.loads((client.home / "auth.json").read_text(encoding="utf-8"))
             self.assertEqual(auth["api_keys"][route.provider.key_env], "test-key")
+            for cid, label, key_name in (
+                ("polystrata", "Local Qwen4 (PolyStrata)", "POLYSTRATA_API_KEY"),
+                ("llamacpp", "Local Qwen4 (llama.cpp)", "LLAMACPP_API_KEY"),
+            ):
+                connection = config["connections"][cid]
+                self.assertEqual(connection["name"], label)
+                self.assertTrue(connection["config"]["api_base"].startswith("http://127.0.0.1:"))
+                self.assertTrue(connection["config"]["api_base"].endswith("/v1"))
+                self.assertEqual(connection["config"]["api_key_env"], key_name)
+                self.assertEqual(auth["api_keys"][key_name], "noop")
+                self.assertEqual(env[key_name], "noop")
             self.assertEqual(config["context_window"], 1_000_000)
             self.assertTrue(config["compaction"]["enabled"])
             self.assertEqual(config["compaction"]["threshold_tokens"], 500_000)
@@ -300,6 +317,21 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertNotIn("context_window", config)
             self.assertFalse(config["compaction"]["enabled"])
             self.assertNotIn("threshold_tokens", config["compaction"])
+
+    def test_pi_prepare_exposes_both_local_connections(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            client = replace(agent_settings.PI_CLIENT, agent_dir=root / "agent")
+            env = llamacpp_coding.prepare_pi_env(client=client, seed_dir=root / "seed")
+            models = json.loads((client.agent_dir / "models.json").read_text(encoding="utf-8"))
+            for cid, key_name in (("polystrata", "POLYSTRATA_API_KEY"), ("llamacpp", "LLAMACPP_API_KEY")):
+                provider = models["providers"][cid]
+                self.assertTrue(provider["baseUrl"].startswith("http://127.0.0.1:"))
+                self.assertTrue(provider["baseUrl"].endswith("/v1"))
+                self.assertEqual(provider["apiKey"], "${" + key_name + "}")
+                self.assertEqual(env[key_name], "noop")
+            self.assertEqual(models["providers"]["polystrata"]["models"][0]["id"], agent_settings.POLYSTRATA_MODEL_NAME)
+            self.assertEqual(models["providers"]["llamacpp"]["models"][0]["id"], llamacpp.LlamaConfig().alias)
 
     def test_pi_provider_writes_env_key_reference_and_command(self):
         with CasePaths(__file__).temporary_directory() as folder:

@@ -22,7 +22,7 @@ from scripts.launchers.strata import strata_pi
 from scripts.shared.platform import api as platform_api
 
 FRAMEWORK_PROVIDERS = {"polystrata": "polystrata", "strata": "strata"}
-LOCAL_PROVIDER_IDS = frozenset(FRAMEWORK_PROVIDERS.values())
+LOCAL_PROVIDER_IDS = frozenset({*FRAMEWORK_PROVIDERS.values(), agent_clients.LLAMACPP_PROVIDER_ID})
 
 
 def default_framework() -> str:
@@ -85,7 +85,7 @@ def _polystrata_provider(port: int, model: dict[str, Any]) -> agent_clients.Nonl
     context, _modalities = _model_context(model)
     return agent_clients.NonlocalProviderSettings(
         provider=FRAMEWORK_PROVIDERS["polystrata"],
-        label="Local Qwen4",
+        label=agent_clients.POLYSTRATA_LABEL,
         base_url=f"http://127.0.0.1:{port}/v1",
         key_envs=(agent_clients.POLYSTRATA_API_KEY_ENV,),
         model=str(model["id"]),
