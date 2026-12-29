@@ -330,15 +330,17 @@ class WorkbenchUiTests(unittest.TestCase):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         actions = html.split('<div class="topbar-actions">', 1)[1].split("</header>", 1)[0]
         rows = actions.split('<div class="topbar-row">')[1:]
-        self.assertEqual(len(rows), 4)
+        self.assertEqual(len(rows), 5)
         self.assertIn('id="stage-readiness"', rows[0])
         self.assertIn('id="services-ready"', rows[0])
-        self.assertIn('id="gpu-memory"', rows[1])
-        self.assertIn('id="service-listeners"', rows[0])
-        self.assertIn('id="stage-switches"', rows[2])
-        self.assertIn('id="eviction-order"', rows[3])
-        self.assertIn('id="combination-select"', rows[3])
-        self.assertNotIn('id="eviction-order"', rows[2])
+        self.assertIn('id="service-listeners"', rows[1])
+        self.assertIn(">Listeners<", rows[1])
+        self.assertIn('id="gpu-memory"', rows[2])
+        self.assertIn('id="refresh-workbench"', rows[2])
+        self.assertIn('id="stage-switches"', rows[3])
+        self.assertIn('id="eviction-order"', rows[4])
+        self.assertIn('id="combination-select"', rows[4])
+        self.assertNotIn('id="eviction-order"', rows[3])
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn("flex-direction: column", css.split(".topbar-actions", 1)[1].split("}", 1)[0])
 
@@ -367,6 +369,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('class="group-label">Listeners<', html)
         self.assertIn("Services ready ", app)
         self.assertIn("Models installed ", app)
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
+        self.assertIn("row.framework ? `${row.label} (${row.framework})` : row.label", settings)
         self.assertIn("--stop-bg:", shared)
         icon_button = shared.split(".icon-button {", 1)[1].split("}", 1)[0]
         self.assertIn("background: var(--on-bg);", icon_button)

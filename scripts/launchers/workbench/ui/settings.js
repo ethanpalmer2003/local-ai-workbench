@@ -210,7 +210,8 @@ function syncStageModes(lifecycle) {
 }
 
 function option(row, selectedId) {
-  const choice = el('option', { value: row.id, text: row.label + (row.available ? '' : ' (unavailable)') });
+  const label = row.framework ? `${row.label} (${row.framework})` : row.label;
+  const choice = el('option', { value: row.id, text: label + (row.available ? '' : ' (unavailable)') });
   if (!row.available) choice.disabled = true;
   if (row.id === selectedId) choice.selected = true;
   return choice;

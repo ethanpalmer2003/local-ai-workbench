@@ -260,6 +260,17 @@ def _css_redundancy_issues() -> list[str]:
     return [message for passed, message in checks if not passed]
 
 
+def _model_choice_label_issues() -> list[str]:
+    settings = _read(project_cfg.component("workbench").launcher_dir / "ui" / "settings.js")
+    checks = (
+        (
+            "row.framework ? `${row.label} (${row.framework})` : row.label" in settings,
+            "stage model options must show the framework when the catalog carries one",
+        ),
+    )
+    return [message for passed, message in checks if not passed]
+
+
 def _table_search_issues() -> list[str]:
     root = project_cfg.component("workbench").launcher_dir / "ui"
     components = _read(root / "components.js")
@@ -313,4 +324,5 @@ def all_issues() -> list[str]:
         + _listener_marker_issues()
         + _table_search_issues()
         + _review_file_count_issues()
+        + _model_choice_label_issues()
     )
