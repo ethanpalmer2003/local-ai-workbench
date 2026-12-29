@@ -59,6 +59,7 @@ h3 { font-size: 15px; }
 .stage-select { display: flex; flex-direction: row; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); }
 .stage-select select { width: auto; min-height: 30px; padding: 3px 6px; font-size: 12px; }
 .stage-select .stage-model { width: 11.5rem; }
+.stage-select .stage-model-display { display: flex; align-items: center; min-height: 30px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 7px; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .eviction-order { position: relative; font-size: 12px; color: var(--dim); }
 .eviction-order > summary { display: flex; align-items: center; max-width: 24rem; min-height: 30px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 7px; cursor: pointer; list-style: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eviction-order > summary::-webkit-details-marker { display: none; }

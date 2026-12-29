@@ -136,7 +136,7 @@ function ensureStageSwitches(lifecycle) {
   const lifecycleStages = lifecycle?.stages || {};
   const stages = (uiMetadata?.stages || []).filter((row) => Object.hasOwn(lifecycleStages, row.id));
   const modes = uiMetadata?.stage_modes || [];
-  const stageKey = stages.map((row) => `${row.id}:${row.title}:${row.control}`).join('|');
+  const stageKey = stages.map((row) => `${row.id}:${row.title}:${row.control}:${row.model || ''}`).join('|');
   const modeKey = modes.map((row) => `${row.id}:${row.title}`).join('|');
   const signature = `${stageKey}::${modeKey}`;
   if (signature === stageSignature) return;
@@ -158,6 +158,14 @@ function ensureStageSwitches(lifecycle) {
         model.addEventListener('change', () => void changeStageModel(model));
         stageModelSelects.push(model);
         label.append(model);
+      } else if (row.control === 'model' && row.model) {
+        label.append(
+          el('span', {
+            class: 'stage-model stage-model-display',
+            title: String(row.model),
+            text: String(row.model),
+          }),
+        );
       }
       const mode = el(
         'select',

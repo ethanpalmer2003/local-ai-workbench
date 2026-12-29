@@ -26,6 +26,21 @@ class WorkbenchUiTests(unittest.TestCase):
             self.assertNotIn(old, html)
         self.assertNotIn('value="on_demand"', html)
 
+    def test_image_and_video_stage_models_show_as_displays(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        script = (ui_dir / "settings.js").read_text(encoding="utf-8")
+        styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
+        rows = {row["id"]: row for row in api.ui_metadata()["stages"]}
+        for stage in ("image", "videogen"):
+            self.assertEqual(rows[stage]["control"], "model")
+            self.assertTrue(rows[stage]["model"])
+        self.assertIn('id="stage-switches"', html)
+        self.assertIn("row.control === 'model'", script)
+        self.assertIn("stage-model-display", script)
+        self.assertIn("row.model", script)
+        self.assertIn("stage-model-display", styles)
+
     def test_eviction_priority_is_one_ordered_list_not_selectboxes(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         script = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
