@@ -151,6 +151,7 @@ def _workbench_view_issues(metadata: dict[str, object]) -> list[str]:
 
 
 SURFACE_SEPARATORS = re.compile(r"[^a-z0-9]+")
+HEADER_SETTING_ROUTE_KEYS = frozenset({"modelsettings"})
 
 
 def _canonical_surface_name(value: str) -> str:
@@ -213,12 +214,16 @@ def _service_name_issues(services: Sequence[Mapping[str, object]]) -> tuple[set[
 
 
 def _route_key_issues(
-    routes: Mapping[str, object], link_rows: Mapping[str, Mapping[str, object]], service_ids: set[str]
+    routes: Mapping[str, object],
+    link_rows: Mapping[str, Mapping[str, object]],
+    service_ids: set[str],
+    view_ids: set[str],
 ) -> list[str]:
     issues: list[str] = []
     for key in routes:
-        if key not in link_rows and key not in service_ids:
-            issues.append(f"workbench route key {key!r} has no Links row")
+        represented = key in link_rows or key in service_ids or key in view_ids or key in HEADER_SETTING_ROUTE_KEYS
+        if not represented:
+            issues.append(f"workbench route key {key!r} has no UI surface")
         if key.endswith("_page"):
             issues.append(f"workbench route key {key!r} is a duplicate page alias")
     return issues
@@ -232,7 +237,7 @@ def _view_link_issues(
         if view_id not in routes:
             continue
         row = link_rows.get(view_id)
-        if row is None or row.get("label") != label:
+        if row is not None and row.get("label") != label:
             issues.append(f"workbench view {view_id!r} and Links row must use the same name")
     return issues
 
@@ -251,7 +256,7 @@ def _surface_naming_issues(
         issues
         + link_issues
         + service_issues
-        + _route_key_issues(routes, link_rows, service_ids)
+        + _route_key_issues(routes, link_rows, service_ids, set(view_labels))
         + _view_link_issues(view_labels, routes, link_rows)
     )
 

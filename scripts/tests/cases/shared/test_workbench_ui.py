@@ -159,6 +159,13 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Gateway (LAN)", view)
         self.assertIn("Proxy (PC)", view)
         self.assertIn("Direct (PC)", view)
+        workbench_rows = {row["id"] for row in api.ui_metadata()["links"]["workbench"]}
+        self.assertEqual(workbench_rows, {"llama_ui"})
+        self.assertNotIn("modelsettings", workbench_rows)
+        self.assertNotIn("practice", workbench_rows)
+        self.assertNotIn("fullstacktest", workbench_rows)
+        self.assertNotIn("comparison", workbench_rows)
+        self.assertNotIn("kobold_lite", workbench_rows)
 
     def test_link_only_pages_are_on_the_links_tab_not_the_test_tabs(self):
         ui_dir = server.UI_DIR
@@ -175,7 +182,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("renderLink", tests)
         links_api = (ui_dir.parent / "ui_links.py").read_text(encoding="utf-8")
         self.assertIn("llama_ui", links_api)
-        self.assertIn("kobold_lite", links_api)
+        self.assertIn("koboldcpp", links_api)
+        self.assertNotIn("kobold_lite", links_api)
         self.assertIn("openwebui", links_api)
 
     def test_remove_token_is_small_grey_header_text_at_the_top_left(self):

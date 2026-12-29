@@ -100,6 +100,14 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertTrue(any("must use the same name" in issue for issue in issues))
         self.assertTrue(any("duplicate page alias" in issue for issue in issues))
 
+    def test_tabs_and_header_settings_do_not_need_duplicate_links_rows(self):
+        issues = frontend_wiring._surface_naming_issues(
+            [{"id": "practice", "label": "Practice"}],
+            {"practice": "/practice", "modelsettings": "/modelsettings/", "llama_ui": "/?ui=llama"},
+            [{"id": "llama_ui", "label": "Llama UI", "href": "/?ui=llama"}],
+        )
+        self.assertEqual(issues, [])
+
     def test_workspace_service_owners_are_distinct_from_stage_names(self):
         from scripts.launchers.shared.services import service_lifecycle
         from scripts.launchers.speech.asr.shared import practice_runtime

@@ -10,7 +10,6 @@ UI_ROUTES: dict[str, str] = {
     "modelsettings": "/modelsettings/",
     "llama_ui": "/?ui=llama",
     "openwebui": "http://127.0.0.1:8080",
-    "kobold_lite": "/gateway/koboldcpp/",
 }
 SERVICE_PRESENTATION: dict[str, tuple[str, str]] = {
     "audiocpp": ("AudioCpp", "Proxy UI and native server UI"),
@@ -44,28 +43,7 @@ def _service_row(service_id: str, endpoint: ServiceEndpoint) -> dict[str, str]:
 def ui_links() -> dict[str, list[dict[str, str]]]:
     """Every workbench UI and every framework UI at gateway, proxy and direct levels."""
     workbench = [
-        {"id": "workbench", "label": "Workbench", "href": "/", "note": "This dashboard"},
-        {"id": "practice", "label": "Practice", "href": UI_ROUTES["practice"], "note": "Speech workspace"},
-        {
-            "id": "fullstacktest",
-            "label": "Full stack test",
-            "href": UI_ROUTES["fullstacktest"],
-            "note": "Speech test page",
-        },
-        {"id": "comparison", "label": "Comparison", "href": UI_ROUTES["comparison"], "note": "Voices and models"},
-        {
-            "id": "modelsettings",
-            "label": "Model settings",
-            "href": UI_ROUTES["modelsettings"],
-            "note": "Stage settings",
-        },
-        {"id": "llama_ui", "label": "Llama UI", "href": UI_ROUTES["llama_ui"], "note": "llama.cpp UI with speech"},
-        {
-            "id": "kobold_lite",
-            "label": "Kobold Lite",
-            "href": UI_ROUTES["kobold_lite"],
-            "note": "KoboldCpp Lite through the gateway",
-        },
+        {"id": "llama_ui", "label": "Llama UI", "href": UI_ROUTES["llama_ui"], "note": "llama.cpp UI with speech"}
     ]
     default_services = set(DEFAULT_FRAMEWORKS.values())
     ordered_ids = [service_id for service_id in SERVICE_PRESENTATION if service_id in SERVICE_ENDPOINTS]

@@ -215,11 +215,11 @@ class WorkbenchApiTests(unittest.TestCase):
         workbench = {row["id"]: row for row in links["workbench"]}
         services = {row["id"]: row for row in links["services"]}
         self.assertEqual(workbench["llama_ui"]["href"], "/?ui=llama")
-        self.assertEqual(workbench["kobold_lite"]["href"], "/gateway/koboldcpp/")
-        self.assertEqual(workbench["practice"]["href"], "/practice")
-        self.assertEqual(workbench["practice"]["label"], "Practice")
-        self.assertEqual(workbench["fullstacktest"]["href"], "/fullstacktest/")
-        self.assertEqual(workbench["comparison"]["href"], "/comparison/")
+        self.assertNotIn("kobold_lite", workbench)
+        self.assertNotIn("practice", workbench)
+        self.assertNotIn("fullstacktest", workbench)
+        self.assertNotIn("comparison", workbench)
+        self.assertNotIn("modelsettings", workbench)
         self.assertEqual(services["audiocpp"]["gateway"], "/gateway/audiocpp/")
         self.assertEqual(services["audiocpp"]["proxy"], "http://127.0.0.1:8888/")
         self.assertEqual(services["audiocpp"]["direct"], "http://127.0.0.1:8889/")
