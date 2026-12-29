@@ -14,6 +14,7 @@ from scripts.config.shared import contexts
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.runtime.resources import resource_snapshot
 from scripts.launchers.shared.services import framework_identity
+from scripts.launchers.shared.services.service_lifecycle import STAGE_CATEGORIES
 
 MIB = 1024 * 1024
 COMPUTE_ALLOWANCE_MIB = 400.0
@@ -344,12 +345,9 @@ def _measured_vram_path() -> Path:
     return project_cfg.component("speech/asr/shared").state_dir / "vram_measurements.json"
 
 
-_STAGE_CATEGORIES = {"llm": "llm-chat", "image": "image", "tts": "tts", "asr": "asr", "videogen": "videogen"}
-
-
 def stage_default_framework(stage: str) -> str | None:
     """The default framework id for a measurement stage, or None for an unknown stage."""
-    category = _STAGE_CATEGORIES.get(stage)
+    category = STAGE_CATEGORIES.get(stage)
     return None if category is None else DEFAULT_FRAMEWORKS.get(category)
 
 

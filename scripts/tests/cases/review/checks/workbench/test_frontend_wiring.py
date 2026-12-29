@@ -37,6 +37,24 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertIn("/gateway/sdcpp/", owners)
         self.assertIn("/practice", owners)
 
+    def test_backend_owned_literals_include_coding_rows_and_modes(self):
+        metadata = frontend_wiring.workbench_api.ui_metadata()
+        owners = frontend_wiring._backend_owned_literals()
+        labels = frontend_wiring._backend_owned_labels()
+        coding = metadata["coding"][0]
+        self.assertIn(coding["model"], owners)
+        self.assertIn(coding["title"], labels)
+        self.assertEqual(metadata["default_mode"], metadata["coding"][0]["mode"])
+
+    def test_a_hardcoded_backend_label_is_reported(self):
+        labels = frontend_wiring._backend_owned_labels()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "view.js"
+            path.write_text("const title = 'Chat LLM';\n", encoding="utf-8")
+            issues = frontend_core.label_literal_issues([path], labels)
+        self.assertEqual(len(issues), 1)
+        self.assertIn("hardcoded backend label", issues[0])
+
     def test_a_backend_owned_literal_in_workbench_ui_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "view.js"

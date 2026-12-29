@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
 from scripts.launchers.workbench import api as workbench_api
 
 UI_ROOTS = (project_cfg.SCRIPTS_DIR / "launchers", project_cfg.SCRIPTS_DIR / "shared")
@@ -379,11 +380,32 @@ def _listener_marker_issues() -> list[str]:
     return [message for passed, message in checks if not passed]
 
 
+def _category_label_issues() -> list[str]:
+    """Backend rows render labels owned by model categories, never a second frontend name."""
+    ui = workbench_api.ui_metadata()
+    labels = model_cfg.CATEGORY_LABELS
+    issues = []
+    if not set(model_cfg.CATEGORIES) <= set(labels):
+        issues.append("model categories must all have a CATEGORY_LABELS entry")
+    if len(labels) != len(set(labels.values())):
+        issues.append("CATEGORY_LABELS must give each category a unique display label")
+    for key in ("stages", "coding"):
+        for row in ui.get(key, []):
+            category = row.get("category")
+            title = row.get("title")
+            if not isinstance(category, str) or category not in labels:
+                issues.append(f"workbench {key} row {row.get('id')!r} has no category label")
+            elif title != model_cfg.category_label(category):
+                issues.append(f"workbench {key} row {row.get('id')!r} title is not its category label")
+    return issues
+
+
 def all_issues() -> list[str]:
     return (
         _prose_issues()
         + _polling_issues()
         + _model_label_issues()
+        + _category_label_issues()
         + _static_view_issues()
         + _css_redundancy_issues()
         + _listener_marker_issues()

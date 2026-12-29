@@ -3,6 +3,7 @@
 import ast
 import os
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -36,6 +37,7 @@ BASE_ASSIGN = re.compile(
 PATH_CALL = re.compile(r"path\.(?:join|resolve)\(([^()]*)\)")
 FOR_LOOP = re.compile(r"for\s*\(\s*const\s+(\w+)\s+of\s*\[([^\]]*)\]\s*\)")
 STRING = re.compile(r"[\"']([^\"']*)[\"']")
+LITERAL = re.compile(r"(['\"`])((?:\\.|(?!\1).)*)\1")
 SETTINGS_READ = re.compile(r"\bsettings\.(\w+)")
 SETTINGS_OPTIONAL = re.compile(r"\bsettings\.(\w+)\s*(?:\|\||\?\?)")
 
@@ -199,21 +201,38 @@ def literal_keys(text: str) -> tuple[set[str], bool]:
     return keys, False
 
 
-def literal_issues(paths: list[Path], owners: dict[str, str]) -> list[str]:
-    """Backend-owned literals, raw API paths and HTML view tabs copied into workbench UI files."""
-    found: list[str] = []
+def _source_lines(paths: list[Path]) -> Iterable[tuple[Path, str, int, str]]:
     for path in paths:
         relative = _relative(path)
         for number, line in enumerate(read(path).splitlines(), start=1):
-            for token, owner in owners.items():
-                if token in line:
-                    found.append(
-                        f"{relative}:{number}: hardcoded backend value {token!r} ({owner}); fetch it from the API"
-                    )
-            if path.name != "api.js" and API_PATH.search(line):
-                found.append(f"{relative}:{number}: API path outside api.js")
-            if path.name != "api.js" and ROUTE_PATH.search(line):
-                found.append(f"{relative}:{number}: UI route outside /api/ui metadata")
-            if path.name == "index.html" and DATA_VIEW_ATTR.search(line):
-                found.append(f"{relative}:{number}: view tabs are rendered from app.js")
+            yield path, relative, number, line
+
+
+def literal_issues(paths: list[Path], owners: dict[str, str]) -> list[str]:
+    """Backend-owned literals, raw API paths and HTML view tabs copied into workbench UI files."""
+    found: list[str] = []
+    for path, relative, number, line in _source_lines(paths):
+        for token, owner in owners.items():
+            if token in line:
+                found.append(f"{relative}:{number}: hardcoded backend value {token!r} ({owner}); fetch it from the API")
+        if path.name != "api.js" and API_PATH.search(line):
+            found.append(f"{relative}:{number}: API path outside api.js")
+        if path.name != "api.js" and ROUTE_PATH.search(line):
+            found.append(f"{relative}:{number}: UI route outside /api/ui metadata")
+        if path.name == "index.html" and DATA_VIEW_ATTR.search(line):
+            found.append(f"{relative}:{number}: view tabs are rendered from app.js")
+    return found
+
+
+def label_literal_issues(paths: list[Path], labels: dict[str, str]) -> list[str]:
+    """Backend display labels copied as exact frontend string literals instead of read from metadata."""
+    found: list[str] = []
+    for _path, relative, number, line in _source_lines(paths):
+        for match in LITERAL.finditer(line):
+            owner = labels.get(match.group(2))
+            if owner:
+                label = match.group(2)
+                found.append(
+                    f"{relative}:{number}: hardcoded backend label {label!r} ({owner}); render it from the API"
+                )
     return found

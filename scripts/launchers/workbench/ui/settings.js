@@ -35,9 +35,10 @@ const MODEL_STATE_LABELS = {
 };
 
 const busy = () => stageBusy;
+const defaultMode = () => uiMetadata?.default_mode || '';
 
 function syncImageAvailability(lifecycle) {
-  const value = (lifecycle?.stages?.image?.mode || 'load_on_first') === 'unloaded' ? '0' : '1';
+  const value = (lifecycle?.stages?.image?.mode || defaultMode()) === 'unloaded' ? '0' : '1';
   try {
     if (localStorage.getItem(IMAGE_KEY) !== value) localStorage.setItem(IMAGE_KEY, value);
   } catch {
@@ -273,7 +274,7 @@ function stageRowElement(row, modes) {
     );
     if (row.model) model.value = row.model;
     element.append(model);
-    const modeId = row.mode || 'load_on_first';
+    const modeId = row.mode || defaultMode();
     const mode = el(
       'select',
       {
@@ -337,7 +338,7 @@ function syncStageModes(lifecycle) {
       select.disabled = true;
       continue;
     }
-    select.value = info.mode || 'load_on_first';
+    select.value = info.mode || defaultMode();
     select.disabled = busy() || info.state === 'loading';
   }
   for (const select of stageModelSelects) {

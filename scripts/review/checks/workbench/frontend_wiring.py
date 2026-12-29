@@ -1,7 +1,7 @@
 """Check workbench front-end wiring, settings and backend group ownership."""
 
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -25,12 +25,16 @@ from scripts.review.checks.workbench.frontend_core import (
     _relative,
     dom_id_issues,
     frontend_files,
+    label_literal_issues,
     line_at,
     literal_issues,
     literal_keys,
     path_issues,
     read,
 )
+from scripts.review.checks.workbench.frontend_literals import _add_values as _add_values
+from scripts.review.checks.workbench.frontend_literals import _metadata_literals as _metadata_literals
+from scripts.review.checks.workbench.frontend_literals import backend_owned_labels as _backend_owned_labels
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.section_output import emit_capped
 
@@ -46,8 +50,9 @@ def _workbench_shell_files() -> list[Path]:
 
 
 def _workbench_data_issues() -> list[str]:
-    """Workbench shell UI data comes from the backend API, not repeated literals."""
-    return literal_issues(_workbench_shell_files(), _backend_owned_literals())
+    """Workbench shell UI data and labels come from the backend API, not repeated literals."""
+    files = _workbench_shell_files()
+    return literal_issues(files, _backend_owned_literals()) + label_literal_issues(files, _backend_owned_labels())
 
 
 def _workbench_service_issues() -> list[str]:
@@ -79,8 +84,7 @@ def _stage_row_issues(row: object) -> list[str]:
     if not isinstance(stage, str):
         return []
     issues: list[str] = []
-    expected_title = model_cfg.category_label(service_lifecycle.STAGE_CATEGORIES.get(stage, ""))
-    if row.get("title") != expected_title:
+    if row.get("title") != model_cfg.category_label(service_lifecycle.STAGE_CATEGORIES.get(stage, "")):
         issues.append(f"workbench stage {stage!r} title is not the backend category title")
     expected_control = "select" if stage in service_lifecycle.SELECT_STAGES else "model"
     if row.get("control") != expected_control:
@@ -736,34 +740,6 @@ def _settings_issues() -> list[str]:
             place = f"{_relative(fixture)}:{line_at(fixture_text, block.start())}" if block else _relative(fixture)
             issues.append(f"{place}: '{name}.{key}' is read by the script but not provided")
     return issues
-
-
-def _add_values(owners: dict[str, str], values: Iterable[str], label: str) -> None:
-    for value in values:
-        owners[value] = label
-
-
-def _add_fields(owners: dict[str, str], mapping: dict[str, object], fields: tuple[str, ...], label: str) -> None:
-    for field in fields:
-        value = mapping.get(field)
-        if isinstance(value, str) and value:
-            owners[value] = label
-
-
-def _metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
-    owners: dict[str, str] = {}
-    stage_rows = metadata.get("stages")
-    if isinstance(stage_rows, list):
-        for row in stage_rows:
-            if isinstance(row, dict):
-                _add_fields(owners, row, ("model", "framework"), "workbench /api/ui metadata")
-    coding = metadata.get("coding")
-    if isinstance(coding, dict):
-        _add_fields(owners, coding, ("model", "framework"), "workbench /api/ui metadata")
-    routes = metadata.get("routes")
-    if isinstance(routes, dict):
-        _add_values(owners, (value for value in routes.values() if isinstance(value, str)), "workbench routes")
-    return owners
 
 
 def _backend_owned_literals() -> dict[str, str]:
