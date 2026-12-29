@@ -18,7 +18,7 @@ from scripts.shared.platform import api as platform_api
 TAG = "polystrata"
 TITLE = "PolyStrata Lazy"
 MODULE = "scripts.launchers.polystrata_lazy"
-UNLOAD_HELPER = project_cfg.BASE_DIR / "scripts" / "launchers" / "llamacpp" / "unload_proxy.py"
+UNLOAD_HELPER = project_cfg.LLAMACPP_UNLOAD_HELPER
 
 
 def terminal_dir() -> Path:
