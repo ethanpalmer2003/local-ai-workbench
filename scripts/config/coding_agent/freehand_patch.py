@@ -126,34 +126,53 @@ def _apply(path: Path, replacements: list[tuple[str, str]]) -> str | None:
     return text
 
 
+def _prompt_targets(framework_dir: Path) -> list[tuple[Path, Path]]:
+    """Source checkout plus packaged desktop bundles that run the same hooks and agent."""
+    folders = [framework_dir / "src" / "freehand"]
+    runtime = framework_dir / "desktop" / "runtime" / "freehand" / "_internal" / "freehand"
+    if runtime.is_dir():
+        folders.append(runtime)
+    dist = framework_dir / "desktop" / "dist"
+    if dist.is_dir():
+        folders.extend(sorted(dist.glob("*-unpacked/resources/freehand/_internal/freehand")))
+    return [
+        (folder / "hooks.py", folder / "runtime" / "agent.py")
+        for folder in folders
+        if (folder / "hooks.py").is_file() and (folder / "runtime" / "agent.py").is_file()
+    ]
+
+
 def ensure_prompt_hook(framework_dir: Path) -> bool:
-    """Add a prompt hook event to FreeHand's hooks and inject its output into each turn."""
-    hooks = framework_dir / "src" / "freehand" / "hooks.py"
-    agent = framework_dir / "src" / "freehand" / "runtime" / "agent.py"
-    if not hooks.is_file() or not agent.is_file():
+    """Add a prompt hook event to every FreeHand hooks/agent pair and inject its output into each turn."""
+    targets = _prompt_targets(framework_dir)
+    if not targets:
         return False
-    hook_text = hooks.read_text(encoding="utf-8")
-    agent_text = agent.read_text(encoding="utf-8")
-    if "agent.prompt_hook = prompt" in hook_text and "self.provider.note(reminder)" in agent_text:
-        return True
-    patched_hooks = _apply(
-        hooks,
-        [
-            (HOOKS_EVENTS_OLD, HOOKS_EVENTS_NEW),
-            ("\n\ndef run_status_line_command(", "\n\n" + HOOKS_RUN_SOURCE + "def run_status_line_command("),
-            (HOOKS_ATTACH_OLD, HOOKS_ATTACH_NEW),
-        ],
-    )
-    patched_agent = _apply(
-        agent,
-        [
-            (AGENT_INIT_OLD, AGENT_INIT_NEW),
-            (AGENT_SUBMIT_OLD, AGENT_SUBMIT_NEW),
-            (AGENT_SENDING_OLD, AGENT_SENDING_NEW),
-        ],
-    )
-    if patched_hooks is None or patched_agent is None:
-        return False
-    atomic.write_text(hooks, patched_hooks)
-    atomic.write_text(agent, patched_agent)
-    return True
+    patched = False
+    for hooks, agent in targets:
+        hook_text = hooks.read_text(encoding="utf-8")
+        agent_text = agent.read_text(encoding="utf-8")
+        if "agent.prompt_hook = prompt" in hook_text and "self.provider.note(reminder)" in agent_text:
+            patched = True
+            continue
+        patched_hooks = _apply(
+            hooks,
+            [
+                (HOOKS_EVENTS_OLD, HOOKS_EVENTS_NEW),
+                ("\n\ndef run_status_line_command(", "\n\n" + HOOKS_RUN_SOURCE + "def run_status_line_command("),
+                (HOOKS_ATTACH_OLD, HOOKS_ATTACH_NEW),
+            ],
+        )
+        patched_agent = _apply(
+            agent,
+            [
+                (AGENT_INIT_OLD, AGENT_INIT_NEW),
+                (AGENT_SUBMIT_OLD, AGENT_SUBMIT_NEW),
+                (AGENT_SENDING_OLD, AGENT_SENDING_NEW),
+            ],
+        )
+        if patched_hooks is None or patched_agent is None:
+            return False
+        atomic.write_text(hooks, patched_hooks)
+        atomic.write_text(agent, patched_agent)
+        patched = True
+    return patched

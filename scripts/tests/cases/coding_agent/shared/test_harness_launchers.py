@@ -46,6 +46,46 @@ class HarnessLauncherTests(unittest.TestCase):
                 self.assertIn("function resyncOpenSession()", path.read_text(encoding="utf-8"))
             self.assertTrue(freehand_patch.ensure_web_resume(root))
 
+    def test_freehand_prompt_hook_patches_source_and_packaged_bundles(self):
+        from scripts.config.coding_agent import freehand_patch
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            folders = (
+                root / "src" / "freehand",
+                root / "desktop" / "runtime" / "freehand" / "_internal" / "freehand",
+                root / "desktop" / "dist" / "win-unpacked" / "resources" / "freehand" / "_internal" / "freehand",
+            )
+            for base in folders:
+                (base / "runtime").mkdir(parents=True, exist_ok=True)
+                (base / "hooks.py").write_text(
+                    "\n".join(
+                        (
+                            freehand_patch.HOOKS_EVENTS_OLD,
+                            "\n\ndef run_status_line_command(spec):\n    pass\n",
+                            freehand_patch.HOOKS_ATTACH_OLD,
+                        )
+                    ),
+                    encoding="utf-8",
+                )
+                (base / "runtime" / "agent.py").write_text(
+                    "\n".join(
+                        (
+                            freehand_patch.AGENT_INIT_OLD,
+                            freehand_patch.AGENT_SUBMIT_OLD,
+                            freehand_patch.AGENT_SENDING_OLD,
+                        )
+                    ),
+                    encoding="utf-8",
+                )
+            self.assertTrue(freehand_patch.ensure_prompt_hook(root))
+            for base in folders:
+                self.assertIn("agent.prompt_hook = prompt", (base / "hooks.py").read_text(encoding="utf-8"))
+                self.assertIn(
+                    "self.provider.note(reminder)", (base / "runtime" / "agent.py").read_text(encoding="utf-8")
+                )
+            self.assertTrue(freehand_patch.ensure_prompt_hook(root))
+
     @staticmethod
     def freehand_client(folder: str) -> agent_settings.FreehandStartupRequestClientSettings:
         client = replace(
