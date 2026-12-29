@@ -168,6 +168,14 @@ def _static_view_issues() -> list[str]:
         issues.append("comparison options must stack in rows below the header")
     if ".output-browser { display: flex; flex-direction: column" not in ui_css:
         issues.append("images options must stack in rows above the gallery")
+    issues.extend(_static_layout_issues(speech_css, ui_css))
+    return issues
+
+
+def _static_layout_issues(speech_css: str, ui_css: str) -> list[str]:
+    issues: list[str] = []
+    if ".option-row { display:flex; align-items:flex-end;" not in speech_css:
+        issues.append("speech option rows must align selects and buttons on the same bottom line")
     if (
         "flex-direction: column" not in ui_css.split(".topbar {", 1)[1].split("}", 1)[0]
         or "justify-content: flex-start" not in ui_css.split(".topbar-row {", 1)[1].split("}", 1)[0]

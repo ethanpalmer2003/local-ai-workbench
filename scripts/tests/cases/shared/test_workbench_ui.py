@@ -379,6 +379,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("language-pickers", head)
         self.assertNotIn("multilingual-pickers", head)
         self.assertEqual(speech.count('class="option-row'), 3)
+        self.assertIn(".option-row { display:flex; align-items:flex-end;", speech_css)
         self.assertIn("html[data-hosted=true] .page-head", speech_css)
         self.assertIn("html[data-hosted=true] .workspace", speech_css)
         self.assertIn("html[data-hosted=true] body { background:transparent; }", speech_css)

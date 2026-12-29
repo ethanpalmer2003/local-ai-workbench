@@ -6,7 +6,8 @@
   .workspace { width:min(1120px,100%); margin:auto; padding:24px; }
   .workspace header { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-wrap:wrap; padding-bottom:0; border-bottom:0; margin-bottom:12px; }
   .page-options { display:flex; flex-direction:column; gap:10px; padding-bottom:14px; margin-bottom:18px; border-bottom:1px solid var(--line); }
-  .option-row { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-wrap:wrap; }
+  .option-row { display:flex; align-items:flex-end; justify-content:flex-start; gap:10px; flex-wrap:wrap; }
+  .stage-option-row .stage-toggles { align-items:flex-end; }
   html[data-view=practice] .stage-option-row,
   html:not([data-view=practice]) :is(.language-option-row,.multilingual-option-row) { display:none!important; }
   .page-head h1 { margin:0; }
