@@ -129,6 +129,7 @@ class NonlocalProviderSettings:
     model_label: str
     session_header: str | None = None
     context_window: int | None = None
+    models: tuple[str, ...] = ()
 
     @property
     def key_env(self) -> str:

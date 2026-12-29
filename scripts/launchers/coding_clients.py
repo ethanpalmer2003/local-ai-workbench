@@ -10,6 +10,7 @@ from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.coding_agent import freehand_patch
 from scripts.config.coding_agent import mcp as mcp_config
 from scripts.config.coding_agent import skills as skills_config
+from scripts.config.llamacpp import profiles as llamacpp_profiles
 from scripts.config.shared import contexts
 from scripts.launchers.llamacpp import llamacpp
 from scripts.shared.io import atomic
@@ -22,6 +23,7 @@ def local_provider_settings() -> tuple[coding_clients.NonlocalProviderSettings, 
     """The two local OpenAI-compatible connections every harness exposes."""
     conf = llamacpp.LlamaConfig()
     context = int({**conf.get_ini(), **conf.profile.extra_args}.get("ctx-size", str(contexts.REPO_WORK)))
+    llama_models = tuple(str(entry["id"]) for entry in model_provider(conf)["models"])
     return (
         coding_clients.NonlocalProviderSettings(
             provider=coding_clients.POLYSTRATA_PROVIDER_ID,
@@ -31,6 +33,7 @@ def local_provider_settings() -> tuple[coding_clients.NonlocalProviderSettings, 
             model=coding_clients.POLYSTRATA_MODEL_NAME,
             model_label="Qwen4",
             context_window=contexts.REPO_WORK,
+            models=(coding_clients.POLYSTRATA_MODEL_NAME,),
         ),
         coding_clients.NonlocalProviderSettings(
             provider=coding_clients.LLAMACPP_PROVIDER_ID,
@@ -40,6 +43,7 @@ def local_provider_settings() -> tuple[coding_clients.NonlocalProviderSettings, 
             model=conf.alias,
             model_label=conf.alias,
             context_window=context,
+            models=llama_models,
         ),
     )
 
@@ -52,24 +56,35 @@ def local_provider_env() -> dict[str, str]:
     }
 
 
-def model_provider(conf: llamacpp.LlamaConfig) -> dict[str, Any]:
+def _llama_model_entry(conf: llamacpp.LlamaConfig) -> dict[str, Any]:
+    return {
+        "id": conf.alias,
+        "name": conf.alias,
+        "reasoning": True,
+        "compat": {"supportsReasoningEffort": False},
+        "input": ["text"],
+        "contextWindow": int({**conf.get_ini(), **conf.profile.extra_args}.get("ctx-size", str(contexts.REPO_WORK))),
+        "maxTokens": 16384,
+    }
+
+
+def model_provider(conf: llamacpp.LlamaConfig, *, api_key: str | None = None) -> dict[str, Any]:
+    """Every unique llama.cpp coding model, with the active profile first."""
+    configs = [conf]
+    configs += [
+        llamacpp.LlamaConfig(profile_name=name) for name in llamacpp_profiles.LLAMACPP_PROFILES if name != conf.name
+    ]
+    models: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for candidate in configs:
+        if candidate.alias not in seen:
+            seen.add(candidate.alias)
+            models.append(_llama_model_entry(candidate))
     return {
         "baseUrl": f"http://127.0.0.1:{conf.port}/v1",
         "api": "openai-completions",
-        "apiKey": base_cfg.LLAMACPP_API_KEY_NOOP,
-        "models": [
-            {
-                "id": conf.alias,
-                "name": conf.alias,
-                "reasoning": True,
-                "compat": {"supportsReasoningEffort": False},
-                "input": ["text"],
-                "contextWindow": int(
-                    {**conf.get_ini(), **conf.profile.extra_args}.get("ctx-size", str(contexts.REPO_WORK))
-                ),
-                "maxTokens": 16384,
-            }
-        ],
+        "apiKey": base_cfg.LLAMACPP_API_KEY_NOOP if api_key is None else api_key,
+        "models": models,
     }
 
 
@@ -157,16 +172,22 @@ def write_pi_provider(
 
 def write_pi_local_providers(client: coding_clients.SharedStartupRequestCodingClientSettings) -> None:
     """Merge both local connections into Pi's models.json without changing the active route."""
-    for item in local_provider_settings():
-        write_pi_provider(
-            client,
-            item.provider,
-            item.base_url,
-            item.key_env,
-            item.model,
-            item.model_label,
-            context_window=item.context_window,
-        )
+    polystrata, llamacpp_provider = local_provider_settings()
+    write_pi_provider(
+        client,
+        polystrata.provider,
+        polystrata.base_url,
+        polystrata.key_env,
+        polystrata.model,
+        polystrata.model_label,
+        context_window=polystrata.context_window,
+    )
+    path = client.agent_dir / "models.json"
+    data = _read_json_object(path)
+    data.setdefault("providers", {})[llamacpp_provider.provider] = model_provider(
+        llamacpp.LlamaConfig(), api_key=f"${{{llamacpp_provider.key_env}}}"
+    )
+    atomic.write_text(path, json.dumps(data, indent=2) + "\n")
 
 
 def write_pi_mcp(directory: Path) -> Path:
@@ -234,6 +255,22 @@ def _toml_string(value: str) -> str:
     return json.dumps(value)
 
 
+def _codex_local_profiles(item: coding_clients.NonlocalProviderSettings) -> list[tuple[str, str]]:
+    """Profile file names and models for one local Codex connection."""
+    if item.provider != coding_clients.LLAMACPP_PROVIDER_ID:
+        return [(item.provider, item.model)]
+    default = llamacpp.LlamaConfig().alias
+    profiles: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for name in llamacpp_profiles.LLAMACPP_PROFILES:
+        conf = llamacpp.LlamaConfig(profile_name=name)
+        if conf.alias in seen:
+            continue
+        seen.add(conf.alias)
+        profiles.append(("llamacpp" if conf.alias == default else name, conf.alias))
+    return profiles
+
+
 def prepare_codex(
     model: str,
     base_url: str,
@@ -290,10 +327,12 @@ def prepare_codex(
             config_lines += [f"{key} = {_toml_string(value)}" for key, value in server.env]
     atomic.write_text(home / "config.toml", "\n".join(config_lines) + "\n")
     for item in local_provider_settings():
-        profile_lines = [f"model = {_toml_string(item.model)}", f"model_provider = {_toml_string(item.provider)}"]
-        if item.context_window:
-            profile_lines.append(f"model_context_window = {item.context_window}")
-        atomic.write_text(home / f"{item.provider}.config.toml", "\n".join(profile_lines) + "\n")
+        profiles = _codex_local_profiles(item)
+        for profile_name, model in profiles:
+            profile_lines = [f"model = {_toml_string(model)}", f"model_provider = {_toml_string(item.provider)}"]
+            if item.context_window:
+                profile_lines.append(f"model_context_window = {item.context_window}")
+            atomic.write_text(home / f"{profile_name}.config.toml", "\n".join(profile_lines) + "\n")
     command = _guard_command("codex", project_cfg.BASE_DIR, state_dir)
     events = ("UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop")
     handler = {"type": "command", "command": command, "commandWindows": command, "timeout": 30}
@@ -411,6 +450,8 @@ def _freehand_connection(
     updated = dict(profile)
     updated["name"] = provider.label
     updated["config"] = {**existing_config, **route}
+    if provider.models:
+        updated["models"] = list(provider.models)
     connections[cid] = updated
     return cid, route
 

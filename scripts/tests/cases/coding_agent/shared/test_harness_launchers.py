@@ -170,6 +170,9 @@ class HarnessLauncherTests(unittest.TestCase):
                 self.assertIn(f'model_provider = "{cid}"', profile)
                 self.assertIn('model = "', profile)
                 self.assertEqual(env[key_name], "noop")
+            glimmer = (home / "glimmer.config.toml").read_text(encoding="utf-8")
+            self.assertIn('model_provider = "llamacpp"', glimmer)
+            self.assertIn(f'model = "{llamacpp.LlamaConfig("glimmer").alias}"', glimmer)
             self.assertIn(f"model_context_window = {agent_settings.NONLOCAL_CONTEXT_WINDOW}", config)
             self.assertIn(f"model_auto_compact_token_limit = {agent_settings.NONLOCAL_COMPACTION_LIMIT}", config)
             hooks = json.loads((home / "hooks.json").read_text(encoding="utf-8"))
@@ -250,6 +253,12 @@ class HarnessLauncherTests(unittest.TestCase):
                 self.assertEqual(connection["config"]["api_key_env"], key_name)
                 self.assertEqual(auth["api_keys"][key_name], "noop")
                 self.assertEqual(env[key_name], "noop")
+                if cid == "llamacpp":
+                    self.assertEqual(
+                        connection["models"], [llamacpp.LlamaConfig().alias, llamacpp.LlamaConfig("glimmer").alias]
+                    )
+                else:
+                    self.assertEqual(connection["models"], [agent_settings.POLYSTRATA_MODEL_NAME])
             self.assertEqual(config["context_window"], 1_000_000)
             self.assertTrue(config["compaction"]["enabled"])
             self.assertEqual(config["compaction"]["threshold_tokens"], 500_000)
@@ -331,7 +340,10 @@ class HarnessLauncherTests(unittest.TestCase):
                 self.assertEqual(provider["apiKey"], "${" + key_name + "}")
                 self.assertEqual(env[key_name], "noop")
             self.assertEqual(models["providers"]["polystrata"]["models"][0]["id"], agent_settings.POLYSTRATA_MODEL_NAME)
-            self.assertEqual(models["providers"]["llamacpp"]["models"][0]["id"], llamacpp.LlamaConfig().alias)
+            self.assertEqual(
+                [entry["id"] for entry in models["providers"]["llamacpp"]["models"]],
+                [llamacpp.LlamaConfig().alias, llamacpp.LlamaConfig("glimmer").alias],
+            )
 
     def test_pi_provider_writes_env_key_reference_and_command(self):
         with CasePaths(__file__).temporary_directory() as folder:
