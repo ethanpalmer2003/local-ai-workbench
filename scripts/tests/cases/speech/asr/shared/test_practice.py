@@ -625,6 +625,23 @@ class PracticeTests(unittest.TestCase):
         payload = cast(bytes, calls[0][1])
         self.assertIn(b"benchmark-asr", payload)
 
+    def test_parakeet_profiles_omit_the_language_field(self):
+        from scripts.launchers.shared.transport.multipart import audio_upload
+        from scripts.launchers.speech.asr.shared.resident_backend import ResidentBackend
+
+        body, kind = audio_upload(b"wave", {"language": "fr", "response_format": "json"})
+        calls: list[tuple[object, ...]] = []
+
+        def post(*args: object) -> tuple[bytes, str]:
+            calls.append(args)
+            return b'{"text":"bonjour"}', "application/json"
+
+        for settings in (speech_cfg.PARAKEETCPP_V3_ASR, speech_cfg.PARAKEETCPP_FLUID_ASR):
+            calls.clear()
+            with self.subTest(profile=settings.profile):
+                ResidentBackend(settings).transcribe(body, kind, post=post)
+                self.assertNotIn(b'name="language"', cast(bytes, calls[0][1]))
+
     def test_nemotron_file_upload_uses_streaming_model_transport(self):
         class Stream:
             def __init__(self) -> None:
@@ -705,6 +722,7 @@ class PracticeTests(unittest.TestCase):
             profile_cfg.AsrStartupEngine.SPEECHCPP,
             profile_cfg.AsrStartupEngine.WHISPER_VULKAN,
             profile_cfg.AsrStartupEngine.PARAKEET_V3,
+            profile_cfg.AsrStartupEngine.PARAKEET_FLUID,
         ):
             self.assertTrue(live.supported(engine))
             self.assertTrue(selector.model(engine).suffix in (".gguf", ".bin"))

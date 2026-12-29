@@ -12,6 +12,7 @@ Sources: `launcher_profiles`, `ASR_FILE_PROFILES` and `coverage()`.
 | `nemo-speechcpp` | NeMo-Speech.cpp | Nemotron 3.5 Streaming 0.6B |
 | `parakeetcpp-nemotron-streaming` | parakeet.cpp (CPU streaming) | Nemotron 3.5 Streaming 0.6B |
 | `parakeetcpp-v3` | parakeet.cpp (Vulkan) | Parakeet TDT v3 0.6B |
+| `parakeetcpp-fluid` | parakeet.cpp (Vulkan) | Fluid Speech Pro 0.6B |
 | `speechcpp` | speech.cpp | Qwen3-ASR 0.6B |
 | `whispercpp-vulkan-fa` | whisper.cpp | Whisper large-v3-turbo Q5 |
 | `llamacpp-qwen-1.7b` | llama.cpp | Qwen3-ASR 1.7B |
@@ -30,6 +31,7 @@ Weights are owned by the model catalog.
 | `audiocpp-vulkan` | `speech/both/audiocpp` | offline, streaming | cache-aware Nemotron, recorded chunks, separate AudioCpp GGUF |
 | `audiocpp-qwen3` | `speech/both/audiocpp` | offline, streaming | native streaming Qwen3 checkpoint, separate AudioCpp GGUF from the llama.cpp file |
 | `parakeetcpp-v3` | `speech/asr/parakeetcpp` | offline | offline multilingual Parakeet v3 |
+| `parakeetcpp-fluid` | `speech/asr/parakeetcpp` | offline | offline multilingual Fluid Speech Pro |
 | `parakeetcpp-nemotron-streaming` | `speech/asr/parakeetcpp` | offline, streaming | cache-aware Nemotron |
 
 ## Coverage and capabilities
@@ -46,8 +48,9 @@ Weights are owned by the model catalog.
 | `audiocpp-cohere2` | Offline completed-turn. Multilingual | Shared Silero practice turns. Full language corpus measured | resident_compare | resident-validated | Cohere Transcribe 2.0 Q8, FLEURS screen and resident medians ahead of Qwen1.7B, 2026-12-09 |
 | `audiocpp-qwen3` | Fixed-window streaming with partial results. 31 languages | Silero practice turns plus 3 s decode windows. First caption 3.2 s into speech, final 0.10 s after it | resident_compare | resident-validated | Qwen3-ASR 1.7B Q8_0 with Vulkan session tuning and 3 s streaming windows, slower than llama.cpp on the same model |
 | `parakeetcpp-v3` | Offline multilingual. CPU/Vulkan | Optional Silero downloaded and enabled in file launcher. Practice gateway uses Silero turns | resident_compare | resident-validated | 0.6B v3 Q8, Vulkan offline HTTP and Silero file VAD pass |
+| `parakeetcpp-fluid` | Offline multilingual (25 European languages). CPU/Vulkan | Auto language detection. Optional Silero downloaded and enabled in file launcher. Practice gateway uses Silero turns | resident_compare | resident-validated | Fluid Speech Pro Q8_0, Vulkan offline HTTP and Silero file VAD pass |
 | `parakeetcpp-nemotron-streaming` | Offline Vulkan, CPU streaming passes, Vulkan streaming crashes | CPU streaming uses paced C API/shared Silero. File VAD off for streaming | resident_compare | resident-validated | Vulkan offline HTTP passes, CPU file streaming passes, installed Vulkan streaming crashes |
 
-10 startup choices, 7 file profiles, 11 coverage rows, 10 startup enum values.
+11 startup choices, 8 file profiles, 12 coverage rows, 11 startup enum values.
 
 References: [AudioCpp ASR](https://github.com/0xShug0/audio.cpp/blob/main/docs/asr.md), [VAD models](https://github.com/0xShug0/audio.cpp/blob/main/docs/speech_analysis.md), [NeMo](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/main/docs/cli.md), [speech.cpp](https://github.com/nyosegawa/speech.cpp/blob/main/docs/models/qwen3-asr.md), [Whisper](https://github.com/ggml-org/whisper.cpp#voice-activity-detection-vad), [Parakeet](https://github.com/mudler/parakeet.cpp).

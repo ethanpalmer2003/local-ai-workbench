@@ -36,6 +36,7 @@ class ModelId(StrEnum):
     SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_MMPROJ_Q8_0 = "speech/asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0"
     SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_Q8_0 = "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"
     SPEECH_ASR_NEMO_SPEECHCPP_NEMOTRON_3_5_Q8_0 = "speech/asr/nemo-speechcpp/nemotron-3.5-q8_0"
+    SPEECH_ASR_PARAKEETCPP_FLUID_SPEECH_PRO_Q8_0 = "speech/asr/parakeetcpp/fluid-speech-pro-q8_0"
     SPEECH_ASR_PARAKEETCPP_NEMOTRON_3_5_STREAMING_Q8_0 = "speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0"
     SPEECH_ASR_PARAKEETCPP_PARAKEET_TDT_0_6B_V3_Q8_0 = "speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0"
     SPEECH_ASR_PARAKEETCPP_SILERO_VAD_F16 = "speech/asr/parakeetcpp/silero-vad-f16"

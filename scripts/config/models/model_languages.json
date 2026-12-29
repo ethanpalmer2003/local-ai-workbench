@@ -572,6 +572,52 @@
       ]
     },
     {
+      "distribution": "fluid-speech-pro",
+      "name": "Fluid Speech Pro 0.6B",
+      "tasks": [
+        "asr"
+      ],
+      "model_ids": [
+        "speech/asr/parakeetcpp/fluid-speech-pro-q8_0"
+      ],
+      "languages": [
+        "bg",
+        "hr",
+        "cs",
+        "da",
+        "nl",
+        "en",
+        "et",
+        "fi",
+        "fr",
+        "de",
+        "el",
+        "hu",
+        "it",
+        "lv",
+        "lt",
+        "mt",
+        "pl",
+        "pt",
+        "ro",
+        "sk",
+        "sl",
+        "es",
+        "sv",
+        "ru",
+        "uk"
+      ],
+      "locales": [],
+      "dialects": [],
+      "notes": "25 card language labels; automatic detection. GGUF omits clean mode and the noisy-speech extra block.",
+      "sources": [
+        {
+          "url": "https://huggingface.co/FluidVoice-Labs/fluid-speech-pro-gguf",
+          "revision": "fee970d9ac83f6d236632d39b67cbec12f5a9020"
+        }
+      ]
+    },
+    {
       "distribution": "gemma-e4b-audio",
       "name": "Gemma 4 E4B audio",
       "tasks": [

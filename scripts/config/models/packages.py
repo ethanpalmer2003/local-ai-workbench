@@ -112,6 +112,11 @@ PACKAGES: tuple[ModelPackage, ...] = (
         ("speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0", "speech/asr/parakeetcpp/silero-vad-f16"),
     ),
     ModelPackage(
+        "speech/asr/parakeetcpp/fluid-speech-pro",
+        "asr",
+        ("speech/asr/parakeetcpp/fluid-speech-pro-q8_0", "speech/asr/parakeetcpp/silero-vad-f16"),
+    ),
+    ModelPackage(
         "speech/asr/parakeetcpp/nemotron-3.5-streaming",
         "asr",
         ("speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0", "speech/asr/parakeetcpp/silero-vad-f16"),

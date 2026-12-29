@@ -436,6 +436,15 @@
       "notes": "",
       "sha256": "d8d52ba036475f5fb07c8b435e176d3d97ebfa82f0d1a1c317f9cc1e25bd013b",
       "source_page": "https://huggingface.co/lodestones/Kromoss"
+    },
+    {
+      "category": "asr",
+      "label": "speech/asr/parakeetcpp/fluid-speech-pro-q8_0",
+      "filename": "fluid-speech-pro-q8_0.gguf",
+      "url": "https://huggingface.co/FluidVoice-Labs/fluid-speech-pro-gguf/resolve/fee970d9ac83f6d236632d39b67cbec12f5a9020/fluid-speech-pro-q8_0.gguf",
+      "notes": "Fluid Speech Pro Q8_0 for parakeet.cpp; 25 European languages, auto language detection; Parakeet TDT 0.6B v3 layout; CC BY 4.0.",
+      "sha256": "1b9c613fe3b058895885105e696c203a1a0b47c37eace80d18b51e20dcdc5ffd",
+      "source_page": "https://huggingface.co/FluidVoice-Labs/fluid-speech-pro-gguf"
     }
   ]
 }

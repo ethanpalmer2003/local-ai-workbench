@@ -202,6 +202,21 @@
       "publisher_rtfx": 6132.34,
       "publisher_parameters_billion": 0.6,
       "limits": "RTFx is publisher hardware/runtime throughput, not local AMD speed, VRAM or interactive latency. GGUF accuracy parity unverified."
+    },
+    {
+      "model_ids": [
+        "speech/asr/parakeetcpp/fluid-speech-pro-q8_0"
+      ],
+      "publisher_model": "FluidVoice-Labs/fluid-speech-pro",
+      "source": "https://huggingface.co/FluidVoice-Labs/fluid-speech-pro#results",
+      "observed_date": "2026-12-28",
+      "verification": "publisher model card table verified; not independent local measurement",
+      "benchmark": "Open ASR Leaderboard average; seven public and two private sets; publisher 4-beam search",
+      "metric": "average WER percent; lower is better",
+      "reported_rank": 2,
+      "average_wer_percent": 6.06,
+      "publisher_parameters_billion": 0.63,
+      "limits": "Scores are for the full NeMo model, not this GGUF. GGUF leaves out clean mode and the noisy-speech extra block; model card reports local parakeet.cpp WER 3.47 vs 3.53 full. Not reproduced locally or on AMD hardware."
     }
   ]
 }

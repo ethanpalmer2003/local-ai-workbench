@@ -22,6 +22,7 @@ class AsrStartupEngine(str, Enum):
     PARAKEET_STREAM = "parakeetcpp-nemotron-streaming"
     SPEECHCPP = "speechcpp"
     PARAKEET_V3 = "parakeetcpp-v3"
+    PARAKEET_FLUID = "parakeetcpp-fluid"
     WHISPER_VULKAN = "whispercpp-vulkan-fa"
     QWEN3_ASR = "llamacpp-qwen-1.7b"
     QWEN3_AUDIOCPP = "audiocpp-qwen3"

@@ -53,6 +53,11 @@ class FileProfiles(unittest.TestCase):
         self.assertIn("--vad", _build_command("parakeetcpp-v3", audio))
         with self.assertRaises(ValueError):
             _build_command("parakeetcpp-v3", audio, "streaming")
+        self.assertIn("--vad", _build_command("parakeetcpp-fluid", audio))
+        with self.assertRaises(ValueError):
+            _build_command("parakeetcpp-fluid", audio, "streaming")
+        self.assertFalse(ASR_FILE_PROFILES["parakeetcpp-v3"].server_accepts_language)
+        self.assertFalse(ASR_FILE_PROFILES["parakeetcpp-fluid"].server_accepts_language)
         self.assertTrue(
             profiles(
                 12345,

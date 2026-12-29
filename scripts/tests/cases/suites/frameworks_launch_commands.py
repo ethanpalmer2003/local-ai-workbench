@@ -293,6 +293,7 @@ class LaunchCommands(unittest.TestCase):
             profile_cfg.AsrStartupEngine.WHISPER_VULKAN,
             profile_cfg.AsrStartupEngine.QWEN3_ASR,
             profile_cfg.AsrStartupEngine.PARAKEET_V3,
+            profile_cfg.AsrStartupEngine.PARAKEET_FLUID,
         )
         for engine in engines:
             service = replace(speech_cfg.KOBOLDCPP_SERVICE, transcription_engine=engine)

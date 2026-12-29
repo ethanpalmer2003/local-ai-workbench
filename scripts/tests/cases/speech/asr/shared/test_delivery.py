@@ -41,6 +41,7 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(delivery._asr_plan(profile_cfg.AsrStartupEngine.AUDIOCPP, {})["mode"], "streaming")
         self.assertEqual(delivery._asr_plan(profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP, {})["mode"], "streaming")
         self.assertEqual(delivery._asr_plan(profile_cfg.AsrStartupEngine.WHISPER_VULKAN, {})["mode"], "chunked")
+        self.assertEqual(delivery._asr_plan(profile_cfg.AsrStartupEngine.PARAKEET_FLUID, {})["mode"], "chunked")
         self.assertEqual(delivery._asr_plan(profile_cfg.AsrStartupEngine.QWEN3_ASR, {})["mode"], "whole")
         self.assertFalse(live.supported(profile_cfg.AsrStartupEngine.AUDIOCPP, {"asr:audiocpp-nemotron": "whole"}))
 

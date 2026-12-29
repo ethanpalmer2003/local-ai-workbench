@@ -14,6 +14,7 @@ LABELS = {
     profile_cfg.AsrStartupEngine.NEMO: ("NeMo-Speech.cpp", "Nemotron 3.5 Streaming 0.6B"),
     profile_cfg.AsrStartupEngine.PARAKEET_STREAM: ("parakeet.cpp (CPU streaming)", "Nemotron 3.5 Streaming 0.6B"),
     profile_cfg.AsrStartupEngine.PARAKEET_V3: ("parakeet.cpp (Vulkan)", "Parakeet TDT v3 0.6B"),
+    profile_cfg.AsrStartupEngine.PARAKEET_FLUID: ("parakeet.cpp (Vulkan)", "Fluid Speech Pro 0.6B"),
     profile_cfg.AsrStartupEngine.SPEECHCPP: ("speech.cpp", "Qwen3-ASR 0.6B"),
     profile_cfg.AsrStartupEngine.WHISPER_VULKAN: ("whisper.cpp", "Whisper large-v3-turbo Q5"),
     profile_cfg.AsrStartupEngine.QWEN3_ASR: ("llama.cpp", "Qwen3-ASR 1.7B"),

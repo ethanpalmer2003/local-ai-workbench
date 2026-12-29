@@ -18,7 +18,14 @@ from scripts.shared.io import atomic
 
 MODES = ("streaming", "chunked", "whole")
 ASR_STREAMING = ("audiocpp-nemotron", "audiocpp-qwen3", "nemo-speechcpp", "parakeetcpp-nemotron-streaming")
-ASR_CHUNKED = (*ASR_STREAMING, "speechcpp", "whispercpp-vulkan-fa", "parakeetcpp-v3", "audiocpp-cohere2")
+ASR_CHUNKED = (
+    *ASR_STREAMING,
+    "speechcpp",
+    "whispercpp-vulkan-fa",
+    "parakeetcpp-v3",
+    "parakeetcpp-fluid",
+    "audiocpp-cohere2",
+)
 _LOCK = threading.RLock()
 
 

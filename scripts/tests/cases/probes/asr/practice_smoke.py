@@ -43,6 +43,7 @@ ENGINE_COMPONENTS = {
     profile_cfg.AsrStartupEngine.NEMO: "speech/asr/nemo-speechcpp",
     profile_cfg.AsrStartupEngine.PARAKEET_STREAM: "speech/asr/parakeetcpp",
     profile_cfg.AsrStartupEngine.PARAKEET_V3: "speech/asr/parakeetcpp",
+    profile_cfg.AsrStartupEngine.PARAKEET_FLUID: "speech/asr/parakeetcpp",
     profile_cfg.AsrStartupEngine.SPEECHCPP: "speech/asr/speechcpp",
     profile_cfg.AsrStartupEngine.WHISPER_VULKAN: "speech/asr/whispercpp",
     profile_cfg.AsrStartupEngine.QWEN3_ASR: "llamacpp",
@@ -108,6 +109,9 @@ class SmokeConfig:
                 speech_cfg.PARAKEETCPP_STREAM_ASR, port=self.engine_port
             ),
             profile_cfg.AsrStartupEngine.PARAKEET_V3: replace(speech_cfg.PARAKEETCPP_V3_ASR, port=self.engine_port),
+            profile_cfg.AsrStartupEngine.PARAKEET_FLUID: replace(
+                speech_cfg.PARAKEETCPP_FLUID_ASR, port=self.engine_port
+            ),
         }
 
     @property
@@ -423,6 +427,7 @@ def main():
             "speechcpp",
             "whispercpp-vulkan-fa",
             "parakeetcpp-v3",
+            "parakeetcpp-fluid",
         ),
         default="audiocpp-nemotron",
     )

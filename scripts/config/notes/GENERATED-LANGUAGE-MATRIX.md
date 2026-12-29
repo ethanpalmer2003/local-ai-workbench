@@ -10,6 +10,7 @@ Declared support only, from `model_languages.json`: a mark lists a language, not
 | Qwen3-ASR 0.6B | asr | yes | yes | yes | yes | yes | 30 | declared |
 | Qwen3-ASR 1.7B | asr | yes | yes | yes | yes | yes | 30 | declared |
 | Parakeet TDT 0.6B v3 | asr | yes | yes | yes |  | yes | 25 | declared |
+| Fluid Speech Pro 0.6B | asr | yes | yes | yes |  | yes | 25 | declared |
 | Gemma 4 E4B audio | asr |  |  |  |  |  | unknown | declared |
 | Kokoro v1.0 / 82M | tts | yes | yes | yes | yes |  | 8 | declared |
 | Breeze TTS 2 clone/design | tts | yes |  |  |  |  | 2 | declared |
@@ -17,6 +18,6 @@ Declared support only, from `model_languages.json`: a mark lists a language, not
 | Supertonic 3 | tts | yes | yes | yes | yes | yes | 31 | declared |
 | Cohere Transcribe 2.0 | asr | yes | yes | yes | yes | yes | 14 | declared |
 
-11 speech checkpoints. Practice languages are en, es, fr, ja, de.
+12 speech checkpoints. Practice languages are en, es, fr, ja, de.
 `Declared` counts listed languages. `Tiers` names coverage tiers where a checkpoint publishes them.
 Unknown: Gemma 4 E4B audio.

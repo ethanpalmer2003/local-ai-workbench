@@ -36,6 +36,17 @@ PROXY_SERVICES = [
 
 LOG_DIR = project_cfg.component("koboldcpp").logs_dir
 
+VULKAN_TRANSCRIPTION_ENGINES = frozenset(
+    {
+        profile_cfg.AsrStartupEngine.PARAKEET_STREAM,
+        profile_cfg.AsrStartupEngine.NEMO,
+        profile_cfg.AsrStartupEngine.SPEECHCPP,
+        profile_cfg.AsrStartupEngine.WHISPER_VULKAN,
+        profile_cfg.AsrStartupEngine.PARAKEET_V3,
+        profile_cfg.AsrStartupEngine.PARAKEET_FLUID,
+    }
+)
+
 Running = tuple[str, subprocess.Popen[Any]]
 
 
@@ -216,13 +227,7 @@ def _print_summary(
         backend = "CPU"
         if selected.transcription_engine == profile_cfg.AsrStartupEngine.AUDIOCPP:
             backend = "shared Vulkan"
-        elif selected.transcription_engine in (
-            profile_cfg.AsrStartupEngine.PARAKEET_STREAM,
-            profile_cfg.AsrStartupEngine.NEMO,
-            profile_cfg.AsrStartupEngine.SPEECHCPP,
-            profile_cfg.AsrStartupEngine.WHISPER_VULKAN,
-            profile_cfg.AsrStartupEngine.PARAKEET_V3,
-        ):
+        elif selected.transcription_engine in VULKAN_TRANSCRIPTION_ENGINES:
             backend = "Vulkan"
         print(f"[INFO] TTS:       {speech.family()} on {backend}, {speech_cfg.AUDIOCPP_SPEECH.threads} threads")
     print(f"[INFO] Extra args: {extra_args or 'none'}")
@@ -302,14 +307,7 @@ def _start_proxy_services(
                         speech.audio_command(
                             active.internal_port,
                             backend="vulkan"
-                            if selected.transcription_engine
-                            in (
-                                profile_cfg.AsrStartupEngine.PARAKEET_STREAM,
-                                profile_cfg.AsrStartupEngine.NEMO,
-                                profile_cfg.AsrStartupEngine.SPEECHCPP,
-                                profile_cfg.AsrStartupEngine.WHISPER_VULKAN,
-                                profile_cfg.AsrStartupEngine.PARAKEET_V3,
-                            )
+                            if selected.transcription_engine in VULKAN_TRANSCRIPTION_ENGINES
                             else "cpu",
                         ),
                         title="AudioCpp TTS",

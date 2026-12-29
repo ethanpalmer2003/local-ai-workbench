@@ -22,7 +22,7 @@ Engines, models and tools already in the set that still need live measurement or
 
 - [ ] Build Carnelian for gfx1101 instead of gfx1100, benchmark it against regular Strata with ./bench.sh on Linux, and try Crimson for the 7800 XT. [Engines](../scripts/config/shared/inference_engines.yaml). ~3 h
 
-- [ ] Add Fluid Speech Pro GGUF as a parakeet.cpp ASR option (25 European languages, CC BY 4.0) and compare it with Parakeet TDT v3. [Parakeet](../scripts/launchers/speech/asr/PARAKEET.md). ~1 h
+- [ ] Compare Fluid Speech Pro with Parakeet TDT v3 on the local speech corpus. [Parakeet](../scripts/launchers/speech/asr/PARAKEET.md). ~30 min
 
 ## Watch for releases
 Upstream releases to screen when they land. Model families are tracked in [NEW-MODELS](../scripts/config/models/NEW-MODELS.md).

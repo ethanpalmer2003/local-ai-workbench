@@ -63,7 +63,7 @@ class ResidentBackend:
         *,
         post: Callable[..., tuple[bytes, str]] | None = None,
     ) -> tuple[bytes, str]:
-        """Parakeet v3 auto-detects. Its server does not implement language forcing."""
+        """Offline Parakeet profiles auto-detect. their server does not implement language forcing."""
         request = requests.parse(body, content_type)
         if request.suppress_non_speech:
             raise ValueError("Non-speech token suppression is a Whisper-specific option")
@@ -71,7 +71,7 @@ class ResidentBackend:
         fields = {"response_format": "json"}
         if ASR_FILE_PROFILES[self.settings.profile].audio_family:
             fields["model"] = "benchmark-asr"
-        if self.settings.profile != "parakeetcpp-v3":
+        if ASR_FILE_PROFILES[self.settings.profile].server_accepts_language:
             fields["language"] = request.language
         body, content_type = audio_upload(request.audio, fields)
         send = requests.post if post is None else post

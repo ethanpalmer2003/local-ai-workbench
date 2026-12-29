@@ -15,7 +15,7 @@ def _parser(settings: speech_cfg.ParakeetcppAsrStartupRequestSettings) -> argpar
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, type=Path, help="Input WAV file")
     parser.add_argument("--build", choices=("vulkan", "cpu"), default=settings.build)
-    parser.add_argument("--profile", choices=("110m", "v3", "nemotron"), default="110m")
+    parser.add_argument("--profile", choices=("110m", "v3", "fluid", "nemotron"), default="110m")
     parser.add_argument("--model", type=Path)
     parser.add_argument("--stream", action="store_true", help="Stateful Nemotron file streaming. Disables offline VAD.")
     parser.add_argument("--language", default="auto", help="Nemotron language prompt")
@@ -41,6 +41,7 @@ def _profile_model(profile: str, settings: speech_cfg.ParakeetcppAsrStartupReque
     return {
         "110m": settings.model,
         "v3": model_cfg.path("speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0"),
+        "fluid": model_cfg.path("speech/asr/parakeetcpp/fluid-speech-pro-q8_0"),
         "nemotron": model_cfg.path("speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0"),
     }[profile]
 

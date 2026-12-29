@@ -78,6 +78,14 @@ PROFILES = {
         "Offline multilingual. CPU/Vulkan",
         "Optional Silero downloaded and enabled in file launcher. Practice gateway uses Silero turns",
     ),
+    "parakeetcpp-fluid": (
+        "resident_compare",
+        "resident-validated",
+        "Fluid Speech Pro Q8_0; Vulkan offline HTTP and Silero file VAD pass",
+        "Offline multilingual (25 European languages). CPU/Vulkan",
+        "Auto language detection. Optional Silero downloaded and enabled in file launcher. Practice gateway "
+        "uses Silero turns",
+    ),
     "parakeetcpp-nemotron-streaming": (
         "resident_compare",
         "resident-validated",

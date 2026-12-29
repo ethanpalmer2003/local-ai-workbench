@@ -30,7 +30,7 @@ Tests row, not a standalone launcher.
 
 - Common ASR API/upload parsing and practice UI. AudioCpp Cohere Transcribe 2.0 with shared Silero turns is default.
 - Framework adapters live under `launchers/asr/{whispercpp,llamacpp,parakeetcpp}` and shared request/HTTP helpers under `asr/shared`.
-- Both chat consumers offer automatic turns with AudioCpp/NeMo Vulkan Nemotron, Parakeet CPU Nemotron, speech.cpp Qwen 0.6B, Whisper turbo and Parakeet v3. Gemma/Qwen 1.7B alternatives remain available. Gemma can share one chat/audio model per runtime.
+- Both chat consumers offer automatic turns with AudioCpp/NeMo Vulkan Nemotron, Parakeet CPU Nemotron, speech.cpp Qwen 0.6B, Whisper turbo, Parakeet v3 and Fluid Speech Pro. Gemma/Qwen 1.7B alternatives remain available. Gemma can share one chat/audio model per runtime.
 - Gemma audio uses strict prompted transcription. Format limits live in [API and limits](#api-and-limits). Pending evaluation work is in [TODO](../../../../notes/TODO.md).
 
 ## API and limits

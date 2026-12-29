@@ -25,6 +25,7 @@ class FileAsrProfile:
     streaming_kind: str = "offline"
     server_arguments: tuple[str, ...] | None = None
     server_executable: Path | None = None
+    server_accepts_language: bool = True
     environment_overrides: tuple[tuple[str, str], ...] = ()
     audio_family: str | None = None
     mode_executables: dict[str, Path] | None = None
@@ -175,9 +176,10 @@ ASR_FILE_PROFILES["audiocpp-qwen3"] = FileAsrProfile(
     streaming_request_options={"audio_chunk_duration_sec": 3},
 )
 
-for key, label, streaming in (
-    ("parakeetcpp-v3", "parakeet-tdt-0.6b-v3-q8_0", False),
-    ("parakeetcpp-nemotron-streaming", "nemotron-3.5-streaming-q8_0", True),
+for key, label, streaming, streaming_kind, accepts_language in (
+    ("parakeetcpp-v3", "parakeet-tdt-0.6b-v3-q8_0", False, "offline multilingual Parakeet v3", False),
+    ("parakeetcpp-fluid", "fluid-speech-pro-q8_0", False, "offline multilingual Fluid Speech Pro", False),
+    ("parakeetcpp-nemotron-streaming", "nemotron-3.5-streaming-q8_0", True, "cache-aware Nemotron", True),
 ):
     vad = ("--vad", "--vad-model", _weight("speech/asr/parakeetcpp/silero-vad-f16"))
     ASR_FILE_PROFILES[key] = FileAsrProfile(
@@ -196,9 +198,10 @@ for key, label, streaming in (
         ("speech/asr/parakeetcpp/" + label, "speech/asr/parakeetcpp/silero-vad-f16"),
         {"offline": vad, **({"streaming": ("--stream",)} if streaming else {})},
         languages=() if streaming else ("auto",),
-        streaming_kind="cache-aware Nemotron" if streaming else "offline multilingual Parakeet v3",
+        streaming_kind=streaming_kind,
         server_arguments=("--model", "{model}", "--port", "{port}", "--threads", "4"),
         server_executable=_binary("speech/asr/parakeetcpp", "vulkan/parakeet-server.exe"),
+        server_accepts_language=accepts_language,
         environment_overrides=(("PARAKEET_DEVICE", "gpu"),),
         mode_executables={"streaming": _binary("speech/asr/parakeetcpp", "cpu/parakeet-cli.exe")}
         if streaming

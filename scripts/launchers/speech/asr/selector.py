@@ -59,6 +59,9 @@ def backend(
         profile_cfg.AsrStartupEngine.PARAKEET_V3: ResidentBackend(
             settings_for(profile_cfg.AsrStartupEngine.PARAKEET_V3, speech_cfg.PARAKEETCPP_V3_ASR)
         ),
+        profile_cfg.AsrStartupEngine.PARAKEET_FLUID: ResidentBackend(
+            settings_for(profile_cfg.AsrStartupEngine.PARAKEET_FLUID, speech_cfg.PARAKEETCPP_FLUID_ASR)
+        ),
         profile_cfg.AsrStartupEngine.WHISPER_VULKAN: whisper,
         profile_cfg.AsrStartupEngine.QWEN3_ASR: qwen_asr,
         profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: asr_qwen3,
@@ -74,6 +77,7 @@ def model(engine: profile_cfg.AsrStartupEngine | None = None) -> Path:
         profile_cfg.AsrStartupEngine.PARAKEET_STREAM: CpuBackend().model(),
         profile_cfg.AsrStartupEngine.SPEECHCPP: ResidentBackend(speech_cfg.SPEECHCPP_ASR).model(),
         profile_cfg.AsrStartupEngine.PARAKEET_V3: ResidentBackend(speech_cfg.PARAKEETCPP_V3_ASR).model(),
+        profile_cfg.AsrStartupEngine.PARAKEET_FLUID: ResidentBackend(speech_cfg.PARAKEETCPP_FLUID_ASR).model(),
         profile_cfg.AsrStartupEngine.AUDIOCPP: Path(
             audio_asr.speech_config(speech_cfg.AUDIOCPP_VAD.server_port)["models"][0]["path"]
         ),
