@@ -19,6 +19,13 @@ class CatalogProviders:
     llm: Callable[[], list[dict[str, Any]]]
 
 
+def _media_rows(choices: tuple[tuple[str, str, str], ...]) -> list[dict[str, Any]]:
+    return [
+        {"id": key, "label": label, "runtime": runtime, "available": True, "reason": ""}
+        for key, label, runtime in choices
+    ]
+
+
 class Selection:
     def __init__(
         self,
@@ -26,6 +33,8 @@ class Selection:
         tts: str | None = None,
         llm=None,
         *,
+        image: str | None = None,
+        videogen: str | None = None,
         providers: CatalogProviders | None = None,
     ):
         """One saved speech selection, validated against the current catalog.
@@ -45,6 +54,8 @@ class Selection:
         self.engine = engine or profile_cfg.DEFAULT_ASR
         self.tts = tts or profile_cfg.DEFAULT_TTS
         self.llm = llm or profile_cfg.DEFAULT_LLM
+        self.image = image or profile_cfg.DEFAULT_IMAGE_CHOICE
+        self.videogen = videogen or profile_cfg.DEFAULT_VIDEO_CHOICE
         self.pending = None
         self.lock = threading.RLock()
         self.active = 0
@@ -63,6 +74,15 @@ class Selection:
                 f"Saved tts selection '{self.tts}' is not an installed catalog model. Using default '{default_tts}'."
             )
             self.tts = default_tts
+        for kind, value, default, choices in (
+            ("image", self.image, profile_cfg.DEFAULT_IMAGE_CHOICE, profile_cfg.IMAGE_CHOICES),
+            ("videogen", self.videogen, profile_cfg.DEFAULT_VIDEO_CHOICE, profile_cfg.VIDEO_CHOICES),
+        ):
+            if value not in {key for key, _label, _runtime in choices}:
+                corrections.append(
+                    f"Saved {kind} selection '{value}' is not a configured choice. Using default '{default}'."
+                )
+                setattr(self, kind, default)
         if corrections:
             self.error = "; ".join(corrections)
 
@@ -72,7 +92,15 @@ class Selection:
             "asr": self._providers.asr(),
             "tts": self._providers.tts(),
             "llm": self._providers.llm(),
-            "selected": {"asr": self.engine.value, "tts": self.tts, "llm": self.llm},
+            "image": _media_rows(profile_cfg.IMAGE_CHOICES),
+            "videogen": _media_rows(profile_cfg.VIDEO_CHOICES),
+            "selected": {
+                "asr": self.engine.value,
+                "tts": self.tts,
+                "llm": self.llm,
+                "image": self.image,
+                "videogen": self.videogen,
+            },
             "defaults": {"workbench": stages.plain_picks(), "practice": stages.multilingual_picks()},
             "test_tts": speech_cfg.AUDIOCPP_SERVICE.model,
             "error": self.error,
@@ -88,6 +116,13 @@ class Selection:
             with self.lock:
                 self.active -= 1
 
+    @staticmethod
+    def _known[T](rows: list[dict[str, Any]], value: T, kind: str) -> T:
+        row = next((row for row in rows if row["id"] == value), None)
+        if row is None or not row["available"]:
+            raise ValueError(f"Unavailable {kind} selection")
+        return value
+
     def select(self, value):
         if not isinstance(value, dict):
             raise ValueError("Speech setup must be an object")
@@ -95,15 +130,12 @@ class Selection:
             if self.active > 1 or self.pending:
                 raise RuntimeError("Another request is active; retry after it completes")
             catalog = self.catalog()
-            for kind in ("asr", "tts"):
-                row = next((row for row in catalog[kind] if row["id"] == value.get(kind)), None)
-                if row is None or not row["available"]:
-                    raise ValueError(f"Unavailable {kind} selection")
-            if "llm" in value:
-                row = next((row for row in catalog.get("llm", []) if row["id"] == value["llm"]), None)
-                if row is None or not row["available"]:
-                    raise ValueError("Unavailable llm selection")
-            self.pending = {"asr": value["asr"], "tts": value["tts"]}
-            if "llm" in value:
-                self.pending["llm"] = value["llm"]
+            pending = {
+                "asr": self._known(catalog["asr"], value.get("asr"), "asr"),
+                "tts": self._known(catalog["tts"], value.get("tts"), "tts"),
+            }
+            for kind in ("llm", "image", "videogen"):
+                if kind in value:
+                    pending[kind] = self._known(catalog.get(kind, []), value[kind], kind)
+            self.pending = pending
             return self.pending

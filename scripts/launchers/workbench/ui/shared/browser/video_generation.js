@@ -31,7 +31,8 @@
     const prompt = $('video-prompt').value.trim();
     if (status) status.textContent = 'Generating...';
     try {
-      const payload = { backend: 'comfyui-video', prompt, ...numbers };
+      const backend = $('video-backend')?.value || 'comfyui-video';
+      const payload = { backend, prompt, ...numbers };
       const response = await SpeechTools.checked(
         await fetch('/workspace/generate', {
           method: 'POST',

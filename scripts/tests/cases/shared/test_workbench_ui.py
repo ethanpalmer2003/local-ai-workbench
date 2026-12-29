@@ -26,20 +26,20 @@ class WorkbenchUiTests(unittest.TestCase):
             self.assertNotIn(old, html)
         self.assertNotIn('value="on_demand"', html)
 
-    def test_image_and_video_stage_models_show_as_displays(self):
+    def test_image_and_video_stages_are_selectable(self):
         ui_dir = server.UI_DIR
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         script = (ui_dir / "settings.js").read_text(encoding="utf-8")
-        styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
+        speech_html = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")
         rows = {row["id"]: row for row in api.ui_metadata()["stages"]}
         for stage in ("image", "videogen"):
-            self.assertEqual(rows[stage]["control"], "model")
+            self.assertEqual(rows[stage]["control"], "select")
             self.assertTrue(rows[stage]["model"])
         self.assertIn('id="stage-switches"', html)
+        self.assertIn("row.control === 'select'", script)
         self.assertIn("row.control === 'model'", script)
-        self.assertIn("stage-model-display", script)
-        self.assertIn("row.model", script)
-        self.assertIn("stage-model-display", styles)
+        self.assertIn('id="image-backend"', speech_html)
+        self.assertIn('id="video-backend"', speech_html)
 
     def test_eviction_priority_is_one_ordered_list_not_selectboxes(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
@@ -74,7 +74,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("On the phone open", harness_script)
         self.assertNotIn("bound to loopback", harness_script)
         self.assertNotIn("Gateway links require", links_script)
-        self.assertIn("defaultSort: { column: 0, direction: 'asc' }", harness_script)
+        self.assertIn("resourceTable", harness_script)
 
     def test_header_reports_gpu_and_ram_totals(self):
         ui_dir = server.UI_DIR
@@ -145,7 +145,7 @@ class WorkbenchUiTests(unittest.TestCase):
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
         views = {row["id"]: row for row in api.ui_metadata()["views"]}
         self.assertEqual(views["docs"]["label"], "Docs")
-        self.assertEqual(views["docs"]["group"], "main")
+        self.assertEqual(views["docs"]["group"], "data")
         self.assertNotIn("label: 'Docs'", app)
         markdown_script = (ui_dir / "markdown.js").read_text(encoding="utf-8")
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
@@ -249,7 +249,7 @@ class WorkbenchUiTests(unittest.TestCase):
         view = (ui_dir / "views" / "nonlocal.js").read_text(encoding="utf-8")
         views = {row["id"]: row for row in api.ui_metadata()["views"]}
         self.assertEqual(views["nonlocal"]["label"], "Non-local")
-        self.assertEqual(views["nonlocal"]["group"], "main")
+        self.assertEqual(views["nonlocal"]["group"], "data")
         self.assertIn("nonlocal: nonlocal.render", app)
         self.assertIn("/api/nonlocal-usage", api_script)
         self.assertIn("api.nonlocalUsage()", view)
@@ -269,9 +269,60 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("label: 'Harnesses'", app)
         self.assertIn("/api/harnesses", api_script)
         harness_script = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
-        self.assertIn("Local network address", harness_script)
+        self.assertIn("resourceTable", harness_script)
+        self.assertIn("actionButtons", harness_script)
         self.assertNotIn("Phone address", harness_script)
         self.assertIn("Restart", harness_script)
-        self.assertIn("restart.disabled = !running", harness_script)
+        self.assertIn("disabled: !running", harness_script)
         self.assertIn("row.default_routes", harness_script)
         self.assertTrue((ui_dir / "views" / "harnesses.js").is_file())
+
+    def test_three_view_rows_put_links_with_services_and_data_in_the_middle(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        metadata = api.ui_metadata()
+        self.assertEqual([row["id"] for row in metadata["view_groups"]], ["main", "data", "tests"])
+        groups = {}
+        for row in metadata["views"]:
+            groups.setdefault(row["group"], []).append(row["id"])
+        self.assertEqual(groups["main"], ["services", "harnesses", "links"])
+        self.assertEqual(groups["data"], ["models", "evidence", "docs", "review", "nonlocal"])
+        self.assertEqual(groups["tests"], ["practice", "fullstacktest", "comparison", "images"])
+        self.assertIn('id="datatabs"', html)
+        self.assertIn("getElementById('datatabs')", app)
+
+    def test_services_harnesses_and_links_share_the_same_resource_table(self):
+        ui_dir = server.UI_DIR
+        components = (ui_dir / "components.js").read_text(encoding="utf-8")
+        for name in ("services.js", "harnesses.js", "links.js"):
+            source = (ui_dir / "views" / name).read_text(encoding="utf-8")
+            self.assertIn("resourceTable", source, name)
+        self.assertIn("RESOURCE_COLUMNS", components)
+        self.assertIn("actionButtons", components)
+        self.assertIn("serviceActionButtons", components)
+        services = (ui_dir / "views" / "services.js").read_text(encoding="utf-8")
+        links = (ui_dir / "views" / "links.js").read_text(encoding="utf-8")
+        self.assertIn("serviceActionButtons", services)
+        self.assertIn("serviceActionButtons", links)
+
+    def test_review_tab_shows_code_counts_by_type_and_section(self):
+        ui_dir = server.UI_DIR
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
+        view = (ui_dir / "views" / "review.js").read_text(encoding="utf-8")
+        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        self.assertEqual(views["review"]["label"], "Review")
+        self.assertEqual(views["review"]["group"], "data")
+        self.assertIn("review: review.render", app)
+        self.assertIn("review: () => getJson('/api/review')", api_script)
+        self.assertIn("api.review()", view)
+        self.assertIn("By file type", view)
+        self.assertIn("By section", view)
+        self.assertIn("totals.classes", view)
+        self.assertIn("totals.functions", view)
+        self.assertIn("totals.files", view)
+
+
+if __name__ == "__main__":
+    unittest.main()

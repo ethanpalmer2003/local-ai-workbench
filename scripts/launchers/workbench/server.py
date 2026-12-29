@@ -31,6 +31,7 @@ from scripts.launchers.speech.asr.shared import practice_models
 from scripts.launchers.workbench import (
     actions,
     api,
+    code_review,
     documents,
     endpoints,
     harnesses,
@@ -179,6 +180,7 @@ API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/runs": api.recent_runs,
     "/api/logs": api.log_rows,
     "/api/docs": documents.rows,
+    "/api/review": code_review.rows,
     "/api/ui": api.ui_metadata,
     "/api/speech-models": actions.practice_catalog,
     "/api/speech-lifecycle": actions.practice_lifecycle,

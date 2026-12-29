@@ -15,7 +15,7 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.config import project_config as project_cfg
-from scripts.config.comfyui import video_overlay
+from scripts.config.comfyui import minimax_h3, video_overlay
 from scripts.launchers.runtime import gpu_memory
 from scripts.shared import consent
 from scripts.shared.platform import terminal
@@ -24,99 +24,22 @@ PORT = 8190
 TIMEOUT_SECONDS = 1200
 PROMPT_FALLBACK = "a girl turns around"
 IMAGE_FALLBACK = "1.jpg"
-WIDTH = 416
-HEIGHT = 544
-LENGTH = 243
-SEED = 42
-FLEX_SIGMAS = "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
-CASES = ("turbo", "flex")
-UNET = "minimax_h3_fl2va_pruned-Q4_K.gguf"
-ENCODER = "qwen3vl-32B-MiniMax-H3-Q4_K_M.gguf"
-VIDEO_VAE = "minimax_h3_video_vae_int8_convrot.safetensors"
-AUDIO_VAE = "minimax_h3_audio_vae_fp32.safetensors"
-LORAS = {"turbo": "pika_h3_flex_turbo_4step_fl2va.safetensors", "flex": "pika_h3_flex_fl2va_v1_bf16.safetensors"}
+WIDTH = minimax_h3.DEFAULT_WIDTH
+HEIGHT = minimax_h3.DEFAULT_HEIGHT
+LENGTH = minimax_h3.DEFAULT_LENGTH
+SEED = minimax_h3.DEFAULT_SEED
+FLEX_SIGMAS = minimax_h3.FLEX_SIGMAS
+CASES = minimax_h3.CASES
+UNET = minimax_h3.UNET
+ENCODER = minimax_h3.ENCODER
+VIDEO_VAE = minimax_h3.VIDEO_VAE
+AUDIO_VAE = minimax_h3.AUDIO_VAE
+LORAS = minimax_h3.LORAS
 
 
 def _build_graph(case: str, *, image: str, prompt: str, prefix: str) -> dict[str, Any]:
     """Return the MiniMax H3 FL2VA API graph for one Pika adapter."""
-    if case not in CASES:
-        raise ValueError(f"Unknown MiniMax H3 case: {case}")
-    sampler = "euler" if case == "turbo" else "lcm"
-    graph: dict[str, Any] = {
-        "1": {"class_type": "LoadImage", "inputs": {"image": image}},
-        "2": {"class_type": "UnetLoaderGGUFDynamicVRAM", "inputs": {"unet_name": UNET}},
-        "3": {"class_type": "CLIPLoaderGGUFDynamicVRAM", "inputs": {"clip_name": ENCODER, "type": "minimax"}},
-        "4": {"class_type": "VAELoader", "inputs": {"vae_name": VIDEO_VAE}},
-        "5": {"class_type": "VAELoader", "inputs": {"vae_name": AUDIO_VAE}},
-        "6": {
-            "class_type": "LoraLoaderModelOnly",
-            "inputs": {"model": ["2", 0], "lora_name": LORAS[case], "strength_model": 1.0},
-        },
-        "8": {
-            "class_type": "MiniMaxH3ImageToVideo",
-            "inputs": {
-                "clip": ["3", 0],
-                "vae": ["4", 0],
-                "prompt": prompt,
-                "width": WIDTH,
-                "height": HEIGHT,
-                "length": LENGTH,
-                "first_frame": ["1", 0],
-            },
-        },
-        "9": {"class_type": "RandomNoise", "inputs": {"noise_seed": SEED}},
-        "10": {"class_type": "BasicGuider", "inputs": {"model": ["7", 0], "conditioning": ["8", 0]}},
-        "11": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": sampler}},
-        "13": {
-            "class_type": "SamplerCustomAdvanced",
-            "inputs": {
-                "noise": ["9", 0],
-                "guider": ["10", 0],
-                "sampler": ["11", 0],
-                "sigmas": ["12", 0],
-                "latent_image": ["8", 1],
-            },
-        },
-        "14": {"class_type": "VAEDecode", "inputs": {"samples": ["13", 0], "vae": ["4", 0]}},
-        "15": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["13", 0], "vae": ["5", 0]}},
-        "16": {
-            "class_type": "CreateVideo",
-            "inputs": {
-                "images": ["14", 0],
-                "audio": ["15", 0],
-                "fps": 24.0,
-                "bit_depth": 8,
-                "color_space": "sRGB",
-                "codec": "none",
-            },
-        },
-        "17": {
-            "class_type": "SaveVideo",
-            "inputs": {
-                "video": ["16", 0],
-                "filename_prefix": prefix,
-                "format": "auto",
-                "format.codec": "auto",
-                "codec": "auto",
-            },
-        },
-    }
-    if case == "turbo":
-        graph["7"] = {
-            "class_type": "MiniMaxH3SigmaShift",
-            "inputs": {"model": ["6", 0], "shift_video": 6.0, "shift_audio": 3.0},
-        }
-        graph["12"] = {
-            "class_type": "BasicScheduler",
-            "inputs": {"model": ["7", 0], "scheduler": "simple", "steps": 4, "denoise": 1.0},
-        }
-    else:
-        graph["7"] = {
-            "class_type": "MiniMaxH3SigmaShift",
-            "inputs": {"model": ["6", 0], "shift_video": 12.0, "shift_audio": 3.0},
-        }
-        graph["12"] = {"class_type": "ManualSigmas", "inputs": {"sigmas": FLEX_SIGMAS}}
-    return graph
+    return minimax_h3.build_graph(case, image=image, prompt=prompt, prefix=prefix)
 
 
 def _settings() -> tuple[str, str]:

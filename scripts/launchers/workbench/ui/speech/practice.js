@@ -84,6 +84,15 @@ function renderStageInfo() {
     fixedDisplay(`${stage}-runtime`, stageInfo[stage].runtime);
     fixedDisplay(`${stage}-model-display`, stageInfo[stage].model);
   }
+  for (const [kind, prefix] of [
+    ['image', 'image'],
+    ['videogen', 'video'],
+  ]) {
+    const choice = modelCatalog?.[kind]?.find((row) => row.id === modelCatalog.selected?.[kind]);
+    if (!choice) continue;
+    fixedDisplay(`${prefix}-runtime`, choice.runtime);
+    fixedDisplay(`${prefix}-model-display`, choice.label);
+  }
 }
 let pendingTtsDefault = null;
 let imageMode = 'off';

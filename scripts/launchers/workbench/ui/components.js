@@ -200,19 +200,45 @@ export function flag(value) {
   return badge(value ? 'true' : 'false', value ? 'success' : 'neutral');
 }
 
-export const SERVICE_COLUMNS = ['id', 'category', 'port', 'internal_port', 'ready', 'listening', 'pid', 'launch'];
+export const RESOURCE_COLUMNS = ['Resource', 'Detail', 'Address', 'Status', 'Controls'];
 
-export function serviceCells(service) {
-  return [
-    service.id,
-    Array.isArray(service.category) ? service.category.join(', ') : service.category || '-',
-    sortCell(String(service.port), service.port),
-    sortCell(service.internal_port === null ? '-' : String(service.internal_port), service.internal_port),
-    sortCell(flag(service.ready), service.ready),
-    sortCell(flag(service.listening), service.listening),
-    sortCell(service.pid ? String(service.pid) : '-', service.pid ?? null),
-    service.launch || '-',
-  ];
+export function resourceTable(rows, options = {}) {
+  return table(RESOURCE_COLUMNS, rows, {
+    defaultSort: { column: 0, direction: 'asc' },
+    ...options,
+  });
+}
+
+export function actionButtons(buttons) {
+  const items = buttons.filter(Boolean);
+  if (!items.length) return el('span', { class: 'muted', text: '-' });
+  return el(
+    'div',
+    { class: 'actions' },
+    ...items.map((button) =>
+      el('button', {
+        type: 'button',
+        text: button.label,
+        'data-action': button.action,
+        disabled: button.disabled ? '' : null,
+        onclick: button.onclick,
+      }),
+    ),
+  );
+}
+
+export function serviceActionButtons(service, state, run, options = {}) {
+  if (!state) return el('span', { class: 'muted', text: 'external launcher' });
+  const allowed = new Set(Array.isArray(state.actions) ? state.actions : []);
+  const buttons = [];
+  const add = (label, action) => buttons.push({ label, action, onclick: () => run(service.id, action) });
+  if (allowed.has('start') && !service.listening) add('Start', 'start');
+  if (allowed.has('stop') && state.owned) add('Stop', 'stop');
+  if (options.load !== false) {
+    if (allowed.has('load') && service.listening) add('Load', 'load');
+    if (allowed.has('unload') && service.listening) add('Unload', 'unload');
+  }
+  return actionButtons(buttons);
 }
 
 export const RUN_COLUMNS = ['area', 'run_id', 'name', 'status', 'outcome', 'modified', 'report'];

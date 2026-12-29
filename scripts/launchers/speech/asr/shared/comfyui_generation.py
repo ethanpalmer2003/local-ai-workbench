@@ -17,8 +17,8 @@ import requests
 
 from scripts.config import project_config as project_cfg
 from scripts.config import speaker_profiles
-from scripts.config.comfyui import video_overlay
-from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patch_image, workflow
+from scripts.config.comfyui import minimax_h3, video_overlay
+from scripts.config.comfyui.workflow_overrides import PLACEHOLDER_IMAGE, LTXWorkflowOverrides, patch_image, workflow
 from scripts.config.models import api as model_cfg
 from scripts.shared.image_formats import webp_bytes
 from scripts.shared.io import atomic
@@ -47,6 +47,18 @@ def _video_graph(request: dict[str, Any]) -> dict[str, Any]:
         prompt=prompt, seconds=request.get("seconds"), fps=request.get("fps"), resolution=request.get("resolution")
     )
     return workflow(saved, overrides)
+
+
+def _minimax_h3_video_graph(request: dict[str, Any]) -> dict[str, Any]:
+    """The MiniMax H3 Pika turbo graph: first frame plus prompt, 24 fps video and audio."""
+    return minimax_h3.build_graph(
+        "turbo",
+        image=request.get("image") or video_overlay.image() or PLACEHOLDER_IMAGE,
+        prompt=request.get("prompt") or video_overlay.prompt() or "",
+        width=int(request.get("width") or minimax_h3.DEFAULT_WIDTH),
+        height=int(request.get("height") or minimax_h3.DEFAULT_HEIGHT),
+        seed=int(request.get("seed") or minimax_h3.DEFAULT_SEED),
+    )
 
 
 def _size(request: dict[str, Any]) -> tuple[int, int]:
@@ -274,6 +286,9 @@ def generate(
     elif backend == "comfyui-video":
         graph, kind, key = _video_graph(request), "videogen", "videogen"
         folder = output_dir / "videogen" / "comfyui"
+    elif backend == "comfyui-minimax-h3":
+        graph, kind, key = _minimax_h3_video_graph(request), "videogen", "videogen"
+        folder = output_dir / "videogen" / "minimax-h3"
     else:
         raise ValueError("Choose a ComfyUI backend")
     submit_prompt = submit if submit_fn is None else submit_fn

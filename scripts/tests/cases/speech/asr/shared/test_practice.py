@@ -173,6 +173,14 @@ class PracticeTests(unittest.TestCase):
         self.assertIn("waves rolling in", json.dumps(video))
         self.assertTrue(any(node["class_type"] == "SaveVideo" for node in video.values()))
 
+    def test_the_comfyui_minimax_video_graph_carries_the_workspace_prompt(self):
+        from scripts.launchers.speech.asr.shared import comfyui_generation
+
+        graph = comfyui_generation._minimax_h3_video_graph({"prompt": "turning leaves", "width": 512})
+        self.assertIn("turning leaves", json.dumps(graph))
+        self.assertEqual(graph["8"]["inputs"]["width"], 512)
+        self.assertTrue(any(node["class_type"] == "SaveVideo" for node in graph.values()))
+
     def test_the_comfyui_image_graph_loads_nova_with_separate_clips(self):
         from scripts.launchers.speech.asr.shared import comfyui_generation
 

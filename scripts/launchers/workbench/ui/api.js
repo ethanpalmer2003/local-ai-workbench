@@ -142,6 +142,7 @@ export const api = {
   },
   logs: () => getJson('/api/logs'),
   docs: () => getJson('/api/docs'),
+  review: () => getJson('/api/review'),
   outputImages: (folder = '') =>
     getJson(folder ? `/api/output-images?folder=${encodeURIComponent(folder)}` : '/api/output-images'),
   outputImageInfo: (path) => getJson(`/api/output-image-info?path=${encodeURIComponent(path)}`),

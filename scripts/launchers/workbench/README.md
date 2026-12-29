@@ -1,7 +1,7 @@
 # Workbench dashboard
 
 - Local dashboard for services, models, GPU and RAM state, run evidence, logs, harnesses, non-local usage and links.
-- Tabs: Services, Harnesses, Non-local, Links, Models, Evidence, Docs, Practice, Full stack test, Comparison and Images.
+- Tabs in three rows: Services, Harnesses, Links. Models, Evidence, Docs, Review, Non-local. then static pages.
 - Every table sorts from headers and keeps a `Reset sorting` control. tables sharing a column schema share one sort state. The header memory-unit control switches every size between GiB and GB.
 - Browser and token rules: [WORKBENCH.md](../../../.agents/rules/WORKBENCH.md).
 
@@ -23,10 +23,7 @@ The page uses the `WORKBENCH` port from [launcher_base.py](../../config/launcher
 
 ## Tabs and actions
 
-- Services lists endpoints, load hints, multistart boxes and per-service controls. Start and stop follow owned processes through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is refused, not adopted.
-- Models shows catalog, package, install, estimate and measured VRAM rows. Harnesses lists each harness interface and gateway setup in [HARNESSES.md](HARNESSES.md).
-- Evidence and Logs query configured run and log roots. Docs groups maintained Markdown and YAML
-  into the named categories, tags each Keep or Review, and lists merge candidates. Docs shows inbound
-  link counts and opens rendered or raw source. Practice, Full stack test, Comparison and Model settings
-  embed speech pages.
+- Services, Harnesses and Links share one resource table and the same Start/Stop controls. Service actions follow owned processes through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is refused, not adopted.
+- Models shows catalog, package, install, estimate and measured VRAM rows. Image and video stages choose from configured models, including FLUX 3 Klein, Qwen-Image 2.1 and MiniMax H3. Harnesses lists each harness interface and gateway setup in [HARNESSES.md](HARNESSES.md).
+- Review counts files, classes and functions by file type and section. Evidence and Logs query configured run and log roots. Docs groups maintained Markdown and YAML into the named categories, tags each Keep or Review, and lists merge candidates. Practice, Full stack test, Comparison and Model settings embed speech pages.
 - Routes, actions and metadata come from [server.py](server.py), [api.py](api.py) and [ui_metadata.py](ui_metadata.py). The UI renders them without its handle copies.

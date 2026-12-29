@@ -74,7 +74,7 @@ h3 { font-size: 15px; }
 .eviction-hint { margin: 8px 0 0; font-size: 11px; }
 .header-combination { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); }
 .header-combination select { width: auto; max-width: 12rem; min-height: 30px; padding: 3px 6px; font-size: 12px; }
-.tab-row, #testtabs {
+.tab-row, #datatabs, #testtabs {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -85,8 +85,9 @@ h3 { font-size: 15px; }
 }
 #tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tab-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+#datatabs { padding-top: 0; }
 #testtabs { padding-top: 0; }
-#testtabs span { font-size: 13px; }
+#datatabs span, #testtabs span { font-size: 13px; }
 #view { width: min(1320px, 100%); margin: auto; padding: 0 24px 28px; }
 .card { min-width: 0; }
 .gpu-memory { font-size: 12px; color: var(--dim); white-space: nowrap; }
@@ -278,9 +279,9 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--focus); 
   .output-browser { height: auto; }
   .output-grid { flex: none; max-height: 62vh; }
   .log-list { max-height: 28vh; }
-  .tab-row, #testtabs { gap: 4px; }
+  .tab-row, #datatabs, #testtabs { gap: 4px; }
   button { min-height: 44px; padding: 10px 14px; }
   #remove-token { min-height: 0; padding: 0; }
   .actions button { min-height: 40px; }
-  #view, .topbar, .tab-row, #testtabs, footer { padding-left: 14px; padding-right: 14px; }
+  #view, .topbar, .tab-row, #datatabs, #testtabs, footer { padding-left: 14px; padding-right: 14px; }
 }

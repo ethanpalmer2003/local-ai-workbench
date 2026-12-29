@@ -34,6 +34,7 @@ def _service_row(service_id: str, endpoint: ServiceEndpoint) -> dict[str, str]:
     return {
         "id": service_id,
         "label": label,
+        "service": service_id,
         "gateway": gateway_href(service_id),
         "proxy": _local_url(endpoint.port) if endpoint.internal_port is not None else "",
         "direct": _local_url(direct_port),
@@ -44,10 +45,17 @@ def _service_row(service_id: str, endpoint: ServiceEndpoint) -> dict[str, str]:
 def ui_links() -> dict[str, list[dict[str, str]]]:
     """Every workbench UI and every framework UI at gateway, proxy and direct levels."""
     workbench = [
-        {"id": "llama_ui", "label": "Llama UI", "href": UI_ROUTES["llama_ui"], "note": "llama.cpp UI with speech"},
+        {
+            "id": "llama_ui",
+            "label": "Llama UI",
+            "service": "llamacpp",
+            "href": UI_ROUTES["llama_ui"],
+            "note": "llama.cpp UI with speech",
+        },
         {
             "id": "kobold_lite",
             "label": "Kobold Lite",
+            "service": "koboldcpp",
             "href": UI_ROUTES["kobold_lite"],
             "note": "KoboldCpp Lite through the gateway",
         },
@@ -64,6 +72,7 @@ def ui_links() -> dict[str, list[dict[str, str]]]:
         {
             "id": "openwebui",
             "label": "Open WebUI",
+            "service": "",
             "gateway": "",
             "proxy": "",
             "direct": UI_ROUTES["openwebui"],

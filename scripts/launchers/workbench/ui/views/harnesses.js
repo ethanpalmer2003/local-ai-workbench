@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { badge, el, failure, sortCell, table } from '../components.js';
+import { actionButtons, badge, el, failure, resourceTable, sortCell } from '../components.js';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const ACTION_LABELS = {
@@ -10,7 +10,7 @@ const ACTION_LABELS = {
 };
 
 function localNetworkLink(row, host) {
-  if (!row.browser) return el('span', { class: 'muted', text: '-' });
+  if (!row.browser) return el('span', { class: 'muted', text: 'PC console' });
   const href = `${location.protocol}//${host}:${row.gateway_port}${row.path || '/'}`;
   return el('a', {
     href,
@@ -45,25 +45,21 @@ export async function render(container) {
           ? payload.lan_ip || location.hostname
           : location.hostname
         : location.hostname;
-      const parts = [];
       const rows = payload.harnesses.map((row) => {
         const actions = Array.isArray(row.actions) ? row.actions : [];
         const running = row.running ?? row.listening;
         const route = row.route ? ` (${row.route})` : '';
-        const buttons = actions.map((action) =>
-          el('button', {
-            type: 'button',
-            text: ACTION_LABELS[action] || action,
-            onclick: () => void act(row.id, action),
-          }),
-        );
-        const restart = el('button', {
-          type: 'button',
-          text: ACTION_LABELS.restart,
+        const buttons = actions.map((action) => ({
+          label: ACTION_LABELS[action] || action,
+          action,
+          onclick: () => void act(row.id, action),
+        }));
+        buttons.push({
+          label: ACTION_LABELS.restart,
+          action: 'restart',
+          disabled: !running,
           onclick: () => void act(row.id, 'restart'),
         });
-        restart.disabled = !running;
-        buttons.push(restart);
         const status = row.browser
           ? badge(
               running ? `running${route}${row.managed ? ' (workbench)' : ''}` : 'not started',
@@ -75,23 +71,23 @@ export async function render(container) {
           'span',
           {},
           row.label,
-          ...defaultRoutes.flatMap((route) => [' ', badge(`default ${route}`, 'neutral')]),
+          ...defaultRoutes.flatMap((routeName) => [' ', badge(`default ${routeName}`, 'neutral')]),
+        );
+        const detail = el(
+          'div',
+          {},
+          el('div', { text: row.interface }),
+          row.note ? el('span', { class: 'muted', text: row.note }) : null,
         );
         return [
           sortCell(label, row.label),
-          row.interface,
+          detail,
           localNetworkLink(row, host),
-          status,
-          row.note || '-',
-          buttons.length ? el('div', { class: 'actions' }, ...buttons) : el('span', { class: 'muted', text: '-' }),
+          sortCell(status, running),
+          actionButtons(buttons),
         ];
       });
-      parts.push(
-        table(['Harness', 'Interface', 'Local network address', 'Status', 'How it runs', ''], rows, {
-          defaultSort: { column: 0, direction: 'asc' },
-        }),
-      );
-      holder.replaceChildren(...parts);
+      holder.replaceChildren(resourceTable(rows));
     } catch (error) {
       holder.replaceChildren(failure(error));
     }

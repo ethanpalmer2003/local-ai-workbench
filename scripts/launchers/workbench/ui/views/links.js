@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, el, failure, table } from '../components.js';
+import { badge, card, el, failure, resourceTable, serviceActionButtons, serviceTone, sortCell } from '../components.js';
 
 function linkCell(href) {
   if (!href) return el('span', { class: 'muted', text: '-' });
@@ -7,33 +7,74 @@ function linkCell(href) {
   return el('a', { href, target: '_blank', rel: 'noopener', text });
 }
 
-export async function render(container) {
-  try {
-    const ui = await api.ui();
-    const links = ui.links;
-    const workbenchRows = links.workbench.map((row) => [row.label, linkCell(row.href), row.note || '-']);
-    const serviceRows = links.services.map((row) => [
-      row.label,
-      linkCell(row.gateway),
-      linkCell(row.proxy),
-      linkCell(row.direct),
-      row.note || '-',
-    ]);
-    container.replaceChildren(
-      card(
-        'Workbench UIs',
-        table(['UI', 'Link', 'Notes'], workbenchRows, {
-          defaultSort: { column: 0, direction: 'asc' },
-        }),
-      ),
-      card(
-        'Framework UIs',
-        table(['Framework', 'Gateway (LAN)', 'Proxy (PC)', 'Direct (PC)', 'Notes'], serviceRows, {
-          defaultSort: { column: 0, direction: 'asc' },
-        }),
-      ),
+function addressCell(entries) {
+  const rows = entries
+    .filter(([, href]) => href)
+    .map(([label, href]) =>
+      el('div', { class: 'link-row' }, el('span', { class: 'muted', text: `${label} ` }), linkCell(href)),
     );
-  } catch (error) {
-    container.replaceChildren(failure(error));
-  }
+  return rows.length ? el('div', { class: 'link-list' }, ...rows) : el('span', { class: 'muted', text: '-' });
+}
+
+export async function render(container) {
+  const holder = el('div');
+  const message = el('p', { class: 'muted', text: '' });
+
+  const run = async (serviceId, action) => {
+    message.textContent = `${action} ${serviceId}...`;
+    try {
+      await api.action(serviceId, action);
+      message.textContent = `${action} ${serviceId}: done`;
+    } catch (error) {
+      message.textContent = `${action} ${serviceId}: ${error instanceof Error ? error.message : String(error)}`;
+    }
+    await load();
+  };
+
+  const load = async () => {
+    try {
+      const [ui, statusPayload, states] = await Promise.all([api.ui(), api.status(), api.actions()]);
+      const services = new Map(statusPayload.services.map((row) => [row.id, row]));
+      const statesById = new Map(states.map((row) => [row.id, row]));
+      const links = [
+        ...ui.links.workbench.map((row) => ({ ...row, kind: 'Workbench UIs' })),
+        ...ui.links.services.map((row) => ({ ...row, kind: 'Framework UIs' })),
+      ];
+      const rows = links.map((row) => {
+        const service = row.service ? services.get(row.service) : null;
+        const state = row.service ? statesById.get(row.service) : null;
+        const detail = el(
+          'div',
+          {},
+          el('div', { text: row.kind }),
+          row.note ? el('span', { class: 'muted', text: row.note }) : null,
+        );
+        const address =
+          row.kind === 'Framework UIs'
+            ? addressCell([
+                ['Gateway (LAN)', row.gateway],
+                ['Proxy (PC)', row.proxy],
+                ['Direct (PC)', row.direct],
+              ])
+            : addressCell([['Open', row.href]]);
+        const status = service
+          ? sortCell(
+              badge(service.ready ? 'ready' : service.listening ? 'listening' : 'not started', serviceTone(service)),
+              service.ready ? 2 : service.listening ? 1 : 0,
+            )
+          : el('span', { class: 'muted', text: '-' });
+        const controls =
+          service && state
+            ? serviceActionButtons(service, state, run, { load: false })
+            : el('span', { class: 'muted', text: 'external launcher' });
+        return [sortCell(row.label, row.label), detail, address, status, controls];
+      });
+      holder.replaceChildren(resourceTable(rows));
+    } catch (error) {
+      holder.replaceChildren(failure(error));
+    }
+  };
+
+  container.replaceChildren(card('Links', holder, message));
+  await load();
 }

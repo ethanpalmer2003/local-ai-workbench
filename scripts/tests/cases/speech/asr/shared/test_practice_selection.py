@@ -65,6 +65,34 @@ class PracticeSelectionTests(unittest.TestCase):
             },
         )
 
+    def test_image_and_video_choices_are_selectable_and_allowlisted(self):
+        from scripts.launchers.speech.asr.shared.practice_selection import CatalogProviders, Selection
+
+        asr = {"id": profile_cfg.DEFAULT_ASR.value, "available": True}
+        tts = {"id": profile_cfg.DEFAULT_TTS, "available": True}
+        llm = {"id": profile_cfg.DEFAULT_LLM, "available": True}
+        providers = CatalogProviders(asr=lambda: [asr], tts=lambda: [tts], llm=lambda: [llm])
+        controls = Selection(providers=providers)
+        catalog = controls.catalog()
+        self.assertIn("comfyui-qwen21", {row["id"] for row in catalog["image"]})
+        self.assertIn("comfyui-flux3", {row["id"] for row in catalog["image"]})
+        self.assertIn("comfyui-minimax-h3", {row["id"] for row in catalog["videogen"]})
+        self.assertEqual(
+            controls.select(
+                {
+                    "asr": controls.engine.value,
+                    "tts": controls.tts,
+                    "llm": controls.llm,
+                    "image": "comfyui-qwen21",
+                    "videogen": "comfyui-minimax-h3",
+                }
+            )["image"],
+            "comfyui-qwen21",
+        )
+        controls.pending = None
+        with self.assertRaises(ValueError):
+            controls.select({"asr": controls.engine.value, "tts": controls.tts, "image": "missing"})
+
     def test_a_saved_llm_the_catalog_no_longer_carries_falls_back_to_the_default(self):
         from scripts.launchers.speech.asr.shared.practice_selection import Selection
 

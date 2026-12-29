@@ -29,7 +29,9 @@ def saved_controls(requested: str | None = None) -> Selection:
         raise ValueError("Expected a JSON object")
     saved_engine = requested or saved.get("asr")
     engine, engine_error = _saved_engine(saved_engine) if saved_engine else (None, None)
-    controls = Selection(engine, saved.get("tts"), saved.get("llm"))
+    controls = Selection(
+        engine, saved.get("tts"), saved.get("llm"), image=saved.get("image"), videogen=saved.get("videogen")
+    )
     if engine_error:
         controls.error = f"{controls.error}; {engine_error}" if controls.error else engine_error
     practice_models.active_tts_id = controls.tts

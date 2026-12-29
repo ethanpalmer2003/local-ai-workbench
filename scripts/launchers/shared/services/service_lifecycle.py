@@ -27,8 +27,8 @@ STAGE_META = {
     "asr": StageDefaults("ASR", 3, True),
     "tts": StageDefaults("TTS", 4, True),
     "llm": StageDefaults("LLM", 5, True),
-    "image": StageDefaults("Image", 2, False),
-    "videogen": StageDefaults("Video", 1, False),
+    "image": StageDefaults("Image", 2, True),
+    "videogen": StageDefaults("Video", 1, True),
 }
 STAGE_TITLES = {stage: meta.title for stage, meta in STAGE_META.items()}
 SELECT_STAGES = frozenset(stage for stage, meta in STAGE_META.items() if meta.selectable)

@@ -1,26 +1,15 @@
 import { api } from '../api.js';
-import { SERVICE_COLUMNS, card, el, failure, flag, serviceCells, sortCell, stat, table } from '../components.js';
-
-function controls(service, state, run) {
-  if (!state) return el('span', { class: 'muted', text: 'external launcher' });
-  const buttons = [];
-  const allowed = new Set(state.actions);
-  const add = (label, action) => {
-    buttons.push(
-      el('button', {
-        type: 'button',
-        text: label,
-        'data-action': action,
-        onclick: () => run(service.id, action),
-      }),
-    );
-  };
-  if (allowed.has('start') && !service.listening) add('Start', 'start');
-  if (allowed.has('stop') && state.owned) add('Stop', 'stop');
-  if (allowed.has('load') && service.listening) add('Load', 'load');
-  if (allowed.has('unload') && service.listening) add('Unload', 'unload');
-  return buttons.length ? el('div', { class: 'actions' }, ...buttons) : el('span', { class: 'muted', text: '-' });
-}
+import {
+  badge,
+  card,
+  el,
+  failure,
+  resourceTable,
+  serviceActionButtons,
+  serviceTone,
+  sortCell,
+  stat,
+} from '../components.js';
 
 function selectable(service, state) {
   return Boolean(state && state.actions.includes('start') && !service.listening);
@@ -99,10 +88,10 @@ export async function render(container) {
   startSelected.addEventListener('click', () => void runStartMany());
 
   const load = async () => {
-    const [status, states] = await Promise.all([api.status(), api.actions()]);
-    const services = status.services;
+    const [statusPayload, states] = await Promise.all([api.status(), api.actions()]);
+    const services = statusPayload.services;
     const up = services.filter((service) => service.ready).length;
-    const installed = status.models.installed;
+    const installed = statusPayload.models.installed;
     const byId = new Map(states.map((state) => [state.id, state]));
     for (const id of [...selected]) {
       const service = services.find((candidate) => candidate.id === id);
@@ -113,40 +102,54 @@ export async function render(container) {
       stat('Services ready', `${up} / ${services.length}`, 'configured endpoints'),
       stat(
         'Models installed',
-        `${installed} / ${status.models.total}`,
-        `${status.models.total - installed} not installed`,
+        `${installed} / ${statusPayload.models.total}`,
+        `${statusPayload.models.total - installed} not installed`,
       ),
-      stat('Workbench', status.workbench.platform),
+      stat('Workbench', statusPayload.workbench.platform),
     );
-    host.replaceChildren(
-      table(
-        ['Select', ...SERVICE_COLUMNS, 'owned', 'actions', 'Controls'],
-        services.map((service) => {
-          const state = byId.get(service.id);
-          const box = selectable(service, state)
-            ? el('input', {
-                type: 'checkbox',
-                'aria-label': `Start ${service.id}`,
-                checked: selected.has(service.id) ? '' : null,
-                onchange: (event) => {
-                  if (event.currentTarget.checked) selected.add(service.id);
-                  else selected.delete(service.id);
-                  syncStartSelected();
-                },
-              })
-            : el('span', { class: 'muted', text: '-' });
-          const owned = Boolean(state?.owned);
-          return [
-            sortCell(box, service.id),
-            ...serviceCells(service),
-            state ? sortCell(flag(owned), owned) : '-',
-            state?.actions?.length ? state.actions.join(', ') : '-',
-            controls(service, state, run),
-          ];
-        }),
-        { defaultSort: { column: 1, direction: 'asc' } },
-      ),
-    );
+    const rows = services.map((service) => {
+      const state = byId.get(service.id);
+      const box = selectable(service, state)
+        ? el('input', {
+            type: 'checkbox',
+            'aria-label': `Start ${service.id}`,
+            checked: selected.has(service.id) ? '' : null,
+            onchange: (event) => {
+              if (event.currentTarget.checked) selected.add(service.id);
+              else selected.delete(service.id);
+              syncStartSelected();
+            },
+          })
+        : el('span', { class: 'muted', text: '-' });
+      const category = Array.isArray(service.category) ? service.category.join(', ') : service.category || '-';
+      const detail = el(
+        'div',
+        {},
+        el('div', { text: category }),
+        service.launch ? el('span', { class: 'mono muted', text: service.launch }) : null,
+      );
+      const address = el(
+        'span',
+        {},
+        `:${service.port}`,
+        service.internal_port === null ? null : ` / ${service.internal_port}`,
+        service.pid ? ` / pid ${service.pid}` : '',
+      );
+      const stateBadge = el(
+        'div',
+        { class: 'actions' },
+        badge(service.ready ? 'ready' : 'not ready', serviceTone(service)),
+        badge(service.listening ? 'listening' : 'stopped', service.listening ? 'success' : 'neutral'),
+      );
+      return [
+        sortCell(el('span', { class: 'resource-name' }, box, el('span', { text: service.id })), service.id),
+        detail,
+        address,
+        sortCell(stateBadge, service.ready ? 2 : service.listening ? 1 : 0),
+        serviceActionButtons(service, state, run),
+      ];
+    });
+    host.replaceChildren(resourceTable(rows));
   };
 
   try {

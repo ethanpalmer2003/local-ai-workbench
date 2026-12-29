@@ -12,7 +12,10 @@
 
 ## Profiles supply model/context/speculation defaults
 
-Profiles supply model/context/speculation defaults over native INI. [Settings rationale](../../config/llamacpp/TUNING.md), [HRX](../../config/llamacpp/windows/HRX.md). The browser llama-ui with workspace speech: [llama-ui speech](SPEECH-UI.md).
+Profiles supply model/context/speculation defaults over native INI.
+[Settings rationale](../../config/llamacpp/TUNING.md),
+[HRX](../../config/llamacpp/windows/HRX.md). The browser llama-ui with workspace speech:
+[llama-ui speech](SPEECH-UI.md).
 
 - CLI overrides such as `--llama-cpp-build`, `--ini-profile`, client choice and startup options apply to a new server. Existing matching proxy reuse retains its settings.
 - `launch_test_llm.bat` opens `/fullstacktest/` with only the LLM stage enabled.

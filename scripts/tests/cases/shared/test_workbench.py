@@ -16,6 +16,24 @@ from scripts.launchers.workbench import actions, api, documents
 
 
 class WorkbenchApiTests(unittest.TestCase):
+    def test_code_review_counts_files_classes_and_functions_by_type_and_section(self):
+        from scripts.launchers.workbench import code_review
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "sample.py").write_text(
+                "class A:\n    def method(self):\n        pass\n\ndef top():\n    pass\n", encoding="utf-8"
+            )
+            (root / "notes.md").write_text("# Notes\n\nText.\n", encoding="utf-8")
+            payload = code_review.rows(root=root)
+        self.assertEqual(payload["totals"], {"files": 2, "lines": 9, "classes": 1, "functions": 2})
+        by_type = {row["type"]: row for row in payload["by_type"]}
+        self.assertEqual(by_type["py"]["classes"], 1)
+        self.assertEqual(by_type["py"]["functions"], 2)
+        self.assertEqual(by_type["md"]["functions"], 0)
+        self.assertEqual(sum(row["files"] for row in payload["by_type"]), 2)
+        self.assertEqual(sum(row["files"] for row in payload["by_section"]), 2)
+
     def test_document_review_lists_tracked_markdown_with_text_and_roles(self):
         payload = documents.rows()
         rows = payload["documents"]
@@ -239,6 +257,8 @@ class WorkbenchApiTests(unittest.TestCase):
         )
         self.assertNotIn("koboldcpp", services)
         self.assertEqual(services["openwebui"]["direct"], "http://127.0.0.1:8080")
+        self.assertEqual(workbench["llama_ui"]["service"], "llamacpp")
+        self.assertEqual(services["llamacpp"]["service"], "llamacpp")
 
     def test_recent_runs_reads_the_report_status(self):
         with TemporaryDirectory() as folder:

@@ -1,6 +1,6 @@
 """Static workbench metadata served by /api/ui: labels, stage models, routes and launch commands."""
 
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
@@ -45,15 +45,20 @@ GATEWAY_LINKS: dict[str, dict[str, str]] = {
     for service_id, endpoint in SERVICE_ENDPOINTS.items()
     if endpoint.gateway
 }
-WORKBENCH_VIEW_GROUPS: tuple[dict[str, str], ...] = ({"id": "main", "label": ""}, {"id": "tests", "label": "Tests"})
+WORKBENCH_VIEW_GROUPS: tuple[dict[str, str], ...] = (
+    {"id": "main", "label": ""},
+    {"id": "data", "label": ""},
+    {"id": "tests", "label": "Static"},
+)
 WORKBENCH_VIEWS: tuple[dict[str, str], ...] = (
     {"id": "services", "label": "Services", "group": "main"},
     {"id": "harnesses", "label": "Harnesses", "group": "main"},
-    {"id": "nonlocal", "label": "Non-local", "group": "main"},
     {"id": "links", "label": "Links", "group": "main"},
-    {"id": "models", "label": "Models", "group": "main"},
-    {"id": "evidence", "label": "Evidence", "group": "main"},
-    {"id": "docs", "label": "Docs", "group": "main"},
+    {"id": "models", "label": "Models", "group": "data"},
+    {"id": "evidence", "label": "Evidence", "group": "data"},
+    {"id": "docs", "label": "Docs", "group": "data"},
+    {"id": "review", "label": "Review", "group": "data"},
+    {"id": "nonlocal", "label": "Non-local", "group": "data"},
     {"id": "practice", "label": "Practice", "group": "tests"},
     {"id": "fullstacktest", "label": "Full stack test", "group": "tests"},
     {"id": "comparison", "label": "Comparison", "group": "tests"},
@@ -90,7 +95,7 @@ MEASUREMENT_SECTIONS: tuple[dict[str, str], ...] = (
 )
 
 
-def ui_metadata() -> dict[str, object]:
+def ui_metadata() -> dict[str, Any]:
     """Backend-owned workbench labels, stage models, combinations and launch commands."""
     stage_rows: list[dict[str, object]] = []
     for stage in stages.STAGES:

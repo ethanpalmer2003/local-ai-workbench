@@ -594,6 +594,80 @@ def _workbench_settings_layout_issues() -> list[str]:
     return _settings_layout_issues(html, settings_js)
 
 
+def _workbench_three_row_issues() -> list[str]:
+    """Services, harnesses and links share the first row. data views the middle. static pages the last."""
+    metadata = workbench_api.ui_metadata()
+    groups = metadata.get("view_groups")
+    order = [row.get("id") for row in groups if isinstance(row, dict)] if isinstance(groups, list) else []
+    if order != ["main", "data", "tests"]:
+        return ["workbench view_groups must be main, data and tests"]
+    by_group: dict[str, list[str]] = {}
+    for row in metadata.get("views", []):
+        if isinstance(row, dict) and isinstance(row.get("group"), str):
+            by_group.setdefault(row["group"], []).append(str(row.get("id")))
+    expected = {
+        "main": ["services", "harnesses", "links"],
+        "data": ["models", "evidence", "docs", "review", "nonlocal"],
+        "tests": ["practice", "fullstacktest", "comparison", "images"],
+    }
+    return [] if by_group == expected else [f"workbench three-row tabs {by_group} do not match {expected}"]
+
+
+def _workbench_shared_table_issues() -> list[str]:
+    components = read(WORKBENCH_UI / "components.js")
+    issues = [
+        f"workbench components.js needs {needle}"
+        for needle in ("RESOURCE_COLUMNS", "resourceTable", "actionButtons", "serviceActionButtons")
+        if needle not in components
+    ]
+    for name in ("services.js", "harnesses.js", "links.js"):
+        if "resourceTable" not in read(WORKBENCH_UI / "views" / name):
+            issues.append(f"workbench {name} must render through the shared resource table")
+    for name in ("services.js", "links.js"):
+        if "serviceActionButtons" not in read(WORKBENCH_UI / "views" / name):
+            issues.append(f"workbench {name} must use the shared service action controls")
+    return issues
+
+
+def _workbench_review_issues() -> list[str]:
+    metadata = workbench_api.ui_metadata()
+    views = {row.get("id"): row for row in metadata.get("views", []) if isinstance(row, dict)}
+    issues: list[str] = []
+    if views.get("review", {}).get("label") != "Review" or views.get("review", {}).get("group") != "data":
+        issues.append("workbench needs a Review tab in the data row")
+    api_js = read(WORKBENCH_UI / "api.js")
+    app_js = read(WORKBENCH_UI / "app.js")
+    view = read(WORKBENCH_UI / "views" / "review.js")
+    server_source = read(project_cfg.component("workbench").launcher_dir / "server.py")
+    checks = (
+        ("review: () => getJson('/api/review')" in api_js, "workbench api.js needs /api/review"),
+        ("review: review.render" in app_js, "workbench app.js needs the review renderer"),
+        ("api.review()" in view and "By file type" in view and "By section" in view, "review view needs counts"),
+        ("/api/review" in server_source, "workbench server needs /api/review"),
+    )
+    issues.extend(message for passed, message in checks if not passed)
+    return issues
+
+
+def _workbench_media_choice_issues() -> list[str]:
+    metadata = workbench_api.ui_metadata()
+    rows = {row.get("id"): row for row in metadata.get("stages", []) if isinstance(row, dict)}
+    issues: list[str] = []
+    for stage in ("image", "videogen"):
+        if rows.get(stage, {}).get("control") != "select":
+            issues.append(f"workbench {stage} stage must expose a model select")
+    speech = read(WORKBENCH_UI / "speech" / "speech.html")
+    practice = read(WORKBENCH_UI / "speech" / "practice-models.js")
+    video_js = read(WORKBENCH_UI / "shared" / "browser" / "video_generation.js")
+    checks = (
+        ('id="image-backend"' in speech and 'id="video-backend"' in speech, "speech page needs media backend selects"),
+        ("image-backend" in practice and "video-backend" in practice, "practice models must sync media selects"),
+        ("video-backend" in video_js, "video generation must read the video backend select"),
+    )
+    issues.extend(message for passed, message in checks if not passed)
+    return issues
+
+
 def _workbench_group_issues() -> list[str]:
     """Workbench tabs, endpoints, owners and harness routes must mirror backend ownership."""
     metadata = workbench_api.ui_metadata()
@@ -613,6 +687,10 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_refresh_issues(),
         *_workbench_prose_issues(),
         *_workbench_table_sort_issues(),
+        *_workbench_three_row_issues(),
+        *_workbench_shared_table_issues(),
+        *_workbench_review_issues(),
+        *_workbench_media_choice_issues(),
     ]
 
 

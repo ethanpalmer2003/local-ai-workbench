@@ -94,6 +94,21 @@ function syncMultilingualPickers() {
     };
   }
 }
+function syncMediaPickers() {
+  for (const [kind, id] of [
+    ['image', 'image-backend'],
+    ['videogen', 'video-backend'],
+  ]) {
+    const select = $(id),
+      rows = modelCatalog?.[kind] || [];
+    if (!select || !rows.length) continue;
+    select.replaceChildren(...rows.map((row) => modelOption(row.label, row.id, row.available, row.reason)));
+    const wanted = modelCatalog.selected?.[kind];
+    select.value = rows.some((row) => row.id === wanted && row.available)
+      ? wanted
+      : rows.find((row) => row.available)?.id || rows[0].id;
+  }
+}
 function renderModelChoices(catalog, verified = true) {
   modelCatalog = catalog;
   const saved = savedRouteModels();
@@ -129,6 +144,7 @@ function renderModelChoices(catalog, verified = true) {
   $('llm-model').value = wantedLlm;
   $('llm-model').disabled = !verified || !llms.length;
   for (const id of ['asr-framework', 'asr-model', 'tts-model']) $(id).disabled = !verified;
+  syncMediaPickers();
   renderStageInfo();
   syncMultilingualPickers();
   showPendingModels();
@@ -262,6 +278,8 @@ async function applyModels() {
   $('practice-audio').pause();
   const selection = { asr: resolvedAsr()?.id, tts: $('tts-model').value };
   if (modelCatalog?.llm) selection.llm = $('llm-model').value;
+  if ($('image-backend')?.value) selection.image = $('image-backend').value;
+  if ($('video-backend')?.value) selection.videogen = $('video-backend').value;
   if (!$('enable-tts').checked || !$('enable-asr').checked || !$('enable-llm').checked) {
     try {
       const current = (await (await checked(await fetch('/practice/models'))).json()).selected;

@@ -179,6 +179,16 @@ class PracticeRuntime:
             add("videogen", lambda path=video.path: file_estimate_mb(path))
         return estimates
 
+    def media_model(self, stage: str) -> str:
+        """The selected image or video choice as the lifecycle reports it."""
+        if stage == "image":
+            if self.controls.image == "sdcpp":
+                return base_cfg.SDCPP_SERVICE.model
+            return profile_cfg.choice_label(self.controls.image, profile_cfg.IMAGE_CHOICES, self.controls.image)
+        if self.controls.videogen == "comfyui-video":
+            return default_videogen_model()
+        return profile_cfg.choice_label(self.controls.videogen, profile_cfg.VIDEO_CHOICES, self.controls.videogen)
+
     def build(self, *, audio_service: Callable[[bool], Service] | None = None):
         engine = self.controls.engine
         shared = engine in profile_cfg.AUDIOCPP_ASR_ENGINES
@@ -196,11 +206,11 @@ class PracticeRuntime:
             load_image = self.load_image
             image_load = (lambda _stage: load_image()) if load_image is not None else None
             services[SERVICE_SDCPP] = Service(start_image, image_load)
-            models["image"] = base_cfg.SDCPP_SERVICE.model
+            models["image"] = self.media_model("image")
         start_comfyui = getattr(self, "start_comfyui", None)
         if start_comfyui is not None:
             services[SERVICE_COMFYUI] = Service(start_comfyui)
-            models["videogen"] = default_videogen_model()
+            models["videogen"] = self.media_model("videogen")
         groups = service_owners(
             shared=shared,
             gemma=gemma,
@@ -295,8 +305,12 @@ class PracticeRuntime:
                 before_change()
                 self.lifecycle.close()
                 self.controls.engine = profile_cfg.AsrStartupEngine(selected["asr"])
-                self.controls.tts = selected["tts"]
+                self.controls.tts = str(selected["tts"])
                 self.controls.llm = selected.get("llm", self.controls.llm)
+                if "image" in selected:
+                    self.controls.image = str(selected["image"])
+                if "videogen" in selected:
+                    self.controls.videogen = str(selected["videogen"])
                 practice_models.active_tts_id = self.controls.tts
                 practice_models.active_llm_id = self.controls.llm
                 self.lifecycle = self.build()
@@ -315,7 +329,16 @@ class PracticeRuntime:
     def persist(self):
         state = project_cfg.component("speech/asr/shared").state_dir / "practice_models.json"
         atomic.write_text(
-            state, json.dumps({"asr": self.controls.engine.value, "tts": self.controls.tts, "llm": self.controls.llm})
+            state,
+            json.dumps(
+                {
+                    "asr": self.controls.engine.value,
+                    "tts": self.controls.tts,
+                    "llm": self.controls.llm,
+                    "image": self.controls.image,
+                    "videogen": self.controls.videogen,
+                }
+            ),
         )
 
     def close(self):

@@ -7,6 +7,7 @@ import * as images from './views/images.js';
 import * as links from './views/links.js';
 import * as models from './views/models.js';
 import * as nonlocal from './views/nonlocal.js';
+import * as review from './views/review.js';
 import * as services from './views/services.js';
 import { practice as practiceView, speechTest, comparison as comparisonView } from './views/tests.js';
 
@@ -20,6 +21,7 @@ const RENDERERS = {
   models: models.render,
   evidence: evidence.render,
   docs: docs.render,
+  review: review.render,
   practice: practiceView.render,
   fullstacktest: speechTest.render,
   comparison: comparisonView.render,
@@ -57,8 +59,12 @@ function navButton(item) {
 }
 
 function buildTabs() {
-  const navs = [document.getElementById('tabs'), document.getElementById('testtabs')];
-  const anchor = navs[1] || navs[0];
+  const navs = [
+    document.getElementById('tabs'),
+    document.getElementById('datatabs'),
+    document.getElementById('testtabs'),
+  ];
+  const anchor = navs[2] || navs[1] || navs[0];
   const buttons = [];
   viewGroups.forEach((group, index) => {
     let nav = navs[index];

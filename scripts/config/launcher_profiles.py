@@ -105,6 +105,22 @@ def default_videogen_model() -> str:
     return video.label.split("/", 1)[-1] if video else "LTX 2.5"
 
 
+IMAGE_CHOICES = (
+    ("sdcpp", "sd.cpp Nova3D", "sd.cpp"),
+    ("comfyui-image", "ComfyUI Nova3D", "ComfyUI"),
+    ("comfyui-flux3", "FLUX 3 Klein", "ComfyUI"),
+    ("comfyui-qwen21", "Qwen-Image 2.1", "ComfyUI"),
+)
+VIDEO_CHOICES = (("comfyui-video", "LTX 2.5", "ComfyUI"), ("comfyui-minimax-h3", "MiniMax H3", "ComfyUI"))
+DEFAULT_IMAGE_CHOICE = IMAGE_CHOICES[0][0]
+DEFAULT_VIDEO_CHOICE = VIDEO_CHOICES[0][0]
+
+
+def choice_label(value: str, choices: tuple[tuple[str, str, str], ...], fallback: str) -> str:
+    """The display label for one configured media choice."""
+    return next((label for key, label, _runtime in choices if key == value), fallback)
+
+
 IMAGE_MODES = ("off", "with", "on-demand")
 _CHAT_TTS_VOICE: str = local_overlay.default_voice()
 _CHAT_IMAGE: str = local_overlay.setting("chat.image", "off")
