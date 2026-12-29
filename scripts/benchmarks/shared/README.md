@@ -11,4 +11,4 @@ the same thing as a result from another. Area runners stay in their own folder.
   clocks, resource evidence, output paths, and refusal before a bad run. `resources.py` writes one
   `resources.json` with `vram` and `host` (CPU, RAM, SSD) sections. They also cover native benchmark
   backend sessions (reuse healthy services, start missing ones, stop only owned workers).
-- Contracts: [benchmark guide](../README.md). Results: [MODEL-COMPARISONS](../MODEL-COMPARISONS.md).
+- Contracts: [benchmark guide](../README.md). Results: [MODEL-COMPARISONS](../MODEL-COMPARISONS.md). Caveats: [VRAM caveats](../../../.agents/templates/reports/VRAM-CAVEATS.md).

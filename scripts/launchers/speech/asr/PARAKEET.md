@@ -23,4 +23,4 @@ python -m scripts.launchers.speech.asr.parakeetcpp.transcribe --profile nemotron
 
 - Installed Vulkan Nemotron streaming crashes with an access violation. CPU streaming passes. The shared file profile explicitly selects CPU for streaming, Vulkan for offline. Streaming disables offline VAD `--json` is incompatible with `--stream`. The CPU C API adapter also supports paced PCM with shared Silero turns.
 - Later: multilingual/noisy accuracy, streaming latency and shared GPU resource comparisons.
-- Upstream speed clips are demonstrations, not local performance results. [Deferred work](../../../../notes/asr/ASR-IMPLEMENTATION.md).
+- Upstream speed clips are demonstrations, not local performance results. [Deferred work](../../../../notes/TODO.md).

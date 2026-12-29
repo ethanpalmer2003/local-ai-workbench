@@ -1,4 +1,4 @@
-"""Maintained Markdown inventory and source preview for the Workbench docs review."""
+"""Maintained Markdown and YAML inventory plus source preview for the Workbench docs review."""
 
 from collections import Counter
 from pathlib import Path
@@ -19,6 +19,21 @@ def _markdown_files(base_dir: Path | None = None) -> list[Path]:
     return sorted(files, key=lambda path: path.relative_to(base).as_posix())
 
 
+def _yaml_files(base_dir: Path | None = None) -> list[Path]:
+    """Tracked YAML files under the maintained roots and root config folders."""
+    base = project_cfg.BASE_DIR if base_dir is None else base_dir
+    suffixes = {".yaml", ".yml"}
+    files = {path for path in base.iterdir() if path.is_file() and path.suffix.lower() in suffixes}
+    qmd = base / ".qmd"
+    if qmd.is_dir():
+        files.update(file_sets.files_under(qmd, suffixes))
+    for name in ("scripts", "harness", "bat", "notes", ".agents"):
+        root = base / name
+        if root.is_dir():
+            files.update(file_sets.files_under(root, suffixes))
+    return sorted(files, key=lambda path: path.relative_to(base).as_posix())
+
+
 def _title(text: str, path: Path) -> str:
     """First level-one heading, or the file name when there is none."""
     for line in text.splitlines():
@@ -32,13 +47,20 @@ def rows(*, base_dir: Path | None = None) -> dict[str, object]:
     base = project_cfg.BASE_DIR if base_dir is None else base_dir
     documents: list[document_eval.DocumentRow] = []
     roles: Counter[str] = Counter()
-    for path in _markdown_files(base):
+    report_files = sorted(
+        set(_markdown_files(base)) | set(_yaml_files(base)), key=lambda path: path.relative_to(base).as_posix()
+    )
+    for path in report_files:
         if not path.is_file():
             continue
         text = file_sets.read_text(path, encoding="utf-8-sig", errors="replace")
         relative = path.relative_to(base).as_posix()
-        role = document_role(relative) or "unclassified"
-        category = document_category(relative, text)
+        if path.suffix.lower() in {".yaml", ".yml"}:
+            role = "yaml"
+            category = "yaml"
+        else:
+            role = document_role(relative) or "unclassified"
+            category = document_category(relative, text)
         roles[role] += 1
         documents.append(
             {

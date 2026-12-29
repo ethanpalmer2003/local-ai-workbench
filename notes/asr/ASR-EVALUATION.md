@@ -1,8 +1,8 @@
 # ASR selection rationale
 
 The configured engines and models are owned by `launcher_profiles` and `launcher_speech`. This page records why each option exists.
-The measured comparison sits in [ASR comparison](ASR-COMPARISON.md), installs in
-[ASR downloads](ASR-DOWNLOADS.md) and the engine wiring in [ASR implementation](ASR-IMPLEMENTATION.md).
+The comparison runner and limits are in [ASR comparison runner](../../scripts/tests/cases/speech/asr/RUNNER.md), installs in
+[ASR downloads](ASR-DOWNLOADS.md) and the engine wiring in [ASR launcher guide](../../scripts/launchers/speech/asr/README.md).
 
 Goal: English/French/Spanish conversation with Gemma E4B and Supertonic. Language
 quality and runtime behavior are separate. Synthetic English checks do not rank

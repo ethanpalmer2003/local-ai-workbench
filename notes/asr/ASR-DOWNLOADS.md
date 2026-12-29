@@ -38,7 +38,7 @@ metadata. Download identities/checksums in `runs/shared-state/logs/asr/shared/mo
 | AudioCpp | Separate Nemotron 3.5 Q8_0 conversion, 931 MB. Shared by Vulkan/ROCm |
 
 Model-free checks and subsequent user-authorized native file inference pass. The initial approval rejection
-preceded the user's explicit test authorization. [Forty-case comparison and limits](ASR-COMPARISON.md) .
+preceded the user's explicit test authorization. [Comparison runner and limits](../../scripts/tests/cases/speech/asr/RUNNER.md) .
 Microphone/resident latency and gateway/browser integration remain [pending](../TODO.md) . The
 [comparison runner](../../scripts/benchmarks/speech/asr/asr_resident_compare.py) previews by default and requires
 `--run` for inference.

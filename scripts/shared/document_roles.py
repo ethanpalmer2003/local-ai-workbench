@@ -32,22 +32,14 @@ CATEGORY_DEFS = (
     ("readme", "Readmes"),
     ("generated", "Generated"),
     ("results", "Results"),
+    ("yaml", "YAML"),
     ("guide", "Guides"),
     ("rule", "Agent rules"),
     ("note", "Notes"),
     ("list", "Running lists"),
     ("other", "Other"),
 )
-RESULT_NAMES = frozenset(
-    {
-        "CODING-ENGINE-RANKING.md",
-        "MODEL-COMPARISONS.md",
-        "MEMORY.md",
-        "Q4-MEMORY.md",
-        "COMPARISON.md",
-        "ASR-COMPARISON.md",
-    }
-)
+RESULT_NAMES = frozenset({"CODING-ENGINE-RANKING.md", "MODEL-COMPARISONS.md", "Q4-MEMORY.md"})
 
 
 def document_category(relative: str, text: str = "") -> str:

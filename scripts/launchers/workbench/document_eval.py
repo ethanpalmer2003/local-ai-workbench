@@ -1,4 +1,4 @@
-"""Deterministic Markdown value and mergeability evaluation for the Workbench docs review."""
+"""Deterministic document value and mergeability evaluation for the Workbench docs review."""
 
 import re
 from collections import Counter
@@ -12,6 +12,18 @@ MIN_SHARED_LINES = 2
 MIN_JACCARD = 0.4
 MAX_MERGE_CANDIDATES = 8
 ACTION_LABELS = {"keep": "Keep", "review": "Review"}
+ALWAYS_KEEP = {
+    "generated": "Generated; regenerate instead of editing",
+    "rule": "Agent instruction or template",
+    "yaml": "Structured config or data",
+}
+LINKED_KEEP = {
+    "guide": ("Referenced guide", "Guide has no inbound Markdown link"),
+    "list": ("Linked living list; keep current", "Living list has no inbound Markdown link"),
+    "note": ("Linked note; owner page", "Note has no inbound Markdown link"),
+    "readme": ("Folder navigation", "Readme has no inbound Markdown link"),
+    "results": ("Linked measurement reference; refresh when inputs change", "Result has no inbound Markdown link"),
+}
 
 
 class DocumentRow(TypedDict):
@@ -55,25 +67,15 @@ def _inbound_links(rows: list[DocumentRow], base: Path) -> Counter[str]:
 def _action(row: DocumentRow, inbound: int) -> tuple[str, str]:
     """Keep or review recommendation for one document, with its reason."""
     category = row["category"]
-    if category == "generated":
-        return "keep", "Generated; regenerate instead of editing"
-    if category == "readme":
-        if inbound == 0 and row["path"].endswith("/README.md"):
-            return "review", "Readme has no inbound Markdown link"
-        return "keep", "Folder navigation"
-    if category == "rule":
-        return "keep", "Agent instruction or template"
-    if category == "guide":
-        if inbound == 0:
-            return "review", "Guide has no inbound Markdown link"
-        return "keep", "Referenced guide"
-    if category == "results":
-        return "review", "Time-sensitive results; regenerate or archive"
-    if category == "note":
-        return "review", "Note; check owner or merge"
-    if category == "list":
-        return "review", "Living list; stale risk"
-    return "review", "Uncategorized"
+    always = ALWAYS_KEEP.get(category)
+    if always is not None:
+        return "keep", always
+    linked = LINKED_KEEP.get(category)
+    if linked is None:
+        return "review", "Uncategorized"
+    if inbound > 0 or (category == "readme" and not row["path"].endswith("/README.md")):
+        return "keep", linked[0]
+    return "review", linked[1]
 
 
 def _content_lines(text: str) -> set[str]:
@@ -99,7 +101,7 @@ def _merge_candidates(rows: list[DocumentRow]) -> list[dict[str, Any]]:
     for index, left in enumerate(paths):
         left_lines, left_words = line_sets[left], word_sets[left]
         for right in paths[index + 1 :]:
-            if categories[left] == "rule" or categories[right] == "rule":
+            if categories[left] in {"rule", "yaml"} or categories[right] in {"rule", "yaml"}:
                 continue
             right_lines, right_words = line_sets[right], word_sets[right]
             if not left_words or not right_words:
@@ -138,6 +140,6 @@ def evaluate(rows: list[DocumentRow], base: Path) -> dict[str, Any]:
     return {
         "keep": counts["keep"],
         "review": counts["review"],
-        "unlinked": sum(1 for row in rows if row["inbound_links"] == 0),
+        "unlinked": sum(1 for row in rows if row["inbound_links"] == 0 and row["category"] not in {"rule", "yaml"}),
         "merge_candidates": _merge_candidates(rows),
     }

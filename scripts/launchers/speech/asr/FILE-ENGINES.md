@@ -26,7 +26,7 @@ utterance recognition differs from Nemotron's stateful streaming. Sherpa's ASR p
 
 Model restore: `download_models.bat --group asr --download`. AudioCpp reads its speech model from
 the catalog. Native auto-fetch caches stay inside canonical model roots.
-[Downloads/evidence](../../../../notes/asr/ASR-DOWNLOADS.md), [comparison](../../../tests/cases/speech/asr/COMPARISON.md).
+[Downloads/evidence](../../../../notes/asr/ASR-DOWNLOADS.md), [comparison runner](../../../tests/cases/speech/asr/RUNNER.md).
 
 Every configured profile passes brief file checks. Resident adapters are available. Microphone/first-partial
 latency and server/browser integration remain unverified. Nemotron streaming explicitly uses CPU because

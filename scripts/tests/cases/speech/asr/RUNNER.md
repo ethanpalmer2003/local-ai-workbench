@@ -49,8 +49,7 @@ first-partial latency and multilingual/noisy accuracy remain separate checks.
 runtime. This is not a complete quality or speed ranking.
 
 The old cold CLI runner and leaderboard were archived under `<repo>/trash/benchmark-cleanup-2026-10-28/`. Functional transcript parsing remains in `file_diagnostic.py`.
-Its process-inclusive results are [historical evidence](../../../../../notes/asr/ASR-COMPARISON.md),
-not resident latency. Existing resource/smoke probes remain useful functional checks.
+Process-inclusive CLI results are not resident latency. Existing resource/smoke probes remain useful functional checks.
 
 Initial resident validation: all eleven adapters passed one clip and one measured request on 2026-10-28, in
 bounded subsets. This verifies persistent operation, not quality or reliable comparative speed. Evidence

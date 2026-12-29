@@ -1,6 +1,6 @@
 # ASR checks
 
-- Cross-framework inventory and comparison limits: [comparison guide](COMPARISON.md).
+- Cross-framework inventory and comparison limits: [comparison runner](RUNNER.md).
 - New file profiles/models: [commands](../../../../launchers/speech/asr/FILE-ENGINES.md) `bat/windows/benchmarks/benchmark_asr_compare.bat` previews assets, `--run` explicitly opts into inference. Native validation remains pending approval.
 
 - `whispercpp/`: Whisper profiles `llamacpp/`: Qwen profiles and Gemma boundary/response contracts.

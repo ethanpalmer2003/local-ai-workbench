@@ -32,6 +32,9 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(by_path["harness/COVERAGE.md"]["category"], "generated")
         self.assertEqual(by_path["harness/guard-launcher-scripts/DETAIL.md"]["role"], "component guide")
         self.assertEqual(by_path["harness/guard-launcher-scripts/DETAIL.md"]["category"], "guide")
+        self.assertEqual(by_path[".pre-commit-config.yaml"]["category"], "yaml")
+        self.assertEqual(by_path[".pre-commit-config.yaml"]["action"], "keep")
+        self.assertGreater({item["id"]: item["count"] for item in payload["categories"]}["yaml"], 0)
         self.assertTrue(by_path["README.md"]["text"].startswith("#"))
         categories = {row["id"]: row for row in payload["categories"]}
         self.assertEqual(categories["all"]["count"], len(rows))
@@ -40,7 +43,7 @@ class WorkbenchApiTests(unittest.TestCase):
         evaluation = payload["evaluation"]
         self.assertEqual(evaluation["keep"] + evaluation["review"], len(rows))
         self.assertIn("keep", {row["action"] for row in rows if row["category"] == "generated"})
-        self.assertIn("review", {row["action"] for row in rows if row["category"] == "results"})
+        self.assertIn("keep", {row["action"] for row in rows if row["category"] == "results"})
         self.assertFalse(
             any(".agents/templates/" in path for pair in evaluation["merge_candidates"] for path in pair["documents"])
         )

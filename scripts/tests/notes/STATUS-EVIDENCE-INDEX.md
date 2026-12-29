@@ -6,7 +6,7 @@ Historical evidence and prior per-area scope. Current status lives in [STATUS](S
 
 | Prior scope | Evidence / limit |
 | --- | --- |
-| ASR | Whisper ABBA synthetic screen and Qwen API integration passed before later refactors. Gemma audio worked on both runtimes including 30 seconds. [Checkpoint](../../../notes/asr/ASR-IMPLEMENTATION.md) |
+| ASR | Whisper ABBA synthetic screen and Qwen API integration passed before later refactors. Gemma audio worked on both runtimes including 30 seconds. [ASR guide](../../launchers/speech/asr/README.md) |
 | Language-practice refactor | Whisper/Qwen API/chat, Gemma, Parakeet v3/VAD pass. Browser microphone and playback pending. [Current evidence](STATUS-INDEX.md) |
 | Strata profile | Qwen4-35B-A3B at 128K is the delivered default. [Tuning](../../config/strata/TUNING.md) |
 | Coding harnesses | Supplied low-difficulty tasks passed across compared clients. Timings do not establish a universal ranking. [Guide](../../benchmarks/coding_agent/README.md) |

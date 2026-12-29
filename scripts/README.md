@@ -12,7 +12,7 @@
 | Audio / TTS | [guide](launchers/speech/both/audiocpp/README.md) |
 | Koboldcpp + speech/images | [shared GPU](config/notes/SHARED-GPU.md), [swapping](config/notes/IMAGE-ON-DEMAND.md) |
 | Ports / proxies | [proxy principle](launchers/PROXIES.md) |
-| Language practice / ASR | [ASR guide](launchers/speech/asr/README.md), [comparison setup](tests/cases/speech/asr/COMPARISON.md), [checkpoint](../notes/asr/ASR-IMPLEMENTATION.md) |
+| Language practice / ASR | [ASR guide](launchers/speech/asr/README.md), [comparison setup](tests/cases/speech/asr/RUNNER.md) |
 | Images | [settings](config/sdcpp/README.md) |
 | ComfyUI | [guide](config/comfyui/README.md) |
 | Framework updates | [category guide](download/frameworks/UPDATES.md) |
