@@ -46,8 +46,8 @@ GATEWAY_LINKS: dict[str, dict[str, str]] = {
     if endpoint.gateway
 }
 WORKBENCH_VIEW_GROUPS: tuple[dict[str, str], ...] = (
-    {"id": "main", "label": ""},
-    {"id": "data", "label": ""},
+    {"id": "main", "label": "Control"},
+    {"id": "data", "label": "Data"},
     {"id": "tests", "label": "Static"},
 )
 WORKBENCH_VIEWS: tuple[dict[str, str], ...] = (

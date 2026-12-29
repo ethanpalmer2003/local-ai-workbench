@@ -283,6 +283,7 @@ class WorkbenchUiTests(unittest.TestCase):
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         metadata = api.ui_metadata()
         self.assertEqual([row["id"] for row in metadata["view_groups"]], ["main", "data", "tests"])
+        self.assertEqual([row["label"] for row in metadata["view_groups"]], ["Control", "Data", "Static"])
         groups = {}
         for row in metadata["views"]:
             groups.setdefault(row["group"], []).append(row["id"])
