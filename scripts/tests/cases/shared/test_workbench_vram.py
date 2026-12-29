@@ -17,7 +17,7 @@ class WorkbenchVramProbeTests(unittest.TestCase):
                 "videogen": {"mode": "unloaded"},
             }
         }
-        self.assertEqual(probe.active_stages(lifecycle), ["tts", "llm", "image"])
+        self.assertEqual(probe.active_stages(lifecycle), ["image", "llm", "tts"])
 
     def test_active_stages_handles_a_missing_payload(self):
         self.assertEqual(probe.active_stages({"loaded": False}), [])

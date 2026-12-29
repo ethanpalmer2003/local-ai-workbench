@@ -260,6 +260,36 @@ def _css_redundancy_issues() -> list[str]:
     return [message for passed, message in checks if not passed]
 
 
+def _ordering_issues() -> list[str]:
+    ui = workbench_api.ui_metadata()
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    settings = _read(root / "settings.js")
+    app = _read(root / "app.js")
+    stages = [row["title"] for row in ui.get("stages", [])]
+    combos = list(ui.get("combinations", []))
+    samplers = list(ui.get("image_samplers", []))
+    image_models = list(ui.get("image_models", []))
+    providers = [row["label"] for row in ui.get("nonlocal_providers", [])]
+    views = list(ui.get("views", []))
+    groups = list(ui.get("view_groups", []))
+    ordered_groups = all(
+        [row["label"] for row in views if row["group"] == group["id"]]
+        == sorted([row["label"] for row in views if row["group"] == group["id"]], key=str.casefold)
+        for group in groups
+    )
+    checks = (
+        (stages == sorted(stages, key=str.casefold), "stage list must be alphabetical"),
+        (combos == sorted(combos, key=str.casefold), "combination list must be alphabetical"),
+        (samplers == sorted(samplers, key=str.casefold), "image sampler list must be alphabetical"),
+        (image_models == sorted(image_models, key=str.casefold), "image model list must be alphabetical"),
+        (providers == sorted(providers, key=str.casefold), "nonlocal provider list must be alphabetical"),
+        (ordered_groups, "tab lists must be alphabetical within each group"),
+        ("Object.keys(stages).sort" in settings, "stage readiness must be alphabetical"),
+        ("[...status.services].sort" in app, "service listener list must be alphabetical"),
+    )
+    return [message for passed, message in checks if not passed]
+
+
 def _model_choice_label_issues() -> list[str]:
     settings = _read(project_cfg.component("workbench").launcher_dir / "ui" / "settings.js")
     checks = (
@@ -325,4 +355,5 @@ def all_issues() -> list[str]:
         + _table_search_issues()
         + _review_file_count_issues()
         + _model_choice_label_issues()
+        + _ordering_issues()
     )

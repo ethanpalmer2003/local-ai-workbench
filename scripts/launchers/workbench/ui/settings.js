@@ -32,8 +32,11 @@ function syncReadiness(lifecycle) {
   const holder = document.getElementById('stage-readiness');
   if (!holder) return;
   const stages = lifecycle?.stages || {};
+  const ordered = Object.keys(stages).sort((left, right) =>
+    stageTitle(left).localeCompare(stageTitle(right), undefined, { numeric: true, sensitivity: 'base' }),
+  );
   holder.replaceChildren(
-    ...Object.keys(stages).map((stage) => {
+    ...ordered.map((stage) => {
       const state = stages[stage]?.state || 'unloaded';
       return el('span', {
         class: 'ready-chip',

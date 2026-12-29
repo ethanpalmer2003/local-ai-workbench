@@ -118,19 +118,24 @@ export async function render(container, viewId) {
     const loraRows = el('div', { class: 'lora-rows' });
     const promptBox = el('textarea', { rows: 4, placeholder: 'Prompt', 'aria-label': 'Prompt' });
     const negativeBox = el('textarea', { rows: 2, placeholder: 'Negative prompt', 'aria-label': 'Negative prompt' });
-    const samplerValues = ui.image_samplers && ui.image_samplers.length ? ui.image_samplers : ['euler_a'];
+    const samplerValues = [...(ui.image_samplers && ui.image_samplers.length ? ui.image_samplers : ['euler_a'])].sort(
+      (left, right) => String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: 'base' }),
+    );
     const samplerInput = el(
       'select',
       { class: 'sampler-select' },
       ...samplerValues.map((name) => el('option', { value: name, text: name })),
     );
+    samplerInput.value = samplerValues.includes('euler_a') ? 'euler_a' : samplerValues[0] || '';
     const stepsInput = el('input', { type: 'number', min: 1, placeholder: '20' });
     const cfgInput = el('input', { type: 'number', step: '0.1', min: 0, placeholder: '4.5' });
     const seedInput = el('input', { type: 'text', placeholder: 'random via proxy default when blank' });
     const clipInput = el('input', { type: 'number', min: 1, placeholder: '2' });
     const widthInput = el('input', { type: 'number', min: 64, step: 64, placeholder: '832' });
     const heightInput = el('input', { type: 'number', min: 64, step: 64, placeholder: '1216' });
-    const imageModels = ui.image_models && ui.image_models.length ? ui.image_models : [stage.model];
+    const imageModels = [...(ui.image_models && ui.image_models.length ? ui.image_models : [stage.model])].sort(
+      (left, right) => String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: 'base' }),
+    );
     const modelSelect = el('select', {}, ...imageModels.map((model) => el('option', { value: model, text: model })));
     modelSelect.value = imageModels.includes(stage.model) ? stage.model : imageModels[0];
     const genStatus = el('p', { class: 'muted', text: '' });

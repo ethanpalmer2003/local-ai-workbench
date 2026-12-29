@@ -51,18 +51,18 @@ WORKBENCH_VIEW_GROUPS: tuple[dict[str, str], ...] = (
     {"id": "tests", "label": "Static"},
 )
 WORKBENCH_VIEWS: tuple[dict[str, str], ...] = (
-    {"id": "services", "label": "Services", "group": "main"},
     {"id": "harnesses", "label": "Harnesses", "group": "main"},
     {"id": "links", "label": "Links", "group": "main"},
-    {"id": "models", "label": "Models", "group": "data"},
-    {"id": "evidence", "label": "Evidence", "group": "data"},
+    {"id": "services", "label": "Services", "group": "main"},
     {"id": "docs", "label": "Docs", "group": "data"},
-    {"id": "review", "label": "Review", "group": "data"},
+    {"id": "evidence", "label": "Evidence", "group": "data"},
+    {"id": "models", "label": "Models", "group": "data"},
     {"id": "nonlocal", "label": "Non-local", "group": "data"},
-    {"id": "practice", "label": "Practice", "group": "tests"},
-    {"id": "fullstacktest", "label": "Full stack test", "group": "tests"},
+    {"id": "review", "label": "Review", "group": "data"},
     {"id": "comparison", "label": "Comparison", "group": "tests"},
+    {"id": "fullstacktest", "label": "Full stack test", "group": "tests"},
     {"id": "images", "label": "Images", "group": "tests"},
+    {"id": "practice", "label": "Practice", "group": "tests"},
 )
 EVIDENCE_FILTERS: tuple[EvidenceFilterGroup, ...] = (
     {
@@ -72,8 +72,8 @@ EVIDENCE_FILTERS: tuple[EvidenceFilterGroup, ...] = (
         "empty": "none",
         "options": (
             {"id": "benchmarks", "label": "Benchmarks", "source": "runs"},
-            {"id": "tests", "label": "Tests", "source": "runs"},
             {"id": "logs", "label": "Logs", "source": "logs"},
+            {"id": "tests", "label": "Tests", "source": "runs"},
         ),
     },
     {
@@ -120,9 +120,9 @@ def ui_metadata() -> dict[str, Any]:
             "framework": DEFAULT_FRAMEWORKS["llm-coding"],
             "service_id": DEFAULT_FRAMEWORKS["llm-coding"],
         },
-        "combinations": list(stages.COMBINATIONS),
+        "combinations": sorted(stages.COMBINATIONS, key=str.casefold),
         "stage_modes": [{"id": mode, "title": MODE_TITLES[mode]} for mode in MODES],
-        "commands": {view: list(commands) for view, commands in VIEW_COMMANDS.items()},
+        "commands": {view: sorted(commands, key=str.casefold) for view, commands in VIEW_COMMANDS.items()},
         "measurement_sections": [dict(section) for section in MEASUREMENT_SECTIONS],
         "evidence_filters": [
             {
@@ -132,8 +132,8 @@ def ui_metadata() -> dict[str, Any]:
             for group in EVIDENCE_FILTERS
         ],
         "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
-        "image_models": list(base_cfg.SDCPP_PROFILES),
-        "image_samplers": list(IMAGE_SAMPLERS),
+        "image_models": sorted(base_cfg.SDCPP_PROFILES, key=str.casefold),
+        "image_samplers": sorted(IMAGE_SAMPLERS, key=str.casefold),
         "image_defaults": {
             name: {
                 key: value
@@ -155,12 +155,15 @@ def ui_metadata() -> dict[str, Any]:
         "routes": dict(UI_ROUTES),
         "views": [dict(row) for row in WORKBENCH_VIEWS],
         "view_groups": [dict(row) for row in WORKBENCH_VIEW_GROUPS],
-        "default_view": WORKBENCH_VIEWS[0]["id"],
+        "default_view": "services",
         "memory_unit": memory_units.memory_unit().value,
         "memory_units": [unit.value for unit in memory_units.MemoryUnit],
         "links": ui_links(),
-        "nonlocal_providers": [
-            {"id": provider.provider, "label": provider.label}
-            for provider in coding_clients.NONLOCAL_PROVIDERS.values()
-        ],
+        "nonlocal_providers": sorted(
+            [
+                {"id": provider.provider, "label": provider.label}
+                for provider in coding_clients.NONLOCAL_PROVIDERS.values()
+            ],
+            key=lambda row: (row["label"].casefold(), row["id"].casefold()),
+        ),
     }

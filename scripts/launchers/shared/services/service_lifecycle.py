@@ -12,7 +12,7 @@ from scripts.launchers.shared.services.process import stop_owned
 
 MODES = ("preload", "load_on_first", "per_request", "evictable", "unloaded")
 PRIORITY_VALUES = (1, 2, 3, 4, 5)
-STAGES = ("asr", "tts", "llm", "image", "videogen")
+STAGES = ("asr", "image", "llm", "tts", "videogen")
 
 
 class StageDefaults(NamedTuple):
@@ -25,9 +25,9 @@ class StageDefaults(NamedTuple):
 
 STAGE_META = {
     "asr": StageDefaults("ASR", 3, True),
-    "tts": StageDefaults("TTS", 4, True),
-    "llm": StageDefaults("LLM", 5, True),
     "image": StageDefaults("Image", 2, True),
+    "llm": StageDefaults("LLM", 5, True),
+    "tts": StageDefaults("TTS", 4, True),
     "videogen": StageDefaults("Video", 1, True),
 }
 STAGE_TITLES = {stage: meta.title for stage, meta in STAGE_META.items()}

@@ -596,7 +596,7 @@ def _workbench_settings_layout_issues() -> list[str]:
 
 
 def _workbench_three_row_issues() -> list[str]:
-    """Services, harnesses and links share the first row. data views the middle. static pages the last."""
+    """Harnesses, links and services share the first row. data views the middle. static pages the last."""
     metadata = workbench_api.ui_metadata()
     groups = metadata.get("view_groups")
     order = [row.get("id") for row in groups if isinstance(row, dict)] if isinstance(groups, list) else []
@@ -607,9 +607,9 @@ def _workbench_three_row_issues() -> list[str]:
         if isinstance(row, dict) and isinstance(row.get("group"), str):
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
-        "main": ["services", "harnesses", "links"],
-        "data": ["models", "evidence", "docs", "review", "nonlocal"],
-        "tests": ["practice", "fullstacktest", "comparison", "images"],
+        "main": ["harnesses", "links", "services"],
+        "data": ["docs", "evidence", "models", "nonlocal", "review"],
+        "tests": ["comparison", "fullstacktest", "images", "practice"],
     }
     return [] if by_group == expected else [f"workbench three-row tabs {by_group} do not match {expected}"]
 

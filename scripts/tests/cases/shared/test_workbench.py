@@ -37,6 +37,23 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(sum(row["files"] for row in payload["by_area"]), 2)
         self.assertEqual(payload["by_area"][0]["area"], "root")
 
+    def test_speech_and_chat_catalog_choices_are_alphabetical(self):
+        from unittest.mock import patch
+
+        from scripts.launchers.llamacpp import chat_models
+        from scripts.launchers.speech.asr.shared import practice_asr, practice_models
+
+        backend = SimpleNamespace(command=lambda: ["missing"])
+        target = "scripts.launchers.speech.asr.shared.practice_asr.selector.backend"
+        with patch(target, return_value=backend):
+            rows = practice_asr.asr_models()
+        asr_keys = [(row["label"].casefold(), row["framework"].casefold()) for row in rows]
+        self.assertEqual(asr_keys, sorted(asr_keys))
+        tts_labels = [str(row["label"]).casefold() for row in practice_models.tts_models()]
+        self.assertEqual(tts_labels, sorted(tts_labels))
+        llm_labels = [row["label"].casefold() for row in chat_models.catalog()]
+        self.assertEqual(llm_labels, sorted(llm_labels))
+
     def test_document_review_lists_tracked_markdown_with_text_and_roles(self):
         payload = documents.rows()
         rows = payload["documents"]
@@ -208,6 +225,7 @@ class WorkbenchApiTests(unittest.TestCase):
 
     def test_ui_metadata_owns_stage_models_combinations_and_commands(self):
         ui = cast(dict[str, Any], api.ui_metadata())
+        self.assertEqual([row["id"] for row in ui["stages"]], ["asr", "image", "llm", "tts", "videogen"])
         rows = {row["id"]: row for row in ui["stages"]}
         self.assertEqual(rows["videogen"]["model"], profile_cfg.default_videogen_model())
         self.assertEqual(rows["videogen"]["framework"], "comfyui")
@@ -216,7 +234,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(rows["image"]["service_id"], "sdcpp")
         self.assertEqual(ui["coding"]["framework"], "polystrata")
         self.assertEqual(ui["coding"]["service_id"], "polystrata")
-        self.assertEqual(ui["combinations"], list(speech_stages.COMBINATIONS))
+        self.assertEqual(ui["combinations"], sorted(speech_stages.COMBINATIONS, key=str.casefold))
         self.assertEqual(
             ui["stage_modes"],
             [{"id": mode, "title": service_lifecycle.MODE_TITLES[mode]} for mode in service_lifecycle.MODES],
@@ -232,7 +250,19 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(ui["routes"]["practice"], "/practice")
         self.assertEqual(ui["routes"]["fullstacktest"], "/fullstacktest/")
         self.assertEqual(ui["routes"]["comparison"], "/comparison/")
+        self.assertEqual(ui["image_models"], sorted(ui["image_models"], key=str.casefold))
+        self.assertEqual(ui["image_samplers"], sorted(ui["image_samplers"], key=str.casefold))
+        self.assertEqual(
+            ui["nonlocal_providers"], sorted(ui["nonlocal_providers"], key=lambda row: row["label"].casefold())
+        )
+        content_options = next(group["options"] for group in ui["evidence_filters"] if group["id"] == "content")
+        self.assertEqual([option["label"] for option in content_options], ["Benchmarks", "Logs", "Tests"])
         links = cast(dict[str, list[dict[str, str]]], ui["links"])
+        self.assertEqual([row["label"] for row in links["workbench"]], ["Kobold Lite", "Llama UI"])
+        self.assertEqual(
+            [row["label"] for row in links["services"]],
+            sorted((row["label"] for row in links["services"]), key=str.casefold),
+        )
         workbench = {row["id"]: row for row in links["workbench"]}
         services = {row["id"]: row for row in links["services"]}
         self.assertEqual(workbench["llama_ui"]["href"], "/?ui=llama")

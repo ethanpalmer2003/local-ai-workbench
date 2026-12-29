@@ -432,7 +432,7 @@ class PracticeTests(unittest.TestCase):
                 "videogen": "unloaded",
             },
         )
-        self.assertEqual(runtime.lifecycle.releases, ["asr", "tts", "llm", "image", "videogen"])
+        self.assertEqual(runtime.lifecycle.releases, ["asr", "image", "llm", "tts", "videogen"])
         self.assertEqual(runtime.loads, [])
         self.assertEqual(sessions.resets, [runtime.controls.engine])
         self.assertEqual(
@@ -450,7 +450,7 @@ class PracticeTests(unittest.TestCase):
         preload_runtime, preload_sessions = _RuntimeStub(), _SessionsStub()
         speech_stages.apply_combination(preload_runtime, "llm_tts_preload_image", preload_sessions)
         self.assertEqual(preload_runtime.lifecycle.modes["image"], "preload")
-        self.assertEqual(preload_runtime.lifecycle.releases, ["asr", "tts", "llm", "videogen"])
+        self.assertEqual(preload_runtime.lifecycle.releases, ["asr", "llm", "tts", "videogen"])
         self.assertEqual(preload_runtime.loads, ["image"])
         with self.assertRaisesRegex(ValueError, "Unknown combination"):
             speech_stages.apply_combination(runtime, "llm_tts_bogus", sessions)

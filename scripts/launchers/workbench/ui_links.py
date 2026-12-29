@@ -79,4 +79,6 @@ def ui_links() -> dict[str, list[dict[str, str]]]:
             "note": "Optional external UI",
         }
     )
+    workbench.sort(key=lambda row: row["label"].casefold())
+    services.sort(key=lambda row: row["label"].casefold())
     return {"workbench": workbench, "services": services}

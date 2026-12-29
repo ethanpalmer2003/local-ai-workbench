@@ -296,9 +296,9 @@ class WorkbenchUiTests(unittest.TestCase):
         groups = {}
         for row in metadata["views"]:
             groups.setdefault(row["group"], []).append(row["id"])
-        self.assertEqual(groups["main"], ["services", "harnesses", "links"])
-        self.assertEqual(groups["data"], ["models", "evidence", "docs", "review", "nonlocal"])
-        self.assertEqual(groups["tests"], ["practice", "fullstacktest", "comparison", "images"])
+        self.assertEqual(groups["main"], ["harnesses", "links", "services"])
+        self.assertEqual(groups["data"], ["docs", "evidence", "models", "nonlocal", "review"])
+        self.assertEqual(groups["tests"], ["comparison", "fullstacktest", "images", "practice"])
         self.assertIn('id="datatabs"', html)
         self.assertIn("getElementById('datatabs')", app)
 
@@ -358,6 +358,15 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("left: 0", panel)
         self.assertIn("border-right: 1px solid var(--line)", panel)
         self.assertIn("justify-content: flex-start", css.split(".table-toolbar {", 1)[1].split("}", 1)[0])
+
+    def test_option_lists_are_alphabetical(self):
+        ui_dir = server.UI_DIR
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        images = (ui_dir / "views" / "images.js").read_text(encoding="utf-8")
+        self.assertIn("Object.keys(stages).sort", settings)
+        self.assertIn("[...status.services].sort", app)
+        self.assertIn("String(left).localeCompare(String(right)", images)
 
     def test_header_groups_and_composer_button_colors(self):
         ui_dir = server.UI_DIR

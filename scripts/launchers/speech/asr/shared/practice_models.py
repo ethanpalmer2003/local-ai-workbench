@@ -94,7 +94,7 @@ def tts_models(*, models_provider: Callable[[], list[dict[str, object]]] | None 
             if voices is None:
                 voices = audiocpp_catalog.configured_voices()
             row.update(audiocpp_catalog.voice_data(spec["id"], spec, voices, models_provider=models_provider))
-    return rows
+    return sorted(rows, key=lambda row: (str(row["label"]).casefold(), str(row["id"]).casefold()))
 
 
 def tts_spec(key: str | None = None) -> dict[str, Any]:

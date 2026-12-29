@@ -11,7 +11,7 @@ def _default_id(profile: profile_cfg.SpeechWorkflowDefaults | None = None) -> st
 
 
 def catalog():
-    return [
+    rows = [
         {
             "id": row.label,
             "label": row.path.stem,
@@ -21,6 +21,7 @@ def catalog():
         for row in models.MODELS
         if row.category in models.CHAT_CATEGORIES
     ]
+    return sorted(rows, key=lambda row: str(row["label"]).casefold())
 
 
 def path(model_id: str | None = None) -> Path:

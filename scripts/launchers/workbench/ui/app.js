@@ -149,7 +149,9 @@ async function refreshConnection() {
   const ramMemory = document.getElementById('ram-memory');
   try {
     const status = await api.status({ silent401: true });
-    const serviceRows = Array.isArray(status.services) ? status.services : [];
+    const serviceRows = Array.isArray(status.services)
+      ? [...status.services].sort((left, right) => String(left.id).localeCompare(String(right.id)))
+      : [];
     const servicesUp = serviceRows.filter((service) => service.ready).length;
     if (servicesReady) {
       servicesReady.textContent = `Services ready ${servicesUp}/${serviceRows.length}`;

@@ -20,10 +20,11 @@ class CatalogProviders:
 
 
 def _media_rows(choices: tuple[tuple[str, str, str], ...]) -> list[dict[str, Any]]:
-    return [
+    rows = [
         {"id": key, "label": label, "runtime": runtime, "available": True, "reason": ""}
         for key, label, runtime in choices
     ]
+    return sorted(rows, key=lambda row: row["label"].casefold())
 
 
 class Selection:

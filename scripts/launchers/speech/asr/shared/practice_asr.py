@@ -24,9 +24,10 @@ LABELS = {
 
 
 def definitions() -> list[dict[str, str]]:
-    return [
+    rows = [
         {"id": engine.value, "framework": framework, "label": label} for engine, (framework, label) in LABELS.items()
     ]
+    return sorted(rows, key=lambda row: (row["label"].casefold(), row["framework"].casefold()))
 
 
 def asr_models() -> list[dict[str, Any]]:
@@ -53,4 +54,4 @@ def asr_models() -> list[dict[str, Any]]:
                 "reason": "" if available else "Model or framework is not installed",
             }
         )
-    return rows
+    return sorted(rows, key=lambda row: (row["label"].casefold(), row["framework"].casefold()))
