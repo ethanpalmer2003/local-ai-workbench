@@ -27,6 +27,21 @@ from scripts.tests.shared.workbook_fixtures import FakeWorkbook, FakeWorksheet, 
 from scripts.tools.input import split_from_csv, voice_model, voice_workflow
 
 
+class _FakeLlamaProcess:
+    pid = 1234
+
+    def poll(self):
+        return None
+
+
+def _llama_launch_recorder(started: list[object]) -> Any:
+    def launch(*, conf: Any, mode: object) -> _FakeLlamaProcess:
+        started.append(conf)
+        return _FakeLlamaProcess()
+
+    return launch
+
+
 class SharedContracts(unittest.TestCase):
     def test_structure_audit_counts_elif_and_nested_functions_correctly(self):
         source = '''def example(value):
@@ -232,6 +247,9 @@ class SharedContracts(unittest.TestCase):
             command[command.index("--idle-unload") + 1], str(agent_clients.POLYSTRATA_SERVICE.idle_timeout_s)
         )
         self.assertIn("--switch-on-request", command)
+        before_load = command[command.index("--before-load") + 1]
+        self.assertIn("unload_proxy.py", before_load)
+        self.assertIn("/unload", before_load)
 
     def test_polystrata_lazy_launch_clears_inherited_api_key(self):
         captured: dict[str, Any] = {}
@@ -289,9 +307,11 @@ class SharedContracts(unittest.TestCase):
             self._proc = None
 
         backend = llamacpp_proxy.Backend([qwen, glimmer], 60)
+        response = SimpleNamespace(ok=True, status_code=200, json=lambda: {"status": "not loaded"})
         with (
             mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.llamacpp.launch", side_effect=launch),
             mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.Backend._stop", stop),
+            mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.requests.post", return_value=response) as _post,
         ):
             backend.acquire("Qwen4-35B")
             backend.release()
@@ -300,6 +320,86 @@ class SharedContracts(unittest.TestCase):
         self.assertEqual([conf.name for conf in started], ["qwen4", "glimmer"])
         self.assertEqual(stopped, ["qwen4"])
         self.assertEqual(backend.conf.name, "glimmer")
+
+    def test_proxy_unloads_polystrata_before_starting_a_profile(self):
+        conf = SimpleNamespace(name="qwen4", alias="Qwen4-35B", port=9991)
+        response = SimpleNamespace(ok=True, status_code=200, json=lambda: {"status": "unloaded"})
+        calls: list[tuple[str, dict[str, Any]]] = []
+
+        def post(url: str, **kwargs: Any) -> Any:
+            calls.append((url, kwargs))
+            return response
+
+        started: list[object] = []
+        backend = llamacpp_proxy.Backend([conf], 60)
+        with (
+            mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.requests.post", side_effect=post),
+            mock.patch(
+                "scripts.launchers.llamacpp.llamacpp_proxy.llamacpp.launch", side_effect=_llama_launch_recorder(started)
+            ),
+        ):
+            backend.acquire("Qwen4-35B")
+            backend.release()
+        self.assertEqual(len(started), 1)
+        self.assertEqual(calls[0][0], "http://127.0.0.1:8080/v1/unload")
+        self.assertEqual(calls[0][1]["params"], {"wait": 90})
+        self.assertEqual(calls[0][1]["json"], {})
+
+    def test_proxy_unload_waits_for_in_flight_then_stops_the_model(self):
+        conf = SimpleNamespace(name="qwen4", alias="Qwen4-35B", port=9991)
+        response = SimpleNamespace(ok=True, status_code=200, json=lambda: {"status": "not loaded"})
+
+        class FakeProcess:
+            pid = 1234
+
+            def __init__(self) -> None:
+                self.alive = True
+
+            def poll(self):
+                return None if self.alive else 1
+
+            def kill(self) -> None:
+                self.alive = False
+
+            def wait(self, timeout: float | None = None) -> int:
+                return 0
+
+        process = FakeProcess()
+
+        def launch(*, conf: Any, mode: object) -> FakeProcess:
+            return process
+
+        def kill_tree(pid: int) -> None:
+            process.alive = False
+
+        backend = llamacpp_proxy.Backend([conf], 60)
+        with (
+            mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.requests.post", return_value=response),
+            mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.llamacpp.launch", side_effect=launch),
+            mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.kill_process_tree", side_effect=kill_tree),
+            mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.kill_processes_on_ports"),
+        ):
+            backend.acquire("Qwen4-35B")
+            self.assertEqual(backend.unload_waiting(0.01), "busy")
+            backend.release()
+            self.assertEqual(backend.unload_waiting(0), "unloaded")
+        self.assertFalse(backend.loaded)
+
+    def test_proxy_refuses_to_load_while_polystrata_is_busy(self):
+        conf = SimpleNamespace(name="qwen4", alias="Qwen4-35B", port=9991)
+        response = SimpleNamespace(ok=True, status_code=200, json=lambda: {"status": "busy"})
+
+        started: list[object] = []
+        backend = llamacpp_proxy.Backend([conf], 60)
+        with (
+            mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.requests.post", return_value=response),
+            mock.patch(
+                "scripts.launchers.llamacpp.llamacpp_proxy.llamacpp.launch", side_effect=_llama_launch_recorder(started)
+            ),
+            self.assertRaisesRegex(RuntimeError, "PolyStrata is still busy"),
+        ):
+            backend.acquire("Qwen4-35B")
+        self.assertEqual(started, [])
 
     def test_proxy_start_forwards_custom_port(self):
         calls: list[tuple[str, str, list[str] | None]] = []

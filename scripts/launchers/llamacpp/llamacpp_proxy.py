@@ -16,8 +16,12 @@ import threading
 import time
 from collections.abc import Callable, Sequence
 from typing import Any, ClassVar
+from urllib.parse import parse_qs, urlsplit
+
+import requests
 
 from scripts.config import launcher_base as base_cfg
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.llamacpp import profiles as llama_profiles
 from scripts.launchers.launch_util import backend_running, kill_process_tree, kill_processes_on_ports, launch_module
 from scripts.launchers.llamacpp import llamacpp
@@ -32,6 +36,7 @@ from scripts.launchers.proxy_util import (
 
 TAG = "llamacpp-proxy"
 IDLE_POLL_SECONDS = 30
+POLYSTRATA_UNLOAD_WAIT_S = 90.0
 
 MODULE = "scripts.launchers.llamacpp.llamacpp_proxy"
 TITLE = "LlamaCpp Proxy"
@@ -164,10 +169,37 @@ class Backend:
             self._last_used = time.monotonic()
             self._lock.notify_all()
 
+    def _unload_polystrata(self) -> None:
+        """Release PolyStrata's engine before llama.cpp takes the VRAM.
+
+        Connection refused means PolyStrata is not listening, so no coding model is loaded there.
+        """
+        url = f"http://127.0.0.1:{coding_clients.POLYSTRATA_SERVICE.port}/v1/unload"
+        try:
+            response = requests.post(
+                url, params={"wait": int(POLYSTRATA_UNLOAD_WAIT_S)}, json={}, timeout=POLYSTRATA_UNLOAD_WAIT_S + 15
+            )
+        except requests.ConnectionError:
+            return
+        except requests.RequestException as error:
+            raise RuntimeError(f"could not unload PolyStrata before loading llama.cpp: {error}") from None
+        if not response.ok:
+            raise RuntimeError(f"PolyStrata did not unload before loading llama.cpp: HTTP {response.status_code}")
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = None
+        status = payload.get("status") if isinstance(payload, dict) else None
+        if status == "busy":
+            raise RuntimeError("PolyStrata is still busy; retry the llama.cpp request once it is idle")
+        if status == "unloaded":
+            print(f"[{TAG}] PolyStrata unloaded before loading '{self._current.name}'")
+
     def _start(self) -> None:
         """Caller holds the lock.
 
         MERGE keeps the server windowless and lets the job object take it down with this proxy."""
+        self._unload_polystrata()
         print(f"[{TAG}] loading profile '{self._current.name}' on port {self.port}")
         self._proc = llamacpp.launch(conf=self._current, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE)
 
@@ -200,6 +232,20 @@ class Backend:
 
         self._proc = None
         print(f"[{TAG}] llama-server stopped")
+
+    def unload_waiting(self, wait_s: float = POLYSTRATA_UNLOAD_WAIT_S) -> str:
+        """Wait for in-flight requests, then stop llama-server. Returns a small status string."""
+        deadline = time.monotonic() + max(0.0, wait_s)
+        with self._lock:
+            while self._in_flight > 0 and time.monotonic() < deadline:
+                self._lock.wait(timeout=max(0.0, deadline - time.monotonic()))
+            if self._in_flight > 0:
+                return "busy"
+            if not self.loaded:
+                self._proc = None
+                return "not loaded"
+            self._stop()
+            return "unloaded" if not self.loaded else "stuck"
 
     def stop_if_idle(self) -> None:
         with self._lock:
@@ -242,11 +288,19 @@ class Handler(ProxyHandlerMixin):
             self._send_models()
             return
 
+        if method == "POST" and path in ("/unload", "/v1/unload", "/v1/models/unload"):
+            read_request_body(self)
+            self._send_unload()
+            return
+
         body = read_request_body(self)
         try:
             self.backend.acquire(_request_model(body))
         except UnknownModelError as error:
             self._send_model_not_found(error)
+            return
+        except RuntimeError as error:
+            self._send_error(503, str(error), "model_conflict")
             return
         try:
             relay_stream(
@@ -262,16 +316,35 @@ class Handler(ProxyHandlerMixin):
         finally:
             self.backend.release()
 
-    def _send_model_not_found(self, error: UnknownModelError) -> None:
+    def _send_error(self, status: int, message: str, code: str) -> None:
         payload = {
             "error": {
-                "message": str(error),
+                "message": message,
                 "type": "invalid_request_error",
-                "param": "model",
-                "code": "model_not_found",
+                "param": "model" if code == "model_not_found" else None,
+                "code": code,
             }
         }
-        send_bytes(self, 404, json.dumps(payload).encode("utf-8"), content_type="application/json")
+        send_bytes(self, status, json.dumps(payload).encode("utf-8"), content_type="application/json")
+
+    def _send_model_not_found(self, error: UnknownModelError) -> None:
+        self._send_error(404, str(error), "model_not_found")
+
+    def _send_unload(self) -> None:
+        raw = parse_qs(urlsplit(self.path).query).get("wait", [None])[0]
+        try:
+            wait_s = POLYSTRATA_UNLOAD_WAIT_S if raw is None else float(raw)
+        except ValueError:
+            self._send_error(400, "wait must be a number of seconds", "invalid_request")
+            return
+        status = self.backend.unload_waiting(wait_s)
+        code = 200 if status in ("unloaded", "not loaded") else 409 if status == "busy" else 503
+        payload = {
+            "status": status,
+            "profile": self.backend.conf.name,
+            "backend": "loaded" if self.backend.loaded else "unloaded",
+        }
+        send_bytes(self, code, json.dumps(payload).encode("utf-8"), content_type="application/json")
 
     def _send_health(self) -> None:
         payload = {

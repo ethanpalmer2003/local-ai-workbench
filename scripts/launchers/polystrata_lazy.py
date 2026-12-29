@@ -18,6 +18,7 @@ from scripts.shared.platform import api as platform_api
 TAG = "polystrata"
 TITLE = "PolyStrata Lazy"
 MODULE = "scripts.launchers.polystrata_lazy"
+UNLOAD_HELPER = project_cfg.BASE_DIR / "scripts" / "launchers" / "llamacpp" / "unload_proxy.py"
 
 
 def terminal_dir() -> Path:
@@ -39,15 +40,34 @@ def python_path(terminal: Path | None = None) -> Path:
     return root / ".venv" / platform_api.VENV_DIRECTORY_NAME / f"python{platform_api.EXECUTABLE_SUFFIX}"
 
 
+def _shell_command(parts: list[str]) -> str:
+    return " ".join(f'"{part}"' for part in parts)
+
+
 def command(*, port: int | None = None, idle_timeout_s: int | None = None) -> list[str]:
     terminal = terminal_dir()
     python = python_path(terminal)
     server = terminal / "serve" / "server.py"
     config = config_path()
     service = agent_clients.POLYSTRATA_SERVICE
-    for label, path in (("Python interpreter", python), ("server", server), ("config", config)):
+    for label, path in (
+        ("Python interpreter", python),
+        ("server", server),
+        ("config", config),
+        ("unload helper", UNLOAD_HELPER),
+    ):
         if not path.is_file():
             raise FileNotFoundError(f"PolyStrata {label} was not found: {path}")
+    before_load = _shell_command(
+        [
+            str(python),
+            str(UNLOAD_HELPER),
+            "--url",
+            f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.port}/unload",
+            "--wait",
+            "90",
+        ]
+    )
     return [
         str(python),
         str(server),
@@ -61,6 +81,8 @@ def command(*, port: int | None = None, idle_timeout_s: int | None = None) -> li
         "--idle-unload",
         str(service.idle_timeout_s if idle_timeout_s is None else idle_timeout_s),
         "--switch-on-request",
+        "--before-load",
+        before_load,
     ]
 
 
