@@ -379,6 +379,9 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("language-pickers", head)
         self.assertNotIn("multilingual-pickers", head)
         self.assertEqual(speech.count('class="option-row'), 3)
+        composer = speech.split('<div class="chat-composer">', 1)[1].split('<form id="form">', 1)[0]
+        self.assertIn('id="language-settings"', composer)
+        self.assertLess(speech.index('id="language-settings"'), speech.index('id="conversation-history"'))
         self.assertIn(".option-row { display:flex; align-items:flex-end;", speech_css)
         self.assertIn("html[data-hosted=true] .page-head", speech_css)
         self.assertIn("html[data-hosted=true] .workspace", speech_css)

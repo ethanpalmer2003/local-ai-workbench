@@ -145,6 +145,8 @@
   </aside>
   <main class="chat">
   <p id="status" role="status" aria-live="polite"></p>
+  <div class="chat-layout">
+  <div class="chat-composer">
   <section id="language-settings">
     <h2>Practice prompt and supported languages</h2>
     <label class="prompt-preview">Practice prompt<textarea id="practice-prompt" rows="2" readonly></textarea></label>
@@ -153,8 +155,6 @@
       <p id="asr-languages"></p><p id="tts-languages"></p><p id="llm-languages"></p><p id="language-notes"></p>
     </div>
   </section>
-  <div class="chat-layout">
-  <div class="chat-composer">
   <form id="form">
     <div class="composer-shell">
       <textarea id="box" rows="2" aria-label="Message, text to speak or image prompt" placeholder="Message, text to speak or image prompt"></textarea>

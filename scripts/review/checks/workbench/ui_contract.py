@@ -169,14 +169,17 @@ def _static_view_issues() -> list[str]:
         issues.append("practice, full stack test and comparison need side-by-side input and output columns")
     if "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start;" not in ui_css:
         issues.append("images need side-by-side input and output columns")
-    issues.extend(_static_layout_issues(speech_css, ui_css))
+    issues.extend(_static_layout_issues(speech, speech_css, ui_css))
     return issues
 
 
-def _static_layout_issues(speech_css: str, ui_css: str) -> list[str]:
+def _static_layout_issues(speech: str, speech_css: str, ui_css: str) -> list[str]:
     issues: list[str] = []
     if ".option-row { display:flex; align-items:flex-end;" not in speech_css:
         issues.append("speech option rows must align selects and buttons on the same bottom line")
+    composer = speech.split('<div class="chat-composer">', 1)[-1].split('<form id="form">', 1)[0]
+    if 'id="language-settings"' not in composer:
+        issues.append("practice prompt and supported languages must sit in the input column")
     if (
         "flex-direction: column" not in ui_css.split(".topbar {", 1)[1].split("}", 1)[0]
         or "justify-content: flex-start" not in ui_css.split(".topbar-row {", 1)[1].split("}", 1)[0]
