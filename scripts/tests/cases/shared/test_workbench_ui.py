@@ -160,12 +160,11 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Proxy (PC)", view)
         self.assertIn("Direct (PC)", view)
         workbench_rows = {row["id"] for row in api.ui_metadata()["links"]["workbench"]}
-        self.assertEqual(workbench_rows, {"llama_ui"})
+        self.assertEqual(workbench_rows, {"llama_ui", "kobold_lite"})
         self.assertNotIn("modelsettings", workbench_rows)
         self.assertNotIn("practice", workbench_rows)
         self.assertNotIn("fullstacktest", workbench_rows)
         self.assertNotIn("comparison", workbench_rows)
-        self.assertNotIn("kobold_lite", workbench_rows)
 
     def test_link_only_pages_are_on_the_links_tab_not_the_test_tabs(self):
         ui_dir = server.UI_DIR
@@ -182,9 +181,14 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("renderLink", tests)
         links_api = (ui_dir.parent / "ui_links.py").read_text(encoding="utf-8")
         self.assertIn("llama_ui", links_api)
-        self.assertIn("koboldcpp", links_api)
-        self.assertNotIn("kobold_lite", links_api)
+        self.assertIn("kobold_lite", links_api)
         self.assertIn("openwebui", links_api)
+
+    def test_services_tab_does_not_repeat_links_tab_gateway_links(self):
+        services = (server.UI_DIR / "views" / "services.js").read_text(encoding="utf-8")
+        self.assertNotIn("gatewayCell", services)
+        self.assertNotIn("gateway_links", services)
+        self.assertNotIn("'gateway'", services)
 
     def test_remove_token_is_small_grey_header_text_at_the_top_left(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")

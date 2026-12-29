@@ -215,7 +215,7 @@ class WorkbenchApiTests(unittest.TestCase):
         workbench = {row["id"]: row for row in links["workbench"]}
         services = {row["id"]: row for row in links["services"]}
         self.assertEqual(workbench["llama_ui"]["href"], "/?ui=llama")
-        self.assertNotIn("kobold_lite", workbench)
+        self.assertEqual(workbench["kobold_lite"]["href"], "/gateway/koboldcpp/")
         self.assertNotIn("practice", workbench)
         self.assertNotIn("fullstacktest", workbench)
         self.assertNotIn("comparison", workbench)

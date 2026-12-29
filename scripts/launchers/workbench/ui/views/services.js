@@ -26,11 +26,6 @@ function selectable(service, state) {
   return Boolean(state && state.actions.includes('start') && !service.listening);
 }
 
-function gatewayCell(service, links) {
-  const link = links[service.id];
-  return link ? el('a', { href: link.href, text: link.label }) : el('span', { class: 'muted', text: '-' });
-}
-
 export async function render(container) {
   const stats = el('section', { class: 'grid' });
   const host = el('div');
@@ -104,7 +99,7 @@ export async function render(container) {
   startSelected.addEventListener('click', () => void runStartMany());
 
   const load = async () => {
-    const [status, states, ui] = await Promise.all([api.status(), api.actions(), api.ui()]);
+    const [status, states] = await Promise.all([api.status(), api.actions()]);
     const services = status.services;
     const up = services.filter((service) => service.ready).length;
     const installed = status.models.installed;
@@ -125,7 +120,7 @@ export async function render(container) {
     );
     host.replaceChildren(
       table(
-        ['Select', ...SERVICE_COLUMNS, 'owned', 'actions', 'gateway', 'Controls'],
+        ['Select', ...SERVICE_COLUMNS, 'owned', 'actions', 'Controls'],
         services.map((service) => {
           const state = byId.get(service.id);
           const box = selectable(service, state)
@@ -146,18 +141,16 @@ export async function render(container) {
             ...serviceCells(service),
             state ? sortCell(flag(owned), owned) : '-',
             state?.actions?.length ? state.actions.join(', ') : '-',
-            gatewayCell(service, ui.gateway_links),
             controls(service, state, run),
           ];
         }),
         { defaultSort: { column: 1, direction: 'asc' } },
       ),
     );
-    return ui;
   };
 
   try {
-    const ui = await load();
+    await load();
     container.replaceChildren(stats, card('Services', el('div', { class: 'toolbar' }, startSelected, status), host));
   } catch (error) {
     container.replaceChildren(failure(error));
