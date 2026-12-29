@@ -27,10 +27,10 @@ class SamplerDefaultTests(unittest.TestCase):
             self._command(CHAT_MODEL, {CHAT_MODEL: {"repeat_penality": 1.18}})
 
     def test_reasoning_stays_off_unless_the_kobold_config_asks_for_it(self):
-        """the no-model arm must not think more than a loaded one. The practice arm sends the same pair."""
+        """the no-model arm must not think more than a loaded one. The practice arm sends the same flags."""
         self.assertEqual(
             external_llm._reasoning_defaults({"reasoningeffort": "none"}),
-            ["--reasoning", "off", "--chat-template-kwargs", '{"enable_thinking":false}'],
+            ["--reasoning", "off", "--reasoning-budget", "0", "--no-reasoning-preserve"],
         )
         self.assertEqual(external_llm._reasoning_defaults({"reasoningeffort": "medium"}), [])
 

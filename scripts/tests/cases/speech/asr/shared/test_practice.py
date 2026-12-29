@@ -98,7 +98,9 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(command[command.index("-m") + 1], str(candidate.path))
         self.assertNotIn("--mmproj", command)
         self.assertEqual(command[command.index("-c") + 1], str(contexts.PRACTICE))
-        self.assertEqual(command[command.index("-c") + 1], str(contexts.PRACTICE))
+        self.assertEqual(command[command.index("--reasoning") + 1], "off")
+        self.assertEqual(command[command.index("--reasoning-budget") + 1], "0")
+        self.assertIn("--no-reasoning-preserve", command)
         with self.assertRaises(ValueError):
             chat_models.path("C:/arbitrary.gguf")
 

@@ -25,8 +25,9 @@ Evidence and limitations for these: [tuning](TUNING.md).
 ## Reasoning effort
 
 Coding profiles default to reasoning on with `--reasoning-effort low`. Chat models default to reasoning off:
-language practice sends `--reasoning off` with `enable_thinking:false`, and the KoboldCpp external server sends
-the same pair.
+language practice and the KoboldCpp external server both send `--reasoning off --reasoning-budget 0
+--no-reasoning-preserve`. The zero budget stops templates that default thinking on from spending the reply
+allowance on hidden reasoning.
 
 ## Rule
 

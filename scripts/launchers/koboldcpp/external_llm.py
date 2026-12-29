@@ -79,13 +79,13 @@ def _sampler_defaults(model: str | None = None, defaults: SamplerDefaults | None
 def _reasoning_defaults(kcpps_args: Mapping[str, object] | None = None) -> list[str]:
     """Match the native arm's reasoning setting, so a no-model launch thinks no more than a loaded one.
 
-    The Kobold config keeps reasoning off. Llama-server needs both switches to honor it, the same pair
-    the practice arm sends. A request that asks for reasoning still gets it.
+    The Kobold config keeps reasoning off. Llama-server needs --reasoning off plus a zero reasoning
+    budget to stop templates that default thinking on. practice sends the same flags.
     """
     args = speech_cfg.KOBOLDCPP_KCPPS_ARGS if kcpps_args is None else kcpps_args
     effort = str(args.get("reasoningeffort") or "").strip().lower()
     if effort in ("none", "off"):
-        return ["--reasoning", "off", "--chat-template-kwargs", '{"enable_thinking":false}']
+        return ["--reasoning", "off", "--reasoning-budget", "0", "--no-reasoning-preserve"]
     return []
 
 

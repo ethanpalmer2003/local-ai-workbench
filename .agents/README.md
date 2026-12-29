@@ -11,6 +11,7 @@ the private audit rules, the publish order and the local inputs. The gate still 
 | Read when | Document |
 | --- | --- |
 | Writing or changing code | [CODE.md](rules/CODE.md) |
+| Changing or relying on a default | [DEFAULTS.md](rules/DEFAULTS.md) |
 | Choosing a check and its level | [CHECKS.md](rules/CHECKS.md) |
 | Looking for a symbol, a caller or matching text | [CODE-SEARCH.md](rules/CODE-SEARCH.md) |
 | Placing a component, its key, or making a move | [FOLDERS.md](rules/FOLDERS.md) |
