@@ -3,6 +3,7 @@
 import re
 import unittest
 
+from scripts.config import project_config as project_cfg
 from scripts.launchers.workbench import api, server
 
 
@@ -336,7 +337,7 @@ class WorkbenchUiTests(unittest.TestCase):
 
     def test_settings_controls_and_panels_are_left_aligned(self):
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
-        shared = (server.UI_DIR / "shared" / "io.css").read_text(encoding="utf-8")
+        shared = project_cfg.WORKBENCH_SHARED_CSS.read_text(encoding="utf-8")
         topbar = css.split(".topbar {", 1)[1].split("}", 1)[0]
         row = css.split(".topbar-row {", 1)[1].split("}", 1)[0]
         actions = css.split(".tab-actions {", 1)[1].split("}", 1)[0]
@@ -381,7 +382,7 @@ class WorkbenchUiTests(unittest.TestCase):
         speech = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")
         speech_css = (ui_dir / "speech" / "speech.css").read_text(encoding="utf-8")
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
-        shared = (ui_dir / "shared" / "io.css").read_text(encoding="utf-8")
+        shared = project_cfg.WORKBENCH_SHARED_CSS.read_text(encoding="utf-8")
         index = (ui_dir / "index.html").read_text(encoding="utf-8")
         self.assertIn("card(label, holder)", tests)
         self.assertIn("frame(holder,", tests)

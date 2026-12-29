@@ -150,7 +150,7 @@ def _static_view_issues() -> list[str]:
     speech = _read(root / "speech" / "speech.html")
     speech_css = _read(root / "speech" / "speech.css")
     ui_css = _read(root / "styles.css")
-    shared_css = _read(root / "shared" / "io.css")
+    shared_css = _read(project_cfg.WORKBENCH_SHARED_CSS)
     index = _read(root / "index.html")
     output_browser = ui_css.split(".output-browser {", 1)[1].split("}", 1)[0]
     head = speech.split('<header class="page-head">', 1)[-1].split("</header>", 1)[0]
