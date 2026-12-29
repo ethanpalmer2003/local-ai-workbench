@@ -25,6 +25,7 @@ class HarnessLauncherTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             source = root / "src" / "freehand" / "web" / "app.js"
+            runtime = root / "desktop" / "runtime" / "freehand" / "_internal" / "freehand" / "web" / "app.js"
             packaged = (
                 root
                 / "desktop"
@@ -37,12 +38,12 @@ class HarnessLauncherTests(unittest.TestCase):
                 / "web"
                 / "app.js"
             )
-            for path in (source, packaged):
+            for path in (source, runtime, packaged):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(old, encoding="utf-8")
             self.assertTrue(freehand_patch.ensure_web_resume(root))
-            self.assertIn("function resyncOpenSession()", source.read_text(encoding="utf-8"))
-            self.assertIn("function resyncOpenSession()", packaged.read_text(encoding="utf-8"))
+            for path in (source, runtime, packaged):
+                self.assertIn("function resyncOpenSession()", path.read_text(encoding="utf-8"))
             self.assertTrue(freehand_patch.ensure_web_resume(root))
 
     @staticmethod

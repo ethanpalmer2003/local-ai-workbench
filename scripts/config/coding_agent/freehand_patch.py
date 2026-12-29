@@ -40,6 +40,9 @@ window.addEventListener("online", resyncOpenSession);
 def _web_resume_targets(framework_dir: Path) -> list[Path]:
     """Source web app plus packaged desktop bundles that serve the same page."""
     targets = [framework_dir / "src" / "freehand" / "web" / "app.js"]
+    runtime = framework_dir / "desktop" / "runtime" / "freehand" / "_internal" / "freehand" / "web" / "app.js"
+    if runtime.is_file():
+        targets.append(runtime)
     dist = framework_dir / "desktop" / "dist"
     if dist.is_dir():
         targets.extend(sorted(dist.glob("*-unpacked/resources/freehand/_internal/freehand/web/app.js")))
