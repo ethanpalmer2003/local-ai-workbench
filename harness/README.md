@@ -10,8 +10,8 @@ updates here.
 
 ## Retired harnesses
 
-Fully removed on 2026-12-28, not disabled rows in `update_frameworks`: OpenCode, Goose, Paseo, DeepSeek coding
-harness, LittleCoder, NanoCoder, Oh My Pi and gaiacpp. OpenChamber was removed earlier. They have no catalog
+Fully removed on 2026-12-28, not disabled rows in `update_frameworks`: OpenCode, Goose, Paseo, DeepSeek
+Harness, LittleCoder, NanoCoder, Oh My Pi and gaiacpp. OpenChamber was removed earlier. They have no catalog
 entry, download spec, launcher, adapter, settings or state path here, so nothing installs, updates or selects them.
 [COVERAGE.md](COVERAGE.md) lists each host's capabilities and the branches each adapter enforces,
 [deferred.yaml](../scripts/config/shared/deferred.yaml) records what stays parked, and

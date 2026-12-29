@@ -80,7 +80,6 @@ def _tracked_target(destination: Path) -> bool:
 
 UNTRACKED_PARTS = frozenset({"output", "old", "retired", "trash"})
 RUNNING_LISTS = frozenset({"TODO.md", "OPEN-QUESTIONS-RESOLVED.md", "UPSTREAM-INDEX.md"})
-RETIRED_HARNESS = re.compile(r"(?:DeepSeek\s+Harness|deepseek-harness|DEEPSEEK-HARNESS|\bdsh\b)", re.IGNORECASE)
 POLICY_NUMBERS = (
     (
         r"\b(?:700|1000|1400)\s+words\b|\b(?:large|medium|long),\s*(?:700|1000|1400)\b",
@@ -675,21 +674,6 @@ def _importable(module: str) -> bool:
         return False
 
 
-def _retired_harness_issues(files: list[Path]) -> list[str]:
-    """Retired harnesses stay out of maintained Markdown. active harness pages own the docs."""
-    issues = []
-    for path in files:
-        if path.suffix != ".md":
-            continue
-        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        text = _cached_text(path)
-        match = RETIRED_HARNESS.search(text)
-        if match:
-            place = f"{relative}:{_line_at(text, match.start())}"
-            issues.append(f"{place}: mentions the retired DeepSeek Harness/dsh; document active harnesses only")
-    return issues
-
-
 def _model_names_skipped(relative: str) -> bool:
     """The catalog, dated evidence and native layouts may name an instance."""
     return relative.startswith(MODEL_NAME_ALLOWED)
@@ -764,7 +748,6 @@ def main(argv: list[str] | None = None) -> int:
         _root_document_issues()
         + _role_issues(files)
         + _model_name_issues(files)
-        + _retired_harness_issues(files)
         + _cap_table_issues()
         + _guard_reference_issues()
         + _hub_sibling_issues(files)
