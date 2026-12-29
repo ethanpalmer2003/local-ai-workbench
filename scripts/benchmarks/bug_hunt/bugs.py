@@ -162,7 +162,9 @@ stub = types.ModuleType("scripts.launchers.shared.services.process")
 stub.stop_owned = lambda process, **kwargs: None
 sys.modules[stub.__name__] = stub
 
-from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
+from scripts.launchers.shared.services.service_lifecycle import STAGES, Service, ServiceLifecycle
+
+stage = STAGES[0]
 
 
 class FakeProcess:
@@ -181,13 +183,13 @@ def load(stage):
         raise RuntimeError("the model download is still running")
 
 
-manager = ServiceLifecycle({"svc": Service(start=lambda: FakeProcess(), load=load)}, {"llm": "svc"})
+manager = ServiceLifecycle({"svc": Service(start=lambda: FakeProcess(), load=load)}, {stage: "svc"})
 try:
-    manager.ensure("llm")
+    manager.ensure(stage)
 except RuntimeError:
     pass
-manager.ensure("llm")
-assert attempts == ["llm", "llm"], f"a failed first load was never retried: {attempts}"
+manager.ensure(stage)
+assert attempts == [stage, stage], f"a failed first load was never retried: {attempts}"
 """
 
 LIFECYCLE_CHECK = """
@@ -199,7 +201,9 @@ stopped = []
 stub.stop_owned = lambda process, **kwargs: stopped.append(process.pid)
 sys.modules[stub.__name__] = stub
 
-from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
+from scripts.launchers.shared.services.service_lifecycle import STAGES, Service, ServiceLifecycle
+
+stage = STAGES[0]
 
 
 class FakeProcess:
@@ -211,7 +215,7 @@ class FakeProcess:
 
 
 def manager_with(service):
-    return ServiceLifecycle({"svc": service}, {"llm": "svc"})
+    return ServiceLifecycle({"svc": service}, {stage: "svc"})
 
 
 attempts = []
@@ -225,14 +229,14 @@ def flaky_load(stage):
 
 manager = manager_with(Service(start=lambda: FakeProcess(1), load=flaky_load))
 try:
-    manager.ensure("llm")
+    manager.ensure(stage)
 except RuntimeError:
     pass
-manager.ensure("llm")
-assert attempts == ["llm", "llm"], f"load failure was not retried: {attempts}"
-assert manager.states["llm"] == "loaded"
-manager.ensure("llm")
-assert attempts == ["llm", "llm"], "a resident stage loaded again"
+manager.ensure(stage)
+assert attempts == [stage, stage], f"load failure was not retried: {attempts}"
+assert manager.states[stage] == "loaded"
+manager.ensure(stage)
+assert attempts == [stage, stage], "a resident stage loaded again"
 
 starts = []
 
@@ -246,22 +250,22 @@ def flaky_start():
 
 manager = manager_with(Service(start=flaky_start))
 try:
-    manager.ensure("llm")
+    manager.ensure(stage)
 except RuntimeError:
     pass
-manager.ensure("llm")
+manager.ensure(stage)
 assert len(starts) == 2, f"start failure was not retried: {starts}"
-manager.release("llm")
+manager.release(stage)
 assert stopped == [2], f"release did not stop the owned process: {stopped}"
-manager.ensure("llm")
+manager.ensure(stage)
 assert len(starts) == 3, "a released stage did not start again"
 
 external_loads = []
 manager = manager_with(Service(start=lambda: None, load=lambda stage: external_loads.append(stage)))
-manager.ensure("llm")
-manager.ensure("llm")
+manager.ensure(stage)
+manager.ensure(stage)
 assert external_loads == [], "an external service was made to load its model"
-assert manager.states["llm"] == "external"
+assert manager.states[stage] == "external"
 print("all checks passed")
 """
 
