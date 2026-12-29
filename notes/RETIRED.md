@@ -12,8 +12,8 @@ retired. Active docs name only replacements and link here.
 | Paseo | none | 2026-12-28 | Inactive remote harness. Daemon stopped and its launcher and state removed. |
 | DeepSeek Harness | `deepseek-harness`, `dsh` | 2026-12-28 | Retired harness. Its remaining launcher, catalog entry, state and docs were removed. |
 | LittleCoder | `little-coder`, `Little Coder` | 2026-12-28 | Inactive local coding client. Removed rather than kept as a disabled launcher. |
-| NanoCoder | none | 2026-12-28 | Inactive local coding client. Removed rather than kept as a disabled launcher. |
-| Oh My Pi | `ohmypi`, `oh-my-pi` | 2026-12-28 | Inactive local coding client. Removed rather than kept as a disabled launcher. |
+| NanoCoder | none | 2026-12-28 | Inactive local coding client. Deleted after its launcher and state were retired. |
+| Oh My Pi | `ohmypi`, `oh-my-pi` | 2026-12-28 | Inactive local coding client. Removed from the framework layout and launchers. |
 | gaiacpp | none | 2026-12-28 | Inactive agent harness. Removed from the framework catalog and launchers. |
 | OpenChamber | none | before 2026-12-28 | Retired earlier. Unused browser harness removed from this checkout. |
 

@@ -366,14 +366,17 @@ def _write_freehand_mcp(data: dict[str, Any]) -> None:
 
 
 def _write_freehand_compaction(data: dict[str, Any], provider: coding_clients.NonlocalProviderSettings) -> None:
-    """Compact FreeHand routes at half their model window, including local routes."""
+    """Compact nonlocal routes at half their model window. Local routes compact only at the window edge."""
     compaction = data.get("compaction")
     if not isinstance(compaction, dict):
         compaction = {}
     if provider.context_window:
-        window = int(provider.context_window)
         compaction["enabled"] = True
-        compaction["threshold_tokens"] = int(window * coding_clients.NONLOCAL_COMPACTION_FRACTION)
+        if provider.provider in coding_clients.NONLOCAL_PROVIDERS:
+            window = int(provider.context_window)
+            compaction["threshold_tokens"] = int(window * coding_clients.NONLOCAL_COMPACTION_FRACTION)
+        else:
+            compaction.pop("threshold_tokens", None)
     else:
         compaction["enabled"] = False
         compaction.pop("threshold_tokens", None)

@@ -52,7 +52,10 @@ ALL_SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         gateway=True,
     ),
     "polystrata": ServiceEndpoint(
-        coding_clients.POLYSTRATA_SERVICE.port, "polystrata", launch=coding_clients.POLYSTRATA_SERVICE.launcher
+        coding_clients.POLYSTRATA_SERVICE.port,
+        "polystrata",
+        coding_clients.POLYSTRATA_SERVICE.internal_port,
+        launch=coding_clients.POLYSTRATA_SERVICE.launcher,
     ),
     "strata": ServiceEndpoint(
         coding_clients.STRATA_SERVICE.port, "strata", launch="bat/windows/launch_strata_pi_agent.bat"

@@ -13,9 +13,10 @@ from types import SimpleNamespace
 from typing import Any
 from unittest import mock
 
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.download.models import cli_download
-from scripts.launchers import polystrata_lazy, proxy_util
+from scripts.launchers import polystrata_lazy, polystrata_proxy, proxy_util
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 from scripts.launchers.runtime import gpu_memory
 from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib
@@ -40,6 +41,22 @@ def _llama_launch_recorder(started: list[object]) -> Any:
         return _FakeLlamaProcess()
 
     return launch
+
+
+class _AliveFakeProcess:
+    pid = 4321
+
+    def __init__(self) -> None:
+        self.alive = True
+
+    def poll(self):
+        return None if self.alive else 1
+
+    def kill(self) -> None:
+        self.alive = False
+
+    def wait(self, timeout: float | None = None) -> int:
+        return 0
 
 
 class SharedContracts(unittest.TestCase):
@@ -267,6 +284,55 @@ class SharedContracts(unittest.TestCase):
         ):
             polystrata_lazy.launch()
         self.assertEqual(captured["env"], {"STRATA_API_KEY": None})
+        self.assertEqual(captured["mode"], base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT)
+
+    def test_polystrata_proxy_start_hides_the_listener(self):
+        calls: list[tuple[str, str, list[str] | None, object]] = []
+
+        def launch(module: str, title: str, *, extra_args: list[str] | None = None, mode: object = None) -> Any:
+            calls.append((module, title, extra_args, mode))
+            return None
+
+        polystrata_proxy.start(port=9988, launch=launch)
+        self.assertEqual(
+            calls,
+            [
+                (
+                    polystrata_proxy.MODULE,
+                    polystrata_proxy.TITLE,
+                    ["--port", "9988"],
+                    base_cfg.ConsoleTerminalLaunchMode.MERGE,
+                )
+            ],
+        )
+
+    def test_polystrata_proxy_opens_a_visible_backend_and_unloads_it(self):
+        response = SimpleNamespace(ok=True, status_code=200)
+        modes: list[object] = []
+
+        process = _AliveFakeProcess()
+
+        def launch(**kwargs: Any) -> _AliveFakeProcess:
+            modes.append(kwargs["mode"])
+            return process
+
+        def kill_tree(pid: int) -> None:
+            process.alive = False
+
+        backend = polystrata_proxy.Backend(8081, 60)
+        with (
+            mock.patch("scripts.launchers.polystrata_proxy.polystrata_lazy.launch", side_effect=launch),
+            mock.patch("scripts.launchers.polystrata_proxy.requests.get", return_value=response),
+            mock.patch("scripts.launchers.proxy_lazy.kill_process_tree", side_effect=kill_tree),
+            mock.patch("scripts.launchers.proxy_lazy.kill_processes_on_ports"),
+        ):
+            backend.acquire()
+            self.assertTrue(backend.loaded)
+            self.assertEqual(backend.unload_waiting(0.01), "busy")
+            backend.release()
+            self.assertEqual(backend.unload_waiting(0), "unloaded")
+        self.assertEqual(modes, [base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT])
+        self.assertFalse(backend.loaded)
 
     def test_proxy_request_model_reads_json_body(self):
         self.assertEqual(llamacpp_proxy._request_model(b'{"model": "Muse-Glimmer"}'), "Muse-Glimmer")
@@ -349,24 +415,9 @@ class SharedContracts(unittest.TestCase):
         conf = SimpleNamespace(name="qwen4", alias="Qwen4-35B", port=9991)
         response = SimpleNamespace(ok=True, status_code=200, json=lambda: {"status": "not loaded"})
 
-        class FakeProcess:
-            pid = 1234
+        process = _AliveFakeProcess()
 
-            def __init__(self) -> None:
-                self.alive = True
-
-            def poll(self):
-                return None if self.alive else 1
-
-            def kill(self) -> None:
-                self.alive = False
-
-            def wait(self, timeout: float | None = None) -> int:
-                return 0
-
-        process = FakeProcess()
-
-        def launch(*, conf: Any, mode: object) -> FakeProcess:
+        def launch(*, conf: Any, mode: object) -> _AliveFakeProcess:
             return process
 
         def kill_tree(pid: int) -> None:
@@ -376,8 +427,8 @@ class SharedContracts(unittest.TestCase):
         with (
             mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.requests.post", return_value=response),
             mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.llamacpp.launch", side_effect=launch),
-            mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.kill_process_tree", side_effect=kill_tree),
-            mock.patch("scripts.launchers.llamacpp.llamacpp_proxy.kill_processes_on_ports"),
+            mock.patch("scripts.launchers.proxy_lazy.kill_process_tree", side_effect=kill_tree),
+            mock.patch("scripts.launchers.proxy_lazy.kill_processes_on_ports"),
         ):
             backend.acquire("Qwen4-35B")
             self.assertEqual(backend.unload_waiting(0.01), "busy")

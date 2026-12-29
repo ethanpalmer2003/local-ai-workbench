@@ -10,7 +10,7 @@ from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.launchers import polystrata_lazy
+from scripts.launchers import polystrata_proxy
 from scripts.launchers.launch_util import launch_module
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 from scripts.launchers.speech.both.audiocpp import audiocpp
@@ -34,7 +34,12 @@ def service_launches(
     services: dict[str, tuple[str, Callable[[], Any]]] = {}
 
     if base_cfg.LLAMACPP_SERVICE.mode == base_cfg.ServiceMode.PROXY:
-        services["llamacpp"] = ("LlamaCpp Proxy", lambda: launch_module(llamacpp_proxy.MODULE, llamacpp_proxy.TITLE))
+        services["llamacpp"] = (
+            "LlamaCpp Proxy",
+            lambda: launch_module(
+                llamacpp_proxy.MODULE, llamacpp_proxy.TITLE, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE
+            ),
+        )
     else:
         services["llamacpp"] = ("llama.cpp", llamacpp.launch)
 
@@ -56,7 +61,12 @@ def service_launches(
         elif base_cfg.SDCPP_SERVICE.mode == base_cfg.ServiceMode.PROXY:
             services["sdcpp"] = ("SdCpp Proxy", lambda: launch_module("scripts.launchers.sdcpp.proxy", "SdCpp Proxy"))
 
-    services["polystrata"] = ("PolyStrata", polystrata_lazy.launch)
+    services["polystrata"] = (
+        "PolyStrata Proxy",
+        lambda: launch_module(
+            polystrata_proxy.MODULE, polystrata_proxy.TITLE, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE
+        ),
+    )
 
     if include_kobold:
         services["koboldcpp"] = ("KoboldCpp", lambda: launch_module("scripts.launchers.koboldcpp.kobold", "KoboldCpp"))

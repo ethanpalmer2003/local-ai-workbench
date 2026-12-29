@@ -6,7 +6,6 @@ import subprocess
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import requests
@@ -15,7 +14,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
 from scripts.config.shared import contexts
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
-from scripts.launchers import coding_clients, launch_util, polystrata_lazy
+from scripts.launchers import coding_clients, launch_util, polystrata_lazy, polystrata_proxy
 from scripts.launchers.llamacpp.llamacpp_coding import prepare_pi_env
 from scripts.launchers.strata import strata_pi
 
@@ -92,19 +91,13 @@ def _polystrata_provider(port: int, model: dict[str, Any]) -> agent_clients.Nonl
     )
 
 
-def _polystrata_log() -> Path:
-    folder = project_cfg.TEMP_ROOT / "workbench"
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder / "polystrata-harness.log"
-
-
 def _start_polystrata() -> subprocess.Popen[Any]:
-    return polystrata_lazy.launch(log_file=_polystrata_log())
+    return polystrata_proxy.start(log_file=str(polystrata_lazy.log_path().with_name("polystrata-proxy.log")))
 
 
 def _wait_polystrata(port: int, process: subprocess.Popen[Any]) -> dict[str, Any]:
     deadline = time.monotonic() + agent_clients.POLYSTRATA_SERVICE.startup_timeout_s
-    log = _polystrata_log()
+    log = polystrata_lazy.log_path().with_name("polystrata-proxy.log")
     while time.monotonic() < deadline:
         if process.poll() is not None:
             raise RuntimeError(f"PolyStrata exited with code {process.returncode}; see {log}")

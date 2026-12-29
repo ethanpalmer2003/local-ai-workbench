@@ -232,7 +232,10 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(services["comfyui"]["gateway"], "/gateway/comfyui/")
         self.assertEqual(services["comfyui"]["direct"], f"http://127.0.0.1:{base_cfg.COMFYUI_PORT}/")
         self.assertEqual(
-            services["polystrata"]["direct"], f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['polystrata'].port}/"
+            services["polystrata"]["proxy"], f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['polystrata'].port}/"
+        )
+        self.assertEqual(
+            services["polystrata"]["direct"], f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['polystrata'].internal_port}/"
         )
         self.assertNotIn("koboldcpp", services)
         self.assertEqual(services["openwebui"]["direct"], "http://127.0.0.1:8080")

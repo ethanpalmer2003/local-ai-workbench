@@ -313,7 +313,7 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(prompt[0], "echo user prompt")
             self.assertEqual(config["hooks"]["post_turn"], ["echo done"])
 
-    def test_freehand_local_route_compacts_at_half_its_context_window(self):
+    def test_freehand_local_route_compacts_at_its_window_edge(self):
         with CasePaths(__file__).temporary_directory() as folder:
             client = self.freehand_client(folder)
             (client.home / "config.json").write_text(
@@ -325,10 +325,7 @@ class HarnessLauncherTests(unittest.TestCase):
             config = json.loads((client.home / "config.json").read_text(encoding="utf-8"))
             self.assertEqual(config["context_window"], local.context_window)
             self.assertTrue(config["compaction"]["enabled"])
-            self.assertEqual(
-                config["compaction"]["threshold_tokens"],
-                int(local.context_window * agent_settings.NONLOCAL_COMPACTION_FRACTION),
-            )
+            self.assertNotIn("threshold_tokens", config["compaction"])
             self.assertEqual(config["connections"]["polystrata"]["config"]["context_window"], local.context_window)
 
     def test_pi_prepare_exposes_both_local_connections(self):

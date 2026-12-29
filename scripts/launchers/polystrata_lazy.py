@@ -1,8 +1,9 @@
-"""Lazy PolyStrata listener: the API stays up and the engine loads on first use.
+"""Visible PolyStrata backend command and launcher.
 
 PolyStrata's server already knows how to start unloaded, unload after idle time,
 and switch models on request. This module supplies those flags and the installed
-framework paths so Workbench, launch_all and coding_local share one launcher.
+framework paths. The lazy proxy opens this backend in a visible terminal on the
+first real request so closing the terminal ends the loaded model.
 """
 
 import subprocess
@@ -16,7 +17,7 @@ from scripts.launchers import launch_util
 from scripts.shared.platform import api as platform_api
 
 TAG = "polystrata"
-TITLE = "PolyStrata Lazy"
+TITLE = "PolyStrata Qwen4"
 MODULE = "scripts.launchers.polystrata_lazy"
 UNLOAD_HELPER = project_cfg.LLAMACPP_UNLOAD_HELPER
 
@@ -87,14 +88,18 @@ def command(*, port: int | None = None, idle_timeout_s: int | None = None) -> li
 
 
 def launch(
-    *, port: int | None = None, idle_timeout_s: int | None = None, log_file: str | Path | None = None
+    *,
+    port: int | None = None,
+    idle_timeout_s: int | None = None,
+    log_file: str | Path | None = None,
+    mode: base_cfg.ConsoleTerminalLaunchMode = base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
 ) -> subprocess.Popen[Any]:
-    """Launch the lazy PolyStrata API listener as a managed subprocess."""
+    """Launch PolyStrata in a visible terminal for its loaded model."""
     return launch_util.launch_process(
         command(port=port, idle_timeout_s=idle_timeout_s),
         title=TITLE,
         cwd=str(terminal_dir()),
-        mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
+        mode=mode,
         log_file=str(log_path() if log_file is None else log_file),
         env={"STRATA_API_KEY": None},
     )

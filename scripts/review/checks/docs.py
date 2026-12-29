@@ -12,8 +12,19 @@ from typing import Any
 from urllib.parse import unquote
 
 from scripts.config import project_config as project_cfg
-from scripts.config.models import api as model_cfg
 from scripts.review.checks.docs_duplicates import duplicate_sentence_issues
+from scripts.review.checks.docs_policy import MARKDOWN_LINK as MARKDOWN_LINK
+from scripts.review.checks.docs_policy import MODEL_NAME_ALLOWED as MODEL_NAME_ALLOWED
+from scripts.review.checks.docs_policy import RETIRED_LOG as RETIRED_LOG
+from scripts.review.checks.docs_policy import _cached_text as _cached_text
+from scripts.review.checks.docs_policy import _hub_sibling_issues as _hub_sibling_issues
+from scripts.review.checks.docs_policy import _line_at as _line_at
+from scripts.review.checks.docs_policy import _linked_files as _linked_files
+from scripts.review.checks.docs_policy import _model_name_issues as _model_name_issues
+from scripts.review.checks.docs_policy import _model_names_skipped as _model_names_skipped
+from scripts.review.checks.docs_policy import _retired_entries as _retired_entries
+from scripts.review.checks.docs_policy import _retired_name_issues as _retired_name_issues
+from scripts.review.checks.docs_policy import _retired_terms as _retired_terms
 from scripts.review.checks.docs_tables import (
     GENERATED_NAME,
     HEADING_LINE,
@@ -25,7 +36,6 @@ from scripts.review.checks.docs_tables import (
 from scripts.review.checks.prose import list_runs
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.tools.docs_report import prose_words, skill_frontmatter_issues
-from scripts.shared import file_sets
 from scripts.shared.document_roles import GENERATED_HEADER
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.io.paths import display_path
@@ -47,13 +57,6 @@ ROLE_TIERS = {
 }
 MARKDOWN_NAME_ALLOWED = frozenset({"README.md", "AGENTS.md", "SKILL.md"})
 ROOT_MARKDOWN_ALLOWED = frozenset({"README.md", "AGENTS.md"})
-MODEL_NAME_ALLOWED = (
-    "scripts/config/models/",
-    "scripts/config/sdcpp/QUANTIZED.md",
-    "notes/REVIEWS.md",
-    "scripts/tests/notes/",
-)
-MARKDOWN_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
 
 @cache
@@ -90,11 +93,6 @@ POLICY_NUMBERS = (
 )
 
 
-def _line_at(text: str, offset: int) -> int:
-    """One-based line number holding a character offset."""
-    return text.count("\n", 0, offset) + 1
-
-
 def _policy_number_issues(relative: str, text: str) -> list[str]:
     """A policy number lives in one owning document. Anything else states it again."""
     issues = []
@@ -104,11 +102,6 @@ def _policy_number_issues(relative: str, text: str) -> list[str]:
             place = f"{relative}:{_line_at(text, match.start())}"
             issues.append(f"{place}: restates the {name}; that number is owned by {owner}")
     return issues
-
-
-def _cached_text(path: Path) -> str:
-    """A Markdown file's text, BOM stripped, read once per gate run."""
-    return file_sets.read_text(path, encoding="utf-8-sig", errors="replace")
 
 
 def _cap_table_issues() -> list[str]:
@@ -672,112 +665,6 @@ def _importable(module: str) -> bool:
         return importlib.util.find_spec(module) is not None
     except (ImportError, AttributeError, ValueError):
         return False
-
-
-RETIRED_LOG = project_cfg.NOTES_DIR / "RETIRED.md"
-
-
-def _retired_entries() -> list[tuple[str, tuple[str, ...]]]:
-    """The retired names and explicit aliases listed in the retirement log."""
-    if not RETIRED_LOG.is_file():
-        return []
-    entries: list[tuple[str, tuple[str, ...]]] = []
-    for line in RETIRED_LOG.read_text(encoding="utf-8").splitlines():
-        if not line.startswith("|"):
-            continue
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) != 4:
-            continue
-        name, aliases_cell, _date, _reason = cells
-        if not name or name.lower() == "retired" or set(name) <= {"-", ":"}:
-            continue
-        entries.append((name, tuple(re.findall(r"`([^`]+)`", aliases_cell))))
-    return entries
-
-
-def _retired_terms() -> list[tuple[str, re.Pattern[str]]]:
-    """One compiled matcher per retired entry, covering its name and written aliases."""
-    terms = []
-    for name, aliases in _retired_entries():
-        alternatives = []
-        for term in (name, *aliases):
-            alternatives.append(re.escape(term).replace(r"\ ", r"\s+"))
-        pattern = re.compile(r"(?<![A-Za-z0-9_])(?:" + "|".join(alternatives) + r")(?![A-Za-z0-9_])", re.IGNORECASE)
-        terms.append((name, pattern))
-    return terms
-
-
-def _retired_name_issues(files: list[Path]) -> list[str]:
-    """Retired entries belong only in the retirement log, with their reason."""
-    issues = []
-    for path in files:
-        if path.suffix != ".md" or path.resolve() == RETIRED_LOG.resolve():
-            continue
-        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        text = _cached_text(path)
-        for name, pattern in _retired_terms():
-            match = pattern.search(text)
-            if match:
-                place = f"{relative}:{_line_at(text, match.start())}"
-                issues.append(f"{place}: names retired entry {name}; move it to notes/RETIRED.md with the reason")
-    return issues
-
-
-def _model_names_skipped(relative: str) -> bool:
-    """The catalog, dated evidence and native layouts may name an instance."""
-    return relative.startswith(MODEL_NAME_ALLOWED)
-
-
-def _model_name_issues(files: list[Path]) -> list[str]:
-    """Model ids and weight filenames live in the catalog. A document names the role instead."""
-    terms = [model.label for model in model_cfg.MODELS]
-    terms.extend(Path(model.filename).name for model in model_cfg.MODELS if model.filename)
-    named = sorted((term for term in terms if len(term) >= 6), key=len, reverse=True)
-    issues = []
-    for path in files:
-        if path.suffix != ".md":
-            continue
-        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        if _model_names_skipped(relative):
-            continue
-        text = _cached_text(path)
-        found = next((term for term in named if term in text), None)
-        if found:
-            place = f"{relative}:{_line_at(text, text.find(found))}"
-            issues.append(f"{place}: names a catalog model ({found}); name the role and link the catalog")
-    return issues
-
-
-def _hub_sibling_issues(files: list[Path]) -> list[str]:
-    """A folder's hub names every sibling document, so a reader landing in the folder finds the rest."""
-    folders: dict[Path, list[Path]] = {}
-    for path in files:
-        if path.suffix == ".md":
-            folders.setdefault(path.parent, []).append(path)
-    issues = []
-    for members in folders.values():
-        hubs = [path for path in members if path.name in {"README.md", "AGENTS.md"}]
-        if not hubs:
-            continue
-        named: set[Path] = set()
-        for hub in hubs:
-            named |= _linked_files(hub, _cached_text(hub))
-        for member in members:
-            if member.name in {"README.md", "AGENTS.md"} or member.resolve() in named:
-                continue
-            relative = member.relative_to(project_cfg.BASE_DIR).as_posix()
-            issues.append(f"{relative}: {hubs[0].name} beside it does not name it")
-    return issues
-
-
-def _linked_files(path: Path, text: str) -> set[Path]:
-    """The files a document links, resolved, so a sibling link and a `../` link compare the same."""
-    targets = set()
-    for match in MARKDOWN_LINK.finditer(text):
-        target = unquote(match.group(1).strip().strip("<>")).partition("#")[0]
-        if target and not re.match(r"^[a-z]+:", target, re.I):
-            targets.add((path.parent / target).resolve())
-    return targets
 
 
 def main(argv: list[str] | None = None) -> int:
