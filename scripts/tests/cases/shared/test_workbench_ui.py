@@ -393,12 +393,17 @@ class WorkbenchUiTests(unittest.TestCase):
         row = css.split(".topbar-row {", 1)[1].split("}", 1)[0]
         controls = css.split(".topbar-controls {", 1)[1].split("}", 1)[0]
         panel = shared.split("#settings-panel, #model-settings-panel {", 1)[1].split("}", 1)[0]
+        model_panel = css.split("\n#model-settings-panel {", 1)[1].split("}", 1)[0]
         self.assertIn("flex-direction: column", topbar)
         self.assertIn("align-items: flex-start", topbar)
         self.assertIn("justify-content: flex-start", row)
         self.assertIn("justify-content: flex-end", controls)
         self.assertIn("left: 0", panel)
         self.assertIn("border-right: 1px solid var(--line)", panel)
+        self.assertIn("left: auto", model_panel)
+        self.assertIn("right: 0", model_panel)
+        self.assertIn("border-left: 1px solid var(--line)", model_panel)
+        self.assertIn("animation: model-settings-slide-right", model_panel)
         self.assertIn("justify-content: flex-start", css.split(".table-toolbar {", 1)[1].split("}", 1)[0])
 
     def test_option_lists_are_alphabetical(self):
