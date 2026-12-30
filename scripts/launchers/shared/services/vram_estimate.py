@@ -157,7 +157,15 @@ def attention_layout_from_metadata(meta: dict[str, Any]) -> AttentionLayout:
         attention_layers = max(1, main_layers // interval) if interval > 1 else main_layers
     head_dim = (key_len + value_len) // 2
     swa = _meta_int(meta, f"{arch}.attention.sliding_window")
-    if swa > 0:
+    pattern = meta.get(f"{arch}.attention.sliding_window_pattern")
+    if swa > 0 and isinstance(pattern, (list, tuple)) and pattern:
+        flags = pattern[:main_layers]
+        if isinstance(meta.get(f"{arch}.attention.recurrent_layers"), (list, tuple)):
+            recurrent = meta[f"{arch}.attention.recurrent_layers"]
+            flags = [flag for index, flag in enumerate(flags) if index < len(recurrent) and not recurrent[index]]
+        sliding_layers = sum(1 for flag in flags if flag)
+        full_layers = max(0, attention_layers - sliding_layers)
+    elif swa > 0:
         sliding_layers = attention_layers * 5 // 6
         full_layers = attention_layers - sliding_layers
     else:

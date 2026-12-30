@@ -264,6 +264,23 @@ class ModelMemoryTests(unittest.TestCase):
             vram_estimate._kv_cache_mib(metadata, 131072, vram_estimate.Q8_0_BYTES_PER_ELEMENT), 1768.1313, places=3
         )
 
+    def test_metadata_layout_honors_the_glimmer_sliding_pattern(self):
+        pattern = [index % 4 != 3 for index in range(52)]
+        metadata = {
+            "general.architecture": "muse-glimmer",
+            "muse-glimmer.block_count": 52,
+            "muse-glimmer.attention.head_count_kv": 2,
+            "muse-glimmer.attention.key_length": 128,
+            "muse-glimmer.attention.value_length": 128,
+            "muse-glimmer.attention.sliding_window": 2048,
+            "muse-glimmer.attention.sliding_window_pattern": pattern,
+        }
+        layout = vram_estimate.attention_layout_from_metadata(metadata)
+        self.assertEqual(layout.full_layers, 13)
+        self.assertEqual(layout.sliding_layers, 39)
+        self.assertEqual(layout.sliding_window, 2048)
+        self.assertAlmostEqual(vram_estimate.kv_cache_mib_for_layout(layout, 131072), 925.4375, places=3)
+
     def test_future_table_uses_the_configured_resident_budget(self):
         budget, rows = model_memory._future_rows(model_memory.FUTURE_MODELS, 131072)
         by_name = {row[0]: row for row in rows}
