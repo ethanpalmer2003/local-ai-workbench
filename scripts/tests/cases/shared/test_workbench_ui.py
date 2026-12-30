@@ -247,15 +247,15 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn(".runtime-toggle", styles)
         self.assertIn(".table-wrap select:disabled { color: var(--dim); opacity: .45;", styles)
 
-    def test_remove_token_is_small_grey_header_text_at_the_top_left(self):
+    def test_top_right_controls_are_compact_buttons(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
-        brand = html.split("<header", 1)[1].split("</header>", 1)[0].split("topbar-actions", 1)[0]
-        self.assertIn('id="remove-token"', brand)
-        self.assertNotIn('id="remove-token"', html.split("topbar-actions", 1)[1].split("</header>", 1)[0])
-        self.assertIn("#remove-token { min-height: 0; padding: 0; border: 0;", css)
-        self.assertIn("text-decoration: underline", css)
-        self.assertIn("color: var(--dim)", css)
+        controls = html.split('<div class="topbar-controls">', 1)[1].split("</div>", 1)[0]
+        for control in ("remove-token", "memory-unit-toggle", "refresh-workbench"):
+            self.assertIn(f'id="{control}"', controls)
+        self.assertNotIn("#remove-token { min-height: 0;", css)
+        self.assertIn(".topbar-controls { display: flex; align-items: center; justify-content: flex-end;", css)
+        self.assertIn(".topbar-controls button { min-height: 28px; padding: 3px 8px; font-size: 12px;", css)
 
     def test_model_settings_opens_from_the_first_tab_row(self):
         ui_dir = server.UI_DIR
@@ -379,7 +379,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('id="lan-status"', rows[0])
         self.assertIn(">Runtime<", rows[0])
         self.assertIn('id="gpu-memory"', rows[1])
-        self.assertIn('id="refresh-workbench"', rows[1])
+        self.assertNotIn('id="refresh-workbench"', rows[1])
         self.assertIn('id="stage-rows"', actions)
         self.assertIn('id="eviction-order"', rows[2])
         self.assertIn('id="combination-select"', rows[2])

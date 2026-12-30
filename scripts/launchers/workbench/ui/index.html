@@ -10,9 +10,15 @@
 <body>
 <div id="loadingbar" hidden></div>
 <header class="topbar">
-  <div class="topbar-brand">
-    <h1>AI Workbench</h1>
-    <button id="remove-token" type="button" title="Clear the saved workbench token from this browser">Remove token</button>
+  <div class="topbar-head">
+    <div class="topbar-brand">
+      <h1>AI Workbench</h1>
+    </div>
+    <div class="topbar-controls">
+      <button id="remove-token" type="button" title="Clear the saved workbench token from this browser">Remove token</button>
+      <button id="memory-unit-toggle" type="button" aria-label="Memory unit" title="Memory unit">GiB</button>
+      <button id="refresh-workbench" type="button" title="Reload backend metadata and the current view">Refresh</button>
+    </div>
   </div>
   <div class="topbar-actions">
     <div class="topbar-row">
@@ -25,8 +31,6 @@
     <div class="topbar-row">
       <span id="gpu-memory" class="gpu-memory" role="status">GPU unavailable</span>
       <span id="ram-memory" class="gpu-memory" role="status">RAM unavailable</span>
-      <button id="memory-unit-toggle" type="button" aria-label="Memory unit" title="Memory unit">GiB</button>
-      <button id="refresh-workbench" type="button" title="Reload backend metadata and the current view">Refresh</button>
     </div>
     <div id="stage-rows" role="group" aria-label="Model stages"></div>
     <div class="topbar-row">

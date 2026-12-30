@@ -12,10 +12,10 @@ button[aria-selected="true"] { background: var(--accent-bg); border-color: var(-
   border-bottom: 1px solid var(--line);
 }
 .topbar p { margin: 4px 0 0; }
+.topbar-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; width: 100%; }
 .topbar-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-#remove-token { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--dim); font-size: 11px; line-height: 1.3; text-decoration: underline; }
-#remove-token:hover { color: var(--fg); border-color: transparent; }
-#remove-token:disabled { opacity: .5; cursor: default; }
+.topbar-controls { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.topbar-controls button { min-height: 28px; padding: 3px 8px; font-size: 12px; line-height: 1.2; }
 .topbar-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; }
 .topbar-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
 #stage-rows { width: fit-content; max-width: 100%; }
@@ -239,7 +239,6 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--focus); 
   .output-grid { flex: none; max-height: 62vh; }
   .log-list { max-height: 28vh; }
   .tab-row, #datatabs, #testtabs { gap: 4px; }
-  #remove-token { min-height: 0; padding: 0; }
   .actions button { min-height: 40px; }
   .topbar-actions { align-items: flex-start; }
   .topbar-row { justify-content: flex-start; }
