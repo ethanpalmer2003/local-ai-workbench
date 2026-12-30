@@ -163,7 +163,9 @@ class WorkbenchUiTests(unittest.TestCase):
         markdown_script = (ui_dir / "markdown.js").read_text(encoding="utf-8")
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
         self.assertIn("api.docs()", view)
-        self.assertIn("Markdown review", view)
+        self.assertIn("label || 'Docs'", view)
+        self.assertIn("list-detail", view)
+        self.assertIn("detail-pane", view)
         self.assertIn("renderMarkdown", view)
         self.assertIn("markdown-body", view)
         self.assertIn("export function renderMarkdown", markdown_script)
@@ -171,7 +173,6 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("payload.categories", view)
         self.assertIn("payload.evaluation", view)
         self.assertIn("Merge candidates", view)
-        self.assertIn("filter-toggle", view)
         self.assertIn("docs: () => getJson('/api/docs')", api_script)
 
     def test_lan_state_reports_bound_host_and_public_route(self):
@@ -337,7 +338,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("api.runs", view)
         self.assertIn("api.logs", view)
         self.assertIn("api.logTail", view)
-        self.assertIn("evidence-output-path", view)
+        self.assertIn("detail-head", view)
+        self.assertIn("detail-pane", view)
         self.assertIn("evidence-path", view)
         self.assertIn("evidence_path_prefixes", view)
         self.assertIn("function shortPath", view)
@@ -346,7 +348,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("logs.render", view)
         self.assertNotIn("card('Runners'", view)
         self.assertFalse((ui_dir / "views" / "logs.js").exists())
-        self.assertIn(".evidence-output-path {", styles)
+        self.assertIn(".detail-head {", styles)
+        self.assertIn(".list-detail {", styles)
         self.assertIn(".evidence-path {", styles)
 
     def test_data_tab_lists_memory_consumers(self):

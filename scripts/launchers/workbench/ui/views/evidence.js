@@ -73,9 +73,9 @@ export async function render(container) {
   try {
     const ui = await api.ui();
     const prefixes = Array.isArray(ui.evidence_path_prefixes) ? ui.evidence_path_prefixes : [];
-    const outputPath = el('div', { class: 'evidence-output-path mono', text: 'Select a file' });
+    const outputPath = el('span', { class: 'detail-title mono', text: 'Select a file' });
     const output = el('pre', { class: 'log-output', text: 'Select a row' });
-    const outputPane = el('div', { class: 'evidence-output' }, outputPath, output);
+    const outputPane = el('div', { class: 'detail-pane' }, el('div', { class: 'detail-head' }, outputPath), output);
     const open = async (path) => {
       outputPath.textContent = path;
       output.textContent = 'Loading...';
@@ -96,7 +96,7 @@ export async function render(container) {
           { defaultSort: { column: 5, direction: 'desc' } },
         )
       : el('p', { class: 'muted', text: 'No evidence' });
-    container.replaceChildren(card('Evidence', el('div', { class: 'evidence-view' }, tableHolder, outputPane)));
+    container.replaceChildren(card('Evidence', el('div', { class: 'list-detail' }, tableHolder, outputPane)));
   } catch (error) {
     container.replaceChildren(failure(error));
   }

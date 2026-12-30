@@ -461,7 +461,8 @@ def _evidence_view_issues(source: str) -> list[str]:
         "api.logTail",
         "table(",
         "const COLUMNS",
-        "evidence-output-path",
+        "detail-head",
+        "detail-pane",
         "evidence-path",
     ):
         if needle not in source:
