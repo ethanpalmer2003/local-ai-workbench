@@ -359,7 +359,7 @@ class WorkbenchUiTests(unittest.TestCase):
             self.assertIn(f'id="{slider}"', controls)
         self.assertIn(".topbar-controls { display: flex; align-items: center; justify-content: flex-end;", css)
         self.assertNotIn(".topbar-controls button", css)
-        io_css = (server.UI_DIR / "shared" / "io.css").read_text(encoding="utf-8")
+        io_css = project_cfg.WORKBENCH_SHARED_CSS.read_text(encoding="utf-8")
         self.assertIn("min-height: var(--control-height);", io_css)
 
     def test_model_settings_opens_from_top_right_controls(self):
