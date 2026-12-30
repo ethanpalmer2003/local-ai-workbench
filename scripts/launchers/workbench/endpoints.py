@@ -80,7 +80,6 @@ KOBOLDCPP_LISTENER = ServiceEndpoint(
     speech_cfg.KOBOLDCPP_PORT,
     launch="bat/windows/browser/launch_kobold.bat",
     gateway=True,
-    listener_kind="built",
 )
 ASR_LISTENER = ServiceEndpoint(speech_cfg.ASR_SERVICE.port, "asr", listener_kind="built")
 LISTENER_ENDPOINTS: dict[str, ServiceEndpoint] = {

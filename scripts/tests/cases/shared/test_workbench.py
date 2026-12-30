@@ -215,7 +215,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertIsNone(loaded["koboldcpp"])
         kinds = {row["id"]: row["listener_kind"] for row in rows}
         self.assertEqual(kinds["asr"], "built")
-        self.assertEqual(kinds["koboldcpp"], "built")
+        self.assertEqual(kinds["koboldcpp"], "proxy")
         self.assertEqual(kinds["llamacpp"], "proxy")
         framework = {row["id"]: row["framework_loaded"] for row in rows}
         self.assertTrue(framework["llamacpp"])

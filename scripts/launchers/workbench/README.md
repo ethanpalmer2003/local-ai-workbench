@@ -16,8 +16,8 @@ bat/windows/browser/launch_workbench.bat
 The page uses the `WORKBENCH` port from [launcher_base.py](../../config/launcher_base.py). Windows shows a console, and a rerun reports its URL.
 
 - Startup loads no model. It hosts seven in-process lazy listeners when their ports are free, with no separate proxy processes. They answer discovery and health without loading weights or starting a framework.
-  - Proxy listeners: AudioCpp, ComfyUI, llama.cpp, PolyStrata, sd.cpp.
-  - Dedicated built listeners: ASR gateway, KoboldCpp Lite.
+  - Proxy listeners: AudioCpp, ComfyUI, KoboldCpp, llama.cpp, PolyStrata, sd.cpp.
+  - Dedicated built listener: ASR gateway.
 - The Listener column reports `active-proxy`/`inactive-proxy` for proxy listeners and `active`/`inactive` for built listeners. The lazy-listener startup block lists purpose, type, framework, listener and target. a framework used by several purposes appears once per purpose.
 - The first real request starts the requested framework. llama.cpp, PolyStrata and AudioCpp use their configured model startup, and closing the model terminal or idle time ends the model.
 - Before either coding listener loads a model it unloads the other local coding model, leaving one large coding model loaded at a time. The default bind is loopback. `--host 0.0.0.0` serves the LAN too.
