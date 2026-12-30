@@ -80,7 +80,7 @@ def _get_windows_memory(pid: int | None) -> GpuMemorySnapshot | None:
         "$c = Get-Counter -Counter "
         "'\\GPU Adapter Memory(*)\\Dedicated Usage',"
         "'\\GPU Adapter Memory(*)\\Shared Usage',"
-        "'\\GPU Process Memory(*)\\Dedicated Usage'; "
+        "'\\GPU Process Memory(*)\\Local Usage'; "
         "$c.CounterSamples | ForEach-Object { [PSCustomObject]@{Path=$_.Path;Value=$_.CookedValue} } | "
         "ConvertTo-Json -Compress"
     )
@@ -130,7 +130,7 @@ def _collect_samples(samples: object) -> SampleBatch:
                 adapter_shared_mb[adapter] = adapter_shared_mb.get(adapter, 0.0) + value_mb
             else:
                 adapter_mb[adapter] = adapter_mb.get(adapter, 0.0) + value_mb
-        elif "gpu process memory" in path:
+        elif "gpu process memory" in path and path.endswith("local usage"):
             match = re.search(r"pid_(\d+)", path)
             if match:
                 process_samples.append((adapter, int(match.group(1)), value_mb))
@@ -178,7 +178,7 @@ def _split_process_memory(
 def parse_windows_memory(
     samples: object, target_pids: set[int], process_names: Mapping[int, WindowsProcess]
 ) -> GpuMemorySnapshot | None:
-    """Use the adapter-wide counter for the total: the sum of per-process counters can exceed it."""
+    """Use the adapter-wide total. per-process rows use Local Usage, not inflated Dedicated Usage."""
     adapter_mb, adapter_shared_mb, process_samples = _collect_samples(samples)
     if not adapter_mb:
         return None

@@ -93,7 +93,8 @@ class MemoryMonitorTests(unittest.TestCase):
         counter = _Counter(
             [
                 {"Path": r"\GPU Adapter Memory(luid_1)\Dedicated Usage", "Value": 1024**3},
-                {"Path": rf"\GPU Process Memory(pid_{pid}_luid_1)\Dedicated Usage", "Value": 512 * 1024**2},
+                {"Path": rf"\GPU Process Memory(pid_{pid}_luid_1)\Local Usage", "Value": 512 * 1024**2},
+                {"Path": rf"\GPU Process Memory(pid_{pid}_luid_1)\Dedicated Usage", "Value": 3500 * 1024**2},
             ]
         )
         snapshot = windows_gpu_memory.parse_process_counter(counter, pid)

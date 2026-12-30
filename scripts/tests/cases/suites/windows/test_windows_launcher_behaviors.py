@@ -191,7 +191,8 @@ class WindowsLauncherBehaviors(unittest.TestCase):
             {"Path": r"\gpu adapter memory(luid_a_phys_0)\dedicated usage", "Value": 8 * 1024**2},
             {"Path": r"\gpu adapter memory(luid_b_phys_0)\dedicated usage", "Value": 16 * 1024**2},
             {"Path": r"\gpu adapter memory(luid_b_phys_0)\shared usage", "Value": 20 * 1024**2},
-            {"Path": r"\gpu process memory(pid_42_luid_b_phys_0)\dedicated usage", "Value": 6 * 1024**2},
+            {"Path": r"\gpu process memory(pid_42_luid_b_phys_0)\local usage", "Value": 6 * 1024**2},
+            {"Path": r"\gpu process memory(pid_42_luid_b_phys_0)\dedicated usage", "Value": 30 * 1024**2},
         ]
         snapshot = windows_gpu_memory.parse_windows_memory(samples, {42}, {})
         assert snapshot is not None

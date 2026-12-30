@@ -50,7 +50,7 @@ class WindowsAdapterCounter:
             )
             self.check(
                 self.pdh.PdhAddEnglishCounterW(
-                    self.query, r"\GPU Process Memory(*)\Dedicated Usage", 0, ctypes.byref(self.process_counter)
+                    self.query, r"\GPU Process Memory(*)\Local Usage", 0, ctypes.byref(self.process_counter)
                 )
             )
             self.check(self.pdh.PdhCollectQueryData(self.query))
@@ -69,7 +69,7 @@ class WindowsAdapterCounter:
     def __exit__(self, *_):
         self.pdh.PdhCloseQuery(self.query)
 
-    def _read(self, counter, category):
+    def _read(self, counter, category, usage):
         """Read one wildcard counter as raw adapter or process memory rows."""
         size, count = wintypes.DWORD(), wintypes.DWORD()
         status = self.pdh.PdhGetFormattedCounterArrayW(counter, 0x200, ctypes.byref(size), ctypes.byref(count), None)
@@ -83,7 +83,7 @@ class WindowsAdapterCounter:
         )
         items = ctypes.cast(buffer, ctypes.POINTER(_Item))
         return [
-            {"Path": f"\\{category}(" + items[i].name + r")\Dedicated Usage", "Value": items[i].formatted.value.double}
+            {"Path": f"\\{category}(" + items[i].name + f")\\{usage}", "Value": items[i].formatted.value.double}
             for i in range(count.value)
             if items[i].formatted.status in (0, 1)
         ]
@@ -92,6 +92,6 @@ class WindowsAdapterCounter:
         """Read adapter and per-process dedicated memory from one query collection."""
         self.check(self.pdh.PdhCollectQueryData(self.query))
         return [
-            *self._read(self.counter, "GPU Adapter Memory"),
-            *self._read(self.process_counter, "GPU Process Memory"),
+            *self._read(self.counter, "GPU Adapter Memory", "Dedicated Usage"),
+            *self._read(self.process_counter, "GPU Process Memory", "Local Usage"),
         ]
