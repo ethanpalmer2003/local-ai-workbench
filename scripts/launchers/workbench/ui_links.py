@@ -1,4 +1,4 @@
-"""Workbench Links tab rows: local UI routes, gateways, proxies and direct URLs."""
+"""Workbench runtime-table link rows: local UI routes, gateways, proxies and direct URLs."""
 
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.workbench.endpoints import (

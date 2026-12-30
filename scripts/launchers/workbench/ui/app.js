@@ -4,7 +4,6 @@ import * as docs from './views/docs.js';
 import * as evidence from './views/evidence.js';
 import * as harnesses from './views/harnesses.js';
 import * as images from './views/images.js';
-import * as links from './views/links.js';
 import * as models from './views/models.js';
 import * as nonlocal from './views/nonlocal.js';
 import * as review from './views/review.js';
@@ -15,7 +14,6 @@ import { bytes, el, failure, setMemoryUnit } from './components.js';
 const RENDERERS = {
   harnesses: harnesses.render,
   nonlocal: nonlocal.render,
-  links: links.render,
   models: models.render,
   evidence: evidence.render,
   docs: docs.render,

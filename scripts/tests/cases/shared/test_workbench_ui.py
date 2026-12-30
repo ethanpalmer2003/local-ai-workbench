@@ -71,10 +71,10 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_ui_has_no_explanatory_sentences(self):
         ui_dir = server.UI_DIR
         harness_script = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
-        links_script = (ui_dir / "views" / "links.js").read_text(encoding="utf-8")
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         self.assertNotIn("On the phone open", harness_script)
         self.assertNotIn("bound to loopback", harness_script)
-        self.assertNotIn("Gateway links require", links_script)
+        self.assertNotIn("Gateway links require", settings)
         self.assertIn("resourceTable", harness_script)
 
     def test_header_reports_gpu_and_ram_totals(self):
@@ -179,21 +179,21 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertEqual(loopback["lan_url"], "")
         self.assertEqual(loopback["public_routes"], [])
 
-    def test_links_tab_lists_workbench_and_framework_uis(self):
+    def test_runtime_table_lists_workbench_and_framework_uis(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
-        view = (ui_dir / "views" / "links.js").read_text(encoding="utf-8")
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         views = {row["id"]: row for row in api.ui_metadata()["views"]}
-        self.assertEqual(views["links"]["label"], "Links")
-        self.assertEqual(views["links"]["group"], "main")
-        self.assertNotIn("label: 'Links'", app)
-        self.assertIn("Workbench UIs", view)
-        self.assertIn("Framework UIs", view)
-        self.assertIn("Gateway (LAN)", view)
-        self.assertIn("Gateway (PC)", view)
-        self.assertIn("statusPayload.workbench?.lan_bound", view)
-        self.assertIn("Proxy (PC)", view)
-        self.assertIn("Direct (PC)", view)
+        self.assertNotIn("links", views)
+        self.assertFalse((ui_dir / "views" / "links.js").exists())
+        self.assertNotIn("views/links.js", app)
+        self.assertIn("uiMetadata?.links?.workbench", settings)
+        self.assertIn("uiMetadata?.links?.services", settings)
+        self.assertIn("Gateway (LAN)", settings)
+        self.assertIn("Gateway (PC)", settings)
+        self.assertIn("lastStatus?.workbench?.lan_bound", settings)
+        self.assertIn("Proxy (PC)", settings)
+        self.assertIn("Direct (PC)", settings)
         workbench_rows = {row["id"] for row in api.ui_metadata()["links"]["workbench"]}
         self.assertEqual(workbench_rows, {"llama_ui", "kobold_lite"})
         self.assertNotIn("modelsettings", workbench_rows)
@@ -221,10 +221,15 @@ class WorkbenchUiTests(unittest.TestCase):
 
     def test_services_controls_live_in_the_runtime_table(self):
         ui_dir = server.UI_DIR
-        self.assertFalse((ui_dir / "views" / "services.js").exists())
+        components = (ui_dir / "components.js").read_text(encoding="utf-8")
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
+        self.assertFalse((ui_dir / "views" / "services.js").exists())
         self.assertIn("serviceActionButtons", settings)
         self.assertIn("runtime-controls", settings)
+        self.assertIn("label: 'Start'", components)
+        self.assertIn("label: 'Stop'", components)
+        self.assertNotIn("label: 'Load'", components)
+        self.assertNotIn("label: 'Unload'", components)
 
     def test_remove_token_is_small_grey_header_text_at_the_top_left(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
@@ -298,7 +303,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("row.default_routes", harness_script)
         self.assertTrue((ui_dir / "views" / "harnesses.js").is_file())
 
-    def test_three_view_rows_put_links_with_services_and_data_in_the_middle(self):
+    def test_view_groups_keep_harnesses_control_and_static_pages(self):
         ui_dir = server.UI_DIR
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
@@ -308,24 +313,22 @@ class WorkbenchUiTests(unittest.TestCase):
         groups = {}
         for row in metadata["views"]:
             groups.setdefault(row["group"], []).append(row["id"])
-        self.assertEqual(groups["main"], ["harnesses", "links"])
+        self.assertEqual(groups["main"], ["harnesses"])
+        self.assertEqual(metadata["default_view"], "harnesses")
         self.assertEqual(groups["data"], ["docs", "evidence", "models", "nonlocal", "review"])
         self.assertEqual(groups["tests"], ["comparison", "fullstacktest", "images", "practice"])
         self.assertIn('id="datatabs"', html)
         self.assertIn("getElementById('datatabs')", app)
 
-    def test_harnesses_and_links_share_the_same_resource_table(self):
+    def test_harnesses_use_shared_resource_table_and_runtime_uses_shared_actions(self):
         ui_dir = server.UI_DIR
         components = (ui_dir / "components.js").read_text(encoding="utf-8")
-        for name in ("harnesses.js", "links.js"):
-            source = (ui_dir / "views" / name).read_text(encoding="utf-8")
-            self.assertIn("resourceTable", source, name)
+        harness = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
+        self.assertIn("resourceTable", harness)
         self.assertIn("RESOURCE_COLUMNS", components)
         self.assertIn("actionButtons", components)
         self.assertIn("serviceActionButtons", components)
-        links = (ui_dir / "views" / "links.js").read_text(encoding="utf-8")
-        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
-        self.assertIn("serviceActionButtons", links)
         self.assertIn("serviceActionButtons", settings)
 
     def test_workbench_api_status_lives_on_the_workbench_listener_chip(self):
@@ -443,7 +446,7 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_stage_row_combines_controls_framework_and_model_status(self):
         settings = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
         self.assertIn("STAGE_COLUMNS", settings)
-        for label in ("Purpose", "Model", "Mode", "Framework", "Listener"):
+        for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Links", "Controls"):
             self.assertIn(f"'{label}'", settings)
         self.assertIn("framework_options", settings)
         self.assertIn("data-framework-options", settings)

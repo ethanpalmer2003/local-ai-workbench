@@ -260,17 +260,23 @@ export function actionButtons(buttons) {
   );
 }
 
-export function serviceActionButtons(service, state, run, options = {}) {
-  if (!state) return el('span', { class: 'muted', text: 'external launcher' });
+export function serviceActionButtons(service, state, run) {
+  if (!state) return el('span', { class: 'muted', text: '-' });
   const allowed = new Set(Array.isArray(state.actions) ? state.actions : []);
-  const buttons = [];
-  const add = (label, action) => buttons.push({ label, action, onclick: () => run(service.id, action) });
-  if (allowed.has('start') && !service.listening) add('Start', 'start');
-  if (allowed.has('stop') && state.owned) add('Stop', 'stop');
-  if (options.load !== false) {
-    if (allowed.has('load') && service.listening) add('Load', 'load');
-    if (allowed.has('unload') && service.listening) add('Unload', 'unload');
-  }
+  const buttons = [
+    {
+      label: 'Start',
+      action: 'start',
+      disabled: !allowed.has('start') || Boolean(service.listening),
+      onclick: () => run(service.id, 'start'),
+    },
+    {
+      label: 'Stop',
+      action: 'stop',
+      disabled: !allowed.has('stop') || !state.owned,
+      onclick: () => run(service.id, 'stop'),
+    },
+  ];
   return actionButtons(buttons);
 }
 

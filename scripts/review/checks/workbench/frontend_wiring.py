@@ -280,7 +280,7 @@ def _workbench_naming_issues(metadata: dict[str, object]) -> list[str]:
 
 
 def _workbench_link_issues() -> list[str]:
-    """The Links tab framework rows must be default frameworks."""
+    """Runtime link rows for frameworks must use default frameworks."""
     defaults = set(DEFAULT_FRAMEWORKS.values())
     issues: list[str] = []
     for row in ui_links.ui_links().get("services", []):
@@ -312,7 +312,7 @@ def _endpoint_link_issues(row: dict[str, str], endpoints: dict[str, workbench_ap
 
 
 def _workbench_endpoint_issues() -> list[str]:
-    """Endpoints own ports, gateway exposure and URL rows. the Links tab only renders them."""
+    """Endpoints own ports, gateway exposure and URL rows. The runtime table only renders them."""
     endpoints = workbench_api.SERVICE_ENDPOINTS
     issues: list[str] = []
     for row in workbench_api.ui_links()["services"]:
@@ -599,7 +599,7 @@ def _workbench_settings_layout_issues() -> list[str]:
 
 
 def _workbench_three_row_issues() -> list[str]:
-    """Harnesses and links share the first row. data views the middle. static pages the last."""
+    """Harnesses occupy the first row. data views sit in the middle. static pages last."""
     metadata = workbench_api.ui_metadata()
     groups = metadata.get("view_groups")
     order = [row.get("id") for row in groups if isinstance(row, dict)] if isinstance(groups, list) else []
@@ -610,7 +610,7 @@ def _workbench_three_row_issues() -> list[str]:
         if isinstance(row, dict) and isinstance(row.get("group"), str):
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
-        "main": ["harnesses", "links"],
+        "main": ["harnesses"],
         "data": ["docs", "evidence", "models", "nonlocal", "review"],
         "tests": ["comparison", "fullstacktest", "images", "practice"],
     }
@@ -624,14 +624,14 @@ def _workbench_shared_table_issues() -> list[str]:
         for needle in ("RESOURCE_COLUMNS", "resourceTable", "actionButtons", "serviceActionButtons")
         if needle not in components
     ]
-    for name in ("harnesses.js", "links.js"):
-        view = read(WORKBENCH_UI / "views" / name)
-        if "resourceTable" not in view or "card(" not in view:
-            issues.append(f"workbench {name} must render through the shared resource table in a card")
-        if name != "harnesses.js" and "serviceActionButtons" not in view:
-            issues.append(f"workbench {name} must use the shared service action controls")
-    if "serviceActionButtons" not in read(WORKBENCH_UI / "settings.js"):
+    view = read(WORKBENCH_UI / "views" / "harnesses.js")
+    if "resourceTable" not in view or "card(" not in view:
+        issues.append("workbench harnesses.js must render through the shared resource table in a card")
+    settings = read(WORKBENCH_UI / "settings.js")
+    if "serviceActionButtons" not in settings:
         issues.append("workbench runtime table must use the shared service action controls")
+    if "uiMetadata?.links?.services" not in settings:
+        issues.append("workbench runtime table must include framework UI links")
     return issues
 
 

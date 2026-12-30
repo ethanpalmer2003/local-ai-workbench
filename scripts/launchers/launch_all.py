@@ -26,7 +26,7 @@ def _launch_open_webui() -> Popen[Any]:
     return launch_process(
         [str(exe), "serve", "--host", base_cfg.OPEN_WEBUI.listen_ip, "--port", str(base_cfg.OPEN_WEBUI.port)],
         "Open WebUI",
-        cwd=str(project_cfg.BASE_DIR),
+        cwd=str(data_dir),
         env={"DATA_DIR": str(data_dir)},
     )
 
