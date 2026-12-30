@@ -260,24 +260,27 @@ export function actionButtons(buttons) {
   );
 }
 
-export function serviceActionButtons(service, state, run) {
-  if (!state) return el('span', { class: 'muted', text: '-' });
-  const allowed = new Set(Array.isArray(state.actions) ? state.actions : []);
-  const buttons = [
-    {
-      label: 'Start',
-      action: 'start',
-      disabled: !allowed.has('start') || Boolean(service.listening),
-      onclick: () => run(service.id, 'start'),
-    },
-    {
-      label: 'Stop',
-      action: 'stop',
-      disabled: !allowed.has('stop') || !state.owned,
-      onclick: () => run(service.id, 'stop'),
-    },
-  ];
-  return actionButtons(buttons);
+export function toggleButton(label, active, title, onclick) {
+  return el('button', {
+    type: 'button',
+    class: 'runtime-toggle',
+    'data-state': active ? 'loaded' : 'inactive',
+    title,
+    text: label,
+    onclick,
+  });
+}
+
+export function frameworkStatus(service, state) {
+  if (!service) return { text: 'not started', active: false, rank: 0 };
+  if (state && typeof state.framework_loaded === 'boolean') {
+    return state.framework_loaded
+      ? { text: 'running', active: true, rank: 3 }
+      : { text: 'stopped', active: false, rank: 1 };
+  }
+  if (service.ready) return { text: 'ready', active: true, rank: 2 };
+  if (service.listening) return { text: 'listening', active: true, rank: 2 };
+  return { text: 'not started', active: false, rank: 0 };
 }
 
 export const RUN_COLUMNS = ['area', 'run_id', 'name', 'status', 'outcome', 'modified', 'report'];
@@ -332,12 +335,6 @@ export function timeAgo(seconds) {
   if (elapsed < 3600) return `${Math.round(elapsed / 60)}m ago`;
   if (elapsed < 86400) return `${Math.round(elapsed / 3600)}h ago`;
   return `${Math.round(elapsed / 86400)}d ago`;
-}
-
-export function serviceTone(service) {
-  if (service.ready) return 'success';
-  if (service.listening) return 'warning';
-  return 'neutral';
 }
 
 export function modelText(name, framework) {

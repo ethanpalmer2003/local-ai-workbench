@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { el, refreshTable, serviceActionButtons, sortCell, table } from './components.js';
+import { actionButtons, el, refreshTable, sortCell, table, toggleButton } from './components.js';
 
 let stageBusy = false;
 let stageSelects = [];
@@ -108,6 +108,7 @@ function stageRuntime(stage, services, metadataOverride = null) {
   return {
     framework: port ? `${label} :${port}` : label || 'none',
     frameworkActive: active,
+    listenerActive: Boolean(service?.ready || service?.listening),
     listenerKind: service?.listener_kind || 'proxy',
     frameworkLoaded,
     modelState: state,
@@ -123,6 +124,7 @@ function codingRuntime(coding, services) {
   return {
     framework: service ? `${label} :${service.port}` : label,
     frameworkActive: Boolean(service?.ready || service?.listening),
+    listenerActive: Boolean(service?.ready || service?.listening),
     listenerKind: service?.listener_kind || 'proxy',
     frameworkLoaded,
     modelState: state,
@@ -139,6 +141,7 @@ function listenerRuntime(listener, services) {
   return {
     framework: service ? `${label} :${service.port}` : label,
     frameworkActive: Boolean(service?.ready || service?.listening),
+    listenerActive: Boolean(service?.ready || service?.listening),
     listenerKind: service?.listener_kind || 'built',
     frameworkLoaded,
     modelState: state,
@@ -146,7 +149,7 @@ function listenerRuntime(listener, services) {
 }
 
 function listenerState(runtime) {
-  const state = runtime.frameworkActive ? 'active' : 'inactive';
+  const state = runtime.listenerActive ? 'active' : 'inactive';
   return runtime.listenerKind === 'built' ? state : `${state}-proxy`;
 }
 
@@ -155,9 +158,11 @@ function fillRuntime(ref, runtime) {
   const listenerText = listenerState(runtime);
   const optionCount = ref.frameworkOptions > 1 ? ` (${ref.frameworkOptions})` : '';
   ref.framework.textContent = `${runtime.framework}${optionCount}`;
-  ref.framework.dataset.state = runtime.frameworkLoaded;
+  ref.framework.dataset.state = runtime.frameworkLoaded === 'loaded' ? 'loaded' : 'inactive';
+  ref.framework.title = runtime.frameworkLoaded === 'loaded' ? 'Stop framework' : 'Start framework';
   ref.listener.dataset.state = listenerText;
   ref.listener.textContent = listenerText;
+  ref.listener.title = runtime.listenerActive ? 'Turn listener off' : 'Turn listener on';
   if (ref.model) ref.model.dataset.state = runtime.modelState;
   ref.purpose.dataset.framework = frameworkState;
   ref.purpose.dataset.model = runtime.modelState;
@@ -166,15 +171,40 @@ function fillRuntime(ref, runtime) {
   ref.purpose.title = `${runtime.framework}; listener ${listenerText}; framework ${frameworkLoadedText}; model ${modelText}`;
 }
 
+async function toggleFramework(ref) {
+  const action = ref.runtime?.frameworkLoaded === 'loaded' ? 'stop' : 'start';
+  await runRuntimeAction(ref.serviceId, action);
+}
+
+async function toggleListener(ref) {
+  const action = ref.runtime?.listenerActive ? 'listener_stop' : 'listener_start';
+  await runRuntimeAction(ref.serviceId, action);
+}
+
 function syncRuntimeControls(ref) {
   if (!ref.controls) return;
+  if (!ref.hasModel) {
+    ref.controls.replaceChildren(el('span', { class: 'muted', text: '-' }));
+    return;
+  }
   const service = runtimeServices.get(ref.serviceId) || null;
   const state = actionStates.get(ref.serviceId) || null;
-  const controls =
-    service && state
-      ? serviceActionButtons(service, state, (serviceId, action) => void runRuntimeAction(serviceId, action))
-      : el('span', { class: 'muted', text: '-' });
-  if (stageBusy) for (const button of controls.querySelectorAll('button')) button.disabled = true;
+  const allowed = new Set(state && Array.isArray(state.actions) ? state.actions : []);
+  const baseDisabled = stageBusy || !service?.listening;
+  const controls = actionButtons([
+    {
+      label: 'Load',
+      action: 'load',
+      disabled: baseDisabled || !allowed.has('load'),
+      onclick: () => void runRuntimeAction(ref.serviceId, 'load'),
+    },
+    {
+      label: 'Unload',
+      action: 'unload',
+      disabled: baseDisabled || !allowed.has('unload'),
+      onclick: () => void runRuntimeAction(ref.serviceId, 'unload'),
+    },
+  ]);
   ref.controls.replaceChildren(controls);
 }
 
@@ -297,6 +327,7 @@ const STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 
 
 function stageRowCells(row, modes, ref) {
   ref.serviceId = String(row.listener_service || row.service_id || row.service || row.id || '');
+  ref.hasModel = row.kind !== 'listener';
   const purpose = el('span', { class: 'stage-purpose', text: row.title });
   ref.purpose = purpose;
   const cells = [purpose];
@@ -374,20 +405,29 @@ function stageRowCells(row, modes, ref) {
         'aria-label': `${row.title} mode`,
         title: 'Models load on first harness request and unload after idle',
       },
-      ...modes.filter((item) => item.id === modeId).map((item) => el('option', { value: item.id, text: item.title })),
+      ...modes.map((item) => el('option', { value: item.id, text: item.title })),
     );
+    mode.value = modeId;
+    if (row.stage) {
+      mode.dataset.stage = row.stage;
+      mode.addEventListener('change', () => void changeStageMode(mode));
+      stageSelects.push(mode);
+    }
     cells.push(sortCell(mode, () => mode.selectedOptions?.[0]?.textContent || mode.value));
   }
-  const framework = el('span', { class: 'stage-cell runtime-framework' });
+  const framework = toggleButton('', false, '', () => void toggleFramework(ref));
+  framework.classList.add('stage-cell', 'runtime-framework');
   const controls = el('span', { class: 'stage-cell runtime-controls' });
   ref.controls = controls;
-  const listener = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework' });
+  const listener = toggleButton('', false, '', () => void toggleListener(ref));
+  listener.classList.add('stage-cell', 'runtime-state');
+  listener.dataset.kind = 'framework';
   ref.framework = framework;
   ref.listener = listener;
   ref.frameworkOptions = Number(row.framework_options ?? 1);
   cells.push(
     sortCell(framework, () => ref.runtime?.framework || ''),
-    sortCell(listener, () => (ref.runtime?.frameworkActive ? 'active' : 'inactive')),
+    sortCell(listener, () => (ref.runtime?.listenerActive ? 'active' : 'inactive')),
     sortCell(controls, ''),
   );
   return cells;

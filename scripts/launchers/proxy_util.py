@@ -451,6 +451,7 @@ class ThreadedServer:
     stop_event: threading.Event
     server_ref: dict[str, ThreadingHTTPServer]
     on_stop: Callable[[], None] | None = None
+    backend: object | None = None
 
     def stop(self) -> None:
         """Stop the listener, its restart loop and any lazy framework backend."""
@@ -537,7 +538,8 @@ def start_proxy(
         raise RuntimeError(f"{route.tag} proxy did not bind port {route.listen_port}")
     if "error" in failure:
         raise failure["error"]
-    return ThreadedServer(thread, stop_event, server_ref, on_stop)
+    backend = getattr(route.handler, "backend", None)
+    return ThreadedServer(thread, stop_event, server_ref, on_stop, backend)
 
 
 class _JsonProxyHandler(ProxyHandlerMixin):

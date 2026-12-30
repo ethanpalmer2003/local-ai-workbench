@@ -44,6 +44,19 @@ class LazyBackend:
     def loaded(self) -> bool:
         return self._proc is not None and self._proc.poll() is None
 
+    def start_backend(self) -> None:
+        """Start the framework backend directly, without counting an in-flight request."""
+        with self._lock:
+            if not self.loaded:
+                self._start()
+            self._last_used = time.monotonic()
+
+    def stop_backend(self) -> None:
+        """Stop the framework backend directly while leaving its proxy listener running."""
+        with self._lock:
+            if self.loaded:
+                self._stop()
+
     def acquire(self, _model: str | None = None) -> None:
         """Start the backend if needed. Subclasses may select a model from this argument."""
         with self._lock:

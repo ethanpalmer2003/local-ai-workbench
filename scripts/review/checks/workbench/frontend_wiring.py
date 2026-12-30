@@ -627,17 +627,18 @@ def _workbench_shared_table_issues() -> list[str]:
     components = read(WORKBENCH_UI / "components.js")
     issues = [
         f"workbench components.js needs {needle}"
-        for needle in ("RESOURCE_COLUMNS", "resourceTable", "actionButtons", "serviceActionButtons")
+        for needle in ("RESOURCE_COLUMNS", "resourceTable", "actionButtons", "toggleButton", "frameworkStatus")
         if needle not in components
     ]
     for name in ("harnesses.js", "links.js"):
         view = read(WORKBENCH_UI / "views" / name)
         if "resourceTable" not in view or "card(" not in view:
             issues.append(f"workbench {name} must render through the shared resource table in a card")
-        if name == "links.js" and "serviceActionButtons" not in view:
-            issues.append("workbench links.js must use the shared service action controls")
-    if "serviceActionButtons" not in read(WORKBENCH_UI / "settings.js"):
-        issues.append("workbench runtime table must use the shared service action controls")
+        if name == "links.js" and ("toggleButton" not in view or "frameworkStatus" not in view):
+            issues.append("workbench links.js must use the shared framework toggle")
+    settings = read(WORKBENCH_UI / "settings.js")
+    if "toggleButton" not in settings or "actionButtons" not in settings:
+        issues.append("workbench runtime table must use the shared toggle and model buttons")
     return issues
 
 

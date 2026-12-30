@@ -522,6 +522,57 @@ class WorkbenchActionTests(unittest.TestCase):
         self.assertEqual(env["EMBEDDING_MODEL_AUTO_UPDATE"], "false")
         self.assertEqual(env["RAG_EMBEDDING_MODEL_AUTO_UPDATE"], "false")
 
+    def test_local_listeners_autostart_without_starting_frameworks(self):
+        started: list[str] = []
+
+        def start(service_id: str) -> dict[str, Any]:
+            started.append(service_id)
+            return {"id": service_id}
+
+        seams = actions.ActionSeams(port_listening=lambda _port: False, start=start)
+        actions.autostart_local_listeners(seams=seams)
+        self.assertEqual(started, list(actions.LOCAL_LISTENERS))
+
+    def test_local_listeners_autostart_leave_a_listening_service_alone(self):
+        started: list[str] = []
+        busy = api.SERVICE_ENDPOINTS["polystrata"].port
+
+        def start(service_id: str) -> dict[str, Any]:
+            started.append(service_id)
+            return {"id": service_id}
+
+        seams = actions.ActionSeams(port_listening=lambda port: port == busy, start=start)
+        actions.autostart_local_listeners(seams=seams)
+        expected = [service for service in actions.LOCAL_LISTENERS if service != "polystrata"]
+        self.assertEqual(started, expected)
+
+    def test_local_listener_framework_start_and_stop_leaves_listener_running(self):
+        class FakeThread:
+            def is_alive(self) -> bool:
+                return True
+
+        class FakeBackend:
+            def __init__(self) -> None:
+                self.loaded = False
+
+            def start_backend(self) -> None:
+                self.loaded = True
+
+            def stop_backend(self) -> None:
+                self.loaded = False
+
+        backend = FakeBackend()
+        listener = SimpleNamespace(thread=FakeThread(), backend=backend, stop=lambda: None)
+        actions._hosted["polystrata"] = listener
+        seams = actions.ActionSeams(port_listening=lambda _port: False)
+        started = actions._start("polystrata", seams=seams)
+        self.assertTrue(started["framework_loaded"])
+        self.assertTrue(started["owned"])
+        stopped = actions._stop("polystrata", seams=seams)
+        self.assertFalse(stopped["framework_loaded"])
+        self.assertFalse(stopped["owned"])
+        self.assertIs(actions._hosted["polystrata"], listener)
+
     def test_local_listener_starts_and_stops_inside_workbench(self):
         stopped: list[str] = []
         started: list[tuple[str, int, int]] = []

@@ -1,7 +1,7 @@
 import { api } from '../api.js';
-import { badge, card, el, failure, resourceTable, serviceActionButtons, serviceTone, sortCell } from '../components.js';
+import { card, el, failure, frameworkStatus, resourceTable, sortCell, toggleButton } from '../components.js';
 
-const LINK_COLUMNS = ['Resource', 'LAN', 'Proxy', 'Direct', 'Status', 'Controls'];
+const LINK_COLUMNS = ['Resource', 'LAN', 'Proxy', 'Direct', 'Framework'];
 
 function absoluteUrl(href, workbench) {
   if (!href) return '';
@@ -45,14 +45,16 @@ export async function render(container) {
       const rows = links.map((row) => {
         const service = row.service ? services.get(row.service) : null;
         const state = row.service ? statesById.get(row.service) : null;
-        const status = service
-          ? sortCell(
-              badge(service.ready ? 'ready' : service.listening ? 'listening' : 'not started', serviceTone(service)),
-              service.ready ? 2 : service.listening ? 1 : 0,
-            )
-          : el('span', { class: 'muted', text: '-' });
-        const controls =
-          service && state ? serviceActionButtons(service, state, run) : el('span', { class: 'muted', text: '-' });
+        const status = frameworkStatus(service, state);
+        const framework =
+          service && state
+            ? sortCell(
+                toggleButton(status.text, status.active, status.active ? 'Stop framework' : 'Start framework', () =>
+                  run(service.id, status.active ? 'stop' : 'start'),
+                ),
+                status.rank,
+              )
+            : el('span', { class: 'muted', text: '-' });
         const lan = lanUrl(row, workbench);
         const proxy = absoluteUrl(row.proxy, workbench);
         const direct = absoluteUrl(row.direct, workbench);
@@ -61,8 +63,7 @@ export async function render(container) {
           sortCell(linkAnchor('LAN', lan), lan),
           sortCell(linkAnchor('Proxy', proxy), proxy),
           sortCell(linkAnchor('Direct', direct), direct),
-          status,
-          controls,
+          framework,
         ];
       });
       holder.replaceChildren(resourceTable(rows, { columns: LINK_COLUMNS }));

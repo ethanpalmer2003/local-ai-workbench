@@ -15,18 +15,15 @@ bat/windows/browser/launch_workbench.bat
 
 The page uses the `WORKBENCH` port from [launcher_base.py](../../config/launcher_base.py). Windows shows a console, and a rerun reports its URL.
 
-- Startup loads no model and starts no listener. Use the runtime table Start control to host an in-process lazy listener when its ports are free, with no separate proxy processes. It answers discovery and health without loading weights or starting a framework.
-  - Proxy listeners: AudioCpp, ComfyUI, KoboldCpp, llama.cpp, PolyStrata, sd.cpp.
-  - Dedicated built listener: ASR gateway.
-- The Listener column reports `active-proxy`/`inactive-proxy` for proxy listeners and `active`/`inactive` for built listeners.
-- The first real request starts the requested framework. llama.cpp, PolyStrata and AudioCpp use their configured model startup, and closing the model terminal or idle time ends the model.
-- Before either coding listener loads a model it unloads the other local coding model, leaving one large coding model loaded at a time. The default bind is loopback. `--host 0.0.0.0` serves the LAN too. Set `WORKBENCH_LAN_IP` in the environment or `data/.env` to override the detected PC LAN address.
-- Token comes from `WORKBENCH_TOKEN`, otherwise it is generated into `data/.env`. The browser stores it in a cookie and localStorage. `Remove token` clears both and reloads.
+- Startup loads no model. It hosts seven in-process lazy listeners when their ports are free, with no separate proxy processes: proxy listeners AudioCpp, ComfyUI, KoboldCpp, llama.cpp, PolyStrata and sd.cpp, plus the ASR gateway. They answer discovery and health without loading weights or starting a framework.
+- The Listener column reports `active-proxy`/`inactive-proxy` for proxy listeners and `active`/`inactive` for built listeners. Framework cells are toggles: gray means stopped, green means running, and clicking starts or stops the framework backend. Listener cells are toggles: green by default, clicking turns the in-process listener off or back on. Model rows have Load and Unload buttons for the selected model.
+- The first real request starts the requested framework. llama.cpp, PolyStrata and AudioCpp use their configured model startup, and closing the model terminal or idle time ends the model. Before either coding listener loads a model it unloads the other local coding model, leaving one large coding model loaded at a time.
+- The default bind is loopback. `--host 0.0.0.0` serves the LAN too. Set `WORKBENCH_LAN_IP` in the environment or `data/.env` to override the detected PC LAN address. Token comes from `WORKBENCH_TOKEN`, otherwise it is generated into `data/.env`. the browser stores it in a cookie and localStorage, and `Remove token` clears both and reloads.
 - For logon autostart, run `bat/windows/manage/manage_workbench_autostart.bat` (`.sh` on Linux, both LAN-bound). The `_off` pair removes it.
 
 ## Tabs and actions
 
-- Harnesses and Links share one resource table. The runtime table carries Start/Stop controls for each listener. Actions follow owned processes through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is refused, not adopted.
+- Harnesses and Links share one resource table. The runtime table carries Framework and Listener toggles plus model Load/Unload buttons. the Links table has a Framework toggle. Actions follow owned processes through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is refused, not adopted.
 - Models shows catalog, package, install, estimate and measured VRAM rows. Image and video stages choose from configured models, including FLUX 3 Klein, Qwen-Image 2.1 and MiniMax H3. Harnesses lists each harness interface and gateway setup in [HARNESSES.md](HARNESSES.md).
 - Review counts files, classes and functions by file type and section. Evidence and Logs query configured run and log roots. Docs groups maintained Markdown and YAML into the named categories, tags each Keep or Review, and lists merge candidates. Practice, Full stack test, Comparison and Model settings embed speech pages.
 - Routes, actions and metadata come from [server.py](server.py), [api.py](api.py) and [ui_metadata.py](ui_metadata.py). The UI renders them without its handle copies.
