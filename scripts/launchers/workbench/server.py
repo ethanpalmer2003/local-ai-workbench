@@ -157,7 +157,7 @@ API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/ui": api.ui_metadata,
     "/api/speech-models": actions.practice_catalog,
     "/api/speech-lifecycle": actions.practice_lifecycle,
-    "/api/nonlocal-usage": nonlocal_usage.usage,
+    "/api/sub-usage": nonlocal_usage.usage,
     "/api/memory-consumers": _memory_consumers,
 }
 

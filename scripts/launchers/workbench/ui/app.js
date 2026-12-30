@@ -7,7 +7,7 @@ import * as harnesses from './views/harnesses.js';
 import * as images from './views/images.js';
 import * as links from './views/links.js';
 import * as models from './views/models.js';
-import * as nonlocal from './views/nonlocal.js';
+import * as subusage from './views/nonlocal.js';
 import * as review from './views/review.js';
 import { practice as practiceView, speechTest, comparison as comparisonView } from './views/tests.js';
 
@@ -17,7 +17,7 @@ const RENDERERS = {
   harnesses: harnesses.render,
   links: links.render,
   data: data.render,
-  nonlocal: nonlocal.render,
+  subusage: subusage.render,
   models: models.render,
   evidence: evidence.render,
   docs: docs.render,
@@ -77,7 +77,7 @@ function buildTabs() {
       anchor.after(nav);
     }
     if (!nav) return;
-    const groupViews = views.filter((item) => item.group === group.id);
+    const groupViews = views.filter((item) => item.group === group.id && !item.topbar);
     const entries = groupViews.map(navButton);
     const duplicate = groupViews.some((item) => item.label === group.label);
     const label = group.label && !duplicate ? el('span', { class: 'muted', text: group.label }) : null;
@@ -96,7 +96,10 @@ async function loadChrome() {
   memoryUnit = ui.memory_unit === 'GB' ? 'GB' : 'GiB';
   setMemoryUnit(memoryUnit);
   syncMemoryUnitButton();
-  tabs = buildTabs();
+  const topbarHolder = document.getElementById('topbar-views');
+  const topbar = views.filter((item) => item.topbar).map(navButton);
+  topbarHolder?.replaceChildren(...topbar);
+  tabs = [...topbar, ...buildTabs()];
   return ui;
 }
 

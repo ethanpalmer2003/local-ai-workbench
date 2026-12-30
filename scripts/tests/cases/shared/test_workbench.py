@@ -10,6 +10,7 @@ from typing import Any, cast
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import project_config
 from scripts.launchers import launch_all
 from scripts.launchers.shared.services import service_lifecycle
 from scripts.launchers.speech.asr.shared import stages as speech_stages
@@ -190,7 +191,7 @@ class WorkbenchApiTests(unittest.TestCase):
     def test_ui_metadata_exposes_evidence_filter_groups(self):
         filters = {group["id"]: group for group in api.ui_metadata()["evidence_filters"]}
         self.assertEqual(list(filters), ["content", "media"])
-        self.assertEqual(filters["content"]["defaults"], ["benchmarks", "tests"])
+        self.assertEqual(filters["content"]["defaults"], ["benchmarks", "tests", "logs"])
         self.assertEqual({option["id"] for option in filters["content"]["options"]}, {"benchmarks", "tests", "logs"})
         self.assertEqual({option["label"] for option in filters["media"]["options"]}, {"Images", "Videos"})
 
@@ -436,6 +437,23 @@ class WorkbenchApiTests(unittest.TestCase):
                 api.log_tail("../outside.log", roots=(root,), base_dir=base)
         self.assertEqual(text, "second\nthird")
         self.assertEqual(set(rows[0]), {"path", "modified"})
+
+    def test_log_tail_reads_test_and_benchmark_report_files(self):
+        from scripts.launchers.shared import log_evidence
+
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            test_root = base / project_config.TEST_OUTPUT_DIR.parent.name / project_config.TEST_OUTPUT_DIR.name
+            report = test_root / "probes/case/unreviewed/1795578000000000001/artifacts/report.json"
+            report.parent.mkdir(parents=True)
+            report.write_text('{"status": "completed"}', encoding="utf-8")
+            original = log_evidence.EVIDENCE_READ_ROOTS
+            log_evidence.EVIDENCE_READ_ROOTS = (test_root,)
+            try:
+                text = api.log_tail(report.relative_to(base).as_posix(), base_dir=base)
+            finally:
+                log_evidence.EVIDENCE_READ_ROOTS = original
+        self.assertEqual(text, '{"status": "completed"}')
 
     def test_status_uses_the_existing_sections(self):
         row = cast(api.ModelRow, cast(object, {"id": "a", "installed": True}))

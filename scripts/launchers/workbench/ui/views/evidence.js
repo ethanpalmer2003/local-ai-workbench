@@ -1,6 +1,43 @@
 import { api } from '../api.js';
-import { card, commandList, el, failure, runTable } from '../components.js';
-import * as logs from './logs.js';
+import { badge, card, el, failure, sortCell, table, timeAgo } from '../components.js';
+
+const COLUMNS = ['Type', 'Path', 'Status', 'Modified'];
+
+function runRow(row) {
+  return {
+    kind: row.content_type === 'benchmarks' ? 'Benchmark' : 'Test',
+    path: row.report || row.name || row.run_id,
+    status: row.status || '-',
+    modified: row.modified,
+  };
+}
+
+function logRow(row) {
+  return { kind: 'Log', path: row.path, status: '-', modified: row.modified };
+}
+
+function typeTone(kind) {
+  if (kind === 'Benchmark') return 'warning';
+  if (kind === 'Test') return 'success';
+  return 'neutral';
+}
+
+function rowCells(row, open) {
+  const path = String(row.path || '-');
+  const pathButton = el('button', {
+    type: 'button',
+    class: 'link-button evidence-path',
+    title: path,
+    text: path,
+    onclick: () => void open(path),
+  });
+  return [
+    badge(row.kind, typeTone(row.kind)),
+    sortCell(pathButton, path),
+    sortCell(String(row.status || '-'), String(row.status || '')),
+    sortCell(timeAgo(row.modified), row.modified),
+  ];
+}
 
 export async function render(container) {
   try {
@@ -9,9 +46,22 @@ export async function render(container) {
     const selected = new Map(
       groups.map((group) => [group.id, new Set(Array.isArray(group.defaults) ? group.defaults : [])]),
     );
-    const runsPanel = el('div', {});
-    const logsPanel = el('div', {});
+    const tableHolder = el('div', {});
+    const outputPath = el('div', { class: 'evidence-output-path mono', text: 'Select a file' });
+    const output = el('pre', { class: 'log-output', text: 'Select a row' });
+    const outputPane = el('div', { class: 'evidence-output' }, outputPath, output);
     let seq = 0;
+
+    const open = async (path) => {
+      outputPath.textContent = path;
+      output.textContent = 'Loading...';
+      try {
+        const tail = await api.logTail(path);
+        output.textContent = tail.text || '(empty file)';
+      } catch (error) {
+        output.textContent = error instanceof Error ? error.message : String(error);
+      }
+    };
 
     const controls = groups.map((group) => {
       const options = (group.options || []).map((option) => {
@@ -26,7 +76,7 @@ export async function render(container) {
           if (active.has(option.id)) active.delete(option.id);
           else active.add(option.id);
           button.setAttribute('aria-pressed', String(active.has(option.id)));
-          void show().catch((error) => runsPanel.replaceChildren(failure(error)));
+          void show().catch((error) => tableHolder.replaceChildren(failure(error)));
         });
         return button;
       });
@@ -55,25 +105,37 @@ export async function render(container) {
         }
         params[group.id] = values;
       }
-      logsPanel.replaceChildren();
-      if (noRuns) {
-        runsPanel.replaceChildren(showLogs ? el('span') : el('p', { class: 'muted', text: 'No run evidence' }));
-      } else {
-        const rows = await api.runs(params);
+      const rows = [];
+      if (!noRuns) {
+        const runs = await api.runs(params);
         if (mine !== seq) return;
-        runsPanel.replaceChildren(rows.length ? runTable(rows) : el('p', { class: 'muted', text: 'No run evidence' }));
+        rows.push(...runs.map(runRow));
       }
       if (showLogs) {
-        const holder = el('div', {});
-        await logs.render(holder);
+        const logs = await api.logs();
         if (mine !== seq) return;
-        logsPanel.replaceChildren(...holder.childNodes);
+        rows.push(...logs.map(logRow));
       }
+      rows.sort((left, right) => Number(right.modified || 0) - Number(left.modified || 0));
+      tableHolder.replaceChildren(
+        rows.length
+          ? table(
+              COLUMNS,
+              rows.map((row) => rowCells(row, open)),
+              {
+                defaultSort: { column: 3, direction: 'desc' },
+              },
+            )
+          : el('p', { class: 'muted', text: 'No evidence' }),
+      );
     }
 
     container.replaceChildren(
-      card('Evidence', el('div', { class: 'filter-bar' }, ...controls), runsPanel, logsPanel),
-      card('Runners', commandList(ui.commands.benchmarks)),
+      card(
+        'Evidence',
+        el('div', { class: 'filter-bar' }, ...controls),
+        el('div', { class: 'evidence-view' }, tableHolder, outputPane),
+      ),
     );
     await show();
   } catch (error) {

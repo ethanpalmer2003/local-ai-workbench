@@ -34,7 +34,7 @@ function rowCells(row) {
 
 export async function render(container, _id, label) {
   try {
-    const payload = await api.nonlocalUsage();
+    const payload = await api.subUsage();
     const rows = Array.isArray(payload.providers) ? payload.providers : [];
     const body = rows.length
       ? table(COLUMNS, rows.map(rowCells), { defaultSort: { column: 0, direction: 'asc' } })

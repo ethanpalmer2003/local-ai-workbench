@@ -283,27 +283,6 @@ export function frameworkStatus(service, state) {
   return { text: 'not started', active: false, rank: 0 };
 }
 
-export const RUN_COLUMNS = ['area', 'run_id', 'name', 'status', 'outcome', 'modified', 'report'];
-
-export function runCells(run) {
-  return [
-    run.area,
-    sortCell(el('span', { class: 'mono', text: run.run_id }), run.run_id),
-    sortCell(el('span', { class: 'mono', text: run.name }), run.name),
-    badge(run.status, run.status === 'completed' ? 'success' : 'neutral'),
-    run.outcome,
-    sortCell(timeAgo(run.modified), run.modified),
-    run.report ? el('span', { class: 'mono', text: run.report }) : '-',
-  ];
-}
-
-export function runTable(runs, options = {}) {
-  return table(RUN_COLUMNS, runs.map(runCells), {
-    defaultSort: { column: RUN_COLUMNS.indexOf('modified'), direction: 'desc' },
-    ...options,
-  });
-}
-
 export function empty(text) {
   return el('div', { class: 'empty', text });
 }

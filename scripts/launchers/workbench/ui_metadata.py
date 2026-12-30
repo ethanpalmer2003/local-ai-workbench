@@ -59,15 +59,15 @@ WORKBENCH_VIEW_GROUPS: tuple[dict[str, str], ...] = (
     {"id": "data", "label": "Data"},
     {"id": "tests", "label": "Static"},
 )
-WORKBENCH_VIEWS: tuple[dict[str, str], ...] = (
+WORKBENCH_VIEWS: tuple[dict[str, object], ...] = (
     {"id": "harnesses", "label": "Harnesses", "group": "main"},
     {"id": "links", "label": "Links", "group": "main"},
     {"id": "data", "label": "Data", "group": "data"},
     {"id": "docs", "label": "Docs", "group": "data"},
     {"id": "evidence", "label": "Evidence", "group": "data"},
     {"id": "models", "label": "Models", "group": "data"},
-    {"id": "nonlocal", "label": "Non-local", "group": "data"},
     {"id": "review", "label": "Review", "group": "data"},
+    {"id": "subusage", "label": "Sub usage", "group": "data", "topbar": True},
     {"id": "comparison", "label": "Comparison", "group": "tests"},
     {"id": "fullstacktest", "label": "Full stack test", "group": "tests"},
     {"id": "images", "label": "Images", "group": "tests"},
@@ -77,7 +77,7 @@ EVIDENCE_FILTERS: tuple[EvidenceFilterGroup, ...] = (
     {
         "id": "content",
         "label": "Content type",
-        "defaults": ["benchmarks", "tests"],
+        "defaults": ["benchmarks", "tests", "logs"],
         "empty": "none",
         "options": (
             {"id": "benchmarks", "label": "Benchmarks", "source": "runs"},

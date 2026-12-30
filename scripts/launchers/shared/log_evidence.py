@@ -8,6 +8,7 @@ from typing import TypedDict
 from scripts.config import project_config as project_cfg
 
 LOG_ROOTS = (project_cfg.LOGS_DIR, project_cfg.GENERATED_DIR)
+EVIDENCE_READ_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
 MAX_LOGS = 80
 MAX_TAIL_BYTES = 64 * 1024
 MAX_LOG_DEPTH = 4
@@ -59,7 +60,10 @@ def log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = Non
 def _allowed_log(relative: str, *, roots: Sequence[Path] | None = None, base_dir: Path | None = None) -> Path:
     base = project_cfg.BASE_DIR if base_dir is None else base_dir
     path = (base / relative).resolve()
-    allowed = tuple(root.resolve() for root in (LOG_ROOTS if roots is None else roots))
+    allowed_roots = LOG_ROOTS if roots is None else roots
+    allowed = tuple(root.resolve() for root in allowed_roots)
+    if roots is None:
+        allowed += tuple(root.resolve() for root in EVIDENCE_READ_ROOTS)
     if not any(path.is_relative_to(root) for root in allowed):
         raise ValueError("log path is outside the allowlisted roots")
     if not path.is_file():

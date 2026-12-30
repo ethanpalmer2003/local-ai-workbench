@@ -452,14 +452,14 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(received, ["GB"])
         self.assertEqual(invalid.status_code, 400)
 
-    def test_nonlocal_usage_route_is_token_gated_and_lists_providers(self):
+    def test_sub_usage_route_is_token_gated_and_lists_providers(self):
         payload = {"providers": [{"id": "openrouter", "label": "OpenRouter", "percent": 50.9}]}
         seams = server.ServerSeams(token=lambda: "test-token")
         token = {"X-Workbench-Token": "test-token"}
-        patch = mock.patch.dict(server.API_ROUTES, {"/api/nonlocal-usage": lambda: payload})
+        patch = mock.patch.dict(server.API_ROUTES, {"/api/sub-usage": lambda: payload})
         with patch, self._serve(seams) as base:
-            refused = requests.get(base + "/api/nonlocal-usage", timeout=2)
-            allowed = requests.get(base + "/api/nonlocal-usage", headers=token, timeout=2)
+            refused = requests.get(base + "/api/sub-usage", timeout=2)
+            allowed = requests.get(base + "/api/sub-usage", headers=token, timeout=2)
         self.assertEqual(refused.status_code, 401)
         self.assertEqual(allowed.status_code, 200)
         self.assertEqual(allowed.json(), payload)

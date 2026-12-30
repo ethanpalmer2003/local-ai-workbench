@@ -130,7 +130,7 @@ export const api = {
   vramMeasurements: () => getJson('/api/vram-measurements'),
   services: () => getJson('/api/services'),
   harnesses: () => getJson('/api/harnesses'),
-  nonlocalUsage: () => getJson('/api/nonlocal-usage'),
+  subUsage: () => getJson('/api/sub-usage'),
   memoryUsage: () => getJson('/api/memory-consumers'),
   actions: () => getJson('/api/actions'),
   runs: (filters = {}) => {

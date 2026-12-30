@@ -286,18 +286,21 @@ class WorkbenchUiTests(unittest.TestCase):
             self.assertIn(route_key, metadata["routes"])
             self.assertIn(f"'{route_key}'", tests)
 
-    def test_nonlocal_tab_and_memory_unit_toggle_are_backend_driven(self):
+    def test_sub_usage_button_and_memory_unit_toggle_are_backend_driven(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
         view = (ui_dir / "views" / "nonlocal.js").read_text(encoding="utf-8")
         views = {row["id"]: row for row in api.ui_metadata()["views"]}
-        self.assertEqual(views["nonlocal"]["label"], "Non-local")
-        self.assertEqual(views["nonlocal"]["group"], "data")
-        self.assertIn("nonlocal: nonlocal.render", app)
-        self.assertIn("/api/nonlocal-usage", api_script)
-        self.assertIn("api.nonlocalUsage()", view)
+        self.assertEqual(views["subusage"]["label"], "Sub usage")
+        self.assertEqual(views["subusage"]["group"], "data")
+        self.assertTrue(views["subusage"]["topbar"])
+        self.assertIn("subusage: subusage.render", app)
+        self.assertIn("getElementById('topbar-views')", app)
+        self.assertIn('id="topbar-views"', html)
+        self.assertIn("/api/sub-usage", api_script)
+        self.assertIn("api.subUsage()", view)
         self.assertIn('id="memory-unit-toggle"', html)
         self.assertIn("api.setMemoryUnit", app)
         self.assertIn("ui.memory_unit", app)
@@ -312,6 +315,25 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("modelCatalog?.defaults?.workbench", models)
         self.assertIn("pageView === 'settings' || (pageView === 'practice' && hostedView)", models)
         self.assertIn("if (pageView !== 'settings') restoreModelChoices();", status)
+
+    def test_evidence_uses_one_table_and_one_clickable_reader(self):
+        ui_dir = server.UI_DIR
+        view = (ui_dir / "views" / "evidence.js").read_text(encoding="utf-8")
+        styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
+        filters = {group["id"]: group for group in api.ui_metadata()["evidence_filters"]}
+        self.assertEqual(filters["content"]["defaults"], ["benchmarks", "tests", "logs"])
+        self.assertIn("const COLUMNS = ['Type', 'Path', 'Status', 'Modified']", view)
+        self.assertIn("api.runs", view)
+        self.assertIn("api.logs", view)
+        self.assertIn("api.logTail", view)
+        self.assertIn("evidence-output-path", view)
+        self.assertIn("evidence-path", view)
+        self.assertNotIn("runTable", view)
+        self.assertNotIn("logs.render", view)
+        self.assertNotIn("card('Runners'", view)
+        self.assertFalse((ui_dir / "views" / "logs.js").exists())
+        self.assertIn(".evidence-output-path {", styles)
+        self.assertIn(".evidence-path {", styles)
 
     def test_data_tab_lists_memory_consumers(self):
         ui_dir = server.UI_DIR
@@ -369,7 +391,7 @@ class WorkbenchUiTests(unittest.TestCase):
             groups.setdefault(row["group"], []).append(row["id"])
         self.assertEqual(groups["main"], ["harnesses", "links"])
         self.assertEqual(metadata["default_view"], "links")
-        self.assertEqual(groups["data"], ["data", "docs", "evidence", "models", "nonlocal", "review"])
+        self.assertEqual(groups["data"], ["data", "docs", "evidence", "models", "review", "subusage"])
         self.assertEqual(groups["tests"], ["comparison", "fullstacktest", "images", "practice"])
         self.assertIn('id="datatabs"', html)
         self.assertIn("getElementById('datatabs')", app)

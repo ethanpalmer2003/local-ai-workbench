@@ -473,11 +473,28 @@ def _workbench_evidence_issues() -> list[str]:
     for field in ("content_type", "media_types"):
         if field not in annotations:
             issues.append(f"workbench run rows must expose {field}")
-    source = read(WORKBENCH_UI / "views" / "evidence.js")
+    return issues + _evidence_view_issues(read(WORKBENCH_UI / "views" / "evidence.js"))
+
+
+def _evidence_view_issues(source: str) -> list[str]:
+    issues: list[str] = []
     if "evidence_filters" not in source or "aria-pressed" not in source:
         issues.append("evidence view must render backend filter toggles")
     if "<select" in source or "Benchmark and test evidence" in source:
         issues.append("evidence view must use filter toggles instead of a selector or split run card")
+    for needle in (
+        "api.runs",
+        "api.logs",
+        "api.logTail",
+        "table(",
+        "const COLUMNS",
+        "evidence-output-path",
+        "evidence-path",
+    ):
+        if needle not in source:
+            issues.append(f"evidence view must render one unified table with clickable reading ({needle})")
+    if "runTable" in source or "logs.render" in source:
+        issues.append("evidence view must render runs and logs in one table")
     return issues
 
 
@@ -551,10 +568,10 @@ def _workbench_nonlocal_usage_issues(
 ) -> list[str]:
     """Nonlocal usage percentages come from the backend route, never view literals."""
     issues: list[str] = []
-    if "/api/nonlocal-usage" not in api_js or "/api/nonlocal-usage" not in server_source:
-        issues.append("nonlocal usage route must be served and called by the workbench")
-    if "api.nonlocalUsage()" not in view_source:
-        issues.append("nonlocal view must load percentages from /api/nonlocal-usage")
+    if "/api/sub-usage" not in api_js or "/api/sub-usage" not in server_source:
+        issues.append("sub usage route must be served and called by the workbench")
+    if "api.subUsage()" not in view_source:
+        issues.append("sub usage view must load percentages from /api/sub-usage")
     providers_value = metadata.get("nonlocal_providers")
     provider_rows: list[dict[str, object]] = []
     if isinstance(providers_value, list):
@@ -609,15 +626,24 @@ def _workbench_three_row_issues() -> list[str]:
     if order != ["main", "data", "tests"]:
         return ["workbench view_groups must be main, data and tests"]
     by_group: dict[str, list[str]] = {}
+    topbar: list[str] = []
     for row in metadata.get("views", []):
-        if isinstance(row, dict) and isinstance(row.get("group"), str):
+        if not isinstance(row, dict) or not isinstance(row.get("group"), str):
+            continue
+        if row.get("topbar"):
+            topbar.append(str(row.get("id")))
+        else:
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
         "main": ["harnesses", "links"],
-        "data": ["data", "docs", "evidence", "models", "nonlocal", "review"],
+        "data": ["data", "docs", "evidence", "models", "review"],
         "tests": ["comparison", "fullstacktest", "images", "practice"],
     }
-    return [] if by_group == expected else [f"workbench three-row tabs {by_group} do not match {expected}"]
+    if by_group != expected:
+        return [f"workbench three-row tabs {by_group} do not match {expected}"]
+    if topbar != ["subusage"]:
+        return [f"workbench top-right views {topbar} must be ['subusage']"]
+    return []
 
 
 def _workbench_shared_table_issues() -> list[str]:
