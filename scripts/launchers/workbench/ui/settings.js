@@ -191,18 +191,24 @@ function syncRuntimeControls(ref) {
   const state = actionStates.get(ref.serviceId) || null;
   const allowed = new Set(state && Array.isArray(state.actions) ? state.actions : []);
   const baseDisabled = stageBusy || !service?.listening;
+  const selectedModel = () => (ref.model && 'value' in ref.model ? ref.model.value : '');
+  const modelAction = (action) =>
+    runRuntimeAction(ref.serviceId, action, {
+      ...(ref.stage ? { stage: ref.stage } : {}),
+      ...(ref.stage ? {} : { model: selectedModel() }),
+    });
   const controls = actionButtons([
     {
       label: 'Load',
       action: 'load',
       disabled: baseDisabled || !allowed.has('load'),
-      onclick: () => void runRuntimeAction(ref.serviceId, 'load'),
+      onclick: () => void modelAction('load'),
     },
     {
       label: 'Unload',
       action: 'unload',
       disabled: baseDisabled || !allowed.has('unload'),
-      onclick: () => void runRuntimeAction(ref.serviceId, 'unload'),
+      onclick: () => void modelAction('unload'),
     },
   ]);
   ref.controls.replaceChildren(controls);
@@ -327,6 +333,7 @@ const STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 
 
 function stageRowCells(row, modes, ref) {
   ref.serviceId = String(row.listener_service || row.service_id || row.service || row.id || '');
+  ref.stage = String(row.kind === 'stage' ? row.id : row.stage || '');
   ref.hasModel = row.kind !== 'listener';
   const purpose = el('span', { class: 'stage-purpose', text: row.title });
   ref.purpose = purpose;
@@ -640,12 +647,12 @@ async function refreshRuntimeActions() {
   syncStageStatuses();
 }
 
-async function runRuntimeAction(serviceId, action) {
+async function runRuntimeAction(serviceId, action, extra = {}) {
   if (stageBusy) return;
   stageBusy = true;
   syncStageModes();
   try {
-    await api.action(serviceId, action);
+    await api.action(serviceId, action, extra);
   } catch {
     // Keep the current state when the action fails.
   } finally {
@@ -656,6 +663,7 @@ async function runRuntimeAction(serviceId, action) {
       // Leave the last known state when refresh fails.
     }
     syncStageModes();
+    await refreshStageModes();
   }
 }
 

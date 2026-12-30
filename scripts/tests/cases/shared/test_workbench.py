@@ -746,10 +746,66 @@ class WorkbenchActionTests(unittest.TestCase):
             audio_model=lambda: {"id": "tts"},
             post=post,
         )
-        actions._load("audiocpp", seams=seams)
+        actions.perform("audiocpp", "load", seams=seams)
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0][1], "/v1/models/load")
         self.assertEqual(calls[0][2], {"id": "tts"})
+
+    def test_stage_model_actions_use_the_speech_lifecycle_not_the_framework(self):
+        class FakeLifecycle:
+            def __init__(self) -> None:
+                self.modes = {"videogen": "unloaded"}
+                self.states = {"videogen": "unloaded"}
+                self.released: list[str] = []
+
+            def release(self, stage: str) -> None:
+                self.released.append(stage)
+                self.states[stage] = "unloaded"
+
+        class FakeRuntime:
+            def __init__(self) -> None:
+                self.lifecycle = FakeLifecycle()
+                self.loaded: list[str] = []
+
+            def load(self, stage: str) -> None:
+                self.loaded.append(stage)
+                self.lifecycle.states[stage] = "loaded"
+
+            def snapshot(self) -> dict[str, Any]:
+                return {"stages": {}}
+
+        runtime = FakeRuntime()
+        original = (actions._practice_runtime, actions._practice_sessions, actions._practice_handler_class)
+        actions._practice_runtime = runtime
+        actions._practice_sessions = SimpleNamespace(reset=lambda _engine: None)
+        actions._practice_handler_class = cast(Any, object)
+        seams = actions.ActionSeams(port_listening=lambda _port: False)
+        try:
+            actions.perform("comfyui", "load", stage="videogen", seams=seams)
+            self.assertEqual(runtime.loaded, ["videogen"])
+            self.assertEqual(runtime.lifecycle.modes["videogen"], "preload")
+            actions.perform("comfyui", "unload", stage="videogen", seams=seams)
+        finally:
+            actions._practice_runtime, actions._practice_sessions, actions._practice_handler_class = original
+        self.assertEqual(runtime.lifecycle.modes["videogen"], "unloaded")
+        self.assertEqual(runtime.lifecycle.released, ["videogen"])
+
+    def test_coding_model_actions_call_the_backend_model_methods(self):
+        calls: list[tuple[str, str | None]] = []
+        backend = SimpleNamespace(
+            loaded=False,
+            load_model=lambda model: calls.append(("load", model)),
+            unload_model=lambda: calls.append(("unload", None)),
+        )
+        listener = SimpleNamespace(thread=SimpleNamespace(is_alive=lambda: True), backend=backend, stop=lambda: None)
+        actions._hosted["llamacpp"] = listener
+        seams = actions.ActionSeams(port_listening=lambda _port: False)
+        try:
+            actions.perform("llamacpp", "load", model="Muse-Glimmer", seams=seams)
+            actions.perform("llamacpp", "unload", seams=seams)
+        finally:
+            actions._hosted.pop("llamacpp", None)
+        self.assertEqual(calls, [("load", "Muse-Glimmer"), ("unload", None)])
 
     def test_start_many_starts_each_and_reports_failures(self):
         calls: list[str] = []

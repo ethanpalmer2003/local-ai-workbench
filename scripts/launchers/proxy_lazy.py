@@ -57,6 +57,15 @@ class LazyBackend:
             if self.loaded:
                 self._stop()
 
+    def load_model(self, model: str | None = None) -> None:
+        """Load the selected model while leaving framework ownership separate."""
+        _ = model
+        self.start_backend()
+
+    def unload_model(self) -> None:
+        """Unload the active model while leaving the proxy listener running."""
+        self.stop_backend()
+
     def acquire(self, _model: str | None = None) -> None:
         """Start the backend if needed. Subclasses may select a model from this argument."""
         with self._lock:

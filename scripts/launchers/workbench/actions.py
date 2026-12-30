@@ -176,7 +176,9 @@ def _state(service_id: str, active: ActionSeams) -> dict[str, Any]:
         pid = process.pid if process is not None else os.getpid() if listener is not None and owned else None
     supported = ["start", "stop"]
     if service_id in LOCAL_LISTENERS:
-        supported += ["listener_start", "listener_stop", "load", "unload"]
+        supported += ["listener_start", "listener_stop"]
+        if service_id != "koboldcpp":
+            supported += ["load", "unload"]
     elif service_id in _model_actions(active):
         supported += ["load", "unload"]
     return {"id": service_id, "owned": owned, "pid": pid, "actions": supported, "framework_loaded": framework_loaded}
@@ -539,42 +541,59 @@ def _stop(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any
     return _state(service_id, active)
 
 
-def _local_model_route(service_id: str, active: ActionSeams, load: bool) -> dict[str, Any]:
-    if service_id == "asr":
-        _ensure_practice(active)
-        mode = "preload" if load else "unloaded"
-        if _practice_runtime is not None:
-            speech_stages.change(_practice_runtime, {"stage": "asr", "mode": mode}, _practice_sessions)
-        return _state(service_id, active)
-    if service_id == "koboldcpp":
-        if load:
-            return _start_kobold_backend(active)
-        with _state_lock:
-            process = _owned.get("koboldcpp")
-        if process is None or process.poll() is not None:
-            raise RuntimeError("koboldcpp framework is not running")
-        _stop_process("koboldcpp", active)
-        api.invalidate_caches()
-        return _state(service_id, active)
+def _speech_stage_route(service_id: str, stage: str, active: ActionSeams, load: bool) -> dict[str, Any]:
+    if stage not in speech_stages.STAGES:
+        raise ValueError(f"Unknown speech stage: {stage}")
+    _ensure_practice(active)
+    if _practice_runtime is None:
+        raise RuntimeError("speech workspace is still starting")
+    mode = "preload" if load else "unloaded"
+    speech_stages.change(_practice_runtime, {"stage": stage, "mode": mode}, _practice_sessions)
+    return _state(service_id, active)
+
+
+def _coding_model_route(service_id: str, active: ActionSeams, load: bool, model: str | None) -> dict[str, Any]:
     listener = _hosted_listener(service_id, active)
     backend = getattr(listener, "backend", None)
     if backend is None:
         raise ValueError(f"{service_id} has no model load route")
     if load:
-        backend.start_backend()
+        backend.load_model(model)
     else:
-        backend.stop_backend()
+        backend.unload_model()
     api.invalidate_caches()
     return _state(service_id, active)
 
 
-def _model_route(service_id: str, active: ActionSeams, index: int, missing: str) -> dict[str, Any]:
+def _local_model_route(
+    service_id: str, active: ActionSeams, load: bool, *, stage: str | None = None, model: str | None = None
+) -> dict[str, Any]:
+    if stage is not None:
+        return _speech_stage_route(service_id, stage, active, load)
+    if service_id == "asr":
+        return _speech_stage_route(service_id, "asr", active, load)
+    if service_id == "koboldcpp":
+        raise ValueError("koboldcpp has no model load route")
+    return _coding_model_route(service_id, active, load, model)
+
+
+def _model_route(
+    service_id: str,
+    active: ActionSeams,
+    index: int,
+    missing: str,
+    *,
+    stage: str | None = None,
+    model: str | None = None,
+) -> dict[str, Any]:
+    if stage is not None:
+        return _speech_stage_route(service_id, stage, active, index == 0)
     actions = _model_actions(active).get(service_id)
     if actions is not None:
         actions[index]()
         return _state(service_id, active)
     if service_id in LOCAL_LISTENERS:
-        return _local_model_route(service_id, active, index == 0)
+        return _local_model_route(service_id, active, index == 0, model=model)
     raise ValueError(f"{service_id} {missing}")
 
 
@@ -600,14 +619,6 @@ def _listener_stop(service_id: str, *, seams: ActionSeams | None = None) -> dict
     return _state(service_id, active)
 
 
-def _load(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
-    return _model_route(service_id, _seams(seams), 0, "has no model load route; start or stop it instead")
-
-
-def _unload(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
-    return _model_route(service_id, _seams(seams), 1, "has no model unload route; stop it instead")
-
-
 def start_many(service_ids: list[str], *, seams: ActionSeams | None = None) -> dict[str, Any]:
     """Start several managed services one after another. One failure does not stop the rest."""
     active = _seams(seams)
@@ -631,7 +642,14 @@ def start_many(service_ids: list[str], *, seams: ActionSeams | None = None) -> d
         _action_lock.release()
 
 
-def perform(service_id: str, action: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
+def perform(
+    service_id: str,
+    action: str,
+    *,
+    seams: ActionSeams | None = None,
+    stage: str | None = None,
+    model: str | None = None,
+) -> dict[str, Any]:
     """Run one allowlisted action. A second action while one runs is refused."""
     active = _seams(seams)
     runners: dict[str, Callable[..., dict[str, Any]]] = {
@@ -639,16 +657,18 @@ def perform(service_id: str, action: str, *, seams: ActionSeams | None = None) -
         "stop": _stop,
         "listener_start": _listener_start,
         "listener_stop": _listener_stop,
-        "load": _load,
-        "unload": _unload,
     }
-    if action not in runners:
+    if action not in (*runners, "load", "unload"):
         raise ValueError(f"Unknown action: {action}")
     if not _action_lock.acquire(blocking=False):
         raise BlockingIOError("Another workbench action is running")
     try:
         print(f"[workbench] {action} {service_id}", flush=True)
-        result = runners[action](service_id, seams=active)
+        if action in ("load", "unload"):
+            index = 0 if action == "load" else 1
+            result = _model_route(service_id, active, index, f"has no model {action} route", stage=stage, model=model)
+        else:
+            result = runners[action](service_id, seams=active)
         api.invalidate_caches()
         return result
     finally:

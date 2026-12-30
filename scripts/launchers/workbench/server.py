@@ -618,7 +618,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             service_id, action = body.get("service"), body.get("action")
             if not isinstance(service_id, str) or not isinstance(action, str):
                 raise ValueError("Expected string service and action fields")
-            payload = actions.perform(service_id, action)
+            stage, model = body.get("stage"), body.get("model")
+            if stage is not None and not isinstance(stage, str):
+                raise ValueError("Expected a string stage field")
+            if model is not None and not isinstance(model, str):
+                raise ValueError("Expected a string model field")
+            payload = actions.perform(service_id, action, stage=stage, model=model)
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
     def _bounded_body(self, max_bytes: int) -> bytes:

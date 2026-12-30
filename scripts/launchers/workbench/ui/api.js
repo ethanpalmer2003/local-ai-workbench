@@ -151,7 +151,7 @@ export const api = {
   generateImage: (payload) => postJson('/api/generate-image', payload),
   logTail: (path, lines = 200) =>
     getJson(`/api/log-tail?path=${encodeURIComponent(path)}&lines=${encodeURIComponent(lines)}`),
-  action: (service, action) => postJson('/api/action', { service, action }),
+  action: (service, action, extra = {}) => postJson('/api/action', { service, action, ...extra }),
   setMemoryUnit: (unit) => postJson('/api/memory-unit', { unit }),
   harnessAction: (harness, action) => postJson('/api/harness', { harness, action }),
   startMany: (services) => postJson('/api/start-many', { services }),
