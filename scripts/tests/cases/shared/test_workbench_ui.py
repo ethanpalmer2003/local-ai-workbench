@@ -110,15 +110,14 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_slider_panels_fit_content_and_models_use_end_framework_labels(self):
         ui_dir = server.UI_DIR
         css = (ui_dir / "styles.css").read_text(encoding="utf-8")
-        image_labels = [label for _key, label, _runtime in profile_cfg.IMAGE_CHOICES]
-        video_labels = [label for _key, label, _runtime in profile_cfg.VIDEO_CHOICES]
+        stages = {row["id"]: row for row in api.ui_metadata()["stages"]}
         self.assertIn("bottom: auto; max-height: 96vh;", css)
         self.assertIn(".slider-panel { width: fit-content;", css)
         self.assertIn(".table-wrap .stage-model { width: 13rem;", css)
-        self.assertIn("Nova3D (sd.cpp)", image_labels)
-        self.assertIn("Nova3D (ComfyUI)", image_labels)
-        self.assertIn("FLUX 3 Klein (ComfyUI)", image_labels)
-        self.assertIn("LTX 2.5 (ComfyUI)", video_labels)
+        self.assertGreater(stages["asr"]["framework_options"], 1)
+        self.assertEqual(stages["image"]["framework_options"], 2)
+        self.assertEqual(stages["videogen"]["framework_options"], 1)
+        self.assertEqual({runtime for _key, _label, runtime in profile_cfg.IMAGE_CHOICES}, {"sd.cpp", "ComfyUI"})
 
     def test_slider_value_sits_in_the_header_row(self):
         ui_dir = server.UI_DIR
@@ -571,7 +570,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn(".stage-row", styles)
         self.assertNotIn(".stage-rows", styles)
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
-        self.assertIn("showFramework && row.framework ? `${row.label} (${row.framework})` : row.label", settings)
+        self.assertIn("showFramework ? row.framework || row.runtime || '' : ''", settings)
+        self.assertIn("framework ? `${row.label} (${framework})` : row.label", settings)
         self.assertIn("--stop-bg:", shared)
         icon_button = shared.split(".icon-button {", 1)[1].split("}", 1)[0]
         self.assertIn("background: var(--on-bg);", icon_button)

@@ -507,7 +507,8 @@ function syncStageModes(lifecycle) {
 }
 
 function option(row, selectedId, showFramework) {
-  const label = showFramework && row.framework ? `${row.label} (${row.framework})` : row.label;
+  const framework = showFramework ? row.framework || row.runtime || '' : '';
+  const label = framework ? `${row.label} (${framework})` : row.label;
   const choice = el('option', { value: row.id, text: label + (row.available ? '' : ' (unavailable)') });
   if (!row.available) choice.disabled = true;
   if (row.id === selectedId) choice.selected = true;

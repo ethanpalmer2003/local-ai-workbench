@@ -90,6 +90,10 @@ def _framework_options(models: Sequence[Mapping[str, object]], fallback: int = 1
     return len(frameworks) if frameworks else fallback
 
 
+def _choice_frameworks(choices: Sequence[tuple[str, str, str]]) -> int:
+    return len({str(runtime) for _key, _label, runtime in choices})
+
+
 def _multilingual_rows() -> list[dict[str, object]]:
     asr_models = [
         {
@@ -191,6 +195,11 @@ def ui_metadata() -> dict[str, Any]:
     """Backend-owned workbench labels, stage models, combinations and launch commands."""
     stage_rows: list[dict[str, object]] = []
     asr_frameworks = _framework_options(practice_asr.asr_options())
+    stage_frameworks = {
+        "asr": asr_frameworks,
+        "image": _choice_frameworks(profile_cfg.IMAGE_CHOICES),
+        "videogen": _choice_frameworks(profile_cfg.VIDEO_CHOICES),
+    }
     for stage in stages.STAGES:
         framework = DEFAULT_FRAMEWORKS[STAGE_CATEGORIES[stage]]
         listener_service = "asr" if stage == "asr" else framework
@@ -203,7 +212,7 @@ def ui_metadata() -> dict[str, Any]:
             "service_id": listener_service,
             "listener_service": listener_service,
             "framework_from_catalog": stage == "asr",
-            "framework_options": asr_frameworks if stage == "asr" else 1,
+            "framework_options": stage_frameworks.get(stage, 1),
         }
         if stage == "image":
             row.update(model=base_cfg.SDCPP_SERVICE.model, view="images")

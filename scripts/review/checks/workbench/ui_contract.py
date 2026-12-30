@@ -314,8 +314,9 @@ def _model_choice_label_issues() -> list[str]:
     settings = _read(project_cfg.component("workbench").launcher_dir / "ui" / "settings.js")
     checks = (
         (
-            "row.framework ? `${row.label} (${row.framework})` : row.label" in settings,
-            "stage model options must show the framework when the catalog carries one",
+            "showFramework ? row.framework || row.runtime || '' : ''" in settings
+            and "framework ? `${row.label} (${framework})` : row.label" in settings,
+            "stage model options must show the framework only when multiple frameworks exist",
         ),
     )
     return [message for passed, message in checks if not passed]

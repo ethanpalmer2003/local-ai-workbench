@@ -106,7 +106,15 @@ function syncMediaPickers() {
     const select = $(id),
       rows = modelCatalog?.[kind] || [];
     if (!select || !rows.length) continue;
-    select.replaceChildren(...rows.map((row) => modelOption(row.label, row.id, row.available, row.reason)));
+    const frameworks = new Set(rows.map((row) => row.framework || row.runtime).filter(Boolean));
+    const showFramework = frameworks.size > 1;
+    select.replaceChildren(
+      ...rows.map((row) => {
+        const framework = showFramework ? row.framework || row.runtime || '' : '';
+        const label = framework ? `${row.label} (${framework})` : row.label;
+        return modelOption(label, row.id, row.available, row.reason);
+      }),
+    );
     const wanted = modelCatalog.selected?.[kind];
     select.value = rows.some((row) => row.id === wanted && row.available)
       ? wanted
