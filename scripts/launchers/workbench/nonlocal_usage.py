@@ -1,6 +1,6 @@
 """Usage percentages for every configured nonlocal coding-agent key.
 
-Each provider row carries one primary percentage plus optional rolling windows. Keys stay in the
+Each provider row carries one monthly percentage plus optional shorter windows. Keys stay in the
 environment: only the env var name and whether it is set are returned.
 """
 
@@ -125,15 +125,10 @@ def _openrouter_row(provider: coding_clients.NonlocalProviderSettings, key: str,
     if limit is None or limit <= 0:
         limit = _number(budget.get("limit_usd"))
     percent = _percent(usage, limit)
-    resets_at = _text(budget.get("resets_at")) or None
-    windows: list[UsageWindow] = []
-    if percent is not None:
-        windows.append({"id": "monthly", "label": "monthly", "percent": percent, "resets_at": resets_at})
     if percent is not None:
         base["percent"] = percent
     if usage is not None and limit is not None:
         base["detail"] = f"${usage:.2f} / ${limit:.2f}"
-    base["windows"] = windows
     return base
 
 
@@ -165,9 +160,11 @@ def _opencode_row(provider: coding_clients.NonlocalProviderSettings, key: str, r
     windows = _opencode_windows(usage)
     if not windows:
         return _failed(base, "no usage data")
-    primary = _windows_max(windows)
-    base["percent"] = primary
-    base["windows"] = windows
+    monthly = next(
+        (item["percent"] for item in windows if item["id"] == "monthly" and item["percent"] is not None), None
+    )
+    base["percent"] = monthly if monthly is not None else _windows_max(windows)
+    base["windows"] = [item for item in windows if item["id"] != "monthly"]
     if any(item["percent"] is not None and item["percent"] >= 100 for item in windows):
         base["status"] = "limited"
     return base

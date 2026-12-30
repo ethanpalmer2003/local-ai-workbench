@@ -95,9 +95,8 @@ class NonlocalUsageTests(unittest.TestCase):
         self.assertEqual(rows["openrouter"]["key_env"], "OPENROUTER_KEY")
         self.assertEqual(rows["opencode-go"]["percent"], 100.0)
         self.assertEqual(rows["opencode-go"]["status"], "limited")
-        self.assertEqual(
-            [window["label"] for window in rows["opencode-go"]["windows"]], ["rolling", "weekly", "monthly"]
-        )
+        self.assertEqual(rows["openrouter"]["windows"], [])
+        self.assertEqual([window["label"] for window in rows["opencode-go"]["windows"]], ["rolling", "weekly"])
         self.assertEqual(rows["commandcode"]["percent"], 9.3)
         self.assertEqual(rows["commandcode"]["detail"], "GOAT · $6.50 / $70.00")
         self.assertEqual([window["percent"] for window in rows["commandcode"]["windows"]], [10.0, 20.0])
