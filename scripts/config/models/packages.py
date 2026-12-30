@@ -41,7 +41,6 @@ PACKAGES: tuple[ModelPackage, ...] = (
                 "videogen/ltx-2.5-upscaler-x2-unsloth",
             ),
         ),
-        notes="Peak estimate: max(text encoder, diffusion/decode); conv VAE alternate not counted.",
     ),
     ModelPackage(
         "imagegen/nova3d-xl",
@@ -94,7 +93,7 @@ PACKAGES: tuple[ModelPackage, ...] = (
         ("llamacpp/Qwen4-35B-A3B-UD-IQ4_XS", "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE"),
         vram_ignore=("llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE",),
         vram_cpu_moe=(("llamacpp/Qwen4-35B-A3B-UD-IQ4_XS", 20),),
-        notes="Default repo settings: 128K context, int8/q8_0 KV, n-cpu-moe 20. PLE stays on CPU/SSD.",
+        notes="PLE stays on CPU/SSD.",
     ),
     ModelPackage(
         "speech/asr/llamacpp/qwen3-asr-1.7b",
