@@ -64,6 +64,8 @@ function parseSettings(text, models = [], pathHint = '') {
   const byToken = (token) => models.find((model) => model.toLowerCase().includes(token)) || '';
   if (modelName.includes('flux')) parsed.model = byToken('flux');
   else if (modelName.includes('qwen')) parsed.model = byToken('qwen');
+  else if (modelName.includes('z-image')) parsed.model = byToken('z-image');
+  else if (modelName.includes('anima')) parsed.model = byToken('anima');
   else if (modelName.includes('nova')) parsed.model = byToken('nova');
   const foundLoras = new Map();
   for (const match of text.matchAll(/<lora:([^:>\s]+)(?::([0-9]*\.?[0-9]+))?>/g)) {

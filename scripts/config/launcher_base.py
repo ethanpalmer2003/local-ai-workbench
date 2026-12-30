@@ -265,6 +265,31 @@ _SDCPP_RECORDS = (
             "cfg-scale": 1.0,
         },
     ),
+    (
+        "z-image-turbo-q4",
+        str(model_path("imagegen/z-image-turbo-Q4_K_M")),
+        "zimage/turbo",
+        {
+            "diffusion-model": str(model_path("imagegen/z-image-turbo-Q4_K_M")),
+            "llm": str(model_path("imagegen/qwen3-4b-instruct-2507-UD-Q4_K_XL")),
+            "vae": str(model_path("imagegen/z-image-vae")),
+            "steps": 8,
+            "cfg-scale": 1.0,
+        },
+    ),
+    (
+        "anima-turbo-q4",
+        str(model_path("imagegen/anima-turbo-v1.2b-Q4_K_M")),
+        "anima/turbo",
+        {
+            "diffusion-model": str(model_path("imagegen/anima-turbo-v1.2b-Q4_K_M")),
+            "llm": str(model_path("imagegen/qwen3-06b-base-Q4_K_M")),
+            "vae": str(model_path("imagegen/qwen-image-vae")),
+            "steps": 8,
+            "cfg-scale": 1.0,
+            "sampling-method": "euler",
+        },
+    ),
 )
 SDCPP_PROFILES = {name: (path, key) for name, path, key, _args in _SDCPP_RECORDS}
 SDCPP_MODELS = {name: path for name, path, _key, _args in _SDCPP_RECORDS}

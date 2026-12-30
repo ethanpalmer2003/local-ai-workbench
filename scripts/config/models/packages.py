@@ -78,6 +78,16 @@ PACKAGES: tuple[ModelPackage, ...] = (
         ),
     ),
     ModelPackage(
+        "imagegen/z-image-turbo",
+        "image",
+        ("imagegen/z-image-turbo-Q4_K_M", "imagegen/qwen3-4b-instruct-2507-UD-Q4_K_XL", "imagegen/z-image-vae"),
+    ),
+    ModelPackage(
+        "imagegen/anima-turbo",
+        "image",
+        ("imagegen/anima-turbo-v1.2b-Q4_K_M", "imagegen/qwen3-06b-base-Q4_K_M", "imagegen/qwen-image-vae"),
+    ),
+    ModelPackage(
         "llamacpp/gemma-4-E4B",
         "llm-multilingual",
         ("llamacpp/gemma-4-E4B-it-IQ4_XS", "llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16"),

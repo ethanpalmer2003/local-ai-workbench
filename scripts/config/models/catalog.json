@@ -445,6 +445,60 @@
       "notes": "",
       "sha256": "1b9c613fe3b058895885105e696c203a1a0b47c37eace80d18b51e20dcdc5ffd",
       "source_page": "https://huggingface.co/FluidVoice-Labs/fluid-speech-pro-gguf"
+    },
+    {
+      "category": "image",
+      "label": "imagegen/z-image-turbo-Q4_K_M",
+      "filename": "unet/z-image-turbo-Q4_K_M.gguf",
+      "url": "https://huggingface.co/unsloth/Z-Image-Turbo-GGUF/resolve/main/z-image-turbo-Q4_K_M.gguf",
+      "notes": "",
+      "sha256": "4ab6bceb1f0b82c9e725f123848018eac662a6fc1d467c019e13e701afb7b55c",
+      "source_page": "https://huggingface.co/unsloth/Z-Image-Turbo-GGUF"
+    },
+    {
+      "category": "image",
+      "label": "imagegen/qwen3-4b-instruct-2507-UD-Q4_K_XL",
+      "filename": "Qwen3-4B-Instruct-2507-UD-Q4_K_XL.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-UD-Q4_K_XL.gguf",
+      "notes": "",
+      "sha256": "4bbe1f2f8ebe69fad3be8e15d69f220b06448a9dd26f82d7d81cce88ebfc39fd",
+      "source_page": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF"
+    },
+    {
+      "category": "image",
+      "label": "imagegen/z-image-vae",
+      "filename": "z_image_ae.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors",
+      "notes": "",
+      "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+      "source_page": "https://huggingface.co/Comfy-Org/z_image_turbo"
+    },
+    {
+      "category": "image",
+      "label": "imagegen/anima-turbo-v1.2b-Q4_K_M",
+      "filename": "unet/anima-turbo-v1.2b-Q4_K_M.gguf",
+      "url": "https://huggingface.co/EternalDragon/Anima-Turbo-V1.2b-GGUF/resolve/main/anima-turbo-v1.2b-Q4_K_M.gguf",
+      "notes": "CircleStone non-commercial license",
+      "sha256": "0d69441c29840ca3a4aa5392538b6d62bd87ef1a05671cfba3b806d322576725",
+      "source_page": "https://huggingface.co/EternalDragon/Anima-Turbo-V1.2b-GGUF"
+    },
+    {
+      "category": "image",
+      "label": "imagegen/qwen3-06b-base-Q4_K_M",
+      "filename": "Qwen3-0.6B-Base-Q4_K_M.gguf",
+      "url": "https://huggingface.co/mradermacher/Qwen3-0.6B-Base-GGUF/resolve/main/Qwen3-0.6B-Base.Q4_K_M.gguf",
+      "notes": "",
+      "sha256": "1c728e4fe4abb28cde33b59cd66396e62b2ef755f53db44cdb54e9655b863782",
+      "source_page": "https://huggingface.co/mradermacher/Qwen3-0.6B-Base-GGUF"
+    },
+    {
+      "category": "image",
+      "label": "imagegen/qwen-image-vae",
+      "filename": "qwen_image_vae.safetensors",
+      "url": "https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/vae/qwen_image_vae.safetensors",
+      "notes": "",
+      "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
+      "source_page": "https://huggingface.co/circlestone-labs/Anima"
     }
   ]
 }

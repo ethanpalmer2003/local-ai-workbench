@@ -38,6 +38,7 @@ still runs `replace` warns when the new model is not installed.
 
 ## Selection principles
 
+- Model setup targets the default runtime only. add other backends only when explicitly requested.
 - Test regular quantizations from Unsloth and ISTA.
 - Prefer the higher quant when disk space allows it.
 - Avoid fine-tunes that cap thinking or uncensor the model, because they can loop.
