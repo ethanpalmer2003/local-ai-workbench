@@ -405,6 +405,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('id="memory-panel"', html)
         self.assertIn("memoryView.render", settings)
         self.assertIn("/api/memory-consumers", api_script)
+        self.assertIn("fresh: true", api_script)
         self.assertIn("api.memoryUsage()", view)
         self.assertIn("text: 'Refresh'", view)
         self.assertIn("stat('VRAM'", view)

@@ -42,11 +42,11 @@ async function askToken() {
 
 const cache = new Map();
 
-/** @param {string} path @param {RequestInit & { silent401?: boolean }} [options] */
+/** @param {string} path @param {RequestInit & { silent401?: boolean, fresh?: boolean }} [options] */
 async function request(path, options = {}) {
-  const { silent401 = false, ...fetchOptions } = options;
+  const { silent401 = false, fresh = false, ...fetchOptions } = options;
   const isGet = !fetchOptions.method || fetchOptions.method === 'GET';
-  const hit = isGet ? cache.get(path) : null;
+  const hit = isGet && !fresh ? cache.get(path) : null;
   if (hit) return hit.data;
   const send = () =>
     fetch(path, {
@@ -72,9 +72,9 @@ async function request(path, options = {}) {
     throw new Error(`${response.status} ${response.statusText}: ${text}`);
   }
   const data = await response.json();
-  if (isGet) {
+  if (isGet && !fresh) {
     cache.set(path, { data });
-  } else {
+  } else if (!isGet) {
     cache.clear();
   }
   return data;
@@ -131,7 +131,7 @@ export const api = {
   services: () => getJson('/api/services'),
   harnesses: () => getJson('/api/harnesses'),
   subUsage: () => getJson('/api/sub-usage'),
-  memoryUsage: () => getJson('/api/memory-consumers'),
+  memoryUsage: () => getJson('/api/memory-consumers', { fresh: true }),
   actions: () => getJson('/api/actions'),
   runs: (filters = {}) => {
     const params = new URLSearchParams();
