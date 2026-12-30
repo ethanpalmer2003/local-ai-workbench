@@ -253,7 +253,12 @@ export function table(columns, rows, options = {}) {
         draw();
       });
       options.append(
-        el('label', { class: 'column-filter-option', for: id }, checkbox, el('span', { text: value || '(blank)' })),
+        el(
+          'label',
+          { class: 'column-filter-option', for: id, title: value || '(blank)' },
+          checkbox,
+          el('span', { text: value || '(blank)' }),
+        ),
       );
     }
     const clear = el('button', {
@@ -282,7 +287,8 @@ export function table(columns, rows, options = {}) {
     const width = Math.min(240, window.innerWidth - 16);
     menu.style.width = `${width}px`;
     menu.style.left = `${Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))}px`;
-    menu.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - 280)}px`;
+    const menuHeight = Math.min(menu.scrollHeight, 264, window.innerHeight - 16);
+    menu.style.top = `${Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - menuHeight - 8))}px`;
     menuButton = button;
     document.addEventListener('click', onOutside);
     document.addEventListener('keydown', onKey);
