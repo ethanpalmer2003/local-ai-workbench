@@ -5,6 +5,7 @@ the sdxl extra_model_paths section
 """
 
 import base64
+import hashlib
 import json
 import time
 import uuid
@@ -98,6 +99,7 @@ def _ksampler_inputs(
     *,
     steps: int,
     cfg: float,
+    denoise: float = 1.0,
 ) -> dict[str, Any]:
     return {
         "model": model_ref,
@@ -109,7 +111,7 @@ def _ksampler_inputs(
         "cfg": float(request.get("cfg_scale") or request.get("cfg") or cfg),
         "sampler_name": request.get("sampler_name") or "euler",
         "scheduler": "normal",
-        "denoise": 1.0,
+        "denoise": denoise,
     }
 
 
@@ -117,6 +119,71 @@ def _finish(graph: dict[str, Any], samples_id: str, prefix: str) -> dict[str, An
     graph["11"] = {"class_type": "VAEDecode", "inputs": {"samples": [samples_id, 0], "vae": ["3", 0]}}
     graph["12"] = {"class_type": "SaveImage", "inputs": {"images": ["11", 0], "filename_prefix": prefix}}
     return graph
+
+
+def _strength(request: dict[str, Any]) -> float:
+    value = request.get("strength")
+    strength = 0.75 if value is None else float(value)
+    if not 0.0 <= strength <= 1.0:
+        raise ValueError("Strength must be between 0 and 1")
+    return strength
+
+
+def _init_image_ref(graph: dict[str, Any], request: dict[str, Any], width: int, height: int) -> list[str | int] | None:
+    name = request.get("_init_image_name")
+    if not isinstance(name, str) or not name:
+        return None
+    graph["20"] = {"class_type": "LoadImage", "inputs": {"image": name}}
+    graph["21"] = {
+        "class_type": "ImageScale",
+        "inputs": {
+            "image": ["20", 0],
+            "upscale_method": "lanczos",
+            "width": width,
+            "height": height,
+            "crop": "disabled",
+        },
+    }
+    graph["22"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["21", 0], "vae": ["3", 0]}}
+    return ["22", 0]
+
+
+def _decode_init_image(value: object) -> tuple[bytes, str]:
+    if not isinstance(value, str) or not value:
+        raise ValueError("init_image must be a data URL")
+    head, separator, body = value.partition(",")
+    if not separator or not head.startswith("data:image/"):
+        raise ValueError("init_image must be a data URL")
+    mime = head[5:].split(";", 1)[0] or "image/png"
+    try:
+        raw = base64.b64decode(body, validate=True)
+    except (ValueError, TypeError) as error:
+        raise ValueError("init_image is not valid base64") from error
+    if not raw:
+        raise ValueError("init_image is empty")
+    return raw, mime
+
+
+def upload_init_image(base: str, value: object) -> str:
+    raw, mime = _decode_init_image(value)
+    suffix = {"image/jpeg": ".jpg", "image/webp": ".webp"}.get(mime, ".png")
+    filename = f"workbench-init-{hashlib.sha256(raw).hexdigest()[:12]}{suffix}"
+    try:
+        response = requests.post(
+            base + "/upload/image",
+            files={"image": (filename, raw, mime)},
+            data={"overwrite": "true", "type": "input"},
+            timeout=SUBMIT_TIMEOUT,
+        )
+    except requests.RequestException as error:
+        raise RuntimeError(f"ComfyUI refused the input image: {error}") from error
+    if response.status_code != 200:
+        raise RuntimeError(f"ComfyUI refused the input image: {response.text[:200]}")
+    payload = response.json()
+    if not isinstance(payload, dict) or not isinstance(payload.get("name"), str):
+        raise RuntimeError("ComfyUI returned no uploaded image name")
+    subfolder = payload.get("subfolder")
+    return f"{subfolder}/{payload['name']}" if isinstance(subfolder, str) and subfolder else payload["name"]
 
 
 def image_graph(request: dict[str, Any], *, lora_folder: Path | None = None) -> dict[str, Any]:
@@ -129,7 +196,8 @@ def image_graph(request: dict[str, Any], *, lora_folder: Path | None = None) -> 
         },
         SDXL_VAE,
     )
-    graph["9"] = _latent("EmptyLatentImage", request)
+    width, height = _size(request)
+    init_ref = _init_image_ref(graph, request, width, height)
     model_ref = ["1", 0]
     clip_ref = ["2", 0]
     for index, row in enumerate(speaker_profiles.lora_rows(request.get("loras"), folder=lora_folder), start=100):
@@ -145,11 +213,22 @@ def image_graph(request: dict[str, Any], *, lora_folder: Path | None = None) -> 
             },
         }
         model_ref, clip_ref = [node_id, 0], [node_id, 0]
+    if init_ref is None:
+        graph["9"] = _latent("EmptyLatentImage", request)
     graph["6"] = _encode(request.get("prompt") or "", clip_ref)
     graph["7"] = _encode(request.get("negative") or "", clip_ref)
     graph["10"] = {
         "class_type": "KSampler",
-        "inputs": _ksampler_inputs(request, model_ref, ["6", 0], ["7", 0], "9", steps=20, cfg=7.0),
+        "inputs": _ksampler_inputs(
+            request,
+            model_ref,
+            ["6", 0],
+            ["7", 0],
+            "22" if init_ref else "9",
+            steps=20,
+            cfg=7.0,
+            denoise=_strength(request) if init_ref else 1.0,
+        ),
     }
     return _finish(graph, "10", "nova3d")
 
@@ -161,7 +240,6 @@ def _flux3_image_graph(request: dict[str, Any]) -> dict[str, Any]:
         FLUX3_UNET, {"class_type": "CLIPLoaderGGUF", "inputs": {"clip_name": FLUX3_CLIP, "type": "flux3"}}, FLUX2_VAE
     )
     graph["4"] = _encode(request.get("prompt") or "", ["2", 0])
-    graph["5"] = _latent("EmptyFlux2LatentImage", request)
     graph["6"] = {
         "class_type": "Flux2Scheduler",
         "inputs": {"steps": int(request.get("steps") or 16), "width": width, "height": height},
@@ -172,14 +250,28 @@ def _flux3_image_graph(request: dict[str, Any]) -> dict[str, Any]:
     }
     graph["8"] = {"class_type": "BasicGuider", "inputs": {"model": ["1", 0], "conditioning": ["4", 0]}}
     graph["9"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
+    init_ref = _init_image_ref(graph, request, width, height)
+    if init_ref:
+        graph["23"] = {
+            "class_type": "SplitSigmasDenoise",
+            "inputs": {"sigmas": ["6", 0], "denoise": _strength(request)},
+        }
+        graph["24"] = {
+            "class_type": "AddNoise",
+            "inputs": {"model": ["1", 0], "noise": ["7", 0], "sigmas": ["23", 1], "latent_image": init_ref},
+        }
+        latent_ref, sigmas_ref = ["24", 0], ["23", 1]
+    else:
+        graph["5"] = _latent("EmptyFlux2LatentImage", request)
+        latent_ref, sigmas_ref = ["5", 0], ["6", 0]
     graph["10"] = {
         "class_type": "SamplerCustomAdvanced",
         "inputs": {
             "noise": ["7", 0],
             "guider": ["8", 0],
             "sampler": ["9", 0],
-            "sigmas": ["6", 0],
-            "latent_image": ["5", 0],
+            "sigmas": sigmas_ref,
+            "latent_image": latent_ref,
         },
     }
     return _finish(graph, "10", "flux3klein")
@@ -194,10 +286,22 @@ def _qwen21_image_graph(request: dict[str, Any]) -> dict[str, Any]:
     )
     graph["4"] = _encode(request.get("prompt") or "", ["2", 0])
     graph["5"] = _encode(request.get("negative") or "", ["2", 0])
-    graph["9"] = _latent("EmptyLatentImage", request)
+    width, height = _size(request)
+    init_ref = _init_image_ref(graph, request, width, height)
+    if init_ref is None:
+        graph["9"] = _latent("EmptyLatentImage", request)
     graph["10"] = {
         "class_type": "KSampler",
-        "inputs": _ksampler_inputs(request, ["1", 0], ["4", 0], ["5", 0], "9", steps=8, cfg=1.0),
+        "inputs": _ksampler_inputs(
+            request,
+            ["1", 0],
+            ["4", 0],
+            ["5", 0],
+            "22" if init_ref else "9",
+            steps=8,
+            cfg=1.0,
+            denoise=_strength(request) if init_ref else 1.0,
+        ),
     }
     return _finish(graph, "10", "qwen21")
 
@@ -291,7 +395,10 @@ def generate(
             "comfyui-qwen21": (_qwen21_image_graph, "qwen21/turbo"),
         }
         builder, model_key = graphs[str(backend)]
-        graph, kind, key = builder(request), "images", "image"
+        prepared = dict(request)
+        if prepared.get("init_image"):
+            prepared["_init_image_name"] = upload_init_image(base, prepared["init_image"])
+        graph, kind, key = builder(prepared), "images", "image"
         folder = output_dir / "images" / model_key
     elif backend == "comfyui-video":
         graph, kind, key = _video_graph(request), "videogen", "videogen"

@@ -206,6 +206,26 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(qwen["10"]["inputs"]["steps"], 8)
         self.assertEqual(qwen["10"]["inputs"]["cfg"], 1.0)
 
+    def test_the_comfyui_img2img_graphs_encode_the_input_and_denoise(self):
+        from scripts.launchers.speech.asr.shared import comfyui_generation
+
+        request = {"prompt": "a cube", "width": 512, "_init_image_name": "init.png", "strength": 0.6}
+        nova = comfyui_generation.image_graph(request)
+        self.assertEqual(nova["20"]["class_type"], "LoadImage")
+        self.assertEqual(nova["22"]["class_type"], "VAEEncode")
+        self.assertEqual(nova["10"]["inputs"]["latent_image"], ["22", 0])
+        self.assertEqual(nova["10"]["inputs"]["denoise"], 0.6)
+        qwen = comfyui_generation._qwen21_image_graph(request)
+        self.assertEqual(qwen["10"]["inputs"]["latent_image"], ["22", 0])
+        self.assertEqual(qwen["10"]["inputs"]["denoise"], 0.6)
+        flux3 = comfyui_generation._flux3_image_graph(request)
+        self.assertEqual(flux3["23"]["class_type"], "SplitSigmasDenoise")
+        self.assertEqual(flux3["24"]["class_type"], "AddNoise")
+        self.assertEqual(flux3["10"]["inputs"]["sigmas"], ["23", 1])
+        self.assertEqual(flux3["10"]["inputs"]["latent_image"], ["24", 0])
+        raw, mime = comfyui_generation._decode_init_image("data:image/png;base64,aGVsbG8=")
+        self.assertEqual((raw, mime), (b"hello", "image/png"))
+
     def test_the_video_service_joins_the_lifecycle_only_when_supplied(self):
         runtime = _practice_runtime()
         plain = runtime.build(audio_service=_audio_service)

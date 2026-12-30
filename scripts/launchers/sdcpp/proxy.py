@@ -36,6 +36,8 @@ FIELD_MAP = {
     "seed": ("seed",),
     "clip_skip": ("clip_skip",),
     "negative_prompt": ("negative_prompt",),
+    "init_image": ("init_image",),
+    "strength": ("strength",),
 }
 
 CAPABILITY_TTL_SECONDS = 60.0
@@ -74,8 +76,13 @@ def _capabilities() -> tuple[set[str], set[str], set[str]] | None:
     defaults = payload.get("defaults")
     samplers = payload.get("samplers")
     schedulers = payload.get("schedulers")
+    features = payload.get("features_by_mode", {})
+    image_features = features.get("img_gen", {}) if isinstance(features, dict) else {}
+    feature_fields = (
+        {str(key) for key, enabled in image_features.items() if enabled} if isinstance(image_features, dict) else set()
+    )
     support = (
-        _supported_fields(defaults) if isinstance(defaults, dict) else set(),
+        (_supported_fields(defaults) if isinstance(defaults, dict) else set()) | feature_fields,
         {str(name) for name in samplers} if isinstance(samplers, list) else set(),
         {str(name) for name in schedulers} if isinstance(schedulers, list) else set(),
     )

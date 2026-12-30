@@ -198,9 +198,17 @@ class ProxyHTTP(unittest.TestCase):
         )
 
     def test_image_generation_forwarding_and_saving(self):
+        init_image = "data:image/png;base64,AA=="
         status, body, _ = request(
             self.sd_url + "/v1/images/generations",
-            {"prompt": "a red cube", "model": "unknown", "steps": 1, "width": 256},
+            {
+                "prompt": "a red cube",
+                "model": "unknown",
+                "steps": 1,
+                "width": 256,
+                "init_image": init_image,
+                "strength": 0.6,
+            },
         )
         self.assertEqual(status, 200)
         self.assertIn("data", json.loads(body))
@@ -211,6 +219,8 @@ class ProxyHTTP(unittest.TestCase):
         self.assertEqual(forwarded["size"], f"256x{speech_cfg.SDCPP_REQUEST_DEFAULTS['height']}")
         native = json.loads(str(forwarded["prompt"]).split("<sd_cpp_extra_args>")[1].split("</sd_cpp_extra_args>")[0])
         self.assertEqual(native["sample_params"]["sample_steps"], 1)
+        self.assertEqual(native["init_image"], init_image)
+        self.assertEqual(native["strength"], 0.6)
         self.assertEqual(
             native.get("negative_prompt", ""), speech_cfg.SDCPP_REQUEST_DEFAULTS.get("negative_prompt", "")
         )

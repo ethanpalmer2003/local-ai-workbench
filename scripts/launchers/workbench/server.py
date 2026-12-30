@@ -615,7 +615,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _generate_image(self) -> None:
         """Forward one generation request to the sdcpp proxy, which validates and saves the output."""
-        body = self._json_body(65536)
+        body = self._json_body(output_images.MAX_IMAGE_UPLOAD_BYTES * 2)
         body["_skip_save"] = True
         port = api.SERVICE_ENDPOINTS["sdcpp"].port
         request_fn = requests.request if self.seams.request is None else self.seams.request
@@ -625,7 +625,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 f"http://127.0.0.1:{port}/v1/images/generations",
                 data=json.dumps(body).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
-                timeout=180,
+                timeout=300,
             )
         except requests.RequestException as error:
             self._proxy_unavailable("sdcpp", port, error)

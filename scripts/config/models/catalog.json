@@ -499,6 +499,51 @@
       "notes": "",
       "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
       "source_page": "https://huggingface.co/circlestone-labs/Anima"
+    },
+    {
+      "category": "image",
+      "label": "imagegen/animagine-xl-4-Q4_K_S",
+      "filename": "animagine-xl-4.0-Q4_K_S.gguf",
+      "url": "https://huggingface.co/off-grid-ai/animagine-xl-4.0-GGUF/resolve/main/animagine-xl-4.0-Q4_K_S.gguf",
+      "notes": "",
+      "sha256": "8fe04a5ed5b0b5dddc44f0dd1acd4d212102fc5002b4e581998e2d5c3c3ff653",
+      "source_page": "https://huggingface.co/off-grid-ai/animagine-xl-4.0-GGUF"
+    },
+    {
+      "category": "image",
+      "label": "imagegen/ming-image-0.2-design-Q4_K_M",
+      "filename": "unet/Ming-Image-0.2-Design-Q4_K_M.gguf",
+      "url": "https://huggingface.co/Xylolabs/Ming-Image-0.2-Design-GGUF/resolve/main/Ming-Image-0.2-Design-Q4_K_M.gguf",
+      "notes": "",
+      "sha256": "4364d9af52a8bf631af3b01ae78c5f117e16127ae72d7ff5cd919b00db07b39c",
+      "source_page": "https://huggingface.co/Xylolabs/Ming-Image-0.2-Design-GGUF"
+    },
+    {
+      "category": "image",
+      "label": "imagegen/ming-image-0.2-design-te-Q4_K_M",
+      "filename": "Ming-Image-0.2-Design-TE-Q4_K_M.gguf",
+      "url": "https://huggingface.co/Xylolabs/Ming-Image-0.2-Design-GGUF/resolve/main/Ming-Image-0.2-Design-TE-Q4_K_M.gguf",
+      "notes": "",
+      "sha256": "809d42f059c2791c6440cdb11af9396326a1cc1c1d221201c5d610bf6ca15a95",
+      "source_page": "https://huggingface.co/Xylolabs/Ming-Image-0.2-Design-GGUF"
+    },
+    {
+      "category": "image",
+      "label": "imagegen/ming-image-vae",
+      "filename": "ming_image_vae_bf16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/vae/ming_image_vae_bf16.safetensors",
+      "notes": "",
+      "sha256": "7f5bed402dc8c77dc2e0ab1929a85d4df433b7cf7b599dfa8c353da98db0b90a",
+      "source_page": "https://huggingface.co/Comfy-Org/Ming-Image"
+    },
+    {
+      "category": "image",
+      "label": "imagegen/ming-image-tokenizer",
+      "filename": "tokenizers/ming_image_tokenizer.json",
+      "url": "https://huggingface.co/Xylolabs/Ming-Image-0.2-Design-GGUF/resolve/main/tokenizer.json",
+      "notes": "",
+      "sha256": "e7ff01708d504f7bf4dbf7f5815adde57bab9a40e7f563ab6ad1acace4464917",
+      "source_page": "https://huggingface.co/Xylolabs/Ming-Image-0.2-Design-GGUF"
     }
   ]
 }

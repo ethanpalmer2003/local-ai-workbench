@@ -52,7 +52,9 @@ def start(
     if service_id == "audiocpp":
         return audiocpp_proxy.start_listener(public_port=public_port, internal_port=internal_port, quiet=quiet)
     if service_id == "sdcpp":
-        return sdcpp_proxy.start_listener(public_port=public_port, internal_port=internal_port, quiet=quiet)
+        return sdcpp_proxy.start_listener(
+            public_port=public_port, internal_port=internal_port, extra_args=[], quiet=quiet
+        )
     if service_id == "koboldcpp":
         return kobold_lite.start_listener(public_port=public_port, internal_port=internal_port, quiet=quiet)
     if service_id == "comfyui":

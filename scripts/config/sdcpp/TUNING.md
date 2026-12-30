@@ -31,6 +31,17 @@ Screens: [quantized memory](Q4-MEMORY.md), [quantized checkpoint](QUANTIZED.md).
   - Runs `1797019739078629100`, `1797023790913922600` and `1797017787331883200` under
     `data/benchmarks/media_inputs/sdcpp/video_backend_compare/unreviewed/2026-12-11/`.
 
+## Image-to-image timing
+
+- `media_inputs/sdcpp/image_mode_compare`: ROCm sd.cpp, default dimensions, 8 steps for Z-Image, 28 for
+  Nova3D, strength 0.75, two repetitions.
+- Z-Image Turbo (`1798667800713265400`): text median 83.6 s (83.84, 83.38), image 67.4 s (67.41, 67.42).
+  Process peak 11,169 / 11,068 MiB.
+- Nova3D (`1798668353053835100`): text median 15.3 s (15.34, 15.34), image 13.9 s (13.91, 13.89).
+  Process peak 8,391 / 10,029 MiB.
+- Runs `1798667800713265400` and `1798668353053835100` under
+  `data/benchmarks/media_inputs/sdcpp/image_mode_compare/unreviewed/2026-12-30/`.
+
 ## Not measured yet
 
 Setting combinations and visual quality. Screens opt-in. [TODO](../../../notes/TODO.md) covers remaining work.

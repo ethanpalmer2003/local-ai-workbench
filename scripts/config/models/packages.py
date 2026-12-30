@@ -78,6 +78,16 @@ PACKAGES: tuple[ModelPackage, ...] = (
         ),
     ),
     ModelPackage(
+        "imagegen/ming-image-0.2-design",
+        "image",
+        (
+            "imagegen/ming-image-0.2-design-Q4_K_M",
+            "imagegen/ming-image-0.2-design-te-Q4_K_M",
+            "imagegen/ming-image-vae",
+            "imagegen/ming-image-tokenizer",
+        ),
+    ),
+    ModelPackage(
         "imagegen/z-image-turbo",
         "image",
         ("imagegen/z-image-turbo-Q4_K_M", "imagegen/qwen3-4b-instruct-2507-UD-Q4_K_XL", "imagegen/z-image-vae"),

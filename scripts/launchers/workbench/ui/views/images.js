@@ -1,6 +1,15 @@
 import { api } from '../api.js';
 import { card, el, failure } from '../components.js';
 
+function fileDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Image read failed'));
+    reader.readAsDataURL(file);
+  });
+}
+
 function parseSettings(text, models = [], pathHint = '') {
   const parsed = {
     prompt: '',
@@ -140,6 +149,19 @@ export async function render(container, viewId) {
     );
     const modelSelect = el('select', {}, ...imageModels.map((model) => el('option', { value: model, text: model })));
     modelSelect.value = imageModels.includes(stage.model) ? stage.model : imageModels[0];
+    const modeSelect = el(
+      'select',
+      {},
+      el('option', { value: 'text', text: 'Text to image' }),
+      el('option', { value: 'image', text: 'Image to image' }),
+    );
+    const initFileInput = el('input', { type: 'file', accept: 'image/*', class: 'hidden-file' });
+    const initName = el('span', { class: 'muted', text: 'No image' });
+    const initButton = el('button', { type: 'button', onclick: () => initFileInput.click() }, 'Choose image');
+    initFileInput.addEventListener('change', () => {
+      initName.textContent = initFileInput.files && initFileInput.files[0] ? initFileInput.files[0].name : 'No image';
+    });
+    const strengthInput = el('input', { type: 'number', min: '0', max: '1', step: '0.05', value: '0.75' });
     const genStatus = el('p', { class: 'muted', text: '' });
 
     function showError(error) {
@@ -149,6 +171,16 @@ export async function render(container, viewId) {
     function field(label, control, wide = false) {
       return el('label', { class: `gen-field${wide ? ' wide' : ''}` }, el('span', { text: label }), control);
     }
+
+    const sourceField = field('Source', el('div', { class: 'actions' }, initButton, initName, initFileInput));
+    const strengthField = field('Strength', strengthInput);
+    function syncMode() {
+      const imageMode = modeSelect.value === 'image';
+      sourceField.hidden = !imageMode;
+      strengthField.hidden = !imageMode;
+    }
+    modeSelect.addEventListener('change', syncMode);
+    syncMode();
 
     function addLoraRow(file = '', weight = '0.8') {
       const files = ui.image_loras && ui.image_loras.length ? ui.image_loras : [];
@@ -254,6 +286,12 @@ export async function render(container, viewId) {
         .trim();
       const payload = { model: modelSelect.value, prompt: promptText, negative_prompt: negativeBox.value };
       if (byFile.size) payload.loras = [...byFile.values()];
+      if (modeSelect.value === 'image') {
+        const file = initFileInput.files && initFileInput.files[0];
+        if (!file) throw new Error('Choose an image');
+        payload.init_image = await fileDataUrl(file);
+        payload.strength = Number(strengthInput.value || 0.75);
+      }
       const putNumber = (key, control) => {
         if (control.value.trim()) payload[key] = Number(control.value);
       };
@@ -400,6 +438,9 @@ export async function render(container, viewId) {
         'div',
         { class: 'gen-row' },
         field('Model', modelSelect, true),
+        field('Mode', modeSelect, true),
+        sourceField,
+        strengthField,
         field('Sampler', samplerInput, true),
         field('Steps', stepsInput),
         field('CFG', cfgInput),

@@ -290,6 +290,33 @@ _SDCPP_RECORDS = (
             "sampling-method": "euler",
         },
     ),
+    (
+        "animagine-xl-4-q4",
+        str(model_path("imagegen/animagine-xl-4-Q4_K_S")),
+        "animagine/xl4",
+        {
+            "m": str(model_path("imagegen/animagine-xl-4-Q4_K_S")),
+            "steps": 28,
+            "cfg-scale": 5.0,
+            "sampling-method": "dpm++2m",
+        },
+    ),
+    (
+        "ming-image-02-q4",
+        str(model_path("imagegen/ming-image-0.2-design-Q4_K_M")),
+        "ming/design",
+        {
+            "diffusion-model": str(model_path("imagegen/ming-image-0.2-design-Q4_K_M")),
+            "llm": str(model_path("imagegen/ming-image-0.2-design-te-Q4_K_M")),
+            "vae": str(model_path("imagegen/ming-image-vae")),
+            "tokenizer": str(model_path("imagegen/ming-image-tokenizer")),
+            "steps": 11,
+            "cfg-scale": 1.0,
+            "sampling-method": "euler",
+            "flow-shift": 6.0,
+            "backend": "te=cpu",
+        },
+    ),
 )
 SDCPP_PROFILES = {name: (path, key) for name, path, key, _args in _SDCPP_RECORDS}
 SDCPP_MODELS = {name: path for name, path, _key, _args in _SDCPP_RECORDS}

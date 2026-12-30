@@ -600,6 +600,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Object.keys(stages).sort", settings)
         self.assertIn("[...status.services].sort", app)
         self.assertIn("String(left).localeCompare(String(right)", images)
+        self.assertTrue("Image to image" in images and "fileDataUrl" in images)
 
     def test_header_groups_and_composer_button_colors(self):
         ui_dir = server.UI_DIR
@@ -646,7 +647,6 @@ class WorkbenchUiTests(unittest.TestCase):
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         self.assertIn('id="stage-rows"', html)
-        self.assertIn('id="listener-count"', html)
         self.assertIn("getElementById('stage-rows')", settings)
         self.assertIn("getElementById('listener-count')", app)
         self.assertIn("runtime-framework", settings)

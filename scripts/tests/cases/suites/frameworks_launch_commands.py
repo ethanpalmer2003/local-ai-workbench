@@ -146,7 +146,13 @@ class LaunchCommands(unittest.TestCase):
         self.assertEqual(base_cfg.SDCPP_SERVICE.model, original)
 
     def test_sdcpp_flux3_and_qwen_profiles_load_separate_components(self):
-        for profile in ("flux3-klein-q4", "qwen-image-2-1-turbo-q4", "z-image-turbo-q4", "anima-turbo-q4"):
+        for profile in (
+            "flux3-klein-q4",
+            "qwen-image-2-1-turbo-q4",
+            "z-image-turbo-q4",
+            "anima-turbo-q4",
+            "ming-image-02-q4",
+        ):
             with self.subTest(profile=profile):
                 command, _ = self._sdcpp_command(
                     extra_args=["--model-profile", profile], service=replace(base_cfg.SDCPP_SERVICE)

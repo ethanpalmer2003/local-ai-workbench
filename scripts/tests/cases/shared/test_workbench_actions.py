@@ -401,3 +401,21 @@ class WorkbenchActionTests(unittest.TestCase):
                 actions.perform("sdcpp", "start")
         finally:
             actions._action_lock.release()
+
+    def test_sdcpp_listener_ignores_workbench_cli_args(self):
+        from scripts.launchers.sdcpp import proxy as sdcpp_proxy
+        from scripts.launchers.workbench import local_listeners
+
+        seen: list[dict[str, Any]] = []
+        original = sdcpp_proxy.start_listener
+
+        def fake_start_listener(**kwargs):
+            seen.append(kwargs)
+            return SimpleNamespace()
+
+        sdcpp_proxy.start_listener = fake_start_listener
+        try:
+            local_listeners.start("sdcpp", public_port=1234, internal_port=1235, quiet=True)
+        finally:
+            sdcpp_proxy.start_listener = original
+        self.assertEqual(seen[0]["extra_args"], [])

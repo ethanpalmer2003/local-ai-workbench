@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from scripts.benchmarks.media_inputs.sdcpp import image_mode_compare
 from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as compare
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.config import launcher_speech as speech_cfg
@@ -23,6 +24,13 @@ class SdcppBackendCompareTests(unittest.TestCase):
         self.assertEqual(native["clip_skip"], defaults["clip_skip"])
         self.assertEqual(native["sample_params"]["sample_steps"], defaults["steps"])
         self.assertEqual(native["sample_params"]["guidance"]["txt_cfg"], defaults["cfg_scale"])
+
+    def test_image_mode_body_carries_init_image_and_strength(self):
+        init_image = "data:image/png;base64,AA=="
+        body = image_mode_compare._mode_body(init_image, "a cabin")
+        native = json.loads(body["prompt"].split("<sd_cpp_extra_args>")[1].split("</sd_cpp_extra_args>")[0])
+        self.assertEqual(native["init_image"], init_image)
+        self.assertEqual(native["strength"], image_mode_compare.STRENGTH)
 
     def test_generation_record_source_points_to_comparison_report(self):
         with CasePaths(__file__).temporary_directory() as folder:

@@ -6,6 +6,7 @@ from enum import StrEnum
 class ModelId(StrEnum):
     EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0_UNSLOTH = "embeddings/embeddinggemma-2-Q8_0-unsloth"
     IMAGEGEN_ANIMA_TURBO_V1_2B_Q4_K_M = "imagegen/anima-turbo-v1.2b-Q4_K_M"
+    IMAGEGEN_ANIMAGINE_XL_4_Q4_K_S = "imagegen/animagine-xl-4-Q4_K_S"
     IMAGEGEN_CLIP_G = "imagegen/clip_g"
     IMAGEGEN_CLIP_L = "imagegen/clip_l"
     IMAGEGEN_FLUX_3_IMAGE_KLEIN_UD_Q4_K_XL = "imagegen/flux-3-image-klein-UD-Q4_K_XL"
@@ -13,6 +14,10 @@ class ModelId(StrEnum):
     IMAGEGEN_FLUX2_VAE_SMALL = "imagegen/flux2-vae-small"
     IMAGEGEN_KREA_2_TURBO_Q4_K_M = "imagegen/krea-2-turbo-q4-k-m"
     IMAGEGEN_KROMOSS_Q4_K_M = "imagegen/kromoss-q4-k-m"
+    IMAGEGEN_MING_IMAGE_0_2_DESIGN_Q4_K_M = "imagegen/ming-image-0.2-design-Q4_K_M"
+    IMAGEGEN_MING_IMAGE_0_2_DESIGN_TE_Q4_K_M = "imagegen/ming-image-0.2-design-te-Q4_K_M"
+    IMAGEGEN_MING_IMAGE_TOKENIZER = "imagegen/ming-image-tokenizer"
+    IMAGEGEN_MING_IMAGE_VAE = "imagegen/ming-image-vae"
     IMAGEGEN_MOSS_TOKENIZER_QWEN3_5 = "imagegen/moss-tokenizer-qwen3-5"
     IMAGEGEN_NOVA3DCGXL_ILV90_Q4_K = "imagegen/nova3DCGXL_ilV90_q4_K"
     IMAGEGEN_QWEN_IMAGE_2_1_TURBO_Q4_K_M = "imagegen/qwen-image-2.1-turbo-Q4_K_M"
