@@ -457,11 +457,11 @@ def _table_consistency_issues() -> list[str]:
 
 
 def _lan_exposure_issues() -> list[str]:
-    """Workbench header and link rows must show actual LAN binding and public routes."""
+    """Workbench header and Links tab must show actual LAN binding and public routes."""
     root = project_cfg.component("workbench").launcher_dir / "ui"
     html = _read(root / "index.html")
     app = _read(root / "app.js")
-    settings = _read(root / "settings.js")
+    links = _read(root / "views" / "links.js")
     checks = (
         ('id="lan-status"' in html, "Workbench header needs a LAN status readout"),
         (
@@ -469,8 +469,8 @@ def _lan_exposure_issues() -> list[str]:
             "LAN status readout must distinguish bound and loopback states plus public routes",
         ),
         (
-            "lastStatus?.workbench?.lan_url" in settings and "title: href" in settings,
-            "runtime LAN links must use the LAN address and expose the URL on hover",
+            "workbench.lan_url" in links and "title: href" in links,
+            "Links LAN anchors must use the LAN address and expose the URL on hover",
         ),
     )
     return [message for passed, message in checks if not passed]

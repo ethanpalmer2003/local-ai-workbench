@@ -235,8 +235,8 @@ export function flag(value) {
 
 export const RESOURCE_COLUMNS = ['Resource', 'Detail', 'Address', 'Status', 'Controls'];
 
-export function resourceTable(rows, options = {}) {
-  return table(RESOURCE_COLUMNS, rows, {
+export function resourceTable(rows, { columns = RESOURCE_COLUMNS, ...options } = {}) {
+  return table(columns, rows, {
     defaultSort: { column: 0, direction: 'asc' },
     ...options,
   });

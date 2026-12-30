@@ -182,10 +182,6 @@ function syncStageStatuses() {
   if (!stageRowRefs.length) return;
   const services = runtimeServices;
   for (const ref of stageRowRefs) {
-    if (ref.kind === 'link') {
-      syncLinkRow(ref);
-      continue;
-    }
     const runtime =
       ref.kind === 'stage'
         ? stageRuntime(ref.id, services)
@@ -294,64 +290,17 @@ const STAGE_COLUMNS = [
   ['mode', 'Mode'],
   ['framework', 'Framework'],
   ['listener', 'Listener'],
-  ['lan', 'LAN'],
-  ['proxy', 'Proxy'],
-  ['direct', 'Direct'],
   ['controls', 'Controls'],
 ];
 /** @type {{ column: number, direction: 'asc' | 'desc' }} */
 const STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), direction: 'asc' };
 
-function absoluteUrl(href) {
-  if (!href) return '';
-  if (!href.startsWith('/')) return href;
-  const lanUrl = lastStatus?.workbench?.lan_url;
-  const base = lastStatus?.workbench?.lan_bound && lanUrl ? lanUrl : window.location.origin;
-  return new URL(href, base).href;
-}
-
-function lanUrl(row) {
-  const path = row.gateway || (String(row.href || '').startsWith('/') ? row.href : '');
-  return path ? absoluteUrl(path) : '';
-}
-
-function linkAnchor(label, href) {
-  if (!href) return el('span', { class: 'muted', text: '-' });
-  return el('a', { href, title: href, target: '_blank', rel: 'noopener', text: label });
-}
-
-function fillLinkCells(ref) {
-  const row = ref.spec;
-  ref.lan.replaceChildren(linkAnchor('LAN', lanUrl(row)));
-  ref.proxy.replaceChildren(linkAnchor('Proxy', absoluteUrl(row.proxy)));
-  ref.direct.replaceChildren(linkAnchor('Direct', absoluteUrl(row.direct)));
-}
-
-function linkStatus(service) {
-  if (!service) return { text: 'not started', state: 'inactive', rank: 0 };
-  if (service.ready) return { text: 'ready', state: 'active', rank: 3 };
-  if (service.listening) return { text: 'listening', state: 'loading', rank: 2 };
-  return { text: 'not started', state: 'inactive', rank: 1 };
-}
-
-function syncLinkRow(ref) {
-  const service = runtimeServices.get(ref.serviceId) || null;
-  const status = linkStatus(service);
-  ref.listener.textContent = status.text;
-  ref.listener.dataset.state = status.state;
-  ref.listenerRank = status.rank;
-  fillLinkCells(ref);
-  syncRuntimeControls(ref);
-}
-
 function stageRowCells(row, modes, ref) {
   ref.serviceId = String(row.listener_service || row.service_id || row.service || row.id || '');
-  const purpose = el('span', { class: 'stage-purpose', text: row.title || row.label || '' });
+  const purpose = el('span', { class: 'stage-purpose', text: row.title });
   ref.purpose = purpose;
   const cells = [purpose];
-  if (row.kind === 'link') {
-    cells.push(el('span', { class: 'stage-cell' }), el('span', { class: 'stage-cell' }));
-  } else if (row.kind === 'stage') {
+  if (row.kind === 'stage') {
     if (row.control === 'select') {
       const model = el('select', {
         class: 'stage-model',
@@ -433,24 +382,12 @@ function stageRowCells(row, modes, ref) {
   const controls = el('span', { class: 'stage-cell runtime-controls' });
   ref.controls = controls;
   const listener = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework' });
-  const lan = el('span', { class: 'stage-cell runtime-link' });
-  const proxy = el('span', { class: 'stage-cell runtime-link' });
-  const direct = el('span', { class: 'stage-cell runtime-link' });
   ref.framework = framework;
   ref.listener = listener;
-  ref.lan = lan;
-  ref.proxy = proxy;
-  ref.direct = direct;
   ref.frameworkOptions = Number(row.framework_options ?? 1);
-  if (row.kind === 'link') fillLinkCells(ref);
   cells.push(
-    sortCell(framework, () => ref.runtime?.framework || (row.kind === 'link' ? row.label || '' : '')),
-    sortCell(listener, () =>
-      row.kind === 'link' ? (ref.listenerRank ?? 0) : ref.runtime?.frameworkActive ? 'active' : 'inactive',
-    ),
-    sortCell(lan, () => (row.kind === 'link' ? lanUrl(row) : '')),
-    sortCell(proxy, () => (row.kind === 'link' ? absoluteUrl(row.proxy) : '')),
-    sortCell(direct, () => (row.kind === 'link' ? absoluteUrl(row.direct) : '')),
+    sortCell(framework, () => ref.runtime?.framework || ''),
+    sortCell(listener, () => (ref.runtime?.frameworkActive ? 'active' : 'inactive')),
     sortCell(controls, ''),
   );
   return cells;
@@ -465,13 +402,8 @@ function ensureStageSwitches(lifecycle) {
   const extraEntries = (uiMetadata?.coding || []).map((row) => ({ ...row, kind: 'coding' }));
   const multilingualEntries = (uiMetadata?.multilingual || []).map((row) => ({ ...row, kind: 'multilingual' }));
   const listenerEntries = (uiMetadata?.listeners || []).map((row) => ({ ...row, kind: 'listener' }));
-  const linkEntries = [
-    ...(uiMetadata?.links?.workbench || []).map((row) => ({ ...row, title: row.label, kind: 'link' })),
-    ...(uiMetadata?.links?.services || []).map((row) => ({ ...row, title: row.label, kind: 'link' })),
-  ];
-  const entries = [...stageEntries, ...extraEntries, ...multilingualEntries, ...listenerEntries, ...linkEntries].sort(
-    (left, right) =>
-      String(left.title).localeCompare(String(right.title), undefined, { numeric: true, sensitivity: 'base' }),
+  const entries = [...stageEntries, ...extraEntries, ...multilingualEntries, ...listenerEntries].sort((left, right) =>
+    String(left.title).localeCompare(String(right.title), undefined, { numeric: true, sensitivity: 'base' }),
   );
   const stageKey = entries
     .map((row) => {
@@ -479,14 +411,8 @@ function ensureStageSwitches(lifecycle) {
       return `${row.kind}:${row.id}:${row.title || row.label || ''}:${row.control || ''}:${row.model || ''}:${row.mode || ''}:${row.model_state || ''}:${models}`;
     })
     .join('|');
-  const linkKey = linkEntries
-    .map(
-      (row) =>
-        `${row.id}:${row.label}:${row.service || ''}:${row.href || ''}:${row.gateway || ''}:${row.proxy || ''}:${row.direct || ''}`,
-    )
-    .join('|');
   const modeKey = modes.map((row) => `${row.id}:${row.title}`).join('|');
-  const signature = `${stageKey}::${modeKey}::${linkKey}`;
+  const signature = `${stageKey}::${modeKey}`;
   if (signature === stageSignature) return;
   stageSignature = signature;
   stageSelects = [];

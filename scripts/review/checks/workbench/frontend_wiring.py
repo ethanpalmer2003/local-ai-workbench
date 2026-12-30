@@ -610,7 +610,7 @@ def _workbench_three_row_issues() -> list[str]:
         if isinstance(row, dict) and isinstance(row.get("group"), str):
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
-        "main": ["harnesses"],
+        "main": ["harnesses", "links"],
         "data": ["docs", "evidence", "models", "nonlocal", "review"],
         "tests": ["comparison", "fullstacktest", "images", "practice"],
     }
@@ -624,14 +624,14 @@ def _workbench_shared_table_issues() -> list[str]:
         for needle in ("RESOURCE_COLUMNS", "resourceTable", "actionButtons", "serviceActionButtons")
         if needle not in components
     ]
-    view = read(WORKBENCH_UI / "views" / "harnesses.js")
-    if "resourceTable" not in view or "card(" not in view:
-        issues.append("workbench harnesses.js must render through the shared resource table in a card")
-    settings = read(WORKBENCH_UI / "settings.js")
-    if "serviceActionButtons" not in settings:
+    for name in ("harnesses.js", "links.js"):
+        view = read(WORKBENCH_UI / "views" / name)
+        if "resourceTable" not in view or "card(" not in view:
+            issues.append(f"workbench {name} must render through the shared resource table in a card")
+        if name == "links.js" and "serviceActionButtons" not in view:
+            issues.append("workbench links.js must use the shared service action controls")
+    if "serviceActionButtons" not in read(WORKBENCH_UI / "settings.js"):
         issues.append("workbench runtime table must use the shared service action controls")
-    if "uiMetadata?.links?.services" not in settings:
-        issues.append("workbench runtime table must include framework UI links")
     return issues
 
 
