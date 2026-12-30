@@ -120,7 +120,7 @@ def _lan_ip() -> str:
 
 
 DEFAULT_TAIL = 200
-QUERY_ROUTES = frozenset({"/api/log-tail", "/api/runs", "/api/logs", "/api/output-images", "/api/output-image-info"})
+QUERY_ROUTES = frozenset({"/api/log-tail", "/api/runs", "/api/output-images", "/api/output-image-info"})
 MAX_ACTION_BYTES = 4096
 
 

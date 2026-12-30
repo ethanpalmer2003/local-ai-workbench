@@ -96,6 +96,37 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.text, "data: one\n\ndata: two\n\n")
 
+    def test_every_tab_data_endpoint_returns_json(self):
+        endpoints = (
+            "/api/ui",
+            "/api/status",
+            "/api/models",
+            "/api/vram-measurements",
+            "/api/services",
+            "/api/actions",
+            "/api/runs",
+            "/api/logs",
+            "/api/docs",
+            "/api/review",
+            "/api/memory-consumers",
+            "/api/speech-models",
+            "/api/speech-lifecycle",
+        )
+        headers = {"X-Workbench-Token": "test-token"}
+        with mock.patch("scripts.launchers.launch_util.listening_pids_by_port", return_value={}):
+            for path in endpoints:
+                with self.subTest(path=path):
+                    if path == "/api/logs":
+                        with self._serve(server.ServerSeams(token=lambda: "test-token")) as base:
+                            response = requests.get(base + path, headers=headers, timeout=15)
+                        self.assertEqual(response.status_code, 200)
+                        self.assertIn("application/json", response.headers.get("Content-Type", ""))
+                        response.json()
+                    else:
+                        payload = server.API_ROUTES[path]()
+                        self.assertIsInstance(payload, (dict, list))
+                        json.dumps(payload)
+
     def test_the_server_serves_the_shell_and_gates_health_with_the_token(self):
         with self._serve(server.ServerSeams(token=lambda: "test-token")) as base:
             page = requests.get(base + "/", timeout=2)

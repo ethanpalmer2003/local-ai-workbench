@@ -12,8 +12,8 @@ KV is the q8_0 cache at 128K from full, sliding-window, MLA, indexer and recurre
 the indexer and recurrent state.
 
 Quant for 48 GB is the largest GGUF quant whose main weights and KV fit after 4 GB RAM and 1 GB VRAM
-reservations (41.93 GB usable), so it is the max-resident choice. This is a static estimate. PLE and
-Engram side tables are excluded from the budget and stay on SSD by default.
+reservations (41.93 GB usable). It is the max-resident choice and a static estimate. PLE and Engram
+side tables are excluded from the budget and stay on SSD by default.
 
 SSD expert offload can run larger quants at slower decode. Only NemoChonk Nano has a queued trial. The
 other midrange rows are context only, not planned tests.
