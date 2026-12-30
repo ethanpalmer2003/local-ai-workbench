@@ -1,5 +1,6 @@
 """Static workbench metadata served by /api/ui: labels, stage models, routes and launch commands."""
 
+from collections.abc import Mapping, Sequence
 from typing import Any, TypedDict
 
 from scripts.config import launcher_base as base_cfg
@@ -123,9 +124,19 @@ def _dense_coding_models() -> list[dict[str, object]]:
     return [_catalog_model_choice(label) for label in labels]
 
 
+def _framework_options(models: Sequence[Mapping[str, object]], fallback: int = 1) -> int:
+    frameworks = {str(row["framework"]) for row in models if row.get("framework")}
+    return len(frameworks) if frameworks else fallback
+
+
 def _multilingual_rows() -> list[dict[str, object]]:
     asr_models = [
-        {"id": str(row["id"]), "label": str(row["label"]), "available": bool(row["available"])}
+        {
+            "id": str(row["id"]),
+            "label": str(row["label"]),
+            "framework": str(row["framework"]),
+            "available": bool(row["available"]),
+        }
         for row in practice_asr.asr_options()
     ]
     tts_models = [
@@ -155,6 +166,7 @@ def _multilingual_rows() -> list[dict[str, object]]:
                 "listener_service": "asr" if stage == "asr" else DEFAULT_FRAMEWORKS[STAGE_CATEGORIES[stage]],
                 "model": default if default in {item["id"] for item in models} else (models[0]["id"] if models else ""),
                 "models": models,
+                "framework_options": _framework_options(models),
                 "mode": DEFAULT_MODE,
             }
             for stage, category, models, default in specs
@@ -176,6 +188,7 @@ def _coding_rows() -> list[dict[str, object]]:
             "listener_service": coding_clients.LLAMACPP_PROVIDER_ID,
             "model": dense_models[0]["id"] if dense_models else "",
             "models": dense_models,
+            "framework_options": _framework_options(dense_models),
             "mode": DEFAULT_MODE,
         },
         {
@@ -187,6 +200,7 @@ def _coding_rows() -> list[dict[str, object]]:
             "listener_service": DEFAULT_FRAMEWORKS["llm-coding"],
             "model": moe_models[0]["id"] if moe_models else "",
             "models": moe_models,
+            "framework_options": _framework_options(moe_models),
             "mode": DEFAULT_MODE,
         },
     ]
@@ -204,6 +218,7 @@ def _listener_rows() -> list[dict[str, object]]:
                 "framework": "koboldcpp",
                 "model": "",
                 "mode": "",
+                "framework_options": 1,
                 "model_state": "none",
             }
         ],
@@ -214,6 +229,7 @@ def _listener_rows() -> list[dict[str, object]]:
 def ui_metadata() -> dict[str, Any]:
     """Backend-owned workbench labels, stage models, combinations and launch commands."""
     stage_rows: list[dict[str, object]] = []
+    asr_frameworks = _framework_options(practice_asr.asr_options())
     for stage in stages.STAGES:
         framework = DEFAULT_FRAMEWORKS[STAGE_CATEGORIES[stage]]
         listener_service = "asr" if stage == "asr" else framework
@@ -226,6 +242,7 @@ def ui_metadata() -> dict[str, Any]:
             "service_id": listener_service,
             "listener_service": listener_service,
             "framework_from_catalog": stage == "asr",
+            "framework_options": asr_frameworks if stage == "asr" else 1,
         }
         if stage == "image":
             row.update(model=base_cfg.SDCPP_SERVICE.model, view="images")

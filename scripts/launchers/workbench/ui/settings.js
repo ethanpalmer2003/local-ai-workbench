@@ -71,13 +71,18 @@ function selectedCatalogRow(stage) {
   return (modelCatalog?.[stage] || []).find((item) => item.id === selected) || null;
 }
 
-function stageRuntime(stage, services) {
+function stageRuntime(stage, services, metadataOverride = null) {
   const info = lastLifecycle?.stages?.[stage] || {};
   const owner = info.owner || info.group || '';
-  const metadata = (uiMetadata?.stages || []).find((item) => item.id === stage) || {};
+  const metadata = metadataOverride || (uiMetadata?.stages || []).find((item) => item.id === stage) || {};
   const listenerService = metadata.listener_service || metadata.service_id || owner;
   const service = services.get(listenerService) || services.get(owner);
-  const catalogRow = metadata.framework_from_catalog ? selectedCatalogRow(stage) : null;
+  const selectedChoice = (metadata.models || []).find((item) => item.id === metadata.model) || null;
+  const catalogRow = selectedChoice?.framework
+    ? { framework: selectedChoice.framework }
+    : metadata.framework_from_catalog
+      ? selectedCatalogRow(stage)
+      : null;
   const loaded = service?.loaded;
   const lifecycleState = STAGE_MODEL_STATES[info.state] || 'unloaded';
   const state =
@@ -168,7 +173,7 @@ function syncStageStatuses() {
       ref.kind === 'stage'
         ? stageRuntime(ref.id, services)
         : ref.kind === 'multilingual'
-          ? stageRuntime(ref.spec.stage, services)
+          ? stageRuntime(ref.spec.stage, services, ref.spec)
           : ref.kind === 'listener'
             ? listenerRuntime(ref.spec, services)
             : codingRuntime(ref.spec, services);
@@ -269,6 +274,7 @@ const STAGE_COLUMNS = [
   ['model', 'Model'],
   ['mode', 'Mode'],
   ['framework', 'Framework'],
+  ['framework_options', 'Framework options'],
   ['listener', 'Listener'],
   ['framework_loaded', 'Framework loaded'],
   ['model_state', 'Model state'],
@@ -285,6 +291,7 @@ function stageRowCells(row, modes, ref) {
       const model = el('select', {
         class: 'stage-model',
         'data-stage': row.id,
+        'data-framework-options': String(row.framework_options ?? 1),
         'aria-label': `${row.title} model`,
         disabled: '',
       });
@@ -327,13 +334,15 @@ function stageRowCells(row, modes, ref) {
         'aria-label': `${row.title} model`,
         disabled: choices.length > 1 ? null : '',
       },
-      ...choices.map((item) =>
-        el('option', {
+      ...choices.map((item) => {
+        const framework = Number(row.framework_options ?? 1) > 1 && item.framework ? ` (${item.framework})` : '';
+        const unavailable = item.available === false ? ' (unavailable)' : '';
+        return el('option', {
           value: item.id,
-          text: item.label + (item.available === false ? ' (unavailable)' : ''),
+          text: item.label + framework + unavailable,
           disabled: item.available === false ? '' : null,
-        }),
-      ),
+        });
+      }),
     );
     if (row.model) model.value = row.model;
     cells.push(sortCell(model, () => model.selectedOptions?.[0]?.textContent || model.value));
@@ -351,6 +360,7 @@ function stageRowCells(row, modes, ref) {
     cells.push(sortCell(mode, () => mode.selectedOptions?.[0]?.textContent || mode.value));
   }
   const framework = el('span', { class: 'stage-cell runtime-framework' });
+  const frameworkOptions = el('span', { class: 'stage-cell', text: String(row.framework_options ?? 1) });
   const listener = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework' });
   const frameworkLoaded = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework-loaded' });
   const modelState = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'model' });
@@ -360,6 +370,7 @@ function stageRowCells(row, modes, ref) {
   ref.modelState = modelState;
   cells.push(
     sortCell(framework, () => ref.runtime?.framework || ''),
+    sortCell(frameworkOptions, Number(row.framework_options ?? 1)),
     sortCell(listener, () => (ref.runtime?.frameworkActive ? 'active' : 'inactive')),
     sortCell(frameworkLoaded, () => ref.runtime?.frameworkLoaded || ''),
     sortCell(modelState, () => ref.runtime?.modelState || ''),
@@ -431,8 +442,8 @@ function syncStageModes(lifecycle) {
   syncImageAvailability(lastLifecycle);
 }
 
-function option(row, selectedId) {
-  const label = row.framework ? `${row.label} (${row.framework})` : row.label;
+function option(row, selectedId, showFramework) {
+  const label = showFramework && row.framework ? `${row.label} (${row.framework})` : row.label;
   const choice = el('option', { value: row.id, text: label + (row.available ? '' : ' (unavailable)') });
   if (!row.available) choice.disabled = true;
   if (row.id === selectedId) choice.selected = true;
@@ -444,7 +455,10 @@ function syncHeaderModels(catalog) {
   const selected = modelCatalog?.selected || {};
   for (const select of stageModelSelects) {
     const rows = modelCatalog?.[select.dataset.stage] || [];
-    select.replaceChildren(...rows.map((row) => option(row, selected[select.dataset.stage] || select.value)));
+    const showFramework = Number(select.dataset.frameworkOptions || 1) > 1;
+    select.replaceChildren(
+      ...rows.map((row) => option(row, selected[select.dataset.stage] || select.value, showFramework)),
+    );
     select.disabled = busy() || rows.length <= 1;
   }
 }

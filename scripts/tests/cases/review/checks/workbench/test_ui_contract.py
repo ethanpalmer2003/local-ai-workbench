@@ -52,6 +52,7 @@ class UiContractTests(unittest.TestCase):
         self.assertEqual(ui_contract._table_search_issues(), [])
         self.assertEqual(ui_contract._table_consistency_issues(), [])
         self.assertEqual(ui_contract._lan_exposure_issues(), [])
+        self.assertEqual(ui_contract._framework_option_issues(), [])
         self.assertEqual(ui_contract._review_file_count_issues(), [])
         self.assertEqual(ui_contract._model_choice_label_issues(), [])
         self.assertEqual(ui_contract._ordering_issues(), [])

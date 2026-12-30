@@ -416,7 +416,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn(".stage-row", styles)
         self.assertNotIn(".stage-rows", styles)
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
-        self.assertIn("row.framework ? `${row.label} (${row.framework})` : row.label", settings)
+        self.assertIn("showFramework && row.framework ? `${row.label} (${row.framework})` : row.label", settings)
         self.assertIn("--stop-bg:", shared)
         icon_button = shared.split(".icon-button {", 1)[1].split("}", 1)[0]
         self.assertIn("background: var(--on-bg);", icon_button)
@@ -443,8 +443,19 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_stage_row_combines_controls_framework_and_model_status(self):
         settings = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
         self.assertIn("STAGE_COLUMNS", settings)
-        for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Framework loaded", "Model state"):
+        for label in (
+            "Purpose",
+            "Model",
+            "Mode",
+            "Framework",
+            "Framework options",
+            "Listener",
+            "Framework loaded",
+            "Model state",
+        ):
             self.assertIn(f"'{label}'", settings)
+        self.assertIn("framework_options", settings)
+        self.assertIn("data-framework-options", settings)
         self.assertIn(
             "STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), "
             "direction: 'asc' }",

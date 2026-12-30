@@ -476,6 +476,30 @@ def _lan_exposure_issues() -> list[str]:
     return [message for passed, message in checks if not passed]
 
 
+def _framework_option_issues() -> list[str]:
+    """Every runtime row counts its framework options and labels choices when there is more than one."""
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    settings = _read(root / "settings.js")
+    ui = workbench_api.ui_metadata()
+    issues: list[str] = []
+    for group in ("stages", "coding", "multilingual", "listeners"):
+        for row in ui.get(group, []):
+            if not isinstance(row, dict):
+                continue
+            count = row.get("framework_options")
+            name = row.get("title") or row.get("id") or group
+            if not isinstance(count, int) or count < 1:
+                issues.append(f"{group} row {name!r} needs a positive framework_options count")
+                continue
+            for choice in row.get("models") or []:
+                if count > 1 and isinstance(choice, dict) and not choice.get("framework"):
+                    issues.append(f"{group} row {name!r} choice {choice.get('id')!r} needs a framework")
+    for needle in ("Framework options", "data-framework-options", "framework_options", "showFramework"):
+        if needle not in settings:
+            issues.append(f"runtime table missing framework option behavior: {needle}")
+    return issues
+
+
 def all_issues() -> list[str]:
     return (
         _prose_issues()

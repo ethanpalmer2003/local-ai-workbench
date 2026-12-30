@@ -50,7 +50,7 @@ class WorkbenchApiTests(unittest.TestCase):
             rows = practice_asr.asr_models()
         self.assertTrue(all(row["port"] for row in rows))
         self.assertEqual({row["id"]: row["port"] for row in rows}["audiocpp-cohere2"], 8901)
-        asr_keys = [(row["label"].casefold(), row["framework"].casefold()) for row in rows]
+        asr_keys = [(row["framework"].casefold(), row["label"].casefold()) for row in rows]
         self.assertEqual(asr_keys, sorted(asr_keys))
         tts_labels = [str(row["label"]).casefold() for row in practice_models.tts_models()]
         self.assertEqual(tts_labels, sorted(tts_labels))
@@ -265,6 +265,8 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(rows["image"]["model"], base_cfg.SDCPP_SERVICE.model)
         self.assertEqual(rows["image"]["framework"], "sdcpp")
         self.assertEqual(rows["image"]["service_id"], "sdcpp")
+        self.assertGreater(rows["asr"]["framework_options"], 1)
+        self.assertEqual(rows["llm"]["framework_options"], 1)
         coding = {row["id"]: row for row in ui["coding"]}
         self.assertEqual([row["title"] for row in ui["coding"]], ["Dense coding LLM", "MoE coding LLM"])
         self.assertEqual([row["category"] for row in ui["coding"]], ["llm-coding-dense", "llm-coding-moe"])
@@ -282,7 +284,11 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(multilingual["Multilingual TTS"]["framework"], "audiocpp")
         self.assertEqual(multilingual["Multilingual LLM"]["framework"], "llamacpp")
         self.assertEqual(multilingual["Multilingual ASR"]["framework"], "audiocpp")
+        self.assertEqual(multilingual["Multilingual ASR"]["framework_options"], rows["asr"]["framework_options"])
+        self.assertEqual(multilingual["Multilingual LLM"]["framework_options"], 1)
+        self.assertEqual(multilingual["Multilingual TTS"]["framework_options"], 1)
         self.assertGreaterEqual(len(multilingual["Multilingual ASR"]["models"]), 1)
+        self.assertTrue(all(row.get("framework") for row in multilingual["Multilingual ASR"]["models"]))
         self.assertEqual(len(multilingual["Multilingual LLM"]["models"]), 1)
         self.assertEqual(len(multilingual["Multilingual TTS"]["models"]), 2)
         self.assertEqual([row["id"] for row in ui["listeners"]], ["koboldcpp"])
