@@ -25,7 +25,7 @@
 | --- | --- |
 | MoE cache | Vulkan b13584 (`30b3543c9`), `qwen4` at 128K: `moe-cache-tune.py` at 1664/2368 MiB and shares 0/0.5/0.95 gave 23.6-27.5 tok/s against 44.9 baseline. Keep cache off |
 | MoE split | `--n-cpu-moe 18` gave 24.5 decode / 219.7 prefill on the coding contract against 34.2 / 438.3 for 20. Keep 20 |
-| Dense | Glimmer 1.5 30B UD-IQ3_XXS: `glimmer` no offload 29.0 decode / 514.8 prefill. `glimmer-offload` (`--n-cpu-ffn 1`) 25.4 / 499.5. four FFN layers 17.6 / 483.8. One-layer offload costs 12% decode |
+| Dense | 2026-12-30 128K code contract, 3 repeats: Glimmer 32.1 decode / 127.6 prefill vs Qwen4 66.0 +/- 20.1 / 23.7. `glimmer-offload` (`--n-cpu-ffn 1`) 25.4 / 499.5. four FFN layers 17.6 / 483.8 |
 
 - Faults: [builds](BUILDS.md).
 - Context tiers come from one place, `scripts/config/shared/contexts.py`: `QUICK` 32768 for an
