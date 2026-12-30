@@ -398,15 +398,22 @@ def _start_local_listener(service_id: str, active: ActionSeams) -> dict[str, Any
                 f"{service_id} is already listening on port {busy}; "
                 "it was not started by the workbench and is left alone"
             )
-        extra: dict[str, object] = {}
         if service_id == "asr":
             runtime, handler = _practice_runtime, _practice_handler_class
             if runtime is None or handler is None:
                 raise RuntimeError("speech workspace is not available for the ASR listener")
-            extra = {"handler": handler, "upstream": asr_selector.backend(runtime.controls.engine).url()}
-        _hosted[service_id] = local_listeners.start(
-            service_id, public_port=endpoint.port, internal_port=endpoint.internal_port, quiet=True, **extra
-        )
+            _hosted[service_id] = local_listeners.start(
+                service_id,
+                public_port=endpoint.port,
+                internal_port=endpoint.internal_port,
+                quiet=True,
+                handler=handler,
+                upstream=asr_selector.backend(runtime.controls.engine).url(),
+            )
+        else:
+            _hosted[service_id] = local_listeners.start(
+                service_id, public_port=endpoint.port, internal_port=endpoint.internal_port, quiet=True
+            )
     return _state(service_id, active)
 
 
