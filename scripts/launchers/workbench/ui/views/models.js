@@ -4,21 +4,21 @@ import { bytes, card, clipCell, el, failure, flag, sortCell, table } from '../co
 const vram = (mb) => bytes(mb === null || mb === undefined ? null : mb * 1024 * 1024);
 const MEASUREMENT_COLUMNS = [
   'model',
-  'framework',
+  'fw',
   'build',
   'version',
   'stage',
-  'process_peak',
-  'load_peak',
-  'request_peak',
-  'adapter_peak',
-  'samples',
-  'updated',
-  'source',
+  'proc',
+  'load',
+  'req',
+  'adp',
+  'n',
+  'when',
+  'src',
 ];
-const MODEL_COLUMNS = ['id', 'category', 'installed', 'size', 'estimated_vram', 'real_vram'];
+const MODEL_COLUMNS = ['id', 'cat', 'inst', 'size', 'est', 'real'];
 const MERGED_MODEL_COLUMNS = [...MODEL_COLUMNS, 'files', 'notes'];
-const UNMERGED_MODEL_COLUMNS = [...MODEL_COLUMNS, 'filename', 'notes'];
+const UNMERGED_MODEL_COLUMNS = [...MODEL_COLUMNS, 'file', 'notes'];
 
 export async function render(container) {
   try {
@@ -34,15 +34,15 @@ export async function render(container) {
       sortCell(clipCell(row.model, 'mono'), row.model),
       row.framework || '-',
       row.build || '-',
-      sortCell(clipCell(row.framework_version), row.framework_version || '-'),
+      sortCell(clipCell(row.framework_version, 'data-short'), row.framework_version || '-'),
       row.stage || '-',
       sortCell(vram(row.process_peak_mb), row.process_peak_mb),
       sortCell(vram(row.load_peak_mb), row.load_peak_mb),
       sortCell(vram(row.request_peak_mb), row.request_peak_mb),
       sortCell(vram(row.adapter_peak_mb), row.adapter_peak_mb),
       row.samples ?? '-',
-      row.updated || '-',
-      clipCell(row.source),
+      clipCell(row.updated, 'data-short'),
+      clipCell(row.source, 'data-short'),
     ];
     const measurementTable = (rows, empty) =>
       rows.length
@@ -60,20 +60,20 @@ export async function render(container) {
     const mergedRows = merged.map((model) => [
       ...baseCells(model),
       sortCell(
-        clipCell(model.merged_from.map((item) => item.split('/').pop()).join(', '), 'mono'),
+        clipCell(model.merged_from.map((item) => item.split('/').pop()).join(', '), 'mono data-short'),
         model.merged_from.join(', '),
       ),
-      clipCell(model.notes),
+      clipCell(model.notes, 'data-short'),
     ]);
     const unmergedRows = unmerged.map((model) => [
       ...baseCells(model),
-      clipCell(model.filename),
-      clipCell(model.notes),
+      clipCell(model.filename, 'data-short'),
+      clipCell(model.notes, 'data-short'),
     ]);
     const modifierRows = modifiers.map((model) => [
       ...baseCells(model),
-      clipCell(model.filename),
-      clipCell(model.notes),
+      clipCell(model.filename, 'data-short'),
+      clipCell(model.notes, 'data-short'),
     ]);
     container.replaceChildren(
       card('Catalog models', el('div', { class: 'toolbar' }, status)),

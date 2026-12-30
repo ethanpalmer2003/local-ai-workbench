@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { bytes, card, clipCell, el, empty, failure, sortCell, stat, table } from '../components.js';
 
-const COLUMNS = ['Process', 'Role', 'PID', 'VRAM', 'RAM'];
+const COLUMNS = ['proc', 'role', 'pid', 'vram', 'ram'];
 
 function summary(payload) {
   const ram = payload.ram || {};

@@ -595,7 +595,7 @@ export function flag(value) {
   return badge(value ? 'true' : 'false', value ? 'success' : 'neutral');
 }
 
-export const RESOURCE_COLUMNS = ['Resource', 'Detail', 'Address', 'Status', 'Controls'];
+export const RESOURCE_COLUMNS = ['name', 'info', 'addr', 'status', 'acts'];
 
 export function resourceTable(rows, { columns = RESOURCE_COLUMNS, ...options } = {}) {
   return table(columns, rows, {

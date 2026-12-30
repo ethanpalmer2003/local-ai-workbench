@@ -1,7 +1,7 @@
 import { api } from '../api.js';
-import { badge, card, el, empty, failure, sortCell, table } from '../components.js';
+import { badge, card, clipCell, el, empty, failure, sortCell, table } from '../components.js';
 
-const COLUMNS = ['provider', 'key', 'usage', 'windows', 'status', 'detail'];
+const COLUMNS = ['prov', 'key', 'use', 'win', 'state', 'info'];
 
 function percentText(value) {
   if (value === null || value === undefined) return '-';
@@ -23,12 +23,12 @@ function statusTone(status) {
 function rowCells(row) {
   const keyName = row.key_env || '-';
   return [
-    row.label || row.id || '-',
-    sortCell(el('span', { class: 'mono', text: keyName }), keyName),
+    sortCell(clipCell(row.label || row.id || '-', 'data-short'), row.label || row.id || '-'),
+    sortCell(clipCell(keyName, 'mono data-short'), keyName),
     sortCell(percentText(row.percent), row.percent),
-    windowsText(row.windows),
+    clipCell(windowsText(row.windows), 'data-short'),
     badge(row.status || 'unknown', statusTone(row.status)),
-    row.detail || '-',
+    clipCell(row.detail || '-', 'data-short'),
   ];
 }
 

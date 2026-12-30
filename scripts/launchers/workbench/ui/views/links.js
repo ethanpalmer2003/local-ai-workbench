@@ -1,7 +1,7 @@
 import { api } from '../api.js';
-import { card, el, failure, frameworkStatus, resourceTable, sortCell, toggleButton } from '../components.js';
+import { card, clipCell, el, failure, frameworkStatus, resourceTable, sortCell, toggleButton } from '../components.js';
 
-const LINK_COLUMNS = ['Resource', 'LAN', 'Proxy', 'Direct', 'Framework'];
+const LINK_COLUMNS = ['name', 'lan', 'proxy', 'direct', 'fw'];
 
 function absoluteUrl(href, workbench) {
   if (!href) return '';
@@ -59,7 +59,7 @@ export async function render(container) {
         const proxy = absoluteUrl(row.proxy, workbench);
         const direct = absoluteUrl(row.direct, workbench);
         return [
-          sortCell(row.label, row.label),
+          sortCell(clipCell(row.label), row.label),
           sortCell(linkAnchor('LAN', lan), lan),
           sortCell(linkAnchor('Proxy', proxy), proxy),
           sortCell(linkAnchor('Direct', direct), direct),

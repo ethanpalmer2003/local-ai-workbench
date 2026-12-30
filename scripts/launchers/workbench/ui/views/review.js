@@ -1,9 +1,9 @@
 import { api } from '../api.js';
-import { card, el, failure, sortCell, stat, table } from '../components.js';
+import { card, clipCell, el, failure, sortCell, stat, table } from '../components.js';
 
-const TYPE_COLUMNS = ['file type', 'files', 'lines', 'classes', 'functions'];
-const SECTION_COLUMNS = ['section', 'files', 'lines', 'classes', 'functions'];
-const AREA_COLUMNS = ['area', 'files', 'folders', 'markdown files', 'python modules'];
+const TYPE_COLUMNS = ['type', 'files', 'lines', 'class', 'funcs'];
+const SECTION_COLUMNS = ['section', 'files', 'lines', 'class', 'funcs'];
+const AREA_COLUMNS = ['area', 'files', 'dirs', 'md', 'py'];
 
 function numberCell(row, key) {
   const value = row[key] ?? 0;
@@ -12,7 +12,7 @@ function numberCell(row, key) {
 
 function areaRows(rows) {
   return rows.map((row) => [
-    sortCell(row.area || '-', row.area || ''),
+    sortCell(clipCell(row.area || '-', 'data-short'), row.area || ''),
     numberCell(row, 'files'),
     numberCell(row, 'folders'),
     numberCell(row, 'markdown_files'),
@@ -22,7 +22,7 @@ function areaRows(rows) {
 
 function countRows(rows, key) {
   return rows.map((row) => [
-    sortCell(row[key] || '-', row[key] || ''),
+    sortCell(clipCell(row[key] || '-', 'data-short'), row[key] || ''),
     ...['files', 'lines', 'classes', 'functions'].map((field) => numberCell(row, field)),
   ]);
 }

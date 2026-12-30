@@ -327,13 +327,13 @@ async function moveEvictionStage(stage, offset) {
 }
 
 const STAGE_COLUMNS = [
-  ['purpose', 'Purpose'],
-  ['model', 'Model'],
-  ['mode', 'Mode'],
-  ['framework', 'Framework'],
-  ['listener', 'Listener'],
-  ['load', 'Load'],
-  ['unload', 'Unload'],
+  ['purpose', 'purpose'],
+  ['model', 'model'],
+  ['mode', 'mode'],
+  ['framework', 'fw'],
+  ['listener', 'listen'],
+  ['load', 'load'],
+  ['unload', 'unload'],
 ];
 /** @type {{ column: number, direction: 'asc' | 'desc' }} */
 const STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), direction: 'asc' };
@@ -342,7 +342,7 @@ function stageRowCells(row, modes, ref) {
   ref.serviceId = String(row.listener_service || row.service_id || row.service || row.id || '');
   ref.stage = String(row.kind === 'stage' ? row.id : row.stage || '');
   ref.hasModel = row.kind !== 'listener';
-  const purpose = el('span', { class: 'stage-purpose', text: row.title });
+  const purpose = el('span', { class: 'stage-purpose data-clip', title: row.title, text: row.title });
   ref.purpose = purpose;
   const cells = [purpose];
   if (row.kind === 'stage') {
