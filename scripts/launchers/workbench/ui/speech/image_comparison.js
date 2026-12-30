@@ -4,8 +4,6 @@
   if (view && view !== 'comparison') return;
   const modeControl = document.getElementById('comparison-mode');
   const select = document.getElementById('comparison-image-models');
-  const countInput = document.getElementById('comparison-image-count');
-  const seedInput = document.getElementById('comparison-image-seed');
   const allButton = document.getElementById('comparison-all-image-models');
   const speechChoices = document.getElementById('comparison-speech-choices');
   const imageChoices = document.getElementById('comparison-image-choices');
@@ -39,28 +37,13 @@
       return {};
     }
   }
-  function countValue() {
-    const value = Number.parseInt(countInput.value, 10);
-    return Number.isFinite(value) ? Math.max(1, Math.min(4, value)) : 1;
-  }
-  function baseSeed() {
-    const value = Number.parseInt(seedInput.value, 10);
-    if (Number.isFinite(value)) return value;
-    const first = selectedModels()[0] || models[0];
-    return Number(defaults[first]?.seed ?? 42);
-  }
-  function jobCount() {
-    return selectedModels().length * countValue();
-  }
   function syncDisabled() {
-    runButton.disabled = !choiceLoaded || !text.value.trim() || jobCount() === 0;
+    runButton.disabled = !choiceLoaded || !text.value.trim() || selectedModels().length === 0;
   }
   function updateCount() {
     if (!imageMode()) return;
     syncDisabled();
     const modelCount = selectedModels().length;
-    const count = countValue();
-    const jobs = modelCount * count;
     const next = !choiceLoaded
       ? 'loading'
       : !modelCount
@@ -68,8 +51,7 @@
         : !text.value.trim()
           ? 'enter prompt'
           : 'ready';
-    if (choiceLoaded)
-      setStatus(`${modelCount} models × ${count} = ${jobs} images · ${next}`, jobs ? 'success' : 'idle');
+    if (choiceLoaded) setStatus(`${modelCount} models · ${next}`, modelCount ? 'success' : 'idle');
   }
   function populate(entries, current) {
     select.replaceChildren(
@@ -101,7 +83,6 @@
       if (!models.length) throw new Error('No image models');
       const active = (Array.isArray(ui.stages) ? ui.stages : []).find((row) => row.view === 'images')?.model;
       populate(models, models.includes(active) ? active : models[0]);
-      seedInput.placeholder = String(defaults[selectedModels()[0]]?.seed ?? 42);
       choiceLoaded = true;
       allButton.disabled = false;
       select.disabled = false;
@@ -222,11 +203,8 @@
   }
   function runImages() {
     const prompt = text.value.trim();
-    const count = countValue();
-    const seed = baseSeed();
-    const jobs = selectedModels().flatMap((model) =>
-      Array.from({ length: count }, (_, index) => ({ model, seed: seed + index })),
-    );
+    const seed = Number(defaults[selectedModels()[0]]?.seed ?? 42);
+    const jobs = selectedModels().map((model) => ({ model, seed }));
     if (!prompt || !jobs.length) {
       setStatus('Enter prompt and select models', 'error');
       return;
@@ -266,7 +244,7 @@
     for (const option of select.options) option.selected = !option.disabled;
     updateCount();
   });
-  for (const control of [select, countInput, seedInput]) control.addEventListener('change', updateCount);
+  select.addEventListener('change', updateCount);
   text.addEventListener('input', updateCount);
   syncMode();
 })();

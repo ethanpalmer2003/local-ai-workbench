@@ -62,7 +62,6 @@ const document = {
   },
 };
 elements.set('comparison-mode', Object.assign(element(), { value: 'speech' }));
-elements.set('comparison-image-count', Object.assign(element(), { value: '1' }));
 const requests = [];
 const context = browserContext({
   document,
@@ -134,23 +133,20 @@ async function until(check, label) {
   );
   elements.get('comparison-all-image-models').dispatch('click');
   assert.equal(elements.get('comparison-image-models').selectedOptions.length, 2);
-  elements.get('comparison-image-count').value = '2';
-  elements.get('comparison-image-count').dispatch('change');
+  assert.match(elements.get('comparison-status').textContent, /2 models/);
   elements.get('comparison-text').value = 'A lighthouse at dawn';
   elements.get('comparison-text').dispatch('input');
-  assert.match(elements.get('comparison-status').textContent, /2 models × 2 = 4 images/);
+  assert.match(elements.get('comparison-status').textContent, /2 models · ready/);
   elements.get('comparison-run').dispatch('click');
   await until(
-    () => requests.length === 4 && elements.get('comparison-status').textContent.startsWith('Done'),
+    () => requests.length === 2 && elements.get('comparison-status').textContent.startsWith('Done'),
     'images',
   );
   assert.deepEqual(
     requests.map((request) => [request.payload.model, request.payload.seed]),
     [
       ['nova3d-q4', 42],
-      ['nova3d-q4', 43],
       ['z-image-turbo-q4', 42],
-      ['z-image-turbo-q4', 43],
     ],
   );
   for (const request of requests) {
@@ -162,7 +158,7 @@ async function until(check, label) {
   const batch = elements.get('comparison-batches').children[0];
   const groups = batch.children.filter((child) => child.className === 'comparison-image-model');
   assert.equal(groups.length, 2);
-  assert.equal(groups[0].children[1].children.length, 2);
+  assert.equal(groups[0].children[1].children.length, 1);
   const card = groups[0].children[1].children[0];
   assert.equal(card.children[0].src, 'data:image/png;base64,QUJD');
   assert.equal(card.children.find((child) => child.className === 'actions').children[0].download, 'nova3d-q4-42.png');
@@ -174,7 +170,7 @@ async function until(check, label) {
   assert.equal(elements.get('comparison-image-choices').hidden, true);
   assert.equal(elements.get('comparison-speech-choices').hidden, false);
   assert.equal(elements.get('comparison-clear').textContent, 'Clear all WAVs');
-  console.log('PASS: image comparison model matrix, shared prompt, seed sequence, cards, token header and mode switch');
+  console.log('PASS: image comparison model matrix, shared prompt, cards, token header and mode switch');
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

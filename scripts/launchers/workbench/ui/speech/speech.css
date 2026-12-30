@@ -129,6 +129,7 @@
   #comparison-status[data-state=success] { color:var(--ok); }
   #comparison-status[data-state=error] { color:var(--bad); }
   .comparison-table .status { margin:0; font-size:var(--font-sm); }
+#comparison-image-choices > div { grid-column:1 / -1; }
 .comparison-image-model { margin-top:10px; }
 .comparison-image-model h3 { margin:0 0 6px; font-size:var(--font-h3); }
 .comparison-image-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:8px; }
