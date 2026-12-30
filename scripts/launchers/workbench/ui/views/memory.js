@@ -1,7 +1,8 @@
 import { api } from '../api.js';
 import { bytes, card, clipCell, el, empty, failure, memoryValue, sortCell, stat, table } from '../components.js';
 
-const COLUMNS = ['proc', 'role', 'pid', 'vram', 'ram'];
+const WORKBENCH_COLUMNS = ['proc', 'role', 'pid', 'vram', 'ram'];
+const EXTERNAL_COLUMNS = ['proc', 'pid', 'vram', 'ram'];
 
 function summary(payload) {
   const ram = payload.ram || {};
@@ -17,26 +18,21 @@ function summary(payload) {
   return el('div', { class: 'memory-summary' }, stat('VRAM', vramText, vramNote), stat('RAM', ramText, ramNote));
 }
 
-function roleLabel(roles) {
-  const values = [...roles];
-  if (values.some((role) => role.startsWith('Workbench '))) return 'Workbench';
-  return values.join(', ');
-}
-
-function groupProcesses(rows) {
+function groupProcesses(rows, scope) {
   const groups = new Map();
   for (const row of rows) {
+    if (String(row.scope || 'Other') !== scope) continue;
     const name = String(row.name || '-');
-    const key = name.toLowerCase();
+    const role = String(row.role || 'External');
+    const key = `${name.toLowerCase()}:${role}`;
     let group = groups.get(key);
     if (!group) {
-      group = { name, count: 0, pids: [], roles: new Set(), vram_mb: null, ram_bytes: 0 };
+      group = { name, role, count: 0, pids: [], vram_mb: null, ram_bytes: 0 };
       groups.set(key, group);
     }
     group.count += 1;
     const pid = Number(row.pid || 0);
     if (pid) group.pids.push(pid);
-    group.roles.add(String(row.role || 'External'));
     const vram = Number(row.vram_mb || 0);
     if (vram > 0) group.vram_mb = (group.vram_mb || 0) + vram;
     group.ram_bytes += Number(row.ram_bytes || 0);
@@ -45,7 +41,7 @@ function groupProcesses(rows) {
     .map((group) => ({
       name: group.name,
       label: group.count > 1 ? `${group.name} (${group.count})` : group.name,
-      role: roleLabel(group.roles),
+      role: group.role,
       pids: group.pids.sort((left, right) => left - right),
       vram_mb: group.vram_mb,
       ram_bytes: group.ram_bytes,
@@ -53,21 +49,34 @@ function groupProcesses(rows) {
     .sort((left, right) => (right.vram_mb ?? -1) - (left.vram_mb ?? -1) || right.ram_bytes - left.ram_bytes);
 }
 
-function rowCells(row) {
+function rowCells(row, includeRole) {
   const vram = row.vram_mb == null ? '-' : memoryValue(row.vram_mb * 1024 * 1024);
   const pids = row.pids.length ? String(row.pids[0]) : '-';
-  return [
-    sortCell(clipCell(row.label, 'mono'), row.name),
-    sortCell(clipCell(row.role), String(row.role || '')),
+  const cells = [sortCell(clipCell(row.label, 'mono'), row.name)];
+  if (includeRole) cells.push(sortCell(clipCell(row.role), String(row.role || '')));
+  cells.push(
     sortCell(clipCell(pids, 'data-pids'), row.pids[0] ?? 0),
     sortCell(vram, row.vram_mb),
     sortCell(memoryValue(row.ram_bytes), row.ram_bytes),
-  ];
+  );
+  return cells;
+}
+
+function tableBody(rows, columns, includeRole, vramColumn) {
+  if (!rows.length) return empty('No memory consumers');
+  return table(
+    columns,
+    rows.map((row) => rowCells(row, includeRole)),
+    {
+      defaultSort: { column: vramColumn, direction: 'desc' },
+    },
+  );
 }
 
 export async function render(container, _id, label) {
   const summaryHolder = el('div', {});
-  const bodyHolder = el('div', {});
+  const workbenchHolder = el('div', {});
+  const externalHolder = el('div', {});
   const refresh = el('button', {
     type: 'button',
     class: 'table-reset',
@@ -78,19 +87,30 @@ export async function render(container, _id, label) {
     refresh.disabled = true;
     try {
       const payload = await api.memoryUsage();
-      const rows = Array.isArray(payload.processes) ? groupProcesses(payload.processes) : [];
-      const body = rows.length
-        ? table(COLUMNS, rows.map(rowCells), { defaultSort: { column: 3, direction: 'desc' } })
-        : empty('No memory consumers');
+      const processes = Array.isArray(payload.processes) ? payload.processes : [];
+      const workbenchRows = groupProcesses(processes, 'Workbench');
+      const externalRows = groupProcesses(processes, 'Other');
       summaryHolder.replaceChildren(summary(payload));
-      bodyHolder.replaceChildren(body);
+      workbenchHolder.replaceChildren(tableBody(workbenchRows, WORKBENCH_COLUMNS, true, 3));
+      externalHolder.replaceChildren(tableBody(externalRows, EXTERNAL_COLUMNS, false, 2));
     } catch (error) {
-      bodyHolder.replaceChildren(failure(error));
+      workbenchHolder.replaceChildren(failure(error));
+      externalHolder.replaceChildren();
     } finally {
       refresh.disabled = false;
     }
   };
   refresh.addEventListener('click', () => void load());
-  container.replaceChildren(card(label || '', el('div', { class: 'memory-head' }, refresh), summaryHolder, bodyHolder));
+  container.replaceChildren(
+    card(
+      label || '',
+      el('div', { class: 'memory-head' }, refresh),
+      summaryHolder,
+      el('h3', { text: 'Workbench' }),
+      workbenchHolder,
+      el('h3', { text: 'External' }),
+      externalHolder,
+    ),
+  );
   await load();
 }
