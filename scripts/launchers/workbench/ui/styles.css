@@ -152,7 +152,6 @@ th .sort-button {
 }
 .column-filter-button { display: inline-flex; flex: none; align-items: center; gap: 3px; min-height: 0; padding: 4px 6px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--dim); }
 .column-filter-button:hover, .column-filter-button.active { color: var(--fg); background: rgb(134 183 255 / 10%); }
-.column-filter-button:disabled { color: var(--dim); opacity: .35; background: transparent; cursor: not-allowed; }
 .filter-icon { display: inline-block; width: 10px; height: 10px; background: currentColor; clip-path: polygon(0 0, 100% 0, 60% 50%, 60% 100%, 40% 100%, 40% 50%); }
 .filter-count { font-size: 11px; line-height: 1; }
 .filter-count:empty { display: none; }

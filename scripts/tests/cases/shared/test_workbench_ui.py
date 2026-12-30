@@ -327,7 +327,6 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("column-filter-menu", components)
         self.assertIn("Clear filters", components)
         self.assertIn("select, input, textarea", components)
-        self.assertIn("column-filter-button:disabled", styles)
         self.assertIn("line-clamp: 2", styles)
         self.assertIn("mediaLabel", view)
         self.assertIn("api.runs", view)

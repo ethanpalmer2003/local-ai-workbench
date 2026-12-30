@@ -174,15 +174,17 @@ export function table(columns, rows, options = {}) {
     );
   });
   const headers = labels.map((column, index) => {
-    const enabled = filterable[index];
+    if (!filterable[index]) {
+      filterButtons[index] = null;
+      return el('th', { scope: 'col', 'aria-sort': 'none' }, el('div', { class: 'th-head' }, buttons[index]));
+    }
     const filterButton = el(
       'button',
       {
         type: 'button',
         class: 'column-filter-button',
-        title: enabled ? `Filter ${column || 'column'}` : `Filter ${column || 'column'} unavailable`,
-        'aria-label': enabled ? `Filter ${column || 'column'}` : `Filter ${column || 'column'} unavailable`,
-        disabled: enabled ? null : '',
+        title: `Filter ${column || 'column'}`,
+        'aria-label': `Filter ${column || 'column'}`,
       },
       el('span', { class: 'filter-icon', 'aria-hidden': 'true' }),
       el('span', { class: 'filter-count', 'aria-hidden': 'true' }),
@@ -190,7 +192,6 @@ export function table(columns, rows, options = {}) {
     filterButtons[index] = filterButton;
     filterButton.addEventListener('click', (event) => {
       event.stopPropagation();
-      if (!enabled) return;
       openFilterMenu(index, filterButton);
     });
     return el(
@@ -354,16 +355,13 @@ export function table(columns, rows, options = {}) {
         'aria-label',
         active ? `Sort by ${name}, ${sort.direction === 'asc' ? 'ascending' : 'descending'}` : `Sort by ${name}`,
       );
-      const count = schema.filters[index]?.size || 0;
       const filterButton = filterButtons[index];
+      if (!filterButton) return;
+      const count = schema.filters[index]?.size || 0;
       const badge = filterButton.querySelector('.filter-count');
       if (badge) badge.textContent = count ? String(count) : '';
       filterButton.classList.toggle('active', count > 0);
-      const title = !filterable[index]
-        ? `Filter ${name} unavailable`
-        : count
-          ? `Filter ${name} (${count} selected)`
-          : `Filter ${name}`;
+      const title = count ? `Filter ${name} (${count} selected)` : `Filter ${name}`;
       filterButton.title = title;
       filterButton.setAttribute('aria-label', title);
     });
