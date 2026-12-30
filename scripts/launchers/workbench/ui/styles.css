@@ -18,8 +18,8 @@ button[aria-selected="true"] { background: var(--accent-bg); border-color: var(-
 #remove-token:disabled { opacity: .5; cursor: default; }
 .topbar-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; }
 .topbar-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
-.stage-rows { display: flex; flex-direction: column; gap: 0; width: 100%; overflow-x: auto; }
-.stage-row { display: grid; grid-template-columns: 7.5rem minmax(11rem, 16rem) minmax(7rem, 9rem) minmax(10rem, 1fr) 5.5rem 6.5rem; align-items: center; gap: 8px; min-width: 52rem; padding: 5px 0; }
+.stage-rows { display: flex; flex-direction: column; gap: 0; width: fit-content; max-width: 100%; overflow-x: auto; }
+.stage-row { display: grid; grid-template-columns: 7.5rem 16rem 9rem 10rem 5.5rem 6.5rem; align-items: center; gap: 8px; padding: 5px 0; }
 .stage-head { padding: 0 0 5px; }
 .stage-head + .stage-row, .stage-row + .stage-row { border-top: 1px solid var(--line); }
 .stage-purpose { font-size: 12px; font-weight: 600; color: var(--fg); }
@@ -217,14 +217,10 @@ input[type="search"] {
 .lora-row select { flex: 1 1 160px; min-width: 0; }
 .lora-row input { flex: 0 1 90px; width: 90px; }
 .runtime-framework { min-width: 0; font-size: 11px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.runtime-state { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; color: var(--dim); white-space: nowrap; }
-.runtime-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: transparent; }
+.runtime-state { display: inline-flex; align-items: center; min-width: 0; font-size: 11px; color: var(--dim); white-space: nowrap; }
 .runtime-state[data-state="active"], .runtime-state[data-state="loaded"] { color: var(--ok); }
-.runtime-state[data-state="active"]::before, .runtime-state[data-state="loaded"]::before { background: var(--ok); }
 .runtime-state[data-state="loading"] { color: var(--warn); }
-.runtime-state[data-state="loading"]::before { background: var(--warn); }
 .runtime-state[data-state="failed"] { color: var(--bad); }
-.runtime-state[data-state="failed"]::before { background: var(--bad); }
 .group-label { font-size: 12px; font-weight: 600; color: var(--dim); }
 .frame-wrap { position: relative; background: transparent; }
 .frame { display: block; width: 100%; height: 72vh; border: 0; background: transparent; }

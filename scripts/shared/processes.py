@@ -15,6 +15,7 @@ ROUTES = {
     "llamacpp": "/health",
     "audiocpp": "/health",
     "sdcpp": "/v1/models",
+    "koboldcpp_lite": "/health",
     "koboldcpp": "/api/v1/model",
     "strata": "/v1/models",
     "polystrata": "/v1/models",

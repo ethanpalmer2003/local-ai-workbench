@@ -27,9 +27,9 @@ def _metadata_rows(metadata: dict[str, object], key: str) -> list[dict[str, obje
 
 def _metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
     owners: dict[str, str] = {}
-    for key in ("stages", "coding"):
+    for key in ("stages", "coding", "listeners"):
         for row in _metadata_rows(metadata, key):
-            _add_fields(owners, row, ("model", "framework"), "workbench /api/ui metadata")
+            _add_fields(owners, row, ("model", "framework", "service_id"), "workbench /api/ui metadata")
             models = row.get("models")
             if isinstance(models, list):
                 for model in models:
@@ -45,7 +45,7 @@ def backend_owned_labels() -> dict[str, str]:
     """Display labels owned by model categories and backend metadata rows."""
     labels = dict.fromkeys(model_cfg.CATEGORY_LABELS.values(), "model category labels")
     metadata = workbench_api.ui_metadata()
-    for key in ("stages", "coding"):
+    for key in ("stages", "coding", "listeners"):
         for row in _metadata_rows(metadata, key):
             title = row.get("title")
             if isinstance(title, str) and title:

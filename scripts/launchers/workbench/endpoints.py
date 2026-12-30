@@ -71,6 +71,14 @@ def service_categories(service_id: str) -> tuple[str, ...]:
 SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
     service_id: endpoint for service_id, endpoint in ALL_SERVICE_ENDPOINTS.items() if service_categories(service_id)
 }
+KOBOLDCPP_LISTENER = ServiceEndpoint(
+    speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
+    "koboldcpp_lite",
+    speech_cfg.KOBOLDCPP_PORT,
+    launch="bat/windows/browser/launch_kobold.bat",
+    gateway=True,
+)
+LISTENER_ENDPOINTS: dict[str, ServiceEndpoint] = {**SERVICE_ENDPOINTS, "koboldcpp": KOBOLDCPP_LISTENER}
 
 
 def gateway_href(service_id: str) -> str:

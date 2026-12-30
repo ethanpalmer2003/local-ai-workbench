@@ -151,6 +151,22 @@ def _coding_rows() -> list[dict[str, object]]:
     return sorted(rows, key=lambda row: str(row["title"]).casefold())
 
 
+def _listener_rows() -> list[dict[str, object]]:
+    return sorted(
+        [
+            {
+                "id": "koboldcpp",
+                "title": SERVICE_PRESENTATION["koboldcpp"][0],
+                "service_id": "koboldcpp",
+                "model": "",
+                "mode": "",
+                "model_state": "none",
+            }
+        ],
+        key=lambda row: str(row["title"]).casefold(),
+    )
+
+
 def ui_metadata() -> dict[str, Any]:
     """Backend-owned workbench labels, stage models, combinations and launch commands."""
     stage_rows: list[dict[str, object]] = []
@@ -172,6 +188,7 @@ def ui_metadata() -> dict[str, Any]:
     return {
         "stages": stage_rows,
         "coding": _coding_rows(),
+        "listeners": _listener_rows(),
         "combinations": sorted(stages.COMBINATIONS, key=str.casefold),
         "stage_modes": [{"id": mode, "title": MODE_TITLES[mode]} for mode in MODES],
         "default_mode": DEFAULT_MODE,

@@ -382,17 +382,13 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("Services ready", app)
         self.assertIn("Listeners ${activeListeners}/${listeners.length}", app)
         self.assertIn("Models installed ", app)
+        self.assertNotIn(".runtime-state::before", styles)
         self.assertIn(
-            ".runtime-state::before { content: ''; width: 7px; height: 7px; "
-            "border-radius: 50%; background: transparent; }",
-            styles,
+            '.runtime-state[data-state="active"], .runtime-state[data-state="loaded"] { color: var(--ok); }', styles
         )
-        self.assertIn(
-            '.runtime-state[data-state="active"]::before, '
-            '.runtime-state[data-state="loaded"]::before { background: var(--ok); }',
-            styles,
-        )
-        self.assertIn('.runtime-state[data-state="loading"]::before { background: var(--warn); }', styles)
+        self.assertIn('.runtime-state[data-state="loading"] { color: var(--warn); }', styles)
+        self.assertIn("grid-template-columns: 7.5rem 16rem 9rem 10rem 5.5rem 6.5rem;", styles)
+        self.assertNotIn("minmax(10rem, 1fr)", styles)
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         self.assertIn("row.framework ? `${row.label} (${row.framework})` : row.label", settings)
         self.assertIn("--stop-bg:", shared)
@@ -428,6 +424,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("function fillRuntime", settings)
         self.assertIn("selectedAsrPort", settings)
         self.assertIn("coding-mode", settings)
+        self.assertIn("function listenerRuntime", settings)
+        self.assertIn("listenerEntries", settings)
         self.assertIn("row.mode", settings)
         self.assertIn("service?.loaded", settings)
         self.assertIn("syncStatus", settings)

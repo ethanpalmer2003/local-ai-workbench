@@ -36,7 +36,8 @@ from scripts.launchers.shared.services.vram_estimate import (
 )
 from scripts.launchers.speech.asr import selector as asr_selector
 from scripts.launchers.workbench import ui_metadata as ui_metadata_mod
-from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, ServiceEndpoint, service_categories
+from scripts.launchers.workbench.endpoints import LISTENER_ENDPOINTS, ServiceEndpoint, service_categories
+from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS as SERVICE_ENDPOINTS
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
 
@@ -460,7 +461,7 @@ def _loaded_state(item: tuple[str, ServiceEndpoint]) -> bool | None:
 
 def service_endpoint(service_id: str) -> str:
     """The readiness URL of one configured service."""
-    endpoint = SERVICE_ENDPOINTS[service_id]
+    endpoint = LISTENER_ENDPOINTS[service_id]
     if endpoint.backend:
         return ready_url(endpoint.backend, endpoint.port)
     return f"http://127.0.0.1:{endpoint.port}/"
@@ -484,10 +485,10 @@ def _service_rows(
     finder = launch_util.listening_pids_by_port if listening is None else listening
     probe = _ready if ready_probe is None else ready_probe
     loaded_probe_fn = _loaded_state if loaded_probe is None else loaded_probe
-    listeners = finder(endpoint.port for endpoint in SERVICE_ENDPOINTS.values())
-    with ThreadPoolExecutor(max_workers=len(SERVICE_ENDPOINTS)) as pool:
-        ready = dict(zip(SERVICE_ENDPOINTS, pool.map(probe, SERVICE_ENDPOINTS.items()), strict=True))
-        loaded = dict(zip(SERVICE_ENDPOINTS, pool.map(loaded_probe_fn, SERVICE_ENDPOINTS.items()), strict=True))
+    listeners = finder(endpoint.port for endpoint in LISTENER_ENDPOINTS.values())
+    with ThreadPoolExecutor(max_workers=len(LISTENER_ENDPOINTS)) as pool:
+        ready = dict(zip(LISTENER_ENDPOINTS, pool.map(probe, LISTENER_ENDPOINTS.items()), strict=True))
+        loaded = dict(zip(LISTENER_ENDPOINTS, pool.map(loaded_probe_fn, LISTENER_ENDPOINTS.items()), strict=True))
     return [
         {
             "id": service_id,
@@ -500,7 +501,7 @@ def _service_rows(
             "pid": (listeners.get(endpoint.port) or [None])[0],
             "launch": SERVICE_BATS.get(service_id, ""),
         }
-        for service_id, endpoint in SERVICE_ENDPOINTS.items()
+        for service_id, endpoint in LISTENER_ENDPOINTS.items()
     ]
 
 

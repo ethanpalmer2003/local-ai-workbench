@@ -206,10 +206,11 @@ class WorkbenchApiTests(unittest.TestCase):
             ready_probe=lambda _item: False,
             loaded_probe=lambda item: True if item[0] == "polystrata" else None,
         )
-        self.assertEqual([row["id"] for row in rows], list(api.SERVICE_ENDPOINTS))
+        self.assertEqual([row["id"] for row in rows], list(api.LISTENER_ENDPOINTS))
         loaded = {row["id"]: row["loaded"] for row in rows}
         self.assertEqual(loaded["polystrata"], True)
         self.assertIsNone(loaded["comfyui"])
+        self.assertIsNone(loaded["koboldcpp"])
         self.assertTrue(all("label" not in row and "role" not in row for row in rows))
         categories = {row["id"]: row["category"] for row in rows}
         self.assertEqual(categories["audiocpp"], ["asr", "tts", "tts-multilingual"])
@@ -217,7 +218,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(categories["comfyui"], ["videogen"])
         self.assertEqual(categories["llamacpp"], ["llm-multilingual", "llm-chat", "llm-projector", "embedding"])
         self.assertEqual(categories["polystrata"], ["llm-coding"])
-        self.assertNotIn("koboldcpp", categories)
+        self.assertEqual(categories["koboldcpp"], [])
         self.assertNotIn("strata", categories)
         self.assertTrue(all(set(row["category"]) <= set(CATEGORIES) for row in rows))
 
@@ -263,6 +264,9 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(coding["llm-coding-moe"]["model"], "qwen4-35b-a3b-ud-iq4_xs")
         self.assertEqual(coding["llm-coding-moe"]["models"][0]["id"], "qwen4-35b-a3b-ud-iq4_xs")
         self.assertEqual(coding["llm-coding-dense"]["framework"], "llamacpp")
+        self.assertEqual([row["id"] for row in ui["listeners"]], ["koboldcpp"])
+        self.assertEqual(ui["listeners"][0]["title"], "KoboldCpp")
+        self.assertEqual(ui["listeners"][0]["model_state"], "none")
         self.assertEqual(coding["llm-coding-dense"]["service_id"], "llamacpp")
         self.assertEqual(coding["llm-coding-dense"]["mode"], "load_on_first")
         self.assertEqual(coding["llm-coding-dense"]["model"], "Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
@@ -483,7 +487,7 @@ class WorkbenchActionTests(unittest.TestCase):
 
         seams = actions.ActionSeams(port_listening=lambda port: port == busy, start=start)
         actions.autostart_local_listeners(seams=seams)
-        self.assertEqual(started, ["audiocpp", "llamacpp", "sdcpp"])
+        self.assertEqual(started, ["audiocpp", "koboldcpp", "llamacpp", "sdcpp"])
 
     def test_local_listener_starts_and_stops_inside_workbench(self):
         stopped: list[str] = []

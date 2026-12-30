@@ -89,7 +89,7 @@ def _managed(service_id: str, active: ActionSeams) -> tuple[str, Callable[[], An
 
 
 def _url(service_id: str, internal: bool = False) -> str:
-    endpoint = api.SERVICE_ENDPOINTS[service_id]
+    endpoint = api.LISTENER_ENDPOINTS[service_id]
     port = endpoint.internal_port if internal else endpoint.port
     if port is None:
         raise ValueError(f"{service_id} has no internal port")
@@ -290,7 +290,7 @@ def autostart_practice(*, seams: ActionSeams | None = None) -> None:
         print(f"[FAIL] speech workspace autostart failed: {error}", flush=True)
 
 
-AUTOSTART_LOCAL_LISTENERS = ("audiocpp", "llamacpp", "polystrata", "sdcpp")
+AUTOSTART_LOCAL_LISTENERS = ("audiocpp", "koboldcpp", "llamacpp", "polystrata", "sdcpp")
 
 
 def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
@@ -303,7 +303,7 @@ def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
     active = _seams(seams)
     listening = launch_util.port_listening if active.port_listening is None else active.port_listening
     for service_id in AUTOSTART_LOCAL_LISTENERS:
-        endpoint = api.SERVICE_ENDPOINTS.get(service_id)
+        endpoint = api.LISTENER_ENDPOINTS.get(service_id)
         if endpoint is None:
             continue
         try:
@@ -320,7 +320,7 @@ def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
 
 
 def _start_local_listener(service_id: str, active: ActionSeams) -> dict[str, Any]:
-    endpoint = api.SERVICE_ENDPOINTS[service_id]
+    endpoint = api.LISTENER_ENDPOINTS[service_id]
     if endpoint.internal_port is None:
         raise RuntimeError(f"{service_id} has no internal port for its lazy listener")
     listening = launch_util.port_listening if active.port_listening is None else active.port_listening
@@ -358,7 +358,7 @@ def _start(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, An
     if service_id in AUTOSTART_LOCAL_LISTENERS:
         return _start_local_listener(service_id, active)
     title, launch = _managed(service_id, active)
-    endpoint = api.SERVICE_ENDPOINTS[service_id]
+    endpoint = api.LISTENER_ENDPOINTS[service_id]
     listening = launch_util.port_listening if active.port_listening is None else active.port_listening
     waiter = wait_ready if active.wait_ready is None else active.wait_ready
     ready = http_ready if active.http_ready is None else active.http_ready

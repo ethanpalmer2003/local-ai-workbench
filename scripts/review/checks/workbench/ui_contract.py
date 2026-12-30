@@ -276,6 +276,7 @@ def _ordering_issues() -> list[str]:
     image_models = list(ui.get("image_models", []))
     providers = [row["label"] for row in ui.get("nonlocal_providers", [])]
     coding = [row["title"] for row in ui.get("coding", [])]
+    listeners = [row["title"] for row in ui.get("listeners", [])]
     views = list(ui.get("views", []))
     groups = list(ui.get("view_groups", []))
     ordered_groups = all(
@@ -290,6 +291,7 @@ def _ordering_issues() -> list[str]:
         (image_models == sorted(image_models, key=str.casefold), "image model list must be alphabetical"),
         (providers == sorted(providers, key=str.casefold), "nonlocal provider list must be alphabetical"),
         (coding == sorted(coding, key=str.casefold), "coding rows must be alphabetical"),
+        (listeners == sorted(listeners, key=str.casefold), "listener rows must be alphabetical"),
         (ordered_groups, "tab lists must be alphabetical within each group"),
         ("Object.keys(stages).sort" in settings, "stage readiness must be alphabetical"),
         ("[...status.services].sort" in app, "service listener list must be alphabetical"),
@@ -370,11 +372,10 @@ def _listener_marker_issues() -> list[str]:
             "workbench must not duplicate stages and listeners in separate rows",
         ),
         (
-            '.runtime-state[data-state="active"]::before, '
-            '.runtime-state[data-state="loaded"]::before { background: var(--ok); }'
-            in css
-            and '.runtime-state[data-state="loading"]::before { background: var(--warn); }' in css,
-            "runtime rows must distinguish framework active and model loaded states",
+            ".runtime-state::before" not in css
+            and '.runtime-state[data-state="active"], .runtime-state[data-state="loaded"] { color: var(--ok); }' in css
+            and '.runtime-state[data-state="loading"] { color: var(--warn); }' in css,
+            "runtime rows must show active and loading states with text color, not a dot",
         ),
     )
     return [message for passed, message in checks if not passed]

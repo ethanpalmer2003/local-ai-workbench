@@ -22,7 +22,9 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers.koboldcpp import external_bridge, speech
 from scripts.launchers.proxy_util import (
     ProxyHandlerMixin,
+    ProxyRoute,
     RequestScope,
+    ThreadedServer,
     build_forward_headers,
     forward_upstream_error,
     read_request_body,
@@ -30,6 +32,7 @@ from scripts.launchers.proxy_util import (
     send_bytes,
     send_json_error,
     serve_proxy,
+    start_proxy,
 )
 from scripts.launchers.speech.asr import selector as transcription
 from scripts.launchers.speech.asr.shared import http_api, practice_models
@@ -493,6 +496,57 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
             return None
 
 
+def _proxy_parts(
+    variant: str,
+    request_scope: RequestScope | None,
+    external: tuple[str, str] | None,
+    service: speech_cfg.KoboldcppStartupServiceSettings | None,
+    upstream_port: int | None = None,
+) -> tuple[speech_cfg.KoboldcppStartupServiceSettings, str, Any, type]:
+    selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
+    port = speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"] if upstream_port is None else upstream_port
+    upstream = f"http://127.0.0.1:{port}"
+    sessions = live.Sessions(selected.transcription_engine)
+    handler = type(
+        "Handler",
+        (_KoboldLiteHandler,),
+        {
+            "upstream": upstream,
+            "assets": {"/" + asset.name: asset for asset in streaming_assets(variant)},
+            "variant": variant,
+            "external": external,
+            "sessions": sessions,
+            "request_scope": request_scope,
+            "service": selected,
+            "audio_service": None,
+            "speech_base": None,
+            "body_reader": None,
+            "relay_fn": None,
+            "backend": None,
+            "sender": None,
+            "getter": None,
+        },
+    )
+    return selected, upstream, sessions, handler
+
+
+def start_listener(
+    *,
+    public_port: int | None = None,
+    internal_port: int | None = None,
+    variant: str = "local",
+    external: tuple[str, str] | None = None,
+) -> ThreadedServer:
+    """Host the cheap Kobold Lite listener in Workbench. native KoboldCpp stays on demand."""
+    selected, upstream, sessions, handler = _proxy_parts(
+        variant, None, external, speech_cfg.KOBOLDCPP_SERVICE, internal_port
+    )
+    port = selected.streaming_ui_port if public_port is None else public_port
+    return start_proxy(
+        ProxyRoute(handler, selected.streaming_ui_host, port, upstream, "kobold-lite"), on_stop=sessions.close
+    )
+
+
 def run_proxy(
     variant: str = "local",
     request_scope: RequestScope | None = None,
@@ -511,34 +565,20 @@ def run_proxy(
     audio_service: speech_cfg.AudiocppStartupRequestServiceSettings | None = None,
     speech_base: str | None = None,
 ) -> None:
-    selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
-    port = speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"] if upstream_port is None else upstream_port
-    upstream = f"http://127.0.0.1:{port}"
-    sessions = (
-        live.Sessions(selected.transcription_engine)
-        if sessions_factory is None
-        else sessions_factory(selected.transcription_engine)
-    )
-    handler = type(
-        "Handler",
-        (_KoboldLiteHandler,),
-        {
-            "upstream": upstream,
-            "assets": {"/" + asset.name: asset for asset in streaming_assets(variant)},
-            "variant": variant,
-            "external": external,
-            "sessions": sessions,
-            "request_scope": request_scope,
-            "service": selected,
-            "audio_service": audio_service,
-            "speech_base": speech_base,
-            "body_reader": body_reader,
-            "relay_fn": relay,
-            "backend": backend,
-            "sender": sender,
-            "getter": getter,
-        },
-    )
+    selected, upstream, sessions, handler = _proxy_parts(variant, request_scope, external, service, upstream_port)
+    if sessions_factory is not None:
+        sessions = sessions_factory(selected.transcription_engine)
+    for name, value in (
+        ("sessions", sessions),
+        ("body_reader", body_reader),
+        ("relay_fn", relay),
+        ("backend", backend),
+        ("sender", sender),
+        ("getter", getter),
+        ("audio_service", audio_service),
+        ("speech_base", speech_base),
+    ):
+        setattr(handler, name, value)
     server = serve_proxy if serve is None else serve
     try:
         server(handler, selected.streaming_ui_host, selected.streaming_ui_port, upstream, "kobold-lite", on_server)

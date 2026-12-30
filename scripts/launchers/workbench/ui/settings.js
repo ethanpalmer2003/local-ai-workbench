@@ -99,6 +99,18 @@ function codingRuntime(coding, services) {
   };
 }
 
+function listenerRuntime(listener, services) {
+  const service = listener?.service_id ? services.get(listener.service_id) : null;
+  const state =
+    listener?.model_state || (service?.loaded === true ? 'loaded' : service?.loaded === false ? 'unloaded' : 'none');
+  const label = (uiMetadata?.service_labels || {})[listener?.service_id] || listener?.title || '';
+  return {
+    framework: service ? `${label} :${service.port}` : label,
+    frameworkActive: Boolean(service?.ready || service?.listening),
+    modelState: state,
+  };
+}
+
 function fillRuntime(ref, runtime) {
   const frameworkState = runtime.frameworkActive ? 'active' : 'inactive';
   ref.framework.textContent = runtime.framework;
@@ -116,7 +128,12 @@ function syncStageStatuses() {
   if (!stageRowRefs.length) return;
   const services = new Map((lastStatus?.services || []).map((row) => [row.id, row]));
   for (const ref of stageRowRefs) {
-    const runtime = ref.kind === 'stage' ? stageRuntime(ref.id, services) : codingRuntime(ref.spec, services);
+    const runtime =
+      ref.kind === 'stage'
+        ? stageRuntime(ref.id, services)
+        : ref.kind === 'listener'
+          ? listenerRuntime(ref.spec, services)
+          : codingRuntime(ref.spec, services);
     fillRuntime(ref, runtime);
   }
 }
@@ -256,6 +273,9 @@ function stageRowElement(row, modes) {
     mode.addEventListener('change', () => void changeStageMode(mode));
     stageSelects.push(mode);
     element.append(mode);
+  } else if (row.kind === 'listener') {
+    element.append(el('span', { class: 'stage-cell', text: row.model || '' }));
+    element.append(el('span', { class: 'stage-cell', text: row.mode || '' }));
   } else {
     const choices = row.models || [];
     const model = el(
@@ -303,13 +323,14 @@ function ensureStageSwitches(lifecycle) {
     return { ...row, kind: 'stage' };
   });
   const extraEntries = (uiMetadata?.coding || []).map((row) => ({ ...row, kind: 'coding' }));
-  const entries = [...stageEntries, ...extraEntries].sort((left, right) =>
+  const listenerEntries = (uiMetadata?.listeners || []).map((row) => ({ ...row, kind: 'listener' }));
+  const entries = [...stageEntries, ...extraEntries, ...listenerEntries].sort((left, right) =>
     String(left.title).localeCompare(String(right.title), undefined, { numeric: true, sensitivity: 'base' }),
   );
   const stageKey = entries
     .map((row) => {
       const models = (row.models || []).map((item) => item.id).join(',');
-      return `${row.kind}:${row.id}:${row.title}:${row.control || ''}:${row.model || ''}:${row.mode || ''}:${models}`;
+      return `${row.kind}:${row.id}:${row.title}:${row.control || ''}:${row.model || ''}:${row.mode || ''}:${row.model_state || ''}:${models}`;
     })
     .join('|');
   const modeKey = modes.map((row) => `${row.id}:${row.title}`).join('|');
