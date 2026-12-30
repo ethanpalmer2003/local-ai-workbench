@@ -1,5 +1,6 @@
-"""Workbench runtime-table link rows: local UI routes, gateways, proxies and direct URLs."""
+"""Workbench Links table rows: local UI routes, gateways, proxies and direct URLs."""
 
+from scripts.config import launcher_base as base_cfg
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.workbench.endpoints import (
     ALL_SERVICE_ENDPOINTS,
@@ -71,6 +72,7 @@ def ui_links() -> dict[str, list[dict[str, str]]]:
             "label": "Llama UI",
             "service": "llamacpp",
             "href": UI_ROUTES["llama_ui"],
+            "direct": _local_url(base_cfg.WORKBENCH.port, UI_ROUTES["llama_ui"]),
             "note": "llama.cpp UI with speech",
         },
         _kobold_lite_row(),

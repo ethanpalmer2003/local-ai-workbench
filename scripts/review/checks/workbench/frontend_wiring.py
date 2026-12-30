@@ -280,15 +280,21 @@ def _workbench_naming_issues(metadata: dict[str, object]) -> list[str]:
 
 
 def _workbench_link_issues() -> list[str]:
-    """Runtime link rows for frameworks must use default frameworks."""
+    """Links rows need a direct URL. framework rows must use default frameworks."""
     defaults = set(DEFAULT_FRAMEWORKS.values())
     issues: list[str] = []
-    for row in ui_links.ui_links().get("services", []):
-        if not isinstance(row, dict):
-            continue
-        service_id = row.get("id")
-        if service_id not in defaults and service_id != "openwebui":
-            issues.append(f"workbench Links service {service_id!r} is not a default framework")
+    link_rows = ui_links.ui_links()
+    for group in ("workbench", "services"):
+        for row in link_rows.get(group, []):
+            if not isinstance(row, dict):
+                continue
+            if not row.get("direct"):
+                issues.append(f"workbench Links row {row.get('id')!r} needs a direct URL")
+            if group != "services":
+                continue
+            service_id = row.get("id")
+            if service_id not in defaults and service_id != "openwebui":
+                issues.append(f"workbench Links service {service_id!r} is not a default framework")
     return issues
 
 

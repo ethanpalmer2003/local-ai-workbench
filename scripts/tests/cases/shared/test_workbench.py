@@ -341,6 +341,7 @@ class WorkbenchApiTests(unittest.TestCase):
         workbench = {row["id"]: row for row in links["workbench"]}
         services = {row["id"]: row for row in links["services"]}
         self.assertEqual(workbench["llama_ui"]["href"], "/?ui=llama")
+        self.assertEqual(workbench["llama_ui"]["direct"], f"http://127.0.0.1:{base_cfg.WORKBENCH.port}/?ui=llama")
         self.assertEqual(workbench["kobold_lite"]["href"], "/gateway/koboldcpp/")
         self.assertEqual(workbench["kobold_lite"]["gateway"], "/gateway/koboldcpp/")
         self.assertEqual(workbench["kobold_lite"]["proxy"], "http://127.0.0.1:5001/")
