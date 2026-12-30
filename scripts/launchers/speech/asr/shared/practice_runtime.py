@@ -90,7 +90,7 @@ def _start_tts_proxy() -> subprocess.Popen[Any] | None:
         port,
         "AudioCpp TTS",
         lambda: launch_util.port_listening(port),
-        lambda: native.matches(PROXY_COMMAND),
+        lambda: native.matches(PROXY_COMMAND) or native.lazy_proxy_running(port),
         component_key="speech/both/audiocpp",
         cwd=str(project_cfg.BASE_DIR),
     )

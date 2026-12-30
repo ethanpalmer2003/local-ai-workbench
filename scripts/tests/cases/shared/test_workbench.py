@@ -442,12 +442,12 @@ class WorkbenchActionTests(unittest.TestCase):
             return process
 
         seams = actions.ActionSeams(
-            launches=lambda **_kwargs: {"sdcpp": ("sd.cpp", launch)},
+            launches=lambda **_kwargs: {"comfyui": ("ComfyUI", launch)},
             port_listening=lambda _port: False,
             wait_ready=lambda *_args, **_kwargs: None,
             http_ready=lambda *_args, **_kwargs: True,
         )
-        state = actions._start("sdcpp", seams=seams)
+        state = actions._start("comfyui", seams=seams)
         self.assertTrue(state["owned"])
         self.assertEqual(state["pid"], 4321)
         self.assertEqual(len(launched), 1)
@@ -457,10 +457,10 @@ class WorkbenchActionTests(unittest.TestCase):
             raise AssertionError("a listening service must not be launched again")
 
         seams = actions.ActionSeams(
-            launches=lambda **_kwargs: {"sdcpp": ("sd.cpp", launch)}, port_listening=lambda _port: True
+            launches=lambda **_kwargs: {"comfyui": ("ComfyUI", launch)}, port_listening=lambda _port: True
         )
         with self.assertRaises(RuntimeError):
-            actions._start("sdcpp", seams=seams)
+            actions._start("comfyui", seams=seams)
 
     def test_local_listeners_autostart_starts_free_local_services(self):
         started: list[str] = []
@@ -483,7 +483,7 @@ class WorkbenchActionTests(unittest.TestCase):
 
         seams = actions.ActionSeams(port_listening=lambda port: port == busy, start=start)
         actions.autostart_local_listeners(seams=seams)
-        self.assertEqual(started, ["llamacpp"])
+        self.assertEqual(started, ["audiocpp", "llamacpp", "sdcpp"])
 
     def test_local_listener_starts_and_stops_inside_workbench(self):
         stopped: list[str] = []
@@ -580,25 +580,25 @@ class WorkbenchActionTests(unittest.TestCase):
             actions._teardown_practice()
 
     def test_stop_refuses_a_process_it_does_not_own(self):
-        seams = actions.ActionSeams(launches=lambda **_kwargs: {"sdcpp": ("sd.cpp", lambda: None)})
+        seams = actions.ActionSeams(launches=lambda **_kwargs: {"comfyui": ("ComfyUI", lambda: None)})
         with self.assertRaises(RuntimeError):
-            actions._stop("sdcpp", seams=seams)
+            actions._stop("comfyui", seams=seams)
 
     def test_stop_stops_only_the_owned_process(self):
         process = SimpleNamespace(pid=4321, poll=lambda: None)
-        actions._owned["sdcpp"] = cast(Any, process)
+        actions._owned["comfyui"] = cast(Any, process)
         stopped: list[tuple[object, str]] = []
 
         def stop_owned(item: object, *, title: str) -> None:
             stopped.append((item, title))
 
         seams = actions.ActionSeams(
-            launches=lambda **_kwargs: {"sdcpp": ("sd.cpp", lambda: None)}, stop_owned=stop_owned, model_actions={}
+            launches=lambda **_kwargs: {"comfyui": ("ComfyUI", lambda: None)}, stop_owned=stop_owned, model_actions={}
         )
-        state = actions._stop("sdcpp", seams=seams)
-        self.assertEqual(stopped, [(process, "sd.cpp")])
+        state = actions._stop("comfyui", seams=seams)
+        self.assertEqual(stopped, [(process, "ComfyUI")])
         self.assertFalse(state["owned"])
-        self.assertNotIn("sdcpp", actions._owned)
+        self.assertNotIn("comfyui", actions._owned)
 
     def test_load_uses_the_owning_service_route(self):
         calls: list[tuple[str, str, dict[str, Any]]] = []

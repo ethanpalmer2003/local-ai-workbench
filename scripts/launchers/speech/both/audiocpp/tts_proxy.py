@@ -22,10 +22,14 @@ import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
+from scripts.launchers.proxy_lazy import LazyExistingMixin
 from scripts.launchers.proxy_restart import ProxyRestartController
 from scripts.launchers.proxy_util import (
     ProxyHandlerMixin,
+    ProxyRoute,
     RequestScope,
+    ServerFactory,
+    ThreadedServer,
     build_forward_headers,
     forward_upstream_error,
     read_request_body,
@@ -34,6 +38,7 @@ from scripts.launchers.proxy_util import (
     send_json_error,
     send_relayed_body,
     serve_proxy,
+    start_proxy,
     streamed_speech_response_headers,
 )
 from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
@@ -43,6 +48,21 @@ from scripts.shared.http_server import QuietLog
 Payload = dict[str, object]
 
 UPSTREAM_TIMEOUT = 300
+
+
+@dataclass(frozen=True)
+class TtsProxyConfig:
+    """One TTS proxy handler's relay, transform and lazy backend options."""
+
+    transform: Callable[[Payload], Payload | None] | None = None
+    tag: str = "audiocpp-proxy"
+    restart_controller: ProxyRestartController | None = None
+    request_scope: RequestScope | None = None
+    runtime_defaults: Callable[..., dict[str, object]] | None = None
+    comparison_catalog: Callable[..., object] | None = None
+    read_body: Callable[..., bytes] | None = None
+    lazy_backend: object | None = None
+    handler_mixin: type | None = None
 
 
 def test_asset(path: str) -> tuple[bytes, str] | None:
@@ -368,6 +388,53 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
         )
 
 
+def tts_proxy_handler(
+    service: base_cfg.GenericStartupServiceSettings, upstream_url: str, config: TtsProxyConfig | None = None
+) -> type[_TtsProxyHandler]:
+    """Build one TTS proxy handler class with optional lazy backend ownership."""
+    options = TtsProxyConfig() if config is None else config
+    audio_service = service if isinstance(service, speech_cfg.AudiocppStartupRequestServiceSettings) else None
+    attributes: dict[str, object] = {
+        "upstream_url": upstream_url,
+        "tag": options.tag,
+        "audio_service": audio_service,
+        "transform_lock": Lock(),
+        "restart_controller": options.restart_controller,
+        "request_scope": options.request_scope,
+    }
+    if options.transform is not None:
+        attributes["transform"] = staticmethod(options.transform)
+    if options.runtime_defaults is not None:
+        attributes["runtime_defaults"] = staticmethod(options.runtime_defaults)
+    if options.comparison_catalog is not None:
+        attributes["comparison_catalog"] = staticmethod(options.comparison_catalog)
+    if options.read_body is not None:
+        attributes["read_body"] = staticmethod(options.read_body)
+    if options.lazy_backend is None or options.handler_mixin is None:
+        return type("TTSProxyHandler", (_TtsProxyHandler,), attributes)
+    attributes["backend"] = options.lazy_backend
+    return type("TTSProxyHandler", (options.handler_mixin, _TtsProxyHandler), attributes)
+
+
+def start_tts_json_proxy(
+    service: base_cfg.GenericStartupServiceSettings,
+    upstream_url: str,
+    config: TtsProxyConfig,
+    *,
+    on_server: Callable[[ThreadingHTTPServer], None] | None = None,
+    on_stop: Callable[[], None] | None = None,
+    server_factory: ServerFactory | None = None,
+) -> ThreadedServer:
+    """Host one AudioCpp TTS proxy in a daemon thread instead of blocking."""
+    handler = tts_proxy_handler(service, upstream_url, config)
+    print(f"[{config.tag}] service: {service}")
+    return start_proxy(
+        ProxyRoute(handler, service.listen_ip, service.port, upstream_url, config.tag, on_server),
+        on_stop=on_stop,
+        server_factory=server_factory,
+    )
+
+
 def run_tts_json_proxy(
     service: base_cfg.GenericStartupServiceSettings,
     upstream_url: str,
@@ -380,6 +447,7 @@ def run_tts_json_proxy(
     runtime_defaults: Callable[..., dict[str, object]] | None = None,
     comparison_catalog: Callable[..., object] | None = None,
     read_body: Callable[..., bytes] | None = None,
+    lazy_backend: object | None = None,
     serve: Callable[..., None] | None = None,
 ):
     """Relay TTS requests. Serialize stateful text preparation, leaving playback to clients.
@@ -387,24 +455,18 @@ def run_tts_json_proxy(
     a plain function attribute would bind as a
     method and receive self
     """
-    audio_service = service if isinstance(service, speech_cfg.AudiocppStartupRequestServiceSettings) else None
-    attributes: dict[str, object] = {
-        "upstream_url": upstream_url,
-        "tag": tag,
-        "audio_service": audio_service,
-        "transform_lock": Lock(),
-        "restart_controller": restart_controller,
-        "request_scope": request_scope,
-    }
-    if transform is not None:
-        attributes["transform"] = staticmethod(transform)
-    if runtime_defaults is not None:
-        attributes["runtime_defaults"] = staticmethod(runtime_defaults)
-    if comparison_catalog is not None:
-        attributes["comparison_catalog"] = staticmethod(comparison_catalog)
-    if read_body is not None:
-        attributes["read_body"] = staticmethod(read_body)
-    handler = type("TTSProxyHandler", (_TtsProxyHandler,), attributes)
+    config = TtsProxyConfig(
+        transform=transform,
+        tag=tag,
+        restart_controller=restart_controller,
+        request_scope=request_scope,
+        runtime_defaults=runtime_defaults,
+        comparison_catalog=comparison_catalog,
+        read_body=read_body,
+        lazy_backend=lazy_backend,
+        handler_mixin=LazyExistingMixin if lazy_backend is not None else None,
+    )
+    handler = tts_proxy_handler(service, upstream_url, config)
     print(f"[{tag}] service: {service}")
     serve_fn = serve_proxy if serve is None else serve
     serve_fn(handler, service.listen_ip, service.port, upstream_url, tag, on_server)

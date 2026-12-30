@@ -2,21 +2,29 @@
 
 import argparse
 import importlib
+import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.config.speech.both.audiocpp import server as audio_cfg
-from scripts.launchers.launch_util import prepare_service_port, print_settings, trigger_preload
-from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartController, reload_proxy_configuration
+from scripts.launchers.launch_util import port_listening, prepare_service_port, print_settings, trigger_preload
+from scripts.launchers.proxy_lazy import LazyExistingMixin, ProcessLazyBackend
+from scripts.launchers.proxy_restart import ProxyRestartController, reload_proxy_configuration
+from scripts.launchers.proxy_util import ThreadedServer
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, report_vram_usage_async
 from scripts.launchers.speech.both.audiocpp import audiocpp, audiocpp_catalog, tts_text_processing
-from scripts.launchers.speech.both.audiocpp.tts_proxy import is_streaming_request, run_tts_json_proxy
+from scripts.launchers.speech.both.audiocpp.tts_proxy import (
+    TtsProxyConfig,
+    is_streaming_request,
+    run_tts_json_proxy,
+    start_tts_json_proxy,
+)
 from scripts.shared.processes import ready_url
+from scripts.shared.wait import http_ready, wait_ready
 
 Payload = dict[str, object]
 
@@ -273,57 +281,126 @@ def _log_settings() -> None:
         print_settings(tag, f"preset[{model}]", preset)
 
 
+def _service_for(
+    public_port: int | None, internal_port: int | None
+) -> speech_cfg.AudiocppStartupRequestServiceSettings:
+    service = speech_cfg.AUDIOCPP_SERVICE
+    return replace(
+        service,
+        port=service.port if public_port is None else public_port,
+        internal_port=service.internal_port if internal_port is None else internal_port,
+    )
+
+
+def _models_payload() -> dict[str, Any]:
+    models = audiocpp_catalog.configured_models()
+    return {"object": "list", "data": [{"id": str(row["id"]), "object": "model"} for row in models]}
+
+
+def _backend_for(
+    service: speech_cfg.AudiocppStartupRequestServiceSettings,
+    forwarded: list[str],
+    launch_backend: Callable[..., Any],
+    gpu_snapshot: Callable[[], Any],
+) -> ProcessLazyBackend:
+    def start() -> subprocess.Popen[Any]:
+        if port_listening(service.internal_port):
+            raise RuntimeError(f"AudioCpp port {service.internal_port} is already occupied")
+        before = gpu_snapshot()
+        process = launch_backend(port=service.internal_port, extra_args=forwarded, report_vram=False)
+        wait_ready(
+            lambda: http_ready(ready_url("audiocpp", service.internal_port), strict=True),
+            120,
+            label="AudioCpp",
+            process=process,
+            interval=0.5,
+        )
+        if getattr(process, "pid", None):
+            report_vram_usage_async("audio.cpp", process.pid, before)
+        return process
+
+    return ProcessLazyBackend(
+        service.internal_port,
+        base_cfg.LLAMACPP_SERVICE.idle_timeout_s,
+        tag="audiocpp-proxy",
+        name="AudioCpp",
+        start=start,
+        models=_models_payload,
+        extra=lambda: {"model": str(service.model)},
+    )
+
+
+def _controller_for(
+    service: speech_cfg.AudiocppStartupRequestServiceSettings, backend: ProcessLazyBackend
+) -> ProxyRestartController:
+    source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
+
+    def reload_settings() -> None:
+        reload_proxy_configuration(service, "AUDIOCPP_SERVICE")
+        importlib.reload(tts_text_processing)
+
+    files = {
+        "backend": [source, Path(base_cfg.__file__), Path(speech_cfg.__file__)],
+        "proxy": [Path(base_cfg.__file__), Path(speech_cfg.__file__), Path(tts_text_processing.__file__)],
+    }
+    return ProxyRestartController({"backend": backend.restart, "proxy": reload_settings}, files)
+
+
+def start_listener(
+    *,
+    public_port: int | None = None,
+    internal_port: int | None = None,
+    gpu_snapshot: Callable[[], Any] | None = None,
+    extra_args: list[str] | None = None,
+    launch_backend: Callable[..., Any] | None = None,
+) -> ThreadedServer:
+    """Host the lazy AudioCpp proxy in the caller's process. the backend starts on POST."""
+    service = _service_for(public_port, internal_port)
+    forwarded = list(sys.argv[1:] if extra_args is None else extra_args)
+    backend = _backend_for(
+        service,
+        forwarded,
+        audiocpp.launch if launch_backend is None else launch_backend,
+        get_gpu_memory_snapshot if gpu_snapshot is None else gpu_snapshot,
+    )
+    config = TtsProxyConfig(
+        transform=transform,
+        restart_controller=_controller_for(service, backend),
+        lazy_backend=backend,
+        handler_mixin=LazyExistingMixin,
+    )
+    return start_tts_json_proxy(service, f"http://127.0.0.1:{service.internal_port}", config, on_stop=backend.close)
+
+
 def _launch_proxy(
     extra_args: list[str] | None = None,
     *,
     prepare_port: Callable[[int, str], None] | None = None,
     launch_backend: Callable[..., Any] | None = None,
     gpu_snapshot: Callable[[], Any] | None = None,
-    preload: Callable[..., None] | None = None,
     run_proxy: Callable[..., None] | None = None,
 ) -> None:
     forwarded = list(sys.argv[1:] if extra_args is None else extra_args)
     prepare = prepare_service_port if prepare_port is None else prepare_port
-    launch = audiocpp.launch if launch_backend is None else launch_backend
-    snapshot = get_gpu_memory_snapshot if gpu_snapshot is None else gpu_snapshot
-    warmup = trigger_audiocpp_preload if preload is None else preload
     serve = run_tts_json_proxy if run_proxy is None else run_proxy
-    prepare(speech_cfg.AUDIOCPP_SERVICE.port, "AudioCpp Proxy")
-    _log_settings()
-    before = snapshot()
-    print(f"[audiocpp-proxy] native audio streaming: {speech_cfg.AUDIOCPP_SERVICE.streaming_enabled}")
-    process = launch(port=speech_cfg.AUDIOCPP_SERVICE.internal_port, extra_args=forwarded, report_vram=False)
-
-    upstream = f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}"
-
-    warmup(lambda: report_vram_usage_async("audio.cpp", process.pid, before))
-
     service = speech_cfg.AUDIOCPP_SERVICE
-    source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
-    lifecycle = OwnedBackendLifecycle(
-        process,
-        lambda: launch(
-            port=service.internal_port,
-            extra_args=forwarded,
-            report_vram=False,
-            mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
-        ),
-        ready_url("audiocpp", speech_cfg.AUDIOCPP_SERVICE.internal_port),
-        lambda: audio_cfg.read(source),
+    prepare(service.port, "AudioCpp Proxy")
+    _log_settings()
+    print(f"[audiocpp-proxy] native audio streaming: {service.streaming_enabled}")
+    backend = _backend_for(
+        service,
+        forwarded,
+        audiocpp.launch if launch_backend is None else launch_backend,
+        get_gpu_memory_snapshot if gpu_snapshot is None else gpu_snapshot,
     )
-
-    def reload_settings() -> None:
-        reload_proxy_configuration(service, "AUDIOCPP_SERVICE")
-        importlib.reload(tts_text_processing)
-
-    controller = ProxyRestartController(
-        {"backend": lifecycle.restart, "proxy": reload_settings},
-        {
-            "backend": [source, Path(base_cfg.__file__), Path(speech_cfg.__file__)],
-            "proxy": [Path(base_cfg.__file__), Path(speech_cfg.__file__), Path(tts_text_processing.__file__)],
-        },
+    serve(
+        service,
+        f"http://127.0.0.1:{service.internal_port}",
+        transform=transform,
+        tag="audiocpp-proxy",
+        restart_controller=_controller_for(service, backend),
+        lazy_backend=backend,
     )
-    serve(service, upstream, transform=transform, tag="audiocpp-proxy", restart_controller=controller)
 
 
 def main(argv: list[str] | None = None) -> None:

@@ -175,25 +175,23 @@ class LaunchCommands(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--model-id") + 1], speech_cfg.AUDIOCPP_SERVICE.model)
         self.assertFalse(kwargs["report_vram"])
 
-    def test_sdcpp_proxy_wiring(self):
+    def test_sdcpp_proxy_wiring_starts_lazily(self):
         recorders = _ProxyRecorders()
         sdcpp_proxy.launch_proxy(
             extra_args=[],
             prepare_port=recorders.prepare,
             launch_backend=recorders.launch_backend,
-            preload=recorders.preload,
             run_proxy=recorders.run_proxy,
         )
         self.assertEqual(recorders.prepared, [(base_cfg.SDCPP_SERVICE.port, "SdCpp Proxy")])
-        self.assertEqual(recorders.backends[0]["port"], base_cfg.SDCPP_SERVICE.internal_port)
-        forwarded = recorders.backends[0]["extra_args"]
-        self.assertEqual(forwarded[forwarded.index("--usage-profile") + 1], "shared")
-        self.assertEqual(recorders.preloads, ["called"])
+        self.assertEqual(recorders.backends, [])
+        self.assertEqual(recorders.preloads, [])
         proxy_args, proxy_kwargs = recorders.proxies[0]
         self.assertEqual(proxy_args[1], f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.internal_port}")
         self.assertIs(proxy_kwargs["on_response"], sdcpp.save_generated_images)
+        self.assertIsNotNone(proxy_kwargs.get("lazy_backend"))
 
-    def test_audio_proxy_wiring(self):
+    def test_audio_proxy_wiring_starts_lazily(self):
         recorders = _ProxyRecorders()
         snapshots: list[str] = []
 
@@ -206,16 +204,16 @@ class LaunchCommands(unittest.TestCase):
             prepare_port=recorders.prepare,
             launch_backend=recorders.launch_backend,
             gpu_snapshot=snapshot,
-            preload=recorders.preload,
             run_proxy=recorders.run_proxy,
         )
         self.assertEqual(recorders.prepared, [(speech_cfg.AUDIOCPP_SERVICE.port, "AudioCpp Proxy")])
-        self.assertEqual(recorders.backends[0]["port"], speech_cfg.AUDIOCPP_SERVICE.internal_port)
-        self.assertEqual(snapshots, ["sampled"])
-        self.assertEqual(len(recorders.preloads), 1)
+        self.assertEqual(recorders.backends, [])
+        self.assertEqual(snapshots, [])
+        self.assertEqual(recorders.preloads, [])
         proxy_args, proxy_kwargs = recorders.proxies[0]
         self.assertEqual(proxy_args[1], f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}")
         self.assertIs(proxy_kwargs["transform"], audiocpp_proxy.transform)
+        self.assertIsNotNone(proxy_kwargs.get("lazy_backend"))
 
     def test_llama_ini_overrides_and_alias(self):
         conf = llamacpp.LlamaConfig(ini_overrides={"ctx-size": "4096", "temperature": "0.25"})

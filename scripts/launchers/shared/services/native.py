@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import psutil
+import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
@@ -71,6 +72,21 @@ def matches(command: list[str]) -> bool:
         and Path(process.info["exe"]).resolve() == Path(command[0]).resolve()
         and process.info["cmdline"][1:] == command[1:]
         for process in psutil.process_iter(["exe", "cmdline"])
+    )
+
+
+def lazy_proxy_running(port: int) -> bool:
+    """True for a Workbench-hosted or standalone lazy proxy that should be reused as-is."""
+    try:
+        response = requests.get(f"http://127.0.0.1:{port}/health", timeout=0.5)
+        payload = response.json()
+    except (requests.RequestException, ValueError):
+        return False
+    return (
+        response.ok
+        and isinstance(payload, dict)
+        and payload.get("status") == "ok"
+        and payload.get("backend") in ("loaded", "unloaded")
     )
 
 

@@ -17,6 +17,7 @@ import time
 import traceback
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import AbstractContextManager, ExitStack
+from dataclasses import dataclass
 from email.message import Message
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BufferedIOBase
@@ -30,6 +31,7 @@ from scripts.launchers.launch_util import print_ready
 from scripts.launchers.proxy_restart import ProxyRestartController
 
 RequestScope = Callable[[str, str], AbstractContextManager[object]]
+ServerFactory = Callable[[tuple[str, int], type[BaseHTTPRequestHandler]], Any]
 
 STREAM_TIMEOUT = 300
 RELAY_TIMEOUT = 120
@@ -429,6 +431,38 @@ class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
         super().handle_error(request, client_address)
 
 
+@dataclass(frozen=True)
+class ProxyRoute:
+    """One proxy listener's handler, bind address, upstream target and tag."""
+
+    handler: type[BaseHTTPRequestHandler]
+    listen_ip: str
+    listen_port: int
+    upstream_url: str
+    tag: str
+    on_server: Callable[[ThreadingHTTPServer], None] | None = None
+
+
+@dataclass
+class ThreadedServer:
+    """A proxy HTTP listener running in a daemon thread in the caller's process."""
+
+    thread: threading.Thread
+    stop_event: threading.Event
+    server_ref: dict[str, ThreadingHTTPServer]
+    on_stop: Callable[[], None] | None = None
+
+    def stop(self) -> None:
+        """Stop the listener, its restart loop and any lazy framework backend."""
+        self.stop_event.set()
+        server = self.server_ref.get("server")
+        if server is not None:
+            server.shutdown()
+        self.thread.join(timeout=5)
+        if self.on_stop is not None:
+            self.on_stop()
+
+
 def serve_proxy(
     handler: type[BaseHTTPRequestHandler],
     listen_ip: str,
@@ -437,11 +471,12 @@ def serve_proxy(
     tag: str,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
     *,
-    server_factory: Callable[[tuple[str, int], type[BaseHTTPRequestHandler]], Any] | None = None,
+    server_factory: ServerFactory | None = None,
+    stop_event: threading.Event | None = None,
 ):
     controller = getattr(handler, "restart_controller", None)
     factory = ExclusiveThreadingHTTPServer if server_factory is None else server_factory
-    while True:
+    while stop_event is None or not stop_event.is_set():
         with factory((listen_ip, listen_port), handler) as server:
             if on_server:
                 on_server(server)
@@ -450,9 +485,52 @@ def serve_proxy(
             print(f"[{tag}] forwarding to {upstream_url}")
             print_ready(tag, port=listen_port)
             server.serve_forever()
+        if stop_event is not None and stop_event.is_set():
+            return
         if not controller or not controller.listener_requested:
             return
         controller.listener_requested = False
+
+
+def start_proxy(
+    route: ProxyRoute, *, server_factory: ServerFactory | None = None, on_stop: Callable[[], None] | None = None
+) -> ThreadedServer:
+    """Bind and serve one proxy in a daemon thread, returning its stop handle."""
+    stop_event = threading.Event()
+    server_ref: dict[str, ThreadingHTTPServer] = {}
+    ready = threading.Event()
+    failure: dict[str, BaseException] = {}
+
+    def bind(server: ThreadingHTTPServer) -> None:
+        server_ref["server"] = server
+        if route.on_server:
+            route.on_server(server)
+        ready.set()
+
+    def run() -> None:
+        try:
+            serve_proxy(
+                route.handler,
+                route.listen_ip,
+                route.listen_port,
+                route.upstream_url,
+                route.tag,
+                bind,
+                server_factory=server_factory,
+                stop_event=stop_event,
+            )
+        except BaseException as error:
+            failure["error"] = error
+            ready.set()
+
+    thread = threading.Thread(target=run, name=f"{route.tag}-listener", daemon=True)
+    thread.start()
+    if not ready.wait(10):
+        stop_event.set()
+        raise RuntimeError(f"{route.tag} proxy did not bind port {route.listen_port}")
+    if "error" in failure:
+        raise failure["error"]
+    return ThreadedServer(thread, stop_event, server_ref, on_stop)
 
 
 class _JsonProxyHandler(ProxyHandlerMixin):
@@ -553,6 +631,58 @@ Transform = Callable[[JsonObject], JsonObject | None]
 OnResponse = Callable[[JsonObject, JsonObject], None]
 
 
+@dataclass(frozen=True)
+class JsonProxyConfig:
+    """One JSON proxy handler's relay, transform and lazy backend options."""
+
+    upstream_url: str
+    transform: Transform | None = None
+    tag: str = "proxy"
+    on_response: OnResponse | None = None
+    restart_controller: ProxyRestartController | None = None
+    transform_paths: frozenset[str] | None = None
+    request_scope: RequestScope | None = None
+    lazy_backend: object | None = None
+    handler_mixin: type | None = None
+
+
+def json_proxy_handler(config: JsonProxyConfig) -> type[_JsonProxyHandler]:
+    """Build one JSON proxy handler class with optional lazy backend ownership."""
+    attributes: dict[str, object] = {
+        "upstream_url": config.upstream_url,
+        "tag": config.tag,
+        "on_response": config.on_response,
+        "transform_paths": config.transform_paths,
+        "request_scope": config.request_scope,
+        "restart_controller": config.restart_controller,
+    }
+    if config.transform is not None:
+        attributes["transform"] = staticmethod(config.transform)
+    if config.on_response is not None:
+        attributes["on_response"] = staticmethod(config.on_response)
+    if config.lazy_backend is None or config.handler_mixin is None:
+        return type("ProxyHandler", (_JsonProxyHandler,), attributes)
+    attributes["backend"] = config.lazy_backend
+    return type("ProxyHandler", (config.handler_mixin, _JsonProxyHandler), attributes)
+
+
+def start_json_proxy(
+    service: base_cfg.GenericStartupServiceSettings,
+    config: JsonProxyConfig,
+    *,
+    on_stop: Callable[[], None] | None = None,
+    server_factory: ServerFactory | None = None,
+) -> ThreadedServer:
+    """Host one JSON proxy in a daemon thread instead of blocking the caller."""
+    handler = json_proxy_handler(config)
+    print(f"[{config.tag}] service: {service}")
+    return start_proxy(
+        ProxyRoute(handler, service.listen_ip, service.port, config.upstream_url, config.tag),
+        server_factory=server_factory,
+        on_stop=on_stop,
+    )
+
+
 def run_json_proxy(
     service: base_cfg.GenericStartupServiceSettings,
     upstream_url: str,
@@ -564,6 +694,8 @@ def run_json_proxy(
     request_scope: RequestScope | None = None,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
     *,
+    lazy_backend: object | None = None,
+    handler_mixin: type | None = None,
     serve: Callable[..., None] | None = None,
 ):
     """Blocks forever.
@@ -576,19 +708,18 @@ def run_json_proxy(
     - Hook errors are logged, never break the relay.
     plain function attributes would bind as methods and receive self
     """
-    attributes: dict[str, object] = {
-        "upstream_url": upstream_url,
-        "tag": tag,
-        "on_response": on_response,
-        "transform_paths": transform_paths,
-        "request_scope": request_scope,
-        "restart_controller": restart_controller,
-    }
-    if transform is not None:
-        attributes["transform"] = staticmethod(transform)
-    if on_response is not None:
-        attributes["on_response"] = staticmethod(on_response)
-    handler = type("ProxyHandler", (_JsonProxyHandler,), attributes)
+    config = JsonProxyConfig(
+        upstream_url,
+        transform,
+        tag,
+        on_response,
+        restart_controller,
+        transform_paths,
+        request_scope,
+        lazy_backend,
+        handler_mixin,
+    )
+    handler = json_proxy_handler(config)
     print(f"[{tag}] service: {service}")
     serve_fn = serve_proxy if serve is None else serve
     serve_fn(handler, service.listen_ip, service.port, upstream_url, tag, on_server)

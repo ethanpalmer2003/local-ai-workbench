@@ -4,8 +4,10 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers import polystrata_proxy, proxy_lazy
 from scripts.launchers.llamacpp import llamacpp_proxy
+from scripts.launchers.sdcpp import proxy as sdcpp_proxy
+from scripts.launchers.speech.both.audiocpp import audiocpp_proxy
 
-SERVICES = ("llamacpp", "polystrata")
+SERVICES = ("audiocpp", "llamacpp", "polystrata", "sdcpp")
 
 
 def start(service_id: str, *, public_port: int, internal_port: int) -> proxy_lazy.ThreadedProxy:
@@ -30,4 +32,8 @@ def start(service_id: str, *, public_port: int, internal_port: int) -> proxy_laz
             internal_port,
             polystrata_proxy.TAG,
         )
+    if service_id == "audiocpp":
+        return audiocpp_proxy.start_listener(public_port=public_port, internal_port=internal_port)
+    if service_id == "sdcpp":
+        return sdcpp_proxy.start_listener(public_port=public_port, internal_port=internal_port)
     raise ValueError(f"{service_id} has no in-process lazy listener")

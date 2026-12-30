@@ -5,6 +5,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from threading import Thread
 from typing import Any
@@ -15,14 +16,15 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import speaker_profiles
 from scripts.launchers.launch_util import port_listening, prepare_service_port, print_settings, trigger_preload
-from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartController, reload_proxy_configuration
-from scripts.launchers.proxy_util import run_json_proxy
+from scripts.launchers.proxy_lazy import LazyExistingMixin, ProcessLazyBackend
+from scripts.launchers.proxy_restart import ProxyRestartController, reload_proxy_configuration
+from scripts.launchers.proxy_util import JsonProxyConfig, ThreadedServer, run_json_proxy, start_json_proxy
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.sdcpp import server as sdcpp
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready, wait_ready
 
-__all__ = ["launch_proxy", "load_model", "main", "transform"]
+__all__ = ["launch_proxy", "load_model", "main", "start_listener", "transform"]
 
 TRANSFORM_PATHS = frozenset({"/v1/images/generations"})
 
@@ -258,56 +260,115 @@ def _open_test_page(process: subprocess.Popen[Any] | None = None) -> None:
     open_browser(url)
 
 
+def _service_for(public_port: int | None, internal_port: int | None) -> base_cfg.SdcppStartupRequestServiceSettings:
+    service = base_cfg.SDCPP_SERVICE
+    return replace(
+        service,
+        port=service.port if public_port is None else public_port,
+        internal_port=service.internal_port if internal_port is None else internal_port,
+    )
+
+
+def _forwarded_args(extra_args: list[str] | None) -> list[str]:
+    forwarded = list(sys.argv[1:] if extra_args is None else extra_args)
+    if "--usage-profile" not in forwarded:
+        forwarded = [*forwarded, "--usage-profile", "shared"]
+    return forwarded
+
+
+def _backend_for(
+    service: base_cfg.SdcppStartupRequestServiceSettings, forwarded: list[str], launch_backend: Callable[..., Any]
+) -> ProcessLazyBackend:
+    def start() -> subprocess.Popen[Any]:
+        if port_listening(service.internal_port):
+            raise RuntimeError(f"sd.cpp port {service.internal_port} is already occupied")
+        process = launch_backend(
+            port=service.internal_port, extra_args=forwarded, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE
+        )
+        wait_ready(
+            lambda: http_ready(ready_url("sdcpp", service.internal_port), strict=True),
+            90,
+            label="sd-server",
+            process=process,
+            interval=0.5,
+        )
+        return process
+
+    return ProcessLazyBackend(
+        service.internal_port,
+        base_cfg.LLAMACPP_SERVICE.idle_timeout_s,
+        tag="sdcpp-proxy",
+        name="sd-server",
+        start=start,
+        models=lambda: {"object": "list", "data": [{"id": str(service.model), "object": "model"}]},
+        extra=lambda: {"model": str(service.model)},
+    )
+
+
+def _controller_for(
+    service: base_cfg.SdcppStartupRequestServiceSettings, backend: ProcessLazyBackend
+) -> ProxyRestartController:
+    return ProxyRestartController(
+        {"backend": backend.restart, "proxy": lambda: reload_proxy_configuration(service, "SDCPP_SERVICE")},
+        {
+            "backend": [Path(base_cfg.__file__), Path(speech_cfg.__file__)],
+            "proxy": [Path(base_cfg.__file__), Path(speech_cfg.__file__)],
+        },
+    )
+
+
+def start_listener(
+    *,
+    public_port: int | None = None,
+    internal_port: int | None = None,
+    extra_args: list[str] | None = None,
+    launch_backend: Callable[..., Any] | None = None,
+) -> ThreadedServer:
+    """Host the lazy sd.cpp proxy in the caller's process. the backend starts on POST."""
+    service = _service_for(public_port, internal_port)
+    forwarded = _forwarded_args(extra_args)
+    backend = _backend_for(service, forwarded, sdcpp.launch if launch_backend is None else launch_backend)
+    config = JsonProxyConfig(
+        f"http://127.0.0.1:{service.internal_port}",
+        transform,
+        "sdcpp-proxy",
+        sdcpp.save_generated_images,
+        _controller_for(service, backend),
+        TRANSFORM_PATHS,
+        lazy_backend=backend,
+        handler_mixin=LazyExistingMixin,
+    )
+    return start_json_proxy(service, config, on_stop=backend.close)
+
+
 def launch_proxy(
     extra_args: list[str] | None = None,
     open_test: bool = False,
     *,
     prepare_port: Callable[[int, str], None] | None = None,
     launch_backend: Callable[..., Any] | None = None,
-    preload: Callable[[], None] | None = None,
     run_proxy: Callable[..., None] | None = None,
 ) -> None:
-    port = base_cfg.SDCPP_SERVICE.port
-    internal_port = base_cfg.SDCPP_SERVICE.internal_port
+    service = base_cfg.SDCPP_SERVICE
     prepare = prepare_service_port if prepare_port is None else prepare_port
-    launch = sdcpp.launch if launch_backend is None else launch_backend
-    warmup = _trigger_sdcpp_preload if preload is None else preload
     serve = run_json_proxy if run_proxy is None else run_proxy
-    prepare(port, "SdCpp Proxy")
+    prepare(service.port, "SdCpp Proxy")
     print_settings("sdcpp-proxy", "request defaults", speech_cfg.SDCPP_REQUEST_DEFAULTS)
     print_settings("sdcpp-proxy", "prompt", speech_cfg.SDCPP_PROXY_PROMPT)
-    forwarded = list(sys.argv[1:] if extra_args is None else extra_args)
-    if "--usage-profile" not in forwarded:
-        forwarded = [*forwarded, "--usage-profile", "shared"]
-    process = launch(port=internal_port, extra_args=forwarded, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE)
-
-    warmup()
-
-    upstream = f"http://127.0.0.1:{internal_port}"
-    service = base_cfg.SDCPP_SERVICE
-    lifecycle = OwnedBackendLifecycle(
-        process,
-        lambda: launch(port=internal_port, extra_args=forwarded, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE),
-        ready_url("sdcpp", internal_port),
-        lambda: None,
-    )
-    controller = ProxyRestartController(
-        {"backend": lifecycle.restart, "proxy": lambda: reload_proxy_configuration(service, "SDCPP_SERVICE")},
-        {
-            "backend": [Path(base_cfg.__file__), Path(speech_cfg.__file__)],
-            "proxy": [Path(base_cfg.__file__), Path(speech_cfg.__file__)],
-        },
-    )
+    forwarded = _forwarded_args(extra_args)
+    backend = _backend_for(service, forwarded, sdcpp.launch if launch_backend is None else launch_backend)
     if open_test:
-        Thread(target=_open_test_page, args=(process,), daemon=True).start()
+        Thread(target=_open_test_page, daemon=True).start()
     serve(
         service,
-        upstream,
+        f"http://127.0.0.1:{service.internal_port}",
         transform=transform,
         on_response=sdcpp.save_generated_images,
         tag="sdcpp-proxy",
-        restart_controller=controller,
+        restart_controller=_controller_for(service, backend),
         transform_paths=TRANSFORM_PATHS,
+        lazy_backend=backend,
+        handler_mixin=LazyExistingMixin,
     )
 
 

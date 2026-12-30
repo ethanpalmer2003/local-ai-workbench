@@ -60,7 +60,7 @@ def start_image():
         port,
         "SdCpp image",
         lambda: launch_util.port_listening(port),
-        lambda: native.matches(command),
+        lambda: native.matches(command) or native.lazy_proxy_running(port),
         component_key="sdcpp",
         cwd=str(project_cfg.BASE_DIR),
     )

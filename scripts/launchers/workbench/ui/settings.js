@@ -74,7 +74,9 @@ function stageRuntime(stage, services) {
   const info = lastLifecycle?.stages?.[stage] || {};
   const owner = info.owner || info.group || '';
   const service = services.get(owner);
-  const state = STAGE_MODEL_STATES[info.state] || 'unloaded';
+  const loaded = service?.loaded;
+  const state =
+    typeof loaded === 'boolean' ? (loaded ? 'loaded' : 'unloaded') : STAGE_MODEL_STATES[info.state] || 'unloaded';
   const active = Boolean(service?.ready || service?.listening) || STAGE_ACTIVE_STATES.has(info.state);
   const fallback = stage === 'asr' ? selectedAsrFramework() || owner : owner;
   const label = (uiMetadata?.service_labels || {})[owner] || fallback;

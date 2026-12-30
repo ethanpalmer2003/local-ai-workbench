@@ -9,7 +9,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from subprocess import Popen
-from typing import Any
+from typing import Any, Protocol
 
 import requests
 
@@ -18,7 +18,6 @@ from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers import launch_all, launch_util
 from scripts.launchers.llamacpp import language_practice
-from scripts.launchers.proxy_lazy import ThreadedProxy
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.launchers.speech.asr.server import DispatchServer, make_handler
@@ -30,7 +29,17 @@ from scripts.shared.execution_context import execution_context
 from scripts.shared.wait import http_ready, wait_ready
 
 _owned: dict[str, Popen[Any]] = {}
-_hosted: dict[str, ThreadedProxy] = {}
+_hosted: dict[str, "HostedListener"] = {}
+
+
+class HostedListener(Protocol):
+    """One proxy listener hosted on a Workbench thread."""
+
+    thread: threading.Thread
+
+    def stop(self) -> None: ...
+
+
 _state_lock = threading.RLock()
 _action_lock = threading.Lock()
 _practice_handler_class: type | None = None
@@ -107,12 +116,12 @@ def _audio_dependencies(active: ActionSeams) -> tuple[PostJson, AudioModel]:
 
 def _audio_load(active: ActionSeams) -> None:
     post, model = _audio_dependencies(active)
-    post(_url("audiocpp", internal=True), "/v1/models/load", model())
+    post(_url("audiocpp"), "/v1/models/load", model())
 
 
 def _audio_unload(active: ActionSeams) -> None:
     post, model = _audio_dependencies(active)
-    post(_url("audiocpp", internal=True), "/v1/models/unload", {"id": model()["id"]})
+    post(_url("audiocpp"), "/v1/models/unload", {"id": model()["id"]})
 
 
 def _sd_load() -> None:
@@ -121,7 +130,7 @@ def _sd_load() -> None:
 
 def _sd_unload(active: ActionSeams) -> None:
     post = _post if active.post is None else active.post
-    post(_url("sdcpp", internal=True), "/sdcpp/v1/models/unload", {})
+    post(_url("sdcpp"), "/sdcpp/v1/models/unload", {})
 
 
 def _model_actions(active: ActionSeams) -> ModelActionMap:
@@ -133,7 +142,7 @@ def _model_actions(active: ActionSeams) -> ModelActionMap:
     }
 
 
-def _listener_alive(listener: ThreadedProxy | None) -> bool:
+def _listener_alive(listener: HostedListener | None) -> bool:
     return listener is not None and listener.thread.is_alive()
 
 
@@ -281,7 +290,7 @@ def autostart_practice(*, seams: ActionSeams | None = None) -> None:
         print(f"[FAIL] speech workspace autostart failed: {error}", flush=True)
 
 
-AUTOSTART_LOCAL_LISTENERS = ("llamacpp", "polystrata")
+AUTOSTART_LOCAL_LISTENERS = ("audiocpp", "llamacpp", "polystrata", "sdcpp")
 
 
 def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:

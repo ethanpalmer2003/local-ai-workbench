@@ -5,6 +5,7 @@ import json
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, ClassVar
 from urllib.parse import parse_qs, urlsplit
@@ -117,38 +118,67 @@ class LazyBackend:
             self._stop()
 
 
-class LazyHandler(ProxyHandlerMixin):
-    """Handler half shared by lazy model proxies."""
+class ProcessLazyBackend(LazyBackend):
+    """Lazy backend backed by a framework launcher callback."""
+
+    def __init__(
+        self,
+        port: int,
+        idle_timeout_s: int,
+        *,
+        tag: str,
+        name: str,
+        start: Callable[[], Any],
+        models: Callable[[], dict[str, Any]],
+        extra: Callable[[], dict[str, Any]] | None = None,
+    ) -> None:
+        super().__init__(
+            port, idle_timeout_s, tag=tag, name=name, stopped_message=f"{name} stopped", idle_message="unloading"
+        )
+        self._start_backend = start
+        self._models = models
+        self._extra = extra or (lambda: {})
+
+    def _start(self) -> None:
+        self._proc = self._start_backend()
+
+    def models_payload(self) -> dict[str, Any]:
+        return self._models()
+
+    def health_extra(self) -> dict[str, Any]:
+        return self._extra()
+
+    def restart(self) -> None:
+        with self._lock:
+            self._stop()
+            self._start()
+
+
+class LazyManagementMixin:
+    """Health, model discovery and unload routes shared by lazy proxies."""
 
     protocol_version = "HTTP/1.1"
     tag = ""
     default_unload_wait_s: ClassVar[float] = 90.0
     models_paths: ClassVar[tuple[str, ...]] = ("/v1/models",)
-    unload_paths: ClassVar[frozenset[str]] = frozenset({"/unload", "/v1/unload", "/v1/models/unload"})
+    unload_paths: ClassVar[frozenset[str]] = frozenset(
+        {"/unload", "/v1/unload", "/v1/models/unload", "/sdcpp/v1/models/unload"}
+    )
     backend: ClassVar[LazyBackend]
 
-    def _forward(self, method: str) -> None:
+    def _lazy_control(self, method: str) -> bool:
         path = self.path.split("?", 1)[0]
         if method == "GET" and path == "/health":
             self._send_health()
-            return
+            return True
         if method == "GET" and path in self.models_paths:
             self._send_models()
-            return
+            return True
         if method == "POST" and path in self.unload_paths:
             read_request_body(self)
             self._send_unload()
-            return
-        body = read_request_body(self)
-        self._serve_request(method, body)
-
-    def _serve_request(self, method: str, body: bytes) -> None:
-        try:
-            self.backend.acquire()
-        except (RuntimeError, TimeoutError) as error:
-            self._send_error(503, str(error), "backend_unavailable")
-            return
-        self._relay(method, body)
+            return True
+        return False
 
     def _send_models(self) -> None:
         self._send_json(self.backend.models_payload())
@@ -188,6 +218,24 @@ class LazyHandler(ProxyHandlerMixin):
         payload = {"status": status, "backend": self._backend_state(), **self.backend.unload_extra()}
         self._send_json(payload, code)
 
+
+class LazyHandler(LazyManagementMixin, ProxyHandlerMixin):
+    """Handler half shared by lazy model proxies."""
+
+    def _forward(self, method: str) -> None:
+        if self._lazy_control(method):
+            return
+        body = read_request_body(self)
+        self._serve_request(method, body)
+
+    def _serve_request(self, method: str, body: bytes) -> None:
+        try:
+            self.backend.acquire()
+        except (RuntimeError, TimeoutError) as error:
+            self._send_error(503, str(error), "backend_unavailable")
+            return
+        self._relay(method, body)
+
     def _relay(self, method: str, body: bytes) -> None:
         try:
             relay_stream(
@@ -200,6 +248,26 @@ class LazyHandler(ProxyHandlerMixin):
             )
         except (BrokenPipeError, ConnectionResetError):
             self.close_connection = True
+        finally:
+            self.backend.release()
+
+
+class LazyExistingMixin(LazyManagementMixin):
+    """Overlay for an existing proxy handler: lazy backend only starts for POST requests."""
+
+    def _forward(self, method: str) -> None:
+        if self._lazy_control(method):
+            return
+        if method != "POST":
+            super()._forward(method)
+            return
+        try:
+            self.backend.acquire()
+        except (RuntimeError, TimeoutError) as error:
+            self._send_error(503, str(error), "backend_unavailable")
+            return
+        try:
+            super()._forward(method)
         finally:
             self.backend.release()
 
