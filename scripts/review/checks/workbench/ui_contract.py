@@ -333,6 +333,8 @@ def table_layout_issues() -> list[str]:
         issues.append("workbench table cells must stay on one compact line")
     if len(re.findall(r"(?m)^table\s*\{", styles)) != 1:
         issues.append("workbench table styling must live in one shared rule")
+    if not re.search(r"\.card:has\(\.table-box\):not\(:has\(\.list-detail\)\)\s*\{[^}]*width:\s*max-content", styles):
+        issues.append("cards around tables must grow with the table instead of overflowing")
     for path in sorted(root.rglob("*.js")):
         if "speech" in path.parts or path.name == "markdown.js":
             continue
