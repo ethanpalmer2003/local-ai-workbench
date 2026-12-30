@@ -46,13 +46,11 @@ PACKAGES: tuple[ModelPackage, ...] = (
         "imagegen/nova3d-xl",
         "image",
         ("imagegen/nova3DCGXL_ilV90_q4_K", "imagegen/clip_g", "imagegen/clip_l", "imagegen/xlVAEC_c91"),
-        notes="All model files; frameworks load different subsets.",
     ),
     ModelPackage(
         "imagegen/flux3-klein",
         "image",
         ("imagegen/flux-3-image-klein-UD-Q4_K_XL", "imagegen/qwen3vl-4b-UD-Q4_K_XL", "imagegen/flux2-vae"),
-        notes="All model files; frameworks load different subsets.",
     ),
     ModelPackage(
         "imagegen/qwen-image-2-1",
@@ -63,13 +61,11 @@ PACKAGES: tuple[ModelPackage, ...] = (
             "imagegen/qwen3vl-8b-mmproj-q8_0",
             "imagegen/qwen-image-2.1-vae",
         ),
-        notes="All model files; frameworks load different subsets.",
     ),
     ModelPackage(
         "imagegen/krea-2-turbo",
         "image",
         ("imagegen/krea-2-turbo-q4-k-m", "imagegen/qwen3vl-4b-UD-Q4_K_XL", "imagegen/wan-2-1-vae"),
-        notes="Krea 2 Turbo Q4_K_M with the shared Qwen3-VL 4B encoder and Wan2.1 VAE.",
     ),
     ModelPackage(
         "imagegen/kromoss",
@@ -80,7 +76,6 @@ PACKAGES: tuple[ModelPackage, ...] = (
             "imagegen/flux2-vae-small",
             "imagegen/moss-tokenizer-qwen3-5",
         ),
-        notes="Kromoss Q4_K_M with the Qwen3.5 9B Q4_K_M encoder, FLUX.2 small VAE and tokenizer.",
     ),
     ModelPackage(
         "llamacpp/gemma-4-E4B",
@@ -93,7 +88,6 @@ PACKAGES: tuple[ModelPackage, ...] = (
         ("llamacpp/Qwen4-35B-A3B-UD-IQ4_XS", "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE"),
         vram_ignore=("llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE",),
         vram_cpu_moe=(("llamacpp/Qwen4-35B-A3B-UD-IQ4_XS", 20),),
-        notes="PLE stays on CPU/SSD.",
     ),
     ModelPackage(
         "speech/asr/llamacpp/qwen3-asr-1.7b",
