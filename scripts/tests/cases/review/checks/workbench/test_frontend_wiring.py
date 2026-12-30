@@ -50,7 +50,7 @@ class EmittedKeyTests(unittest.TestCase):
         labels = frontend_wiring._backend_owned_labels()
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "view.js"
-            path.write_text("const title = 'Chat LLM';\n", encoding="utf-8")
+            path.write_text("const title = 'Multilingual LLM';\n", encoding="utf-8")
             issues = frontend_core.label_literal_issues([path], labels)
         self.assertEqual(len(issues), 1)
         self.assertIn("hardcoded backend label", issues[0])

@@ -36,7 +36,7 @@ CATEGORY_LABELS: dict[str, str] = {
     "asr-multilingual": "Multilingual ASR",
     "embedding": "Embedding",
     "image": "Image",
-    "llm-chat": "Chat LLM",
+    "llm-chat": "LLM",
     "llm-coding": "Coding LLM",
     "llm-coding-dense": "Dense coding LLM",
     "llm-coding-moe": "MoE coding LLM",

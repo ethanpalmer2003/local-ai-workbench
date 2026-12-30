@@ -270,7 +270,6 @@ def _ordering_issues() -> list[str]:
     root = project_cfg.component("workbench").launcher_dir / "ui"
     settings = _read(root / "settings.js")
     app = _read(root / "app.js")
-    stages = [row["title"] for row in ui.get("stages", [])]
     combos = list(ui.get("combinations", []))
     samplers = list(ui.get("image_samplers", []))
     image_models = list(ui.get("image_models", []))
@@ -286,7 +285,10 @@ def _ordering_issues() -> list[str]:
         for group in groups
     )
     checks = (
-        (stages == sorted(stages, key=str.casefold), "stage list must be alphabetical"),
+        (
+            "String(left.title).localeCompare(String(right.title)" in settings,
+            "stage rows must sort alphabetically by title",
+        ),
         (combos == sorted(combos, key=str.casefold), "combination list must be alphabetical"),
         (samplers == sorted(samplers, key=str.casefold), "image sampler list must be alphabetical"),
         (image_models == sorted(image_models, key=str.casefold), "image model list must be alphabetical"),

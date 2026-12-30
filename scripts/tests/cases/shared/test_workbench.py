@@ -257,7 +257,7 @@ class WorkbenchApiTests(unittest.TestCase):
     def test_ui_metadata_owns_stage_models_combinations_and_commands(self):
         ui = cast(dict[str, Any], api.ui_metadata())
         self.assertEqual([row["id"] for row in ui["stages"]], ["asr", "llm", "image", "tts", "videogen"])
-        self.assertEqual([row["title"] for row in ui["stages"]], ["ASR", "Chat LLM", "Image", "TTS", "Video"])
+        self.assertEqual([row["title"] for row in ui["stages"]], ["ASR", "LLM", "Image", "TTS", "Video"])
         self.assertEqual([row["category"] for row in ui["stages"]], ["asr", "llm-chat", "image", "tts", "videogen"])
         rows = {row["id"]: row for row in ui["stages"]}
         self.assertEqual(rows["videogen"]["model"], profile_cfg.default_videogen_model())
