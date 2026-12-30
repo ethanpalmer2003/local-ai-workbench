@@ -69,7 +69,10 @@
       </div>
       <label class="model-option test-only">Delivery<select id="delivery-asr" disabled><option value="auto">Auto</option></select></label>
       <button type="button" class="toggle" id="auto-send" aria-pressed="true">Send recognized turns automatically</button>
-      <label class="asr-silence">Silence before send <input id="asr-silence" type="range" min="200" max="1500" step="50" value="700"> <output id="asr-silence-value">700 ms</output></label></fieldset>
+      <label class="asr-silence slider-field">
+        <span class="slider-head"><span>Silence before send</span><output id="asr-silence-value">700 ms</output></span>
+        <input id="asr-silence" type="range" min="200" max="1500" step="50" value="700">
+      </label></fieldset>
     <fieldset id="tts-choice"><legend>TTS <button type="button" class="lifecycle-toggle" id="load-tts" hidden>Load</button><span id="residency-tts" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading TTS...</span></legend>
       <label class="model-option" hidden>Model<select id="tts-model" disabled></select></label>
       <div class="fixed-fields">

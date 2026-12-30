@@ -121,6 +121,10 @@ input::placeholder, textarea::placeholder { color: var(--dim); opacity: .65; }
   flex-wrap: wrap;
   gap: 8px;
 }
+.slider-field { display: grid; gap: 6px; width: min(22rem, 100%); max-width: 100%; }
+.slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.slider-head output { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.slider-field input[type="range"] { width: 100%; min-height: 0; padding: 0; border: 0; background: transparent; accent-color: var(--focus); }
 @media (max-width: 820px) {
   .io-columns { grid-template-columns: 1fr; }
 }

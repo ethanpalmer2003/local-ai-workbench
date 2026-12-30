@@ -106,6 +106,19 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("type: 'search'", models)
         self.assertIn(".table-toolbar { display: flex; align-items: center; justify-content: flex-start;", styles)
 
+    def test_slider_value_sits_in_the_header_row(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")
+        shared = (ui_dir / "shared" / "io.css").read_text(encoding="utf-8")
+        self.assertIn('class="asr-silence slider-field"', html)
+        self.assertIn(
+            '<span class="slider-head"><span>Silence before send</span><output id="asr-silence-value">700 ms</output></span>',
+            html,
+        )
+        self.assertIn(".slider-field { display: grid;", shared)
+        self.assertIn(".slider-head { display: flex; align-items: baseline; justify-content: space-between;", shared)
+        self.assertIn(".slider-head output { color: var(--dim);", shared)
+
     def test_table_headers_stay_horizontal(self):
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn("white-space: nowrap; overflow-wrap: normal;", styles)
