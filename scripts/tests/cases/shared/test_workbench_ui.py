@@ -304,6 +304,15 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("/api/memory-unit", api_script)
         self.assertIn(api.ui_metadata()["memory_unit"], ("GiB", "GB"))
 
+    def test_model_settings_follow_the_plain_workbench_defaults(self):
+        ui_dir = server.UI_DIR
+        models = (ui_dir / "speech" / "practice-models.js").read_text(encoding="utf-8")
+        status = (ui_dir / "speech" / "practice-status.js").read_text(encoding="utf-8")
+        self.assertIn("if (pageView === 'settings')", models)
+        self.assertIn("modelCatalog?.defaults?.workbench", models)
+        self.assertIn("pageView === 'settings' || (pageView === 'practice' && hostedView)", models)
+        self.assertIn("if (pageView !== 'settings') restoreModelChoices();", status)
+
     def test_data_tab_lists_memory_consumers(self):
         ui_dir = server.UI_DIR
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")

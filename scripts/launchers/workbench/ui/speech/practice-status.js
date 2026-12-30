@@ -267,7 +267,7 @@ for (const stage of ['asr', 'llm', 'tts']) {
     }
   };
 }
-restoreModelChoices();
+if (pageView !== 'settings') restoreModelChoices();
 loadModelChoices()
   .then(refreshPracticeStatus)
   .catch((error) => {

@@ -62,6 +62,10 @@ function fillAsrModels(preferred) {
 const catalogCacheKey = 'speech-workspace.catalog.v1';
 function defaultModelPicks() {
   const selected = modelCatalog?.selected || {};
+  if (pageView === 'settings') {
+    const workbench = modelCatalog?.defaults?.workbench;
+    return workbench && typeof workbench === 'object' ? { ...workbench, ...selected } : selected;
+  }
   if (!standalonePractice && !(pageView === 'practice' && hostedView)) return selected;
   const practice = modelCatalog?.defaults?.practice;
   return practice && typeof practice === 'object' ? practice : selected;
@@ -112,7 +116,7 @@ function syncMediaPickers() {
 function renderModelChoices(catalog, verified = true) {
   modelCatalog = catalog;
   const saved = savedRouteModels();
-  const ignoreSaved = pageView === 'practice' && hostedView;
+  const ignoreSaved = pageView === 'settings' || (pageView === 'practice' && hostedView);
   const defaults = defaultModelPicks();
   const selected =
     modelCatalog.asr.find((row) => !ignoreSaved && row.id === saved.asr && row.available) ||
