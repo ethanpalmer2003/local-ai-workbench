@@ -3,6 +3,25 @@ import { badge, card, el, failure, sortCell, table, timeAgo } from '../component
 
 const COLUMNS = ['Type', 'Path', 'Status', 'Modified'];
 
+function shortPath(path, prefixes) {
+  const original = String(path || '');
+  let text = original;
+  for (const prefix of prefixes) {
+    if (text.startsWith(prefix)) {
+      text = text.slice(prefix.length);
+      break;
+    }
+  }
+  for (const pattern of [/\/artifacts\/report\.json$/i, /\.(jsonl|json|log|txt)$/i]) {
+    const next = text.replace(pattern, '');
+    if (next !== text) {
+      text = next;
+      break;
+    }
+  }
+  return text || original;
+}
+
 function runRow(row) {
   return {
     kind: row.content_type === 'benchmarks' ? 'Benchmark' : 'Test',
@@ -22,13 +41,14 @@ function typeTone(kind) {
   return 'neutral';
 }
 
-function rowCells(row, open) {
+function rowCells(row, open, prefixes) {
   const path = String(row.path || '-');
+  const short = shortPath(path, prefixes);
   const pathButton = el('button', {
     type: 'button',
     class: 'link-button evidence-path',
     title: path,
-    text: path,
+    text: short,
     onclick: () => void open(path),
   });
   return [
@@ -43,6 +63,7 @@ export async function render(container) {
   try {
     const ui = await api.ui();
     const groups = Array.isArray(ui.evidence_filters) ? ui.evidence_filters : [];
+    const prefixes = Array.isArray(ui.evidence_path_prefixes) ? ui.evidence_path_prefixes : [];
     const selected = new Map(
       groups.map((group) => [group.id, new Set(Array.isArray(group.defaults) ? group.defaults : [])]),
     );
@@ -112,7 +133,7 @@ export async function render(container) {
         rows.push(...runs.map(runRow));
       }
       if (showLogs) {
-        const logs = await api.logs();
+        const logs = await api.logs(params);
         if (mine !== seq) return;
         rows.push(...logs.map(logRow));
       }
@@ -121,7 +142,7 @@ export async function render(container) {
         rows.length
           ? table(
               COLUMNS,
-              rows.map((row) => rowCells(row, open)),
+              rows.map((row) => rowCells(row, open, prefixes)),
               {
                 defaultSort: { column: 3, direction: 'desc' },
               },

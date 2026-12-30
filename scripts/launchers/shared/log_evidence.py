@@ -12,6 +12,14 @@ EVIDENCE_READ_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT
 MAX_LOGS = 80
 MAX_TAIL_BYTES = 64 * 1024
 MAX_LOG_DEPTH = 4
+EVIDENCE_AREAS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("speech", "Speech", ("speech", "asr", "tts", "audiocpp", "whisper")),
+    ("coding", "Coding", ("coding", "coding_agent", "bug_hunt", "harness")),
+    ("inference", "Inference", ("inference", "llamacpp", "koboldcpp", "strata")),
+    ("media", "Media", ("media_inputs", "comfyui", "sdcpp")),
+    ("review", "Review", ("review", "jscpd", "code_review")),
+    ("probes", "Probes", ("probes",)),
+)
 
 
 class LogRow(TypedDict):
@@ -38,7 +46,23 @@ def _walk_files(root: Path, depth: int = 0) -> list[Path]:
     return found
 
 
-def log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = None) -> list[LogRow]:
+def matches_areas(text: str, areas: Sequence[str] | None) -> bool:
+    """Whether a path or name matches any selected evidence area."""
+    if not areas:
+        return True
+    lowered = text.casefold()
+    selected = {area.casefold() for area in areas}
+    known = {area_id.casefold() for area_id, _, _ in EVIDENCE_AREAS}
+    for area_id, _, terms in EVIDENCE_AREAS:
+        if area_id.casefold() in selected and any(term.casefold() in lowered for term in terms):
+            return True
+    unknown = selected - known
+    return any(area.casefold() in lowered for area in unknown)
+
+
+def log_rows(
+    *, roots: Sequence[Path] | None = None, base_dir: Path | None = None, areas: Sequence[str] | None = None
+) -> list[LogRow]:
     """Recent log and generated files inside the allowlisted roots."""
     rows: list[LogRow] = []
     seen: set[Path] = set()
@@ -50,7 +74,10 @@ def log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = Non
                 if resolved in seen:
                     continue
                 seen.add(resolved)
-                rows.append({"path": path.relative_to(base).as_posix(), "modified": path.stat().st_mtime})
+                relative = path.relative_to(base).as_posix()
+                if not matches_areas(relative, areas):
+                    continue
+                rows.append({"path": relative, "modified": path.stat().st_mtime})
             except OSError:
                 continue
     rows.sort(key=lambda row: row["modified"], reverse=True)

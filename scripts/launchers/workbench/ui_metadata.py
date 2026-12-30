@@ -5,11 +5,13 @@ from typing import Any, TypedDict
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.llamacpp import profiles as llamacpp_profiles
 from scripts.config.models import api as model_cfg
 from scripts.config.shared import memory_units
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+from scripts.launchers.shared.log_evidence import EVIDENCE_AREAS
 from scripts.launchers.shared.services.service_lifecycle import (
     DEFAULT_MODE,
     MODE_TITLES,
@@ -84,6 +86,13 @@ EVIDENCE_FILTERS: tuple[EvidenceFilterGroup, ...] = (
             {"id": "logs", "label": "Logs", "source": "logs"},
             {"id": "tests", "label": "Tests", "source": "runs"},
         ),
+    },
+    {
+        "id": "area",
+        "label": "Area",
+        "defaults": [],
+        "empty": "all",
+        "options": tuple({"id": area_id, "label": label, "source": "all"} for area_id, label, _ in EVIDENCE_AREAS),
     },
     {
         "id": "media",
@@ -265,6 +274,15 @@ def ui_metadata() -> dict[str, Any]:
                 "options": [dict(option) for option in group["options"]],
             }
             for group in EVIDENCE_FILTERS
+        ],
+        "evidence_path_prefixes": [
+            path.relative_to(project_cfg.BASE_DIR).as_posix() + "/"
+            for path in (
+                project_cfg.GENERATED_DIR,
+                project_cfg.LOGS_DIR,
+                project_cfg.TEST_OUTPUT_DIR,
+                project_cfg.BENCHMARK_OUTPUT_DIR,
+            )
         ],
         "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
         "image_models": sorted(base_cfg.SDCPP_PROFILES, key=str.casefold),

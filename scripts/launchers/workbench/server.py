@@ -120,7 +120,7 @@ def _lan_ip() -> str:
 
 
 DEFAULT_TAIL = 200
-QUERY_ROUTES = frozenset({"/api/log-tail", "/api/runs", "/api/output-images", "/api/output-image-info"})
+QUERY_ROUTES = frozenset({"/api/log-tail", "/api/runs", "/api/logs", "/api/output-images", "/api/output-image-info"})
 MAX_ACTION_BYTES = 4096
 
 
@@ -183,6 +183,7 @@ class RunsQuery:
     view: str | None = None
     content: tuple[str, ...] = ()
     media: tuple[str, ...] = ()
+    area: tuple[str, ...] = ()
 
 
 def _csv_parameter(values: dict[str, list[str]], name: str) -> tuple[str, ...]:
@@ -196,6 +197,7 @@ def _runs_query(query: str) -> RunsQuery:
         view=values.get("view", [None])[0],
         content=_csv_parameter(values, "content"),
         media=_csv_parameter(values, "media"),
+        area=_csv_parameter(values, "area"),
     )
 
 
@@ -669,9 +671,17 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             relative = values.get("path", [""])[0]
             lines = int(values.get("lines", [str(DEFAULT_TAIL)])[0])
             return {"path": relative, "text": api.log_tail(relative, min(max(lines, 1), 2000))}
+        if path == "/api/logs":
+            areas = _csv_parameter(parse_qs(query), "area")
+            return api.log_rows(areas=areas or None)
         if path == "/api/runs":
             selected = _runs_query(query)
-            return api.recent_runs(view=selected.view, content=selected.content or None, media=selected.media or None)
+            return api.recent_runs(
+                view=selected.view,
+                content=selected.content or None,
+                media=selected.media or None,
+                areas=selected.area or None,
+            )
         if path == "/api/output-images":
             folder = parse_qs(query).get("folder", [""])[0]
             return output_images.output_images(folder)

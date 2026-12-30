@@ -141,7 +141,12 @@ export const api = {
     const query = params.toString();
     return getJson(query ? `/api/runs?${query}` : '/api/runs');
   },
-  logs: () => getJson('/api/logs'),
+  logs: (filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.area?.length) params.set('area', filters.area.join(','));
+    const query = params.toString();
+    return getJson(query ? `/api/logs?${query}` : '/api/logs');
+  },
   docs: () => getJson('/api/docs'),
   review: () => getJson('/api/review'),
   outputImages: (folder = '') =>
