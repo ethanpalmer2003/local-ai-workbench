@@ -35,6 +35,9 @@ const workbenchPlatform = document.getElementById('workbench-platform');
 const lanStatus = document.getElementById('lan-status');
 const listenerCount = document.getElementById('listener-count');
 const removeToken = document.getElementById('remove-token');
+const tokenConfirm = document.getElementById('token-confirm');
+const tokenConfirmCancel = document.getElementById('token-confirm-cancel');
+const tokenConfirmRemove = document.getElementById('token-confirm-remove');
 const refreshButton = document.getElementById('refresh-workbench');
 const loadingbar = document.getElementById('loadingbar');
 const memoryUnitButton = document.getElementById('memory-unit-toggle');
@@ -250,10 +253,29 @@ async function toggleMemoryUnit() {
 
 memoryUnitButton?.addEventListener('click', () => void toggleMemoryUnit());
 
-removeToken.addEventListener('click', async (event) => {
-  const button = event.currentTarget;
-  if (!(button instanceof HTMLButtonElement)) return;
-  button.disabled = true;
+function showTokenConfirm(show) {
+  if (!tokenConfirm) return;
+  tokenConfirm.hidden = !show;
+  if (show) tokenConfirmCancel?.focus();
+  else removeToken?.focus();
+}
+
+function closeTokenConfirm() {
+  showTokenConfirm(false);
+}
+
+removeToken?.addEventListener('click', () => showTokenConfirm(true));
+tokenConfirmCancel?.addEventListener('click', closeTokenConfirm);
+tokenConfirm?.addEventListener('click', (event) => {
+  if (event.target === tokenConfirm) closeTokenConfirm();
+});
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && tokenConfirm && !tokenConfirm.hidden) closeTokenConfirm();
+});
+
+tokenConfirmRemove?.addEventListener('click', async () => {
+  if (!(tokenConfirmRemove instanceof HTMLButtonElement)) return;
+  tokenConfirmRemove.disabled = true;
   try {
     await api.clearToken();
     location.reload();
@@ -262,8 +284,8 @@ removeToken.addEventListener('click', async (event) => {
       listenerCount.textContent = 'Token clear failed';
       listenerCount.title = error instanceof Error ? error.message : String(error);
     }
-  } finally {
-    button.disabled = false;
+    closeTokenConfirm();
+    if (tokenConfirmRemove instanceof HTMLButtonElement) tokenConfirmRemove.disabled = false;
   }
 });
 window.addEventListener('hashchange', () => void render());

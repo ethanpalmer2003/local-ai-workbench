@@ -609,6 +609,26 @@ def _table_clip_issues() -> list[str]:
     return issues
 
 
+def _token_confirm_issues() -> list[str]:
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    html = _read(root / "index.html")
+    app = _read(root / "app.js")
+    issues: list[str] = []
+    for needle in ('id="token-confirm"', 'id="token-confirm-cancel"', 'id="token-confirm-remove"'):
+        if needle not in html:
+            issues.append(f"token confirmation markup missing {needle}")
+    for needle in (
+        "showTokenConfirm(true)",
+        "tokenConfirmCancel?.addEventListener('click', closeTokenConfirm)",
+        "api.clearToken()",
+    ):
+        if needle not in app:
+            issues.append(f"token confirmation behavior missing {needle}")
+    if "removeToken.addEventListener('click', async" in app:
+        issues.append("Remove token must open confirmation before clearing the token")
+    return issues
+
+
 def _table_css_issues(name: str, css: str) -> list[str]:
     issues: list[str] = []
     for match in re.finditer(r"[^{}]*\b(?:th|td)\b[^{}]*\{[^{}]*\}", css):
@@ -733,6 +753,7 @@ def all_issues() -> list[str]:
         + _table_label_issues()
         + _table_memory_unit_issues()
         + _table_clip_issues()
+        + _token_confirm_issues()
         + _lan_exposure_issues()
         + _table_search_issues()
         + _review_file_count_issues()

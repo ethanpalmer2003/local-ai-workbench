@@ -59,6 +59,16 @@
 <nav id="datatabs" aria-label="Data pages"></nav>
 <nav id="testtabs" aria-label="Static pages"></nav>
 <div id="settings-backdrop" hidden></div>
+<div id="token-confirm" class="confirm-backdrop" hidden>
+  <section class="confirm-panel" role="dialog" aria-modal="true" aria-labelledby="token-confirm-title">
+    <h2 id="token-confirm-title">Remove token</h2>
+    <p class="muted">Token saved in this browser</p>
+    <div class="actions">
+      <button type="button" id="token-confirm-cancel">Cancel</button>
+      <button type="button" id="token-confirm-remove">Remove</button>
+    </div>
+  </section>
+</div>
 <aside id="subusage-panel" class="slider-panel" aria-label="Sub usage" aria-hidden="true">
   <div class="panel-head"><h2>Sub usage</h2><button type="button" id="subusage-close">Close</button></div>
   <div id="subusage-body" class="slider-body"></div>

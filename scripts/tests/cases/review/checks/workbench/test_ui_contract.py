@@ -68,6 +68,7 @@ class UiContractTests(unittest.TestCase):
         self.assertEqual(ui_contract._table_label_issues(), [])
         self.assertEqual(ui_contract._table_memory_unit_issues(), [])
         self.assertEqual(ui_contract._table_clip_issues(), [])
+        self.assertEqual(ui_contract._token_confirm_issues(), [])
         self.assertEqual(ui_contract._lan_exposure_issues(), [])
         self.assertEqual(ui_contract._framework_option_issues(), [])
         self.assertEqual(ui_contract._review_file_count_issues(), [])

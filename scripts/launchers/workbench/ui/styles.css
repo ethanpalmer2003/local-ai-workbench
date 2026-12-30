@@ -276,3 +276,7 @@ p[data-tone="error"] { color: var(--bad); }
 }
 
 .memory-head { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.confirm-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(8, 11, 15, .55); }
+.confirm-panel { display: grid; gap: 8px; width: min(280px, 92vw); padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel); box-shadow: 0 10px 30px rgb(0 0 0 / 35%); }
+.confirm-panel p { margin: 0; }
+.confirm-panel .actions { justify-content: flex-end; }
