@@ -9,3 +9,12 @@ LADDER = (QUICK, REPO_LIGHT, REPO_MEDIUM, REPO_HEAVY)
 CHAT = 16384
 PRACTICE = 16384
 ASR_LITE = 8192
+
+
+def model_context(category: str) -> int | None:
+    """Assumed context for LLM rows. non-LLM rows use their own defaults."""
+    if category.startswith("llm-coding"):
+        return REPO_WORK
+    if category in ("llm-chat", "llm-multilingual"):
+        return CHAT
+    return None

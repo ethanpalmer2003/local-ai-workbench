@@ -461,10 +461,9 @@ def model_vram_estimate_mb(category: str, path: Path) -> float | None:
     if not path.is_file():
         return None
     try:
-        if category in ("llm-chat", "llm-multilingual"):
-            value = gguf_estimate_mb(path, contexts.PRACTICE, kv_bytes_per_elem=Q8_0_BYTES_PER_ELEMENT)
-        elif category == "llm-coding":
-            value = gguf_estimate_mb(path, contexts.REPO_WORK, kv_bytes_per_elem=Q8_0_BYTES_PER_ELEMENT)
+        context = contexts.model_context(category)
+        if context is not None:
+            value = gguf_estimate_mb(path, context, kv_bytes_per_elem=Q8_0_BYTES_PER_ELEMENT)
         elif category == "embedding":
             value = gguf_estimate_mb(path, 4096, kv_bytes_per_elem=2.0)
         elif category in ("asr", "tts", "tts-multilingual"):

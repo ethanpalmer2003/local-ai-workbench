@@ -70,6 +70,7 @@ class ModelRow(TypedDict):
     size_bytes: int | None
     estimated_vram_mb: float | None
     real_vram_mb: float | None
+    context_tokens: int | None
     measurements: list[dict[str, Any]]
     modifier: bool
     merged_from: list[str] | None
@@ -184,6 +185,15 @@ def _measurement_model_name(model_id: str) -> str:
     return model_id.rsplit("/", 1)[-1]
 
 
+def _llm_contexts() -> dict[str, int]:
+    contexts_by_model: dict[str, int] = {}
+    for entry in model_cfg.MODELS:
+        context = contexts.model_context(entry.category)
+        if context is not None:
+            contexts_by_model[_measurement_model_name(entry.label)] = context
+    return contexts_by_model
+
+
 def _default_model_names_for_stage(stage: str) -> set[str]:
     """Model basenames the backend treats as defaults for one measurement stage."""
     if stage == "asr":
@@ -229,6 +239,7 @@ def measurement_rows(measurements: Sequence[dict[str, Any]] | None = None) -> li
     source = read_vram_measurements() if measurements is None else measurements
     rows: dict[tuple[str, str, str], dict[str, Any]] = {}
     defaults_by_stage: dict[str, set[str]] = {}
+    llm_contexts = _llm_contexts()
     for item in source:
         row = dict(item)
         model = _measurement_model_name(str(row.get("model_id") or ""))
@@ -242,6 +253,7 @@ def measurement_rows(measurements: Sequence[dict[str, Any]] | None = None) -> li
         row["default"] = default
         row["default_model"] = default_model
         row["section"] = _measurement_section(default, default_model)
+        row["context_tokens"] = llm_contexts.get(model)
         key = (model, framework, stage)
         existing = rows.get(key)
         if existing is None or str(row.get("updated") or "") >= str(existing.get("updated") or ""):
@@ -318,6 +330,7 @@ def model_rows(
                 "size_bytes": row["size_bytes"],
                 "estimated_vram_mb": row["estimated_vram_mb"],
                 "real_vram_mb": value,
+                "context_tokens": row["context_tokens"],
                 "measurements": items,
                 "modifier": row["modifier"],
                 "merged_from": row["merged_from"],
@@ -376,6 +389,7 @@ def _package_rows(
                 "size_bytes": sum(known_sizes) if len(known_sizes) == len(sizes) else None,
                 "estimated_vram_mb": estimated,
                 "real_vram_mb": None,
+                "context_tokens": contexts.model_context(package.category),
                 "measurements": [],
                 "modifier": False,
                 "merged_from": list(package.members),
@@ -409,6 +423,7 @@ def _raw_model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any]
                 else None
             ),
             "real_vram_mb": None,
+            "context_tokens": contexts.model_context(model.category),
             "measurements": [],
             "modifier": model.label in CPU_ONLY_MODELS or str(model.filename or "").startswith(MODIFIER_PREFIXES),
             "merged_from": None,

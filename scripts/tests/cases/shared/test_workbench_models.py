@@ -114,6 +114,36 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual([row["default"] for row in rows], [True, True, True, False, False])
         self.assertEqual([row["default_model"] for row in rows], [False, False, False, False, False])
 
+    def test_model_rows_and_measurements_report_assumed_llm_contexts(self):
+        from scripts.config.models import api as model_cfg
+        from scripts.config.shared import contexts
+
+        coding = next(model for model in model_cfg.MODELS if model.category == "llm-coding")
+        chat = next(model for model in model_cfg.MODELS if model.category == "llm-chat")
+        image = next(model for model in model_cfg.MODELS if model.category == "image")
+
+        def model(label, category):
+            return SimpleNamespace(
+                label=label, group="z", category=category, path=Path("missing") / label, filename="x", notes=""
+            )
+
+        models = [model("z/coding", coding.category), model("z/chat", chat.category), model("z/image", image.category)]
+        rows = api.model_rows(models=models, packages=(), measured_reader=lambda: {}, measurement_reader=lambda: [])
+        self.assertEqual(
+            {row["id"]: row["context_tokens"] for row in rows},
+            {"z/coding": contexts.REPO_WORK, "z/chat": contexts.CHAT, "z/image": None},
+        )
+        measurements = [
+            {"model_id": f"z/{coding.label.rsplit('/', 1)[-1]}", "framework": "llamacpp", "stage": "llm"},
+            {"model_id": f"z/{chat.label.rsplit('/', 1)[-1]}", "framework": "llamacpp", "stage": "llm"},
+            {"model_id": f"z/{image.label.rsplit('/', 1)[-1]}", "framework": "sdcpp", "stage": "image"},
+        ]
+        measured = {row["model"]: row["context_tokens"] for row in api.measurement_rows(measurements)}
+        self.assertEqual(measured[coding.label.rsplit("/", 1)[-1]], contexts.REPO_WORK)
+        self.assertEqual(measured[chat.label.rsplit("/", 1)[-1]], contexts.CHAT)
+        self.assertIsNone(measured[image.label.rsplit("/", 1)[-1]])
+        self.assertEqual(contexts.model_context("llm-coding-dense"), contexts.REPO_WORK)
+
     def test_measurement_rows_collapse_builds_to_latest_per_combination(self):
         measurements = [
             {

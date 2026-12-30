@@ -2,12 +2,14 @@ import { api } from '../api.js';
 import { card, clipCell, el, failure, flag, memoryValue, sortCell, table } from '../components.js';
 
 const vram = (mb) => memoryValue(mb === null || mb === undefined ? null : mb * 1024 * 1024);
+const contextText = (tokens) => (tokens ? `${Math.round(tokens / 1024)}k` : '');
 const MEASUREMENT_COLUMNS = [
   'model',
   'fw',
   'build',
   'version',
   'stage',
+  'ctx',
   'proc',
   'load',
   'req',
@@ -16,7 +18,7 @@ const MEASUREMENT_COLUMNS = [
   'when',
   'src',
 ];
-const MODEL_COLUMNS = ['id', 'cat', 'inst', 'size', 'est', 'real'];
+const MODEL_COLUMNS = ['id', 'cat', 'inst', 'size', 'ctx', 'est', 'real'];
 const MERGED_MODEL_COLUMNS = [...MODEL_COLUMNS, 'files', 'notes'];
 const UNMERGED_MODEL_COLUMNS = [...MODEL_COLUMNS, 'file', 'notes'];
 
@@ -36,6 +38,7 @@ export async function render(container) {
       row.build || '-',
       sortCell(clipCell(row.framework_version, 'data-short'), row.framework_version || '-'),
       row.stage || '-',
+      sortCell(contextText(row.context_tokens), row.context_tokens),
       sortCell(vram(row.process_peak_mb), row.process_peak_mb),
       sortCell(vram(row.load_peak_mb), row.load_peak_mb),
       sortCell(vram(row.request_peak_mb), row.request_peak_mb),
@@ -54,6 +57,7 @@ export async function render(container) {
       model.category,
       sortCell(flag(model.installed), model.installed),
       sortCell(memoryValue(model.size_bytes), model.size_bytes),
+      sortCell(contextText(model.context_tokens), model.context_tokens),
       sortCell(vram(model.estimated_vram_mb), model.estimated_vram_mb),
       sortCell(vram(model.real_vram_mb), model.real_vram_mb),
     ];
