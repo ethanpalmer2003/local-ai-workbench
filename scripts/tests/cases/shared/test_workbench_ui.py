@@ -384,7 +384,9 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Models installed ", app)
         self.assertNotIn(".runtime-state::before", styles)
         self.assertIn(
-            '.runtime-state[data-state="active"], .runtime-state[data-state="loaded"] { color: var(--ok); }', styles
+            '.runtime-state[data-state="active"], .runtime-state[data-state="active-proxy"], '
+            '.runtime-state[data-state="loaded"] { color: var(--ok); }',
+            styles,
         )
         self.assertIn('.runtime-state[data-state="loading"] { color: var(--warn); }', styles)
         self.assertIn("grid-template-columns: 7.5rem 16rem 9rem 10rem 5.5rem 8.5rem 6.5rem;", styles)
@@ -427,7 +429,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("stageModelSelects.push(model)", settings)
         self.assertIn("stageSelects.push(mode)", settings)
         self.assertIn("function fillRuntime", settings)
-        self.assertIn("selectedAsrPort", settings)
+        self.assertIn("selectedCatalogRow", settings)
         self.assertIn("coding-mode", settings)
         self.assertIn("disabled: choices.length > 1 ? null : ''", settings)
         self.assertIn("select.disabled = busy() || rows.length <= 1;", settings)

@@ -213,6 +213,10 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(loaded["polystrata"], True)
         self.assertIsNone(loaded["comfyui"])
         self.assertIsNone(loaded["koboldcpp"])
+        kinds = {row["id"]: row["listener_kind"] for row in rows}
+        self.assertEqual(kinds["asr"], "built")
+        self.assertEqual(kinds["koboldcpp"], "built")
+        self.assertEqual(kinds["llamacpp"], "proxy")
         framework = {row["id"]: row["framework_loaded"] for row in rows}
         self.assertTrue(framework["llamacpp"])
         self.assertIsNone(framework["comfyui"])
@@ -564,20 +568,38 @@ class WorkbenchActionTests(unittest.TestCase):
             def is_alive(self) -> bool:
                 return True
 
+        class FakeHandler:
+            pass
+
         listener = SimpleNamespace(thread=FakeThread(), stop=lambda: None)
         started: list[str] = []
+        runtime = SimpleNamespace(
+            controls=SimpleNamespace(engine=profile_cfg.DEFAULT_ASR),
+            chat_url=lambda: "http://chat.invalid",
+            speech_url=lambda: "http://speech.invalid",
+            persist=lambda: None,
+            close=lambda: None,
+        )
+        sessions = SimpleNamespace(close=lambda: None)
 
         def start(service_id: str, **kwargs: object) -> object:
             started.append(service_id)
             return listener
 
-        seams = actions.ActionSeams(launches=lambda **_kwargs: {}, port_listening=lambda _port: False)
+        seams = actions.ActionSeams(
+            launches=lambda **_kwargs: {},
+            port_listening=lambda _port: False,
+            saved_controls=lambda: SimpleNamespace(engine=profile_cfg.DEFAULT_ASR),
+            practice_runtime=lambda *_args: runtime,
+            make_handler=lambda *_args: (FakeHandler, sessions),
+        )
         original = actions.local_listeners.start
         actions.local_listeners.start = start
         try:
             state = actions._start("asr", seams=seams)
         finally:
             actions.local_listeners.start = original
+            actions._teardown_practice()
         self.assertTrue(state["owned"])
         self.assertEqual(state["pid"], os.getpid())
         self.assertEqual(started, ["asr"])

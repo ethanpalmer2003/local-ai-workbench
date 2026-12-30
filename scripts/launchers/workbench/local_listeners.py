@@ -14,11 +14,17 @@ SERVICES = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "polystrata",
 
 
 def start(
-    service_id: str, *, public_port: int, internal_port: int | None, quiet: bool = False
+    service_id: str,
+    *,
+    public_port: int,
+    internal_port: int | None,
+    quiet: bool = False,
+    handler: type | None = None,
+    upstream: str = "",
 ) -> proxy_lazy.ThreadedProxy | ThreadedServer:
     """Bind one lazy listener on a Workbench thread, without spawning a proxy process."""
     if service_id == "asr":
-        return asr_listener.start_listener(public_port, quiet=quiet)
+        return asr_listener.start_listener(public_port, handler=handler, upstream=upstream, quiet=quiet)
     if internal_port is None:
         raise ValueError(f"{service_id} has no internal port for its listener")
     if service_id == "llamacpp":

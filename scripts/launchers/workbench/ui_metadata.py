@@ -152,6 +152,7 @@ def _multilingual_rows() -> list[dict[str, object]]:
                 "title": model_cfg.category_label(category),
                 "framework": DEFAULT_FRAMEWORKS[STAGE_CATEGORIES[stage]],
                 "service_id": DEFAULT_FRAMEWORKS[STAGE_CATEGORIES[stage]],
+                "listener_service": "asr" if stage == "asr" else DEFAULT_FRAMEWORKS[STAGE_CATEGORIES[stage]],
                 "model": default if default in {item["id"] for item in models} else (models[0]["id"] if models else ""),
                 "models": models,
                 "mode": DEFAULT_MODE,
@@ -172,6 +173,7 @@ def _coding_rows() -> list[dict[str, object]]:
             "title": model_cfg.category_label("llm-coding-dense"),
             "framework": coding_clients.LLAMACPP_PROVIDER_ID,
             "service_id": coding_clients.LLAMACPP_PROVIDER_ID,
+            "listener_service": coding_clients.LLAMACPP_PROVIDER_ID,
             "model": dense_models[0]["id"] if dense_models else "",
             "models": dense_models,
             "mode": DEFAULT_MODE,
@@ -182,6 +184,7 @@ def _coding_rows() -> list[dict[str, object]]:
             "title": model_cfg.category_label("llm-coding-moe"),
             "framework": DEFAULT_FRAMEWORKS["llm-coding"],
             "service_id": DEFAULT_FRAMEWORKS["llm-coding"],
+            "listener_service": DEFAULT_FRAMEWORKS["llm-coding"],
             "model": moe_models[0]["id"] if moe_models else "",
             "models": moe_models,
             "mode": DEFAULT_MODE,
@@ -197,6 +200,8 @@ def _listener_rows() -> list[dict[str, object]]:
                 "id": "koboldcpp",
                 "title": SERVICE_PRESENTATION["koboldcpp"][0],
                 "service_id": "koboldcpp",
+                "listener_service": "koboldcpp",
+                "framework": "koboldcpp",
                 "model": "",
                 "mode": "",
                 "model_state": "none",
@@ -210,19 +215,22 @@ def ui_metadata() -> dict[str, Any]:
     """Backend-owned workbench labels, stage models, combinations and launch commands."""
     stage_rows: list[dict[str, object]] = []
     for stage in stages.STAGES:
+        framework = DEFAULT_FRAMEWORKS[STAGE_CATEGORIES[stage]]
+        listener_service = "asr" if stage == "asr" else framework
         row: dict[str, object] = {
             "id": stage,
             "category": STAGE_CATEGORIES[stage],
             "title": model_cfg.category_label(STAGE_CATEGORIES[stage]),
             "control": "select" if stage in SELECT_STAGES else "model",
+            "framework": framework,
+            "service_id": listener_service,
+            "listener_service": listener_service,
+            "framework_from_catalog": stage == "asr",
         }
         if stage == "image":
-            framework = DEFAULT_FRAMEWORKS["image"]
-            row.update(model=base_cfg.SDCPP_SERVICE.model, framework=framework, service_id=framework, view="images")
+            row.update(model=base_cfg.SDCPP_SERVICE.model, view="images")
         elif stage == "videogen":
-            row.update(
-                model=profile_cfg.default_videogen_model(), framework=DEFAULT_FRAMEWORKS["videogen"], view="videogen"
-            )
+            row.update(model=profile_cfg.default_videogen_model(), view="videogen")
         stage_rows.append(row)
     return {
         "stages": stage_rows,

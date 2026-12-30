@@ -85,6 +85,7 @@ class ServiceRow(TypedDict):
     internal_port: int | None
     ready: bool
     listening: bool
+    listener_kind: str
     framework_loaded: bool | None
     loaded: bool | None
     pid: int | None
@@ -461,6 +462,10 @@ def _lazy_health(item: tuple[str, ServiceEndpoint]) -> dict[str, object] | None:
 
 def _framework_loaded(item: tuple[str, ServiceEndpoint]) -> bool | None:
     """Whether a lazy proxy has its framework backend process running."""
+    service_id, endpoint = item
+    if service_id == "koboldcpp":
+        port = endpoint.internal_port
+        return bool(port and http_ready(ready_url("koboldcpp", port), timeout=0.4))
     payload = _lazy_health(item)
     if payload is None:
         return None
@@ -520,6 +525,7 @@ def _service_rows(
             "internal_port": endpoint.internal_port,
             "ready": ready[service_id],
             "listening": bool(listeners.get(endpoint.port)),
+            "listener_kind": endpoint.listener_kind,
             "framework_loaded": framework[service_id],
             "loaded": loaded[service_id],
             "pid": (listeners.get(endpoint.port) or [None])[0],

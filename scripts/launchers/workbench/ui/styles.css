@@ -220,7 +220,7 @@ input[type="search"] {
 .lora-row input { flex: 0 1 90px; width: 90px; }
 .runtime-framework { min-width: 0; font-size: 11px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .runtime-state { display: inline-flex; align-items: center; min-width: 0; font-size: 11px; color: var(--dim); white-space: nowrap; }
-.runtime-state[data-state="active"], .runtime-state[data-state="loaded"] { color: var(--ok); }
+.runtime-state[data-state="active"], .runtime-state[data-state="active-proxy"], .runtime-state[data-state="loaded"] { color: var(--ok); }
 .runtime-state[data-state="loading"] { color: var(--warn); }
 .runtime-state[data-state="failed"] { color: var(--bad); }
 .group-label { font-size: 12px; font-weight: 600; color: var(--dim); }

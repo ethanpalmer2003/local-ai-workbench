@@ -375,7 +375,9 @@ def _listener_marker_issues() -> list[str]:
         ),
         (
             ".runtime-state::before" not in css
-            and '.runtime-state[data-state="active"], .runtime-state[data-state="loaded"] { color: var(--ok); }' in css
+            and '.runtime-state[data-state="active"], .runtime-state[data-state="active-proxy"], '
+            '.runtime-state[data-state="loaded"] { color: var(--ok); }'
+            in css
             and '.runtime-state[data-state="loading"] { color: var(--warn); }' in css,
             "runtime rows must show active and loading states with text color, not a dot",
         ),

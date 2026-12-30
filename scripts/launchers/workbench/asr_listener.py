@@ -29,10 +29,12 @@ class _WorkbenchRelay(ProxyHandlerMixin):
             self.close_connection = True
 
 
-def start_listener(public_port: int, *, quiet: bool = False) -> ThreadedServer:
-    """Bind the ASR gateway port and relay to Workbench, which starts the selected engine lazily."""
-    upstream = f"http://127.0.0.1:{base_cfg.WORKBENCH.port}"
-    handler = type("AsrListenerHandler", (_WorkbenchRelay,), {"upstream": upstream})
+def start_listener(
+    public_port: int, *, handler: type | None = None, upstream: str = "", quiet: bool = False
+) -> ThreadedServer:
+    """Bind the ASR gateway port, forwarding directly to its selected engine port."""
+    target = upstream or f"http://127.0.0.1:{base_cfg.WORKBENCH.port}"
+    proxy_handler = handler or type("AsrListenerHandler", (_WorkbenchRelay,), {"upstream": target})
     return start_proxy(
-        ProxyRoute(handler, speech_cfg.ASR_SERVICE.host, public_port, upstream, "asr-listener"), quiet=quiet
+        ProxyRoute(proxy_handler, speech_cfg.ASR_SERVICE.host, public_port, target, "asr-listener"), quiet=quiet
     )

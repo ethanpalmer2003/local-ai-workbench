@@ -66,22 +66,18 @@ function orderedStages(lifecycle) {
   );
 }
 
-function selectedAsrFramework() {
-  const selected = modelCatalog?.selected?.asr;
-  const row = (modelCatalog?.asr || []).find((item) => item.id === selected);
-  return row?.framework || '';
-}
-
-function selectedAsrPort() {
-  const selected = modelCatalog?.selected?.asr;
-  const row = (modelCatalog?.asr || []).find((item) => item.id === selected);
-  return row?.port || '';
+function selectedCatalogRow(stage) {
+  const selected = modelCatalog?.selected?.[stage];
+  return (modelCatalog?.[stage] || []).find((item) => item.id === selected) || null;
 }
 
 function stageRuntime(stage, services) {
   const info = lastLifecycle?.stages?.[stage] || {};
   const owner = info.owner || info.group || '';
-  const service = stage === 'asr' ? services.get('asr') || services.get(owner) : services.get(owner);
+  const metadata = (uiMetadata?.stages || []).find((item) => item.id === stage) || {};
+  const listenerService = metadata.listener_service || metadata.service_id || owner;
+  const service = services.get(listenerService) || services.get(owner);
+  const catalogRow = metadata.framework_from_catalog ? selectedCatalogRow(stage) : null;
   const loaded = service?.loaded;
   const lifecycleState = STAGE_MODEL_STATES[info.state] || 'unloaded';
   const state =
@@ -99,12 +95,13 @@ function stageRuntime(stage, services) {
         : 'unloaded'
       : STAGE_MODEL_STATES[info.state] || 'unloaded';
   const active = Boolean(service?.ready || service?.listening) || STAGE_ACTIVE_STATES.has(info.state);
-  const fallback = stage === 'asr' ? selectedAsrFramework() || owner : owner;
-  const label = (uiMetadata?.service_labels || {})[owner] || fallback;
-  const port = stage === 'asr' ? service?.port || selectedAsrPort() : service?.port;
+  const fallback = catalogRow?.framework || owner;
+  const label = catalogRow?.framework || (uiMetadata?.service_labels || {})[owner] || fallback;
+  const port = service?.port || catalogRow?.port;
   return {
     framework: port ? `${label} :${port}` : label || 'none',
     frameworkActive: active,
+    listenerKind: service?.listener_kind || 'proxy',
     frameworkLoaded,
     modelState: state,
   };
@@ -119,6 +116,7 @@ function codingRuntime(coding, services) {
   return {
     framework: service ? `${label} :${service.port}` : label,
     frameworkActive: Boolean(service?.ready || service?.listening),
+    listenerKind: service?.listener_kind || 'proxy',
     frameworkLoaded,
     modelState: state,
   };
@@ -134,16 +132,23 @@ function listenerRuntime(listener, services) {
   return {
     framework: service ? `${label} :${service.port}` : label,
     frameworkActive: Boolean(service?.ready || service?.listening),
+    listenerKind: service?.listener_kind || 'built',
     frameworkLoaded,
     modelState: state,
   };
 }
 
+function listenerState(runtime) {
+  const state = runtime.frameworkActive ? 'active' : 'inactive';
+  return runtime.listenerKind === 'built' ? state : `${state}-proxy`;
+}
+
 function fillRuntime(ref, runtime) {
   const frameworkState = runtime.frameworkActive ? 'active' : 'inactive';
+  const listenerText = listenerState(runtime);
   ref.framework.textContent = runtime.framework;
-  ref.listener.dataset.state = frameworkState;
-  ref.listener.textContent = frameworkState;
+  ref.listener.dataset.state = listenerText;
+  ref.listener.textContent = listenerText;
   ref.frameworkLoaded.dataset.state = runtime.frameworkLoaded;
   ref.frameworkLoaded.textContent = FRAMEWORK_STATE_LABELS[runtime.frameworkLoaded] || runtime.frameworkLoaded;
   ref.modelState.dataset.state = runtime.modelState;
@@ -152,7 +157,7 @@ function fillRuntime(ref, runtime) {
   ref.element.dataset.model = runtime.modelState;
   const frameworkLoadedText = FRAMEWORK_STATE_LABELS[runtime.frameworkLoaded] || runtime.frameworkLoaded;
   const modelText = MODEL_STATE_LABELS[runtime.modelState] || runtime.modelState;
-  ref.element.title = `${runtime.framework}; listener ${frameworkState}; framework ${frameworkLoadedText}; model ${modelText}`;
+  ref.element.title = `${runtime.framework}; listener ${listenerText}; framework ${frameworkLoadedText}; model ${modelText}`;
 }
 
 function syncStageStatuses() {

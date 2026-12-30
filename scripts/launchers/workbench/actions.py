@@ -20,6 +20,7 @@ from scripts.launchers import launch_all, launch_util
 from scripts.launchers.llamacpp import language_practice
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.shared.services.process import stop_owned
+from scripts.launchers.speech.asr import selector as asr_selector
 from scripts.launchers.speech.asr.server import DispatchServer, make_handler
 from scripts.launchers.speech.asr.shared import stages as speech_stages
 from scripts.launchers.speech.asr.shared import workspace as speech_workspace
@@ -326,24 +327,64 @@ def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
     api.invalidate_caches()
 
 
-def _print_listener_summary(started: list[str], skipped: list[str], failed: int) -> None:
+def _listener_target(service_id: str) -> str:
+    if service_id == "asr":
+        if _practice_runtime is not None:
+            return asr_selector.backend(_practice_runtime.controls.engine).url().removeprefix("http://")
+        return f"127.0.0.1:{asr_selector.port()}"
+    endpoint = api.LISTENER_ENDPOINTS[service_id]
+    return f"127.0.0.1:{endpoint.internal_port}" if endpoint.internal_port else "workbench"
+
+
+def _purpose_rows(active_services: set[str]) -> list[dict[str, str]]:
+    metadata = api.ui_metadata()
+    labels = metadata.get("service_labels") or {}
     rows = []
-    for service_id in (*started, *skipped):
-        endpoint = api.LISTENER_ENDPOINTS[service_id]
-        target = f"127.0.0.1:{endpoint.internal_port}" if endpoint.internal_port else "workbench"
-        note = " (already listening)" if service_id in skipped else ""
-        rows.append(f"  {service_id:<10} :{endpoint.port:<5} -> {target}{note}")
-    if not rows:
+    for key in ("stages", "coding", "multilingual", "listeners"):
+        for row in metadata.get(key, []):
+            service_id = str(row.get("listener_service") or row.get("service_id") or "")
+            if service_id not in active_services:
+                continue
+            framework_id = str(row.get("framework") or service_id)
+            rows.append(
+                {
+                    "title": str(row.get("title") or row.get("id") or ""),
+                    "service_id": service_id,
+                    "framework": str(labels.get(framework_id, framework_id)),
+                    "kind": api.LISTENER_ENDPOINTS[service_id].listener_kind,
+                }
+            )
+    return sorted(rows, key=lambda row: (row["framework"].casefold(), row["title"].casefold()))
+
+
+def _print_listener_summary(started: list[str], skipped: list[str], failed: int) -> None:
+    services = (*started, *skipped)
+    if not services:
         return
-    print("\n[workbench] Lazy listeners", flush=True)
-    print("\n".join(rows), flush=True)
-    active = len(started) + len(skipped)
+    active = set(services)
+    kinds = {service_id: api.LISTENER_ENDPOINTS[service_id].listener_kind for service_id in active}
+    proxy_count = sum(1 for kind in kinds.values() if kind != "built")
+    built_count = len(kinds) - proxy_count
+    lines = [
+        f"\n[workbench] Lazy listeners ({proxy_count} proxy, {built_count} built)",
+        f"  {'Purpose':<22} {'Type':<7} {'Framework':<11} {'Listener':<9} Target",
+    ]
+    for row in _purpose_rows(active):
+        endpoint = api.LISTENER_ENDPOINTS[row["service_id"]]
+        note = " (already listening)" if row["service_id"] in skipped else ""
+        lines.append(
+            f"  {row['title']:<22} {row['kind']:<7} {row['framework']:<11} :{endpoint.port:<8} "
+            f"{_listener_target(row['service_id'])}{note}"
+        )
     suffix = f", {failed} failed" if failed else ""
-    print(f"\n[workbench] {active} listener(s) ready{suffix}; models load on first request.", flush=True)
+    lines.append(f"\n[workbench] {len(active)} listener(s) ready{suffix}; models load on first request.")
+    print("\n".join(lines), flush=True)
 
 
 def _start_local_listener(service_id: str, active: ActionSeams) -> dict[str, Any]:
     endpoint = api.LISTENER_ENDPOINTS[service_id]
+    if service_id == "asr":
+        _ensure_practice(active)
     listening = launch_util.port_listening if active.port_listening is None else active.port_listening
     with _state_lock:
         listener = _hosted.get(service_id)
@@ -357,8 +398,14 @@ def _start_local_listener(service_id: str, active: ActionSeams) -> dict[str, Any
                 f"{service_id} is already listening on port {busy}; "
                 "it was not started by the workbench and is left alone"
             )
+        extra: dict[str, object] = {}
+        if service_id == "asr":
+            runtime, handler = _practice_runtime, _practice_handler_class
+            if runtime is None or handler is None:
+                raise RuntimeError("speech workspace is not available for the ASR listener")
+            extra = {"handler": handler, "upstream": asr_selector.backend(runtime.controls.engine).url()}
         _hosted[service_id] = local_listeners.start(
-            service_id, public_port=endpoint.port, internal_port=endpoint.internal_port, quiet=True
+            service_id, public_port=endpoint.port, internal_port=endpoint.internal_port, quiet=True, **extra
         )
     return _state(service_id, active)
 
