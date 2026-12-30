@@ -153,7 +153,7 @@ th .sort-button {
   text-align: var(--table-text-align);
   white-space: nowrap;
 }
-.column-filter-button { display: inline-flex; flex: none; align-items: center; gap: 2px; min-height: 0; padding: var(--table-cell-y) var(--table-cell-x); border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--dim); }
+.column-filter-button { display: inline-flex; flex: none; align-items: center; gap: 2px; min-height: 0; padding: var(--table-cell-y) var(--table-cell-x); border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--dim); }
 .column-filter-button:hover, .column-filter-button.active { color: var(--fg); background: rgb(134 183 255 / 10%); }
 .filter-icon { display: inline-block; width: 10px; height: 10px; background: currentColor; clip-path: polygon(0 0, 100% 0, 60% 50%, 60% 100%, 40% 100%, 40% 50%); }
 .filter-count { font-size: var(--font-xs); line-height: 1; }
