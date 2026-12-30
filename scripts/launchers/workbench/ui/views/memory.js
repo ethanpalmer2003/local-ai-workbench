@@ -84,14 +84,33 @@ function rowCells(row) {
 }
 
 export async function render(container, _id, label) {
-  try {
-    const payload = await api.memoryUsage();
-    const rows = Array.isArray(payload.processes) ? groupProcesses(payload.processes) : [];
-    const body = rows.length
-      ? table(COLUMNS, rows.map(rowCells), { defaultSort: { column: 3, direction: 'desc' } })
-      : empty('No memory consumers');
-    container.replaceChildren(card(label || 'Data', summary(payload), body));
-  } catch (error) {
-    container.replaceChildren(failure(error));
-  }
+  const summaryHolder = el('div', {});
+  const bodyHolder = el('div', {});
+  const refresh = el('button', {
+    type: 'button',
+    class: 'table-reset',
+    text: 'Refresh',
+    title: 'Refresh memory consumers',
+  });
+  const load = async () => {
+    refresh.disabled = true;
+    try {
+      const payload = await api.memoryUsage();
+      const rows = Array.isArray(payload.processes) ? groupProcesses(payload.processes) : [];
+      const body = rows.length
+        ? table(COLUMNS, rows.map(rowCells), { defaultSort: { column: 3, direction: 'desc' } })
+        : empty('No memory consumers');
+      summaryHolder.replaceChildren(summary(payload));
+      bodyHolder.replaceChildren(body);
+    } catch (error) {
+      bodyHolder.replaceChildren(failure(error));
+    } finally {
+      refresh.disabled = false;
+    }
+  };
+  refresh.addEventListener('click', () => void load());
+  container.replaceChildren(
+    card(label || 'Memory', el('div', { class: 'memory-head' }, refresh), summaryHolder, bodyHolder),
+  );
+  await load();
 }

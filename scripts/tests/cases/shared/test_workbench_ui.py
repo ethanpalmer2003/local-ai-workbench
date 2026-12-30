@@ -359,6 +359,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertEqual(views["memory"]["group"], "data")
         self.assertIn("/api/memory-consumers", api_script)
         self.assertIn("api.memoryUsage()", view)
+        self.assertIn("text: 'Refresh'", view)
         self.assertIn("stat('VRAM'", view)
         self.assertIn("stat('RAM'", view)
         self.assertIn("const COLUMNS = ['Process', 'Role', 'PID', 'VRAM', 'RAM']", view)

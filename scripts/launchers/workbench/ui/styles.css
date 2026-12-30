@@ -275,3 +275,5 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--focus); 
   .topbar-row { justify-content: flex-start; }
   #view, .topbar, .tab-row, #datatabs, #testtabs, footer { padding-left: 14px; padding-right: 14px; }
 }
+
+.memory-head { display: flex; justify-content: flex-end; margin-bottom: 8px; }
