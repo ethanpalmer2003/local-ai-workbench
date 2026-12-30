@@ -333,7 +333,8 @@ export function table(columns, rows, options = {}) {
     placeholder: 'Filter rows',
     'aria-label': 'Filter rows',
   });
-  const status = el('span', { class: 'muted table-sort-status', text: `Default order: ${defaultLabel}` });
+  const defaultStatus = el('span', { class: 'muted table-sort-status', text: `Default order: ${defaultLabel}` });
+  const currentStatus = el('span', { class: 'muted table-sort-status', text: `Current order: ${defaultLabel}` });
   const reset = el('button', {
     type: 'button',
     class: 'table-reset',
@@ -537,15 +538,15 @@ export function table(columns, rows, options = {}) {
     clearFilters.disabled = !activeFilters.length;
     const name = labels[sort.column] || 'column';
     const direction = sort.direction === 'asc' ? 'ascending' : 'descending';
-    status.textContent = atDefault
-      ? `Default order: ${defaultLabel}`
-      : `Sorted by ${name} (${direction}); default: ${defaultLabel}`;
+    defaultStatus.textContent = `Default order: ${defaultLabel}`;
+    currentStatus.textContent = `Current order: ${name} (${direction})`;
   }
 
   const wrap = el(
     'div',
     { class: 'table-box' },
-    el('div', { class: 'table-toolbar' }, search, status, clearFilters, reset),
+    el('div', { class: 'table-toolbar' }, search, clearFilters, reset),
+    el('div', { class: 'table-status' }, defaultStatus, currentStatus),
     el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...headers)), body)),
   );
   schema.listeners.add({ draw, node: wrap });

@@ -95,7 +95,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("redrawSchema", components)
         self.assertIn("defaultSort", components)
         self.assertIn("Default order:", components)
-        self.assertIn("Sorted by", components)
+        self.assertIn("Current order:", components)
         self.assertIn("Reset sorting", components)
         self.assertIn("table-search", components)
         self.assertIn("Filter rows", components)
