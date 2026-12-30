@@ -48,7 +48,6 @@ button[aria-selected="true"] { background: var(--accent-bg); border-color: var(-
   padding: 14px 24px;
 }
 #tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.tab-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 #datatabs { padding-top: 0; }
 #testtabs { padding-top: 0; }
 #datatabs span, #testtabs span { font-size: 13px; }

@@ -15,6 +15,7 @@
       <h1>AI Workbench</h1>
     </div>
     <div class="topbar-controls">
+      <button id="model-settings-toggle" type="button" aria-expanded="false" aria-controls="model-settings-panel">Model settings</button>
       <button id="remove-token" type="button" title="Clear the saved workbench token from this browser">Remove token</button>
       <button id="memory-unit-toggle" type="button" aria-label="Memory unit" title="Memory unit">GiB</button>
       <button id="refresh-workbench" type="button" title="Reload backend metadata and the current view">Refresh</button>
@@ -46,9 +47,6 @@
 </header>
 <div class="tab-row">
   <nav id="tabs" aria-label="Workbench sections"></nav>
-  <div id="tab-actions" class="tab-actions" role="group" aria-label="Settings">
-    <button id="model-settings-toggle" type="button" aria-expanded="false" aria-controls="model-settings-panel">Model settings</button>
-  </div>
 </div>
 <nav id="datatabs" aria-label="Data pages"></nav>
 <nav id="testtabs" aria-label="Static pages"></nav>

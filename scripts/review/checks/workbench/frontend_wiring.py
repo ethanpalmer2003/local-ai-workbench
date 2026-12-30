@@ -579,16 +579,13 @@ def _workbench_usage_issues() -> list[str]:
 
 
 def _settings_layout_issues(html: str, settings_js: str) -> list[str]:
-    """Model settings opens from the first tab row as one embedded panel."""
+    """Model settings opens from the top-right controls as one embedded panel."""
     issues: list[str] = []
-    before_tests = html.split('<nav id="testtabs"', 1)[0]
-    if 'class="tab-row"' not in before_tests:
-        issues.append("workbench settings need the first tab row wrapper")
-    marker = 'class="tab-row"'
-    row = before_tests.split(marker, 1)[1] if marker in before_tests else ""
-    if 'id="model-settings-toggle"' not in row:
-        issues.append("workbench first tab row needs model-settings-toggle")
-    if 'id="speech-settings-toggle"' in before_tests:
+    marker = '<div class="topbar-controls">'
+    controls = html.split(marker, 1)[1].split("</div>", 1)[0] if marker in html else ""
+    if 'id="model-settings-toggle"' not in controls:
+        issues.append("workbench top-right controls need model-settings-toggle")
+    if 'id="speech-settings-toggle"' in html:
         issues.append("speech settings is named model settings")
     if 'id="model-settings-panel"' not in html or 'id="model-settings-body"' not in html:
         issues.append("workbench needs the model settings embed panel")

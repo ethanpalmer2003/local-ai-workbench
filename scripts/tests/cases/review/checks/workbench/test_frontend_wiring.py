@@ -105,11 +105,10 @@ class EmittedKeyTests(unittest.TestCase):
         )
         self.assertTrue(any("header" in issue for issue in missing))
 
-    def test_settings_outside_the_first_row_are_reported(self):
-        html = '<header><button id="model-settings-toggle"></button></header><nav id="testtabs"></nav>'
+    def test_settings_outside_top_right_controls_are_reported(self):
+        html = '<header><div class="tab-row"><button id="model-settings-toggle"></button></div></header>'
         issues = frontend_wiring._settings_layout_issues(html, "settings.js")
-        self.assertTrue(any("first tab row wrapper" in issue for issue in issues))
-        self.assertTrue(any("model-settings-toggle" in issue for issue in issues))
+        self.assertTrue(any("top-right controls" in issue for issue in issues))
 
     def test_nonlocal_provider_literals_are_reported(self):
         providers = [{"id": "openrouter", "label": "OpenRouter"}]

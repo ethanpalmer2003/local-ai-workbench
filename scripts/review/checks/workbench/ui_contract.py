@@ -232,9 +232,9 @@ def _static_layout_issues(speech: str, speech_css: str, ui_css: str, shared_css:
         "flex-direction: column" not in ui_css.split(".topbar {", 1)[1].split("}", 1)[0]
         or "justify-content: flex-start" not in ui_css.split(".topbar-row {", 1)[1].split("}", 1)[0]
         or "left: 0" not in shared_css.split("#settings-panel, #model-settings-panel {", 1)[1].split("}", 1)[0]
-        or "margin-left: auto" in ui_css.split(".tab-actions {", 1)[1].split("}", 1)[0]
+        or "justify-content: flex-end" not in ui_css.split(".topbar-controls {", 1)[1].split("}", 1)[0]
     ):
-        issues.append("workbench settings controls and panels must align left")
+        issues.append("workbench top controls align right while panels align left")
     return issues
 
 

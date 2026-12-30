@@ -257,13 +257,13 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn(".topbar-controls { display: flex; align-items: center; justify-content: flex-end;", css)
         self.assertIn(".topbar-controls button { min-height: 28px; padding: 3px 8px; font-size: 12px;", css)
 
-    def test_model_settings_opens_from_the_first_tab_row(self):
+    def test_model_settings_opens_from_top_right_controls(self):
         ui_dir = server.UI_DIR
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
-        first_row = html.split('<nav id="testtabs"', 1)[0]
-        self.assertIn('class="tab-row"', first_row)
-        self.assertIn('id="model-settings-toggle"', first_row)
+        controls = html.split('<div class="topbar-controls">', 1)[1].split("</div>", 1)[0]
+        self.assertIn('id="model-settings-toggle"', controls)
+        self.assertNotIn("tab-actions", html)
         self.assertNotIn("speech-settings-toggle", html)
         self.assertIn('id="model-settings-panel"', html)
         self.assertIn("modelsettings", settings)
@@ -386,17 +386,17 @@ class WorkbenchUiTests(unittest.TestCase):
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn("flex-direction: column", css.split(".topbar-actions", 1)[1].split("}", 1)[0])
 
-    def test_settings_controls_and_panels_are_left_aligned(self):
+    def test_top_controls_align_right_and_panels_left(self):
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         shared = project_cfg.WORKBENCH_SHARED_CSS.read_text(encoding="utf-8")
         topbar = css.split(".topbar {", 1)[1].split("}", 1)[0]
         row = css.split(".topbar-row {", 1)[1].split("}", 1)[0]
-        actions = css.split(".tab-actions {", 1)[1].split("}", 1)[0]
+        controls = css.split(".topbar-controls {", 1)[1].split("}", 1)[0]
         panel = shared.split("#settings-panel, #model-settings-panel {", 1)[1].split("}", 1)[0]
         self.assertIn("flex-direction: column", topbar)
         self.assertIn("align-items: flex-start", topbar)
         self.assertIn("justify-content: flex-start", row)
-        self.assertNotIn("margin-left: auto", actions)
+        self.assertIn("justify-content: flex-end", controls)
         self.assertIn("left: 0", panel)
         self.assertIn("border-right: 1px solid var(--line)", panel)
         self.assertIn("justify-content: flex-start", css.split(".table-toolbar {", 1)[1].split("}", 1)[0])
