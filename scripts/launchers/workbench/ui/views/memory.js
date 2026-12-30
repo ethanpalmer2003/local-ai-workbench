@@ -17,9 +17,9 @@ function summary(payload) {
 }
 
 function roleLabel(roles) {
-  return [...roles]
-    .map((role, index) => (index > 0 && role.startsWith('Workbench ') ? role.slice('Workbench '.length) : role))
-    .join(', ');
+  const values = [...roles];
+  if (values.some((role) => role.startsWith('Workbench '))) return 'Workbench';
+  return values.join(', ');
 }
 
 function groupProcesses(rows) {
@@ -54,7 +54,7 @@ function groupProcesses(rows) {
 
 function rowCells(row) {
   const vram = row.vram_mb == null ? '-' : bytes(row.vram_mb * 1024 * 1024);
-  const pids = row.pids.length ? row.pids.join(', ') : '-';
+  const pids = row.pids.length ? String(row.pids[0]) : '-';
   return [
     sortCell(clipCell(row.label, 'mono'), row.name),
     sortCell(clipCell(row.role), String(row.role || '')),

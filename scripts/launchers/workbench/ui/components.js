@@ -141,6 +141,108 @@ function columnFilterValues(entries, column) {
   return [...values].sort((left, right) => collator.compare(left, right));
 }
 
+const NUMBER_UNITS = {
+  b: 1,
+  kb: 1000,
+  mb: 1000 ** 2,
+  gb: 1000 ** 3,
+  tb: 1000 ** 4,
+  kib: 1024,
+  mib: 1024 ** 2,
+  gib: 1024 ** 3,
+  tib: 1024 ** 4,
+};
+const UNIT_LABELS = {
+  b: 'B',
+  kb: 'KB',
+  mb: 'MB',
+  gb: 'GB',
+  tb: 'TB',
+  kib: 'KiB',
+  mib: 'MiB',
+  gib: 'GiB',
+  tib: 'TiB',
+};
+const NUMBER_PATTERN = /^([+-]?(?:\d[\d,]*\.?\d*|\.\d+))\s*(%|[kKmMgGtTpP]i?[bB]|[bB])?$/;
+
+function parseNumericText(text) {
+  const match = NUMBER_PATTERN.exec(String(text || '').trim());
+  if (!match) return null;
+  const value = Number(match[1].replace(/,/g, ''));
+  if (!Number.isFinite(value)) return null;
+  const unit = (match[2] || '').toLowerCase();
+  if (unit && unit !== '%' && !(unit in NUMBER_UNITS)) return null;
+  return { value, unit };
+}
+
+function numericColumnInfo(entries, column) {
+  let saw = false;
+  let largest = 0;
+  let largestUnit = '';
+  for (const entry of entries) {
+    const text = cellDisplayText(entry.row[column]);
+    if (isBlank(text)) continue;
+    const parsed = parseNumericText(text);
+    if (!parsed) return null;
+    saw = true;
+    if (parsed.unit && parsed.unit !== '%' && parsed.unit in NUMBER_UNITS) {
+      const size = parsed.value * NUMBER_UNITS[parsed.unit];
+      if (size >= largest) {
+        largest = size;
+        largestUnit = parsed.unit;
+      }
+    }
+  }
+  if (!saw) return null;
+  if (!largestUnit) return { kind: 'number', unit: '' };
+  const large = memoryUnit === 'GB' ? 'gb' : 'gib';
+  const small = memoryUnit === 'GB' ? 'mb' : 'mib';
+  return { kind: 'bytes', unit: largest >= NUMBER_UNITS[large] ? large : small };
+}
+
+function parseRangeInput(text, info) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return null;
+  if (info.kind === 'bytes') {
+    const parsed = parseNumericText(trimmed);
+    if (!parsed || parsed.unit === '%') return null;
+    const unit = parsed.unit || info.unit;
+    if (!(unit in NUMBER_UNITS)) return null;
+    return parsed.value * NUMBER_UNITS[unit];
+  }
+  const parsed = parseNumericText(trimmed);
+  return parsed ? parsed.value : null;
+}
+
+function filterNumber(cell, info) {
+  if (!info) return null;
+  const text = cellDisplayText(cell);
+  if (isBlank(text)) return null;
+  const parsed = parseNumericText(text);
+  if (!parsed) return null;
+  if (info.kind === 'bytes') {
+    const unit = parsed.unit && parsed.unit !== '%' ? parsed.unit : info.unit;
+    return parsed.value * (NUMBER_UNITS[unit] || 0);
+  }
+  return parsed.value;
+}
+
+function emptyRange() {
+  return { minText: '', maxText: '', min: null, max: null };
+}
+
+function filterActive(filter) {
+  if (!filter) return false;
+  if (filter instanceof Set) return filter.size > 0;
+  return filter.min !== null || filter.max !== null;
+}
+
+function filterCount(filter) {
+  if (!filter) return 0;
+  if (filter instanceof Set) return filter.size;
+  return Number(filter.min !== null) + Number(filter.max !== null);
+}
+
 function hasSelectControl(cell) {
   const content = sortCellContent(cell);
   if (!(content instanceof Element)) return false;
@@ -168,9 +270,11 @@ export function table(columns, rows, options = {}) {
     tr: el('tr', {}, ...row.map((cell) => el('td', {}, sortCellContent(cell)))),
     searchText: '',
     filterValues: [],
+    filterNumbers: [],
   }));
   const filterButtons = [];
   const filterable = filterableColumns(entries, labels.length);
+  const numericInfo = filterable.map((ok, index) => (ok ? numericColumnInfo(entries, index) : null));
   const buttons = labels.map((column, index) => {
     const indicator = el('span', { class: 'sort-indicator', 'aria-hidden': 'true' });
     return el(
@@ -275,37 +379,72 @@ export function table(columns, rows, options = {}) {
       return;
     }
     closeMenu();
-    if (!schema.filters[column]) schema.filters[column] = new Set();
-    const selected = schema.filters[column];
-    const options = el('div', { class: 'column-filter-options' });
-    for (const value of columnFilterValues(entries, column)) {
-      const id = `table-filter-${++TABLE_FILTER_ID}`;
-      const checkbox = el('input', { type: 'checkbox', id });
-      checkbox.checked = selected.has(value);
-      checkbox.addEventListener('change', () => {
-        if (checkbox.checked) selected.add(value);
-        else selected.delete(value);
-        draw();
-      });
-      options.append(
-        el(
-          'label',
-          { class: 'column-filter-option', for: id, title: value || '(blank)' },
-          checkbox,
-          el('span', { text: value || '(blank)' }),
-        ),
-      );
+    const info = numericInfo[column];
+    let filter = schema.filters[column];
+    if (info) {
+      if (filter instanceof Set || !filter || typeof filter !== 'object') filter = emptyRange();
+      schema.filters[column] = filter;
+    } else if (filter && !(filter instanceof Set)) {
+      filter = new Set();
+      schema.filters[column] = filter;
+    } else if (!filter) {
+      filter = new Set();
+      schema.filters[column] = filter;
     }
     const clear = el('button', {
       type: 'button',
       class: 'column-filter-clear',
       text: 'Clear',
       onclick: () => {
-        schema.filters[column] = new Set();
+        schema.filters[column] = info ? emptyRange() : new Set();
         closeMenu();
         draw();
       },
     });
+    let body;
+    if (info) {
+      const range = filter;
+      const unit = info.kind === 'bytes' ? ` (${UNIT_LABELS[info.unit]})` : '';
+      const field = (key, label) => {
+        const input = el('input', {
+          type: 'text',
+          class: 'column-filter-range-input',
+          inputmode: 'decimal',
+          placeholder: `${label}${unit}`,
+          'aria-label': `${label} ${labels[column] || 'column'}`,
+        });
+        input.value = range[`${key}Text`] || '';
+        input.addEventListener('input', () => {
+          range[`${key}Text`] = input.value;
+          range[key] = parseRangeInput(input.value, info);
+          draw();
+        });
+        return input;
+      };
+      body = el('div', { class: 'column-filter-range' }, field('min', 'Min'), field('max', 'Max'));
+    } else {
+      const selected = filter;
+      const options = el('div', { class: 'column-filter-options' });
+      for (const value of columnFilterValues(entries, column)) {
+        const id = `table-filter-${++TABLE_FILTER_ID}`;
+        const checkbox = el('input', { type: 'checkbox', id });
+        checkbox.checked = selected.has(value);
+        checkbox.addEventListener('change', () => {
+          if (checkbox.checked) selected.add(value);
+          else selected.delete(value);
+          draw();
+        });
+        options.append(
+          el(
+            'label',
+            { class: 'column-filter-option', for: id, title: value || '(blank)' },
+            checkbox,
+            el('span', { text: value || '(blank)' }),
+          ),
+        );
+      }
+      body = options;
+    }
     menu = el(
       'div',
       { class: 'column-filter-menu', role: 'group', 'aria-label': `Filter ${labels[column] || 'column'}` },
@@ -315,7 +454,7 @@ export function table(columns, rows, options = {}) {
         el('span', { text: (labels[column] || 'Column').toUpperCase() }),
         clear,
       ),
-      options,
+      body,
     );
     document.body.append(menu);
     const rect = button.getBoundingClientRect();
@@ -335,12 +474,19 @@ export function table(columns, rows, options = {}) {
     for (const entry of entries) {
       entry.searchText = entry.row.map(cellSearchText).join(' ').toLowerCase();
       entry.filterValues = entry.row.map((cell) => cellDisplayText(cell));
+      entry.filterNumbers = entry.row.map((cell, index) => filterNumber(cell, numericInfo[index]));
     }
     const query = search.value.trim().toLowerCase();
-    const selectedFilters = Object.entries(schema.filters).filter(([, selected]) => selected && selected.size);
+    const activeFilters = Object.entries(schema.filters).filter(([, filter]) => filterActive(filter));
     const matching = entries.filter((entry) => {
       if (query && !entry.searchText.includes(query)) return false;
-      return selectedFilters.every(([column, selected]) => selected.has(entry.filterValues[Number(column)]));
+      return activeFilters.every(([column, filter]) => {
+        const index = Number(column);
+        if (filter instanceof Set) return filter.has(entry.filterValues[index]);
+        const value = entry.filterNumbers[index];
+        if (value === null) return false;
+        return (filter.min === null || value >= filter.min) && (filter.max === null || value <= filter.max);
+      });
     });
     const ordered = [...matching];
     if (sort.column !== null) {
@@ -376,17 +522,19 @@ export function table(columns, rows, options = {}) {
       );
       const filterButton = filterButtons[index];
       if (!filterButton) return;
-      const count = schema.filters[index]?.size || 0;
+      const filter = schema.filters[index];
+      const count = filterCount(filter);
       const badge = filterButton.querySelector('.filter-count');
       if (badge) badge.textContent = count ? String(count) : '';
       filterButton.classList.toggle('active', count > 0);
-      const title = count ? `Filter ${name} (${count} selected)` : `Filter ${name}`;
+      const detail = count ? (numericInfo[index] ? 'range' : `${count} selected`) : '';
+      const title = detail ? `Filter ${name} (${detail})` : `Filter ${name}`;
       filterButton.title = title;
       filterButton.setAttribute('aria-label', title);
     });
     const atDefault = sort.column === schemaDefault.column && sort.direction === schemaDefault.direction;
     reset.disabled = atDefault;
-    clearFilters.disabled = !selectedFilters.length;
+    clearFilters.disabled = !activeFilters.length;
     const name = labels[sort.column] || 'column';
     const direction = sort.direction === 'asc' ? 'ascending' : 'descending';
     status.textContent = atDefault
