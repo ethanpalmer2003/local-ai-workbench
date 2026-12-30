@@ -573,6 +573,21 @@ def _table_label_issues() -> list[str]:
     return issues
 
 
+def _table_memory_unit_issues() -> list[str]:
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    components = _read(root / "components.js")
+    issues: list[str] = []
+    if "export function memoryValue" not in components or "smallUnit" in components:
+        issues.append("table memory values must use one active unit, not a GiB/MiB ladder")
+    for name in ("models.js", "memory.js"):
+        source = _read(root / "views" / name)
+        if "memoryValue(" not in source:
+            issues.append(f"{name} must render memory cells through memoryValue")
+    if "bytes(" in _read(root / "views" / "models.js"):
+        issues.append("models table memory cells must not repeat the unit suffix")
+    return issues
+
+
 def _table_css_issues(name: str, css: str) -> list[str]:
     issues: list[str] = []
     for match in re.finditer(r"[^{}]*\b(?:th|td)\b[^{}]*\{[^{}]*\}", css):
@@ -695,6 +710,7 @@ def all_issues() -> list[str]:
         + _table_consistency_issues()
         + _style_contract_issues()
         + _table_label_issues()
+        + _table_memory_unit_issues()
         + _lan_exposure_issues()
         + _table_search_issues()
         + _review_file_count_issues()

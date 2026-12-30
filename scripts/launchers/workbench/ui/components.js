@@ -657,15 +657,15 @@ export function setMemoryUnit(unit) {
   memoryUnit = unit === 'GB' ? 'GB' : 'GiB';
 }
 
-export function bytes(value) {
+export function memoryValue(value) {
   if (value === null || value === undefined) return '-';
-  const decimal = memoryUnit === 'GB';
-  const large = decimal ? 1e9 : 1024 ** 3;
-  const largeUnit = decimal ? 'GB' : 'GiB';
-  const small = decimal ? 1e6 : 1024 ** 2;
-  const smallUnit = decimal ? 'MB' : 'MiB';
-  const scaled = value / large;
-  return scaled >= 1 ? `${scaled.toFixed(2)} ${largeUnit}` : `${(value / small).toFixed(0)} ${smallUnit}`;
+  const divisor = memoryUnit === 'GB' ? 1e9 : 1024 ** 3;
+  return (value / divisor).toFixed(2);
+}
+
+export function bytes(value) {
+  const text = memoryValue(value);
+  return text === '-' ? '-' : `${text} ${memoryUnit}`;
 }
 
 export function timeAgo(seconds) {

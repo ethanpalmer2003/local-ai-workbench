@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { bytes, card, clipCell, el, empty, failure, sortCell, stat, table } from '../components.js';
+import { bytes, card, clipCell, el, empty, failure, memoryValue, sortCell, stat, table } from '../components.js';
 
 const COLUMNS = ['proc', 'role', 'pid', 'vram', 'ram'];
 
@@ -9,9 +9,10 @@ function summary(payload) {
   const vramText =
     vram.total_mb === null || vram.total_mb === undefined
       ? 'Unavailable'
-      : `${bytes(vram.used_mb * 1024 * 1024)} / ${bytes(vram.total_mb * 1024 * 1024)}`;
+      : `${memoryValue(vram.used_mb * 1024 * 1024)} / ${bytes(vram.total_mb * 1024 * 1024)}`;
   const vramNote = vram.available_mb == null ? '' : `${bytes(vram.available_mb * 1024 * 1024)} free`;
-  const ramText = ram.total_bytes == null ? 'Unavailable' : `${bytes(ram.used_bytes)} / ${bytes(ram.total_bytes)}`;
+  const ramText =
+    ram.total_bytes == null ? 'Unavailable' : `${memoryValue(ram.used_bytes)} / ${bytes(ram.total_bytes)}`;
   const ramNote = ram.available_bytes == null ? '' : `${bytes(ram.available_bytes)} free`;
   return el('div', { class: 'memory-summary' }, stat('VRAM', vramText, vramNote), stat('RAM', ramText, ramNote));
 }
@@ -53,14 +54,14 @@ function groupProcesses(rows) {
 }
 
 function rowCells(row) {
-  const vram = row.vram_mb == null ? '-' : bytes(row.vram_mb * 1024 * 1024);
+  const vram = row.vram_mb == null ? '-' : memoryValue(row.vram_mb * 1024 * 1024);
   const pids = row.pids.length ? String(row.pids[0]) : '-';
   return [
     sortCell(clipCell(row.label, 'mono'), row.name),
     sortCell(clipCell(row.role), String(row.role || '')),
     sortCell(clipCell(pids, 'data-pids'), row.pids[0] ?? 0),
     sortCell(vram, row.vram_mb),
-    sortCell(bytes(row.ram_bytes), row.ram_bytes),
+    sortCell(memoryValue(row.ram_bytes), row.ram_bytes),
   ];
 }
 

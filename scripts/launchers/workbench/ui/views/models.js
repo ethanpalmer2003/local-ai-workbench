@@ -1,7 +1,7 @@
 import { api } from '../api.js';
-import { bytes, card, clipCell, el, failure, flag, sortCell, table } from '../components.js';
+import { card, clipCell, el, failure, flag, memoryValue, sortCell, table } from '../components.js';
 
-const vram = (mb) => bytes(mb === null || mb === undefined ? null : mb * 1024 * 1024);
+const vram = (mb) => memoryValue(mb === null || mb === undefined ? null : mb * 1024 * 1024);
 const MEASUREMENT_COLUMNS = [
   'model',
   'fw',
@@ -53,7 +53,7 @@ export async function render(container) {
       sortCell(clipCell(model.id, 'mono'), model.id),
       model.category,
       sortCell(flag(model.installed), model.installed),
-      sortCell(bytes(model.size_bytes), model.size_bytes),
+      sortCell(memoryValue(model.size_bytes), model.size_bytes),
       sortCell(vram(model.estimated_vram_mb), model.estimated_vram_mb),
       sortCell(vram(model.real_vram_mb), model.real_vram_mb),
     ];
