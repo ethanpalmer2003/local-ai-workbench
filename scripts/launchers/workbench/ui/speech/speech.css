@@ -129,6 +129,22 @@
   #comparison-status[data-state=success] { color:var(--ok); }
   #comparison-status[data-state=error] { color:var(--bad); }
   .comparison-table .status { margin:0; font-size:var(--font-sm); }
+.comparison-image-model { margin-top:10px; }
+.comparison-image-model h3 { margin:0 0 6px; font-size:var(--font-h3); }
+.comparison-image-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:8px; }
+.comparison-image-card {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin:0;
+  padding:8px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-lg);
+  background:var(--bg);
+}
+.comparison-image-card img { display:block; width:100%; height:auto; border-radius:var(--radius-md); }
+.comparison-image-card .status { margin:0; }
+.comparison-image-card .actions { margin:0; }
   #log { width:100%; margin:16px 0; } #empty { color:var(--dim); } .msg { margin-bottom:16px; }
   .msg-row { display:flex; align-items:flex-start; gap:6px; }
   .msg-role { flex:none; padding-top:10px; color:var(--dim); }

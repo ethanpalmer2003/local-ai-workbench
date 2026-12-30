@@ -13,6 +13,7 @@ from typing import Any, Protocol
 
 import requests
 
+from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.speech.both.audiocpp import server as audio_cfg
@@ -132,6 +133,20 @@ def _sd_load() -> None:
 def _sd_unload(active: ActionSeams) -> None:
     post = _post if active.post is None else active.post
     post(_url("sdcpp"), "/sdcpp/v1/models/unload", {})
+
+
+def select_sdcpp_profile(profile: str) -> dict[str, Any]:
+    """Point the hosted sd.cpp backend at one configured image model profile."""
+    if profile not in base_cfg.SDCPP_PROFILES:
+        raise ValueError(f"Unknown image model profile: {profile}")
+    listener = _hosted_listener("sdcpp", _seams(None))
+    backend = getattr(listener, "backend", None)
+    select = getattr(backend, "select_profile", None)
+    if select is None:
+        raise RuntimeError("sd.cpp backend cannot switch model profiles")
+    select(profile)
+    api.invalidate_caches()
+    return _state("sdcpp", _seams(None))
 
 
 def _model_actions(active: ActionSeams) -> ModelActionMap:

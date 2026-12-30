@@ -176,6 +176,8 @@ class ServerSeams:
     practice_default: Callable[[], dict[str, Any]] | None = None
     start_many: Callable[[list[str]], dict[str, Any]] | None = None
     memory_unit: Callable[[str], str] | None = None
+    image_profile: Callable[[str], dict[str, Any]] | None = None
+    save_image: Callable[[bytes, str], str] | None = None
 
 
 @dataclass(frozen=True)
@@ -617,6 +619,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         """Forward one generation request to the sdcpp proxy, which validates and saves the output."""
         body = self._json_body(output_images.MAX_IMAGE_UPLOAD_BYTES * 2)
         body["_skip_save"] = True
+        model = body.get("model")
+        if isinstance(model, str) and model in base_cfg.SDCPP_PROFILES:
+            select = actions.select_sdcpp_profile if self.seams.image_profile is None else self.seams.image_profile
+            select(model)
         port = api.SERVICE_ENDPOINTS["sdcpp"].port
         request_fn = requests.request if self.seams.request is None else self.seams.request
         try:
@@ -640,9 +646,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             encoded = item.get("b64_json") if isinstance(item, dict) else None
             if not isinstance(encoded, str):
                 raise ValueError("missing b64_json")
-            payload["saved_path"] = output_images.save_workbench_image(
-                base64.b64decode(encoded), str(body.get("model") or "")
-            )
+            save_image = output_images.save_workbench_image if self.seams.save_image is None else self.seams.save_image
+            payload["saved_path"] = save_image(base64.b64decode(encoded), str(body.get("model") or ""))
         except (ValueError, TypeError) as error:
             send_json_error(self, 502, f"proxy returned no readable image data: {error}", "bad_gateway")
             return

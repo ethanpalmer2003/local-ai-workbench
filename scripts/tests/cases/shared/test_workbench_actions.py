@@ -419,3 +419,38 @@ class WorkbenchActionTests(unittest.TestCase):
         finally:
             sdcpp_proxy.start_listener = original
         self.assertEqual(seen[0]["extra_args"], [])
+
+    def test_select_sdcpp_profile_delegates_to_hosted_backend(self):
+        seen: list[str] = []
+
+        class FakeThread:
+            def is_alive(self) -> bool:
+                return True
+
+        backend = SimpleNamespace(select_profile=seen.append, loaded=False)
+        actions._hosted["sdcpp"] = SimpleNamespace(thread=FakeThread(), backend=backend, stop=lambda: None)
+        try:
+            state = actions.select_sdcpp_profile("z-image-turbo-q4")
+        finally:
+            actions._hosted.clear()
+        self.assertEqual(seen, ["z-image-turbo-q4"])
+        self.assertEqual(state["id"], "sdcpp")
+
+    def test_sdcpp_lazy_backend_tracks_the_selected_profile(self):
+        from dataclasses import replace
+
+        from scripts.config import launcher_base as base_cfg
+        from scripts.launchers.sdcpp import proxy as sdcpp_proxy
+
+        service = replace(base_cfg.SDCPP_SERVICE)
+        backend = sdcpp_proxy.SdcppLazyBackend(service, ["--usage-profile", "shared"], lambda **_kwargs: None)
+        backend.select_profile("z-image-turbo-q4")
+        self.assertEqual(backend.model_profile, "z-image-turbo-q4")
+        self.assertEqual(backend.models_payload()["data"][0]["id"], "z-image-turbo-q4")
+        self.assertEqual(backend.health_extra()["model"], "z-image-turbo-q4")
+        self.assertEqual(
+            sdcpp_proxy._profile_args(["--usage-profile", "shared", "--model-profile", "old"], "z-image-turbo-q4"),
+            ["--usage-profile", "shared", "--model-profile", "z-image-turbo-q4"],
+        )
+        with self.assertRaises(ValueError):
+            backend.select_profile("missing-profile")

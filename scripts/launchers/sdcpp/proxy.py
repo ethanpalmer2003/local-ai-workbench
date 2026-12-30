@@ -283,17 +283,56 @@ def _forwarded_args(extra_args: list[str] | None) -> list[str]:
     return forwarded
 
 
-def _backend_for(
-    service: base_cfg.SdcppStartupRequestServiceSettings, forwarded: list[str], launch_backend: Callable[..., Any]
-) -> ProcessLazyBackend:
-    def start() -> subprocess.Popen[Any]:
-        if port_listening(service.internal_port):
-            raise RuntimeError(f"sd.cpp port {service.internal_port} is already occupied")
-        process = launch_backend(
-            port=service.internal_port, extra_args=forwarded, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE
+def _profile_args(forwarded: list[str], profile: str) -> list[str]:
+    """The forwarded arguments with one --model-profile selection."""
+    cleaned: list[str] = []
+    index = 0
+    while index < len(forwarded):
+        if forwarded[index] == "--model-profile":
+            index += 2
+            continue
+        cleaned.append(forwarded[index])
+        index += 1
+    return [*cleaned, "--model-profile", profile]
+
+
+class SdcppLazyBackend(ProcessLazyBackend):
+    """Lazy sd.cpp backend whose server can restart with another model profile."""
+
+    def __init__(
+        self,
+        service: base_cfg.SdcppStartupRequestServiceSettings,
+        forwarded: list[str],
+        launch_backend: Callable[..., Any],
+    ) -> None:
+        self._service = service
+        self._forwarded = list(forwarded)
+        self._launch_backend = launch_backend
+        self._profile = str(service.model)
+        super().__init__(
+            service.internal_port,
+            base_cfg.LLAMACPP_SERVICE.idle_timeout_s,
+            tag="sdcpp-proxy",
+            name="sd-server",
+            start=self._start_current,
+            models=self._models_payload,
+            extra=self._extra_payload,
+        )
+
+    @property
+    def model_profile(self) -> str:
+        return self._profile
+
+    def _start_current(self) -> subprocess.Popen[Any]:
+        if port_listening(self._service.internal_port):
+            raise RuntimeError(f"sd.cpp port {self._service.internal_port} is already occupied")
+        process = self._launch_backend(
+            port=self._service.internal_port,
+            extra_args=_profile_args(self._forwarded, self._profile),
+            mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
         )
         wait_ready(
-            lambda: http_ready(ready_url("sdcpp", service.internal_port), strict=True),
+            lambda: http_ready(ready_url("sdcpp", self._service.internal_port), strict=True),
             90,
             label="sd-server",
             process=process,
@@ -301,15 +340,29 @@ def _backend_for(
         )
         return process
 
-    return ProcessLazyBackend(
-        service.internal_port,
-        base_cfg.LLAMACPP_SERVICE.idle_timeout_s,
-        tag="sdcpp-proxy",
-        name="sd-server",
-        start=start,
-        models=lambda: {"object": "list", "data": [{"id": str(service.model), "object": "model"}]},
-        extra=lambda: {"model": str(service.model)},
-    )
+    def _models_payload(self) -> dict[str, Any]:
+        return {"object": "list", "data": [{"id": self._profile, "object": "model"}]}
+
+    def _extra_payload(self) -> dict[str, Any]:
+        return {"model": self._profile}
+
+    def select_profile(self, profile: str) -> None:
+        """Stop a running server on another profile and make this one the next launch."""
+        if profile not in base_cfg.SDCPP_PROFILES:
+            raise ValueError(f"Unknown image model profile: {profile}")
+        with self._lock:
+            if profile == self._profile:
+                return
+            if self.loaded:
+                self._stop()
+            self._profile = profile
+        _CAP_CACHE["support"] = None
+
+
+def _backend_for(
+    service: base_cfg.SdcppStartupRequestServiceSettings, forwarded: list[str], launch_backend: Callable[..., Any]
+) -> SdcppLazyBackend:
+    return SdcppLazyBackend(service, forwarded, launch_backend)
 
 
 def _controller_for(

@@ -495,6 +495,35 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(allowed.status_code, 200)
         self.assertEqual(allowed.json(), payload)
 
+    def test_generate_image_selects_the_requested_profile_before_forwarding(self):
+        profiles: list[str] = []
+        calls: list[tuple[str, str, dict[str, object]]] = []
+
+        def request(method: str, url: str, **kwargs: object) -> object:
+            raw = kwargs["data"]
+            calls.append((method, url, json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else str(raw))))
+            return SimpleNamespace(status_code=200, content=json.dumps({"data": [{"b64_json": "QUJD"}]}).encode())
+
+        seams = server.ServerSeams(
+            token=lambda: "test-token",
+            request=cast(Any, request),
+            image_profile=profiles.append,
+            save_image=lambda _data, model: f"my-images/{model}.webp",
+        )
+        with self._serve(seams) as base:
+            response = requests.post(
+                base + "/api/generate-image",
+                json={"model": "z-image-turbo-q4", "prompt": "a cube"},
+                headers={"X-Workbench-Token": "test-token"},
+                timeout=2,
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["saved_path"], "my-images/z-image-turbo-q4.webp")
+        self.assertEqual(profiles, ["z-image-turbo-q4"])
+        self.assertEqual(calls[0][0], "POST")
+        self.assertTrue(calls[0][1].endswith("/v1/images/generations"))
+        self.assertEqual(calls[0][2]["model"], "z-image-turbo-q4")
+
 
 class _EchoUpstream(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"

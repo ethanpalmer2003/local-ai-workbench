@@ -227,14 +227,20 @@
           </div>
         </div>
       </div>
-      <p class="actions"><button id="comparison-load" type="button">Load configured choices</button></p>
-      <div class="comparison-choices">
+      <p class="actions"><label>Mode<select id="comparison-mode"><option value="speech">Speech</option><option value="image">Image</option></select></label><button id="comparison-load" type="button">Load configured choices</button></p>
+      <div class="comparison-choices" id="comparison-speech-choices">
         <div><label>Voices<select id="comparison-voices" multiple disabled><option>Loading...</option></select></label>
           <p class="actions"><button id="comparison-all-voices" type="button">All available voices</button></p></div>
         <div><label>Reference clips<select id="comparison-variants" multiple disabled><option>Loading...</option></select></label>
           <p class="actions"><button id="comparison-all-variants" type="button">All built clips</button></p></div>
         <div><label>Clone-capable models<select id="comparison-models" multiple disabled><option>Loading...</option></select></label>
           <p class="actions"><button id="comparison-all-models" type="button">All installed clone models</button></p></div>
+      </div>
+      <div class="comparison-choices" id="comparison-image-choices" hidden>
+        <div><label>Models<select id="comparison-image-models" multiple disabled><option>Loading...</option></select></label>
+          <p class="actions"><button id="comparison-all-image-models" type="button">All image models</button></p></div>
+        <div><label>Count<input id="comparison-image-count" type="number" min="1" max="4" step="1" value="1"></label></div>
+        <div><label>Seed<input id="comparison-image-seed" type="number" min="0" step="1" placeholder="Default"></label></div>
       </div>
       <p id="comparison-status" class="hint" data-state="loading" aria-busy="true" aria-live="polite">Loading choices...</p>
     </div>
@@ -700,9 +706,11 @@
 </script>
 <script>
   if (document.documentElement.dataset.view !== 'practice') {
-    const comparison = document.createElement('script');
-    comparison.src = '/comparison.js';
-    document.body.appendChild(comparison);
+    for (const src of ['/comparison.js', '/image-comparison.js']) {
+      const script = document.createElement('script');
+      script.src = src;
+      document.body.appendChild(script);
+    }
   }
 </script>
 <script src="/practice-models.js"></script>

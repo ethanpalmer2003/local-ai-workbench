@@ -9,6 +9,8 @@
   const run = document.getElementById('comparison-run');
   const load = document.getElementById('comparison-load');
   const comparisonText = document.getElementById('comparison-text');
+  const modeControl = document.getElementById('comparison-mode');
+  const imageMode = () => modeControl?.value === 'image';
   const allButtons = ['comparison-all-voices', 'comparison-all-models', 'comparison-all-variants'].map((id) =>
     document.getElementById(id),
   );
@@ -37,6 +39,7 @@
     return job.variant ? `${job.voice} · ${job.variant} · ${job.model}` : `${job.voice} · ${job.model}`;
   }
   function updateCount() {
+    if (imageMode()) return;
     const voiceCount = selected(voices).length;
     const modelCount = selected(models).length;
     const variantCount = selected(variants).length;
@@ -116,6 +119,7 @@
     control.disabled = false;
   }
   async function loadChoices() {
+    if (imageMode()) return;
     choicesLoaded = false;
     run.disabled = true;
     load.disabled = true;
@@ -174,7 +178,10 @@
       load.disabled = false;
     }
   }
-  load.onclick = loadChoices;
+  load.onclick = () => {
+    if (!imageMode()) return loadChoices();
+    return undefined;
+  };
   for (const [id, control] of [
     ['voices', voices],
     ['models', models],
@@ -203,8 +210,11 @@
     controller?.abort();
     setStatus('Canceled.');
   }
-  document.getElementById('comparison-stop').onclick = cancel;
+  document.getElementById('comparison-stop').onclick = () => {
+    if (!imageMode()) cancel();
+  };
   document.getElementById('comparison-clear').onclick = () => {
+    if (imageMode()) return;
     cancel();
     batches.forEach((batch) => {
       batch.querySelectorAll('audio').forEach((audio) => {
@@ -346,6 +356,7 @@
     }
   }
   run.onclick = () => {
+    if (imageMode()) return;
     const text = comparisonText.value.trim();
     const jobs = combinations(selected(voices), selected(models), selected(variants));
     if (!text || !jobs.length) {
@@ -371,4 +382,7 @@
     status.textContent = `Queued ${jobs.length} WAVs`;
     pending = pending.then(() => execute(cards, payload, text, batchToken, epoch));
   };
+  modeControl?.addEventListener('change', () => {
+    if (!imageMode()) updateCount();
+  });
 })();
