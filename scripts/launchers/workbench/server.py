@@ -24,7 +24,9 @@ import requests
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import memory_units
+from scripts.launchers import launch_util
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
+from scripts.launchers.runtime import memory_consumers
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.workbench import (
     actions,
@@ -120,6 +122,27 @@ def _lan_ip() -> str:
 DEFAULT_TAIL = 200
 QUERY_ROUTES = frozenset({"/api/log-tail", "/api/runs", "/api/output-images", "/api/output-image-info"})
 MAX_ACTION_BYTES = 4096
+
+
+def _memory_consumers() -> dict[str, Any]:
+    """RAM and VRAM consumers with Workbench listeners and model processes labeled."""
+    labels = api.ui_metadata().get("service_labels", {})
+    endpoints = api.SERVICE_ENDPOINTS
+    ports = sorted(
+        {port for endpoint in endpoints.values() for port in (endpoint.port, endpoint.internal_port) if port}
+    )
+    pids_by_port = launch_util.listening_pids_by_port(ports)
+    roles: dict[int, str] = {}
+    for service_id, endpoint in endpoints.items():
+        label = str(labels.get(service_id, service_id))
+        for pid in pids_by_port.get(endpoint.port, []):
+            roles.setdefault(int(pid), f"{label} listener")
+        if endpoint.internal_port is not None:
+            for pid in pids_by_port.get(endpoint.internal_port, []):
+                roles.setdefault(int(pid), f"{label} model")
+    return memory_consumers.usage(workbench_pid=os.getpid(), roles=roles)
+
+
 API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/health": lambda: {"ok": True},
     "/api/status": api.status,
@@ -135,6 +158,7 @@ API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/speech-models": actions.practice_catalog,
     "/api/speech-lifecycle": actions.practice_lifecycle,
     "/api/nonlocal-usage": nonlocal_usage.usage,
+    "/api/memory-consumers": _memory_consumers,
 }
 
 

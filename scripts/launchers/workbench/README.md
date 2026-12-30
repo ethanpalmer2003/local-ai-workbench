@@ -25,5 +25,6 @@ The page uses the `WORKBENCH` port from [launcher_base.py](../../config/launcher
 
 - Harnesses and Links share one resource table. The runtime table carries Framework and Listener toggles plus model Load/Unload buttons. the Links table has a Framework toggle. Actions follow owned processes through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is refused, not adopted.
 - Models shows catalog, package, install, estimate and measured VRAM rows. Image and video stages choose from configured models, including FLUX 3 Klein, Qwen-Image 2.1 and MiniMax H3. Harnesses lists each harness interface and gateway setup in [HARNESSES.md](HARNESSES.md).
+- Data lists current VRAM and RAM totals with the top consuming processes, marking Workbench listeners and models separately from other processes.
 - Review counts files, classes and functions by file type and section. Evidence and Logs query configured run and log roots. Docs groups maintained Markdown and YAML into the named categories, tags each Keep or Review, and lists merge candidates. Practice, Full stack test, Comparison and Model settings embed speech pages.
 - Routes, actions and metadata come from [server.py](server.py), [api.py](api.py) and [ui_metadata.py](ui_metadata.py). The UI renders them without its handle copies.

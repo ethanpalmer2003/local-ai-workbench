@@ -304,6 +304,20 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("/api/memory-unit", api_script)
         self.assertIn(api.ui_metadata()["memory_unit"], ("GiB", "GB"))
 
+    def test_data_tab_lists_memory_consumers(self):
+        ui_dir = server.UI_DIR
+        api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
+        view = (ui_dir / "views" / "data.js").read_text(encoding="utf-8")
+        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        self.assertEqual(views["data"]["label"], "Data")
+        self.assertEqual(views["data"]["group"], "data")
+        self.assertIn("/api/memory-consumers", api_script)
+        self.assertIn("api.memoryUsage()", view)
+        self.assertIn("stat('VRAM'", view)
+        self.assertIn("stat('RAM'", view)
+        self.assertIn("table(COLUMNS", view)
+        self.assertIn("card(label", view)
+
     def test_harnesses_tab_lists_web_and_terminal_harnesses(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
@@ -335,7 +349,7 @@ class WorkbenchUiTests(unittest.TestCase):
             groups.setdefault(row["group"], []).append(row["id"])
         self.assertEqual(groups["main"], ["harnesses", "links"])
         self.assertEqual(metadata["default_view"], "links")
-        self.assertEqual(groups["data"], ["docs", "evidence", "models", "nonlocal", "review"])
+        self.assertEqual(groups["data"], ["data", "docs", "evidence", "models", "nonlocal", "review"])
         self.assertEqual(groups["tests"], ["comparison", "fullstacktest", "images", "practice"])
         self.assertIn('id="datatabs"', html)
         self.assertIn("getElementById('datatabs')", app)

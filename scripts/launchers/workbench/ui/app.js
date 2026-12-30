@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { init as initSettings, refresh as refreshSettings, syncStatus as syncRuntimeStatus } from './settings.js';
+import * as data from './views/data.js';
 import * as docs from './views/docs.js';
 import * as evidence from './views/evidence.js';
 import * as harnesses from './views/harnesses.js';
@@ -15,6 +16,7 @@ import { bytes, el, failure, setMemoryUnit } from './components.js';
 const RENDERERS = {
   harnesses: harnesses.render,
   links: links.render,
+  data: data.render,
   nonlocal: nonlocal.render,
   models: models.render,
   evidence: evidence.render,
@@ -75,8 +77,10 @@ function buildTabs() {
       anchor.after(nav);
     }
     if (!nav) return;
-    const label = group.label ? el('span', { class: 'muted', text: group.label }) : null;
-    const entries = views.filter((item) => item.group === group.id).map(navButton);
+    const groupViews = views.filter((item) => item.group === group.id);
+    const entries = groupViews.map(navButton);
+    const duplicate = groupViews.some((item) => item.label === group.label);
+    const label = group.label && !duplicate ? el('span', { class: 'muted', text: group.label }) : null;
     nav.replaceChildren(...(label ? [label] : []), ...entries);
     buttons.push(...entries);
   });

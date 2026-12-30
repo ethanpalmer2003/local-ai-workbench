@@ -62,6 +62,7 @@ WORKBENCH_VIEW_GROUPS: tuple[dict[str, str], ...] = (
 WORKBENCH_VIEWS: tuple[dict[str, str], ...] = (
     {"id": "harnesses", "label": "Harnesses", "group": "main"},
     {"id": "links", "label": "Links", "group": "main"},
+    {"id": "data", "label": "Data", "group": "data"},
     {"id": "docs", "label": "Docs", "group": "data"},
     {"id": "evidence", "label": "Evidence", "group": "data"},
     {"id": "models", "label": "Models", "group": "data"},

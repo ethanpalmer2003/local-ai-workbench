@@ -17,7 +17,7 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime import gpu_memory as common
 from scripts.launchers.runtime.linux import gpu_memory as rocm_memory
 from scripts.launchers.runtime.windows.gpu_counter import WindowsAdapterCounter
-from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot
+from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot, GpuProcessUsage
 
 __all__ = [
     "PROCESS_COUNTER_SOURCE",
@@ -25,6 +25,7 @@ __all__ = [
     "adapter_counter",
     "adapter_gpu_memory_snapshot",
     "gpu_memory_snapshot",
+    "gpu_process_usage",
     "parse_adapter_counter",
     "parse_process_counter",
     "parse_windows_memory",
@@ -290,6 +291,31 @@ def parse_process_counter(counter: GpuAdapterCounter, pid: int) -> GpuMemorySnap
     if snapshot is not None and snapshot.total_mb is None and (total := _dxgi_total_mb()) is not None:
         snapshot = replace(snapshot, total_mb=total)
     return snapshot
+
+
+def gpu_process_usage() -> list[GpuProcessUsage]:
+    """Per-process dedicated GPU memory in MB for the busiest adapter."""
+    try:
+        with adapter_counter() as counter:
+            samples = counter.samples()
+    except Exception:
+        return []
+    adapter_mb, _shared, process_samples = _collect_samples(samples)
+    if not process_samples:
+        return []
+    totals: dict[str, float] = {}
+    for adapter, _pid, value_mb in process_samples:
+        totals[adapter] = totals.get(adapter, 0.0) + value_mb
+    selected = _selected_adapter(adapter_mb, {}) if adapter_mb else max(totals, key=totals.__getitem__)
+    by_pid: dict[int, float] = {}
+    for adapter, process_id, value_mb in process_samples:
+        if adapter == selected:
+            by_pid[process_id] = by_pid.get(process_id, 0.0) + value_mb
+    return [
+        {"pid": process_id, "used_mb": round(value_mb, 1), "adapter_id": selected}
+        for process_id, value_mb in sorted(by_pid.items(), key=lambda item: item[1], reverse=True)
+        if value_mb > 0
+    ]
 
 
 def adapter_gpu_memory_snapshot(

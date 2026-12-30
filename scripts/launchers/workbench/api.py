@@ -15,7 +15,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
-import psutil
 import requests
 
 from scripts.config import launcher_base as base_cfg
@@ -27,6 +26,7 @@ from scripts.config.models.packages import CPU_ONLY_MODELS, MODIFIER_PREFIXES, P
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
+from scripts.launchers.runtime.memory_consumers import RamRow, ram_snapshot
 from scripts.launchers.shared.log_evidence import LogRow
 from scripts.launchers.shared.log_evidence import log_rows as _log_rows
 from scripts.launchers.shared.log_evidence import log_tail as log_tail
@@ -117,21 +117,9 @@ class GpuRow(TypedDict):
     adapter_id: str | None
 
 
-class RamRow(TypedDict):
-    total_bytes: int
-    used_bytes: int
-    available_bytes: int
-
-
 def _ram_row() -> RamRow | None:
     """Host RAM totals and usage in bytes, for the header and offload planning."""
-    try:
-        memory = psutil.virtual_memory()
-    except (psutil.Error, OSError):
-        return None
-    total = int(memory.total)
-    available = int(memory.available)
-    return {"total_bytes": total, "used_bytes": max(total - available, 0), "available_bytes": available}
+    return ram_snapshot()
 
 
 _gpu_cache: tuple[float, GpuRow | None] = (0.0, None)

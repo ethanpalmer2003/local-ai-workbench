@@ -7,7 +7,7 @@ from types import ModuleType
 from typing import Any
 
 from scripts.shared.platform.environment import SYSTEM_ENV_KEYS
-from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot
+from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot, GpuProcessUsage
 from scripts.shared.platform.selection import (
     IS_WINDOWS,
     SUPPORTED_TARGETS,
@@ -193,6 +193,11 @@ def adapter_gpu_memory_snapshot() -> "GpuMemorySnapshot | None":
     return target_module("scripts.launchers.runtime", "gpu_memory").adapter_gpu_memory_snapshot()
 
 
+def gpu_process_usage() -> list[GpuProcessUsage]:
+    """Per-process dedicated GPU memory rows in MB for the current target."""
+    return list(target_module("scripts.launchers.runtime", "gpu_memory").gpu_process_usage())
+
+
 def adapter_counter() -> "GpuAdapterCounter":
     """Create the target persistent adapter-only counter."""
     return target_module("scripts.launchers.runtime", "gpu_memory").adapter_counter()
@@ -242,6 +247,7 @@ __all__ = [
     "execution_token",
     "execution_token_summary",
     "gpu_memory_snapshot",
+    "gpu_process_usage",
     "hidden_process_options",
     "hrx_runtime_environment",
     "kill_process_for_port",

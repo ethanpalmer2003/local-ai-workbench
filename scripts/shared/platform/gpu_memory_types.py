@@ -1,7 +1,15 @@
 """Shared GPU memory snapshot and adapter-counter protocol types."""
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, TypedDict
+
+
+class GpuProcessUsage(TypedDict):
+    """One process's dedicated GPU memory on the selected adapter."""
+
+    pid: int
+    used_mb: float
+    adapter_id: str | None
 
 
 class GpuAdapterCounter(Protocol):

@@ -217,6 +217,7 @@ input[type="search"] {
 .stage-cell[data-state="loaded"], .stage-model[data-state="loaded"] { color: var(--ok); }
 .runtime-state[data-state="loading"] { color: var(--warn); }
 .runtime-state[data-state="failed"] { color: var(--bad); }
+.memory-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .runtime-toggle { min-height: 0; padding: 3px 8px; border: 1px solid var(--line); border-radius: 7px; background: transparent; font: inherit; color: var(--dim); cursor: pointer; text-align: left; white-space: nowrap; }
 .runtime-toggle:hover:not(:disabled) { border-color: var(--focus); }
 .runtime-toggle[data-state="loaded"], .runtime-toggle[data-state="active"], .runtime-toggle[data-state="active-proxy"] { color: var(--ok); }

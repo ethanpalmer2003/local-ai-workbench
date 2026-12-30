@@ -131,6 +131,7 @@ export const api = {
   services: () => getJson('/api/services'),
   harnesses: () => getJson('/api/harnesses'),
   nonlocalUsage: () => getJson('/api/nonlocal-usage'),
+  memoryUsage: () => getJson('/api/memory-consumers'),
   actions: () => getJson('/api/actions'),
   runs: (filters = {}) => {
     const params = new URLSearchParams();

@@ -614,7 +614,7 @@ def _workbench_three_row_issues() -> list[str]:
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
         "main": ["harnesses", "links"],
-        "data": ["docs", "evidence", "models", "nonlocal", "review"],
+        "data": ["data", "docs", "evidence", "models", "nonlocal", "review"],
         "tests": ["comparison", "fullstacktest", "images", "practice"],
     }
     return [] if by_group == expected else [f"workbench three-row tabs {by_group} do not match {expected}"]
