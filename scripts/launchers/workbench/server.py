@@ -16,7 +16,6 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler
-from pathlib import Path
 from typing import Any
 from urllib.parse import SplitResult, parse_qs, urlsplit
 
@@ -27,7 +26,6 @@ from scripts.config import project_config as project_cfg
 from scripts.config.shared import memory_units
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
-from scripts.launchers.speech.asr.shared import practice_models
 from scripts.launchers.workbench import (
     actions,
     api,
@@ -38,6 +36,12 @@ from scripts.launchers.workbench import (
     nonlocal_usage,
     output_images,
     speech_assets,
+)
+from scripts.launchers.workbench.speech_assets import (
+    _asset_path,
+    _practice_mount,
+    _practice_public,
+    _speech_names_other_model,
 )
 
 UI_DIR = project_cfg.WORKBENCH_UI_DIR
@@ -100,75 +104,6 @@ def _gateway_port(service_id: str) -> int | None:
     if service_id == "koboldcpp" and endpoint.internal_port is not None:
         return endpoint.internal_port
     return endpoint.port
-
-
-PRACTICE_MANAGEMENT_ROUTES = frozenset(
-    {
-        "/practice/models",
-        "/workspace/lifecycle",
-        "/workspace/restart",
-        "/workspace/delivery",
-        "/proxy/comparison-catalog",
-        "/proxy/speech-models",
-    }
-)
-
-
-def _practice_mount(path: str) -> str | None:
-    """Workspace path when a request targets the mounted speech surfaces, else None.
-
-    Mounted at their own root paths (and, for older links, under the gateway prefix) so the
-    workspace page's absolute URLs resolve against this origin. Anything the workbench shell does
-    not own falls through to the workspace: its catch-all relay is the chat backend the native
-    Llama UI calls for props, slots, models, and completions alike.
-    """
-    pure = path.split("?", 1)[0]
-    if pure == "/" and "ui=llama" in path.split("?", 1)[-1]:
-        return path
-    if pure.startswith("/gateway/") or (pure.startswith("/api/") and not pure.startswith("/api/extra/")):
-        return None
-    if speech_assets.entry(pure) is None and _asset_path(pure) is not None:
-        return None
-    return path
-
-
-NON_PRACTICE_MOUNTED_ROUTES = frozenset(
-    {
-        "/",
-        "/fullstacktest",
-        "/fullstacktest/",
-        "/comparison",
-        "/comparison/",
-        "/modelsettings",
-        "/modelsettings/",
-        "/comparison.js",
-        "/manifest.webmanifest",
-        "/props",
-        "/slots",
-    }
-)
-
-
-def _practice_public(mount_path: str) -> bool:
-    """True only for the practice page assets and speech use, not test pages or management."""
-    pure = mount_path.split("?", 1)[0]
-    return pure not in PRACTICE_MANAGEMENT_ROUTES | NON_PRACTICE_MOUNTED_ROUTES and not pure.startswith("/slots/")
-
-
-def _speech_names_other_model(body: bytes | None) -> bool:
-    """True when a speech request names a model other than the selected practice TTS model."""
-    if not body:
-        return False
-    try:
-        payload = json.loads(body)
-    except (ValueError, TypeError):
-        return False
-    if not isinstance(payload, dict):
-        return False
-    if payload.get("_comparison") is True:
-        return True
-    model = payload.get("model")
-    return bool(model) and model != practice_models.tts_spec()["id"]
 
 
 def _lan_ip() -> str:
@@ -763,14 +698,6 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format: str, *args: object) -> None:
         print(f"[workbench] {format % args}")
-
-
-def _asset_path(request_path: str) -> Path | None:
-    relative = request_path.lstrip("/") or "index.html"
-    target = (UI_DIR / relative).resolve()
-    if not target.is_relative_to(UI_DIR.resolve()) or not target.is_file():
-        return None
-    return target
 
 
 def main(argv: list[str] | None = None) -> int:

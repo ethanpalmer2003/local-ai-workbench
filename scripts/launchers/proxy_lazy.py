@@ -66,11 +66,10 @@ class LazyBackend:
         """Unload the active model while leaving the proxy listener running."""
         self.stop_backend()
 
-    def acquire(self, _model: str | None = None) -> None:
-        """Start the backend if needed. Subclasses may select a model from this argument."""
+    def acquire(self, model: str | None = None) -> None:
+        """Start the selected model if needed and count one in-flight request."""
         with self._lock:
-            if not self.loaded:
-                self._start()
+            self.load_model(model)
             self._in_flight += 1
             self._last_used = time.monotonic()
 

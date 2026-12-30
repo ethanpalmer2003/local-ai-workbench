@@ -134,32 +134,20 @@ class Backend(LazyBackend):
             raise UnknownModelError(model, self.model_ids)
         return conf
 
-    def _load_profile(self, target: llamacpp.LlamaConfig, *, count_request: bool) -> None:
-        """Start or switch to one profile. caller holds the lock."""
-        while self.loaded and self._in_flight > 0 and self._current.alias.casefold() != target.alias.casefold():
-            self._lock.wait()
-        if self._current.alias.casefold() != target.alias.casefold():
-            if self.loaded:
-                self._stop()
-            self._current = target
-            self.port = target.port
-        if not self.loaded:
-            self._start()
-        if count_request:
-            self._in_flight += 1
-        self._last_used = time.monotonic()
-
-    def acquire(self, model: str | None = None) -> None:
-        """Block until the requested profile's visible llama-server terminal is ready."""
-        target = self.resolve(model)
-        with self._lock:
-            self._load_profile(target, count_request=True)
-
     def load_model(self, model: str | None = None) -> None:
-        """Load one selected coding profile without counting an in-flight request."""
+        """Load the selected coding profile or switch to it when another is resident."""
         target = self.resolve(model)
         with self._lock:
-            self._load_profile(target, count_request=False)
+            while self.loaded and self._in_flight > 0 and self._current.alias.casefold() != target.alias.casefold():
+                self._lock.wait()
+            if self._current.alias.casefold() != target.alias.casefold():
+                if self.loaded:
+                    self._stop()
+                self._current = target
+                self.port = target.port
+            if not self.loaded:
+                self._start()
+            self._last_used = time.monotonic()
 
     def health_extra(self) -> dict[str, Any]:
         return {"profile": self._current.name, "models": self.model_ids}

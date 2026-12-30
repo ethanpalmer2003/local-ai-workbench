@@ -77,6 +77,7 @@ ALL: dict[str, str] = {
     "scripts.tools.reporting.asr_engines": "generate",
     "scripts.tools.reporting.capability_matrix": "generate",
     "scripts.tools.reporting.default_stack": "generate",
+    "scripts.tools.maintenance.batch_commands": "generate",
     "scripts.tools.maintenance.cleanup": "act",
     "scripts.tools.maintenance.local_state": "check",
     "scripts.tools.reporting.engine_roster": "generate",
