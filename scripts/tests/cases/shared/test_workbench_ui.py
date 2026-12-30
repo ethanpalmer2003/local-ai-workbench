@@ -121,6 +121,27 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertEqual(stages["videogen"]["framework_options"], 1)
         self.assertEqual({runtime for _key, _label, runtime in profile_cfg.IMAGE_CHOICES}, {"sd.cpp", "ComfyUI"})
 
+    def test_model_settings_hides_backend_and_compacts_media_numbers(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")
+        speech_css = (ui_dir / "speech" / "speech.css").read_text(encoding="utf-8")
+        self.assertIn('<label class="media-backend">Backend<select id="image-backend">', html)
+        self.assertIn('<label class="media-backend">Backend<select id="video-backend">', html)
+        self.assertIn("html[data-view=settings] #media-test .media-backend { display:none!important; }", speech_css)
+        self.assertIn(
+            '#workspace-options input[type="number"], #media-test input[type="number"], #settings input[type="number"] { width: 4.5rem; }',
+            speech_css,
+        )
+        self.assertIn("field-sizing: content; resize: vertical;", speech_css)
+        self.assertIn('<label>Seed<input id="seed" type="number" min="0" step="1" placeholder="Default"></label>', html)
+        self.assertIn('<textarea id="extra" rows="1"', html)
+        self.assertNotIn('placeholder="Server default"', html)
+        self.assertNotIn('placeholder="Workflow default"', html)
+        self.assertNotIn('placeholder="Model default"', html)
+        self.assertNotIn('placeholder="Proxy default"', html)
+        self.assertIn('id="image-width" type="number" min="64" step="64" placeholder="Default"', html)
+        self.assertIn('id="video-resolution" type="number" min="64" step="64" placeholder="Default"', html)
+
     def test_slider_value_sits_in_the_header_row(self):
         ui_dir = server.UI_DIR
         html = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")

@@ -205,7 +205,10 @@
   /* Full stack test keeps conversation, composer image actions and measurements; Compare voices and models has its own view. */
   html[data-view=test] #comparison { display:none!important; }
   html[data-view=test] #media-test { display:none!important; }
-  html[data-view=settings] #media-test .media-action { display:none!important; }
+  html[data-view=settings] #media-test .media-action,
+  html[data-view=settings] #media-test .media-backend { display:none!important; }
+  #workspace-options input[type="number"], #media-test input[type="number"], #settings input[type="number"] { width: 4.5rem; }
+  #workspace-options textarea, #media-test textarea, #settings textarea { width: min(100%, 20rem); min-height: 2.6rem; max-height: 40vh; field-sizing: content; resize: vertical; }
   html[data-view=comparison] #comparison { background:transparent; }
   .comparison-input { display:flex; flex-direction:column; gap:12px; min-width:0; }
   #comparison-status { margin:0; }

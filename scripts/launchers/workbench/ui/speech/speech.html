@@ -83,7 +83,7 @@
       <label>Voice<select id="voice"></select></label>
       <label>Speech start<select id="speech-start"><option value="sentence">As sentences arrive</option><option value="full_reply">After the full reply</option></select></label>
       <label>Instruction<input id="instr" type="text"></label>
-      <label>Guidance scale<input id="gs" type="number" inputmode="decimal" min="0" step="0.05" placeholder="Proxy default"></label>
+      <label>Guidance scale<input id="gs" type="number" inputmode="decimal" min="0" step="0.05" placeholder="Default"></label>
       <label class="test-only direct-tts-only">Direct TTS delivery<select id="mode"><option value="" selected>Launcher default</option><option value="stream">Stream while generating</option><option value="buffered">Complete WAV after generation</option></select></label>
       </fieldset>
     <fieldset id="llm-choice"><legend>LLM <button type="button" class="lifecycle-toggle" id="load-llm" hidden>Load</button><span id="residency-llm" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading LLM...</span></legend>
@@ -105,18 +105,18 @@
     <div class="settings-groups">
     <details><summary>Generation</summary>
       <div class="controls">
-        <label>Seed<input id="seed" type="text" inputmode="numeric"></label>
-        <label>Temperature<input id="temperature" type="number" min="0" step="0.05" placeholder="Model default"></label>
-        <label>Max frames [1+]<input id="max_tokens" type="number" min="1" placeholder="Model default"></label>
+        <label>Seed<input id="seed" type="number" min="0" step="1" placeholder="Default"></label>
+        <label>Temperature<input id="temperature" type="number" min="0" step="0.05" placeholder="Default"></label>
+        <label>Max frames [1+]<input id="max_tokens" type="number" min="1" placeholder="Default"></label>
       </div>
       <div class="controls">
-        <label>Depth temp<input id="depth_temperature" type="number" min="0" step="0.05" placeholder="Model default"></label>
-        <label>Top K<input id="top_k" type="number" placeholder="Model default"></label>
-        <label>Top P<input id="top_p" type="number" min="0" max="1" step="0.05" placeholder="Model default"></label>
-        <label>Chunk size [1+]<input id="text_chunk_size" type="number" min="1" placeholder="Model default"></label>
+        <label>Depth temp<input id="depth_temperature" type="number" min="0" step="0.05" placeholder="Default"></label>
+        <label>Top K<input id="top_k" type="number" placeholder="Default"></label>
+        <label>Top P<input id="top_p" type="number" min="0" max="1" step="0.05" placeholder="Default"></label>
+        <label>Chunk size [1+]<input id="text_chunk_size" type="number" min="1" placeholder="Default"></label>
         <label>Text chunk mode<select id="text_chunk_mode"><option value="">Server default</option><option>default</option><option>tag_aware</option><option>japanese</option><option>endline</option></select></label>
       </div>
-      <label>Additional options (JSON)<textarea id="extra" rows="3" placeholder='Example: {"instruction":"Speak clearly."}'>{}</textarea></label>
+      <label>Additional options (JSON)<textarea id="extra" rows="1" placeholder='Example: {"instruction":"Speak clearly."}'>{}</textarea></label>
     </details>
     <details><summary>Streaming and playback</summary>
     <fieldset id="streaming-settings" aria-label="Streaming only">
@@ -128,8 +128,8 @@
       <p class="hint" id="playback-note" hidden></p>
       <div class="controls">
         <label>Chunk policy<select id="policy"><option value="">Server default</option><option value="grow">Grow</option><option value="fixed">Fixed</option></select></label>
-        <label>Frames per event<input id="frames" type="number" min="1" placeholder="Server default"></label>
-        <label>Lookahead frames<input id="lookahead" type="number" min="0" placeholder="Server default"></label>
+        <label>Frames per event<input id="frames" type="number" min="1" placeholder="Default"></label>
+        <label>Lookahead frames<input id="lookahead" type="number" min="0" placeholder="Default"></label>
       </div>
         <label>PCM sample rate (Hz, read-only)<input id="rate" type="number" readonly aria-readonly="true"></label>
     </fieldset>
@@ -184,23 +184,23 @@
         <label>Runtime<div id="image-runtime" class="framework-display" aria-disabled="true">sd.cpp</div></label>
         <label>Model<div id="image-model-display" class="framework-display" aria-disabled="true">Not loaded</div></label>
       </div>
-      <label>Backend<select id="image-backend"><option value="sdcpp">Nova3D (sd.cpp)</option><option value="comfyui-image">Nova3D (ComfyUI)</option><option value="comfyui-flux3">FLUX 3 Klein (ComfyUI)</option><option value="comfyui-qwen21">Qwen-Image 2.1 (ComfyUI)</option></select></label>
-      <label>Width<input id="image-width" type="number" min="64" step="64" placeholder="Server default"></label>
-      <label>Height<input id="image-height" type="number" min="64" step="64" placeholder="Server default"></label>
-      <label>Steps<input id="image-steps" type="number" min="1" placeholder="Server default"></label>
-      <label>Guidance<input id="image-cfg" type="number" min="0" step="0.1" placeholder="Server default"></label>
-      <label>Seed<input id="image-seed" type="number" min="0" placeholder="Server default"></label>
+      <label class="media-backend">Backend<select id="image-backend"><option value="sdcpp">Nova3D (sd.cpp)</option><option value="comfyui-image">Nova3D (ComfyUI)</option><option value="comfyui-flux3">FLUX 3 Klein (ComfyUI)</option><option value="comfyui-qwen21">Qwen-Image 2.1 (ComfyUI)</option></select></label>
+      <label>Width<input id="image-width" type="number" min="64" step="64" placeholder="Default"></label>
+      <label>Height<input id="image-height" type="number" min="64" step="64" placeholder="Default"></label>
+      <label>Steps<input id="image-steps" type="number" min="1" placeholder="Default"></label>
+      <label>Guidance<input id="image-cfg" type="number" min="0" step="0.1" placeholder="Default"></label>
+      <label>Seed<input id="image-seed" type="number" min="0" placeholder="Default"></label>
     </fieldset>
     <fieldset id="video-choice"><legend>Video <button type="button" class="lifecycle-toggle" id="load-video" hidden>Load</button><span id="residency-video" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading video...</span></legend>
       <div class="fixed-fields">
         <label>Runtime<div id="video-runtime" class="framework-display" aria-disabled="true">ComfyUI</div></label>
         <label>Model<div id="video-model-display" class="framework-display" aria-disabled="true">Not loaded</div></label>
       </div>
-      <label>Backend<select id="video-backend"></select></label>
-      <label class="media-action">Prompt<textarea id="video-prompt" rows="3" placeholder="Describe the video"></textarea></label>
-      <label>Resolution<input id="video-resolution" type="number" min="64" step="64" placeholder="Workflow default"></label>
-      <label>Duration (s)<input id="video-seconds" type="number" min="1" step="0.5" placeholder="Workflow default"></label>
-      <label>FPS<input id="video-fps" type="number" min="1" placeholder="Workflow default"></label>
+      <label class="media-backend">Backend<select id="video-backend"></select></label>
+      <label class="media-action">Prompt<textarea id="video-prompt" rows="1" placeholder="Describe the video"></textarea></label>
+      <label>Resolution<input id="video-resolution" type="number" min="64" step="64" placeholder="Default"></label>
+      <label>Duration (s)<input id="video-seconds" type="number" min="1" step="0.5" placeholder="Default"></label>
+      <label>FPS<input id="video-fps" type="number" min="1" placeholder="Default"></label>
       <button type="button" id="video-generate" class="media-action">Generate video</button>
       <figure id="video-result-figure" hidden><video id="video-result" controls></video><figcaption id="video-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
     </fieldset>
@@ -479,9 +479,10 @@
       const hint = value === undefined ? 'Inherited; default not advertised' : `${source}: ${value === '' ? '(empty)' : value}`;
       const inherited = id === 'instr' && config.inherited_tone ? ` · last tone: ${config.inherited_tone}` : '';
       const control = document.getElementById(id);
-      control.placeholder = value === undefined ? 'Server default' : value === '' ? '(empty)' : String(value);
+      control.placeholder = value === undefined ? 'Default' : value === '' ? '(empty)' : String(value);
       control.title = hint + inherited;
-      if (control.tagName === 'SELECT') control.options[0].textContent = control.placeholder + ' (default)';
+      if (control.tagName === 'SELECT')
+        control.options[0].textContent = control.placeholder === 'Default' ? 'Default' : control.placeholder + ' (default)';
     }
     for (const [id, value] of [['rate', config.streaming?.pcm_sample_rate], ['voice', config.voice]]) {
       const control = document.getElementById(id);
