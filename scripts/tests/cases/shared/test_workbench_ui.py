@@ -417,8 +417,12 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_stage_row_combines_controls_framework_and_model_status(self):
         settings = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
         self.assertIn("function stageHeaderRow", settings)
+        self.assertIn("STAGE_COLUMNS", settings)
         for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Framework loaded", "Model state"):
-            self.assertIn(f"text: '{label}'", settings)
+            self.assertIn(f"'{label}'", settings)
+        self.assertIn("runtimeSort = { key: 'framework', direction: 'asc' }", settings)
+        self.assertIn("function sortStageRows", settings)
+        self.assertIn("function sortHeaderCell", settings)
         self.assertIn("function stageRowElement", settings)
         self.assertIn("stageModelSelects.push(model)", settings)
         self.assertIn("stageSelects.push(mode)", settings)

@@ -16,7 +16,7 @@ from scripts.launchers.shared.services.service_lifecycle import (
     SELECT_STAGES,
     STAGE_CATEGORIES,
 )
-from scripts.launchers.speech.asr.shared import practice_models, stages
+from scripts.launchers.speech.asr.shared import practice_asr, practice_models, stages
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, gateway_href
 from scripts.launchers.workbench.ui_links import SERVICE_PRESENTATION, UI_ROUTES, ui_links
 
@@ -124,27 +124,42 @@ def _dense_coding_models() -> list[dict[str, object]]:
 
 
 def _multilingual_rows() -> list[dict[str, object]]:
-    models = [
-        {"id": row["id"], "label": row["label"], "available": row["available"]}
+    asr_models = [
+        {"id": str(row["id"]), "label": str(row["label"]), "available": bool(row["available"])}
+        for row in practice_asr.asr_options()
+    ]
+    tts_models = [
+        {"id": str(row["id"]), "label": str(row["label"]), "available": bool(row["available"])}
         for row in practice_models.tts_models()
         if model_cfg.get(str(row["catalog_id"])).category == "tts-multilingual"
     ]
-    if not models:
-        return []
-    framework = DEFAULT_FRAMEWORKS["tts-multilingual"]
-    return [
-        {
-            "id": f"tts-multilingual-{str(model['id']).rsplit('/', 1)[-1]}",
-            "category": "tts-multilingual",
-            "title": model_cfg.category_label("tts-multilingual"),
-            "framework": framework,
-            "service_id": framework,
-            "model": model["id"],
-            "models": [model],
-            "mode": DEFAULT_MODE,
-        }
-        for model in models
+    llm_models = [
+        {"id": model.label, "label": model.label.rsplit("/", 1)[-1], "available": model.path.is_file()}
+        for model in model_cfg.MODELS
+        if model.category == "llm-multilingual"
     ]
+    specs = (
+        ("asr", "asr-multilingual", asr_models, profile_cfg.DEFAULT_ASR.value),
+        ("llm", "llm-multilingual", llm_models, profile_cfg.DEFAULT_MULTILINGUAL_LLM),
+        ("tts", "tts-multilingual", tts_models, profile_cfg.DEFAULT_MULTILINGUAL_TTS),
+    )
+    return sorted(
+        [
+            {
+                "id": f"multilingual-{stage}",
+                "stage": stage,
+                "category": category,
+                "title": model_cfg.category_label(category),
+                "framework": DEFAULT_FRAMEWORKS[STAGE_CATEGORIES[stage]],
+                "service_id": DEFAULT_FRAMEWORKS[STAGE_CATEGORIES[stage]],
+                "model": default if default in {item["id"] for item in models} else (models[0]["id"] if models else ""),
+                "models": models,
+                "mode": DEFAULT_MODE,
+            }
+            for stage, category, models, default in specs
+        ],
+        key=lambda row: str(row["title"]).casefold(),
+    )
 
 
 def _coding_rows() -> list[dict[str, object]]:

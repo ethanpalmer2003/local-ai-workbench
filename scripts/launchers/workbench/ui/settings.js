@@ -14,6 +14,7 @@ let modelCatalog = null;
 let uiMetadata = null;
 let selectedCombination = '';
 let stageSignature = '';
+let runtimeSort = { key: 'framework', direction: 'asc' };
 const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
 const STAGE_ACTIVE_STATES = new Set(['loaded', 'external', 'shared resident', 'loading']);
@@ -161,11 +162,15 @@ function syncStageStatuses() {
     const runtime =
       ref.kind === 'stage'
         ? stageRuntime(ref.id, services)
-        : ref.kind === 'listener'
-          ? listenerRuntime(ref.spec, services)
-          : codingRuntime(ref.spec, services);
+        : ref.kind === 'multilingual'
+          ? stageRuntime(ref.spec.stage, services)
+          : ref.kind === 'listener'
+            ? listenerRuntime(ref.spec, services)
+            : codingRuntime(ref.spec, services);
+    ref.runtime = runtime;
     fillRuntime(ref, runtime);
   }
+  sortStageRows();
 }
 
 export function syncStatus(status) {
@@ -254,18 +259,86 @@ async function moveEvictionStage(stage, offset) {
   }
 }
 
+const runtimeCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const STAGE_COLUMNS = [
+  ['purpose', 'Purpose'],
+  ['model', 'Model'],
+  ['mode', 'Mode'],
+  ['framework', 'Framework'],
+  ['listener', 'Listener'],
+  ['framework_loaded', 'Framework loaded'],
+  ['model_state', 'Model state'],
+];
+
+function sortHeaderCell(key, label) {
+  const indicator = el('span', { class: 'sort-indicator', 'aria-hidden': 'true' });
+  const button = el(
+    'button',
+    { type: 'button', class: 'sort-button', 'data-sort': key, title: `Sort by ${label}` },
+    label,
+    indicator,
+  );
+  button.addEventListener('click', () => {
+    runtimeSort = { key, direction: runtimeSort.key === key && runtimeSort.direction === 'asc' ? 'desc' : 'asc' };
+    sortStageRows();
+  });
+  return el('span', { class: 'stage-column', role: 'columnheader', 'data-sort': key }, button);
+}
+
 function stageHeaderRow() {
   return el(
     'div',
     { class: 'stage-row stage-head' },
-    el('span', { class: 'stage-purpose', text: 'Purpose' }),
-    el('span', { class: 'stage-column', text: 'Model' }),
-    el('span', { class: 'stage-column', text: 'Mode' }),
-    el('span', { class: 'stage-column', text: 'Framework' }),
-    el('span', { class: 'stage-column', text: 'Listener' }),
-    el('span', { class: 'stage-column', text: 'Framework loaded' }),
-    el('span', { class: 'stage-column', text: 'Model state' }),
+    ...STAGE_COLUMNS.map(([key, label]) => sortHeaderCell(key, label)),
   );
+}
+
+function runtimeSortText(ref, key) {
+  if (key === 'purpose') return String(ref.spec.title || '');
+  if (key === 'model') {
+    const select = ref.element.querySelector('.stage-model');
+    return select?.selectedOptions?.[0]?.textContent || select?.value || String(ref.spec.model || '');
+  }
+  if (key === 'mode') {
+    const select = ref.element.querySelector('.stage-mode');
+    return select?.selectedOptions?.[0]?.textContent || String(ref.spec.mode || '');
+  }
+  const runtime = ref.runtime || {};
+  if (key === 'framework') return String(runtime.framework || '');
+  if (key === 'listener') return runtime.frameworkActive ? 'active' : 'inactive';
+  if (key === 'framework_loaded') return String(runtime.frameworkLoaded || '');
+  if (key === 'model_state') return String(runtime.modelState || '');
+  return '';
+}
+
+function sortStageRows() {
+  const holder = document.getElementById('stage-rows');
+  if (!holder || !stageRowRefs.length) return;
+  const descending = runtimeSort.direction === 'desc';
+  const ordered = [...stageRowRefs].sort((left, right) => {
+    const result = runtimeCollator.compare(
+      runtimeSortText(left, runtimeSort.key),
+      runtimeSortText(right, runtimeSort.key),
+    );
+    if (result) return descending ? -result : result;
+    const title = runtimeCollator.compare(String(left.spec.title || ''), String(right.spec.title || ''));
+    return title || runtimeCollator.compare(String(left.id), String(right.id));
+  });
+  const header = holder.querySelector('.stage-head');
+  const current = [...holder.querySelectorAll('.stage-row:not(.stage-head)')];
+  if (ordered.some((ref, index) => current[index] !== ref.element)) {
+    holder.replaceChildren(...(header ? [header] : []), ...ordered.map((ref) => ref.element));
+  }
+  for (const button of holder.querySelectorAll('.stage-head .sort-button')) {
+    const sortKey = button.getAttribute('data-sort');
+    const active = sortKey === runtimeSort.key;
+    button.setAttribute('data-direction', active ? runtimeSort.direction : '');
+    const label = STAGE_COLUMNS.find(([key]) => key === sortKey)?.[1] || 'column';
+    button.setAttribute(
+      'aria-label',
+      active ? `Sort by ${label}, ${runtimeSort.direction === 'asc' ? 'ascending' : 'descending'}` : `Sort by ${label}`,
+    );
+  }
 }
 
 function stageRowElement(row, modes) {
@@ -392,6 +465,7 @@ function ensureStageSwitches(lifecycle) {
       return element;
     }),
   );
+  sortStageRows();
 }
 
 function syncStageModes(lifecycle) {

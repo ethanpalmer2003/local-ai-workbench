@@ -30,6 +30,15 @@ def definitions() -> list[dict[str, str]]:
     return sorted(rows, key=lambda row: (row["label"].casefold(), row["framework"].casefold()))
 
 
+def asr_options() -> list[dict[str, Any]]:
+    """Lightweight ASR labels and model-file availability for UI rows. no launcher probing."""
+    rows = []
+    for row in definitions():
+        engine = profile_cfg.AsrStartupEngine(row["id"])
+        rows.append({"id": row["id"], "label": row["label"], "available": selector.model(engine).is_file()})
+    return rows
+
+
 def asr_models() -> list[dict[str, Any]]:
 
     rows = []

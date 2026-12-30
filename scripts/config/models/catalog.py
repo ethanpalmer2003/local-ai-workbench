@@ -33,6 +33,7 @@ CATEGORIES = (
 CHAT_CATEGORIES = ("llm-chat", "llm-multilingual")
 CATEGORY_LABELS: dict[str, str] = {
     "asr": "ASR",
+    "asr-multilingual": "Multilingual ASR",
     "embedding": "Embedding",
     "image": "Image",
     "llm-chat": "Chat LLM",
