@@ -147,7 +147,8 @@ def _listener_alive(listener: HostedListener | None) -> bool:
 
 
 def _state(service_id: str, active: ActionSeams) -> dict[str, Any]:
-    _managed(service_id, active)
+    if service_id not in api.LISTENER_ENDPOINTS:
+        _managed(service_id, active)
     with _state_lock:
         process = _owned.get(service_id)
         if process is not None and process.poll() is not None:
@@ -302,21 +303,43 @@ def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
     """
     active = _seams(seams)
     listening = launch_util.port_listening if active.port_listening is None else active.port_listening
+    started: list[str] = []
+    skipped: list[str] = []
+    failed = 0
     for service_id in AUTOSTART_LOCAL_LISTENERS:
         endpoint = api.LISTENER_ENDPOINTS.get(service_id)
         if endpoint is None:
             continue
         try:
             if listening(endpoint.port):
+                skipped.append(service_id)
                 continue
             if active.start is not None:
                 active.start(service_id)
             else:
                 _start(service_id, seams=active)
-            print(f"[workbench] lazy listener {service_id} listening on port {endpoint.port}", flush=True)
+            started.append(service_id)
         except Exception as error:
+            failed += 1
             print(f"[FAIL] {service_id} listener autostart failed: {error}", flush=True)
+    _print_listener_summary(started, skipped, failed)
     api.invalidate_caches()
+
+
+def _print_listener_summary(started: list[str], skipped: list[str], failed: int) -> None:
+    rows = []
+    for service_id in (*started, *skipped):
+        endpoint = api.LISTENER_ENDPOINTS[service_id]
+        target = f"127.0.0.1:{endpoint.internal_port}" if endpoint.internal_port else "workbench"
+        note = " (already listening)" if service_id in skipped else ""
+        rows.append(f"  {service_id:<10} :{endpoint.port:<5} -> {target}{note}")
+    if not rows:
+        return
+    print("\n[workbench] Lazy listeners", flush=True)
+    print("\n".join(rows), flush=True)
+    active = len(started) + len(skipped)
+    suffix = f", {failed} failed" if failed else ""
+    print(f"\n[workbench] {active} listener(s) ready{suffix}; models load on first request.", flush=True)
 
 
 def _start_local_listener(service_id: str, active: ActionSeams) -> dict[str, Any]:
@@ -335,7 +358,7 @@ def _start_local_listener(service_id: str, active: ActionSeams) -> dict[str, Any
                 "it was not started by the workbench and is left alone"
             )
         _hosted[service_id] = local_listeners.start(
-            service_id, public_port=endpoint.port, internal_port=endpoint.internal_port
+            service_id, public_port=endpoint.port, internal_port=endpoint.internal_port, quiet=True
         )
     return _state(service_id, active)
 

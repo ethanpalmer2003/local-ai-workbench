@@ -429,6 +429,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("function fillRuntime", settings)
         self.assertIn("selectedAsrPort", settings)
         self.assertIn("coding-mode", settings)
+        self.assertIn("disabled: choices.length > 1 ? null : ''", settings)
+        self.assertIn("select.disabled = busy() || rows.length <= 1;", settings)
         self.assertIn("function listenerRuntime", settings)
         self.assertIn("frameworkLoaded", settings)
         self.assertIn("multilingualEntries", settings)

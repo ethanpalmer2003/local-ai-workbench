@@ -424,14 +424,17 @@ def start_tts_json_proxy(
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
     on_stop: Callable[[], None] | None = None,
     server_factory: ServerFactory | None = None,
+    quiet: bool = False,
 ) -> ThreadedServer:
     """Host one AudioCpp TTS proxy in a daemon thread instead of blocking."""
     handler = tts_proxy_handler(service, upstream_url, config)
-    print(f"[{config.tag}] service: {service}")
+    if not quiet:
+        print(f"[{config.tag}] service: {service}")
     return start_proxy(
         ProxyRoute(handler, service.listen_ip, service.port, upstream_url, config.tag, on_server),
         on_stop=on_stop,
         server_factory=server_factory,
+        quiet=quiet,
     )
 
 

@@ -536,6 +536,7 @@ def start_listener(
     internal_port: int | None = None,
     variant: str = "local",
     external: tuple[str, str] | None = None,
+    quiet: bool = False,
 ) -> ThreadedServer:
     """Host the cheap Kobold Lite listener in Workbench. native KoboldCpp stays on demand."""
     selected, upstream, sessions, handler = _proxy_parts(
@@ -543,7 +544,9 @@ def start_listener(
     )
     port = selected.streaming_ui_port if public_port is None else public_port
     return start_proxy(
-        ProxyRoute(handler, selected.streaming_ui_host, port, upstream, "kobold-lite"), on_stop=sessions.close
+        ProxyRoute(handler, selected.streaming_ui_host, port, upstream, "kobold-lite"),
+        on_stop=sessions.close,
+        quiet=quiet,
     )
 
 

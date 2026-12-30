@@ -12,7 +12,9 @@ class Handler(proxy_lazy.LazyHandler):
     models_paths = ()
 
 
-def start_listener(*, public_port: int | None = None, internal_port: int | None = None) -> proxy_lazy.ThreadedProxy:
+def start_listener(
+    *, public_port: int | None = None, internal_port: int | None = None, quiet: bool = False
+) -> proxy_lazy.ThreadedProxy:
     """Host the lazy ComfyUI listener in Workbench. ComfyUI starts on the first non-control request."""
     public = base_cfg.COMFYUI_PORT if public_port is None else public_port
     internal = base_cfg.COMFYUI_INTERNAL_PORT if internal_port is None else internal_port
@@ -24,4 +26,4 @@ def start_listener(*, public_port: int | None = None, internal_port: int | None 
         start=lambda: language_practice.start_comfyui(internal),
         models=lambda: {"object": "list", "data": []},
     )
-    return proxy_lazy.start_lazy_proxy(Handler, backend, "127.0.0.1", public, internal, TAG)
+    return proxy_lazy.start_lazy_proxy(Handler, backend, "127.0.0.1", public, internal, TAG, quiet=quiet)

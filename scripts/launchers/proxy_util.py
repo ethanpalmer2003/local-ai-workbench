@@ -473,6 +473,7 @@ def serve_proxy(
     *,
     server_factory: ServerFactory | None = None,
     stop_event: threading.Event | None = None,
+    quiet: bool = False,
 ):
     controller = getattr(handler, "restart_controller", None)
     factory = ExclusiveThreadingHTTPServer if server_factory is None else server_factory
@@ -482,8 +483,9 @@ def serve_proxy(
                 on_server(server)
             if controller:
                 controller.restart_listener = server.shutdown
-            print(f"[{tag}] forwarding to {upstream_url}")
-            print_ready(tag, port=listen_port)
+            if not quiet:
+                print(f"[{tag}] forwarding to {upstream_url}")
+                print_ready(tag, port=listen_port)
             server.serve_forever()
         if stop_event is not None and stop_event.is_set():
             return
@@ -493,7 +495,11 @@ def serve_proxy(
 
 
 def start_proxy(
-    route: ProxyRoute, *, server_factory: ServerFactory | None = None, on_stop: Callable[[], None] | None = None
+    route: ProxyRoute,
+    *,
+    server_factory: ServerFactory | None = None,
+    on_stop: Callable[[], None] | None = None,
+    quiet: bool = False,
 ) -> ThreadedServer:
     """Bind and serve one proxy in a daemon thread, returning its stop handle."""
     stop_event = threading.Event()
@@ -518,6 +524,7 @@ def start_proxy(
                 bind,
                 server_factory=server_factory,
                 stop_event=stop_event,
+                quiet=quiet,
             )
         except BaseException as error:
             failure["error"] = error
@@ -672,14 +679,17 @@ def start_json_proxy(
     *,
     on_stop: Callable[[], None] | None = None,
     server_factory: ServerFactory | None = None,
+    quiet: bool = False,
 ) -> ThreadedServer:
     """Host one JSON proxy in a daemon thread instead of blocking the caller."""
     handler = json_proxy_handler(config)
-    print(f"[{config.tag}] service: {service}")
+    if not quiet:
+        print(f"[{config.tag}] service: {service}")
     return start_proxy(
         ProxyRoute(handler, service.listen_ip, service.port, config.upstream_url, config.tag),
         server_factory=server_factory,
         on_stop=on_stop,
+        quiet=quiet,
     )
 
 

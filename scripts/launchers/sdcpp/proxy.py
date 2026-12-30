@@ -319,6 +319,7 @@ def _controller_for(
 
 def start_listener(
     *,
+    quiet: bool = False,
     public_port: int | None = None,
     internal_port: int | None = None,
     extra_args: list[str] | None = None,
@@ -338,7 +339,7 @@ def start_listener(
         lazy_backend=backend,
         handler_mixin=LazyExistingMixin,
     )
-    return start_json_proxy(service, config, on_stop=backend.close)
+    return start_json_proxy(service, config, on_stop=backend.close, quiet=quiet)
 
 
 def launch_proxy(

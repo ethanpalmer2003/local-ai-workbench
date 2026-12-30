@@ -533,7 +533,7 @@ class WorkbenchActionTests(unittest.TestCase):
 
         listener = FakeListener()
 
-        def start(service_id: str, *, public_port: int, internal_port: int) -> FakeListener:
+        def start(service_id: str, *, public_port: int, internal_port: int, quiet: bool = False) -> FakeListener:
             started.append((service_id, public_port, internal_port))
             return listener
 
@@ -558,6 +558,30 @@ class WorkbenchActionTests(unittest.TestCase):
         self.assertEqual(stopped, ["listener"])
         self.assertFalse(stopped_state["owned"])
         self.assertNotIn("polystrata", actions._hosted)
+
+    def test_hosted_asr_listener_does_not_require_stack_launcher(self):
+        class FakeThread:
+            def is_alive(self) -> bool:
+                return True
+
+        listener = SimpleNamespace(thread=FakeThread(), stop=lambda: None)
+        started: list[str] = []
+
+        def start(service_id: str, **kwargs: object) -> object:
+            started.append(service_id)
+            return listener
+
+        seams = actions.ActionSeams(launches=lambda **_kwargs: {}, port_listening=lambda _port: False)
+        original = actions.local_listeners.start
+        actions.local_listeners.start = start
+        try:
+            state = actions._start("asr", seams=seams)
+        finally:
+            actions.local_listeners.start = original
+        self.assertTrue(state["owned"])
+        self.assertEqual(state["pid"], os.getpid())
+        self.assertEqual(started, ["asr"])
+        self.assertIs(actions._hosted["asr"], listener)
 
     def test_local_listener_stop_closes_every_hosted_listener(self):
         stopped: list[str] = []

@@ -296,7 +296,14 @@ class ThreadedProxy:
 
 
 def start_lazy_proxy(
-    handler: type[LazyHandler], backend: LazyBackend, listen_ip: str, public_port: int, internal_port: int, tag: str
+    handler: type[LazyHandler],
+    backend: LazyBackend,
+    listen_ip: str,
+    public_port: int,
+    internal_port: int,
+    tag: str,
+    *,
+    quiet: bool = False,
 ) -> ThreadedProxy:
     """Bind one lazy proxy port and serve it from a daemon thread."""
     handler.backend = backend
@@ -305,8 +312,9 @@ def start_lazy_proxy(
     threading.Thread(target=_watch_idle, args=(backend, stop_event), daemon=True).start()
     thread = threading.Thread(target=server.serve_forever, name=f"{tag}-listener", daemon=True)
     thread.start()
-    print(f"[{tag}] forwarding to http://127.0.0.1:{internal_port}", flush=True)
-    print(f"[{tag}] listening on {listen_ip}:{public_port}", flush=True)
+    if not quiet:
+        print(f"[{tag}] forwarding to http://127.0.0.1:{internal_port}", flush=True)
+        print(f"[{tag}] listening on {listen_ip}:{public_port}", flush=True)
     return ThreadedProxy(server, thread, stop_event, backend)
 
 

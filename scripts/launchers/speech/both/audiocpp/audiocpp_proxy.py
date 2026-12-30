@@ -353,6 +353,7 @@ def start_listener(
     gpu_snapshot: Callable[[], Any] | None = None,
     extra_args: list[str] | None = None,
     launch_backend: Callable[..., Any] | None = None,
+    quiet: bool = False,
 ) -> ThreadedServer:
     """Host the lazy AudioCpp proxy in the caller's process. the backend starts on POST."""
     service = _service_for(public_port, internal_port)
@@ -369,7 +370,9 @@ def start_listener(
         lazy_backend=backend,
         handler_mixin=LazyExistingMixin,
     )
-    return start_tts_json_proxy(service, f"http://127.0.0.1:{service.internal_port}", config, on_stop=backend.close)
+    return start_tts_json_proxy(
+        service, f"http://127.0.0.1:{service.internal_port}", config, on_stop=backend.close, quiet=quiet
+    )
 
 
 def _launch_proxy(

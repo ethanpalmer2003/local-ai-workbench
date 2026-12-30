@@ -388,7 +388,7 @@ function stageRowElement(row, modes) {
         class: 'stage-model coding-model',
         'data-coding': row.id,
         'aria-label': `${row.title} model`,
-        disabled: choices.length ? null : '',
+        disabled: choices.length > 1 ? null : '',
       },
       ...choices.map((item) =>
         el('option', {
@@ -506,7 +506,7 @@ function syncHeaderModels(catalog) {
   for (const select of stageModelSelects) {
     const rows = modelCatalog?.[select.dataset.stage] || [];
     select.replaceChildren(...rows.map((row) => option(row, selected[select.dataset.stage] || select.value)));
-    select.disabled = busy() || !rows.length;
+    select.disabled = busy() || rows.length <= 1;
   }
 }
 
