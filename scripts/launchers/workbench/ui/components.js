@@ -122,6 +122,17 @@ function columnFilterValues(entries, column) {
   return [...values].sort((left, right) => collator.compare(left, right));
 }
 
+function hasSelectControl(cell) {
+  const content = sortCellContent(cell);
+  if (!(content instanceof Element)) return false;
+  if (content.matches('select, input, textarea')) return true;
+  return Boolean(content.querySelector('select, input, textarea'));
+}
+
+function filterableColumns(entries, count) {
+  return Array.from({ length: count }, (_, column) => !entries.some((entry) => hasSelectControl(entry.row[column])));
+}
+
 /**
  * @param {string[]} columns
  * @param {unknown[][]} rows
@@ -140,6 +151,7 @@ export function table(columns, rows, options = {}) {
     filterValues: [],
   }));
   const filterButtons = [];
+  const filterable = filterableColumns(entries, labels.length);
   const buttons = labels.map((column, index) => {
     const indicator = el('span', { class: 'sort-indicator', 'aria-hidden': 'true' });
     return el(
@@ -162,13 +174,15 @@ export function table(columns, rows, options = {}) {
     );
   });
   const headers = labels.map((column, index) => {
+    const enabled = filterable[index];
     const filterButton = el(
       'button',
       {
         type: 'button',
         class: 'column-filter-button',
-        title: `Filter ${column || 'column'}`,
-        'aria-label': `Filter ${column || 'column'}`,
+        title: enabled ? `Filter ${column || 'column'}` : `Filter ${column || 'column'} unavailable`,
+        'aria-label': enabled ? `Filter ${column || 'column'}` : `Filter ${column || 'column'} unavailable`,
+        disabled: enabled ? null : '',
       },
       el('span', { class: 'filter-icon', 'aria-hidden': 'true' }),
       el('span', { class: 'filter-count', 'aria-hidden': 'true' }),
@@ -176,6 +190,7 @@ export function table(columns, rows, options = {}) {
     filterButtons[index] = filterButton;
     filterButton.addEventListener('click', (event) => {
       event.stopPropagation();
+      if (!enabled) return;
       openFilterMenu(index, filterButton);
     });
     return el(
@@ -344,7 +359,11 @@ export function table(columns, rows, options = {}) {
       const badge = filterButton.querySelector('.filter-count');
       if (badge) badge.textContent = count ? String(count) : '';
       filterButton.classList.toggle('active', count > 0);
-      const title = count ? `Filter ${name} (${count} selected)` : `Filter ${name}`;
+      const title = !filterable[index]
+        ? `Filter ${name} unavailable`
+        : count
+          ? `Filter ${name} (${count} selected)`
+          : `Filter ${name}`;
       filterButton.title = title;
       filterButton.setAttribute('aria-label', title);
     });
