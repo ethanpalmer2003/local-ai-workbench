@@ -109,7 +109,7 @@ def _process_row(
         "pid": pid,
         "name": name,
         "scope": "Workbench" if role else "Other",
-        "role": role or "External process",
+        "role": role or "External",
         "vram_mb": vram_mb,
         "ram_bytes": ram_bytes,
         "command": command_line[:240],

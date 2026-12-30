@@ -217,6 +217,10 @@ input[type="search"] {
 .stage-cell[data-state="loaded"], .stage-model[data-state="loaded"] { color: var(--ok); }
 .runtime-state[data-state="loading"] { color: var(--warn); }
 .runtime-state[data-state="failed"] { color: var(--bad); }
+.table-wrap .data-clip { display: inline-block; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; cursor: pointer; }
+.table-wrap .data-clip.data-pids { max-width: 13rem; }
+.table-wrap .data-clip.open { max-width: none; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.table-wrap .data-clip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .memory-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .runtime-toggle { min-height: 0; padding: 3px 8px; border: 1px solid var(--line); border-radius: 7px; background: transparent; font: inherit; color: var(--dim); cursor: pointer; text-align: left; white-space: nowrap; }
 .runtime-toggle:hover:not(:disabled) { border-color: var(--focus); }

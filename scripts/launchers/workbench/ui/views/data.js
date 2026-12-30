@@ -16,6 +16,31 @@ function summary(payload) {
   return el('div', { class: 'memory-summary' }, stat('VRAM', vramText, vramNote), stat('RAM', ramText, ramNote));
 }
 
+function clipCell(text, className = '') {
+  const value = String(text || '-');
+  const span = el('span', { class: `data-clip ${className}`.trim(), title: value, text: value });
+  span.addEventListener('click', () => {
+    span.classList.toggle('open');
+    span.setAttribute('aria-expanded', String(span.classList.contains('open')));
+  });
+  span.setAttribute('role', 'button');
+  span.setAttribute('tabindex', '0');
+  span.setAttribute('aria-expanded', 'false');
+  span.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      span.click();
+    }
+  });
+  return span;
+}
+
+function roleLabel(roles) {
+  return [...roles]
+    .map((role, index) => (index > 0 && role.startsWith('Workbench ') ? role.slice('Workbench '.length) : role))
+    .join(', ');
+}
+
 function groupProcesses(rows) {
   const groups = new Map();
   for (const row of rows) {
@@ -29,7 +54,7 @@ function groupProcesses(rows) {
     group.count += 1;
     const pid = Number(row.pid || 0);
     if (pid) group.pids.push(pid);
-    group.roles.add(String(row.role || 'External process'));
+    group.roles.add(String(row.role || 'External'));
     const vram = Number(row.vram_mb || 0);
     if (vram > 0) group.vram_mb = (group.vram_mb || 0) + vram;
     group.ram_bytes += Number(row.ram_bytes || 0);
@@ -38,7 +63,7 @@ function groupProcesses(rows) {
     .map((group) => ({
       name: group.name,
       label: group.count > 1 ? `${group.name} (${group.count})` : group.name,
-      role: [...group.roles].join(', '),
+      role: roleLabel(group.roles),
       pids: group.pids.sort((left, right) => left - right),
       vram_mb: group.vram_mb,
       ram_bytes: group.ram_bytes,
@@ -50,9 +75,9 @@ function rowCells(row) {
   const vram = row.vram_mb == null ? '-' : bytes(row.vram_mb * 1024 * 1024);
   const pids = row.pids.length ? row.pids.join(', ') : '-';
   return [
-    sortCell(el('span', { class: 'mono', text: row.label }), row.name),
-    sortCell(String(row.role || '-'), String(row.role || '')),
-    sortCell(el('span', { title: pids, text: pids }), row.pids[0] ?? 0),
+    sortCell(clipCell(row.label, 'mono'), row.name),
+    sortCell(clipCell(row.role), String(row.role || '')),
+    sortCell(clipCell(pids, 'data-pids'), row.pids[0] ?? 0),
     sortCell(vram, row.vram_mb),
     sortCell(bytes(row.ram_bytes), row.ram_bytes),
   ];

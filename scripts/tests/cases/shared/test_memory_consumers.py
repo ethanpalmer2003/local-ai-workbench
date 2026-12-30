@@ -33,7 +33,7 @@ class MemoryConsumerTests(unittest.TestCase):
         self.assertEqual(rows[20]["role"], "LLM model")
         self.assertEqual(rows[20]["vram_mb"], 512.0)
         self.assertEqual(rows[30]["scope"], "Other")
-        self.assertEqual(rows[30]["role"], "External process")
+        self.assertEqual(rows[30]["role"], "External")
         self.assertEqual(payload["vram"]["total_mb"], 4096.0)
         self.assertEqual(payload["ram"]["used_bytes"], 600)
 
