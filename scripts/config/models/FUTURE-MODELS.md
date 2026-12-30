@@ -43,3 +43,12 @@ Video memory depends on resolution and clip length, so these stay outside the KV
 | Expected release | Model | Reference | Status |
 | --- | --- | --- | --- |
 | Not announced | FLUX 3 Dev | FLUX 3 Video | Announced in the [FLUX 3 launch plan](https://bfl.ai/blog/flux-3) as open-weight access to the multimodal backbone for video, audio, image and action prediction. No weights or public repository as of 2026-12-25. |
+
+## Closed-weight image models
+
+Watch for open-weight releases. nothing is downloadable now.
+
+| Model | Access | Watch |
+| --- | --- | --- |
+| Qwen Image 3.0 | Closed weights | Open-weight release |
+| Qwen Image 3.5 | Closed weights | Open-weight release |
