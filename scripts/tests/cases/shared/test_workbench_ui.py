@@ -315,6 +315,11 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("api.memoryUsage()", view)
         self.assertIn("stat('VRAM'", view)
         self.assertIn("stat('RAM'", view)
+        self.assertIn("const COLUMNS = ['Process', 'Role', 'PID', 'VRAM', 'RAM']", view)
+        self.assertIn("groupProcesses", view)
+        self.assertIn("group.count > 1", view)
+        self.assertIn("defaultSort: { column: 3, direction: 'desc' }", view)
+        self.assertNotIn("'Scope'", view)
         self.assertIn("table(COLUMNS", view)
         self.assertIn("card(label", view)
 
