@@ -113,6 +113,8 @@ class WorkbenchUiTests(unittest.TestCase):
         stages = {row["id"]: row for row in api.ui_metadata()["stages"]}
         self.assertIn("bottom: auto; max-height: 96vh;", css)
         self.assertIn(".slider-panel { width: fit-content;", css)
+        self.assertIn("#model-settings-panel { width: min(720px, 96vw); height: 96vh; }", css)
+        self.assertIn(".settings-embed-frame { flex: 1; width: 100%; min-height: 0;", css)
         self.assertIn(".table-wrap .stage-model { width: 13rem;", css)
         self.assertGreater(stages["asr"]["framework_options"], 1)
         self.assertEqual(stages["image"]["framework_options"], 2)
