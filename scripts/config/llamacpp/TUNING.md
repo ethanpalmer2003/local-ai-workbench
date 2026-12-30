@@ -15,7 +15,7 @@
 | Q8 K/V | Faster decode than f16 on ROCm: 59.6 against 35.1 tok/s at 32K, 510 against 584 prefill. Quality and Q4 KV unevaluated |
 | Prefill measured | One cold request per prompt `prompt_per_second` sits next to decode with `cache_n` showing reuse. At 32K: 505 tok/s cold prefill, 63.3 s TTFT |
 | GPU layers 99 | Full-offload cap. Not a layer sweep |
-| KV offload | Keep KV in VRAM. `--no-kv-offload` (`-nkvo`) is not viable for speed. 2026-12-21, Glimmer 1.5 30B UD-IQ3_XXS on RX 7800 XT 16 GB, Vulkan 13559 (`6a72ead81`), q8_0 KV, FA on, single run. GPU KV vs `-nkvo`: pp512 595 vs 604 tok/s shallow and 543 vs 553 at 4096 depth. Decode 32.1 vs 17.0 tok/s (tg32) and 30.5 vs 13.9 (tg16 at 4096 depth). KV buffers moved from Vulkan0 to CPU. Compute buffers stayed in VRAM. Size context to fit VRAM |
+| KV offload | Keep KV in VRAM. `--no-kv-offload` (`-nkvo`) is not viable for speed. 2026-12-21, Glimmer 1.5 30B UD-IQ3_XXS on RX 7800 XT 16 GB, Vulkan 13559 (`6a72ead81`), q8_0 KV, FA on, single run. GPU KV vs `-nkvo`: pp512 595 vs 604 tok/s shallow and 543 vs 553 at 4096 depth. Decode 32.1 vs 17.0 tok/s (tg32) and 30.5 vs 13.9 (tg16 at 4096 depth). KV buffers moved from Vulkan0 to CPU. Compute buffers stayed in VRAM |
 | Flash Attention | Compatibility only. Speed and quality unmeasured |
 | One slot | Interactive choice. No ngram restriction implied |
 
@@ -25,7 +25,7 @@
 | --- | --- |
 | MoE cache | Vulkan b13584 (`30b3543c9`), `qwen4` at 128K: `moe-cache-tune.py` at 1664/2368 MiB and shares 0/0.5/0.95 gave 23.6-27.5 tok/s against 44.9 baseline. Keep cache off |
 | MoE split | `--n-cpu-moe 18` gave 24.5 decode / 219.7 prefill on the coding contract against 34.2 / 438.3 for 20. Keep 20 |
-| Dense | 2026-12-30 128K code contract, 3 repeats: Glimmer 32.1 decode / 127.6 prefill vs Qwen4 66.0 +/- 20.1 / 23.7. `glimmer-offload` (`--n-cpu-ffn 1`) 25.4 / 499.5. four FFN layers 17.6 / 483.8 |
+| Dense | 2026-12-30 128K code contract, 3 repeats: Qwen4 44.5 decode / 951.8 prefill, 0.087 s TTFT. Glimmer 27.8 / 480.7, 0.17 s. 128-token task 2.9-3.6 s vs 4.6 s. Offload 25.4 / 499.5 |
 
 - Faults: [builds](BUILDS.md).
 - Context tiers come from one place, `scripts/config/shared/contexts.py`: `QUICK` 32768 for an
