@@ -643,51 +643,7 @@ def _workbench_shared_table_issues() -> list[str]:
     settings = read(WORKBENCH_UI / "settings.js")
     if "toggleButton" not in settings or "actionButtons" not in settings:
         issues.append("workbench runtime table must use the shared toggle and model buttons")
-    return issues + _workbench_table_layout_issues()
-
-
-def _workbench_table_layout_issues() -> list[str]:
-    """Tables share one compact layout and cannot bypass the shared component."""
-    issues: list[str] = []
-    styles = read(WORKBENCH_UI / "styles.css")
-    if not re.search(r"table\s*\{[^}]*max-width:\s*none", styles):
-        issues.append("workbench tables must scroll horizontally instead of crushing columns")
-    if not re.search(r"\.table-wrap\s+td\s*\{[^}]*white-space:\s*nowrap", styles):
-        issues.append("workbench table cells must stay on one compact line")
-    if len(re.findall(r"(?m)^table\s*\{", styles)) != 1:
-        issues.append("workbench table styling must live in one shared rule")
-    for path in sorted(WORKBENCH_UI.rglob("*.js")):
-        if "speech" in path.parts or path.name == "markdown.js":
-            continue
-        source = path.read_text(encoding="utf-8")
-        if "<table" in source or "createElement('table')" in source or 'createElement("table")' in source:
-            issues.append(f"workbench {path.name} must render through the shared table component")
-        if "sortCell(" in source and "table(" not in source and "resourceTable(" not in source:
-            issues.append(f"workbench {path.name} must render sortable cells through the shared table component")
-    return issues
-
-
-def _workbench_collapsible_issues() -> list[str]:
-    """Speech settings collapsibles need enough content to justify hiding it."""
-    html = read(WORKBENCH_UI / "speech" / "speech.html")
-    issues: list[str] = []
-    stack: list[str] = []
-    for match in re.finditer(r"<(/?)details\b[^>]*>", html):
-        if not match.group(1):
-            stack.append(match.group(0))
-            continue
-        if not stack:
-            continue
-        opening = stack.pop()
-        body = html[match.start() - 0 : match.start()]
-        start = html.rfind(opening, 0, match.start())
-        body = html[start + len(opening) : match.start()]
-        if "</summary>" in body:
-            body = body.split("</summary>", 1)[1]
-        lines = [line.strip() for line in re.sub(r"<[^>]+>", "\n", body).splitlines() if line.strip()]
-        if len(lines) < 3:
-            issues.append(f"workbench collapsible {opening} needs at least 3 content lines")
-    return issues
+    return issues + ui_contract.table_layout_issues()
 
 
 def _workbench_review_issues() -> list[str]:
@@ -750,7 +706,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_table_sort_issues(),
         *_workbench_three_row_issues(),
         *_workbench_shared_table_issues(),
-        *_workbench_collapsible_issues(),
+        *ui_contract.collapsible_issues(),
         *_workbench_review_issues(),
         *_workbench_media_choice_issues(),
     ]

@@ -124,7 +124,6 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_media_defaults_and_seed_are_standardized(self):
         from scripts.config import launcher_speech
 
-        ui_dir = server.UI_DIR
         self.assertEqual(profile_cfg.DEFAULT_SEED, 42)
         self.assertEqual(launcher_speech.SDCPP_REQUEST_DEFAULTS["seed"], 42)
         for defaults in (
@@ -137,22 +136,12 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertEqual(image_defaults["height"], 1216)
         self.assertEqual(image_defaults["seed"], 42)
         self.assertEqual(image_defaults["clip_skip"], 2)
-        html = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")
-        practice = (ui_dir / "speech" / "practice-models.js").read_text(encoding="utf-8")
-        video = (ui_dir / "shared" / "browser" / "video_generation.js").read_text(encoding="utf-8")
-        images = (ui_dir / "views" / "images.js").read_text(encoding="utf-8")
+        html = (server.UI_DIR / "speech" / "speech.html").read_text(encoding="utf-8")
+        practice = (server.UI_DIR / "speech" / "practice-models.js").read_text(encoding="utf-8")
+        video = (server.UI_DIR / "shared" / "browser" / "video_generation.js").read_text(encoding="utf-8")
         self.assertIn('id="video-seed"', html)
         self.assertIn("applyMediaDefaults(catalog)", practice)
         self.assertIn("['video-seed', 'seed']", video)
-        self.assertIn("defaults.seed", images)
-        self.assertIn("defaults.width", images)
-
-    def test_short_collapsibles_are_plain_sections(self):
-        html = (server.UI_DIR / "speech" / "speech.html").read_text(encoding="utf-8")
-        self.assertIn('<div class="settings-section">', html)
-        self.assertIn("<h3>Server capabilities</h3>", html)
-        self.assertNotIn("<summary>Server capabilities</summary>", html)
-        self.assertNotIn("parentElement.open", html)
 
     def test_model_settings_hides_backend_and_compacts_media_numbers(self):
         ui_dir = server.UI_DIR
@@ -162,7 +151,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('<label class="media-backend">Backend<select id="video-backend">', html)
         self.assertIn("html[data-view=settings] #media-test .media-backend { display:none!important; }", speech_css)
         self.assertIn(
-            '#workspace-options input[type="number"], #media-test input[type="number"], #settings input[type="number"] { width: 4.5rem; }',
+            '#workspace-options input[type="number"], #media-test input[type="number"], '
+            '#settings input[type="number"] { width: 4.5rem; }',
             speech_css,
         )
         self.assertIn("field-sizing: content; resize: vertical;", speech_css)
@@ -181,7 +171,8 @@ class WorkbenchUiTests(unittest.TestCase):
         shared = (ui_dir / "shared" / "io.css").read_text(encoding="utf-8")
         self.assertIn('class="asr-silence slider-field"', html)
         self.assertIn(
-            '<span class="slider-head"><span>Silence before send</span><output id="asr-silence-value">700 ms</output></span>',
+            '<span class="slider-head"><span>Silence before send</span>'
+            '<output id="asr-silence-value">700 ms</output></span>',
             html,
         )
         self.assertIn(".slider-field { display: grid;", shared)

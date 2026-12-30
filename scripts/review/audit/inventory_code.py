@@ -705,6 +705,25 @@ def _suppression_issues(root: Path) -> list[str]:
     return issues
 
 
+def line_limit_issues(paths: list[Path]) -> list[str]:
+    """Changed source files over the 800-line cap, before the slower gate runs."""
+    issues: list[str] = []
+    for path in paths:
+        if not path.is_file() or path.suffix.lower() not in SOURCE_SUFFIXES:
+            continue
+        try:
+            lines = len(path.read_text(encoding="utf-8", errors="replace").splitlines())
+        except OSError:
+            continue
+        if lines > MAX_FILE_LINES:
+            try:
+                name = path.relative_to(project_cfg.BASE_DIR).as_posix()
+            except ValueError:
+                name = path.as_posix()
+            issues.append(f"{name}: {lines} lines exceeds {MAX_FILE_LINES}; split it by purpose")
+    return issues
+
+
 def main(dependencies: dict[str, int] | None = None, paths: list[Path] | None = None) -> int:
     """the folder rows and the length rules need the tree. A scoped run reads only the change's files."""
     if "--complexity-debt" in sys.argv[1:]:

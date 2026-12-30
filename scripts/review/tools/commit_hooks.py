@@ -11,7 +11,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.review.audit import inventory_code
 from scripts.review.checks.prose import commit_message, typography
+from scripts.review.checks.style import line_length
 from scripts.review.tools import commit_privacy, ensure_hooks, format_staged, hook_timing
 from scripts.shared import file_sets
 from scripts.shared.cli import safe_console
@@ -126,10 +128,30 @@ def _punctuation() -> int:
     return typography.main(paths) if paths else 0
 
 
+def _line_limits() -> int:
+    paths = [project_cfg.BASE_DIR / path for path in file_sets.staged_since_head()]
+    issues = inventory_code.line_limit_issues(paths)
+    if not issues:
+        return 0
+    print("\n".join(issues))
+    return 1
+
+
+def _line_length() -> int:
+    paths = [
+        path
+        for path in file_sets.staged_since_head()
+        if path.endswith(".py") and (project_cfg.BASE_DIR / path).is_file()
+    ]
+    return line_length.main(paths) if paths else 0
+
+
 def _fast_checks() -> tuple[Check, ...]:
     return (
         Check("ensure hooks", lambda: ensure_hooks.main([])),
         Check("format staged", format_staged.main),
+        Check("line limits", _line_limits),
+        Check("line length", _line_length),
         Check("ASCII punctuation", _punctuation),
         Check("harness policy tests", _harness_tests),
     )

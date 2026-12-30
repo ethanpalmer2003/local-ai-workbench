@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from scripts.config import project_config as project_cfg
+from scripts.review.audit import inventory_code
 from scripts.review.tools import commit_hooks
 
 
@@ -50,6 +51,20 @@ class CommitHookGroupTests(unittest.TestCase):
         self.assertEqual(
             buffer.getvalue().splitlines(), ["[FAIL] fast commit checks: failing", "[DETAIL] specific failure detail"]
         )
+
+    def test_fast_checks_run_line_limits_and_line_length_before_policy(self):
+        names = [check.name for check in commit_hooks._fast_checks()]
+        self.assertLess(names.index("line limits"), names.index("ASCII punctuation"))
+        self.assertLess(names.index("line length"), names.index("ASCII punctuation"))
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            over = root / "over.py"
+            over.write_text("\n".join(["x = 1"] * 801), encoding="utf-8")
+            ok = root / "ok.py"
+            ok.write_text("\n".join(["x = 1"] * 800), encoding="utf-8")
+            issues = inventory_code.line_limit_issues([over, ok])
+        self.assertEqual(len(issues), 1)
+        self.assertIn("801 lines", issues[0])
 
     def test_staged_text_files_skip_excluded_and_missing_paths(self):
         with TemporaryDirectory() as folder:

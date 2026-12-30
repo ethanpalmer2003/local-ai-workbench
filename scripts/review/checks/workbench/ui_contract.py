@@ -322,6 +322,50 @@ def _model_choice_label_issues() -> list[str]:
     return [message for passed, message in checks if not passed]
 
 
+def table_layout_issues() -> list[str]:
+    """Tables share one compact layout and cannot bypass the shared component."""
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    issues: list[str] = []
+    styles = _read(root / "styles.css")
+    if not re.search(r"table\s*\{[^}]*max-width:\s*none", styles):
+        issues.append("workbench tables must scroll horizontally instead of crushing columns")
+    if not re.search(r"\.table-wrap\s+td\s*\{[^}]*white-space:\s*nowrap", styles):
+        issues.append("workbench table cells must stay on one compact line")
+    if len(re.findall(r"(?m)^table\s*\{", styles)) != 1:
+        issues.append("workbench table styling must live in one shared rule")
+    for path in sorted(root.rglob("*.js")):
+        if "speech" in path.parts or path.name == "markdown.js":
+            continue
+        source = _read(path)
+        if "<table" in source or "createElement('table')" in source or 'createElement("table")' in source:
+            issues.append(f"workbench {path.name} must render through the shared table component")
+        if "sortCell(" in source and "table(" not in source and "resourceTable(" not in source:
+            issues.append(f"workbench {path.name} must render sortable cells through the shared table component")
+    return issues
+
+
+def collapsible_issues() -> list[str]:
+    """Speech settings collapsibles need enough content to justify hiding it."""
+    html = _read(project_cfg.component("workbench").launcher_dir / "ui" / "speech" / "speech.html")
+    issues: list[str] = []
+    stack: list[str] = []
+    for match in re.finditer(r"<(/?)details\b[^>]*>", html):
+        if not match.group(1):
+            stack.append(match.group(0))
+            continue
+        if not stack:
+            continue
+        opening = stack.pop()
+        start = html.rfind(opening, 0, match.start())
+        body = html[start + len(opening) : match.start()]
+        if "</summary>" in body:
+            body = body.split("</summary>", 1)[1]
+        lines = [line.strip() for line in re.sub(r"<[^>]+>", "\n", body).splitlines() if line.strip()]
+        if len(lines) < 3:
+            issues.append(f"workbench collapsible {opening} needs at least 3 content lines")
+    return issues
+
+
 def _table_search_issues() -> list[str]:
     root = project_cfg.component("workbench").launcher_dir / "ui"
     components = _read(root / "components.js")
