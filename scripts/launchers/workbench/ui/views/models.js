@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { bytes, card, el, failure, flag, sortCell, table } from '../components.js';
+import { bytes, card, clipCell, el, failure, flag, sortCell, table } from '../components.js';
 
 const vram = (mb) => bytes(mb === null || mb === undefined ? null : mb * 1024 * 1024);
 const MEASUREMENT_COLUMNS = [
@@ -31,10 +31,10 @@ export async function render(container) {
       text: `${merged.length} merged, ${unmerged.length} unmerged, ${modifiers.length} modifiers`,
     });
     const measurementRow = (row) => [
-      sortCell(el('span', { class: 'mono', text: row.model }), row.model),
+      sortCell(clipCell(row.model, 'mono'), row.model),
       row.framework || '-',
       row.build || '-',
-      row.framework_version || '-',
+      sortCell(clipCell(row.framework_version), row.framework_version || '-'),
       row.stage || '-',
       sortCell(vram(row.process_peak_mb), row.process_peak_mb),
       sortCell(vram(row.load_peak_mb), row.load_peak_mb),
@@ -42,7 +42,7 @@ export async function render(container) {
       sortCell(vram(row.adapter_peak_mb), row.adapter_peak_mb),
       row.samples ?? '-',
       row.updated || '-',
-      row.source || '-',
+      clipCell(row.source),
     ];
     const measurementTable = (rows, empty) =>
       rows.length
@@ -50,7 +50,7 @@ export async function render(container) {
         : el('p', { class: 'muted', text: empty });
     const measurementSections = Array.isArray(ui.measurement_sections) ? ui.measurement_sections : [];
     const baseCells = (model) => [
-      sortCell(el('span', { class: 'mono', text: model.id }), model.id),
+      sortCell(clipCell(model.id, 'mono'), model.id),
       model.category,
       sortCell(flag(model.installed), model.installed),
       sortCell(bytes(model.size_bytes), model.size_bytes),
@@ -60,13 +60,21 @@ export async function render(container) {
     const mergedRows = merged.map((model) => [
       ...baseCells(model),
       sortCell(
-        el('span', { class: 'mono', text: model.merged_from.map((item) => item.split('/').pop()).join(', ') }),
+        clipCell(model.merged_from.map((item) => item.split('/').pop()).join(', '), 'mono'),
         model.merged_from.join(', '),
       ),
-      model.notes || '-',
+      clipCell(model.notes),
     ]);
-    const unmergedRows = unmerged.map((model) => [...baseCells(model), model.filename || '-', model.notes || '-']);
-    const modifierRows = modifiers.map((model) => [...baseCells(model), model.filename || '-', model.notes || '-']);
+    const unmergedRows = unmerged.map((model) => [
+      ...baseCells(model),
+      clipCell(model.filename),
+      clipCell(model.notes),
+    ]);
+    const modifierRows = modifiers.map((model) => [
+      ...baseCells(model),
+      clipCell(model.filename),
+      clipCell(model.notes),
+    ]);
     container.replaceChildren(
       card('Catalog models', el('div', { class: 'toolbar' }, status)),
       ...measurementSections.map((section) =>

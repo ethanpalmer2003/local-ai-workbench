@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { bytes, card, el, empty, failure, sortCell, stat, table } from '../components.js';
+import { bytes, card, clipCell, el, empty, failure, sortCell, stat, table } from '../components.js';
 
 const COLUMNS = ['Process', 'Role', 'PID', 'VRAM', 'RAM'];
 
@@ -14,25 +14,6 @@ function summary(payload) {
   const ramText = ram.total_bytes == null ? 'Unavailable' : `${bytes(ram.used_bytes)} / ${bytes(ram.total_bytes)}`;
   const ramNote = ram.available_bytes == null ? '' : `${bytes(ram.available_bytes)} free`;
   return el('div', { class: 'memory-summary' }, stat('VRAM', vramText, vramNote), stat('RAM', ramText, ramNote));
-}
-
-function clipCell(text, className = '') {
-  const value = String(text || '-');
-  const span = el('span', { class: `data-clip ${className}`.trim(), title: value, text: value });
-  span.addEventListener('click', () => {
-    span.classList.toggle('open');
-    span.setAttribute('aria-expanded', String(span.classList.contains('open')));
-  });
-  span.setAttribute('role', 'button');
-  span.setAttribute('tabindex', '0');
-  span.setAttribute('aria-expanded', 'false');
-  span.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      span.click();
-    }
-  });
-  return span;
 }
 
 function roleLabel(roles) {

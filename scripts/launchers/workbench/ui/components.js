@@ -36,6 +36,25 @@ export function badge(text, tone = 'neutral') {
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
+export function clipCell(text, className = '') {
+  const value = String(text || '-');
+  const span = el('span', { class: `data-clip ${className}`.trim(), title: value, text: value });
+  span.addEventListener('click', () => {
+    span.classList.toggle('open');
+    span.setAttribute('aria-expanded', String(span.classList.contains('open')));
+  });
+  span.setAttribute('role', 'button');
+  span.setAttribute('tabindex', '0');
+  span.setAttribute('aria-expanded', 'false');
+  span.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      span.click();
+    }
+  });
+  return span;
+}
+
 /** @typedef {{ column: number | null, direction: 'asc' | 'desc' }} SortState */
 /** @typedef {{ content: unknown, value: unknown }} SortCell */
 

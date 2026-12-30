@@ -114,7 +114,14 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_tables_shrink_to_their_content(self):
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn(".table-wrap { width: fit-content;", styles)
-        self.assertIn("table { width: auto;", styles)
+        self.assertIn("table { width: auto; max-width: none;", styles)
+        self.assertIn(".table-wrap td { white-space: nowrap; }", styles)
+        for path in server.UI_DIR.rglob("*.js"):
+            if "speech" in path.parts or path.name == "markdown.js":
+                continue
+            source = path.read_text(encoding="utf-8")
+            self.assertNotIn("<table", source, path.name)
+            self.assertNotIn("createElement('table')", source, path.name)
 
     def test_repeated_table_columns_are_defined_once(self):
         ui_dir = server.UI_DIR
@@ -368,8 +375,9 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("const COLUMNS = ['Process', 'Role', 'PID', 'VRAM', 'RAM']", view)
         self.assertIn("groupProcesses", view)
         self.assertIn("group.count > 1", view)
-        self.assertIn("function clipCell(", view)
-        self.assertIn("data-clip", view)
+        self.assertIn("clipCell", view)
+        self.assertIn("function clipCell(", (ui_dir / "components.js").read_text(encoding="utf-8"))
+        self.assertIn("data-clip", (ui_dir / "components.js").read_text(encoding="utf-8"))
         self.assertIn("function roleLabel(", view)
         self.assertIn("role.startsWith('Workbench ')", view)
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
