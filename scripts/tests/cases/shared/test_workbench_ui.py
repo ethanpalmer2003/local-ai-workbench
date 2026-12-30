@@ -443,19 +443,13 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_stage_row_combines_controls_framework_and_model_status(self):
         settings = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
         self.assertIn("STAGE_COLUMNS", settings)
-        for label in (
-            "Purpose",
-            "Model",
-            "Mode",
-            "Framework",
-            "Framework options",
-            "Listener",
-            "Framework loaded",
-            "Model state",
-        ):
+        for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Loaded", "State"):
             self.assertIn(f"'{label}'", settings)
         self.assertIn("framework_options", settings)
         self.assertIn("data-framework-options", settings)
+        self.assertNotIn("Framework options", settings)
+        self.assertNotIn("Framework loaded", settings)
+        self.assertNotIn("Model state", settings)
         self.assertIn(
             "STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), "
             "direction: 'asc' }",

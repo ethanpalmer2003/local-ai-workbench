@@ -153,7 +153,8 @@ function listenerState(runtime) {
 function fillRuntime(ref, runtime) {
   const frameworkState = runtime.frameworkActive ? 'active' : 'inactive';
   const listenerText = listenerState(runtime);
-  ref.framework.textContent = runtime.framework;
+  const optionCount = ref.frameworkOptions > 1 ? ` (${ref.frameworkOptions})` : '';
+  ref.framework.textContent = `${runtime.framework}${optionCount}`;
   ref.listener.dataset.state = listenerText;
   ref.listener.textContent = listenerText;
   ref.frameworkLoaded.dataset.state = runtime.frameworkLoaded;
@@ -290,10 +291,9 @@ const STAGE_COLUMNS = [
   ['model', 'Model'],
   ['mode', 'Mode'],
   ['framework', 'Framework'],
-  ['framework_options', 'Framework options'],
   ['listener', 'Listener'],
-  ['framework_loaded', 'Framework loaded'],
-  ['model_state', 'Model state'],
+  ['framework_loaded', 'Loaded'],
+  ['model_state', 'State'],
   ['controls', 'Controls'],
 ];
 /** @type {{ column: number, direction: 'asc' | 'desc' }} */
@@ -378,7 +378,6 @@ function stageRowCells(row, modes, ref) {
     cells.push(sortCell(mode, () => mode.selectedOptions?.[0]?.textContent || mode.value));
   }
   const framework = el('span', { class: 'stage-cell runtime-framework' });
-  const frameworkOptions = el('span', { class: 'stage-cell', text: String(row.framework_options ?? 1) });
   const controls = el('span', { class: 'stage-cell runtime-controls' });
   ref.controls = controls;
   const listener = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework' });
@@ -388,9 +387,9 @@ function stageRowCells(row, modes, ref) {
   ref.listener = listener;
   ref.frameworkLoaded = frameworkLoaded;
   ref.modelState = modelState;
+  ref.frameworkOptions = Number(row.framework_options ?? 1);
   cells.push(
     sortCell(framework, () => ref.runtime?.framework || ''),
-    sortCell(frameworkOptions, Number(row.framework_options ?? 1)),
     sortCell(listener, () => (ref.runtime?.frameworkActive ? 'active' : 'inactive')),
     sortCell(frameworkLoaded, () => ref.runtime?.frameworkLoaded || ''),
     sortCell(modelState, () => ref.runtime?.modelState || ''),

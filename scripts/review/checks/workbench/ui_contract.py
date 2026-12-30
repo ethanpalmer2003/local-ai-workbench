@@ -494,7 +494,9 @@ def _framework_option_issues() -> list[str]:
             for choice in row.get("models") or []:
                 if count > 1 and isinstance(choice, dict) and not choice.get("framework"):
                     issues.append(f"{group} row {name!r} choice {choice.get('id')!r} needs a framework")
-    for needle in ("Framework options", "data-framework-options", "framework_options", "showFramework"):
+    if "Framework options" in settings:
+        issues.append("framework option count belongs in the Framework column, not its own column")
+    for needle in ("data-framework-options", "framework_options", "showFramework", "ref.frameworkOptions > 1"):
         if needle not in settings:
             issues.append(f"runtime table missing framework option behavior: {needle}")
     return issues
