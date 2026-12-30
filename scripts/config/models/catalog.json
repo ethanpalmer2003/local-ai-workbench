@@ -190,7 +190,7 @@
       "label": "llamacpp/gemma-4-E4B-it-IQ4_XS",
       "filename": "multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf",
       "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-IQ4_XS.gguf",
-      "notes": "Measured slower than Q4_0 on llama.cpp Vulkan. Kept as the Gemma chat weights for quality.",
+      "notes": "",
       "sha256": "0847f7300471e9a61abaeb46b45b3d61e393af8fa6d6aa70c563623773670dd9",
       "source_page": null
     },
