@@ -155,12 +155,10 @@ function fillRuntime(ref, runtime) {
   const listenerText = listenerState(runtime);
   const optionCount = ref.frameworkOptions > 1 ? ` (${ref.frameworkOptions})` : '';
   ref.framework.textContent = `${runtime.framework}${optionCount}`;
+  ref.framework.dataset.state = runtime.frameworkLoaded;
   ref.listener.dataset.state = listenerText;
   ref.listener.textContent = listenerText;
-  ref.frameworkLoaded.dataset.state = runtime.frameworkLoaded;
-  ref.frameworkLoaded.textContent = FRAMEWORK_STATE_LABELS[runtime.frameworkLoaded] || runtime.frameworkLoaded;
-  ref.modelState.dataset.state = runtime.modelState;
-  ref.modelState.textContent = MODEL_STATE_LABELS[runtime.modelState] || runtime.modelState;
+  if (ref.model) ref.model.dataset.state = runtime.modelState;
   ref.purpose.dataset.framework = frameworkState;
   ref.purpose.dataset.model = runtime.modelState;
   const frameworkLoadedText = FRAMEWORK_STATE_LABELS[runtime.frameworkLoaded] || runtime.frameworkLoaded;
@@ -292,8 +290,6 @@ const STAGE_COLUMNS = [
   ['mode', 'Mode'],
   ['framework', 'Framework'],
   ['listener', 'Listener'],
-  ['framework_loaded', 'Loaded'],
-  ['model_state', 'State'],
   ['controls', 'Controls'],
 ];
 /** @type {{ column: number, direction: 'asc' | 'desc' }} */
@@ -315,6 +311,7 @@ function stageRowCells(row, modes, ref) {
       });
       model.addEventListener('change', () => void changeStageModel(model));
       stageModelSelects.push(model);
+      ref.model = model;
       cells.push(sortCell(model, () => model.selectedOptions?.[0]?.textContent || model.value));
     } else if (row.control === 'model' && row.model) {
       const display = el('span', {
@@ -322,6 +319,7 @@ function stageRowCells(row, modes, ref) {
         title: String(row.model),
         text: String(row.model),
       });
+      ref.model = display;
       cells.push(sortCell(display, () => String(row.model || '')));
     } else {
       cells.push('');
@@ -340,7 +338,9 @@ function stageRowCells(row, modes, ref) {
     stageSelects.push(mode);
     cells.push(sortCell(mode, () => mode.selectedOptions?.[0]?.textContent || mode.value));
   } else if (row.kind === 'listener') {
-    cells.push(el('span', { class: 'stage-cell', text: row.model || '' }));
+    const model = el('span', { class: 'stage-cell', text: row.model || '' });
+    ref.model = model;
+    cells.push(model);
     cells.push(el('span', { class: 'stage-cell', text: row.mode || '' }));
   } else {
     const choices = row.models || [];
@@ -363,6 +363,7 @@ function stageRowCells(row, modes, ref) {
       }),
     );
     if (row.model) model.value = row.model;
+    ref.model = model;
     cells.push(sortCell(model, () => model.selectedOptions?.[0]?.textContent || model.value));
     const modeId = row.mode || defaultMode();
     const mode = el(
@@ -381,18 +382,12 @@ function stageRowCells(row, modes, ref) {
   const controls = el('span', { class: 'stage-cell runtime-controls' });
   ref.controls = controls;
   const listener = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework' });
-  const frameworkLoaded = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework-loaded' });
-  const modelState = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'model' });
   ref.framework = framework;
   ref.listener = listener;
-  ref.frameworkLoaded = frameworkLoaded;
-  ref.modelState = modelState;
   ref.frameworkOptions = Number(row.framework_options ?? 1);
   cells.push(
     sortCell(framework, () => ref.runtime?.framework || ''),
     sortCell(listener, () => (ref.runtime?.frameworkActive ? 'active' : 'inactive')),
-    sortCell(frameworkLoaded, () => ref.runtime?.frameworkLoaded || ''),
-    sortCell(modelState, () => ref.runtime?.modelState || ''),
     sortCell(controls, ''),
   );
   return cells;

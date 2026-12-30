@@ -494,9 +494,25 @@ def _framework_option_issues() -> list[str]:
             for choice in row.get("models") or []:
                 if count > 1 and isinstance(choice, dict) and not choice.get("framework"):
                     issues.append(f"{group} row {name!r} choice {choice.get('id')!r} needs a framework")
+    return issues + _runtime_display_issues(settings)
+
+
+def _runtime_display_issues(settings: str) -> list[str]:
+    """Runtime table keeps framework counts and loaded states inside existing cells."""
+    issues: list[str] = []
     if "Framework options" in settings:
         issues.append("framework option count belongs in the Framework column, not its own column")
-    for needle in ("data-framework-options", "framework_options", "showFramework", "ref.frameworkOptions > 1"):
+    for key in ("framework_loaded", "model_state"):
+        if f"['{key}'," in settings:
+            issues.append(f"runtime table must show {key} through cell state, not its own column")
+    for needle in (
+        "data-framework-options",
+        "framework_options",
+        "showFramework",
+        "ref.frameworkOptions > 1",
+        "ref.framework.dataset.state = runtime.frameworkLoaded",
+        "ref.model.dataset.state = runtime.modelState",
+    ):
         if needle not in settings:
             issues.append(f"runtime table missing framework option behavior: {needle}")
     return issues
