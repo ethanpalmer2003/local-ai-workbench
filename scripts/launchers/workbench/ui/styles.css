@@ -151,6 +151,8 @@ th .sort-button:hover { border-color: transparent; background: rgb(134 183 255 /
 .sort-indicator { flex: none; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; }
 .sort-button[data-direction="asc"] .sort-indicator { border-bottom: 6px solid currentColor; }
 .sort-button[data-direction="desc"] .sort-indicator { border-top: 6px solid currentColor; }
+.filter-row th { border-bottom: 1px solid var(--line);}
+.table-wrap .column-filter[type="search"] { width: 100%; min-width: 0; min-height: 26px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); font-size: 12px; }
 tr:last-child td { border-bottom: 0; }
 .toolbar { margin-bottom: 12px; }
 input[type="search"] {

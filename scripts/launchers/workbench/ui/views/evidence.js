@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { badge, card, el, failure, sortCell, table, timeAgo } from '../components.js';
 
-const COLUMNS = ['Type', 'Path', 'Status', 'Modified'];
+const COLUMNS = ['Type', 'Area', 'Media', 'Path', 'Status', 'Modified'];
 
 function shortPath(path, prefixes) {
   const original = String(path || '');
@@ -22,17 +22,25 @@ function shortPath(path, prefixes) {
   return text || original;
 }
 
+function mediaLabel(values) {
+  const labels = { images: 'Images', videogen: 'Videos' };
+  return (Array.isArray(values) ? values : []).map((value) => labels[value] || value).join(', ') || '-';
+}
+
 function runRow(row) {
   return {
     kind: row.content_type === 'benchmarks' ? 'Benchmark' : 'Test',
+    area: row.area || '-',
+    media: mediaLabel(row.media_types),
     path: row.report || row.name || row.run_id,
     status: row.status || '-',
     modified: row.modified,
   };
 }
 
-function logRow(row) {
-  return { kind: 'Log', path: row.path, status: '-', modified: row.modified };
+function logRow(row, prefixes) {
+  const first = shortPath(row.path, prefixes).split('/')[0] || '-';
+  return { kind: 'Log', area: first, media: '-', path: row.path, status: '-', modified: row.modified };
 }
 
 function typeTone(kind) {
@@ -53,6 +61,8 @@ function rowCells(row, open, prefixes) {
   });
   return [
     badge(row.kind, typeTone(row.kind)),
+    sortCell(String(row.area || '-'), String(row.area || '')),
+    sortCell(String(row.media || '-'), String(row.media || '')),
     sortCell(pathButton, path),
     sortCell(String(row.status || '-'), String(row.status || '')),
     sortCell(timeAgo(row.modified), row.modified),
@@ -135,7 +145,7 @@ export async function render(container) {
       if (showLogs) {
         const logs = await api.logs(params);
         if (mine !== seq) return;
-        rows.push(...logs.map(logRow));
+        rows.push(...logs.map((log) => logRow(log, prefixes)));
       }
       rows.sort((left, right) => Number(right.modified || 0) - Number(left.modified || 0));
       tableHolder.replaceChildren(
@@ -144,7 +154,8 @@ export async function render(container) {
               COLUMNS,
               rows.map((row) => rowCells(row, open, prefixes)),
               {
-                defaultSort: { column: 3, direction: 'desc' },
+                defaultSort: { column: 5, direction: 'desc' },
+                filterColumns: ['Type', 'Area', 'Media', 'Path', 'Status'],
               },
             )
           : el('p', { class: 'muted', text: 'No evidence' }),
