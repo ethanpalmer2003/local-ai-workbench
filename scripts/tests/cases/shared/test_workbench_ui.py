@@ -389,7 +389,12 @@ class WorkbenchUiTests(unittest.TestCase):
             styles,
         )
         self.assertIn('.runtime-state[data-state="loading"] { color: var(--warn); }', styles)
-        self.assertIn("grid-template-columns: 7.5rem 16rem 9rem 10rem 5.5rem 8.5rem 6.5rem;", styles)
+        self.assertIn(
+            "grid-template-columns: max-content minmax(11rem, 15rem) max-content max-content "
+            "max-content max-content max-content;",
+            styles,
+        )
+        self.assertIn("gap: 4px;", styles)
         self.assertNotIn("minmax(10rem, 1fr)", styles)
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         self.assertIn("row.framework ? `${row.label} (${row.framework})` : row.label", settings)
