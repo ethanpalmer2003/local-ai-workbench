@@ -86,7 +86,7 @@ def _harness_role(name: str, command_line: str) -> str:
         markers = (component.framework_dir.as_posix().casefold(), component.state_dir.as_posix().casefold())
         if any(marker in normalized for marker in markers):
             return label
-    web_runtime = (project_cfg.TOOL_RUNTIME_DIR / "pi-web").as_posix().casefold()
+    web_runtime = project_cfg.PI_WEB_RUNTIME_DIR.as_posix().casefold()
     if web_runtime in normalized:
         return "Harness web"
     return ""

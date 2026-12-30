@@ -16,7 +16,7 @@ from scripts.launchers import coding_clients, coding_local
 from scripts.launchers.llamacpp import llamacpp_coding
 from scripts.shared.io import atomic
 
-RUNTIME_DIR = project_cfg.TOOL_RUNTIME_DIR / "pi-web"
+RUNTIME_DIR = project_cfg.PI_WEB_RUNTIME_DIR
 BUN = project_cfg.TOOL_BIN_DIR / project_cfg.exe_name("bun")
 PI_SDK_DIR = agent_clients.PI_CLIENT.entry.parents[1]
 WEB_PORTS = {"pi": 8504, "oppi": 8505}

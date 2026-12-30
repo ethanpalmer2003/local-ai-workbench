@@ -4,6 +4,7 @@ import unittest
 from types import SimpleNamespace
 
 from scripts.config import project_config as project_cfg
+from scripts.launchers.coding_agent import pi_web
 from scripts.launchers.runtime import memory_consumers
 from scripts.shared.platform.gpu_memory_types import GpuMemorySnapshot
 
@@ -54,13 +55,12 @@ class MemoryConsumerTests(unittest.TestCase):
 
     def test_harness_processes_are_workbench_scoped(self):
         freehand = project_cfg.component("coding_agent/freehand").framework_dir / "desktop" / "Freehand.exe"
-        pi_web = project_cfg.TOOL_RUNTIME_DIR / "pi-web" / "dist" / "server" / "index.js"
         pi_cli = project_cfg.component("coding_agent/pi").framework_dir / "node_modules" / "pi" / "cli.js"
         oppi = project_cfg.component("coding_agent/oppi").framework_dir / "extension" / "oppi.ts"
         codex = project_cfg.component("coding_agent/codex").framework_dir / "codex.exe"
         processes = [
             _process(50, "Freehand.exe", 400, [str(freehand)]),
-            _process(51, "bun.exe", 300, ["bun", str(pi_web)]),
+            _process(51, "bun.exe", 300, pi_web.command("index.js")),
             _process(52, "codex.exe", 200, [str(codex)]),
             _process(53, "bun.exe", 150, ["bun", str(pi_cli)]),
             _process(54, "bun.exe", 100, ["bun", str(pi_cli), "--extension", str(oppi)]),
