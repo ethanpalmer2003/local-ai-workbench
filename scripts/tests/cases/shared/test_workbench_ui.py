@@ -658,7 +658,7 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_stage_row_combines_controls_framework_and_model_status(self):
         settings = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
         self.assertIn("STAGE_COLUMNS", settings)
-        for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Controls"):
+        for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Load", "Unload"):
             self.assertIn(f"'{label}'", settings)
         self.assertNotIn("'LAN'", settings)
         self.assertNotIn("'Proxy'", settings)

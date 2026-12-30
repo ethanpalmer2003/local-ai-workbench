@@ -184,9 +184,10 @@ async function toggleListener(ref) {
 }
 
 function syncRuntimeControls(ref) {
-  if (!ref.controls) return;
+  if (!ref.loadControls || !ref.unloadControls) return;
   if (!ref.hasModel) {
-    ref.controls.replaceChildren(el('span', { class: 'muted', text: '-' }));
+    ref.loadControls.textContent = '-';
+    ref.unloadControls.textContent = '-';
     return;
   }
   const service = runtimeServices.get(ref.serviceId) || null;
@@ -199,13 +200,15 @@ function syncRuntimeControls(ref) {
       ...(ref.stage ? { stage: ref.stage } : {}),
       ...(ref.stage ? {} : { model: selectedModel() }),
     });
-  const controls = actionButtons([
+  const load = actionButtons([
     {
       label: 'Load',
       action: 'load',
       disabled: baseDisabled || !allowed.has('load'),
       onclick: () => void modelAction('load'),
     },
+  ]);
+  const unload = actionButtons([
     {
       label: 'Unload',
       action: 'unload',
@@ -213,7 +216,8 @@ function syncRuntimeControls(ref) {
       onclick: () => void modelAction('unload'),
     },
   ]);
-  ref.controls.replaceChildren(controls);
+  ref.loadControls.replaceChildren(load);
+  ref.unloadControls.replaceChildren(unload);
 }
 
 function syncStageStatuses() {
@@ -328,7 +332,8 @@ const STAGE_COLUMNS = [
   ['mode', 'Mode'],
   ['framework', 'Framework'],
   ['listener', 'Listener'],
-  ['controls', 'Controls'],
+  ['load', 'Load'],
+  ['unload', 'Unload'],
 ];
 /** @type {{ column: number, direction: 'asc' | 'desc' }} */
 const STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), direction: 'asc' };
@@ -426,8 +431,10 @@ function stageRowCells(row, modes, ref) {
   }
   const framework = toggleButton('', false, '', () => void toggleFramework(ref));
   framework.classList.add('stage-cell', 'runtime-framework');
-  const controls = el('span', { class: 'stage-cell runtime-controls' });
-  ref.controls = controls;
+  const loadControls = el('span', { class: 'stage-cell runtime-controls' });
+  const unloadControls = el('span', { class: 'stage-cell runtime-controls' });
+  ref.loadControls = loadControls;
+  ref.unloadControls = unloadControls;
   const listener = toggleButton('', false, '', () => void toggleListener(ref));
   listener.classList.add('stage-cell', 'runtime-state');
   listener.dataset.kind = 'framework';
@@ -437,7 +444,8 @@ function stageRowCells(row, modes, ref) {
   cells.push(
     sortCell(framework, () => ref.runtime?.framework || ''),
     sortCell(listener, () => (ref.runtime?.listenerActive ? 'active' : 'inactive')),
-    sortCell(controls, ''),
+    sortCell(loadControls, ''),
+    sortCell(unloadControls, ''),
   );
   return cells;
 }
