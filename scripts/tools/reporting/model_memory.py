@@ -127,10 +127,13 @@ def _run_gguf(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     print(f"[INFO] context: {plan.context}, table: {plan.table_placement}")
     rows = [
         _row("SSD total", plan.ssd_bytes),
-        _row("VRAM total", plan.vram_bytes),
+        _row("VRAM max", plan.max_vram_bytes),
+        _row("VRAM min", plan.min_vram_bytes),
         _row("RAM total", plan.ram_bytes),
-        _row("GPU weights", plan.weights_vram_bytes),
+        _row("GPU weights max", plan.weights_vram_bytes),
+        _row("GPU weights min", plan.min_weight_bytes),
         _row("CPU experts", plan.cpu_expert_bytes),
+        _row("Token embedding (RAM)", plan.token_embedding_bytes),
         _row("KV cache", plan.kv_bytes),
         _row("GPU compute", plan.compute_bytes),
         _row("GPU runtime", plan.runtime_bytes),
@@ -139,7 +142,7 @@ def _run_gguf(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     if plan.table_bytes:
         rows.append(_row(f"table ({plan.table_placement})", plan.table_bytes))
     print(render_table(rows, ("component", memory_units.memory_unit().value)))
-    print(f"[INFO] active weights per token: {memory_units.format_memory(plan.active_weight_bytes, decimals=2)}")
+    print(f"[INFO] active GPU weights min: {memory_units.format_memory(plan.min_weight_bytes, decimals=2)}")
     return 0
 
 

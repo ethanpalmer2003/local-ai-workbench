@@ -11,12 +11,10 @@ One place for the names that differ between engines. Use these words the same wa
 
 ## VRAM placement
 
-- Everything the active forward pass reads belongs in VRAM for good speed: all KV cache and
-  attention weights, plus every feed-forward weight a token uses.
-- Dense: all weights and KV cache.
-- MoE: all KV cache plus attention and active expert weights.
-- CPU or disk reads cost time per token.
-- KV offload is a memory-only fallback.
+- VRAM max: all GPU weights and KV. MoE every layer not on CPU.
+- VRAM min: always-on weights, KV and one token's active experts. a floor, not a speed guarantee.
+- CPU/disk reads cost time. KV offload is a memory-only fallback.
+- Token embeddings stay in host RAM. PLE and Engram tables stay on SSD by default.
 
 ### Glimmer tests show it
 

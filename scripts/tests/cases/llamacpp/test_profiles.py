@@ -45,7 +45,7 @@ class Qwen4ProfileTests(unittest.TestCase):
 
         from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 
-        busy = SimpleNamespace(total_mb=16177, used_mb=2423)
+        busy = SimpleNamespace(total_mb=16177, used_mb=3000)
         idle = SimpleNamespace(total_mb=16177, used_mb=500)
         self.assertIn("Refusing to spill", LlamaConfig("glimmer").dense_fit_refusal(busy))
         self.assertEqual(LlamaConfig("glimmer").dense_fit_refusal(idle), "")

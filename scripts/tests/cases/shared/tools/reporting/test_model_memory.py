@@ -93,7 +93,8 @@ class ModelMemoryTests(unittest.TestCase):
         self.assertEqual(plan.ssd_bytes, total)
         self.assertEqual(plan.ram_bytes, round(vram_estimate.PLAN_HOST_MIB * MIB))
         self.assertEqual(plan.kv_bytes, round(0.25 * MIB * vram_estimate.Q8_0_BYTES_PER_ELEMENT))
-        self.assertEqual(plan.active_weight_bytes, total)
+        self.assertEqual(plan.min_weight_bytes, total)
+        self.assertEqual(plan.max_vram_bytes, plan.min_vram_bytes)
 
     def test_moe_model_moves_first_cpu_expert_layers_to_ram(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -107,7 +108,8 @@ class ModelMemoryTests(unittest.TestCase):
         self.assertEqual(plan.cpu_expert_bytes, 1000)
         self.assertEqual(plan.weights_vram_bytes, total - 1000)
         self.assertEqual(plan.ram_bytes, 1000 + round(vram_estimate.PLAN_HOST_MIB * MIB))
-        self.assertEqual(plan.active_weight_bytes, total - 3000 + round(3000 * 2 / 8))
+        self.assertEqual(plan.min_weight_bytes, total - 1000 - 2000 + round(2000 * 2 / 8))
+        self.assertLess(plan.min_vram_bytes, plan.max_vram_bytes)
 
     def test_moe_offload_rejects_dense_models_and_out_of_range_layers(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -134,11 +136,14 @@ class ModelMemoryTests(unittest.TestCase):
             layout, context=1024, n_cpu_moe=1, table_bytes=4096, table_placement="vram"
         )
         self.assertEqual(ssd.ssd_bytes, baseline.ssd_bytes + 4096)
-        self.assertEqual(ssd.vram_bytes, baseline.vram_bytes)
+        self.assertEqual(ssd.max_vram_bytes, baseline.max_vram_bytes)
+        self.assertEqual(ssd.min_vram_bytes, baseline.min_vram_bytes)
         self.assertEqual(ssd.ram_bytes, baseline.ram_bytes)
         self.assertEqual(ram.ram_bytes, baseline.ram_bytes + 4096)
-        self.assertEqual(ram.vram_bytes, baseline.vram_bytes)
-        self.assertEqual(vram.vram_bytes, baseline.vram_bytes + 4096)
+        self.assertEqual(ram.max_vram_bytes, baseline.max_vram_bytes)
+        self.assertEqual(ram.min_vram_bytes, baseline.min_vram_bytes)
+        self.assertEqual(vram.max_vram_bytes, baseline.max_vram_bytes + 4096)
+        self.assertEqual(vram.min_vram_bytes, baseline.min_vram_bytes + 4096)
         self.assertEqual(vram.ram_bytes, baseline.ram_bytes)
 
     def test_scaled_reference_layout_keeps_sizes_proportional(self):
@@ -149,6 +154,37 @@ class ModelMemoryTests(unittest.TestCase):
         self.assertEqual(doubled.total_bytes, layout.total_bytes * 2)
         self.assertEqual(doubled.expert_bytes_by_layer, {0: 2000, 1: 4000})
         self.assertEqual(doubled.non_expert_bytes + sum(doubled.expert_bytes_by_layer.values()), doubled.total_bytes)
+
+    def test_token_embedding_moves_from_vram_to_host_ram(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = Path(folder) / "embed.gguf"
+            _write_gguf(
+                path,
+                _moe_metadata(),
+                [
+                    ("token_embd.weight", 1500),
+                    ("blk.0.ffn_gate_exps.weight", 1000),
+                    ("blk.1.ffn_gate_exps.weight", 1000),
+                    ("output.weight", 500),
+                ],
+            )
+            layout = vram_estimate.inspect_model_layout(path)
+            total = path.stat().st_size
+            plan = vram_estimate.plan_model_memory(layout, context=1024)
+        self.assertEqual(layout.token_embedding_bytes, 1500)
+        self.assertEqual(plan.token_embedding_bytes, 1500)
+        self.assertEqual(plan.weights_vram_bytes, total - 1500)
+        self.assertEqual(plan.ram_bytes, 1500 + round(vram_estimate.PLAN_HOST_MIB * MIB))
+        self.assertEqual(plan.min_weight_bytes, total - 1500 - 2000 + round(2000 * 2 / 8))
+        self.assertTrue(plan.min_vram_bytes < plan.max_vram_bytes)
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = Path(folder) / "embed.gguf"
+            _write_gguf(path, _moe_metadata(), [("token_embd.weight", 1500), ("blk.0.attn_q.weight", 1000)])
+            total = path.stat().st_size
+            self.assertAlmostEqual(vram_estimate.gguf_estimate_mb(path, compute_mib=0), (total - 1500) / MIB)
+            self.assertAlmostEqual(
+                vram_estimate.gguf_cpu_moe_estimate_mb(path, 0, 0, compute_mib=0), (total - 1500) / MIB
+            )
 
     def test_architecture_kv_cache_counts_full_sliding_and_mla_layers(self):
         layout = vram_estimate.AttentionLayout(
@@ -208,7 +244,9 @@ class ModelMemoryTests(unittest.TestCase):
         text = out.getvalue()
         self.assertIn("moe, 2 blocks, 1 CPU expert layers", text)
         self.assertIn("SSD total", text)
-        self.assertIn("VRAM total", text)
+        self.assertIn("VRAM max", text)
+        self.assertIn("VRAM min", text)
+        self.assertIn("Token embedding (RAM)", text)
         self.assertIn("RAM total", text)
         self.assertIn("table (ram)", text)
 

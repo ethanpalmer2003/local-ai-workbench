@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
-from scripts.config.models.gguf_metadata import inspect_metadata, read_metadata
+from scripts.config.models.gguf_metadata import inspect_metadata
 from scripts.config.shared import contexts
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.runtime.resources import resource_snapshot
@@ -127,6 +127,19 @@ def _kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> floa
     return elems * bytes_per_elem / MIB
 
 
+def _token_embedding_bytes(index: list[dict[str, Any]], total: int) -> int:
+    """Return bytes of token_embd tensors, which llama.cpp keeps in system RAM."""
+    ordered = sorted(index, key=lambda item: int(item["offset"]))
+    embedding = 0
+    for position, item in enumerate(ordered):
+        if not str(item["name"]).startswith("token_embd."):
+            continue
+        start = int(item["offset"])
+        end = int(ordered[position + 1]["offset"]) if position + 1 < len(ordered) else total
+        embedding += max(0, end - start)
+    return embedding
+
+
 def file_estimate_mb(path: Path, compute_mib: float = 0.0) -> float:
     """Weights file plus a flat backend allowance. A missing file has no estimate."""
     if not path.is_file():
@@ -140,12 +153,16 @@ def gguf_estimate_mb(
     """Weights file size plus KV cache from GGUF metadata plus a flat compute allowance."""
     if not path.is_file():
         raise FileNotFoundError(path)
+    total = path.stat().st_size
     try:
-        meta = read_metadata(path)
+        inspection = inspect_metadata(path, tensor_index=True)
+        meta = inspection["metadata"]
+        embedding = _token_embedding_bytes(inspection["tensor_index"] or [], total)
     except (OSError, ValueError):
         meta = {}
+        embedding = 0
     kv = _kv_cache_mib(meta, ctx, kv_bytes_per_elem) if ctx else 0.0
-    return file_estimate_mb(path, compute_mib=compute_mib) + kv
+    return (total - embedding) / MIB + compute_mib + kv
 
 
 def gguf_cpu_moe_estimate_mb(
@@ -170,8 +187,9 @@ def gguf_cpu_moe_estimate_mb(
         match = re.match(r"blk\.(\d+)\.", name)
         if match and "_exps." in name and int(match.group(1)) < n_cpu_moe:
             cpu_bytes += max(0, end - offset)
+    embedding = _token_embedding_bytes(inspection["tensor_index"] or [], total)
     kv = _kv_cache_mib(inspection["metadata"], ctx, kv_bytes_per_elem) if ctx else 0.0
-    return (total - cpu_bytes) / MIB + kv + compute_mib
+    return (total - cpu_bytes - embedding) / MIB + kv + compute_mib
 
 
 @dataclass(frozen=True)
@@ -184,6 +202,7 @@ class ModelLayout:
     blocks: int
     metadata: dict[str, Any] = field(repr=False)
     file_name: str = ""
+    token_embedding_bytes: int = 0
 
     @property
     def is_moe(self) -> bool:
@@ -196,17 +215,19 @@ class MemoryPlan:
 
     kind: str
     ssd_bytes: int
-    vram_bytes: int
+    max_vram_bytes: int
+    min_vram_bytes: int
     ram_bytes: int
     weights_vram_bytes: int
+    min_weight_bytes: int
     cpu_expert_bytes: int
+    token_embedding_bytes: int
     kv_bytes: int
     compute_bytes: int
     runtime_bytes: int
     host_bytes: int
     table_bytes: int
     table_placement: str
-    active_weight_bytes: int
     blocks: int
     n_cpu_moe: int
     context: int
@@ -221,11 +242,14 @@ def inspect_model_layout(path: Path) -> ModelLayout:
     index = sorted(inspection["tensor_index"] or [], key=lambda item: int(item["offset"]))
     expert_layers: dict[int, int] = {}
     blocks = 0
+    token_embedding = 0
     for position, item in enumerate(index):
         offset = int(item["offset"])
         end = int(index[position + 1]["offset"]) if position + 1 < len(index) else total
         size = max(0, end - offset)
         name = str(item["name"])
+        if name.startswith("token_embd."):
+            token_embedding += size
         match = re.match(r"blk\.(\d+)\.", name)
         if match is None:
             continue
@@ -242,6 +266,7 @@ def inspect_model_layout(path: Path) -> ModelLayout:
         blocks=blocks,
         metadata=inspection["metadata"],
         file_name=path.name,
+        token_embedding_bytes=token_embedding,
     )
 
 
@@ -256,6 +281,7 @@ def scale_model_layout(layout: ModelLayout, total_bytes: int) -> ModelLayout:
         total_bytes=total_bytes,
         expert_bytes_by_layer=experts,
         non_expert_bytes=total_bytes - sum(experts.values()),
+        token_embedding_bytes=round(layout.token_embedding_bytes * ratio),
     )
 
 
@@ -281,36 +307,42 @@ def plan_model_memory(
     if n_cpu_moe > layout.blocks:
         raise ValueError(f"n_cpu_moe {n_cpu_moe} exceeds {layout.blocks} blocks")
     cpu_experts = sum(size for layer, size in layout.expert_bytes_by_layer.items() if layer < n_cpu_moe)
-    weights_vram = layout.total_bytes - cpu_experts
+    gpu_experts = sum(size for layer, size in layout.expert_bytes_by_layer.items() if layer >= n_cpu_moe)
+    embedding = min(layout.token_embedding_bytes, layout.total_bytes)
+    weights_vram = layout.total_bytes - embedding - cpu_experts
     kv_bytes = round(_kv_cache_mib(layout.metadata, context, kv_bytes_per_elem) * MIB) if context else 0
     compute_bytes = round(compute_mib * MIB)
     runtime_bytes = round(runtime_mib * MIB)
     host_bytes = round(host_mib * MIB)
-    vram = weights_vram + kv_bytes + compute_bytes + runtime_bytes
-    ram = cpu_experts + host_bytes
-    if table_placement == "vram":
-        vram += table_bytes
-    elif table_placement == "ram":
-        ram += table_bytes
-    expert_total = sum(layout.expert_bytes_by_layer.values())
     arch = str(layout.metadata.get("general.architecture", ""))
     used = int(layout.metadata.get(f"{arch}.expert_used_count", 0) or 0)
     total_experts = int(layout.metadata.get(f"{arch}.expert_count", 0) or 0)
-    active = round(expert_total * used / total_experts) if used and total_experts else 0
+    active = round(gpu_experts * used / total_experts) if layout.is_moe and used and total_experts else 0
+    min_weights = weights_vram - gpu_experts + active if layout.is_moe else weights_vram
+    max_vram = weights_vram + kv_bytes + compute_bytes + runtime_bytes
+    min_vram = min_weights + kv_bytes + compute_bytes + runtime_bytes
+    ram = cpu_experts + embedding + host_bytes
+    if table_placement == "vram":
+        max_vram += table_bytes
+        min_vram += table_bytes
+    elif table_placement == "ram":
+        ram += table_bytes
     return MemoryPlan(
         kind="moe" if layout.is_moe else "dense",
         ssd_bytes=layout.total_bytes + table_bytes,
-        vram_bytes=vram,
+        max_vram_bytes=max_vram,
+        min_vram_bytes=min_vram,
         ram_bytes=ram,
         weights_vram_bytes=weights_vram,
+        min_weight_bytes=min_weights,
         cpu_expert_bytes=cpu_experts,
+        token_embedding_bytes=embedding,
         kv_bytes=kv_bytes,
         compute_bytes=compute_bytes,
         runtime_bytes=runtime_bytes,
         host_bytes=host_bytes,
         table_bytes=table_bytes,
         table_placement=table_placement,
-        active_weight_bytes=layout.non_expert_bytes + active if layout.is_moe else layout.total_bytes,
         blocks=layout.blocks,
         n_cpu_moe=n_cpu_moe,
         context=context,

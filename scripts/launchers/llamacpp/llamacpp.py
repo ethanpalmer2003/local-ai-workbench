@@ -226,7 +226,7 @@ class LlamaConfig:
         if current is None or current.total_mb is None or current.used_mb is None:
             return ""
         free_mib = current.total_mb - current.used_mb
-        needed_mib = plan.vram_bytes / MIB
+        needed_mib = plan.max_vram_bytes / MIB
         if needed_mib <= free_mib:
             return ""
         needed = _mib_text(needed_mib, decimals=0)
