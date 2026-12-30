@@ -154,7 +154,7 @@ class ProcessLazyBackend(LazyBackend):
             self._start()
 
 
-class LazyManagementMixin:
+class LazyManagementMixin(ProxyHandlerMixin):
     """Health, model discovery and unload routes shared by lazy proxies."""
 
     protocol_version = "HTTP/1.1"
@@ -219,7 +219,7 @@ class LazyManagementMixin:
         self._send_json(payload, code)
 
 
-class LazyHandler(LazyManagementMixin, ProxyHandlerMixin):
+class LazyHandler(LazyManagementMixin):
     """Handler half shared by lazy model proxies."""
 
     def _forward(self, method: str) -> None:
