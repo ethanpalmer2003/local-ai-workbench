@@ -5,6 +5,7 @@
 import argparse
 import time
 from collections.abc import Callable
+from pathlib import Path
 from subprocess import Popen
 from typing import Any
 
@@ -18,6 +19,17 @@ from scripts.launchers.speech.both.audiocpp import audiocpp
 from scripts.shared.platform import api as platform_api
 
 
+def _open_webui_env(data_dir: Path) -> dict[str, str]:
+    """Keep Open WebUI local-only and stop its RAG embedding model downloads."""
+    return {
+        "DATA_DIR": str(data_dir),
+        "OFFLINE_MODE": "true",
+        "HF_HUB_OFFLINE": "1",
+        "EMBEDDING_MODEL_AUTO_UPDATE": "false",
+        "RAG_EMBEDDING_MODEL_AUTO_UPDATE": "false",
+    }
+
+
 def _launch_open_webui() -> Popen[Any]:
     """Start the optional Open WebUI chat front end with its own persisted data."""
     data_dir = project_cfg.OPEN_WEBUI_DATA_DIR
@@ -27,7 +39,7 @@ def _launch_open_webui() -> Popen[Any]:
         [str(exe), "serve", "--host", base_cfg.OPEN_WEBUI.listen_ip, "--port", str(base_cfg.OPEN_WEBUI.port)],
         "Open WebUI",
         cwd=str(data_dir),
-        env={"DATA_DIR": str(data_dir)},
+        env=_open_webui_env(data_dir),
     )
 
 

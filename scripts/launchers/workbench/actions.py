@@ -27,7 +27,6 @@ from scripts.launchers.speech.asr.shared import workspace as speech_workspace
 from scripts.launchers.speech.asr.shared.practice_runtime import PracticeRuntime
 from scripts.launchers.workbench import api, local_listeners
 from scripts.shared.execution_context import execution_context
-from scripts.shared.tables import render_table
 from scripts.shared.wait import http_ready, wait_ready
 
 _owned: dict[str, Popen[Any]] = {}
@@ -292,97 +291,7 @@ def autostart_practice(*, seams: ActionSeams | None = None) -> None:
         print(f"[FAIL] speech workspace autostart failed: {error}", flush=True)
 
 
-AUTOSTART_LOCAL_LISTENERS = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "polystrata", "sdcpp")
-
-
-def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
-    """Host the lazy local model listeners inside Workbench when their ports are free.
-
-    Both listeners answer discovery without loading weights. The model loads on the
-    first harness request and unloads after idle time, so Workbench can sit listening
-    for FreeHand or any other harness without holding VRAM or extra proxy processes.
-    """
-    active = _seams(seams)
-    listening = launch_util.port_listening if active.port_listening is None else active.port_listening
-    started: list[str] = []
-    skipped: list[str] = []
-    failed = 0
-    for service_id in AUTOSTART_LOCAL_LISTENERS:
-        endpoint = api.LISTENER_ENDPOINTS.get(service_id)
-        if endpoint is None:
-            continue
-        try:
-            if listening(endpoint.port):
-                skipped.append(service_id)
-                continue
-            if active.start is not None:
-                active.start(service_id)
-            else:
-                _start(service_id, seams=active)
-            started.append(service_id)
-        except Exception as error:
-            failed += 1
-            print(f"[FAIL] {service_id} listener autostart failed: {error}", flush=True)
-    _print_listener_summary(started, skipped, failed)
-    api.invalidate_caches()
-
-
-def _listener_target(service_id: str) -> str:
-    if service_id == "asr":
-        if _practice_runtime is not None:
-            return asr_selector.backend(_practice_runtime.controls.engine).url().removeprefix("http://")
-        return f"127.0.0.1:{asr_selector.port()}"
-    endpoint = api.LISTENER_ENDPOINTS[service_id]
-    return f"127.0.0.1:{endpoint.internal_port}" if endpoint.internal_port else "workbench"
-
-
-def _purpose_rows(active_services: set[str]) -> list[dict[str, str]]:
-    metadata = api.ui_metadata()
-    labels = metadata.get("service_labels") or {}
-    rows = []
-    for key in ("stages", "coding", "multilingual", "listeners"):
-        for row in metadata.get(key, []):
-            service_id = str(row.get("listener_service") or row.get("service_id") or "")
-            if service_id not in active_services:
-                continue
-            framework_id = str(row.get("framework") or service_id)
-            rows.append(
-                {
-                    "title": str(row.get("title") or row.get("id") or ""),
-                    "service_id": service_id,
-                    "framework": str(labels.get(framework_id, framework_id)),
-                    "kind": api.LISTENER_ENDPOINTS[service_id].listener_kind,
-                }
-            )
-    return sorted(rows, key=lambda row: (row["framework"].casefold(), row["title"].casefold()))
-
-
-def _print_listener_summary(started: list[str], skipped: list[str], failed: int) -> None:
-    services = (*started, *skipped)
-    if not services:
-        return
-    active = set(services)
-    kinds = {service_id: api.LISTENER_ENDPOINTS[service_id].listener_kind for service_id in active}
-    proxy_count = sum(1 for kind in kinds.values() if kind != "built")
-    built_count = len(kinds) - proxy_count
-    rows = []
-    for row in _purpose_rows(active):
-        endpoint = api.LISTENER_ENDPOINTS[row["service_id"]]
-        note = " (already listening)" if row["service_id"] in skipped else ""
-        rows.append(
-            [
-                row["title"],
-                row["kind"],
-                row["framework"],
-                f":{endpoint.port}",
-                f"{_listener_target(row['service_id'])}{note}",
-            ]
-        )
-    table = render_table(rows, ("Purpose", "Type", "Framework", "Listener", "Target"))
-    suffix = f", {failed} failed" if failed else ""
-    print(f"\n[workbench] Lazy listeners ({proxy_count} proxy, {built_count} built)", flush=True)
-    print(table, flush=True)
-    print(f"\n[workbench] {len(active)} listener(s) ready{suffix}; models load on first request.", flush=True)
+LOCAL_LISTENERS = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "polystrata", "sdcpp")
 
 
 def _start_local_listener(service_id: str, active: ActionSeams) -> dict[str, Any]:
@@ -435,7 +344,7 @@ def stop_local_listeners() -> None:
 
 def _start(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     active = _seams(seams)
-    if service_id in AUTOSTART_LOCAL_LISTENERS:
+    if service_id in LOCAL_LISTENERS:
         return _start_local_listener(service_id, active)
     title, launch = _managed(service_id, active)
     endpoint = api.LISTENER_ENDPOINTS[service_id]
@@ -495,7 +404,7 @@ def _unload_quietly(service_id: str, active: ActionSeams) -> None:
 
 def _stop(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     active = _seams(seams)
-    if service_id in AUTOSTART_LOCAL_LISTENERS:
+    if service_id in LOCAL_LISTENERS:
         with _state_lock:
             listener = _hosted.pop(service_id, None)
         if listener is None or not listener.thread.is_alive():

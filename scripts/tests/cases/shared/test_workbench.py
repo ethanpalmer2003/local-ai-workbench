@@ -515,29 +515,12 @@ class WorkbenchActionTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 actions._start(service_id, seams=seams)
 
-    def test_local_listeners_autostart_starts_free_local_services(self):
-        started: list[str] = []
-
-        def start(service_id: str) -> dict[str, Any]:
-            started.append(service_id)
-            return {"id": service_id}
-
-        seams = actions.ActionSeams(port_listening=lambda _port: False, start=start)
-        actions.autostart_local_listeners(seams=seams)
-        self.assertEqual(started, list(actions.AUTOSTART_LOCAL_LISTENERS))
-
-    def test_local_listeners_autostart_leaves_a_listening_service_alone(self):
-        started: list[str] = []
-        busy = api.SERVICE_ENDPOINTS["polystrata"].port
-
-        def start(service_id: str) -> dict[str, Any]:
-            started.append(service_id)
-            return {"id": service_id}
-
-        seams = actions.ActionSeams(port_listening=lambda port: port == busy, start=start)
-        actions.autostart_local_listeners(seams=seams)
-        expected = [service for service in actions.AUTOSTART_LOCAL_LISTENERS if service != "polystrata"]
-        self.assertEqual(started, expected)
+    def test_open_webui_launch_disables_hugging_face_downloads(self):
+        env = launch_all._open_webui_env(Path("data"))
+        self.assertEqual(env["OFFLINE_MODE"], "true")
+        self.assertEqual(env["HF_HUB_OFFLINE"], "1")
+        self.assertEqual(env["EMBEDDING_MODEL_AUTO_UPDATE"], "false")
+        self.assertEqual(env["RAG_EMBEDDING_MODEL_AUTO_UPDATE"], "false")
 
     def test_local_listener_starts_and_stops_inside_workbench(self):
         stopped: list[str] = []

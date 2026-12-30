@@ -787,7 +787,6 @@ def main(argv: list[str] | None = None) -> int:
         source = "WORKBENCH_TOKEN env" if _workbench_token_env() else f"token in {ENV_FILE}"
         print(f"[workbench] LAN link: http://{_lan_ip()}:{args.port}/ (token from {source})", flush=True)
     threading.Thread(target=actions.autostart_practice, name="speech-workspace", daemon=True).start()
-    threading.Thread(target=actions.autostart_local_listeners, name="local-listeners", daemon=True).start()
     if not args.no_browser:
         open_browser(url)
     try:
