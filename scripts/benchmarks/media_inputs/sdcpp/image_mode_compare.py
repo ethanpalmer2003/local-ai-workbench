@@ -26,7 +26,7 @@ STRENGTH = 0.75
 
 def _init_image_data() -> str:
     defaults = speech_cfg.SDCPP_REQUEST_DEFAULTS
-    width, height = int(defaults["width"]), int(defaults["height"])
+    width, height = int(str(defaults["width"])), int(str(defaults["height"]))
     image = Image.linear_gradient("L").resize((width, height)).convert("RGB")
     buffer = io.BytesIO()
     image.save(buffer, "PNG")
