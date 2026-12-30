@@ -201,7 +201,7 @@ def _static_view_issues() -> list[str]:
         ),
         (
             ".composer-shell {" in shared_css
-            and "min-height: 76px;" in shared_css
+            and "min-height: var(--textarea-min-height);" in shared_css
             and ".composer-shell {" not in speech_css
             and ".composer-shell {" not in ui_css
             and "grid-template-columns:minmax(0,1fr)" not in speech_css
@@ -460,6 +460,89 @@ def _category_label_issues() -> list[str]:
     return issues
 
 
+STYLE_FONT_VALUE = re.compile(r"^(?:var\(--(?:font-(?:xs|sm|base|h3|h2|h1)|control-font|table-font-size)\)|inherit|0)$")
+STYLE_RADIUS_VALUE = re.compile(r"^(?:0|50%|var\(--radius-(?:sm|md|lg)\))$")
+STYLE_CONTROL = re.compile(
+    r"(?<![-\w])(?:button|input|select|textarea|summary)(?![-\w])"
+    r"|\.(?:framework-display|upload-button|icon-button|toggle)\b"
+)
+STYLE_HEIGHTS = {
+    "auto",
+    "0",
+    "100%",
+    "var(--control-height)",
+    "var(--slider-height)",
+    "var(--checkbox-size)",
+    "var(--textarea-min-height)",
+    "var(--listbox-height)",
+    "var(--icon-size)",
+}
+STYLE_PADDING = {"0", "var(--control-pad-y) var(--control-pad-x)", "var(--table-cell-y) var(--table-cell-x)"}
+
+
+def _style_declarations(css: str) -> list[tuple[str, str, str]]:
+    text = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    rows: list[tuple[str, str, str]] = []
+    for match in re.finditer(r"([^{}]+)\{([^{}]*)\}", text):
+        selector = match.group(1).strip()
+        if selector.startswith("@"):
+            continue
+        for piece in match.group(2).split(";"):
+            if ":" not in piece:
+                continue
+            prop, value = piece.split(":", 1)
+            rows.append((selector, prop.strip(), value.strip()))
+    return rows
+
+
+def _style_issues(name: str, css: str) -> list[str]:
+    issues: list[str] = []
+    for selector, prop, value in _style_declarations(css):
+        if prop == "font-size" and not STYLE_FONT_VALUE.match(value):
+            issues.append(f"{name} {selector} font-size must use a shared font token: {value}")
+        if prop == "border-radius" and not all(STYLE_RADIUS_VALUE.match(part) for part in value.split()):
+            issues.append(f"{name} {selector} border-radius must use a shared radius token: {value}")
+        if not STYLE_CONTROL.search(selector):
+            continue
+        if prop in ("height", "min-height") and value not in STYLE_HEIGHTS:
+            issues.append(f"{name} {selector} control {prop} must use a shared size token: {value}")
+        if prop == "padding" and value not in STYLE_PADDING:
+            issues.append(f"{name} {selector} control padding must use shared size tokens: {value}")
+    return issues
+
+
+def _style_contract_issues() -> list[str]:
+    """Every CSS size comes from the shared token set. no local control sizes."""
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    allowed = {"shared/io.css", "styles.css", "speech/speech.css"}
+    issues: list[str] = []
+    for path in sorted(root.rglob("*.css")):
+        rel = path.relative_to(root).as_posix()
+        if rel not in allowed:
+            issues.append(f"workbench {rel} must stay on the shared stylesheets")
+        css = _read(path)
+        issues.extend(_style_issues(rel, css))
+    shared = _read(root / "shared" / "io.css")
+    for token in (
+        "--font-xs:",
+        "--font-sm:",
+        "--font-base:",
+        "--font-h3:",
+        "--font-h2:",
+        "--font-h1:",
+        "--control-height:",
+        "--control-pad-y:",
+        "--control-pad-x:",
+        "--control-font:",
+        "--radius-sm:",
+        "--radius-md:",
+        "--radius-lg:",
+    ):
+        if token not in shared:
+            issues.append(f"shared style tokens missing {token}")
+    return issues
+
+
 def _table_css_issues(name: str, css: str) -> list[str]:
     issues: list[str] = []
     for match in re.finditer(r"[^{}]*\b(?:th|td)\b[^{}]*\{[^{}]*\}", css):
@@ -580,6 +663,7 @@ def all_issues() -> list[str]:
         + _css_redundancy_issues()
         + _listener_marker_issues()
         + _table_consistency_issues()
+        + _style_contract_issues()
         + _lan_exposure_issues()
         + _table_search_issues()
         + _review_file_count_issues()

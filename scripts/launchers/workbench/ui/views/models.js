@@ -8,15 +8,15 @@ const MEASUREMENT_COLUMNS = [
   'build',
   'version',
   'stage',
-  'process_peak_mb',
-  'load_peak_mb',
-  'request_peak_mb',
-  'adapter_peak_mb',
+  'process_peak',
+  'load_peak',
+  'request_peak',
+  'adapter_peak',
   'samples',
   'updated',
   'source',
 ];
-const MODEL_COLUMNS = ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb'];
+const MODEL_COLUMNS = ['id', 'category', 'installed', 'size', 'estimated_vram', 'real_vram'];
 const MERGED_MODEL_COLUMNS = [...MODEL_COLUMNS, 'files', 'notes'];
 const UNMERGED_MODEL_COLUMNS = [...MODEL_COLUMNS, 'filename', 'notes'];
 

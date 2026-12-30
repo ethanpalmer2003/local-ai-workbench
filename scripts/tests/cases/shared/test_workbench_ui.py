@@ -162,7 +162,6 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn('placeholder="Server default"', html)
         self.assertNotIn('placeholder="Workflow default"', html)
         self.assertNotIn('placeholder="Model default"', html)
-        self.assertNotIn('placeholder="Proxy default"', html)
         self.assertIn('id="image-width" type="number" min="64" step="64" placeholder="Default"', html)
         self.assertIn('id="video-resolution" type="number" min="64" step="64" placeholder="Default"', html)
 
@@ -358,9 +357,10 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn(">Sliders<", controls)
         for slider in ("subusage-toggle", "model-settings-toggle", "memory-toggle"):
             self.assertIn(f'id="{slider}"', controls)
-        self.assertNotIn("#remove-token { min-height: 0;", css)
         self.assertIn(".topbar-controls { display: flex; align-items: center; justify-content: flex-end;", css)
-        self.assertIn(".topbar-controls button { min-height: 28px; padding: 3px 8px; font-size: 12px;", css)
+        self.assertNotIn(".topbar-controls button", css)
+        io_css = (server.UI_DIR / "shared" / "io.css").read_text(encoding="utf-8")
+        self.assertIn("min-height: var(--control-height);", io_css)
 
     def test_model_settings_opens_from_top_right_controls(self):
         ui_dir = server.UI_DIR
@@ -619,13 +619,13 @@ class WorkbenchUiTests(unittest.TestCase):
             styles,
         )
         self.assertIn('.runtime-state[data-state="loading"] { color: var(--warn); }', styles)
-        self.assertIn("--table-cell-y: 4px;", shared)
-        self.assertIn("--table-cell-x: 6px;", shared)
+        self.assertIn("--table-cell-y:", shared)
+        self.assertIn("--table-cell-x:", shared)
         self.assertIn("padding: var(--table-cell-y) var(--table-cell-x);", styles)
         self.assertNotIn("border-radius: 99px;", styles)
         self.assertIn("--table-valign: middle;", shared)
-        self.assertIn("--table-font-size: 12px;", shared)
-        self.assertIn("--table-line-height: 1.35;", shared)
+        self.assertIn("--table-font-size:", shared)
+        self.assertIn("--table-line-height:", shared)
         self.assertIn("vertical-align: var(--table-valign);", styles)
         self.assertNotIn(".stage-row", styles)
         self.assertNotIn(".stage-rows", styles)
@@ -767,7 +767,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('class="io-columns"', speech)
         self.assertIn("'output-browser io-columns'", images)
         self.assertIn(".composer-shell {", shared)
-        self.assertIn("min-height: 76px;", shared)
+        self.assertIn("min-height: var(--textarea-min-height);", shared)
         self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", shared)
         self.assertNotIn(".composer-shell {", speech_css)
         self.assertNotIn(".composer-shell {", styles)

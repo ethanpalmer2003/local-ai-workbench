@@ -42,6 +42,13 @@ class UiContractTests(unittest.TestCase):
         self.assertEqual(len(issues), 3)
         self.assertTrue(all("shared tokens" in issue for issue in issues))
 
+    def test_style_audit_flags_hardcoded_control_font_and_radius_sizes(self):
+        issues = ui_contract._style_issues(
+            "sample.css", "button { min-height: 40px; padding: 8px 10px; font-size: 15px; border-radius: 9px; }\n"
+        )
+        self.assertEqual(len(issues), 4)
+        self.assertTrue(all("shared" in issue for issue in issues))
+
     def test_live_ui_contract_audits_pass(self):
         self.assertEqual(ui_contract._prose_issues(), [])
         self.assertEqual(ui_contract._polling_issues(), [])
@@ -51,6 +58,7 @@ class UiContractTests(unittest.TestCase):
         self.assertEqual(ui_contract._listener_marker_issues(), [])
         self.assertEqual(ui_contract._table_search_issues(), [])
         self.assertEqual(ui_contract._table_consistency_issues(), [])
+        self.assertEqual(ui_contract._style_contract_issues(), [])
         self.assertEqual(ui_contract._lan_exposure_issues(), [])
         self.assertEqual(ui_contract._framework_option_issues(), [])
         self.assertEqual(ui_contract._review_file_count_issues(), [])
