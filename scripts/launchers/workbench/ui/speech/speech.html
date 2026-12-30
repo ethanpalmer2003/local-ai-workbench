@@ -98,7 +98,7 @@
   <div class="toolbar model-option" hidden><button type="button" id="load-enabled-models" disabled>Load all enabled</button><button type="button" id="unload-all" disabled>Unload all</button><span id="model-status" class="hint">Loading model choices...</span></div>
   <p id="interim-transcript" class="hint" aria-live="polite"></p>
   </div>
-  <details id="settings" class="test-only" open>
+  <details id="settings" class="test-only">
     <summary>Advanced TTS settings</summary>
 
     <p id="defaults-status" class="hint">Loading defaults...</p>
@@ -229,15 +229,47 @@
       </div>
       <p class="actions"><label>Mode<select id="comparison-mode"><option value="speech">Speech</option><option value="image">Image</option></select></label><button id="comparison-load" type="button">Load configured choices</button></p>
       <div class="comparison-choices" id="comparison-speech-choices">
-        <div><label>Voices<select id="comparison-voices" multiple disabled><option>Loading...</option></select></label>
+        <div class="comparison-field">
+          <span class="comparison-field-label">Voices</span>
+          <div class="comparison-picker">
+            <button type="button" class="comparison-picker-toggle" aria-expanded="false" data-label="Voices">Voices</button>
+            <select id="comparison-voices" multiple disabled hidden>
+              <option>Loading...</option>
+            </select>
+            <div class="comparison-picker-options" hidden></div>
+          </div>
           <p class="actions"><button id="comparison-all-voices" type="button">All available voices</button></p></div>
-        <div><label>Reference clips<select id="comparison-variants" multiple disabled><option>Loading...</option></select></label>
+        <div class="comparison-field">
+          <span class="comparison-field-label">Reference clips</span>
+          <div class="comparison-picker">
+            <button type="button" class="comparison-picker-toggle" aria-expanded="false" data-label="Reference clips">Reference clips</button>
+            <select id="comparison-variants" multiple disabled hidden>
+              <option>Loading...</option>
+            </select>
+            <div class="comparison-picker-options" hidden></div>
+          </div>
           <p class="actions"><button id="comparison-all-variants" type="button">All built clips</button></p></div>
-        <div><label>Clone-capable models<select id="comparison-models" multiple disabled><option>Loading...</option></select></label>
+        <div class="comparison-field">
+          <span class="comparison-field-label">Clone-capable models</span>
+          <div class="comparison-picker">
+            <button type="button" class="comparison-picker-toggle" aria-expanded="false" data-label="Clone-capable models">Clone-capable models</button>
+            <select id="comparison-models" multiple disabled hidden>
+              <option>Loading...</option>
+            </select>
+            <div class="comparison-picker-options" hidden></div>
+          </div>
           <p class="actions"><button id="comparison-all-models" type="button">All installed clone models</button></p></div>
       </div>
       <div class="comparison-choices" id="comparison-image-choices" hidden>
-        <div><label>Models<select id="comparison-image-models" multiple disabled><option>Loading...</option></select></label>
+        <div class="comparison-field">
+          <span class="comparison-field-label">Models</span>
+          <div class="comparison-picker">
+            <button type="button" class="comparison-picker-toggle" aria-expanded="false" data-label="Models">Models</button>
+            <select id="comparison-image-models" multiple disabled hidden>
+              <option>Loading...</option>
+            </select>
+            <div class="comparison-picker-options" hidden></div>
+          </div>
           <p class="actions"><button id="comparison-all-image-models" type="button">All image models</button></p></div>
       </div>
       <p id="comparison-status" class="hint" data-state="loading" aria-busy="true" aria-live="polite">Loading choices...</p>
@@ -704,7 +736,7 @@
 </script>
 <script>
   if (document.documentElement.dataset.view !== 'practice') {
-    for (const src of ['/comparison.js', '/image-comparison.js']) {
+    for (const src of ['/comparison-pickers.js', '/comparison.js', '/image-comparison.js']) {
       const script = document.createElement('script');
       script.src = src;
       document.body.appendChild(script);
