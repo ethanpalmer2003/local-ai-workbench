@@ -110,7 +110,7 @@
   #streaming-settings { margin:0; padding:0; border:0; } fieldset:disabled .controls { opacity:.5; }
   #measurements { margin-top:20px; overflow-x:auto; }
   #measurements table { width:100%; border-collapse:collapse; text-align:left; }
-  #measurements :is(td,th) { padding:8px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  #measurements :is(td,th) { padding:var(--table-cell-y) var(--table-cell-x); border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
   #measurements #clear-metrics { margin-top:12px; }
   #measurements tbody tr[data-state=failed] { color:var(--bad); background:rgba(255,133,133,.08); }
   #measurements tbody tr[data-state=failed] td:last-child { font-weight:600; }
@@ -120,7 +120,7 @@
   .comparison-table { overflow-x:auto; margin-top:10px; }
   .comparison-table h3 { margin:0 0 6px; font-size:14px; }
   .comparison-table table { width:100%; border-collapse:collapse; font-size:13px; }
-  .comparison-table :is(th,td) { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  .comparison-table :is(th,td) { padding:var(--table-cell-y) var(--table-cell-x); border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
   .comparison-table th { font-weight:600; }
   .comparison-table audio { margin-top:4px; min-width:180px; }
   .comparison-choices label { display:flex; flex-direction:column; gap:4px; font-size:13px; }

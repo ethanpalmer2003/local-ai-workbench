@@ -389,6 +389,10 @@ class WorkbenchUiTests(unittest.TestCase):
             styles,
         )
         self.assertIn('.runtime-state[data-state="loading"] { color: var(--warn); }', styles)
+        self.assertIn("--table-cell-y: 4px;", shared)
+        self.assertIn("--table-cell-x: 6px;", shared)
+        self.assertIn("padding: var(--table-cell-y) var(--table-cell-x);", styles)
+        self.assertNotIn("border-radius: 99px;", styles)
         self.assertIn(
             "grid-template-columns: max-content minmax(11rem, 15rem) max-content max-content "
             "max-content max-content max-content;",

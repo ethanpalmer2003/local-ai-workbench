@@ -23,6 +23,8 @@
   --stop-border: #a85560;
   --on-bg: #214d40;
   --on-border: #62b793;
+  --table-cell-y: 4px;
+  --table-cell-x: 6px;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
