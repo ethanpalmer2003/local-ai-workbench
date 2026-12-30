@@ -34,8 +34,8 @@ Informational audits run by hand and never join hooks:
 | `python -m scripts.review.tools.commit_hooks` | grouped git hooks |
 | `python -m scripts.review --commit` | commit-scoped content gate |
 | `python -m scripts.tests.run --commit` | commit-scoped model-free suite |
-| `scripts/review/windows/check_repo.bat` | full push-stage gate from a terminal |
-| `scripts/review/windows/format_py.bat` | applies `ruff format` |
+| `bat/windows/checks/check_repo.bat` | full push-stage gate from a terminal |
+| `bat/windows/checks/format_py.bat` | applies `ruff format` |
 | `python -m scripts.tests.validate` | frameworks, gate, suite and live suites in one bar |
 | `python -m scripts.tools.stage_runner MODULE [ARGS...]` | one long command with progress and timing |
 | `python -m scripts.review.checks.similarity --code` | optional semantic duplicate pairs |

@@ -62,7 +62,6 @@ WORKBENCH_VIEW_GROUPS: tuple[dict[str, str], ...] = (
 WORKBENCH_VIEWS: tuple[dict[str, str], ...] = (
     {"id": "harnesses", "label": "Harnesses", "group": "main"},
     {"id": "links", "label": "Links", "group": "main"},
-    {"id": "services", "label": "Services", "group": "main"},
     {"id": "docs", "label": "Docs", "group": "data"},
     {"id": "evidence", "label": "Evidence", "group": "data"},
     {"id": "models", "label": "Models", "group": "data"},
@@ -291,7 +290,7 @@ def ui_metadata() -> dict[str, Any]:
         "service_labels": {service_id: label for service_id, (label, _note) in SERVICE_PRESENTATION.items()},
         "views": [dict(row) for row in WORKBENCH_VIEWS],
         "view_groups": [dict(row) for row in WORKBENCH_VIEW_GROUPS],
-        "default_view": "services",
+        "default_view": "links",
         "memory_unit": memory_units.memory_unit().value,
         "memory_units": [unit.value for unit in memory_units.MemoryUnit],
         "links": ui_links(),

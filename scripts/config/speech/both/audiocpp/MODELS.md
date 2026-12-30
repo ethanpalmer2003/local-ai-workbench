@@ -38,7 +38,7 @@ later test: `bat/windows/build_frameworks.bat --only audiocpp` compiles it when 
 
 ## Test page
 
-- Start Speech practice from the workbench Services tab and open its Full stack test tab. The TTS model selector lists the configured families.
+- Start Speech practice from the workbench Practice tab and open its Full stack test tab. The TTS model selector lists the configured families.
 - Existing cloned voices use reference cloning.
 - Streaming and Complete WAV are both available except where a family rejects streaming.
 - Instruction maps to the native field each family takes (`instruction` or `instruct`).

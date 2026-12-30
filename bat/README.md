@@ -24,5 +24,5 @@ whose mirror is missing or names a different `RUN_MODULE`.
 
 - [Generated batch index](GENERATED-BATCHES.md) lists every tracked batch with its title and purpose,
   grouped by folder, derived from each batch and its module.
-- Review wrappers sit beside their own tree: [formatting](../scripts/review/windows/format_py.bat),
-  [repository review](../scripts/review/windows/check_repo.bat), and their Linux mirrors.
+- Review wrappers sit beside their own tree: [formatting](../bat/windows/checks/format_py.bat),
+  [repository review](../bat/windows/checks/check_repo.bat), and their Linux mirrors.

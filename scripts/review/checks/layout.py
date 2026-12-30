@@ -14,6 +14,7 @@ from scripts.config import paths as config_paths
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.download.frameworks import framework_catalog as update_config
+from scripts.launchers.workbench import endpoints
 from scripts.review.audit.inventory_code import empty_folders
 from scripts.review.checks.layout_index import index_issues
 from scripts.review.checks.workbench.launch_ownership import launch_ownership_issues
@@ -409,23 +410,23 @@ def _empty_shell_issues(files: Sequence[Path] | None = None) -> list[str]:
     return issues
 
 
-BATCH_WRAPPERS = (
-    "scripts/review/windows/check_repo.bat",
-    "scripts/review/windows/format_py.bat",
-    "scripts/review/linux/check_repo.sh",
-    "scripts/review/linux/format_py.sh",
-)
-
-
 def _batch_placement_issues(files: Sequence[Path] | None = None) -> list[str]:
-    """A batch outside the entry-point tree is only one of the wrappers its own guide links."""
+    """Every tracked batch or shell entry point lives under the bat entry-point tree."""
     issues = []
     for path in tracked_files() if files is None else files:
         if path.suffix not in {".bat", ".sh"} or path.is_relative_to(project_cfg.BAT_DIR):
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        if relative not in BATCH_WRAPPERS:
-            issues.append(f"Batch outside the entry-point tree: {relative}")
+        issues.append(f"Batch outside the entry-point tree: {relative}")
+    return issues
+
+
+def _configured_batch_issues() -> list[str]:
+    """Configured service launchers also live under bat/."""
+    issues = []
+    for service_id, endpoint in endpoints.ALL_SERVICE_ENDPOINTS.items():
+        if endpoint.launch.endswith(".bat") and not endpoint.launch.startswith("bat/"):
+            issues.append(f"Configured batch outside bat/ for {service_id}: {endpoint.launch}")
     return issues
 
 
@@ -438,6 +439,8 @@ BATCH_RUNS_ALONE = frozenset(
         "bat/windows/browser/comfyui/launch_comfyui.bat",
         "bat/windows/manage/manage_workbench_autostart.bat",
         "bat/windows/manage/manage_workbench_autostart_off.bat",
+        "bat/windows/checks/check_repo.bat",
+        "bat/windows/checks/format_py.bat",
     }
 )
 RUNNER_CALL = re.compile(r'call\s+"%~dp0[^"]*_run\.bat"', re.IGNORECASE)
@@ -748,6 +751,7 @@ def main() -> int:
         + _policy_limit_issues()
         + _tracked_placement_issues()
         + _batch_placement_issues()
+        + _configured_batch_issues()
         + _batch_runner_issues()
         + launch_ownership_issues()
         + _large_file_issues()

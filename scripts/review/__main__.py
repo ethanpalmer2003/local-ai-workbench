@@ -387,7 +387,7 @@ def _early_sections(context: _GateContext, seams: GateSeams | None = None) -> li
                 lambda status: print(
                     "[OK] Formatting matches"
                     if not status
-                    else "[FAIL] Formatting differs; run review/format_py.bat or bun fmt"
+                    else "[FAIL] Formatting differs; run bat/windows/checks/format_py.bat or bun fmt"
                 ),
             )
         )

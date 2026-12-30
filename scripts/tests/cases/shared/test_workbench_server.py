@@ -204,7 +204,7 @@ class WorkbenchServerTests(unittest.TestCase):
             response = requests.get(base + "/practice/models", headers={"X-Workbench-Token": "test-token"}, timeout=2)
         self.assertEqual(response.status_code, 502)
         self.assertIn("practice is not running", response.text)
-        self.assertIn("Services tab", response.text)
+        self.assertIn("runtime controls", response.text)
 
     def test_a_lan_bind_gates_the_data_and_exchanges_the_token_for_a_cookie(self):
         """sd.cpp is not running in the test, so the gateway reaches the loopback backend and reports 502."""

@@ -17,7 +17,7 @@
 | `nemo-speechcpp` | `NEMO_SPEECHCPP_ASR`, port 8899 | Realtime WebSocket. Separate TTS server |
 | `parakeetcpp-nemotron-streaming` | `PARAKEETCPP_STREAM_ASR`, port 8900 | CPU C API behind owned chunked PCM/SSE server. Separate TTS |
 
-Start Speech practice from the workbench Services tab, select the engine on the
+Start Speech practice from the workbench Practice tab, select the engine on the
 Full stack test tab (`nemo-speechcpp` or `parakeetcpp-nemotron-streaming`), then press **Start listening**.
 
 NeMo uses an owned Node helper with built-in WebSocket support. No npm packages.

@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { el, refreshTable, sortCell, table } from './components.js';
+import { el, refreshTable, serviceActionButtons, sortCell, table } from './components.js';
 
 let stageBusy = false;
 let stageSelects = [];
@@ -15,6 +15,8 @@ let uiMetadata = null;
 let selectedCombination = '';
 let stageSignature = '';
 let runtimeTable = null;
+let runtimeServices = new Map();
+let actionStates = new Map();
 const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
 const STAGE_ACTIVE_STATES = new Set(['loaded', 'external', 'shared resident', 'loading']);
@@ -165,9 +167,21 @@ function fillRuntime(ref, runtime) {
   ref.purpose.title = `${runtime.framework}; listener ${listenerText}; framework ${frameworkLoadedText}; model ${modelText}`;
 }
 
+function syncRuntimeControls(ref) {
+  if (!ref.controls) return;
+  const service = runtimeServices.get(ref.serviceId) || null;
+  const state = actionStates.get(ref.serviceId) || null;
+  const controls =
+    service && state
+      ? serviceActionButtons(service, state, (serviceId, action) => void runRuntimeAction(serviceId, action))
+      : el('span', { class: 'muted', text: '-' });
+  if (stageBusy) for (const button of controls.querySelectorAll('button')) button.disabled = true;
+  ref.controls.replaceChildren(controls);
+}
+
 function syncStageStatuses() {
   if (!stageRowRefs.length) return;
-  const services = new Map((lastStatus?.services || []).map((row) => [row.id, row]));
+  const services = runtimeServices;
   for (const ref of stageRowRefs) {
     const runtime =
       ref.kind === 'stage'
@@ -179,12 +193,14 @@ function syncStageStatuses() {
             : codingRuntime(ref.spec, services);
     ref.runtime = runtime;
     fillRuntime(ref, runtime);
+    syncRuntimeControls(ref);
   }
   if (runtimeTable) refreshTable(runtimeTable);
 }
 
 export function syncStatus(status) {
   lastStatus = status;
+  runtimeServices = new Map((status?.services || []).map((row) => [row.id, row]));
   syncStageStatuses();
 }
 
@@ -278,11 +294,13 @@ const STAGE_COLUMNS = [
   ['listener', 'Listener'],
   ['framework_loaded', 'Framework loaded'],
   ['model_state', 'Model state'],
+  ['controls', 'Controls'],
 ];
 /** @type {{ column: number, direction: 'asc' | 'desc' }} */
 const STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), direction: 'asc' };
 
 function stageRowCells(row, modes, ref) {
+  ref.serviceId = String(row.listener_service || row.service_id || row.id || '');
   const purpose = el('span', { class: 'stage-purpose', text: row.title });
   ref.purpose = purpose;
   const cells = [purpose];
@@ -361,6 +379,8 @@ function stageRowCells(row, modes, ref) {
   }
   const framework = el('span', { class: 'stage-cell runtime-framework' });
   const frameworkOptions = el('span', { class: 'stage-cell', text: String(row.framework_options ?? 1) });
+  const controls = el('span', { class: 'stage-cell runtime-controls' });
+  ref.controls = controls;
   const listener = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework' });
   const frameworkLoaded = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework-loaded' });
   const modelState = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'model' });
@@ -374,6 +394,7 @@ function stageRowCells(row, modes, ref) {
     sortCell(listener, () => (ref.runtime?.frameworkActive ? 'active' : 'inactive')),
     sortCell(frameworkLoaded, () => ref.runtime?.frameworkLoaded || ''),
     sortCell(modelState, () => ref.runtime?.modelState || ''),
+    sortCell(controls, ''),
   );
   return cells;
 }
@@ -577,6 +598,33 @@ async function resetModels() {
   }
 }
 
+async function refreshRuntimeActions() {
+  const [status, states] = await Promise.all([api.status({ silent401: true }), api.actions()]);
+  lastStatus = status;
+  runtimeServices = new Map((status?.services || []).map((row) => [row.id, row]));
+  actionStates = new Map((states || []).map((row) => [row.id, row]));
+  syncStageStatuses();
+}
+
+async function runRuntimeAction(serviceId, action) {
+  if (stageBusy) return;
+  stageBusy = true;
+  syncStageModes();
+  try {
+    await api.action(serviceId, action);
+  } catch {
+    // Keep the current state when the action fails.
+  } finally {
+    stageBusy = false;
+    try {
+      await refreshRuntimeActions();
+    } catch {
+      // Leave the last known state when refresh fails.
+    }
+    syncStageModes();
+  }
+}
+
 async function loadHeader() {
   try {
     const [catalog, lifecycle, ui] = await Promise.all([api.speechModels(), api.speechLifecycle(), api.ui()]);
@@ -586,6 +634,7 @@ async function loadHeader() {
     syncHeaderModels(catalog);
     syncCombinations();
     syncStageModes(lifecycle);
+    await refreshRuntimeActions();
   } catch (error) {
     for (const select of [...stageSelects, ...stageModelSelects]) select.disabled = true;
     if (combinationSelect) {

@@ -374,7 +374,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if isinstance(error, requests.ConnectionError):
             message = (
                 f"{service_id} is not running (loopback port {port} refused the connection). "
-                "Start it from the Services tab."
+                "Start it from the runtime controls."
             )
         else:
             message = f"Gateway upstream unavailable: {error}"
@@ -426,7 +426,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         handler_fn = actions.practice_handler if self.seams.practice_handler is None else self.seams.practice_handler
         hosted = handler_fn()
         if hosted is None:
-            send_json_error(self, 502, "practice is not running. Start it from the Services tab.", "bad_gateway")
+            send_json_error(self, 502, "practice is not running. Start it from the runtime controls.", "bad_gateway")
             return
         handler_class, dispatch_server = hosted
         raw = self._practice_raw_request(method, mount_path, body)

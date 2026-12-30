@@ -87,7 +87,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_a_batch_outside_the_entry_point_tree_is_reported(self):
         stray = project_cfg.SCRIPTS_DIR / "tools" / "run_thing.bat"
-        wrapper = project_cfg.BASE_DIR / "scripts" / "review" / "windows" / "check_repo.bat"
+        wrapper = project_cfg.BASE_DIR / "bat" / "windows" / "checks" / "check_repo.bat"
         self.assertEqual(
             layout._batch_placement_issues([stray, wrapper]),
             ["Batch outside the entry-point tree: scripts/tools/run_thing.bat"],

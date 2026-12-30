@@ -2,7 +2,7 @@
 
 - Run the review through git hooks. Pre-commit runs the scoped content gate. Every push runs the scoped gate and suite over its range, reusing commit greens.
 - When `scripts/tools/push_schedule.py` says the full run is due, pre-push also runs the whole-tree gate and suite.
-- `scripts/review/windows/check_repo.bat` runs the full push-stage gate by hand. `python -m scripts.review --local` runs both machine groups, and `--all` runs both gates.
+- `bat/windows/checks/check_repo.bat` runs the full push-stage gate by hand. `python -m scripts.review --local` runs both machine groups, and `--all` runs both gates.
 - `--yes` stays refused by `consent.YES_BLOCKED`. `--summary` prints one line per section.
 - Reports go to `runs/shared-state/generated/shared/code_review/<run>/`.
 

@@ -255,9 +255,7 @@ class PolyStrataStartupServiceSettings:
     port: int = 8080
     internal_port: int = 8081
     listen_ip: str = "127.0.0.1"
-    launcher: str = project_cfg.repo_relative(
-        project_cfg.component("polystrata").framework_dir / "terminal" / "run-qwen4-ud-iq4_xs.bat"
-    )
+    launcher: str = project_cfg.repo_relative(project_cfg.POLYSTRATA_LAUNCHER)
     startup_timeout_s: float = 180
     idle_timeout_s: int = 900
     config_name: str = "strata-qwen4-ud-iq4_xs.json"

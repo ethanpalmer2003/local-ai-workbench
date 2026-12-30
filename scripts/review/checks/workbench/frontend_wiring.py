@@ -601,7 +601,7 @@ def _workbench_settings_layout_issues() -> list[str]:
 
 
 def _workbench_three_row_issues() -> list[str]:
-    """Harnesses, links and services share the first row. data views the middle. static pages the last."""
+    """Harnesses and links share the first row. data views the middle. static pages the last."""
     metadata = workbench_api.ui_metadata()
     groups = metadata.get("view_groups")
     order = [row.get("id") for row in groups if isinstance(row, dict)] if isinstance(groups, list) else []
@@ -612,7 +612,7 @@ def _workbench_three_row_issues() -> list[str]:
         if isinstance(row, dict) and isinstance(row.get("group"), str):
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
-        "main": ["harnesses", "links", "services"],
+        "main": ["harnesses", "links"],
         "data": ["docs", "evidence", "models", "nonlocal", "review"],
         "tests": ["comparison", "fullstacktest", "images", "practice"],
     }
@@ -626,12 +626,14 @@ def _workbench_shared_table_issues() -> list[str]:
         for needle in ("RESOURCE_COLUMNS", "resourceTable", "actionButtons", "serviceActionButtons")
         if needle not in components
     ]
-    for name in ("services.js", "harnesses.js", "links.js"):
+    for name in ("harnesses.js", "links.js"):
         view = read(WORKBENCH_UI / "views" / name)
         if "resourceTable" not in view or "card(" not in view:
             issues.append(f"workbench {name} must render through the shared resource table in a card")
         if name != "harnesses.js" and "serviceActionButtons" not in view:
             issues.append(f"workbench {name} must use the shared service action controls")
+    if "serviceActionButtons" not in read(WORKBENCH_UI / "settings.js"):
+        issues.append("workbench runtime table must use the shared service action controls")
     return issues
 
 

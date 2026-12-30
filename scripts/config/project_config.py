@@ -20,6 +20,7 @@ VENV_BIN_DIR = VENV_DIR / platform_api.VENV_DIRECTORY_NAME
 VENV_PYTHON = VENV_BIN_DIR / f"python{platform_api.EXECUTABLE_SUFFIX}"
 LIBHSA_NAME = platform_api.HSA_LIBRARY_NAME
 BAT_DIR = BASE_DIR / "bat"
+POLYSTRATA_LAUNCHER = BAT_DIR / "windows" / "browser" / "launch_polystrata.bat"
 ENV_FILE = DATA_DIR / ".env"
 COMMIT_EDITMSG_PATH = BASE_DIR / ".git" / "COMMIT_EDITMSG"
 

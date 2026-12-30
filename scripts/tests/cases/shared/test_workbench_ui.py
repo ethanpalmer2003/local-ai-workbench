@@ -219,12 +219,12 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("kobold_lite", links_api)
         self.assertIn("openwebui", links_api)
 
-    def test_services_tab_does_not_repeat_links_tab_gateway_links(self):
+    def test_services_controls_live_in_the_runtime_table(self):
         ui_dir = server.UI_DIR
-        services = (ui_dir / "views" / "services.js").read_text(encoding="utf-8")
-        self.assertNotIn("gatewayCell", services)
-        self.assertNotIn("gateway_links", services)
-        self.assertNotIn("'gateway'", services)
+        self.assertFalse((ui_dir / "views" / "services.js").exists())
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
+        self.assertIn("serviceActionButtons", settings)
+        self.assertIn("runtime-controls", settings)
 
     def test_remove_token_is_small_grey_header_text_at_the_top_left(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
@@ -308,25 +308,25 @@ class WorkbenchUiTests(unittest.TestCase):
         groups = {}
         for row in metadata["views"]:
             groups.setdefault(row["group"], []).append(row["id"])
-        self.assertEqual(groups["main"], ["harnesses", "links", "services"])
+        self.assertEqual(groups["main"], ["harnesses", "links"])
         self.assertEqual(groups["data"], ["docs", "evidence", "models", "nonlocal", "review"])
         self.assertEqual(groups["tests"], ["comparison", "fullstacktest", "images", "practice"])
         self.assertIn('id="datatabs"', html)
         self.assertIn("getElementById('datatabs')", app)
 
-    def test_services_harnesses_and_links_share_the_same_resource_table(self):
+    def test_harnesses_and_links_share_the_same_resource_table(self):
         ui_dir = server.UI_DIR
         components = (ui_dir / "components.js").read_text(encoding="utf-8")
-        for name in ("services.js", "harnesses.js", "links.js"):
+        for name in ("harnesses.js", "links.js"):
             source = (ui_dir / "views" / name).read_text(encoding="utf-8")
             self.assertIn("resourceTable", source, name)
         self.assertIn("RESOURCE_COLUMNS", components)
         self.assertIn("actionButtons", components)
         self.assertIn("serviceActionButtons", components)
-        services = (ui_dir / "views" / "services.js").read_text(encoding="utf-8")
         links = (ui_dir / "views" / "links.js").read_text(encoding="utf-8")
-        self.assertIn("serviceActionButtons", services)
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         self.assertIn("serviceActionButtons", links)
+        self.assertIn("serviceActionButtons", settings)
 
     def test_workbench_api_status_lives_on_the_workbench_listener_chip(self):
         ui_dir = server.UI_DIR
@@ -490,7 +490,6 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
-        services = (ui_dir / "views" / "services.js").read_text(encoding="utf-8")
         for name in ("listener-count", "models-installed", "workbench-platform"):
             self.assertIn(f'id="{name}"', html)
             self.assertIn(f"getElementById('{name}')", app)
@@ -499,8 +498,6 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("status.services", app)
         self.assertIn("status.models", app)
         self.assertIn("status.workbench", app)
-        self.assertNotIn("Services ready", services)
-        self.assertNotIn("Models installed", services)
 
     def test_static_views_use_a_title_only_header_and_option_rows(self):
         ui_dir = server.UI_DIR

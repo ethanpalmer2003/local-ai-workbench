@@ -452,14 +452,12 @@ class WorkbenchActionTests(unittest.TestCase):
         finally:
             api.LISTENER_ENDPOINTS.pop("strata", None)
 
-    def test_workbench_actions_only_expose_default_services(self):
-        from scripts.launchers import launch_all
-
-        launches = launch_all.service_launches(include_disabled=True, include_kobold=True)
-        rows = actions.snapshot(seams=actions.ActionSeams(launches=lambda **_kwargs: launches))
+    def test_workbench_actions_expose_every_listener_service(self):
+        rows = actions.snapshot()
         ids = {row["id"] for row in rows}
-        self.assertNotIn("koboldcpp", ids)
-        self.assertTrue(ids <= set(api.SERVICE_ENDPOINTS))
+        self.assertEqual(ids, set(api.LISTENER_ENDPOINTS))
+        self.assertIn("koboldcpp", ids)
+        self.assertIn("asr", ids)
         self.assertIn("sdcpp", ids)
         self.assertIn("comfyui", ids)
 

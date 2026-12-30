@@ -8,13 +8,11 @@ import * as links from './views/links.js';
 import * as models from './views/models.js';
 import * as nonlocal from './views/nonlocal.js';
 import * as review from './views/review.js';
-import * as services from './views/services.js';
 import { practice as practiceView, speechTest, comparison as comparisonView } from './views/tests.js';
 
 import { bytes, el, failure, setMemoryUnit } from './components.js';
 
 const RENDERERS = {
-  services: services.render,
   harnesses: harnesses.render,
   nonlocal: nonlocal.render,
   links: links.render,

@@ -18,7 +18,7 @@ Silero GGUFs are not interchangeable.
 
 ## Use
 
-Start Speech practice from the workbench Services tab, then open the Full stack test tab.
+Start Speech practice from the workbench Practice tab, then open the Full stack test tab.
 
 - In the page, enable **Recognize speech**, then either use the microphone or choose **Replay WAV**
   to stream a saved file through the same live session.
