@@ -143,7 +143,7 @@ export async function render(container) {
         rows.push(...runs.map(runRow));
       }
       if (showLogs) {
-        const logs = await api.logs(params);
+        const logs = await api.logs();
         if (mine !== seq) return;
         rows.push(...logs.map((log) => logRow(log, prefixes)));
       }

@@ -11,7 +11,6 @@ from scripts.config.llamacpp import profiles as llamacpp_profiles
 from scripts.config.models import api as model_cfg
 from scripts.config.shared import memory_units
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
-from scripts.launchers.shared.log_evidence import EVIDENCE_AREAS
 from scripts.launchers.shared.services.service_lifecycle import (
     DEFAULT_MODE,
     MODE_TITLES,
@@ -87,24 +86,8 @@ EVIDENCE_FILTERS: tuple[EvidenceFilterGroup, ...] = (
             {"id": "tests", "label": "Tests", "source": "runs"},
         ),
     },
-    {
-        "id": "area",
-        "label": "Area",
-        "defaults": [],
-        "empty": "all",
-        "options": tuple({"id": area_id, "label": label, "source": "all"} for area_id, label, _ in EVIDENCE_AREAS),
-    },
-    {
-        "id": "media",
-        "label": "Media type",
-        "defaults": [],
-        "empty": "all",
-        "options": (
-            {"id": "images", "label": "Images", "source": "runs"},
-            {"id": "videogen", "label": "Videos", "source": "runs"},
-        ),
-    },
 )
+
 MEASUREMENT_SECTIONS: tuple[dict[str, str], ...] = (
     {"id": "default_framework_default_model", "label": "Default frameworks, default models"},
     {"id": "default_framework_other_model", "label": "Default frameworks, non-default models"},

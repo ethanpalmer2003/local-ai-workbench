@@ -188,37 +188,11 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual({row["name"] for row in images}, {"sd.cpp image screen"})
         self.assertEqual({row["name"] for row in videos}, {"ComfyUI LTX 2.5 video benchmark"})
 
-    def test_recent_runs_and_logs_filter_by_area(self):
-        with TemporaryDirectory() as folder:
-            base = Path(folder)
-            test_root = base / "tests"
-            bench_root = base / "benchmarks"
-            speech = test_root / "speech/audio/unreviewed/1795578000000000010/artifacts"
-            speech.mkdir(parents=True)
-            (speech / "report.json").write_text(json.dumps({"name": "speech asr trial"}), encoding="utf-8")
-            coding = test_root / "coding_agent/shared/unreviewed/1795578000000000011/artifacts"
-            coding.mkdir(parents=True)
-            (coding / "report.json").write_text(json.dumps({"name": "coding trial"}), encoding="utf-8")
-            logs_root = project_config.GENERATED_DIR.relative_to(project_config.BASE_DIR)
-            logs = base / logs_root
-            (logs / "speech/both/audiocpp").mkdir(parents=True)
-            (logs / "speech/both/audiocpp/asr-tts-test.json").write_text("{}", encoding="utf-8")
-            (logs / "shared/review").mkdir(parents=True)
-            (logs / "shared/review/1795578000000000012.json").write_text("{}", encoding="utf-8")
-            rows = api.recent_runs(areas=("speech",), roots=(test_root, bench_root), base_dir=base)
-            log_rows = api.log_rows(roots=(logs,), base_dir=base, areas=("speech",))
-        self.assertEqual([row["name"] for row in rows], ["speech asr trial"])
-        expected = (logs_root / "speech/both/audiocpp/asr-tts-test.json").as_posix()
-        self.assertEqual([row["path"] for row in log_rows], [expected])
-
     def test_ui_metadata_exposes_evidence_filter_groups(self):
         filters = {group["id"]: group for group in api.ui_metadata()["evidence_filters"]}
-        self.assertEqual(list(filters), ["content", "area", "media"])
+        self.assertEqual(list(filters), ["content"])
         self.assertEqual(filters["content"]["defaults"], ["benchmarks", "tests", "logs"])
         self.assertEqual({option["id"] for option in filters["content"]["options"]}, {"benchmarks", "tests", "logs"})
-        self.assertEqual(filters["area"]["defaults"], [])
-        self.assertIn("Speech", {option["label"] for option in filters["area"]["options"]})
-        self.assertEqual({option["label"] for option in filters["media"]["options"]}, {"Images", "Videos"})
 
     def test_open_webui_is_a_managed_optional_service(self):
         endpoint = api.LISTENER_ENDPOINTS["openwebui"]

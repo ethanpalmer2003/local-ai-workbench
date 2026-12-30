@@ -44,8 +44,8 @@ class WorkbenchServerTests(unittest.TestCase):
 
     def test_runs_query_parses_content_and_media_filters(self):
         self.assertEqual(
-            server._runs_query("content=benchmarks,tests&media=images&area=speech,probes"),
-            server.RunsQuery(content=("benchmarks", "tests"), media=("images",), area=("speech", "probes")),
+            server._runs_query("content=benchmarks,tests&media=images"),
+            server.RunsQuery(content=("benchmarks", "tests"), media=("images",)),
         )
 
     def test_practice_mount_covers_native_ui_assets(self):

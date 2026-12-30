@@ -27,7 +27,7 @@ from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
 from scripts.launchers.runtime.memory_consumers import RamRow, ram_snapshot
-from scripts.launchers.shared.log_evidence import LogRow, matches_areas
+from scripts.launchers.shared.log_evidence import LogRow
 from scripts.launchers.shared.log_evidence import log_rows as _log_rows
 from scripts.launchers.shared.log_evidence import log_tail as log_tail
 from scripts.launchers.shared.services.vram_estimate import (
@@ -617,7 +617,6 @@ def recent_runs(
     *,
     content: Sequence[str] | None = None,
     media: Sequence[str] | None = None,
-    areas: Sequence[str] | None = None,
     roots: Sequence[Path] | None = None,
     base_dir: Path | None = None,
 ) -> list[RunRow]:
@@ -625,14 +624,11 @@ def recent_runs(
     active_roots = RUN_ROOTS if roots is None else tuple(roots)
     content_key = tuple(content or ())
     media_key = tuple(media or ())
-    area_key = tuple(areas or ())
-    key = f"runs:{limit}:{view or ''}:{content_key}:{media_key}:{area_key}:{active_roots}:{base_dir}"
+    key = f"runs:{limit}:{view or ''}:{content_key}:{media_key}:{active_roots}:{base_dir}"
     return _cached(
         key,
         30,
-        lambda: _recent_runs(
-            limit, view, roots=active_roots, base_dir=base_dir, content=content_key, media=media_key, areas=area_key
-        ),
+        lambda: _recent_runs(limit, view, roots=active_roots, base_dir=base_dir, content=content_key, media=media_key),
     )
 
 
@@ -664,12 +660,10 @@ def _run_candidates(current: Path, depth: int, found: list[Path]) -> None:
         _run_candidates(entry, depth - 1, found)
 
 
-def _run_matches(row: RunRow, content: set[str], media: set[str], areas: Sequence[str]) -> bool:
+def _run_matches(row: RunRow, content: set[str], media: set[str]) -> bool:
     if content and row["content_type"] not in content:
         return False
-    if media and not media.intersection(row["media_types"]):
-        return False
-    return matches_areas(f"{row['area']} {row['name']} {row['report']}", areas)
+    return not media or bool(media.intersection(row["media_types"]))
 
 
 def _recent_runs(
@@ -679,7 +673,6 @@ def _recent_runs(
     base_dir: Path | None,
     content: Sequence[str] = (),
     media: Sequence[str] = (),
-    areas: Sequence[str] = (),
 ) -> list[RunRow]:
     """Newest runs first: shortlist by folder time before reading any report, so older runs cost a stat, not a parse."""
     if limit <= 0:
@@ -707,24 +700,17 @@ def _recent_runs(
     media_filter = set(media)
     for _modified, path, root in candidates:
         row = _run_row(path, root, view, base_dir=base_dir)
-        if row is not None and _run_matches(row, content_filter, media_filter, areas):
+        if row is not None and _run_matches(row, content_filter, media_filter):
             rows.append(row)
             if len(rows) >= limit:
                 break
     return rows
 
 
-def log_rows(
-    *, areas: Sequence[str] | None = None, roots: Sequence[Path] | None = None, base_dir: Path | None = None
-) -> list[LogRow]:
+def log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = None) -> list[LogRow]:
     """Recent log and generated files inside the allowlisted roots (cached 30 seconds)."""
     active_roots = tuple(roots) if roots is not None else None
-    area_key = tuple(areas or ())
-    return _cached(
-        f"logs:{active_roots}:{base_dir}:{area_key}",
-        30,
-        lambda: _log_rows(roots=active_roots, base_dir=base_dir, areas=area_key or None),
-    )
+    return _cached(f"logs:{active_roots}:{base_dir}", 30, lambda: _log_rows(roots=active_roots, base_dir=base_dir))
 
 
 def status(*, seams: StatusSeams | None = None) -> dict[str, object]:

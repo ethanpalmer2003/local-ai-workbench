@@ -183,7 +183,6 @@ class RunsQuery:
     view: str | None = None
     content: tuple[str, ...] = ()
     media: tuple[str, ...] = ()
-    area: tuple[str, ...] = ()
 
 
 def _csv_parameter(values: dict[str, list[str]], name: str) -> tuple[str, ...]:
@@ -197,7 +196,6 @@ def _runs_query(query: str) -> RunsQuery:
         view=values.get("view", [None])[0],
         content=_csv_parameter(values, "content"),
         media=_csv_parameter(values, "media"),
-        area=_csv_parameter(values, "area"),
     )
 
 
@@ -671,17 +669,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             relative = values.get("path", [""])[0]
             lines = int(values.get("lines", [str(DEFAULT_TAIL)])[0])
             return {"path": relative, "text": api.log_tail(relative, min(max(lines, 1), 2000))}
-        if path == "/api/logs":
-            areas = _csv_parameter(parse_qs(query), "area")
-            return api.log_rows(areas=areas or None)
         if path == "/api/runs":
             selected = _runs_query(query)
-            return api.recent_runs(
-                view=selected.view,
-                content=selected.content or None,
-                media=selected.media or None,
-                areas=selected.area or None,
-            )
+            return api.recent_runs(view=selected.view, content=selected.content or None, media=selected.media or None)
         if path == "/api/output-images":
             folder = parse_qs(query).get("folder", [""])[0]
             return output_images.output_images(folder)
