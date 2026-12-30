@@ -409,8 +409,8 @@ def _stop(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any
     if service_id in AUTOSTART_LOCAL_LISTENERS:
         with _state_lock:
             listener = _hosted.pop(service_id, None)
-            if not _listener_alive(listener):
-                raise RuntimeError(f"{service_id} is not owned by the workbench; it was left running")
+        if listener is None or not listener.thread.is_alive():
+            raise RuntimeError(f"{service_id} is not owned by the workbench; it was left running")
         listener.stop()
         return _state(service_id, active)
     _managed(service_id, active)
