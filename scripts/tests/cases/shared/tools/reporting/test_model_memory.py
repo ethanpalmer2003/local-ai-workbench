@@ -186,6 +186,18 @@ class ModelMemoryTests(unittest.TestCase):
                 vram_estimate.gguf_cpu_moe_estimate_mb(path, 0, 0, compute_mib=0), (total - 1500) / MIB
             )
 
+    def test_budget_picks_the_first_n_cpu_moe_split_with_kv_included(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = self._moe(folder)
+            layout = vram_estimate.inspect_model_layout(path)
+            one = vram_estimate.plan_model_memory(layout, context=1024, n_cpu_moe=1)
+            zero = vram_estimate.plan_model_memory(layout, context=1024)
+            fit = vram_estimate.fit_vram_plan(layout, context=1024, vram_bytes=one.max_vram_bytes)
+            too_tight = vram_estimate.fit_vram_plan(layout, context=1024, vram_bytes=zero.max_vram_bytes - 1)
+        self.assertEqual(fit.n_cpu_moe, 1)
+        self.assertEqual(fit.max_vram_bytes, one.max_vram_bytes)
+        self.assertEqual(too_tight.n_cpu_moe, 1)
+
     def test_architecture_kv_cache_counts_full_sliding_and_mla_layers(self):
         layout = vram_estimate.AttentionLayout(
             full_layers=10,
@@ -249,6 +261,21 @@ class ModelMemoryTests(unittest.TestCase):
         self.assertIn("Token embedding (RAM)", text)
         self.assertIn("RAM total", text)
         self.assertIn("table (ram)", text)
+
+    def test_cli_vram_budget_reports_first_offload_split(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = self._moe(folder)
+            layout = vram_estimate.inspect_model_layout(path)
+            budget = vram_estimate.plan_model_memory(layout, context=1024, n_cpu_moe=1).max_vram_bytes
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = model_memory.main(
+                    ["--gguf", str(path), "--context", "1024", "--vram-gb", f"{budget / model_memory.GB + 1.0:.6f}"]
+                )
+        self.assertEqual(code, 0)
+        text = out.getvalue()
+        self.assertIn("first fit: --n-cpu-moe 1", text)
+        self.assertIn("1.00 GB reserve", text)
 
 
 if __name__ == "__main__":

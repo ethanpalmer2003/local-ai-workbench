@@ -13,6 +13,9 @@ from scripts.launchers.shared.services.vram_estimate import (
     PLAN_RUNTIME_MIB,
     TABLE_PLACEMENTS,
     AttentionLayout,
+    MemoryPlan,
+    ModelLayout,
+    fit_vram_plan,
     inspect_model_layout,
     kv_cache_mib_for_layout,
     largest_fitting_quant,
@@ -92,9 +95,59 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--main-gb", type=float, help="scale the reference layout to this main-shard decimal GB size")
     parser.add_argument("--context", type=int, default=contexts.REPO_WORK, help="context tokens for KV cache")
     parser.add_argument("--kv-bytes", type=float, default=34 / 32, help="KV bytes per element (1.0625 = q8_0)")
-    parser.add_argument("--n-cpu-moe", type=int, default=0, help="first N expert layers kept in host RAM")
+    parser.add_argument("--n-cpu-moe", type=int, help="first N expert layers kept in host RAM")
+    parser.add_argument("--vram-gb", type=float, help="total VRAM in decimal GB. picks the first fitting n-cpu-moe")
+    parser.add_argument(
+        "--vram-reserve-gb", type=float, default=1.0, help="VRAM reserved for OS with --vram-gb (default 1)"
+    )
     parser.add_argument("--table-placement", choices=TABLE_PLACEMENTS, default="ssd", help="where the side table lives")
     return parser
+
+
+def _side_table_bytes(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    if args.table is not None:
+        if not args.table.is_file():
+            raise FileNotFoundError(args.table)
+        return args.table.stat().st_size
+    if args.table_gb is not None:
+        if args.table_gb < 0:
+            parser.error("--table-gb cannot be negative")
+        return round(args.table_gb * GB)
+    return 0
+
+
+def _plan_for_args(
+    parser: argparse.ArgumentParser, args: argparse.Namespace, layout: ModelLayout, table_bytes: int
+) -> MemoryPlan:
+    if args.vram_gb is None:
+        return plan_model_memory(
+            layout,
+            context=args.context,
+            kv_bytes_per_elem=args.kv_bytes,
+            n_cpu_moe=args.n_cpu_moe or 0,
+            table_bytes=table_bytes,
+            table_placement=args.table_placement,
+        )
+    if args.vram_gb <= 0 or args.vram_reserve_gb < 0:
+        parser.error("--vram-gb must be positive and --vram-reserve-gb cannot be negative")
+    if args.n_cpu_moe is not None:
+        parser.error("choose --n-cpu-moe or --vram-gb, not both")
+    budget = round((args.vram_gb - args.vram_reserve_gb) * GB)
+    print(f"[INFO] VRAM budget: {args.vram_gb:.2f} GB - {args.vram_reserve_gb:.2f} GB reserve = {budget / GB:.2f} GB")
+    plan = fit_vram_plan(
+        layout,
+        context=args.context,
+        vram_bytes=budget,
+        kv_bytes_per_elem=args.kv_bytes,
+        table_bytes=table_bytes,
+        table_placement=args.table_placement,
+    )
+    if plan is None:
+        if not layout.is_moe:
+            raise ValueError(f"dense model does not fit {budget / GB:.2f} GB after reserve")
+        raise ValueError(f"no n-cpu-moe split fits {budget / GB:.2f} GB after reserve")
+    print(f"[INFO] first fit: --n-cpu-moe {plan.n_cpu_moe}")
+    return plan
 
 
 def _run_gguf(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
@@ -102,24 +155,7 @@ def _run_gguf(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         layout = inspect_model_layout(args.gguf)
         if args.main_gb is not None:
             layout = scale_model_layout(layout, round(args.main_gb * GB))
-        if args.table is not None:
-            if not args.table.is_file():
-                raise FileNotFoundError(args.table)
-            table_bytes = args.table.stat().st_size
-        elif args.table_gb is not None:
-            if args.table_gb < 0:
-                parser.error("--table-gb cannot be negative")
-            table_bytes = round(args.table_gb * GB)
-        else:
-            table_bytes = 0
-        plan = plan_model_memory(
-            layout,
-            context=args.context,
-            kv_bytes_per_elem=args.kv_bytes,
-            n_cpu_moe=args.n_cpu_moe,
-            table_bytes=table_bytes,
-            table_placement=args.table_placement,
-        )
+        plan = _plan_for_args(parser, args, layout, _side_table_bytes(parser, args))
     except (OSError, ValueError) as error:
         print(f"[FAIL] {error}")
         return 1

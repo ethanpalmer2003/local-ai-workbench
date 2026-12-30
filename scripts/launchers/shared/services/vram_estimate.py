@@ -349,6 +349,39 @@ def plan_model_memory(
     )
 
 
+def fit_vram_plan(
+    layout: ModelLayout,
+    *,
+    context: int,
+    vram_bytes: int,
+    kv_bytes_per_elem: float = Q8_0_BYTES_PER_ELEMENT,
+    table_bytes: int = 0,
+    table_placement: str = "ssd",
+    compute_mib: float = PLAN_COMPUTE_MIB,
+    runtime_mib: float = PLAN_RUNTIME_MIB,
+    host_mib: float = PLAN_HOST_MIB,
+) -> MemoryPlan | None:
+    """Smallest n_cpu_moe whose max VRAM plan fits the byte budget."""
+    if vram_bytes < 0:
+        raise ValueError("vram budget cannot be negative")
+    options = (0,) if not layout.is_moe else range(layout.blocks + 1)
+    for n_cpu_moe in options:
+        plan = plan_model_memory(
+            layout,
+            context=context,
+            kv_bytes_per_elem=kv_bytes_per_elem,
+            n_cpu_moe=n_cpu_moe,
+            table_bytes=table_bytes,
+            table_placement=table_placement,
+            compute_mib=compute_mib,
+            runtime_mib=runtime_mib,
+            host_mib=host_mib,
+        )
+        if plan.max_vram_bytes <= vram_bytes:
+            return plan
+    return None
+
+
 def model_vram_estimate_mb(category: str, path: Path) -> float | None:
     """Estimate one catalog row's VRAM from its category and local file."""
     if not path.is_file():
