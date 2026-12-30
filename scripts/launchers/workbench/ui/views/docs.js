@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, clipCell, el, failure, sortCell, table } from '../components.js';
+import { card, clipCell, clipText, el, failure, sortCell, table } from '../components.js';
 import { renderMarkdown } from '../markdown.js';
 
 const DOCUMENT_COLUMNS = ['doc', 'cat', 'eval', 'links', 'lines', 'words'];
@@ -80,7 +80,7 @@ export async function render(container, _id, label) {
           type: 'button',
           class: 'link-button data-clip data-short',
           title: document.path,
-          text: document.path,
+          text: clipText(document.path, 'data-short'),
           onclick: () => open(document.path),
         }),
         document.path,

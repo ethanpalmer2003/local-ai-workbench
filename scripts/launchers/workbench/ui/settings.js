@@ -1,7 +1,7 @@
 import { api } from './api.js';
 import * as memoryView from './views/memory.js';
 import * as subusageView from './views/nonlocal.js';
-import { actionButtons, el, refreshTable, sortCell, table, toggleButton } from './components.js';
+import { actionButtons, clipCell, clipText, el, refreshTable, sortCell, table, toggleButton } from './components.js';
 
 let stageBusy = false;
 let stageSelects = [];
@@ -342,7 +342,7 @@ function stageRowCells(row, modes, ref) {
   ref.serviceId = String(row.listener_service || row.service_id || row.service || row.id || '');
   ref.stage = String(row.kind === 'stage' ? row.id : row.stage || '');
   ref.hasModel = row.kind !== 'listener';
-  const purpose = el('span', { class: 'stage-purpose data-clip', title: row.title, text: row.title });
+  const purpose = clipCell(row.title, 'stage-purpose');
   ref.purpose = purpose;
   const cells = [purpose];
   if (row.kind === 'stage') {
@@ -362,7 +362,7 @@ function stageRowCells(row, modes, ref) {
       const display = el('span', {
         class: 'stage-model stage-model-display',
         title: String(row.model),
-        text: String(row.model),
+        text: clipText(row.model),
       });
       ref.model = display;
       cells.push(sortCell(display, () => String(row.model || '')));

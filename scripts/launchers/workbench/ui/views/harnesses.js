@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { actionButtons, badge, card, clipCell, el, failure, resourceTable, sortCell } from '../components.js';
+import { actionButtons, badge, card, clipCell, clipText, el, failure, resourceTable, sortCell } from '../components.js';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const ACTION_LABELS = {
@@ -17,7 +17,7 @@ function localNetworkLink(row, host) {
     target: '_blank',
     rel: 'noopener',
     class: 'data-clip data-short',
-    text: `${location.protocol}//${host}:${row.gateway_port}/`,
+    text: clipText(`${location.protocol}//${host}:${row.gateway_port}/`, 'data-short'),
   });
 }
 

@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { badge, card, clipCell, el, failure, sortCell, table, timeAgo } from '../components.js';
+import { badge, card, clipCell, clipText, el, failure, sortCell, table, timeAgo } from '../components.js';
 
 const COLUMNS = ['type', 'area', 'media', 'path', 'status', 'when'];
 
@@ -56,7 +56,7 @@ function rowCells(row, open, prefixes) {
     type: 'button',
     class: 'link-button evidence-path',
     title: path,
-    text: short,
+    text: clipText(short, 'data-short'),
     onclick: () => void open(path),
   });
   return [

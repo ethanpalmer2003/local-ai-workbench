@@ -36,12 +36,29 @@ export function badge(text, tone = 'neutral') {
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
+const CLIP_LIMITS = { 'data-tiny': 5, 'data-short': 9 };
+const CLIP_DEFAULT_LIMIT = 18;
+
+export function clipText(text, className = '') {
+  const value = String(text ?? '-');
+  const classes = className.split(/\s+/);
+  const limit = classes.includes('data-tiny')
+    ? CLIP_LIMITS['data-tiny']
+    : classes.includes('data-short')
+      ? CLIP_LIMITS['data-short']
+      : CLIP_DEFAULT_LIMIT;
+  if (value.length <= limit) return value;
+  return `...${value.slice(-(limit - 3))}`;
+}
+
 export function clipCell(text, className = '') {
   const value = String(text || '-');
-  const span = el('span', { class: `data-clip ${className}`.trim(), title: value, text: value });
+  const short = clipText(value, className);
+  const span = el('span', { class: `data-clip ${className}`.trim(), title: value, text: short });
   span.addEventListener('click', () => {
-    span.classList.toggle('open');
-    span.setAttribute('aria-expanded', String(span.classList.contains('open')));
+    const open = span.classList.toggle('open');
+    span.textContent = open ? value : short;
+    span.setAttribute('aria-expanded', String(open));
   });
   span.setAttribute('role', 'button');
   span.setAttribute('tabindex', '0');

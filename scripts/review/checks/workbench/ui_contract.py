@@ -590,6 +590,21 @@ def _table_memory_unit_issues() -> list[str]:
     return issues
 
 
+def _table_clip_issues() -> list[str]:
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    components = _read(root / "components.js")
+    issues: list[str] = []
+    if "export function clipText" not in components or "value.slice(-(limit - 3))" not in components:
+        issues.append("table clip cells must keep the end of the value with a leading ellipsis")
+    if "clipText(value, className)" not in components:
+        issues.append("shared clip cell must use the shared start cutoff")
+    for name in ("docs.js", "evidence.js", "harnesses.js"):
+        source = _read(root / "views" / name)
+        if "clipText(" not in source:
+            issues.append(f"{name} must use the shared start cutoff for clipped values")
+    return issues
+
+
 def _table_css_issues(name: str, css: str) -> list[str]:
     issues: list[str] = []
     for match in re.finditer(r"[^{}]*\b(?:th|td)\b[^{}]*\{[^{}]*\}", css):
@@ -713,6 +728,7 @@ def all_issues() -> list[str]:
         + _style_contract_issues()
         + _table_label_issues()
         + _table_memory_unit_issues()
+        + _table_clip_issues()
         + _lan_exposure_issues()
         + _table_search_issues()
         + _review_file_count_issues()
