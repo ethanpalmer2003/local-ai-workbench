@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import { init as initSettings, refresh as refreshSettings, syncStatus as syncRuntimeStatus } from './settings.js';
-import * as data from './views/data.js';
+import * as memory from './views/memory.js';
 import * as docs from './views/docs.js';
 import * as evidence from './views/evidence.js';
 import * as harnesses from './views/harnesses.js';
@@ -16,7 +16,7 @@ import { bytes, el, failure, setMemoryUnit } from './components.js';
 const RENDERERS = {
   harnesses: harnesses.render,
   links: links.render,
-  data: data.render,
+  memory: memory.render,
   subusage: subusage.render,
   models: models.render,
   evidence: evidence.render,
