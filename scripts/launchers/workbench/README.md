@@ -20,7 +20,7 @@ The page uses the `WORKBENCH` port from [launcher_base.py](../../config/launcher
   - Dedicated built listener: ASR gateway.
 - The Listener column reports `active-proxy`/`inactive-proxy` for proxy listeners and `active`/`inactive` for built listeners. The lazy-listener startup block lists purpose, type, framework, listener and target. a framework used by several purposes appears once per purpose.
 - The first real request starts the requested framework. llama.cpp, PolyStrata and AudioCpp use their configured model startup, and closing the model terminal or idle time ends the model.
-- Before either coding listener loads a model it unloads the other local coding model, leaving one large coding model loaded at a time. The default bind is loopback. `--host 0.0.0.0` serves the LAN too.
+- Before either coding listener loads a model it unloads the other local coding model, leaving one large coding model loaded at a time. The default bind is loopback. `--host 0.0.0.0` serves the LAN too. Set `WORKBENCH_LAN_IP` in the environment or `data/.env` to override the detected PC LAN address.
 - Token comes from `WORKBENCH_TOKEN`, otherwise it is generated into `data/.env`. The browser stores it in a cookie and localStorage. `Remove token` clears both and reloads.
 - For logon autostart, run `bat/windows/manage/manage_workbench_autostart.bat` (`.sh` on Linux, both LAN-bound). The `_off` pair removes it.
 

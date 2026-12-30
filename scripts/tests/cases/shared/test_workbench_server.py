@@ -2,6 +2,7 @@
 
 import contextlib
 import json
+import os
 import socket
 import threading
 import time
@@ -25,6 +26,10 @@ def _handler(seams: server.ServerSeams | None = None) -> type[server.WorkbenchHa
 
 
 class WorkbenchServerTests(unittest.TestCase):
+    def test_lan_ip_uses_the_local_override(self):
+        with mock.patch.dict(os.environ, {"WORKBENCH_LAN_IP": "lan-host"}):
+            self.assertEqual(server._lan_ip(), "lan-host")
+
     @contextlib.contextmanager
     def _serve(self, seams: server.ServerSeams | None = None, host: str = "127.0.0.1") -> Iterator[str]:
         httpd = server.ExclusiveThreadingHTTPServer((host, 0), _handler(seams))

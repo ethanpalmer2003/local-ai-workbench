@@ -294,39 +294,37 @@ const STAGE_COLUMNS = [
   ['mode', 'Mode'],
   ['framework', 'Framework'],
   ['listener', 'Listener'],
-  ['link', 'Links'],
+  ['lan', 'LAN'],
+  ['proxy', 'Proxy'],
+  ['direct', 'Direct'],
   ['controls', 'Controls'],
 ];
 /** @type {{ column: number, direction: 'asc' | 'desc' }} */
 const STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), direction: 'asc' };
 
-function linkCell(href) {
+function absoluteUrl(href) {
+  if (!href) return '';
+  if (!href.startsWith('/')) return href;
+  const lanUrl = lastStatus?.workbench?.lan_url;
+  const base = lastStatus?.workbench?.lan_bound && lanUrl ? lanUrl : window.location.origin;
+  return new URL(href, base).href;
+}
+
+function lanUrl(row) {
+  const path = row.gateway || (String(row.href || '').startsWith('/') ? row.href : '');
+  return path ? absoluteUrl(path) : '';
+}
+
+function linkAnchor(label, href) {
   if (!href) return el('span', { class: 'muted', text: '-' });
-  const text = href.startsWith('/') ? href : href.replace(/^https?:\/\//, '');
-  return el('a', { href, target: '_blank', rel: 'noopener', text });
+  return el('a', { href, title: href, target: '_blank', rel: 'noopener', text: label });
 }
 
-function linkEntries(row) {
-  if (row.gateway || row.proxy || row.direct) {
-    const gateway = lastStatus?.workbench?.lan_bound ? 'Gateway (LAN)' : 'Gateway (PC)';
-    return [
-      [gateway, row.gateway, 'gateway'],
-      ['Proxy (PC)', row.proxy],
-      ['Direct (PC)', row.direct],
-    ];
-  }
-  return [['Open', row.href]];
-}
-
-function fillLinkCell(container, row, ref) {
-  const rows = linkEntries(row)
-    .filter(([, href]) => href)
-    .map(([label, href, key]) => {
-      const labelNode = el('span', { class: 'muted', text: `${label} ` });
-      if (key === 'gateway') ref.gatewayLabel = labelNode;
-      return el('div', { class: 'link-row' }, labelNode, linkCell(href));
-    });
-  container.replaceChildren(...rows);
+function fillLinkCells(ref) {
+  const row = ref.spec;
+  ref.lan.replaceChildren(linkAnchor('LAN', lanUrl(row)));
+  ref.proxy.replaceChildren(linkAnchor('Proxy', absoluteUrl(row.proxy)));
+  ref.direct.replaceChildren(linkAnchor('Direct', absoluteUrl(row.direct)));
 }
 
 function linkStatus(service) {
@@ -342,9 +340,7 @@ function syncLinkRow(ref) {
   ref.listener.textContent = status.text;
   ref.listener.dataset.state = status.state;
   ref.listenerRank = status.rank;
-  if (ref.gatewayLabel) {
-    ref.gatewayLabel.textContent = `${lastStatus?.workbench?.lan_bound ? 'Gateway (LAN)' : 'Gateway (PC)'} `;
-  }
+  fillLinkCells(ref);
   syncRuntimeControls(ref);
 }
 
@@ -437,17 +433,24 @@ function stageRowCells(row, modes, ref) {
   const controls = el('span', { class: 'stage-cell runtime-controls' });
   ref.controls = controls;
   const listener = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework' });
-  const link = el('span', { class: 'stage-cell runtime-link' });
+  const lan = el('span', { class: 'stage-cell runtime-link' });
+  const proxy = el('span', { class: 'stage-cell runtime-link' });
+  const direct = el('span', { class: 'stage-cell runtime-link' });
   ref.framework = framework;
   ref.listener = listener;
+  ref.lan = lan;
+  ref.proxy = proxy;
+  ref.direct = direct;
   ref.frameworkOptions = Number(row.framework_options ?? 1);
-  if (row.kind === 'link') fillLinkCell(link, row, ref);
+  if (row.kind === 'link') fillLinkCells(ref);
   cells.push(
     sortCell(framework, () => ref.runtime?.framework || (row.kind === 'link' ? row.label || '' : '')),
     sortCell(listener, () =>
       row.kind === 'link' ? (ref.listenerRank ?? 0) : ref.runtime?.frameworkActive ? 'active' : 'inactive',
     ),
-    sortCell(link, () => (row.kind === 'link' ? row.label || '' : '')),
+    sortCell(lan, () => (row.kind === 'link' ? lanUrl(row) : '')),
+    sortCell(proxy, () => (row.kind === 'link' ? absoluteUrl(row.proxy) : '')),
+    sortCell(direct, () => (row.kind === 'link' ? absoluteUrl(row.direct) : '')),
     sortCell(controls, ''),
   );
   return cells;

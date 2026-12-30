@@ -469,8 +469,8 @@ def _lan_exposure_issues() -> list[str]:
             "LAN status readout must distinguish bound and loopback states plus public routes",
         ),
         (
-            "lastStatus?.workbench?.lan_bound" in settings and "Gateway (PC)" in settings,
-            "runtime link rows must label gateways as LAN only when the Workbench is LAN-bound",
+            "lastStatus?.workbench?.lan_url" in settings and "title: href" in settings,
+            "runtime LAN links must use the LAN address and expose the URL on hover",
         ),
     )
     return [message for passed, message in checks if not passed]

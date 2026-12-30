@@ -189,11 +189,14 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("views/links.js", app)
         self.assertIn("uiMetadata?.links?.workbench", settings)
         self.assertIn("uiMetadata?.links?.services", settings)
-        self.assertIn("Gateway (LAN)", settings)
-        self.assertIn("Gateway (PC)", settings)
-        self.assertIn("lastStatus?.workbench?.lan_bound", settings)
-        self.assertIn("Proxy (PC)", settings)
-        self.assertIn("Direct (PC)", settings)
+        self.assertIn("['lan', 'LAN']", settings)
+        self.assertIn("['proxy', 'Proxy']", settings)
+        self.assertIn("['direct', 'Direct']", settings)
+        self.assertIn("lastStatus?.workbench?.lan_url", settings)
+        self.assertIn("title: href", settings)
+        self.assertIn("linkAnchor('LAN'", settings)
+        self.assertIn("linkAnchor('Proxy'", settings)
+        self.assertIn("linkAnchor('Direct'", settings)
         workbench_rows = {row["id"] for row in api.ui_metadata()["links"]["workbench"]}
         self.assertEqual(workbench_rows, {"llama_ui", "kobold_lite"})
         self.assertNotIn("modelsettings", workbench_rows)
@@ -446,7 +449,7 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_stage_row_combines_controls_framework_and_model_status(self):
         settings = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
         self.assertIn("STAGE_COLUMNS", settings)
-        for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Links", "Controls"):
+        for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "LAN", "Proxy", "Direct", "Controls"):
             self.assertIn(f"'{label}'", settings)
         self.assertIn("framework_options", settings)
         self.assertIn("data-framework-options", settings)

@@ -59,17 +59,28 @@ def _workbench_token_env() -> str:
     return os.environ.get("WORKBENCH_TOKEN", "")
 
 
+def _env_value(key: str) -> str:
+    """A local setting from the process environment or the env file under DATA_DIR."""
+    env = os.environ.get(key, "").strip()
+    if env:
+        return env
+    if not ENV_FILE.is_file():
+        return ""
+    for line in ENV_FILE.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith(f"{key}="):
+            return line.split("=", 1)[1].strip().strip("\"'")
+    return ""
+
+
 def _workbench_token() -> str:
     """The access token: `WORKBENCH_TOKEN` env wins, else the value in the env file under DATA_DIR."""
     env = _workbench_token_env()
     if env:
         return env
+    value = _env_value("WORKBENCH_TOKEN")
+    if value:
+        return value
     text = ENV_FILE.read_text(encoding="utf-8", errors="replace") if ENV_FILE.is_file() else ""
-    for line in text.splitlines():
-        if line.startswith("WORKBENCH_TOKEN="):
-            value = line.split("=", 1)[1].strip().strip("\"'")
-            if value:
-                return value
     token = secrets.token_urlsafe(32)
     with ENV_FILE.open("a", encoding="utf-8") as stream:
         if text and not text.endswith("\n"):
@@ -161,7 +172,10 @@ def _speech_names_other_model(body: bytes | None) -> bool:
 
 
 def _lan_ip() -> str:
-    """This machine's primary LAN address for the startup line, or the hostname fallback."""
+    """This machine's primary LAN address, or WORKBENCH_LAN_IP from env/data/.env when set."""
+    override = _env_value("WORKBENCH_LAN_IP")
+    if override:
+        return override
     try:
         return socket.gethostbyname(socket.gethostname())
     except OSError:
