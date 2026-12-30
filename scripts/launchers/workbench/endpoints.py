@@ -43,7 +43,9 @@ ALL_SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         launch="bat/windows/browser/launch_sdcpp.bat",
         gateway=True,
     ),
-    "comfyui": ServiceEndpoint(base_cfg.COMFYUI_PORT, launch=COMFYUI_BAT, gateway=True),
+    "comfyui": ServiceEndpoint(
+        base_cfg.COMFYUI_PORT, "comfyui", base_cfg.COMFYUI_INTERNAL_PORT, launch=COMFYUI_BAT, gateway=True
+    ),
     "koboldcpp": ServiceEndpoint(
         speech_cfg.KOBOLDCPP_PORT,
         "koboldcpp",
@@ -78,7 +80,12 @@ KOBOLDCPP_LISTENER = ServiceEndpoint(
     launch="bat/windows/browser/launch_kobold.bat",
     gateway=True,
 )
-LISTENER_ENDPOINTS: dict[str, ServiceEndpoint] = {**SERVICE_ENDPOINTS, "koboldcpp": KOBOLDCPP_LISTENER}
+ASR_LISTENER = ServiceEndpoint(speech_cfg.ASR_SERVICE.port, "asr")
+LISTENER_ENDPOINTS: dict[str, ServiceEndpoint] = {
+    **SERVICE_ENDPOINTS,
+    "koboldcpp": KOBOLDCPP_LISTENER,
+    "asr": ASR_LISTENER,
+}
 
 
 def gateway_href(service_id: str) -> str:

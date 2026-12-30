@@ -3,6 +3,7 @@
 import json
 import os
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -321,7 +322,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(services["llamacpp"]["proxy"], f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.port}/")
         self.assertEqual(services["llamacpp"]["direct"], f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.internal_port}/")
         self.assertEqual(services["comfyui"]["gateway"], "/gateway/comfyui/")
-        self.assertEqual(services["comfyui"]["direct"], f"http://127.0.0.1:{base_cfg.COMFYUI_PORT}/")
+        self.assertEqual(services["comfyui"]["direct"], f"http://127.0.0.1:{base_cfg.COMFYUI_INTERNAL_PORT}/")
         self.assertEqual(
             services["polystrata"]["proxy"], f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['polystrata'].port}/"
         )
@@ -417,6 +418,14 @@ class WorkbenchActionTests(unittest.TestCase):
         actions._owned.clear()
         actions._hosted.clear()
 
+    @contextmanager
+    def _non_hosted_endpoint(self):
+        api.LISTENER_ENDPOINTS["strata"] = api.ServiceEndpoint(8099)
+        try:
+            yield "strata"
+        finally:
+            api.LISTENER_ENDPOINTS.pop("strata", None)
+
     def test_workbench_actions_only_expose_default_services(self):
         from scripts.launchers import launch_all
 
@@ -445,13 +454,14 @@ class WorkbenchActionTests(unittest.TestCase):
             launched.append(True)
             return process
 
-        seams = actions.ActionSeams(
-            launches=lambda **_kwargs: {"comfyui": ("ComfyUI", launch)},
-            port_listening=lambda _port: False,
-            wait_ready=lambda *_args, **_kwargs: None,
-            http_ready=lambda *_args, **_kwargs: True,
-        )
-        state = actions._start("comfyui", seams=seams)
+        with self._non_hosted_endpoint() as service_id:
+            seams = actions.ActionSeams(
+                launches=lambda **_kwargs: {service_id: ("Strata", launch)},
+                port_listening=lambda _port: False,
+                wait_ready=lambda *_args, **_kwargs: None,
+                http_ready=lambda *_args, **_kwargs: True,
+            )
+            state = actions._start(service_id, seams=seams)
         self.assertTrue(state["owned"])
         self.assertEqual(state["pid"], 4321)
         self.assertEqual(len(launched), 1)
@@ -460,11 +470,12 @@ class WorkbenchActionTests(unittest.TestCase):
         def launch():
             raise AssertionError("a listening service must not be launched again")
 
-        seams = actions.ActionSeams(
-            launches=lambda **_kwargs: {"comfyui": ("ComfyUI", launch)}, port_listening=lambda _port: True
-        )
-        with self.assertRaises(RuntimeError):
-            actions._start("comfyui", seams=seams)
+        with self._non_hosted_endpoint() as service_id:
+            seams = actions.ActionSeams(
+                launches=lambda **_kwargs: {service_id: ("Strata", launch)}, port_listening=lambda _port: True
+            )
+            with self.assertRaises(RuntimeError):
+                actions._start(service_id, seams=seams)
 
     def test_local_listeners_autostart_starts_free_local_services(self):
         started: list[str] = []
@@ -487,7 +498,8 @@ class WorkbenchActionTests(unittest.TestCase):
 
         seams = actions.ActionSeams(port_listening=lambda port: port == busy, start=start)
         actions.autostart_local_listeners(seams=seams)
-        self.assertEqual(started, ["audiocpp", "koboldcpp", "llamacpp", "sdcpp"])
+        expected = [service for service in actions.AUTOSTART_LOCAL_LISTENERS if service != "polystrata"]
+        self.assertEqual(started, expected)
 
     def test_local_listener_starts_and_stops_inside_workbench(self):
         stopped: list[str] = []
@@ -584,25 +596,29 @@ class WorkbenchActionTests(unittest.TestCase):
             actions._teardown_practice()
 
     def test_stop_refuses_a_process_it_does_not_own(self):
-        seams = actions.ActionSeams(launches=lambda **_kwargs: {"comfyui": ("ComfyUI", lambda: None)})
-        with self.assertRaises(RuntimeError):
-            actions._stop("comfyui", seams=seams)
+        with self._non_hosted_endpoint() as service_id:
+            seams = actions.ActionSeams(launches=lambda **_kwargs: {service_id: ("Strata", lambda: None)})
+            with self.assertRaises(RuntimeError):
+                actions._stop(service_id, seams=seams)
 
     def test_stop_stops_only_the_owned_process(self):
         process = SimpleNamespace(pid=4321, poll=lambda: None)
-        actions._owned["comfyui"] = cast(Any, process)
         stopped: list[tuple[object, str]] = []
 
         def stop_owned(item: object, *, title: str) -> None:
             stopped.append((item, title))
 
-        seams = actions.ActionSeams(
-            launches=lambda **_kwargs: {"comfyui": ("ComfyUI", lambda: None)}, stop_owned=stop_owned, model_actions={}
-        )
-        state = actions._stop("comfyui", seams=seams)
-        self.assertEqual(stopped, [(process, "ComfyUI")])
+        with self._non_hosted_endpoint() as service_id:
+            actions._owned[service_id] = cast(Any, process)
+            seams = actions.ActionSeams(
+                launches=lambda **_kwargs: {service_id: ("Strata", lambda: None)},
+                stop_owned=stop_owned,
+                model_actions={},
+            )
+            state = actions._stop(service_id, seams=seams)
+        self.assertEqual(stopped, [(process, "Strata")])
         self.assertFalse(state["owned"])
-        self.assertNotIn("comfyui", actions._owned)
+        self.assertNotIn("strata", actions._owned)
 
     def test_load_uses_the_owning_service_route(self):
         calls: list[tuple[str, str, dict[str, Any]]] = []

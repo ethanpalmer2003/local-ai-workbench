@@ -73,14 +73,14 @@ function selectedAsrPort() {
 function stageRuntime(stage, services) {
   const info = lastLifecycle?.stages?.[stage] || {};
   const owner = info.owner || info.group || '';
-  const service = services.get(owner);
+  const service = stage === 'asr' ? services.get('asr') || services.get(owner) : services.get(owner);
   const loaded = service?.loaded;
   const state =
     typeof loaded === 'boolean' ? (loaded ? 'loaded' : 'unloaded') : STAGE_MODEL_STATES[info.state] || 'unloaded';
   const active = Boolean(service?.ready || service?.listening) || STAGE_ACTIVE_STATES.has(info.state);
   const fallback = stage === 'asr' ? selectedAsrFramework() || owner : owner;
   const label = (uiMetadata?.service_labels || {})[owner] || fallback;
-  const port = stage === 'asr' ? selectedAsrPort() : service?.port;
+  const port = stage === 'asr' ? service?.port || selectedAsrPort() : service?.port;
   return {
     framework: port ? `${label} :${port}` : label || 'none',
     frameworkActive: active,

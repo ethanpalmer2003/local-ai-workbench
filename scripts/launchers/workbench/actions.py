@@ -290,7 +290,7 @@ def autostart_practice(*, seams: ActionSeams | None = None) -> None:
         print(f"[FAIL] speech workspace autostart failed: {error}", flush=True)
 
 
-AUTOSTART_LOCAL_LISTENERS = ("audiocpp", "koboldcpp", "llamacpp", "polystrata", "sdcpp")
+AUTOSTART_LOCAL_LISTENERS = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "polystrata", "sdcpp")
 
 
 def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
@@ -321,15 +321,14 @@ def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
 
 def _start_local_listener(service_id: str, active: ActionSeams) -> dict[str, Any]:
     endpoint = api.LISTENER_ENDPOINTS[service_id]
-    if endpoint.internal_port is None:
-        raise RuntimeError(f"{service_id} has no internal port for its lazy listener")
     listening = launch_util.port_listening if active.port_listening is None else active.port_listening
     with _state_lock:
         listener = _hosted.get(service_id)
         if _listener_alive(listener):
             return _state(service_id, active)
         _hosted.pop(service_id, None)
-        busy = next((port for port in (endpoint.port, endpoint.internal_port) if listening(port)), None)
+        ports = (endpoint.port,) if endpoint.internal_port is None else (endpoint.port, endpoint.internal_port)
+        busy = next((port for port in ports if listening(port)), None)
         if busy is not None:
             raise RuntimeError(
                 f"{service_id} is already listening on port {busy}; "

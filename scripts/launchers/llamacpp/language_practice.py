@@ -66,8 +66,11 @@ def start_image():
     )
 
 
-def start_comfyui():
-    """The ComfyUI service: reuse a healthy server, otherwise start it headless on its default port."""
+def start_comfyui(port: int | None = None):
+    """The ComfyUI service: reuse a healthy server, otherwise start it headless on its port."""
+    target = base_cfg.COMFYUI_PORT if port is None else port
+    if port is None and native.lazy_proxy_running(target):
+        return None
     comfy = project_cfg.COMFYUI_ROCM_DIR
     candidates = (
         comfy / "python_env" / project_cfg.exe_name("python"),
@@ -87,21 +90,13 @@ def start_comfyui():
         [str(python), "-m", "rocm_sdk", "path", "--root"], cwd=str(comfy), env=env, text=True
     ).strip()
     env.update(HIP_PATH=sdk, ROCM_PATH=sdk)
-    command = [
-        str(python),
-        "main.py",
-        "--listen",
-        "127.0.0.1",
-        "--port",
-        str(base_cfg.COMFYUI_PORT),
-        "--disable-auto-launch",
-    ]
+    command = [str(python), "main.py", "--listen", "127.0.0.1", "--port", str(target), "--disable-auto-launch"]
     return native.start_server(
         command,
         (comfy / "main.py", python),
-        base_cfg.COMFYUI_PORT,
+        target,
         "ComfyUI",
-        lambda: launch_util.port_listening(base_cfg.COMFYUI_PORT),
+        lambda: launch_util.port_listening(target),
         lambda: native.matches(command),
         env=env,
         component_key="comfyui",

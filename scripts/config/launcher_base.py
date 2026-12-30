@@ -201,6 +201,7 @@ SDCPP_SERVICE = SdcppStartupRequestServiceSettings(
 )
 SDCPP_BUILDS = {"rocm": project_cfg.SDCPP_ROCM_DIR, "vulkan": project_cfg.SDCPP_VULKAN_DIR}
 COMFYUI_PORT = 8188
+COMFYUI_INTERNAL_PORT = 8189
 
 _SDCPP_RECORDS = (
     ("nova3d-q4", str(model_path(ModelId.IMAGEGEN_NOVA3DCGXL_ILV90_Q4_K)), "nova3d", {}),

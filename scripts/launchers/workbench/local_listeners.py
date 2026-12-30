@@ -2,18 +2,23 @@
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config.coding_agent import clients as coding_clients
-from scripts.launchers import polystrata_proxy, proxy_lazy
+from scripts.launchers import comfyui_proxy, polystrata_proxy, proxy_lazy
 from scripts.launchers.koboldcpp import kobold_lite
 from scripts.launchers.llamacpp import llamacpp_proxy
 from scripts.launchers.proxy_util import ThreadedServer
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.speech.both.audiocpp import audiocpp_proxy
+from scripts.launchers.workbench import asr_listener
 
-SERVICES = ("audiocpp", "koboldcpp", "llamacpp", "polystrata", "sdcpp")
+SERVICES = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "polystrata", "sdcpp")
 
 
-def start(service_id: str, *, public_port: int, internal_port: int) -> proxy_lazy.ThreadedProxy | ThreadedServer:
+def start(service_id: str, *, public_port: int, internal_port: int | None) -> proxy_lazy.ThreadedProxy | ThreadedServer:
     """Bind one lazy listener on a Workbench thread, without spawning a proxy process."""
+    if service_id == "asr":
+        return asr_listener.start_listener(public_port)
+    if internal_port is None:
+        raise ValueError(f"{service_id} has no internal port for its listener")
     if service_id == "llamacpp":
         backend = llamacpp_proxy.backend_for_service(public_port, internal_port)
         return proxy_lazy.start_lazy_proxy(
@@ -40,4 +45,6 @@ def start(service_id: str, *, public_port: int, internal_port: int) -> proxy_laz
         return sdcpp_proxy.start_listener(public_port=public_port, internal_port=internal_port)
     if service_id == "koboldcpp":
         return kobold_lite.start_listener(public_port=public_port, internal_port=internal_port)
+    if service_id == "comfyui":
+        return comfyui_proxy.start_listener(public_port=public_port, internal_port=internal_port)
     raise ValueError(f"{service_id} has no in-process lazy listener")
