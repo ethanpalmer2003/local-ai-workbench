@@ -152,17 +152,6 @@ const NUMBER_UNITS = {
   gib: 1024 ** 3,
   tib: 1024 ** 4,
 };
-const UNIT_LABELS = {
-  b: 'B',
-  kb: 'KB',
-  mb: 'MB',
-  gb: 'GB',
-  tb: 'TB',
-  kib: 'KiB',
-  mib: 'MiB',
-  gib: 'GiB',
-  tib: 'TiB',
-};
 const NUMBER_PATTERN = /^([+-]?(?:\d[\d,]*\.?\d*|\.\d+))\s*(%|[kKmMgGtTpP]i?[bB]|[bB])?$/;
 
 function parseNumericText(text) {
@@ -176,7 +165,10 @@ function parseNumericText(text) {
 }
 
 function numericColumnInfo(entries, column) {
-  let saw = false;
+  const values = [];
+  let hasMemory = false;
+  let hasPercent = false;
+  let hasPlain = false;
   let largest = 0;
   let largestUnit = '';
   for (const entry of entries) {
@@ -184,34 +176,45 @@ function numericColumnInfo(entries, column) {
     if (isBlank(text)) continue;
     const parsed = parseNumericText(text);
     if (!parsed) return null;
-    saw = true;
-    if (parsed.unit && parsed.unit !== '%' && parsed.unit in NUMBER_UNITS) {
+    if (parsed.unit === '%') {
+      hasPercent = true;
+      values.push(parsed.value);
+    } else if (parsed.unit && parsed.unit in NUMBER_UNITS) {
+      hasMemory = true;
       const size = parsed.value * NUMBER_UNITS[parsed.unit];
+      values.push(size);
       if (size >= largest) {
         largest = size;
         largestUnit = parsed.unit;
       }
+    } else if (parsed.unit) {
+      return null;
+    } else {
+      hasPlain = true;
+      values.push(parsed.value);
     }
   }
-  if (!saw) return null;
-  if (!largestUnit) return { kind: 'number', unit: '' };
+  if (!values.length) return null;
+  if (hasMemory && (hasPercent || hasPlain)) return null;
+  if (hasPercent && hasPlain) return null;
+  const kind = hasMemory ? 'bytes' : hasPercent ? 'percent' : 'number';
   const large = memoryUnit === 'GB' ? 'gb' : 'gib';
   const small = memoryUnit === 'GB' ? 'mb' : 'mib';
-  return { kind: 'bytes', unit: largest >= NUMBER_UNITS[large] ? large : small };
+  const unit = kind === 'bytes' ? (largest >= NUMBER_UNITS[large] ? large : small) : '';
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const span = high - low;
+  const step =
+    kind === 'number' && Number.isInteger(low) && Number.isInteger(high)
+      ? Math.max(1, Math.round(span / 100))
+      : Math.max(span / 100, 0.1);
+  return { kind, unit, min: low, max: high, step };
 }
 
-function parseRangeInput(text, info) {
-  const trimmed = String(text || '').trim();
-  if (!trimmed) return null;
-  if (info.kind === 'bytes') {
-    const parsed = parseNumericText(trimmed);
-    if (!parsed || parsed.unit === '%') return null;
-    const unit = parsed.unit || info.unit;
-    if (!(unit in NUMBER_UNITS)) return null;
-    return parsed.value * NUMBER_UNITS[unit];
-  }
-  const parsed = parseNumericText(trimmed);
-  return parsed ? parsed.value : null;
+function rangeValueText(info, value) {
+  if (info.kind === 'bytes') return bytes(value);
+  if (info.kind === 'percent') return `${Number(value.toFixed(1))}%`;
+  return String(Number(value.toFixed(2)));
 }
 
 function filterNumber(cell, info) {
@@ -228,7 +231,7 @@ function filterNumber(cell, info) {
 }
 
 function emptyRange() {
-  return { minText: '', maxText: '', min: null, max: null };
+  return { min: null, max: null };
 }
 
 function filterActive(filter) {
@@ -405,24 +408,57 @@ export function table(columns, rows, options = {}) {
     let body;
     if (info) {
       const range = filter;
-      const unit = info.kind === 'bytes' ? ` (${UNIT_LABELS[info.unit]})` : '';
-      const field = (key, label) => {
-        const input = el('input', {
-          type: 'text',
-          class: 'column-filter-range-input',
-          inputmode: 'decimal',
-          placeholder: `${label}${unit}`,
+      const startMin = range.min === null || range.min === undefined ? info.min : range.min;
+      const startMax = range.max === null || range.max === undefined ? info.max : range.max;
+      const minOutput = el('output', { class: 'column-filter-range-output' });
+      const maxOutput = el('output', { class: 'column-filter-range-output' });
+      const slider = (label, value) =>
+        el('input', {
+          type: 'range',
+          class: 'column-filter-range-slider',
+          min: String(info.min),
+          max: String(info.max),
+          step: String(info.step),
+          value: String(value),
           'aria-label': `${label} ${labels[column] || 'column'}`,
         });
-        input.value = range[`${key}Text`] || '';
-        input.addEventListener('input', () => {
-          range[`${key}Text`] = input.value;
-          range[key] = parseRangeInput(input.value, info);
-          draw();
-        });
-        return input;
+      const minInput = slider('Min', startMin);
+      const maxInput = slider('Max', startMax);
+      const minField = el(
+        'div',
+        { class: 'column-filter-range-field' },
+        el('div', { class: 'column-filter-range-head' }, el('span', { text: 'Min' }), minOutput),
+        minInput,
+      );
+      const maxField = el(
+        'div',
+        { class: 'column-filter-range-field' },
+        el('div', { class: 'column-filter-range-head' }, el('span', { text: 'Max' }), maxOutput),
+        maxInput,
+      );
+      minOutput.textContent = rangeValueText(info, startMin);
+      maxOutput.textContent = rangeValueText(info, startMax);
+      const sync = (changed) => {
+        let low = Number(minInput.value);
+        let high = Number(maxInput.value);
+        if (low > high) {
+          if (changed === 'min') {
+            high = low;
+            maxInput.value = String(high);
+          } else {
+            low = high;
+            minInput.value = String(low);
+          }
+        }
+        range.min = low <= info.min ? null : low;
+        range.max = high >= info.max ? null : high;
+        minOutput.textContent = rangeValueText(info, low);
+        maxOutput.textContent = rangeValueText(info, high);
+        draw();
       };
-      body = el('div', { class: 'column-filter-range' }, field('min', 'Min'), field('max', 'Max'));
+      minInput.addEventListener('input', () => sync('min'));
+      maxInput.addEventListener('input', () => sync('max'));
+      body = el('div', { class: 'column-filter-range' }, minField, maxField);
     } else {
       const selected = filter;
       const options = el('div', { class: 'column-filter-options' });
