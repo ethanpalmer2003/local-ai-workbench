@@ -32,9 +32,9 @@ from scripts.review.checks.workbench.frontend_core import (
     path_issues,
     read,
 )
-from scripts.review.checks.workbench.frontend_literals import _add_values as _add_values
-from scripts.review.checks.workbench.frontend_literals import _metadata_literals as _metadata_literals
+from scripts.review.checks.workbench.frontend_literals import add_values as _add_values
 from scripts.review.checks.workbench.frontend_literals import backend_owned_labels as _backend_owned_labels
+from scripts.review.checks.workbench.frontend_literals import metadata_literals as _metadata_literals
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.section_output import emit_capped
 

@@ -412,7 +412,7 @@ class WorkbenchApiTests(unittest.TestCase):
             path = root / "one.log"
             path.write_text("first\nsecond\nthird\n", encoding="utf-8")
             text = api.log_tail("logs/one.log", 2, roots=(root,), base_dir=base)
-            rows = api._log_rows(roots=(root,), base_dir=base)
+            rows = api.log_rows(roots=(root,), base_dir=base)
             with self.assertRaises(ValueError):
                 api.log_tail("../outside.log", roots=(root,), base_dir=base)
         self.assertEqual(text, "second\nthird")

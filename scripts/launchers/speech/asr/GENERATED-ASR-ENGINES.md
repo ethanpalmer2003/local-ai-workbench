@@ -8,16 +8,16 @@ Sources: `launcher_profiles`, `ASR_FILE_PROFILES` and `coverage()`.
 | Engine | Framework | Model |
 | --- | --- | --- |
 | `audiocpp-cohere2` | AudioCpp | Cohere Transcribe 2.0 |
+| `parakeetcpp-fluid` | parakeet.cpp (Vulkan) | Fluid Speech Pro 0.6B |
+| `llamacpp-gemma-audio` | llama.cpp | Gemma 4 E4B audio |
 | `audiocpp-nemotron` | AudioCpp | Nemotron 3.5 Streaming 0.6B |
 | `nemo-speechcpp` | NeMo-Speech.cpp | Nemotron 3.5 Streaming 0.6B |
 | `parakeetcpp-nemotron-streaming` | parakeet.cpp (CPU streaming) | Nemotron 3.5 Streaming 0.6B |
 | `parakeetcpp-v3` | parakeet.cpp (Vulkan) | Parakeet TDT v3 0.6B |
-| `parakeetcpp-fluid` | parakeet.cpp (Vulkan) | Fluid Speech Pro 0.6B |
 | `speechcpp` | speech.cpp | Qwen3-ASR 0.6B |
-| `whispercpp-vulkan-fa` | whisper.cpp | Whisper large-v3-turbo Q5 |
-| `llamacpp-qwen-1.7b` | llama.cpp | Qwen3-ASR 1.7B |
 | `audiocpp-qwen3` | AudioCpp | Qwen3-ASR 1.7B |
-| `llamacpp-gemma-audio` | llama.cpp | Gemma 4 E4B audio |
+| `llamacpp-qwen-1.7b` | llama.cpp | Qwen3-ASR 1.7B |
+| `whispercpp-vulkan-fa` | whisper.cpp | Whisper large-v3-turbo Q5 |
 
 ## File profiles
 

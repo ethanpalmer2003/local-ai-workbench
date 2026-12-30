@@ -6,7 +6,7 @@ from scripts.config.models import api as model_cfg
 from scripts.launchers.workbench import api as workbench_api
 
 
-def _add_values(owners: dict[str, str], values: Iterable[str], label: str) -> None:
+def add_values(owners: dict[str, str], values: Iterable[str], label: str) -> None:
     for value in values:
         owners[value] = label
 
@@ -25,7 +25,7 @@ def _metadata_rows(metadata: dict[str, object], key: str) -> list[dict[str, obje
     return [row for row in value if isinstance(row, dict)] if isinstance(value, list) else []
 
 
-def _metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
+def metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
     owners: dict[str, str] = {}
     for key in ("stages", "coding", "multilingual", "listeners"):
         for row in _metadata_rows(metadata, key):
@@ -37,7 +37,7 @@ def _metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
                         _add_fields(owners, model, ("id", "label"), "workbench /api/ui metadata")
     routes = metadata.get("routes")
     if isinstance(routes, dict):
-        _add_values(owners, (value for value in routes.values() if isinstance(value, str)), "workbench routes")
+        add_values(owners, (value for value in routes.values() if isinstance(value, str)), "workbench routes")
     return owners
 
 

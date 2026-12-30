@@ -17,12 +17,12 @@ MODEL_NAME_ALLOWED = (
 MARKDOWN_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
 
-def _line_at(text: str, offset: int) -> int:
+def line_at(text: str, offset: int) -> int:
     """One-based line number holding a character offset."""
     return text.count("\n", 0, offset) + 1
 
 
-def _cached_text(path: Path) -> str:
+def cached_text(path: Path) -> str:
     """A Markdown file's text, BOM stripped, read once per gate run."""
     return file_sets.read_text(path, encoding="utf-8-sig", errors="replace")
 
@@ -30,7 +30,7 @@ def _cached_text(path: Path) -> str:
 RETIRED_LOG = project_cfg.NOTES_DIR / "RETIRED.md"
 
 
-def _retired_entries() -> list[tuple[str, tuple[str, ...]]]:
+def retired_entries() -> list[tuple[str, tuple[str, ...]]]:
     """The retired names and explicit aliases listed in the retirement log."""
     if not RETIRED_LOG.is_file():
         return []
@@ -48,10 +48,10 @@ def _retired_entries() -> list[tuple[str, tuple[str, ...]]]:
     return entries
 
 
-def _retired_terms() -> list[tuple[str, re.Pattern[str]]]:
+def retired_terms() -> list[tuple[str, re.Pattern[str]]]:
     """One compiled matcher per retired entry, covering its name and written aliases."""
     terms = []
-    for name, aliases in _retired_entries():
+    for name, aliases in retired_entries():
         alternatives = []
         for term in (name, *aliases):
             alternatives.append(re.escape(term).replace(r"\ ", r"\s+"))
@@ -60,28 +60,28 @@ def _retired_terms() -> list[tuple[str, re.Pattern[str]]]:
     return terms
 
 
-def _retired_name_issues(files: list[Path]) -> list[str]:
+def retired_name_issues(files: list[Path]) -> list[str]:
     """Retired entries belong only in the retirement log, with their reason."""
     issues = []
     for path in files:
         if path.suffix != ".md" or path.resolve() == RETIRED_LOG.resolve():
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        text = _cached_text(path)
-        for name, pattern in _retired_terms():
+        text = cached_text(path)
+        for name, pattern in retired_terms():
             match = pattern.search(text)
             if match:
-                place = f"{relative}:{_line_at(text, match.start())}"
+                place = f"{relative}:{line_at(text, match.start())}"
                 issues.append(f"{place}: names retired entry {name}; move it to notes/RETIRED.md with the reason")
     return issues
 
 
-def _model_names_skipped(relative: str) -> bool:
+def model_names_skipped(relative: str) -> bool:
     """The catalog, dated evidence and native layouts may name an instance."""
     return relative.startswith(MODEL_NAME_ALLOWED)
 
 
-def _model_name_issues(files: list[Path]) -> list[str]:
+def model_name_issues(files: list[Path]) -> list[str]:
     """Model ids and weight filenames live in the catalog. A document names the role instead."""
     terms = [model.label for model in model_cfg.MODELS]
     terms.extend(Path(model.filename).name for model in model_cfg.MODELS if model.filename)
@@ -91,17 +91,17 @@ def _model_name_issues(files: list[Path]) -> list[str]:
         if path.suffix != ".md":
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        if _model_names_skipped(relative):
+        if model_names_skipped(relative):
             continue
-        text = _cached_text(path)
+        text = cached_text(path)
         found = next((term for term in named if term in text), None)
         if found:
-            place = f"{relative}:{_line_at(text, text.find(found))}"
+            place = f"{relative}:{line_at(text, text.find(found))}"
             issues.append(f"{place}: names a catalog model ({found}); name the role and link the catalog")
     return issues
 
 
-def _hub_sibling_issues(files: list[Path]) -> list[str]:
+def hub_sibling_issues(files: list[Path]) -> list[str]:
     """A folder's hub names every sibling document, so a reader landing in the folder finds the rest."""
     folders: dict[Path, list[Path]] = {}
     for path in files:
@@ -114,7 +114,7 @@ def _hub_sibling_issues(files: list[Path]) -> list[str]:
             continue
         named: set[Path] = set()
         for hub in hubs:
-            named |= _linked_files(hub, _cached_text(hub))
+            named |= linked_files(hub, cached_text(hub))
         for member in members:
             if member.name in {"README.md", "AGENTS.md"} or member.resolve() in named:
                 continue
@@ -123,7 +123,7 @@ def _hub_sibling_issues(files: list[Path]) -> list[str]:
     return issues
 
 
-def _linked_files(path: Path, text: str) -> set[Path]:
+def linked_files(path: Path, text: str) -> set[Path]:
     """The files a document links, resolved, so a sibling link and a `../` link compare the same."""
     targets = set()
     for match in MARKDOWN_LINK.finditer(text):

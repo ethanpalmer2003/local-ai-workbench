@@ -16,15 +16,11 @@ from scripts.review.checks.docs_duplicates import duplicate_sentence_issues
 from scripts.review.checks.docs_policy import MARKDOWN_LINK as MARKDOWN_LINK
 from scripts.review.checks.docs_policy import MODEL_NAME_ALLOWED as MODEL_NAME_ALLOWED
 from scripts.review.checks.docs_policy import RETIRED_LOG as RETIRED_LOG
-from scripts.review.checks.docs_policy import _cached_text as _cached_text
-from scripts.review.checks.docs_policy import _hub_sibling_issues as _hub_sibling_issues
-from scripts.review.checks.docs_policy import _line_at as _line_at
-from scripts.review.checks.docs_policy import _linked_files as _linked_files
-from scripts.review.checks.docs_policy import _model_name_issues as _model_name_issues
-from scripts.review.checks.docs_policy import _model_names_skipped as _model_names_skipped
-from scripts.review.checks.docs_policy import _retired_entries as _retired_entries
-from scripts.review.checks.docs_policy import _retired_name_issues as _retired_name_issues
-from scripts.review.checks.docs_policy import _retired_terms as _retired_terms
+from scripts.review.checks.docs_policy import cached_text as _cached_text
+from scripts.review.checks.docs_policy import hub_sibling_issues as _hub_sibling_issues
+from scripts.review.checks.docs_policy import line_at as _line_at
+from scripts.review.checks.docs_policy import model_name_issues as _model_name_issues
+from scripts.review.checks.docs_policy import retired_name_issues as _retired_name_issues
 from scripts.review.checks.docs_tables import (
     GENERATED_NAME,
     HEADING_LINE,

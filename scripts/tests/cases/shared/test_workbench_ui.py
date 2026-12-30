@@ -446,7 +446,8 @@ class WorkbenchUiTests(unittest.TestCase):
         for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Framework loaded", "Model state"):
             self.assertIn(f"'{label}'", settings)
         self.assertIn(
-            "STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), direction: 'asc' }",
+            "STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), "
+            "direction: 'asc' }",
             settings,
         )
         self.assertIn("function stageRowCells", settings)

@@ -88,16 +88,6 @@ def model_provider(conf: llamacpp.LlamaConfig, *, api_key: str | None = None) ->
     }
 
 
-def _client_setup(
-    conf: llamacpp.LlamaConfig,
-    provider: dict[str, Any] | None,
-    client: coding_clients.SharedStartupRequestCodingClientSettings,
-) -> tuple[dict[str, Any], dict[str, str]]:
-    client.agent_dir.mkdir(parents=True, exist_ok=True)
-    resolved = model_provider(conf) if provider is None else provider
-    return resolved, os.environ.copy()
-
-
 def _read_json_object(path: Path) -> dict[str, Any]:
     """Read a JSON object from *path*, or an empty dict when the file is absent."""
     if not path.is_file():

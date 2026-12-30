@@ -27,6 +27,7 @@ from scripts.launchers.speech.asr.shared import workspace as speech_workspace
 from scripts.launchers.speech.asr.shared.practice_runtime import PracticeRuntime
 from scripts.launchers.workbench import api, local_listeners
 from scripts.shared.execution_context import execution_context
+from scripts.shared.tables import render_table
 from scripts.shared.wait import http_ready, wait_ready
 
 _owned: dict[str, Popen[Any]] = {}
@@ -365,20 +366,24 @@ def _print_listener_summary(started: list[str], skipped: list[str], failed: int)
     kinds = {service_id: api.LISTENER_ENDPOINTS[service_id].listener_kind for service_id in active}
     proxy_count = sum(1 for kind in kinds.values() if kind != "built")
     built_count = len(kinds) - proxy_count
-    lines = [
-        f"\n[workbench] Lazy listeners ({proxy_count} proxy, {built_count} built)",
-        f"  {'Purpose':<22} {'Type':<7} {'Framework':<11} {'Listener':<9} Target",
-    ]
+    rows = []
     for row in _purpose_rows(active):
         endpoint = api.LISTENER_ENDPOINTS[row["service_id"]]
         note = " (already listening)" if row["service_id"] in skipped else ""
-        lines.append(
-            f"  {row['title']:<22} {row['kind']:<7} {row['framework']:<11} :{endpoint.port:<8} "
-            f"{_listener_target(row['service_id'])}{note}"
+        rows.append(
+            [
+                row["title"],
+                row["kind"],
+                row["framework"],
+                f":{endpoint.port}",
+                f"{_listener_target(row['service_id'])}{note}",
+            ]
         )
+    table = render_table(rows, ("Purpose", "Type", "Framework", "Listener", "Target"))
     suffix = f", {failed} failed" if failed else ""
-    lines.append(f"\n[workbench] {len(active)} listener(s) ready{suffix}; models load on first request.")
-    print("\n".join(lines), flush=True)
+    print(f"\n[workbench] Lazy listeners ({proxy_count} proxy, {built_count} built)", flush=True)
+    print(table, flush=True)
+    print(f"\n[workbench] {len(active)} listener(s) ready{suffix}; models load on first request.", flush=True)
 
 
 def _start_local_listener(service_id: str, active: ActionSeams) -> dict[str, Any]:

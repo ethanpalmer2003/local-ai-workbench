@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
-from scripts.review.checks import docs, docs_duplicates
+from scripts.review.checks import docs, docs_duplicates, docs_policy
 from scripts.review.checks.prose import list_runs
 
 BASE = Path(project_cfg.BASE_DIR)
@@ -304,8 +304,8 @@ class ModelNameTests(unittest.TestCase):
     def test_catalog_and_dated_evidence_are_skipped(self):
         for relative in ("scripts/config/models/README.md", "notes/REVIEWS.md", "scripts/tests/notes/OUTCOMES.md"):
             with self.subTest(relative=relative):
-                self.assertTrue(docs._model_names_skipped(relative))
-        self.assertFalse(docs._model_names_skipped("scripts/launchers/asr/README.md"))
+                self.assertTrue(docs_policy.model_names_skipped(relative))
+        self.assertFalse(docs_policy.model_names_skipped("scripts/launchers/asr/README.md"))
 
 
 class GeneratedPageTests(unittest.TestCase):
