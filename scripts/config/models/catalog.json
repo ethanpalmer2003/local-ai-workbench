@@ -6,7 +6,7 @@
       "label": "speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0",
       "filename": "tdt-0.6b-v3-q8_0.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/c77726e46ceaab96b5a5a3328915edb44c73209d/tdt-0.6b-v3-q8_0.gguf",
-      "notes": "Separate GGUF format from NeMo and AudioCpp.",
+      "notes": "",
       "sha256": "4d69a4a6683f4f2d952bad794c1357ca6eb628027695b4699c5a9ad4cd07d757",
       "source_page": null
     },
@@ -15,7 +15,7 @@
       "label": "speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0",
       "filename": "nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/c77726e46ceaab96b5a5a3328915edb44c73209d/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
-      "notes": "Separate GGUF format from NeMo and AudioCpp.",
+      "notes": "",
       "sha256": "ba2f13eccd4a5245be728f77e6149bd6a4fdcdd133ff2e08ac6005bcef7a99f1",
       "source_page": null
     },
@@ -51,7 +51,7 @@
       "label": "speech/asr/parakeetcpp/silero-vad-f16",
       "filename": "silero-vad-f16.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/main/silero-vad-f16.gguf",
-      "notes": "Not interchangeable with the Whisper VAD package.",
+      "notes": "",
       "sha256": "8160489282352accc0e95925c2f6bf3d76fb8f7bccdce5c7e46808cb15e8443c",
       "source_page": null
     },
@@ -69,7 +69,7 @@
       "label": "speech/asr/audiocpp/silero-vad",
       "filename": "silero-vad/silero_vad_16k.safetensors",
       "url": "https://raw.githubusercontent.com/0xShug0/audio.cpp/0125a9911441bd70987d0394dca10f0d8dfbb1d6/assets/framework/models/silero_vad/silero_vad_16k.safetensors",
-      "notes": "Not interchangeable with other engines' GGUF packages.",
+      "notes": "",
       "sha256": "c59271c284ae9c8335d795d60e0bfdb71aaaceec578d9bd9ffc1b8153c319ea1",
       "source_page": null
     },
@@ -87,7 +87,7 @@
       "label": "speech/tts/audiocpp/kokoro-audiocpp-multilingual-q8_0",
       "filename": "kokoro-82m-multilingual-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Kokoro-82M-GGUF/kokoro-82m-multilingual-q8_0.gguf",
-      "notes": "Selectable but unprobed: no live probe or benchmark arm runs it, and Supertonic 3 stays the practice voice. Multilingual with bundled UniDic/eSpeak resources and all voices; Japanese also requires the MeCab runtime DLL.",
+      "notes": "",
       "sha256": "c6864b5b66e94c83b94c45ad71f6cd1a445f25db19cfc0e59de28c694424ab18",
       "source_page": null,
       "speech_class": "fast-multilingual"
@@ -97,7 +97,7 @@
       "label": "speech/tts/audiocpp/supertonic-3-q8_0",
       "filename": "supertonic-3-q8_0.gguf",
       "url": "https://huggingface.co/koboldcpp/tts/resolve/main/audiocpp/supertonic-3-q8_0.gguf",
-      "notes": "One self-contained GGUF with its text config and voice styles embedded: 31 languages and ten preset voices (M1-M5, F1-F5). Shared with KoboldCpp through its AudioCpp port.",
+      "notes": "",
       "sha256": "9edd05cf92feab49c6b29721d14c86566459dca7f4a6eeb99306372cdce03697",
       "source_page": "https://huggingface.co/Supertone/supertonic",
       "speech_class": "fast-multilingual"
@@ -145,7 +145,7 @@
       "label": "imagegen/nova3DCGXL_ilV90_q4_K",
       "filename": "nova3DCGXL_ilV90_q4_K.gguf",
       "url": null,
-      "notes": "Civitai page hosts fp16 safetensors, not this Q4_K GGUF; exact quantized source unconfirmed.",
+      "notes": "",
       "sha256": "b74e873988f7443faa921e2d95ba6695f3c7bafc591b9c28fc5beedbae7b2937",
       "source_page": "https://civitai.com/models/715287/nova-3dcg-xl"
     },
@@ -208,7 +208,7 @@
       "label": "embeddings/embeddinggemma-2-Q8_0-unsloth",
       "filename": "embeddinggemma-2-Q8_0-unsloth.gguf",
       "url": "https://huggingface.co/unsloth/embeddinggemma-2-GGUF/resolve/main/embeddinggemma-2-Q8_0.gguf",
-      "notes": "Used by the documentation duplicate check; mean pooling, 768 dimensions.",
+      "notes": "",
       "sha256": "6f1bd4ac6c5df7444f9cca7ca36cafe6cfa34cd6f49fefb1e0b4be8143aed8bc",
       "source_page": null
     },
@@ -244,7 +244,7 @@
       "label": "llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16",
       "filename": "multilingual_models/mmproj-BF16.gguf",
       "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/mmproj-BF16.gguf",
-      "notes": "Replaced the ggml-org Q8_0 projector: 991552320 bytes vs 559874848.",
+      "notes": "",
       "sha256": "ee01cba03fd9c71ea2ea722225d24a84f72e7197714367e550ef705ef8851bc6",
       "source_page": null
     },
@@ -271,7 +271,7 @@
       "label": "videogen/ltx-2.5-22b-distilled-UD-Q4_K_XL",
       "filename": "unet/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/distilled/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
-      "notes": "Text encoder is the elix3r GGUF pair.",
+      "notes": "",
       "sha256": "55442750eb0013d94fffaa4dadb577c5f4dc07107ec04389d41444f6e517d980",
       "source_page": null
     },
@@ -289,7 +289,7 @@
       "label": "speech/asr/llamacpp/cohere-transcribe-2.0-q8_0",
       "filename": "cohere_asr/cohere-transcribe-2.0-Q8_0.gguf",
       "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2.0-Q8_0.gguf",
-      "notes": "Requires the matching Q8_0 audio projector.",
+      "notes": "",
       "sha256": "5f116bff673ecc27741874ee67d1a21e81afac19ea6bdf0444a49d91dbf1077b",
       "source_page": null
     },
@@ -298,7 +298,7 @@
       "label": "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0",
       "filename": "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
       "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/Qwen3-ASR-1.7B-Q8_0.gguf",
-      "notes": "Requires the matching Q8_0 audio projector.",
+      "notes": "",
       "sha256": "cd5f5ce9d7c9c03ff47d54d7f2726e63a39e61e3001640c5d08b6e4d3aed1e6d",
       "source_page": null
     },
@@ -325,7 +325,7 @@
       "label": "imagegen/flux-3-image-klein-UD-Q4_K_XL",
       "filename": "flux-3-image-klein-UD-Q4_K_XL.gguf",
       "url": "https://huggingface.co/unsloth/flux-3-image-klein-GGUF/blob/main/flux-3-image-klein-UD-Q4_K_XL.gguf",
-      "notes": "Unsloth Dynamic UD-Q4_K_XL of the FLUX 3 Image Klein distilled denoiser.",
+      "notes": "",
       "sha256": "0a057e07550a5b2169e344d686171a7dd3c7d82c7d8d1d1605d8d881c16e9fa7",
       "source_page": null
     },
@@ -334,7 +334,7 @@
       "label": "imagegen/qwen3vl-4b-UD-Q4_K_XL",
       "filename": "Qwen3-VL-4B-Instruct-UD-Q4_K_XL.gguf",
       "url": "https://huggingface.co/unsloth/Qwen3-VL-4B-Instruct-GGUF/blob/main/Qwen3-VL-4B-Instruct-UD-Q4_K_XL.gguf",
-      "notes": "Text/vision encoder for FLUX 3 Image Klein in sd.cpp and ComfyUI-GGUF.",
+      "notes": "",
       "sha256": "a5563711a524defc06d67438a497ce4ba9a0fb126f28456a9f207e2ad104eb75",
       "source_page": null
     },
@@ -343,7 +343,7 @@
       "label": "imagegen/flux2-vae",
       "filename": "flux2-vae.safetensors",
       "url": "https://huggingface.co/Comfy-Org/flux2-dev/blob/main/split_files/vae/flux2-vae.safetensors",
-      "notes": "FLUX.2 family VAE, shared by FLUX 3 Image Klein.",
+      "notes": "",
       "sha256": "d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d4053f0ec1fa1ca02f9c4b5",
       "source_page": null
     },
@@ -352,7 +352,7 @@
       "label": "imagegen/qwen3vl-8b-UD-Q4_K_XL",
       "filename": "Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf",
       "url": "https://huggingface.co/unsloth/Qwen3-VL-8B-Instruct-GGUF/blob/main/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf",
-      "notes": "Text encoder for Qwen-Image-2.1 in sd.cpp and ComfyUI-GGUF.",
+      "notes": "",
       "sha256": "e3d1a6e87c5cb31e054f2c3bc0dd82ffde052f613de5eef3665b7bd33c9b703e",
       "source_page": null
     },
@@ -361,7 +361,7 @@
       "label": "imagegen/qwen3vl-8b-mmproj-q8_0",
       "filename": "mmproj-qwen3vl-8b-it-q8_0.gguf",
       "url": "https://huggingface.co/gguf-org/qwen-image-2.1-gguf/blob/main/mmproj-qwen3vl-8b-it-q8_0.gguf",
-      "notes": "Vision projector for Qwen-Image-2.1 image editing in sd.cpp.",
+      "notes": "",
       "sha256": "c6ba85508d82f42590e6eb77d5340369ab6fecf107a7561d809523d8aa5f3bfd",
       "source_page": null
     },
@@ -370,7 +370,7 @@
       "label": "imagegen/qwen-image-2.1-vae",
       "filename": "qwen_image_2.1_vae_bf16.safetensors",
       "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/vae/qwen_image_2.1_vae_bf16.safetensors",
-      "notes": "Earlier Qwen-Image VAEs are not interchangeable.",
+      "notes": "",
       "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
       "source_page": null
     },
@@ -379,7 +379,7 @@
       "label": "imagegen/qwen-image-2.1-turbo-Q4_K_M",
       "filename": "qwen-image-2.1-turbo-Q4_K_M.gguf",
       "url": "https://huggingface.co/unsloth/Qwen-Image-2.1-Turbo-GGUF/blob/main/qwen-image-2.1-turbo-Q4_K_M.gguf",
-      "notes": "Unsloth Q4_K_M of the Qwen-Image-2.1 Turbo distilled denoiser (8 steps).",
+      "notes": "",
       "sha256": "8940e8b522af886e0c0f5afddf720e82dd223cb9a43580b5f61c4d740452ac20",
       "source_page": null
     },
@@ -442,7 +442,7 @@
       "label": "speech/asr/parakeetcpp/fluid-speech-pro-q8_0",
       "filename": "fluid-speech-pro-q8_0.gguf",
       "url": "https://huggingface.co/FluidVoice-Labs/fluid-speech-pro-gguf/resolve/fee970d9ac83f6d236632d39b67cbec12f5a9020/fluid-speech-pro-q8_0.gguf",
-      "notes": "Fluid Speech Pro Q8_0 for parakeet.cpp; 25 European languages, auto language detection; Parakeet TDT 0.6B v3 layout; CC BY 4.0.",
+      "notes": "",
       "sha256": "1b9c613fe3b058895885105e696c203a1a0b47c37eace80d18b51e20dcdc5ffd",
       "source_page": "https://huggingface.co/FluidVoice-Labs/fluid-speech-pro-gguf"
     }
