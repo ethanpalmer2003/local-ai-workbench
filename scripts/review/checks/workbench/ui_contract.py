@@ -594,8 +594,12 @@ def _table_clip_issues() -> list[str]:
     root = project_cfg.component("workbench").launcher_dir / "ui"
     components = _read(root / "components.js")
     issues: list[str] = []
-    if "export function clipText" not in components or "value.slice(-(limit - 3))" not in components:
-        issues.append("table clip cells must keep the end of the value with a leading ellipsis")
+    if "export function clipText" not in components or "value.slice(-limit)" not in components:
+        issues.append("table clip cells must keep the end of the value without an ellipsis")
+    for path in sorted((project_cfg.component("workbench").launcher_dir / "ui").rglob("*.css")):
+        css = _read(path)
+        if "text-overflow: ellipsis" in css or "text-overflow:ellipsis" in css:
+            issues.append(f"{path.name} cutoffs must not use ellipsis")
     if "clipText(value, className)" not in components:
         issues.append("shared clip cell must use the shared start cutoff")
     for name in ("docs.js", "evidence.js", "harnesses.js"):

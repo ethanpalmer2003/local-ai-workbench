@@ -48,7 +48,7 @@ export function clipText(text, className = '') {
       ? CLIP_LIMITS['data-short']
       : CLIP_DEFAULT_LIMIT;
   if (value.length <= limit) return value;
-  return `...${value.slice(-(limit - 3))}`;
+  return value.slice(-limit);
 }
 
 export function clipCell(text, className = '') {
