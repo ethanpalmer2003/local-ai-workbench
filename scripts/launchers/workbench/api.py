@@ -60,6 +60,7 @@ ListenerMap = dict[int, list[int]]
 ListenerFinder = Callable[..., ListenerMap]
 ReadyProbe = Callable[[tuple[str, ServiceEndpoint]], bool]
 LoadedProbe = Callable[[tuple[str, ServiceEndpoint]], bool | None]
+FrameworkProbe = Callable[[tuple[str, ServiceEndpoint]], bool | None]
 LAZY_MODEL_SERVICES = frozenset({"llamacpp", "polystrata", "audiocpp", "sdcpp", "comfyui"})
 
 
@@ -84,6 +85,7 @@ class ServiceRow(TypedDict):
     internal_port: int | None
     ready: bool
     listening: bool
+    framework_loaded: bool | None
     loaded: bool | None
     pid: int | None
     launch: str
@@ -443,8 +445,7 @@ def _ready(item: tuple[str, ServiceEndpoint]) -> bool:
     return http_ready(url, timeout=0.4)
 
 
-def _loaded_state(item: tuple[str, ServiceEndpoint]) -> bool | None:
-    """Whether a lazy proxy currently has a model backend loaded, or None when not probed."""
+def _lazy_health(item: tuple[str, ServiceEndpoint]) -> dict[str, object] | None:
     service_id, endpoint = item
     if service_id not in LAZY_MODEL_SERVICES:
         return None
@@ -455,8 +456,27 @@ def _loaded_state(item: tuple[str, ServiceEndpoint]) -> bool | None:
         payload = response.json()
     except (requests.RequestException, ValueError):
         return None
-    backend = payload.get("backend") if isinstance(payload, dict) else None
+    return payload if isinstance(payload, dict) else None
+
+
+def _framework_loaded(item: tuple[str, ServiceEndpoint]) -> bool | None:
+    """Whether a lazy proxy has its framework backend process running."""
+    payload = _lazy_health(item)
+    if payload is None:
+        return None
+    backend = payload.get("backend")
     return backend == "loaded" if isinstance(backend, str) else None
+
+
+def _loaded_state(item: tuple[str, ServiceEndpoint]) -> bool | None:
+    """Whether the model weights are loaded. ComfyUI loads models per workflow, so unknown while up."""
+    service_id, _endpoint = item
+    if service_id not in LAZY_MODEL_SERVICES:
+        return None
+    framework = _framework_loaded(item)
+    if service_id == "comfyui":
+        return False if framework is False else None
+    return framework
 
 
 def service_endpoint(service_id: str) -> str:
@@ -481,14 +501,17 @@ def _service_rows(
     listening: ListenerFinder | None = None,
     ready_probe: ReadyProbe | None = None,
     loaded_probe: LoadedProbe | None = None,
+    framework_probe: FrameworkProbe | None = None,
 ) -> list[ServiceRow]:
     finder = launch_util.listening_pids_by_port if listening is None else listening
     probe = _ready if ready_probe is None else ready_probe
     loaded_probe_fn = _loaded_state if loaded_probe is None else loaded_probe
+    framework_probe_fn = _framework_loaded if framework_probe is None else framework_probe
     listeners = finder(endpoint.port for endpoint in LISTENER_ENDPOINTS.values())
     with ThreadPoolExecutor(max_workers=len(LISTENER_ENDPOINTS)) as pool:
         ready = dict(zip(LISTENER_ENDPOINTS, pool.map(probe, LISTENER_ENDPOINTS.items()), strict=True))
         loaded = dict(zip(LISTENER_ENDPOINTS, pool.map(loaded_probe_fn, LISTENER_ENDPOINTS.items()), strict=True))
+        framework = dict(zip(LISTENER_ENDPOINTS, pool.map(framework_probe_fn, LISTENER_ENDPOINTS.items()), strict=True))
     return [
         {
             "id": service_id,
@@ -497,6 +520,7 @@ def _service_rows(
             "internal_port": endpoint.internal_port,
             "ready": ready[service_id],
             "listening": bool(listeners.get(endpoint.port)),
+            "framework_loaded": framework[service_id],
             "loaded": loaded[service_id],
             "pid": (listeners.get(endpoint.port) or [None])[0],
             "launch": SERVICE_BATS.get(service_id, ""),

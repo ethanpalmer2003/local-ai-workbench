@@ -19,7 +19,7 @@ button[aria-selected="true"] { background: var(--accent-bg); border-color: var(-
 .topbar-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; }
 .topbar-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
 .stage-rows { display: flex; flex-direction: column; gap: 0; width: fit-content; max-width: 100%; overflow-x: auto; }
-.stage-row { display: grid; grid-template-columns: 7.5rem 16rem 9rem 10rem 5.5rem 6.5rem; align-items: center; gap: 8px; padding: 5px 0; }
+.stage-row { display: grid; grid-template-columns: 7.5rem 16rem 9rem 10rem 5.5rem 8.5rem 6.5rem; align-items: center; gap: 8px; padding: 5px 0; }
 .stage-head { padding: 0 0 5px; }
 .stage-head + .stage-row, .stage-row + .stage-row { border-top: 1px solid var(--line); }
 .stage-purpose { font-size: 12px; font-weight: 600; color: var(--fg); }

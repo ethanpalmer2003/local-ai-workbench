@@ -206,12 +206,17 @@ class WorkbenchApiTests(unittest.TestCase):
             listening=lambda *_args: {},
             ready_probe=lambda _item: False,
             loaded_probe=lambda item: True if item[0] == "polystrata" else None,
+            framework_probe=lambda item: True if item[0] == "llamacpp" else None,
         )
         self.assertEqual([row["id"] for row in rows], list(api.LISTENER_ENDPOINTS))
         loaded = {row["id"]: row["loaded"] for row in rows}
         self.assertEqual(loaded["polystrata"], True)
         self.assertIsNone(loaded["comfyui"])
         self.assertIsNone(loaded["koboldcpp"])
+        framework = {row["id"]: row["framework_loaded"] for row in rows}
+        self.assertTrue(framework["llamacpp"])
+        self.assertIsNone(framework["comfyui"])
+        self.assertIsNone(framework["koboldcpp"])
         self.assertTrue(all("label" not in row and "role" not in row for row in rows))
         categories = {row["id"]: row["category"] for row in rows}
         self.assertEqual(categories["audiocpp"], ["asr", "tts", "tts-multilingual"])
@@ -265,6 +270,13 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(coding["llm-coding-moe"]["model"], "qwen4-35b-a3b-ud-iq4_xs")
         self.assertEqual(coding["llm-coding-moe"]["models"][0]["id"], "qwen4-35b-a3b-ud-iq4_xs")
         self.assertEqual(coding["llm-coding-dense"]["framework"], "llamacpp")
+        multilingual = ui["multilingual"]
+        self.assertEqual(len(multilingual), 3)
+        self.assertEqual([row["title"] for row in multilingual], ["Multilingual TTS"] * 3)
+        self.assertEqual([row["category"] for row in multilingual], ["tts-multilingual"] * 3)
+        self.assertTrue(all(row["framework"] == "audiocpp" for row in multilingual))
+        self.assertEqual(len({row["model"] for row in multilingual}), 3)
+        self.assertTrue(all(len(row["models"]) == 1 for row in multilingual))
         self.assertEqual([row["id"] for row in ui["listeners"]], ["koboldcpp"])
         self.assertEqual(ui["listeners"][0]["title"], "KoboldCpp")
         self.assertEqual(ui["listeners"][0]["model_state"], "none")

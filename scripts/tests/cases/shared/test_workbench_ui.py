@@ -387,7 +387,7 @@ class WorkbenchUiTests(unittest.TestCase):
             '.runtime-state[data-state="active"], .runtime-state[data-state="loaded"] { color: var(--ok); }', styles
         )
         self.assertIn('.runtime-state[data-state="loading"] { color: var(--warn); }', styles)
-        self.assertIn("grid-template-columns: 7.5rem 16rem 9rem 10rem 5.5rem 6.5rem;", styles)
+        self.assertIn("grid-template-columns: 7.5rem 16rem 9rem 10rem 5.5rem 8.5rem 6.5rem;", styles)
         self.assertNotIn("minmax(10rem, 1fr)", styles)
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         self.assertIn("row.framework ? `${row.label} (${row.framework})` : row.label", settings)
@@ -412,11 +412,12 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("status.workbench?.port", app)
         self.assertIn("service.port", settings)
         self.assertIn("service?.loaded", settings)
+        self.assertIn("service?.framework_loaded", settings)
 
     def test_stage_row_combines_controls_framework_and_model_status(self):
         settings = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
         self.assertIn("function stageHeaderRow", settings)
-        for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Model state"):
+        for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Framework loaded", "Model state"):
             self.assertIn(f"text: '{label}'", settings)
         self.assertIn("function stageRowElement", settings)
         self.assertIn("stageModelSelects.push(model)", settings)
@@ -425,7 +426,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("selectedAsrPort", settings)
         self.assertIn("coding-mode", settings)
         self.assertIn("function listenerRuntime", settings)
-        self.assertIn("listenerEntries", settings)
+        self.assertIn("frameworkLoaded", settings)
+        self.assertIn("multilingualEntries", settings)
         self.assertIn("row.mode", settings)
         self.assertIn("service?.loaded", settings)
         self.assertIn("syncStatus", settings)

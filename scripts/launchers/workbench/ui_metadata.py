@@ -16,7 +16,7 @@ from scripts.launchers.shared.services.service_lifecycle import (
     SELECT_STAGES,
     STAGE_CATEGORIES,
 )
-from scripts.launchers.speech.asr.shared import stages
+from scripts.launchers.speech.asr.shared import practice_models, stages
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, gateway_href
 from scripts.launchers.workbench.ui_links import SERVICE_PRESENTATION, UI_ROUTES, ui_links
 
@@ -123,6 +123,30 @@ def _dense_coding_models() -> list[dict[str, object]]:
     return [_catalog_model_choice(label) for label in labels]
 
 
+def _multilingual_rows() -> list[dict[str, object]]:
+    models = [
+        {"id": row["id"], "label": row["label"], "available": row["available"]}
+        for row in practice_models.tts_models()
+        if model_cfg.get(str(row["catalog_id"])).category == "tts-multilingual"
+    ]
+    if not models:
+        return []
+    framework = DEFAULT_FRAMEWORKS["tts-multilingual"]
+    return [
+        {
+            "id": f"tts-multilingual-{str(model['id']).rsplit('/', 1)[-1]}",
+            "category": "tts-multilingual",
+            "title": model_cfg.category_label("tts-multilingual"),
+            "framework": framework,
+            "service_id": framework,
+            "model": model["id"],
+            "models": [model],
+            "mode": DEFAULT_MODE,
+        }
+        for model in models
+    ]
+
+
 def _coding_rows() -> list[dict[str, object]]:
     moe_models = _moe_coding_models()
     dense_models = _dense_coding_models()
@@ -188,6 +212,7 @@ def ui_metadata() -> dict[str, Any]:
     return {
         "stages": stage_rows,
         "coding": _coding_rows(),
+        "multilingual": _multilingual_rows(),
         "listeners": _listener_rows(),
         "combinations": sorted(stages.COMBINATIONS, key=str.casefold),
         "stage_modes": [{"id": mode, "title": MODE_TITLES[mode]} for mode in MODES],

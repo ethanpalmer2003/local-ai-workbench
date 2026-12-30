@@ -33,6 +33,13 @@ const MODEL_STATE_LABELS = {
   unknown: 'unknown',
   none: 'no model',
 };
+const FRAMEWORK_STATE_LABELS = {
+  loaded: 'loaded',
+  loading: 'loading',
+  unloaded: 'unloaded',
+  unknown: 'unknown',
+  none: 'no framework',
+};
 
 const busy = () => stageBusy;
 const defaultMode = () => uiMetadata?.default_mode || '';
@@ -75,8 +82,21 @@ function stageRuntime(stage, services) {
   const owner = info.owner || info.group || '';
   const service = stage === 'asr' ? services.get('asr') || services.get(owner) : services.get(owner);
   const loaded = service?.loaded;
+  const lifecycleState = STAGE_MODEL_STATES[info.state] || 'unloaded';
   const state =
-    typeof loaded === 'boolean' ? (loaded ? 'loaded' : 'unloaded') : STAGE_MODEL_STATES[info.state] || 'unloaded';
+    typeof loaded === 'boolean'
+      ? loaded
+        ? 'loaded'
+        : 'unloaded'
+      : service?.framework_loaded === true
+        ? 'unknown'
+        : lifecycleState;
+  const frameworkLoaded =
+    typeof service?.framework_loaded === 'boolean'
+      ? service.framework_loaded
+        ? 'loaded'
+        : 'unloaded'
+      : STAGE_MODEL_STATES[info.state] || 'unloaded';
   const active = Boolean(service?.ready || service?.listening) || STAGE_ACTIVE_STATES.has(info.state);
   const fallback = stage === 'asr' ? selectedAsrFramework() || owner : owner;
   const label = (uiMetadata?.service_labels || {})[owner] || fallback;
@@ -84,6 +104,7 @@ function stageRuntime(stage, services) {
   return {
     framework: port ? `${label} :${port}` : label || 'none',
     frameworkActive: active,
+    frameworkLoaded,
     modelState: state,
   };
 }
@@ -91,10 +112,13 @@ function stageRuntime(stage, services) {
 function codingRuntime(coding, services) {
   const service = coding?.service_id ? services.get(coding.service_id) : null;
   const state = service?.loaded === true ? 'loaded' : service?.loaded === false ? 'unloaded' : 'unknown';
+  const frameworkLoaded =
+    service?.framework_loaded === true ? 'loaded' : service?.framework_loaded === false ? 'unloaded' : 'unknown';
   const label = (uiMetadata?.service_labels || {})[coding?.service_id] || coding?.service_id || 'Coding';
   return {
     framework: service ? `${label} :${service.port}` : label,
     frameworkActive: Boolean(service?.ready || service?.listening),
+    frameworkLoaded,
     modelState: state,
   };
 }
@@ -103,10 +127,13 @@ function listenerRuntime(listener, services) {
   const service = listener?.service_id ? services.get(listener.service_id) : null;
   const state =
     listener?.model_state || (service?.loaded === true ? 'loaded' : service?.loaded === false ? 'unloaded' : 'none');
+  const frameworkLoaded =
+    service?.framework_loaded === true ? 'loaded' : service?.framework_loaded === false ? 'unloaded' : 'none';
   const label = (uiMetadata?.service_labels || {})[listener?.service_id] || listener?.title || '';
   return {
     framework: service ? `${label} :${service.port}` : label,
     frameworkActive: Boolean(service?.ready || service?.listening),
+    frameworkLoaded,
     modelState: state,
   };
 }
@@ -116,12 +143,15 @@ function fillRuntime(ref, runtime) {
   ref.framework.textContent = runtime.framework;
   ref.listener.dataset.state = frameworkState;
   ref.listener.textContent = frameworkState;
+  ref.frameworkLoaded.dataset.state = runtime.frameworkLoaded;
+  ref.frameworkLoaded.textContent = FRAMEWORK_STATE_LABELS[runtime.frameworkLoaded] || runtime.frameworkLoaded;
   ref.modelState.dataset.state = runtime.modelState;
   ref.modelState.textContent = MODEL_STATE_LABELS[runtime.modelState] || runtime.modelState;
   ref.element.dataset.framework = frameworkState;
   ref.element.dataset.model = runtime.modelState;
+  const frameworkLoadedText = FRAMEWORK_STATE_LABELS[runtime.frameworkLoaded] || runtime.frameworkLoaded;
   const modelText = MODEL_STATE_LABELS[runtime.modelState] || runtime.modelState;
-  ref.element.title = `${runtime.framework}; listener ${frameworkState}; model ${modelText}`;
+  ref.element.title = `${runtime.framework}; listener ${frameworkState}; framework ${frameworkLoadedText}; model ${modelText}`;
 }
 
 function syncStageStatuses() {
@@ -233,6 +263,7 @@ function stageHeaderRow() {
     el('span', { class: 'stage-column', text: 'Mode' }),
     el('span', { class: 'stage-column', text: 'Framework' }),
     el('span', { class: 'stage-column', text: 'Listener' }),
+    el('span', { class: 'stage-column', text: 'Framework loaded' }),
     el('span', { class: 'stage-column', text: 'Model state' }),
   );
 }
@@ -311,9 +342,10 @@ function stageRowElement(row, modes) {
   }
   const framework = el('span', { class: 'stage-cell runtime-framework' });
   const listener = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework' });
+  const frameworkLoaded = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework-loaded' });
   const modelState = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'model' });
-  element.append(framework, listener, modelState);
-  return { element, framework, listener, modelState };
+  element.append(framework, listener, frameworkLoaded, modelState);
+  return { element, framework, listener, frameworkLoaded, modelState };
 }
 
 function ensureStageSwitches(lifecycle) {
@@ -323,8 +355,9 @@ function ensureStageSwitches(lifecycle) {
     return { ...row, kind: 'stage' };
   });
   const extraEntries = (uiMetadata?.coding || []).map((row) => ({ ...row, kind: 'coding' }));
+  const multilingualEntries = (uiMetadata?.multilingual || []).map((row) => ({ ...row, kind: 'multilingual' }));
   const listenerEntries = (uiMetadata?.listeners || []).map((row) => ({ ...row, kind: 'listener' }));
-  const entries = [...stageEntries, ...extraEntries, ...listenerEntries].sort((left, right) =>
+  const entries = [...stageEntries, ...extraEntries, ...multilingualEntries, ...listenerEntries].sort((left, right) =>
     String(left.title).localeCompare(String(right.title), undefined, { numeric: true, sensitivity: 'base' }),
   );
   const stageKey = entries
@@ -345,8 +378,17 @@ function ensureStageSwitches(lifecycle) {
   holder.replaceChildren(
     stageHeaderRow(),
     ...entries.map((row) => {
-      const { element, framework, listener, modelState } = stageRowElement(row, modes);
-      stageRowRefs.push({ id: row.id, kind: row.kind, spec: row, element, framework, listener, modelState });
+      const { element, framework, listener, frameworkLoaded, modelState } = stageRowElement(row, modes);
+      stageRowRefs.push({
+        id: row.id,
+        kind: row.kind,
+        spec: row,
+        element,
+        framework,
+        listener,
+        frameworkLoaded,
+        modelState,
+      });
       return element;
     }),
   );

@@ -276,6 +276,7 @@ def _ordering_issues() -> list[str]:
     image_models = list(ui.get("image_models", []))
     providers = [row["label"] for row in ui.get("nonlocal_providers", [])]
     coding = [row["title"] for row in ui.get("coding", [])]
+    multilingual = [row["title"] for row in ui.get("multilingual", [])]
     listeners = [row["title"] for row in ui.get("listeners", [])]
     views = list(ui.get("views", []))
     groups = list(ui.get("view_groups", []))
@@ -291,6 +292,7 @@ def _ordering_issues() -> list[str]:
         (image_models == sorted(image_models, key=str.casefold), "image model list must be alphabetical"),
         (providers == sorted(providers, key=str.casefold), "nonlocal provider list must be alphabetical"),
         (coding == sorted(coding, key=str.casefold), "coding rows must be alphabetical"),
+        (multilingual == sorted(multilingual, key=str.casefold), "multilingual rows must be alphabetical"),
         (listeners == sorted(listeners, key=str.casefold), "listener rows must be alphabetical"),
         (ordered_groups, "tab lists must be alphabetical within each group"),
         ("Object.keys(stages).sort" in settings, "stage readiness must be alphabetical"),
@@ -390,7 +392,7 @@ def _category_label_issues() -> list[str]:
         issues.append("model categories must all have a CATEGORY_LABELS entry")
     if len(labels) != len(set(labels.values())):
         issues.append("CATEGORY_LABELS must give each category a unique display label")
-    for key in ("stages", "coding"):
+    for key in ("stages", "coding", "multilingual"):
         for row in ui.get(key, []):
             category = row.get("category")
             title = row.get("title")
