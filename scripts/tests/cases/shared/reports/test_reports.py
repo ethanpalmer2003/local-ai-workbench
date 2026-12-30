@@ -42,6 +42,17 @@ class ReportOutputs(unittest.TestCase):
         with self.assertRaises(KeyError):
             benchmark._completion_request("unused", "prompt", 20, 1, post=lambda *_args: {"tokens_predicted": 20})
 
+    def test_profile_prefill_only_reports_measured_prompt_depth(self):
+        memory = {"resident": {}, "peak_process_used_mb": None, "peak_total_used_mb": None}
+        short = benchmark.Sample(16, 1.0, 16.0, 32, 0.4, 0)
+        rows = benchmark._decode_profile(None, "vulkan/qwen4", "qwen4", {"code": [short]}, {"code": short}, memory, [])
+        self.assertEqual(rows[0]["prefill_tok_s"], "")
+        self.assertEqual(rows[0]["prefill_s"], "")
+        deep = benchmark.Sample(16, 1.0, 16.0, 1024, 2.0, 0)
+        rows = benchmark._decode_profile(None, "vulkan/qwen4", "qwen4", {"code": [deep]}, {"code": deep}, memory, [])
+        self.assertEqual(rows[0]["prefill_tok_s"], "512.0")
+        self.assertEqual(rows[0]["prefill_s"], "2.00")
+
     def test_benchmark_does_not_replace_an_existing_server(self):
         calls: list[tuple[object, ...]] = []
 

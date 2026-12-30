@@ -45,6 +45,7 @@ OVERTHINK_PROMPTS: dict[str, str] = {
 FILLER_SENTENCE = (
     "The quick brown fox jumps over the lazy dog while the benchmark measures decode throughput at depth. "
 )
+MIN_PREFILL_TOKENS = 512
 
 
 def _build_filler(target_tokens: int) -> str:
@@ -189,13 +190,13 @@ def _run_profile(
                     full_prompt = filler + prompt
                     monitor.stage = f"warmup-{label}"
                     warmup_started = time.perf_counter()
-                    cold: list[Sample] = []
                     lifecycle.warmup(
-                        lambda cold=cold, full_prompt=full_prompt: cold.append(
-                            _completion_request(base_url, full_prompt, warmup_tokens, request_timeout, False)
+                        lambda full_prompt=full_prompt: _completion_request(
+                            base_url, full_prompt, warmup_tokens, request_timeout, False
                         )
                     )
-                    prefill[label] = cold[0]
+                    monitor.stage = f"prefill-{label}"
+                    prefill[label] = _completion_request(base_url, full_prompt, warmup_tokens, request_timeout, False)
                     warmup_seconds[label] = time.perf_counter() - warmup_started
                     monitor.stage = f"resident-{label}"
                     resident[label] = snapshot_dict(process.pid)
@@ -374,6 +375,12 @@ def _run_overthink(
     return failed
 
 
+def _prefill_fields(cold: Sample) -> tuple[str, str]:
+    if cold.prompt_tokens < MIN_PREFILL_TOKENS or cold.prompt_seconds <= 0:
+        return "-", ""
+    return f"{cold.prompt_tokens_per_second:.1f}", f"{cold.prompt_seconds:.2f}"
+
+
 def _decode_profile(
     build_name: str | None,
     run_label: str,
@@ -400,12 +407,9 @@ def _decode_profile(
     for label, samples in results.items():
         all_samples.extend(samples)
         cold = prefill[label]
+        prefill_rate, prefill_seconds = _prefill_fields(cold)
         avg_seconds = statistics.mean(s.seconds for s in samples)
-        line = (
-            f"{run_label}\t{label}\t{samples[0].tokens}\t"
-            f"{cold.prompt_tokens}\t{cold.prompt_tokens_per_second:.1f}\t"
-            f"{_summarize(samples)}"
-        )
+        line = f"{run_label}\t{label}\t{samples[0].tokens}\t{cold.prompt_tokens}\t{prefill_rate}\t{_summarize(samples)}"
         summary_lines.append(line)
         print(line, flush=True)
         csv_rows.append(
@@ -414,8 +418,8 @@ def _decode_profile(
                 "prompt": label,
                 "tokens": str(samples[0].tokens),
                 "ctx_depth": str(cold.prompt_tokens),
-                "prefill_tok_s": f"{cold.prompt_tokens_per_second:.1f}",
-                "prefill_s": f"{cold.prompt_seconds:.2f}",
+                "prefill_tok_s": "" if prefill_rate == "-" else prefill_rate,
+                "prefill_s": prefill_seconds,
                 "decode_avg_s": f"{avg_seconds:.1f}",
                 "decode_tok_s": _summarize(samples),
                 "cached_tokens": str(statistics.median(s.cached_tokens for s in samples)),
@@ -425,11 +429,9 @@ def _decode_profile(
         avg_seconds = statistics.mean(s.seconds for s in all_samples)
         cold_tokens = sum(prefill[label].prompt_tokens for label in results)
         cold_seconds = sum(prefill[label].prompt_seconds for label in results)
-        line = (
-            f"{run_label}\toverall\t{all_samples[0].tokens}\t"
-            f"{cold_tokens}\t{cold_tokens / cold_seconds if cold_seconds else 0.0:.1f}\t"
-            f"{_summarize(all_samples)}"
-        )
+        measured = all(_prefill_fields(prefill[label])[0] != "-" for label in results)
+        rate = f"{cold_tokens / cold_seconds:.1f}" if measured and cold_seconds else "-"
+        line = f"{run_label}\toverall\t{all_samples[0].tokens}\t{cold_tokens}\t{rate}\t{_summarize(all_samples)}"
         summary_lines.append(line)
         print(line, flush=True)
         csv_rows.append(
@@ -438,8 +440,8 @@ def _decode_profile(
                 "prompt": "overall",
                 "tokens": str(all_samples[0].tokens),
                 "ctx_depth": str(cold_tokens),
-                "prefill_tok_s": f"{cold_tokens / cold_seconds:.1f}" if cold_seconds else "",
-                "prefill_s": f"{cold_seconds:.2f}",
+                "prefill_tok_s": "" if rate == "-" else rate,
+                "prefill_s": f"{cold_seconds:.2f}" if rate != "-" else "",
                 "decode_avg_s": f"{avg_seconds:.1f}",
                 "decode_tok_s": _summarize(all_samples),
                 "cached_tokens": str(statistics.median(s.cached_tokens for s in all_samples)),
