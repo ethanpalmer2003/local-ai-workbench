@@ -69,7 +69,7 @@
       "label": "speech/asr/audiocpp/silero-vad",
       "filename": "silero-vad/silero_vad_16k.safetensors",
       "url": "https://raw.githubusercontent.com/0xShug0/audio.cpp/0125a9911441bd70987d0394dca10f0d8dfbb1d6/assets/framework/models/silero_vad/silero_vad_16k.safetensors",
-      "notes": "16 kHz Silero streaming VAD helper on CPU; uses no VRAM. Not interchangeable with other engines' GGUF packages.",
+      "notes": "Not interchangeable with other engines' GGUF packages.",
       "sha256": "c59271c284ae9c8335d795d60e0bfdb71aaaceec578d9bd9ffc1b8153c319ea1",
       "source_page": null
     },
@@ -127,7 +127,7 @@
       "label": "imagegen/clip_g",
       "filename": "nova3d/clip_g.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/clip/clip_g.safetensors",
-      "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
+      "notes": "",
       "sha256": "f9c9e5dbf8656c721843036ea9ce66924d2a46d7c1863f7840f6423d2e6740c4",
       "source_page": null
     },
@@ -136,7 +136,7 @@
       "label": "imagegen/clip_l",
       "filename": "nova3d/clip_l.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/clip/clip_l.safetensors",
-      "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
+      "notes": "",
       "sha256": "5f3ae97c492814d39e7122e8300c6fceeb7bb0e99647f5cd62252471e35160b5",
       "source_page": null
     },
@@ -154,7 +154,7 @@
       "label": "imagegen/xlVAEC_c91",
       "filename": "nova3d/xlVAEC_c91.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/vae/xlVAEC_c91.safetensors",
-      "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
+      "notes": "",
       "sha256": "6862842484a76ae2d53501ecd6f7188299654d1d3454dc5c9b5d131287593b61",
       "source_page": null
     },
@@ -163,7 +163,7 @@
       "label": "speech/asr/audiocpp/qwen3-asr-1.7b-q8_0",
       "filename": "qwen3-asr-1.7b-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/73ce4162f6cce370dd533c6782b772135c1b2a8e/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
-      "notes": "One self-contained GGUF with embedded config, unlike the llama.cpp weights plus mmproj pair.",
+      "notes": "",
       "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
       "source_page": null
     },
@@ -172,7 +172,7 @@
       "label": "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS",
       "filename": "coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf",
       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
-      "notes": "Unsloth dynamic IQ4_XS of Qwen4-35B-A3B. The main shard is 20.5 GB of IQ4 experts and dense tensors. Shard 2 is the shared 21.76 GB Q8_0 per-layer token embedding from Unsloth's UD-Q8_K_XL pack, not this pack's 11.5 GB IQ4_NL table, so both engines read one Q8 table. On gfx1101 this quant decodes 2x the Q4_K_XL pack: llama.cpp 45.7/45.6 tok/s at 32K/128K and Strata 70.4/69.1.",
+      "notes": "Unsloth dynamic IQ4_XS of Qwen4-35B-A3B. On gfx1101 this quant decodes 2x the Q4_K_XL pack: llama.cpp 45.7/45.6 tok/s at 32K/128K and Strata 70.4/69.1.",
       "sha256": "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
       "source_page": null
     },
@@ -181,7 +181,7 @@
       "label": "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE",
       "filename": "coding_models/Qwen4-35B-A3B-Q8_K_XL-PLE.gguf",
       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf",
-      "notes": "The shared per-layer token embedding for Qwen4-35B-A3B: the 21.76 GB Q8_0 table from Unsloth's UD-Q8_K_XL pack, kept as the second shard of the IQ4_XS split so llama.cpp and Strata read one Q8 table. The file keeps the IQ4_XS shard name because llama.cpp resolves split siblings by name.",
+      "notes": "",
       "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e",
       "source_page": null
     },
@@ -271,7 +271,7 @@
       "label": "videogen/ltx-2.5-22b-distilled-UD-Q4_K_XL",
       "filename": "unet/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/distilled/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
-      "notes": "Text encoder stays the elix3r GGUF pair; Unsloth ships only the bf16 encoder.",
+      "notes": "Text encoder is the elix3r GGUF pair.",
       "sha256": "55442750eb0013d94fffaa4dadb577c5f4dc07107ec04389d41444f6e517d980",
       "source_page": null
     },
@@ -325,7 +325,7 @@
       "label": "imagegen/flux-3-image-klein-UD-Q4_K_XL",
       "filename": "flux-3-image-klein-UD-Q4_K_XL.gguf",
       "url": "https://huggingface.co/unsloth/flux-3-image-klein-GGUF/blob/main/flux-3-image-klein-UD-Q4_K_XL.gguf",
-      "notes": "Unsloth Dynamic UD-Q4_K_XL of the FLUX 3 Image Klein distilled denoiser. Encoder and VAE are separate catalog entries.",
+      "notes": "Unsloth Dynamic UD-Q4_K_XL of the FLUX 3 Image Klein distilled denoiser.",
       "sha256": "0a057e07550a5b2169e344d686171a7dd3c7d82c7d8d1d1605d8d881c16e9fa7",
       "source_page": null
     },
@@ -370,7 +370,7 @@
       "label": "imagegen/qwen-image-2.1-vae",
       "filename": "qwen_image_2.1_vae_bf16.safetensors",
       "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/vae/qwen_image_2.1_vae_bf16.safetensors",
-      "notes": "Qwen-Image-2.1 VAE. Earlier Qwen-Image VAEs are not interchangeable.",
+      "notes": "Earlier Qwen-Image VAEs are not interchangeable.",
       "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
       "source_page": null
     },
@@ -379,7 +379,7 @@
       "label": "imagegen/qwen-image-2.1-turbo-Q4_K_M",
       "filename": "qwen-image-2.1-turbo-Q4_K_M.gguf",
       "url": "https://huggingface.co/unsloth/Qwen-Image-2.1-Turbo-GGUF/blob/main/qwen-image-2.1-turbo-Q4_K_M.gguf",
-      "notes": "Unsloth Q4_K_M of the Qwen-Image-2.1 Turbo distilled denoiser (8 steps). Encoder, projector and VAE are separate catalog entries.",
+      "notes": "Unsloth Q4_K_M of the Qwen-Image-2.1 Turbo distilled denoiser (8 steps).",
       "sha256": "8940e8b522af886e0c0f5afddf720e82dd223cb9a43580b5f61c4d740452ac20",
       "source_page": null
     },
