@@ -1,10 +1,11 @@
-"""Current host RAM and GPU memory consumers by process, marking Workbench-owned roles."""
+"""Current host RAM and GPU memory consumers by process, marking Workbench-owned roles and harnesses."""
 
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, TypedDict
 
 import psutil
 
+from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
 from scripts.shared.platform import api as platform_api
 from scripts.shared.platform.gpu_memory_types import GpuMemorySnapshot, GpuProcessUsage
@@ -14,6 +15,12 @@ MODEL_ROLES = (
     ("sd-server", "sd.cpp image model"),
     ("audiocpp", "AudioCpp model"),
     ("koboldcpp", "KoboldCpp model"),
+)
+HARNESS_ROLES = (
+    ("freehand", "FreeHand harness"),
+    ("oppi", "Oppi harness"),
+    ("pi", "Pi harness"),
+    ("codex", "Codex harness"),
 )
 WORKBENCH_SCRIPT_HINTS = (
     "scripts.launchers.",
@@ -67,6 +74,24 @@ def _vram_summary(snapshot: GpuMemorySnapshot | None) -> dict[str, object]:
     }
 
 
+def _harness_role(name: str, command_line: str) -> str:
+    lowered_name = name.casefold()
+    if "freehand" in lowered_name:
+        return "FreeHand harness"
+    if lowered_name.startswith("codex"):
+        return "Codex harness"
+    normalized = command_line.replace("\\", "/").casefold()
+    for harness_id, label in HARNESS_ROLES:
+        component = project_cfg.component(f"coding_agent/{harness_id}")
+        markers = (component.framework_dir.as_posix().casefold(), component.state_dir.as_posix().casefold())
+        if any(marker in normalized for marker in markers):
+            return label
+    web_runtime = (project_cfg.TOOL_RUNTIME_DIR / "pi-web").as_posix().casefold()
+    if web_runtime in normalized:
+        return "Harness web"
+    return ""
+
+
 def _inferred_role(name: str, command_line: str) -> str:
     lowered = f"{name} {command_line}".casefold()
     for token, role in MODEL_ROLES:
@@ -74,6 +99,9 @@ def _inferred_role(name: str, command_line: str) -> str:
             return role
     if "comfyui" in lowered or ("main.py" in lowered and "python" in lowered and "framework" in lowered):
         return "ComfyUI model"
+    harness = _harness_role(name, command_line)
+    if harness:
+        return harness
     if any(hint in command_line.casefold() for hint in WORKBENCH_SCRIPT_HINTS):
         return "Workbench script"
     return ""

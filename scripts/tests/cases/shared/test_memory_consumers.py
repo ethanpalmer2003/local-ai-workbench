@@ -3,6 +3,7 @@
 import unittest
 from types import SimpleNamespace
 
+from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime import memory_consumers
 from scripts.shared.platform.gpu_memory_types import GpuMemorySnapshot
 
@@ -50,6 +51,34 @@ class MemoryConsumerTests(unittest.TestCase):
         self.assertEqual(row["role"], "llama.cpp model")
         self.assertIsNone(payload["vram"]["used_mb"])
         self.assertIsNone(payload["ram"])
+
+    def test_harness_processes_are_workbench_scoped(self):
+        freehand = project_cfg.component("coding_agent/freehand").framework_dir / "desktop" / "Freehand.exe"
+        pi_web = project_cfg.TOOL_RUNTIME_DIR / "pi-web" / "dist" / "server" / "index.js"
+        pi_cli = project_cfg.component("coding_agent/pi").framework_dir / "node_modules" / "pi" / "cli.js"
+        oppi = project_cfg.component("coding_agent/oppi").framework_dir / "extension" / "oppi.ts"
+        codex = project_cfg.component("coding_agent/codex").framework_dir / "codex.exe"
+        processes = [
+            _process(50, "Freehand.exe", 400, [str(freehand)]),
+            _process(51, "bun.exe", 300, ["bun", str(pi_web)]),
+            _process(52, "codex.exe", 200, [str(codex)]),
+            _process(53, "bun.exe", 150, ["bun", str(pi_cli)]),
+            _process(54, "bun.exe", 100, ["bun", str(pi_cli), "--extension", str(oppi)]),
+        ]
+        payload = memory_consumers.usage(
+            process_iter=lambda _attrs: processes,
+            vram_rows=lambda: [],
+            adapter_snapshot=lambda: None,
+            ram_provider=lambda: None,
+        )
+        rows = {row["pid"]: row for row in payload["processes"]}
+        self.assertEqual(rows[50]["role"], "FreeHand harness")
+        self.assertEqual(rows[51]["role"], "Harness web")
+        self.assertEqual(rows[52]["role"], "Codex harness")
+        self.assertEqual(rows[53]["role"], "Pi harness")
+        self.assertEqual(rows[54]["role"], "Oppi harness")
+        for pid in (50, 51, 52, 53, 54):
+            self.assertEqual(rows[pid]["scope"], "Workbench")
 
     def test_gpu_sampler_failure_keeps_ram_consumers(self):
         processes = [_process(40, "other.exe", 700, ["other.exe"])]
