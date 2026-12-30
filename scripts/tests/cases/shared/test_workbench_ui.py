@@ -430,6 +430,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("runtimeSort = { key: 'framework', direction: 'asc' }", settings)
         self.assertIn("function sortStageRows", settings)
         self.assertIn("function sortHeaderCell", settings)
+        self.assertIn("function alignStageColumns", settings)
         self.assertIn("function stageRowElement", settings)
         self.assertIn("stageModelSelects.push(model)", settings)
         self.assertIn("stageSelects.push(mode)", settings)

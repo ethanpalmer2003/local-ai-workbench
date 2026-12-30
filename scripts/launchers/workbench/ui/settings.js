@@ -344,6 +344,24 @@ function sortStageRows() {
       active ? `Sort by ${label}, ${runtimeSort.direction === 'asc' ? 'ascending' : 'descending'}` : `Sort by ${label}`,
     );
   }
+  alignStageColumns(holder);
+}
+
+function alignStageColumns(holder) {
+  const rows = [...holder.querySelectorAll('.stage-row')].filter((row) => row instanceof HTMLElement);
+  if (!rows.length) return;
+  for (const row of rows) row.style.gridTemplateColumns = '';
+  const templates = rows.map((row) =>
+    getComputedStyle(row)
+      .gridTemplateColumns.split(' ')
+      .map((value) => parseFloat(value) || 0),
+  );
+  const count = templates[0].length;
+  const widths = Array.from({ length: count }, (_, index) =>
+    Math.max(...templates.map((values) => values[index] || 0)),
+  );
+  const template = widths.map((width) => `${width}px`).join(' ');
+  for (const row of rows) row.style.gridTemplateColumns = template;
 }
 
 function stageRowElement(row, modes) {
