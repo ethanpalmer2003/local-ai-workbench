@@ -634,15 +634,13 @@ export function toggleButton(label, active, title, onclick) {
 }
 
 export function frameworkStatus(service, state) {
-  if (!service) return { text: 'not started', active: false, rank: 0 };
+  const inactive = { text: 'inactive', active: false, rank: 0 };
+  const active = { text: 'active', active: true, rank: 2 };
+  if (!service) return inactive;
   if (state && typeof state.framework_loaded === 'boolean') {
-    return state.framework_loaded
-      ? { text: 'running', active: true, rank: 3 }
-      : { text: 'stopped', active: false, rank: 1 };
+    return state.framework_loaded ? { text: 'active', active: true, rank: 3 } : inactive;
   }
-  if (service.ready) return { text: 'ready', active: true, rank: 2 };
-  if (service.listening) return { text: 'listening', active: true, rank: 2 };
-  return { text: 'not started', active: false, rank: 0 };
+  return service.ready || service.listening ? active : inactive;
 }
 
 export function empty(text) {

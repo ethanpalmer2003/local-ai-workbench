@@ -241,6 +241,16 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertEqual(loopback["lan_url"], "")
         self.assertEqual(loopback["public_routes"], [])
 
+    def test_framework_status_uses_active_and_inactive_only(self):
+        components = (server.UI_DIR / "components.js").read_text(encoding="utf-8")
+        self.assertIn("const inactive = { text: 'inactive', active: false, rank: 0 };", components)
+        self.assertIn("const active = { text: 'active', active: true, rank: 2 };", components)
+        self.assertNotIn("'not started'", components)
+        self.assertNotIn("'stopped'", components)
+        self.assertNotIn("'running'", components)
+        self.assertNotIn("'ready'", components)
+        self.assertNotIn("'listening'", components)
+
     def test_links_tab_lists_workbench_and_framework_uis(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
