@@ -406,6 +406,19 @@ def _payload_row(harness: HarnessWeb, token: str) -> dict[str, Any]:
     }
 
 
+def lan_state(bind_host: str, workbench_port: int, lan_ip: str) -> dict[str, Any]:
+    """How the Workbench is exposed on the local network."""
+    bound = bind_host not in LOOPBACK
+    return {
+        "bind_host": bind_host,
+        "port": workbench_port,
+        "lan_bound": bound,
+        "lan_ip": lan_ip,
+        "lan_url": f"http://{lan_ip}:{workbench_port}/" if bound else "",
+        "public_routes": ["/practice"] if bound else [],
+    }
+
+
 def payload(bind_host: str, workbench_port: int, token: str, lan_ip: str) -> dict[str, Any]:
     """Every harness, its browser link data and the workbench token used by the gateways."""
     rows = [_payload_row(harness, token) for harness in WEB_HARNESSES]
@@ -431,14 +444,8 @@ def payload(bind_host: str, workbench_port: int, token: str, lan_ip: str) -> dic
                 "actions": actions,
             }
         )
-    return {
-        "bind_host": bind_host,
-        "lan_bound": bind_host not in LOOPBACK,
-        "lan_ip": lan_ip,
-        "workbench_port": workbench_port,
-        "defaults": DEFAULT_HARNESSES,
-        "harnesses": rows,
-    }
+    state = lan_state(bind_host, workbench_port, lan_ip)
+    return {**state, "workbench_port": workbench_port, "defaults": DEFAULT_HARNESSES, "harnesses": rows}
 
 
 def _upstream(harness: HarnessWeb, token: str) -> tuple[int, str] | None:

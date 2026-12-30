@@ -4,7 +4,7 @@ import re
 import unittest
 
 from scripts.config import project_config as project_cfg
-from scripts.launchers.workbench import api, server
+from scripts.launchers.workbench import api, harnesses, server
 
 
 class WorkbenchUiTests(unittest.TestCase):
@@ -169,6 +169,16 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("filter-toggle", view)
         self.assertIn("docs: () => getJson('/api/docs')", api_script)
 
+    def test_lan_state_reports_bound_host_and_public_route(self):
+        bound = harnesses.lan_state("lan-host", 5099, "lan-host")
+        loopback = harnesses.lan_state("127.0.0.1", 5099, "lan-host")
+        self.assertTrue(bound["lan_bound"])
+        self.assertEqual(bound["lan_url"], "http://lan-host:5099/")
+        self.assertEqual(bound["public_routes"], ["/practice"])
+        self.assertFalse(loopback["lan_bound"])
+        self.assertEqual(loopback["lan_url"], "")
+        self.assertEqual(loopback["public_routes"], [])
+
     def test_links_tab_lists_workbench_and_framework_uis(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
@@ -180,6 +190,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Workbench UIs", view)
         self.assertIn("Framework UIs", view)
         self.assertIn("Gateway (LAN)", view)
+        self.assertIn("Gateway (PC)", view)
+        self.assertIn("statusPayload.workbench?.lan_bound", view)
         self.assertIn("Proxy (PC)", view)
         self.assertIn("Direct (PC)", view)
         workbench_rows = {row["id"] for row in api.ui_metadata()["links"]["workbench"]}
@@ -325,6 +337,9 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("API connected", app)
         self.assertIn("Listeners unavailable", app)
         self.assertIn("status.workbench?.port", app)
+        self.assertIn("lanStatus", app)
+        self.assertIn("workbench.public_routes", app)
+        self.assertIn("LAN off", app)
 
     def test_header_status_readouts_and_stage_rows_are_single_rows(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
@@ -337,6 +352,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn('id="services-ready"', html)
         self.assertIn('id="listener-count"', rows[0])
         self.assertIn('id="models-installed"', rows[0])
+        self.assertIn('id="lan-status"', rows[0])
         self.assertIn(">Runtime<", rows[0])
         self.assertIn('id="gpu-memory"', rows[1])
         self.assertIn('id="refresh-workbench"', rows[1])

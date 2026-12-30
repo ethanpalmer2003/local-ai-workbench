@@ -454,6 +454,26 @@ def _table_consistency_issues() -> list[str]:
     return issues
 
 
+def _lan_exposure_issues() -> list[str]:
+    """Workbench header and Links tab must show actual LAN binding and public routes."""
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    html = _read(root / "index.html")
+    app = _read(root / "app.js")
+    links = _read(root / "views" / "links.js")
+    checks = (
+        ('id="lan-status"' in html, "Workbench header needs a LAN status readout"),
+        (
+            "workbench.lan_bound" in app and "public_routes" in app and "LAN off" in app,
+            "LAN status readout must distinguish bound and loopback states plus public routes",
+        ),
+        (
+            "statusPayload.workbench?.lan_bound" in links and "Gateway (PC)" in links,
+            "Links tab must label gateways as LAN only when the Workbench is LAN-bound",
+        ),
+    )
+    return [message for passed, message in checks if not passed]
+
+
 def all_issues() -> list[str]:
     return (
         _prose_issues()
@@ -464,6 +484,7 @@ def all_issues() -> list[str]:
         + _css_redundancy_issues()
         + _listener_marker_issues()
         + _table_consistency_issues()
+        + _lan_exposure_issues()
         + _table_search_issues()
         + _review_file_count_issues()
         + _model_choice_label_issues()

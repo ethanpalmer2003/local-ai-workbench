@@ -169,6 +169,7 @@ def _lan_ip() -> str:
 
 
 DEFAULT_TAIL = 200
+QUERY_ROUTES = frozenset({"/api/log-tail", "/api/runs", "/api/output-images", "/api/output-image-info"})
 MAX_ACTION_BYTES = 4096
 API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/health": lambda: {"ok": True},
@@ -684,26 +685,44 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             raise ValueError("Expected a JSON object")
         return body
 
+    def _query_payload(self, path: str, query: str) -> object:
+        if path == "/api/log-tail":
+            values = parse_qs(query)
+            relative = values.get("path", [""])[0]
+            lines = int(values.get("lines", [str(DEFAULT_TAIL)])[0])
+            return {"path": relative, "text": api.log_tail(relative, min(max(lines, 1), 2000))}
+        if path == "/api/runs":
+            selected = _runs_query(query)
+            return api.recent_runs(view=selected.view, content=selected.content or None, media=selected.media or None)
+        if path == "/api/output-images":
+            folder = parse_qs(query).get("folder", [""])[0]
+            return output_images.output_images(folder)
+        relative = parse_qs(query).get("path", [""])[0]
+        return output_images.output_image_details(relative)
+
+    def _status_payload(self) -> object:
+        address = self.server.server_address
+        if isinstance(address, tuple):
+            bind_host, port = str(address[0]), int(address[1])
+        else:
+            bind_host, port = base_cfg.WORKBENCH.host, base_cfg.WORKBENCH.port
+        status_payload = api.status()
+        raw_workbench = status_payload.get("workbench")
+        workbench: dict[str, object] = {}
+        if isinstance(raw_workbench, dict):
+            workbench.update(raw_workbench)
+        workbench["host"] = bind_host
+        workbench.update(harnesses.lan_state(bind_host, port, _lan_ip()))
+        return {**status_payload, "workbench": workbench}
+
     def _api(self, path: str, query: str) -> None:
         try:
             if path == "/api/harnesses":
                 payload: object = self._harnesses_payload()
-            elif path == "/api/log-tail":
-                values = parse_qs(query)
-                relative = values.get("path", [""])[0]
-                lines = int(values.get("lines", [str(DEFAULT_TAIL)])[0])
-                payload: object = {"path": relative, "text": api.log_tail(relative, min(max(lines, 1), 2000))}
-            elif path == "/api/runs":
-                selected = _runs_query(query)
-                payload = api.recent_runs(
-                    view=selected.view, content=selected.content or None, media=selected.media or None
-                )
-            elif path == "/api/output-images":
-                folder = parse_qs(query).get("folder", [""])[0]
-                payload = output_images.output_images(folder)
-            elif path == "/api/output-image-info":
-                relative = parse_qs(query).get("path", [""])[0]
-                payload = output_images.output_image_details(relative)
+            elif path == "/api/status":
+                payload = self._status_payload()
+            elif path in QUERY_ROUTES:
+                payload = self._query_payload(path, query)
             elif path == "/api/output-image":
                 relative = parse_qs(query).get("path", [""])[0]
                 target = output_images.output_image_file(relative)

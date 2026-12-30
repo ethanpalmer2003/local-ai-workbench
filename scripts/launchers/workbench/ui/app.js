@@ -36,6 +36,7 @@ let tabs = [];
 const view = document.getElementById('view');
 const modelsInstalled = document.getElementById('models-installed');
 const workbenchPlatform = document.getElementById('workbench-platform');
+const lanStatus = document.getElementById('lan-status');
 const listenerCount = document.getElementById('listener-count');
 const removeToken = document.getElementById('remove-token');
 const refreshButton = document.getElementById('refresh-workbench');
@@ -161,6 +162,18 @@ async function refreshConnection() {
         ? `Workbench ${status.workbench.platform}`
         : 'Workbench platform';
     }
+    const workbench = status.workbench || {};
+    if (lanStatus) {
+      if (workbench.lan_bound) {
+        const address = `${workbench.lan_ip || workbench.bind_host}:${workbench.port}`;
+        const publicText = (workbench.public_routes || []).join(', ');
+        lanStatus.textContent = publicText ? `LAN ${address} (public ${publicText})` : `LAN ${address}`;
+        lanStatus.title = `LAN ${workbench.bind_host}:${workbench.port}; public ${publicText || 'none'}; gateways token-gated`;
+      } else {
+        lanStatus.textContent = 'LAN off';
+        lanStatus.title = `Loopback only ${workbench.host || '127.0.0.1'}:${workbench.port || 5099}`;
+      }
+    }
     const listeners = [
       ...(status.workbench?.port
         ? [{ id: 'workbench', port: status.workbench.port, ready: true, listening: true }]
@@ -196,6 +209,7 @@ async function refreshConnection() {
     if (listenerCount) listenerCount.textContent = 'Listeners unavailable';
     if (modelsInstalled) modelsInstalled.textContent = 'Models unavailable';
     if (workbenchPlatform) workbenchPlatform.textContent = 'Workbench unavailable';
+    if (lanStatus) lanStatus.textContent = 'LAN unavailable';
     if (gpuMemory) gpuMemory.textContent = 'GPU unavailable';
     if (ramMemory) ramMemory.textContent = 'RAM unavailable';
   }

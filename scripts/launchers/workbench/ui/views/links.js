@@ -36,6 +36,7 @@ export async function render(container) {
       const [ui, statusPayload, states] = await Promise.all([api.ui(), api.status(), api.actions()]);
       const services = new Map(statusPayload.services.map((row) => [row.id, row]));
       const statesById = new Map(states.map((row) => [row.id, row]));
+      const gatewayLabel = statusPayload.workbench?.lan_bound ? 'Gateway (LAN)' : 'Gateway (PC)';
       const links = [
         ...ui.links.workbench.map((row) => ({ ...row, kind: 'Workbench UIs' })),
         ...ui.links.services.map((row) => ({ ...row, kind: 'Framework UIs' })),
@@ -52,7 +53,7 @@ export async function render(container) {
         const address =
           row.kind === 'Framework UIs' || row.gateway || row.proxy || row.direct
             ? addressCell([
-                ['Gateway (LAN)', row.gateway],
+                [gatewayLabel, row.gateway],
                 ['Proxy (PC)', row.proxy],
                 ['Direct (PC)', row.direct],
               ])
