@@ -142,7 +142,10 @@
     <details><summary>Defaults and diagnostics</summary>
     <p class="actions"><button type="button" id="defaults">Refresh defaults</button> <button type="button" id="discover">Inspect server options</button></p>
     <details><summary>Default sources</summary><ul class="hint"><li>Blank fields inherit defaults</li><li>Packaged defaults use GGUF metadata</li><li>Refresh clears overrides</li><li>Config edits may require restart</li></ul><pre id="default-values">Not loaded.</pre></details>
-    <details><summary>Server capabilities</summary><pre id="capabilities">Inspect supported options, values vary by model</pre></details>
+    <div class="settings-section">
+      <h3>Server capabilities</h3>
+      <pre id="capabilities">Inspect supported options, values vary by model</pre>
+    </div>
     </details>
     </div>
   </details>
@@ -201,6 +204,7 @@
       <label>Resolution<input id="video-resolution" type="number" min="64" step="64" placeholder="Default"></label>
       <label>Duration (s)<input id="video-seconds" type="number" min="1" step="0.5" placeholder="Default"></label>
       <label>FPS<input id="video-fps" type="number" min="1" placeholder="Default"></label>
+      <label>Seed<input id="video-seed" type="number" min="0" step="1" placeholder="Default"></label>
       <button type="button" id="video-generate" class="media-action">Generate video</button>
       <figure id="video-result-figure" hidden><video id="video-result" controls></video><figcaption id="video-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
     </fieldset>
@@ -480,6 +484,7 @@
       const inherited = id === 'instr' && config.inherited_tone ? ` · last tone: ${config.inherited_tone}` : '';
       const control = document.getElementById(id);
       control.placeholder = value === undefined ? 'Default' : value === '' ? '(empty)' : String(value);
+      if (id === 'seed') control.value = '42';
       control.title = hint + inherited;
       if (control.tagName === 'SELECT')
         control.options[0].textContent = control.placeholder === 'Default' ? 'Default' : control.placeholder + ' (default)';
@@ -658,8 +663,7 @@
       const response = await fetch(new URL(`${activeDefaults.practice_gateway ? "/proxy/speech-models" : "/v1/models"}?include_params=true&include_session_options=true`, PROXY_URL));
       if (!response.ok) throw new Error(await response.text());
       const models = await response.json(); output.textContent = JSON.stringify(models, null, 2);
-      output.parentElement.open = true;
-    } catch (error) { output.textContent = error.message; output.parentElement.open = true; }
+    } catch (error) { output.textContent = error.message; }
   };
   globalThis.SpeechDiagnostics = {
     refresh: loadDefaults,

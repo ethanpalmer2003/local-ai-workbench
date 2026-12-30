@@ -10,6 +10,8 @@ from scripts.config.launcher_base import LLAMACPP_BUILDS, SDCPP_MODELS, GenericS
 from scripts.config.launcher_profiles import (
     DEFAULT_ASR,
     DEFAULT_MULTILINGUAL_LLM,
+    DEFAULT_SEED,
+    IMAGE_GENERATION_DEFAULTS,
     KOBOLD_CHAT,
     KOKORO_MODEL,
     LANGUAGE_PRACTICE,
@@ -449,14 +451,15 @@ SDCPP_NEGATIVE_PROMPT_LONG = (
     "bad ai-generated"
 )
 
+_SDCPP_DEFAULTS = IMAGE_GENERATION_DEFAULTS["sdcpp"]
 SDCPP_REQUEST_DEFAULTS: dict[str, object] = {
     "sampler_name": "euler_a",
-    "steps": 20,
+    "steps": _SDCPP_DEFAULTS["steps"],
     "clip_skip": 2,
-    "cfg_scale": 4.5,
-    "width": 832,
-    "height": 1216,
-    "seed": 446796035,
+    "cfg_scale": _SDCPP_DEFAULTS["cfg_scale"],
+    "width": _SDCPP_DEFAULTS["width"],
+    "height": _SDCPP_DEFAULTS["height"],
+    "seed": DEFAULT_SEED,
     "negative_prompt": "worst quality, low quality, bad anatomy, bad hands, missing fingers, extra fingers, deformed",
 }
 

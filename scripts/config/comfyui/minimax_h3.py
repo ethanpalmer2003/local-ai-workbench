@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from scripts.config.launcher_profiles import DEFAULT_SEED
+
 CASES = ("turbo", "flex")
 UNET = "minimax_h3_fl2va_pruned-Q4_K.gguf"
 ENCODER = "qwen3vl-32B-MiniMax-H3-Q4_K_M.gguf"
@@ -12,7 +14,6 @@ FLEX_SIGMAS = "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
 DEFAULT_WIDTH = 416
 DEFAULT_HEIGHT = 544
 DEFAULT_LENGTH = 243
-DEFAULT_SEED = 42
 DEFAULT_PREFIX = "video/minimax-h3"
 
 

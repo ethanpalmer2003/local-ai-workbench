@@ -46,7 +46,14 @@ def _video_graph(request: dict[str, Any]) -> dict[str, Any]:
     overrides = LTXWorkflowOverrides(
         prompt=prompt, seconds=request.get("seconds"), fps=request.get("fps"), resolution=request.get("resolution")
     )
-    return workflow(saved, overrides)
+    graph = workflow(saved, overrides)
+    seed = request.get("seed")
+    if seed is not None:
+        for node in graph.values():
+            inputs = node.get("inputs") if isinstance(node, dict) else None
+            if isinstance(inputs, dict) and "noise_seed" in inputs:
+                inputs["noise_seed"] = int(seed)
+    return graph
 
 
 def _minimax_h3_video_graph(request: dict[str, Any]) -> dict[str, Any]:
@@ -97,7 +104,7 @@ def _ksampler_inputs(
         "positive": positive,
         "negative": negative,
         "latent_image": [latent_id, 0],
-        "seed": int(request.get("seed") or 42),
+        "seed": int(request.get("seed") or minimax_h3.DEFAULT_SEED),
         "steps": int(request.get("steps") or steps),
         "cfg": float(request.get("cfg_scale") or request.get("cfg") or cfg),
         "sampler_name": request.get("sampler_name") or "euler",
@@ -159,7 +166,10 @@ def _flux3_image_graph(request: dict[str, Any]) -> dict[str, Any]:
         "class_type": "Flux2Scheduler",
         "inputs": {"steps": int(request.get("steps") or 16), "width": width, "height": height},
     }
-    graph["7"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(request.get("seed") or 42)}}
+    graph["7"] = {
+        "class_type": "RandomNoise",
+        "inputs": {"noise_seed": int(request.get("seed") or minimax_h3.DEFAULT_SEED)},
+    }
     graph["8"] = {"class_type": "BasicGuider", "inputs": {"model": ["1", 0], "conditioning": ["4", 0]}}
     graph["9"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
     graph["10"] = {

@@ -95,6 +95,10 @@ class Selection:
             "llm": self._providers.llm(),
             "image": _media_rows(profile_cfg.IMAGE_CHOICES),
             "videogen": _media_rows(profile_cfg.VIDEO_CHOICES),
+            "media_defaults": {
+                "image": profile_cfg.IMAGE_GENERATION_DEFAULTS,
+                "videogen": profile_cfg.VIDEO_GENERATION_DEFAULTS,
+            },
             "selected": {
                 "asr": self.engine.value,
                 "tts": self.tts,

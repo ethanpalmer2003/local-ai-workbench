@@ -121,6 +121,39 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertEqual(stages["videogen"]["framework_options"], 1)
         self.assertEqual({runtime for _key, _label, runtime in profile_cfg.IMAGE_CHOICES}, {"sd.cpp", "ComfyUI"})
 
+    def test_media_defaults_and_seed_are_standardized(self):
+        from scripts.config import launcher_speech
+
+        ui_dir = server.UI_DIR
+        self.assertEqual(profile_cfg.DEFAULT_SEED, 42)
+        self.assertEqual(launcher_speech.SDCPP_REQUEST_DEFAULTS["seed"], 42)
+        for defaults in (
+            *profile_cfg.IMAGE_GENERATION_DEFAULTS.values(),
+            *profile_cfg.VIDEO_GENERATION_DEFAULTS.values(),
+        ):
+            self.assertEqual(defaults["seed"], 42)
+        image_defaults = api.ui_metadata()["image_defaults"]["nova3d-q4"]
+        self.assertEqual(image_defaults["width"], 832)
+        self.assertEqual(image_defaults["height"], 1216)
+        self.assertEqual(image_defaults["seed"], 42)
+        self.assertEqual(image_defaults["clip_skip"], 2)
+        html = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")
+        practice = (ui_dir / "speech" / "practice-models.js").read_text(encoding="utf-8")
+        video = (ui_dir / "shared" / "browser" / "video_generation.js").read_text(encoding="utf-8")
+        images = (ui_dir / "views" / "images.js").read_text(encoding="utf-8")
+        self.assertIn('id="video-seed"', html)
+        self.assertIn("applyMediaDefaults(catalog)", practice)
+        self.assertIn("['video-seed', 'seed']", video)
+        self.assertIn("defaults.seed", images)
+        self.assertIn("defaults.width", images)
+
+    def test_short_collapsibles_are_plain_sections(self):
+        html = (server.UI_DIR / "speech" / "speech.html").read_text(encoding="utf-8")
+        self.assertIn('<div class="settings-section">', html)
+        self.assertIn("<h3>Server capabilities</h3>", html)
+        self.assertNotIn("<summary>Server capabilities</summary>", html)
+        self.assertNotIn("parentElement.open", html)
+
     def test_model_settings_hides_backend_and_compacts_media_numbers(self):
         ui_dir = server.UI_DIR
         html = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")

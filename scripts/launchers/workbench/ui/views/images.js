@@ -127,12 +127,12 @@ export async function render(container, viewId) {
       ...samplerValues.map((name) => el('option', { value: name, text: name })),
     );
     samplerInput.value = samplerValues.includes('euler_a') ? 'euler_a' : samplerValues[0] || '';
-    const stepsInput = el('input', { type: 'number', min: 1, placeholder: '20' });
-    const cfgInput = el('input', { type: 'number', step: '0.1', min: 0, placeholder: '4.5' });
-    const seedInput = el('input', { type: 'text', placeholder: 'random via proxy default when blank' });
-    const clipInput = el('input', { type: 'number', min: 1, placeholder: '2' });
-    const widthInput = el('input', { type: 'number', min: 64, step: 64, placeholder: '832' });
-    const heightInput = el('input', { type: 'number', min: 64, step: 64, placeholder: '1216' });
+    const stepsInput = el('input', { type: 'number', min: 1 });
+    const cfgInput = el('input', { type: 'number', step: '0.1', min: 0 });
+    const seedInput = el('input', { type: 'number', min: 0, step: 1 });
+    const clipInput = el('input', { type: 'number', min: 1 });
+    const widthInput = el('input', { type: 'number', min: 64, step: 64 });
+    const heightInput = el('input', { type: 'number', min: 64, step: 64 });
     const imageModels = [...(ui.image_models && ui.image_models.length ? ui.image_models : [stage.model])].sort(
       (left, right) => String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: 'base' }),
     );
@@ -180,6 +180,22 @@ export async function render(container, viewId) {
       return row;
     }
 
+    function fillDefaults() {
+      fillForm({
+        prompt: '',
+        negative: '',
+        sampler: '',
+        model: '',
+        steps: '',
+        cfg: '',
+        seed: '',
+        clip: '',
+        width: '',
+        height: '',
+        loras: [],
+      });
+    }
+
     function fillForm(parsed) {
       promptBox.value = parsed.prompt;
       negativeBox.value = parsed.negative;
@@ -189,15 +205,17 @@ export async function render(container, viewId) {
       if (parsed.sampler) samplerInput.value = parsed.sampler;
       if (parsed.model) modelSelect.value = parsed.model;
       const defaults = (ui.image_defaults || {})[modelSelect.value] || {};
-      stepsInput.value = parsed.steps || (defaults.steps ? String(defaults.steps) : '');
-      cfgInput.value = parsed.cfg || (defaults.cfg ? String(defaults.cfg) : '');
-      seedInput.value = parsed.seed;
-      clipInput.value = parsed.clip;
-      widthInput.value = parsed.width;
-      heightInput.value = parsed.height;
+      stepsInput.value = parsed.steps || (defaults.steps != null ? String(defaults.steps) : '');
+      cfgInput.value = parsed.cfg || (defaults.cfg != null ? String(defaults.cfg) : '');
+      seedInput.value = parsed.seed || (defaults.seed != null ? String(defaults.seed) : '');
+      clipInput.value = parsed.clip || (defaults.clip_skip != null ? String(defaults.clip_skip) : '');
+      widthInput.value = parsed.width || (defaults.width != null ? String(defaults.width) : '');
+      heightInput.value = parsed.height || (defaults.height != null ? String(defaults.height) : '');
       loraRows.replaceChildren();
       for (const lora of parsed.loras || []) addLoraRow(lora.name, lora.weight || '1.0');
     }
+
+    fillDefaults();
 
     async function showDetails(item) {
       const info = await api.outputImageInfo(item.path);

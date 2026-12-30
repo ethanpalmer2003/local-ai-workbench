@@ -24,6 +24,7 @@
       ['video-resolution', 'resolution'],
       ['video-seconds', 'seconds'],
       ['video-fps', 'fps'],
+      ['video-seed', 'seed'],
     ]) {
       const value = $(id).value.trim();
       if (value !== '') numbers[key] = Number(value);

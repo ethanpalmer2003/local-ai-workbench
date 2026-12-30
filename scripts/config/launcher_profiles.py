@@ -105,6 +105,17 @@ def default_videogen_model() -> str:
     return video.label.split("/", 1)[-1] if video else "LTX 2.5"
 
 
+DEFAULT_SEED = 42
+IMAGE_GENERATION_DEFAULTS = {
+    "sdcpp": {"width": 832, "height": 1216, "steps": 20, "cfg_scale": 4.5, "seed": DEFAULT_SEED},
+    "comfyui-image": {"width": 1024, "height": 1024, "steps": 20, "cfg_scale": 7.0, "seed": DEFAULT_SEED},
+    "comfyui-flux3": {"width": 1024, "height": 1024, "steps": 16, "cfg_scale": 1.0, "seed": DEFAULT_SEED},
+    "comfyui-qwen21": {"width": 1024, "height": 1024, "steps": 8, "cfg_scale": 1.0, "seed": DEFAULT_SEED},
+}
+VIDEO_GENERATION_DEFAULTS = {
+    "comfyui-video": {"resolution": 480, "seconds": 5, "fps": 24, "seed": DEFAULT_SEED},
+    "comfyui-minimax-h3": {"resolution": 544, "seconds": 10, "fps": 24, "seed": DEFAULT_SEED},
+}
 IMAGE_CHOICES = (
     ("sdcpp", "Nova3D", "sd.cpp"),
     ("comfyui-image", "Nova3D", "ComfyUI"),

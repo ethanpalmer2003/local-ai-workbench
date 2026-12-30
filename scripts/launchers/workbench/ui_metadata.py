@@ -5,6 +5,7 @@ from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.llamacpp import profiles as llamacpp_profiles
@@ -76,6 +77,23 @@ def _moe_coding_models() -> list[dict[str, object]]:
     row = next((item for item in model_cfg.MODELS if item.path.stem.casefold() == name.casefold()), None)
     label = row.path.stem if row is not None else name
     return [{"id": name, "label": label, "available": bool(row and row.path.is_file())}]
+
+
+def _image_defaults() -> dict[str, dict[str, object]]:
+    """Every sd.cpp profile gets its effective generation defaults."""
+    request = speech_cfg.SDCPP_REQUEST_DEFAULTS
+    rows: dict[str, dict[str, object]] = {}
+    for name in base_cfg.SDCPP_PROFILES:
+        args = base_cfg.SDCPP_MODEL_ARGS.get(name, {})
+        rows[name] = {
+            "width": request["width"],
+            "height": request["height"],
+            "steps": args.get("steps", request["steps"]),
+            "cfg": args.get("cfg-scale", request["cfg_scale"]),
+            "clip_skip": request["clip_skip"],
+            "seed": request["seed"],
+        }
+    return rows
 
 
 def _dense_coding_models() -> list[dict[str, object]]:
@@ -241,15 +259,7 @@ def ui_metadata() -> dict[str, Any]:
         "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
         "image_models": sorted(base_cfg.SDCPP_PROFILES, key=str.casefold),
         "image_samplers": sorted(IMAGE_SAMPLERS, key=str.casefold),
-        "image_defaults": {
-            name: {
-                key: value
-                for key, value in (("steps", args.get("steps")), ("cfg", args.get("cfg-scale")))
-                if value is not None
-            }
-            for name, args in base_cfg.SDCPP_MODEL_ARGS.items()
-            if "steps" in args or "cfg-scale" in args
-        },
+        "image_defaults": _image_defaults(),
         "image_loras": (
             sorted(
                 path.name

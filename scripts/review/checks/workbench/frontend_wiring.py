@@ -667,6 +667,29 @@ def _workbench_table_layout_issues() -> list[str]:
     return issues
 
 
+def _workbench_collapsible_issues() -> list[str]:
+    """Speech settings collapsibles need enough content to justify hiding it."""
+    html = read(WORKBENCH_UI / "speech" / "speech.html")
+    issues: list[str] = []
+    stack: list[str] = []
+    for match in re.finditer(r"<(/?)details\b[^>]*>", html):
+        if not match.group(1):
+            stack.append(match.group(0))
+            continue
+        if not stack:
+            continue
+        opening = stack.pop()
+        body = html[match.start() - 0 : match.start()]
+        start = html.rfind(opening, 0, match.start())
+        body = html[start + len(opening) : match.start()]
+        if "</summary>" in body:
+            body = body.split("</summary>", 1)[1]
+        lines = [line.strip() for line in re.sub(r"<[^>]+>", "\n", body).splitlines() if line.strip()]
+        if len(lines) < 3:
+            issues.append(f"workbench collapsible {opening} needs at least 3 content lines")
+    return issues
+
+
 def _workbench_review_issues() -> list[str]:
     metadata = workbench_api.ui_metadata()
     views = {row.get("id"): row for row in metadata.get("views", []) if isinstance(row, dict)}
@@ -727,6 +750,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_table_sort_issues(),
         *_workbench_three_row_issues(),
         *_workbench_shared_table_issues(),
+        *_workbench_collapsible_issues(),
         *_workbench_review_issues(),
         *_workbench_media_choice_issues(),
     ]

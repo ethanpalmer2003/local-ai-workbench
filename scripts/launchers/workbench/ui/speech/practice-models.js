@@ -121,6 +121,33 @@ function syncMediaPickers() {
       : rows.find((row) => row.available)?.id || rows[0].id;
   }
 }
+function applyMediaDefaults(catalog) {
+  const defaults = catalog?.media_defaults || {};
+  const set = (kind, backendId, rows) => {
+    const backend = $(backendId)?.value || '';
+    const chosen = defaults[kind]?.[backend] || {};
+    for (const [id, key] of rows) {
+      const control = $(id);
+      if (!control) continue;
+      const value = chosen[key];
+      control.value = value === undefined || value === null ? '' : String(value);
+    }
+  };
+  syncMediaPickers();
+  set('image', 'image-backend', [
+    ['image-width', 'width'],
+    ['image-height', 'height'],
+    ['image-steps', 'steps'],
+    ['image-cfg', 'cfg_scale'],
+    ['image-seed', 'seed'],
+  ]);
+  set('videogen', 'video-backend', [
+    ['video-resolution', 'resolution'],
+    ['video-seconds', 'seconds'],
+    ['video-fps', 'fps'],
+    ['video-seed', 'seed'],
+  ]);
+}
 function renderModelChoices(catalog, verified = true) {
   modelCatalog = catalog;
   const saved = savedRouteModels();
@@ -159,6 +186,7 @@ function renderModelChoices(catalog, verified = true) {
   syncMediaPickers();
   renderStageInfo();
   syncMultilingualPickers();
+  applyMediaDefaults(catalog);
   showPendingModels();
   if (modelCatalog.error) $('model-status').textContent = `Previous setup restored: ${modelCatalog.error}`;
   markModelsReady();
