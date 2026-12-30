@@ -106,6 +106,11 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("type: 'search'", models)
         self.assertIn(".table-toolbar { display: flex; align-items: center; justify-content: flex-start;", styles)
 
+    def test_table_headers_stay_horizontal(self):
+        styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("white-space: nowrap; overflow-wrap: normal;", styles)
+        self.assertIn("white-space: nowrap;", styles)
+
     def test_tables_shrink_to_their_content(self):
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn(".table-wrap { width: fit-content;", styles)

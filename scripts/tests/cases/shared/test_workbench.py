@@ -415,25 +415,20 @@ class WorkbenchApiTests(unittest.TestCase):
             rows = api.recent_runs(2, roots=(root,), base_dir=base)
         self.assertEqual([row["run_id"] for row in rows], ["1795578000000000003", "1795578000000000002"])
 
-    def test_log_tail_is_bounded_to_allowlisted_roots(self):
-        with TemporaryDirectory() as folder:
-            base = Path(folder)
-            root = base / "logs"
-            root.mkdir()
-            path = root / "one.log"
-            path.write_text("first\nsecond\nthird\n", encoding="utf-8")
-            text = api.log_tail("logs/one.log", 2, roots=(root,), base_dir=base)
-            rows = api.log_rows(roots=(root,), base_dir=base)
-            with self.assertRaises(ValueError):
-                api.log_tail("../outside.log", roots=(root,), base_dir=base)
-        self.assertEqual(text, "second\nthird")
-        self.assertEqual(set(rows[0]), {"path", "modified"})
-
-    def test_log_tail_reads_test_and_benchmark_report_files(self):
+    def test_log_tail_is_bounded_and_reads_test_and_benchmark_reports(self):
         from scripts.launchers.shared import log_evidence
 
         with TemporaryDirectory() as folder:
             base = Path(folder)
+            root = base / "logs"
+            root.mkdir()
+            (root / "one.log").write_text("first\nsecond\nthird\n", encoding="utf-8")
+            text = api.log_tail("logs/one.log", 2, roots=(root,), base_dir=base)
+            rows = api.log_rows(roots=(root,), base_dir=base)
+            with self.assertRaises(ValueError):
+                api.log_tail("../outside.log", roots=(root,), base_dir=base)
+            self.assertEqual(text, "second\nthird")
+            self.assertEqual(set(rows[0]), {"path", "modified"})
             test_root = base / project_config.TEST_OUTPUT_DIR.parent.name / project_config.TEST_OUTPUT_DIR.name
             report = test_root / "probes/case/unreviewed/1795578000000000001/artifacts/report.json"
             report.parent.mkdir(parents=True)
@@ -441,10 +436,10 @@ class WorkbenchApiTests(unittest.TestCase):
             original = log_evidence.EVIDENCE_READ_ROOTS
             log_evidence.EVIDENCE_READ_ROOTS = (test_root,)
             try:
-                text = api.log_tail(report.relative_to(base).as_posix(), base_dir=base)
+                report_text = api.log_tail(report.relative_to(base).as_posix(), base_dir=base)
             finally:
                 log_evidence.EVIDENCE_READ_ROOTS = original
-        self.assertEqual(text, '{"status": "completed"}')
+            self.assertEqual(report_text, '{"status": "completed"}')
 
     def test_status_uses_the_existing_sections(self):
         row = cast(api.ModelRow, cast(object, {"id": "a", "installed": True}))
