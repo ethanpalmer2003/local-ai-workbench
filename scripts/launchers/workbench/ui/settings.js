@@ -1,4 +1,6 @@
 import { api } from './api.js';
+import * as memoryView from './views/memory.js';
+import * as subusageView from './views/nonlocal.js';
 import { actionButtons, el, refreshTable, sortCell, table, toggleButton } from './components.js';
 
 let stageBusy = false;
@@ -721,6 +723,10 @@ async function openEmbed(embed) {
   setOpen(embed.panel, embed.toggle, true);
   const backdrop = document.getElementById('settings-backdrop');
   if (backdrop) backdrop.hidden = false;
+  if (embed.renderer) {
+    await embed.renderer(embed.body, embed.id, '');
+    return;
+  }
   if (embed.frame) return;
   const loading = el('p', { class: 'muted', text: 'Loading...' });
   embed.body.replaceChildren(loading);
@@ -739,12 +745,19 @@ async function openEmbed(embed) {
 
 export function init() {
   const backdrop = document.getElementById('settings-backdrop');
-  for (const [id, routeKey] of [['model-settings', 'modelsettings']]) {
+  const definitions = [
+    { id: 'subusage', routeKey: '', renderer: subusageView.render },
+    { id: 'model-settings', routeKey: 'modelsettings', renderer: null },
+    { id: 'memory', routeKey: '', renderer: memoryView.render },
+  ];
+  for (const options of definitions) {
     const embed = {
-      panel: document.getElementById(`${id}-panel`),
-      body: document.getElementById(`${id}-body`),
-      toggle: document.getElementById(`${id}-toggle`),
-      routeKey,
+      id: options.id,
+      panel: document.getElementById(`${options.id}-panel`),
+      body: document.getElementById(`${options.id}-body`),
+      toggle: document.getElementById(`${options.id}-toggle`),
+      routeKey: options.routeKey,
+      renderer: options.renderer,
       opened: false,
       frame: null,
     };
@@ -753,7 +766,7 @@ export function init() {
       if (embed.opened) closeAll();
       else void openEmbed(embed);
     });
-    document.getElementById(`${id}-close`).addEventListener('click', closeAll);
+    document.getElementById(`${options.id}-close`).addEventListener('click', closeAll);
   }
   backdrop?.addEventListener('click', closeAll);
   initStageSwitches();

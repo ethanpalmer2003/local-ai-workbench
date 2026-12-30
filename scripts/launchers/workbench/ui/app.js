@@ -1,13 +1,11 @@
 import { api } from './api.js';
 import { init as initSettings, refresh as refreshSettings, syncStatus as syncRuntimeStatus } from './settings.js';
-import * as memory from './views/memory.js';
 import * as docs from './views/docs.js';
 import * as evidence from './views/evidence.js';
 import * as harnesses from './views/harnesses.js';
 import * as images from './views/images.js';
 import * as links from './views/links.js';
 import * as models from './views/models.js';
-import * as subusage from './views/nonlocal.js';
 import * as review from './views/review.js';
 import { practice as practiceView, speechTest, comparison as comparisonView } from './views/tests.js';
 
@@ -16,8 +14,6 @@ import { bytes, el, failure, setMemoryUnit } from './components.js';
 const RENDERERS = {
   harnesses: harnesses.render,
   links: links.render,
-  memory: memory.render,
-  subusage: subusage.render,
   models: models.render,
   evidence: evidence.render,
   docs: docs.render,
@@ -96,10 +92,7 @@ async function loadChrome() {
   memoryUnit = ui.memory_unit === 'GB' ? 'GB' : 'GiB';
   setMemoryUnit(memoryUnit);
   syncMemoryUnitButton();
-  const topbarHolder = document.getElementById('topbar-views');
-  const topbar = views.filter((item) => item.topbar).map(navButton);
-  topbarHolder?.replaceChildren(...topbar);
-  tabs = [...topbar, ...buildTabs()];
+  tabs = buildTabs();
   return ui;
 }
 

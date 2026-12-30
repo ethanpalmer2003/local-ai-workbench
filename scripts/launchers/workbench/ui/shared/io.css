@@ -70,7 +70,7 @@ input::placeholder, textarea::placeholder { color: var(--dim); opacity: .65; }
   border-color: var(--on-border);
 }
 .icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#settings-panel, #model-settings-panel {
+#settings-panel, #model-settings-panel, .slider-panel {
   position: fixed;
   top: 0;
   left: 0;

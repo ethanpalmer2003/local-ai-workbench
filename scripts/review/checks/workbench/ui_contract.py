@@ -231,11 +231,12 @@ def _static_layout_issues(speech: str, speech_css: str, ui_css: str, shared_css:
     if (
         "flex-direction: column" not in ui_css.split(".topbar {", 1)[1].split("}", 1)[0]
         or "justify-content: flex-start" not in ui_css.split(".topbar-row {", 1)[1].split("}", 1)[0]
-        or "left: 0" not in shared_css.split("#settings-panel, #model-settings-panel {", 1)[1].split("}", 1)[0]
+        or "left: 0"
+        not in shared_css.split("#settings-panel, #model-settings-panel, .slider-panel {", 1)[1].split("}", 1)[0]
         or "justify-content: flex-end" not in ui_css.split(".topbar-controls {", 1)[1].split("}", 1)[0]
     ):
         issues.append("workbench top controls align right while speech settings open left")
-    model_panel = ui_css.split("\n#model-settings-panel {", 1)[1].split("}", 1)[0]
+    model_panel = ui_css.split("\n#model-settings-panel, .slider-panel {", 1)[1].split("}", 1)[0]
     if "right: 0" not in model_panel or "left: auto" not in model_panel:
         issues.append("model settings panel must open from the right")
     if "animation: model-settings-slide-right" not in model_panel:
@@ -249,7 +250,7 @@ def _css_redundancy_issues() -> list[str]:
     speech_css = _read(root / "speech" / "speech.css")
     ui_css = _read(root / "styles.css")
     shared_css = _read(root / "shared" / "io.css")
-    settings_override = ui_css.split("#settings-panel, #model-settings-panel {", 1)[-1].split("}", 1)[0]
+    settings_override = ui_css.split("#settings-panel, #model-settings-panel, .slider-panel {", 1)[-1].split("}", 1)[0]
 
     def only_shared(needle: str) -> bool:
         return needle in shared_css and needle not in speech_css and needle not in ui_css
@@ -263,7 +264,8 @@ def _css_redundancy_issues() -> list[str]:
         (only_shared("\n.icon-button {"), "icon button must live in shared CSS"),
         (".toolbar, .actions, .composer-actions" in shared_css, "toolbar and action rows must share one rule"),
         (
-            "#settings-panel, #model-settings-panel {" in shared_css and "position: fixed" not in settings_override,
+            "#settings-panel, #model-settings-panel, .slider-panel {" in shared_css
+            and "position: fixed" not in settings_override,
             "settings panel base must live in shared CSS",
         ),
     )

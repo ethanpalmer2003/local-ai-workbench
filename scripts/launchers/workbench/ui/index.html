@@ -15,11 +15,18 @@
       <h1>AI Workbench</h1>
     </div>
     <div class="topbar-controls">
-      <span id="topbar-views" class="topbar-views"></span>
-      <button id="model-settings-toggle" type="button" aria-expanded="false" aria-controls="model-settings-panel">Model settings</button>
-      <button id="remove-token" type="button" title="Clear the saved workbench token from this browser">Remove token</button>
-      <button id="memory-unit-toggle" type="button" aria-label="Memory unit" title="Memory unit">GiB</button>
-      <button id="refresh-workbench" type="button" title="Reload backend metadata and the current view">Refresh</button>
+      <div class="topbar-control-row">
+        <span class="group-label">Controls</span>
+        <button id="remove-token" type="button" title="Clear the saved workbench token from this browser">Remove token</button>
+        <button id="memory-unit-toggle" type="button" aria-label="Memory unit" title="Memory unit">GiB</button>
+        <button id="refresh-workbench" type="button" title="Reload backend metadata and the current view">Refresh</button>
+      </div>
+      <div class="topbar-control-row">
+        <span class="group-label">Sliders</span>
+        <button id="subusage-toggle" type="button" aria-expanded="false" aria-controls="subusage-panel">Sub usage</button>
+        <button id="model-settings-toggle" type="button" aria-expanded="false" aria-controls="model-settings-panel">Model settings</button>
+        <button id="memory-toggle" type="button" aria-expanded="false" aria-controls="memory-panel">Memory</button>
+      </div>
     </div>
   </div>
   <div class="topbar-actions">
@@ -52,9 +59,17 @@
 <nav id="datatabs" aria-label="Data pages"></nav>
 <nav id="testtabs" aria-label="Static pages"></nav>
 <div id="settings-backdrop" hidden></div>
-<aside id="model-settings-panel" aria-label="Model settings" aria-hidden="true">
+<aside id="subusage-panel" class="slider-panel" aria-label="Sub usage" aria-hidden="true">
+  <div class="panel-head"><h2>Sub usage</h2><button type="button" id="subusage-close">Close</button></div>
+  <div id="subusage-body" class="slider-body"></div>
+</aside>
+<aside id="model-settings-panel" class="slider-panel" aria-label="Model settings" aria-hidden="true">
   <div class="panel-head"><h2>Model settings</h2><button type="button" id="model-settings-close">Close</button></div>
-  <div id="model-settings-body"></div>
+  <div id="model-settings-body" class="slider-body"></div>
+</aside>
+<aside id="memory-panel" class="slider-panel" aria-label="Memory" aria-hidden="true">
+  <div class="panel-head"><h2>Memory</h2><button type="button" id="memory-close">Close</button></div>
+  <div id="memory-body" class="slider-body"></div>
 </aside>
 <main id="view" aria-live="polite"></main>
 <script type="module" src="app.js"></script>

@@ -90,8 +90,6 @@ export async function render(container, _id, label) {
     }
   };
   refresh.addEventListener('click', () => void load());
-  container.replaceChildren(
-    card(label || 'Memory', el('div', { class: 'memory-head' }, refresh), summaryHolder, bodyHolder),
-  );
+  container.replaceChildren(card(label || '', el('div', { class: 'memory-head' }, refresh), summaryHolder, bodyHolder));
   await load();
 }

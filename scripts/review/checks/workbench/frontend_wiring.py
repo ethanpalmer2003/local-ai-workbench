@@ -573,9 +573,16 @@ def _settings_layout_issues(html: str, settings_js: str) -> list[str]:
     """Model settings opens from the top-right controls as one embedded panel."""
     issues: list[str] = []
     marker = '<div class="topbar-controls">'
-    controls = html.split(marker, 1)[1].split("</div>", 1)[0] if marker in html else ""
-    if 'id="model-settings-toggle"' not in controls:
-        issues.append("workbench top-right controls need model-settings-toggle")
+    controls = html.split(marker, 1)[1].split('<div class="topbar-actions">', 1)[0] if marker in html else ""
+    for toggle in ("subusage-toggle", "model-settings-toggle", "memory-toggle"):
+        if f'id="{toggle}"' not in controls:
+            where = "top-right controls" if toggle == "model-settings-toggle" else "top-right slider row"
+            issues.append(f"workbench {where} need {toggle}")
+    for label in ("Controls", "Sliders"):
+        if f">{label}<" not in controls:
+            issues.append(f"workbench top-right rows need a {label} title")
+    if 'id="subusage-panel"' not in html or 'id="memory-panel"' not in html:
+        issues.append("workbench needs Sub usage and Memory slider panels")
     if 'id="speech-settings-toggle"' in html:
         issues.append("speech settings is named model settings")
     if 'id="model-settings-panel"' not in html or 'id="model-settings-body"' not in html:
@@ -610,13 +617,13 @@ def _workbench_three_row_issues() -> list[str]:
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
         "main": ["harnesses", "links"],
-        "data": ["docs", "evidence", "memory", "models", "review"],
+        "data": ["docs", "evidence", "models", "review"],
         "tests": ["comparison", "fullstacktest", "images", "practice"],
     }
     if by_group != expected:
         return [f"workbench three-row tabs {by_group} do not match {expected}"]
-    if topbar != ["subusage"]:
-        return [f"workbench top-right views {topbar} must be ['subusage']"]
+    if topbar:
+        return [f"workbench top-right views {topbar} must be empty"]
     return []
 
 

@@ -267,9 +267,13 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_top_right_controls_are_compact_buttons(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
-        controls = html.split('<div class="topbar-controls">', 1)[1].split("</div>", 1)[0]
+        controls = html.split('<div class="topbar-controls">', 1)[1].split('<div class="topbar-actions">', 1)[0]
         for control in ("remove-token", "memory-unit-toggle", "refresh-workbench"):
             self.assertIn(f'id="{control}"', controls)
+        self.assertIn(">Controls<", controls)
+        self.assertIn(">Sliders<", controls)
+        for slider in ("subusage-toggle", "model-settings-toggle", "memory-toggle"):
+            self.assertIn(f'id="{slider}"', controls)
         self.assertNotIn("#remove-token { min-height: 0;", css)
         self.assertIn(".topbar-controls { display: flex; align-items: center; justify-content: flex-end;", css)
         self.assertIn(".topbar-controls button { min-height: 28px; padding: 3px 8px; font-size: 12px;", css)
@@ -278,7 +282,7 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
-        controls = html.split('<div class="topbar-controls">', 1)[1].split("</div>", 1)[0]
+        controls = html.split('<div class="topbar-controls">', 1)[1].split('<div class="topbar-actions">', 1)[0]
         self.assertIn('id="model-settings-toggle"', controls)
         self.assertNotIn("tab-actions", html)
         self.assertNotIn("speech-settings-toggle", html)
@@ -305,13 +309,13 @@ class WorkbenchUiTests(unittest.TestCase):
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
         view = (ui_dir / "views" / "nonlocal.js").read_text(encoding="utf-8")
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         views = {row["id"]: row for row in api.ui_metadata()["views"]}
-        self.assertEqual(views["subusage"]["label"], "Sub usage")
-        self.assertEqual(views["subusage"]["group"], "data")
-        self.assertTrue(views["subusage"]["topbar"])
-        self.assertIn("subusage: subusage.render", app)
-        self.assertIn("getElementById('topbar-views')", app)
-        self.assertIn('id="topbar-views"', html)
+        self.assertNotIn("subusage", views)
+        self.assertIn("subusageView.render", settings)
+        self.assertIn('id="subusage-toggle"', html)
+        self.assertIn('id="subusage-panel"', html)
+        self.assertNotIn('id="topbar-views"', html)
         self.assertIn("/api/sub-usage", api_script)
         self.assertIn("api.subUsage()", view)
         self.assertIn('id="memory-unit-toggle"', html)
@@ -364,9 +368,12 @@ class WorkbenchUiTests(unittest.TestCase):
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
         view = (ui_dir / "views" / "memory.js").read_text(encoding="utf-8")
         views = {row["id"]: row for row in api.ui_metadata()["views"]}
-        self.assertNotIn("data", views)
-        self.assertEqual(views["memory"]["label"], "Memory")
-        self.assertEqual(views["memory"]["group"], "data")
+        self.assertNotIn("memory", views)
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
+        self.assertIn('id="memory-toggle"', html)
+        self.assertIn('id="memory-panel"', html)
+        self.assertIn("memoryView.render", settings)
         self.assertIn("/api/memory-consumers", api_script)
         self.assertIn("api.memoryUsage()", view)
         self.assertIn("text: 'Refresh'", view)
@@ -418,7 +425,7 @@ class WorkbenchUiTests(unittest.TestCase):
             groups.setdefault(row["group"], []).append(row["id"])
         self.assertEqual(groups["main"], ["harnesses", "links"])
         self.assertEqual(metadata["default_view"], "links")
-        self.assertEqual(groups["data"], ["docs", "evidence", "memory", "models", "review", "subusage"])
+        self.assertEqual(groups["data"], ["docs", "evidence", "models", "review"])
         self.assertEqual(groups["tests"], ["comparison", "fullstacktest", "images", "practice"])
         self.assertIn('id="datatabs"', html)
         self.assertIn("getElementById('datatabs')", app)
@@ -479,8 +486,8 @@ class WorkbenchUiTests(unittest.TestCase):
         topbar = css.split(".topbar {", 1)[1].split("}", 1)[0]
         row = css.split(".topbar-row {", 1)[1].split("}", 1)[0]
         controls = css.split(".topbar-controls {", 1)[1].split("}", 1)[0]
-        panel = shared.split("#settings-panel, #model-settings-panel {", 1)[1].split("}", 1)[0]
-        model_panel = css.split("\n#model-settings-panel {", 1)[1].split("}", 1)[0]
+        panel = shared.split("#settings-panel, #model-settings-panel, .slider-panel {", 1)[1].split("}", 1)[0]
+        model_panel = css.split("\n#model-settings-panel, .slider-panel {", 1)[1].split("}", 1)[0]
         self.assertIn("flex-direction: column", topbar)
         self.assertIn("align-items: flex-start", topbar)
         self.assertIn("justify-content: flex-start", row)
