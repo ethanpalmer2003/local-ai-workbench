@@ -22,6 +22,12 @@ Every batch has a shell mirror in the matching `bat/linux/` path with the same n
 differences: the venv python is `.venv/bin/python` and there is no pause. The layout check fails a batch
 whose mirror is missing or names a different `RUN_MODULE`.
 
+Routine mirrors are generated from one manifest in
+[`scripts/tools/maintenance/batch_commands.py`](../scripts/tools/maintenance/batch_commands.py). Change a
+title, module or fixed argument there, then run `python -m scripts.tools.maintenance.batch_commands --write`.
+The gate rejects stale or unlisted wrappers. Special OS entry points stay hand-written and are named in
+`SPECIAL_BATCHES` in that module.
+
 - [Generated batch index](GENERATED-BATCHES.md) lists every tracked batch with its title and purpose,
   grouped by folder, derived from each batch and its module.
 - Review wrappers sit beside their own tree: [formatting](../bat/windows/checks/format_py.bat),

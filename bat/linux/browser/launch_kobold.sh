@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shell mirror of launch_kobold.bat. Keep RUN_TITLE, RUN_MODULE and fixed arguments in parity with it.
+# Generated from the batch manifest. Edit the manifest instead.
 RUN_TITLE="KoboldCpp Launcher"
 RUN_MODULE="scripts.launchers.koboldcpp.kobold"
 export RUN_TITLE RUN_MODULE

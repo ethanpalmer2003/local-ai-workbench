@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shell mirror of download_models.bat. Keep RUN_TITLE, RUN_MODULE and fixed arguments in parity with it.
+# Generated from the batch manifest. Edit the manifest instead.
 RUN_TITLE="Model Downloads"
 RUN_MODULE="scripts.download.models.download_models"
 export RUN_TITLE RUN_MODULE

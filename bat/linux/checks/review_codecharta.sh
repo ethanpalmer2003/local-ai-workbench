@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shell mirror of review_codecharta.bat. Keep RUN_TITLE, RUN_MODULE and fixed arguments in parity with it.
+# Generated from the batch manifest. Edit the manifest instead.
 RUN_TITLE="CodeCharta Map"
 RUN_MODULE="scripts.review.registries.codecharta --write"
 export RUN_TITLE RUN_MODULE

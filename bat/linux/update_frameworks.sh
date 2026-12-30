@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shell mirror of update_frameworks.bat. Keep RUN_TITLE, RUN_MODULE and fixed arguments in parity with it.
+# Generated from the batch manifest. Edit the manifest instead.
 RUN_TITLE="Framework Updates"
 RUN_MODULE="scripts.tools.stage_runner"
 export RUN_TITLE RUN_MODULE

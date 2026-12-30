@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shell mirror of analyze_model_metadata.bat. Keep RUN_TITLE, RUN_MODULE and fixed arguments in parity with it.
+# Generated from the batch manifest. Edit the manifest instead.
 RUN_TITLE="Model Metadata"
 RUN_MODULE="scripts.download.models.analyze_model"
 export RUN_TITLE RUN_MODULE

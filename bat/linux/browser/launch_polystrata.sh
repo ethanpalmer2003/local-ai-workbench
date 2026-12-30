@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shell mirror of launch_polystrata.bat. Keep RUN_TITLE and RUN_MODULE in parity with it.
+# Generated from the batch manifest. Edit the manifest instead.
 RUN_TITLE="PolyStrata"
 RUN_MODULE="scripts.launchers.polystrata_proxy"
 export RUN_TITLE RUN_MODULE

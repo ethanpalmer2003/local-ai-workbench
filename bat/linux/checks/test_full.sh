@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shell mirror of test_full.bat. Keep RUN_TITLE, RUN_MODULE and fixed arguments in parity with it.
+# Generated from the batch manifest. Edit the manifest instead.
 RUN_TITLE="Full Validation"
 RUN_MODULE="scripts.tests.validate"
 export RUN_TITLE RUN_MODULE

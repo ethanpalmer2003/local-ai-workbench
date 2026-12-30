@@ -16,6 +16,7 @@ import unittest
 
 from scripts.config import project_config as project_cfg
 from scripts.review.checks.layout import BATCH_RUNS_ALONE
+from scripts.tools.maintenance import batch_commands
 
 MODULE = re.compile(r"python(?:\.exe)?[\"']?\s+-m\s+([A-Za-z_][\w.]*)", re.IGNORECASE)
 RUN_MODULE = re.compile(r'^set\s+"?RUN_MODULE=([A-Za-z_][\w.]*)"?', re.MULTILINE)
@@ -42,6 +43,9 @@ def batch_modules(path) -> set[str]:
 
 
 class BatLaunchers(unittest.TestCase):
+    def test_generated_batch_wrappers_match_the_manifest(self):
+        self.assertEqual(batch_commands.manifest_issues(), [])
+
     def test_every_bat_targets_a_real_module(self):
         batches = sorted(project_cfg.BAT_DIR.rglob("*.bat"))
         self.assertTrue(batches)

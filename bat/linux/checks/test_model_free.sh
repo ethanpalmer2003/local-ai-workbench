@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shell mirror of test_model_free.bat. Keep RUN_TITLE, RUN_MODULE and fixed arguments in parity with it.
+# Generated from the batch manifest. Edit the manifest instead.
 RUN_TITLE="Model-Free Tests"
 RUN_MODULE="scripts.tests.run"
 export RUN_TITLE RUN_MODULE

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shell mirror of test_live_backends.bat. Keep RUN_TITLE, RUN_MODULE and fixed arguments in parity with it.
+# Generated from the batch manifest. Edit the manifest instead.
 RUN_TITLE="Live Backends"
 RUN_MODULE="scripts.tests.run"
 export RUN_TITLE RUN_MODULE

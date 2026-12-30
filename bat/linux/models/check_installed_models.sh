@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shell mirror of check_installed_models.bat. Keep RUN_TITLE, RUN_MODULE and fixed arguments in parity with it.
+# Generated from the batch manifest. Edit the manifest instead.
 RUN_TITLE="Model sync check"
 RUN_MODULE="scripts.download.models.model_sync"
 export RUN_TITLE RUN_MODULE

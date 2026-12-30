@@ -37,12 +37,14 @@ RULES: tuple[Rule, ...] = (
                 "scripts/tests/validate.py",
                 "bat/windows/manage/manage_kill_ai_services.bat",
                 "bat/windows/update_frameworks.bat",
+                "scripts/tools/maintenance/batch_commands.py",
                 "harness/policies/model_ops.js",
                 "harness/policies/policies.test.js",
             }
         ),
-        "the unattended answer lives in consent.flag/take/forward; validate forwards it to staged runs and a "
-        "double-clicked batch is the request it carries; the harness refusal names the sanctioned invocation",
+        "the unattended answer lives in consent.flag/take/forward; validate forwards it to staged runs, a "
+        "double-clicked batch is the request it carries, and the batch manifest generates those launchers; "
+        "the harness refusal names the sanctioned invocation",
     ),
     Rule(
         "input.png",

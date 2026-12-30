@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shell mirror of launch_llamacpp_pi_agent.bat. Keep RUN_TITLE, RUN_MODULE and fixed arguments in parity with it.
+# Generated from the batch manifest. Edit the manifest instead.
 RUN_TITLE="Pi"
 RUN_MODULE="scripts.launchers.llamacpp.llamacpp_pi"
 export RUN_TITLE RUN_MODULE
