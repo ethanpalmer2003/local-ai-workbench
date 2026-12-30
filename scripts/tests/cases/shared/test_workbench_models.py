@@ -114,6 +114,38 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual([row["default"] for row in rows], [True, True, True, False, False])
         self.assertEqual([row["default_model"] for row in rows], [False, False, False, False, False])
 
+    def test_measurement_rows_collapse_builds_to_latest_per_combination(self):
+        measurements = [
+            {
+                "model_id": "speech/tts/audiocpp/breeze-tts-2-q4_0",
+                "framework": "audiocpp",
+                "stage": "tts",
+                "build": "vulkan",
+                "process_peak_mb": 3000.0,
+                "updated": "2026-01-01T00:00:00+00:00",
+            },
+            {
+                "model_id": "audiocpp/breeze-tts-2-q4_0",
+                "framework": "audiocpp",
+                "stage": "tts",
+                "build": "vulkan",
+                "process_peak_mb": 3509.2,
+                "updated": "2026-02-01T00:00:00+00:00",
+            },
+            {
+                "model_id": "asr/audiocpp/cohere-transcribe-2.0-q8_0",
+                "framework": "audiocpp",
+                "stage": "asr",
+                "process_peak_mb": 2304.6,
+                "updated": "2026-02-01T00:00:00+00:00",
+            },
+        ]
+        rows = api.measurement_rows(measurements)
+        self.assertEqual(len(rows), 2)
+        breeze = [row for row in rows if row["model"] == "breeze-tts-2-q4_0"]
+        self.assertEqual(len(breeze), 1)
+        self.assertEqual(breeze[0]["process_peak_mb"], 3509.2)
+
     def test_real_vram_usage_sections_cover_defaults_matrix(self):
         from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 

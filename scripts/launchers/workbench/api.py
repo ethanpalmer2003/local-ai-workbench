@@ -225,9 +225,9 @@ def _measurement_section(default_framework: bool, default_model: bool) -> str:
 
 
 def measurement_rows(measurements: Sequence[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-    """Every recorded VRAM measurement with a basename-only model label and default flag."""
+    """One latest VRAM row per model, framework and stage combination, with default flags."""
     source = read_vram_measurements() if measurements is None else measurements
-    rows: list[dict[str, Any]] = []
+    rows: dict[tuple[str, str, str], dict[str, Any]] = {}
     defaults_by_stage: dict[str, set[str]] = {}
     for item in source:
         row = dict(item)
@@ -242,8 +242,11 @@ def measurement_rows(measurements: Sequence[dict[str, Any]] | None = None) -> li
         row["default"] = default
         row["default_model"] = default_model
         row["section"] = _measurement_section(default, default_model)
-        rows.append(row)
-    return rows
+        key = (model, framework, stage)
+        existing = rows.get(key)
+        if existing is None or str(row.get("updated") or "") >= str(existing.get("updated") or ""):
+            rows[key] = row
+    return list(rows.values())
 
 
 def _measurements_by_model(
