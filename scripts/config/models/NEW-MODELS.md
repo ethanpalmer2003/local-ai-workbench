@@ -1,17 +1,14 @@
 # New models
 
-Where to look for new models, by catalog category. Tracked families and their current local
-models stay in the [model families table](README.md#model-families-to-track). Parameter splits for
-current references and expected releases stay in [future models](FUTURE-MODELS.md). Nothing here
-installs anything: a candidate still goes through `model_admin add`, the aged-adoption
-cooldown, and a trial measurement before it replaces a default.
+Where to look for new models, by catalog category. Current local families stay in the
+[model families table](README.md#model-families-to-track). parameter splits stay in
+[future models](FUTURE-MODELS.md). Nothing here installs anything: candidates still pass
+`model_admin add`, aged adoption, and a trial before replacing a default.
 
 ## Primary sources: leaderboards
 
-The primary signal is rank on the main community leaderboard for the category: the popular
-Hugging Face benchmark space where one exists, plus Artificial Analysis. Only open-weight
-models matter here, so apply the open-weights filter on Artificial Analysis wherever it
-exists.
+Rank on the category's main community leaderboard is the primary signal: Hugging Face
+benchmark spaces plus Artificial Analysis, open weights only.
 
 | Category | Primary sources |
 | --- | --- |
@@ -55,6 +52,14 @@ the high score before screening a candidate.
 - A candidate that passes both signals goes in with `model_admin add --overlay`, gets a
   trial measurement, and only then replaces anything. Downloads respect each entry's
   `cooldown_days` aged-adoption window.
+
+## Omni models
+
+Native any-to-any models to screen later. None installed.
+
+| Candidate | Shape | Capabilities | Runtime | Status |
+| --- | --- | --- | --- | --- |
+| [MiniCPM-o 5.5](https://huggingface.co/openbmb/MiniCPM-o-5_5) | 35B-A3B MoE, Apache-2.0 | Full-duplex audio/video, speech, tools | GGUF/int4. llama.cpp, llama.cpp-omni | Watch |
 
 ## Speech-to-speech candidates
 
