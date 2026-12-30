@@ -352,12 +352,13 @@ def _listener_marker_issues() -> list[str]:
             "workbench header needs one stage row container",
         ),
         (
-            "stage-row" in settings
+            "runtimeTable = table(" in settings
+            and "refreshTable(runtimeTable)" in settings
             and "runtime-framework" in settings
             and "runtime-state" in settings
             and "coding-model" in settings
             and "row.models" in settings,
-            "each stage row must show the framework listener, model state and coding model select",
+            "runtime rows must use the shared table component for framework listener, model state and coding select",
         ),
         (
             "service.port" in settings and "service?.loaded" in settings and "status.workbench?.port" in app,
@@ -405,6 +406,54 @@ def _category_label_issues() -> list[str]:
     return issues
 
 
+def _table_css_issues(name: str, css: str) -> list[str]:
+    issues: list[str] = []
+    for match in re.finditer(r"[^{}]*\b(?:th|td)\b[^{}]*\{[^{}]*\}", css):
+        block = match.group(0)
+        selector = block.split("{", 1)[0].strip()
+        for prop, label in (("vertical-align", "vertical"), ("text-align", "text")):
+            value = re.search(rf"\b{prop}\s*:\s*([^;]+);", block)
+            if value and not value.group(1).strip().startswith("var("):
+                issues.append(f"{name} table cell {label} alignment must use shared tokens: {selector}")
+        padding = re.search(r"padding\s*:\s*([^;]+);", block)
+        if not padding:
+            continue
+        value = padding.group(1).strip()
+        if value == "var(--table-cell-y) var(--table-cell-x)":
+            continue
+        if value == "0" and selector == "th":
+            continue
+        issues.append(f"{name} table cell padding must use shared tokens: {selector}")
+    return issues
+
+
+def _table_consistency_issues() -> list[str]:
+    """Every Workbench table shares one cell spacing, alignment and type contract."""
+    root = project_cfg.component("workbench").launcher_dir / "ui"
+    settings = _read(root / "settings.js")
+    styles = _read(root / "styles.css")
+    speech_css = _read(root / "speech" / "speech.css")
+    shared_css = _read(project_cfg.WORKBENCH_SHARED_CSS)
+    issues: list[str] = []
+    if "runtimeTable = table(" not in settings or "refreshTable(runtimeTable)" not in settings:
+        issues.append("runtime table must use the shared table component and refresh hook")
+    if re.search(r"\.stage-(?:rows|row|column)\b", styles):
+        issues.append("runtime table must not define a separate grid table style")
+    for token in (
+        "--table-cell-y:",
+        "--table-cell-x:",
+        "--table-valign:",
+        "--table-text-align:",
+        "--table-font-size:",
+        "--table-line-height:",
+    ):
+        if token not in shared_css:
+            issues.append(f"shared table tokens missing {token}")
+    issues.extend(_table_css_issues("styles.css", styles))
+    issues.extend(_table_css_issues("speech.css", speech_css))
+    return issues
+
+
 def all_issues() -> list[str]:
     return (
         _prose_issues()
@@ -414,6 +463,7 @@ def all_issues() -> list[str]:
         + _static_view_issues()
         + _css_redundancy_issues()
         + _listener_marker_issues()
+        + _table_consistency_issues()
         + _table_search_issues()
         + _review_file_count_issues()
         + _model_choice_label_issues()

@@ -25,6 +25,10 @@
   --on-border: #62b793;
   --table-cell-y: 4px;
   --table-cell-x: 6px;
+  --table-valign: middle;
+  --table-text-align: left;
+  --table-font-size: 12px;
+  --table-line-height: 1.35;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }

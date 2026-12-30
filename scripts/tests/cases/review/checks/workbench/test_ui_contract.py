@@ -35,6 +35,13 @@ class UiContractTests(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         self.assertIn("explicit refresh", issues[0])
 
+    def test_table_audit_flags_hardcoded_cell_spacing_and_alignment(self):
+        issues = ui_contract._table_css_issues(
+            "sample.css", "th, td { padding: 8px; text-align: center; vertical-align: top; }\n"
+        )
+        self.assertEqual(len(issues), 3)
+        self.assertTrue(all("shared tokens" in issue for issue in issues))
+
     def test_live_ui_contract_audits_pass(self):
         self.assertEqual(ui_contract._prose_issues(), [])
         self.assertEqual(ui_contract._polling_issues(), [])
@@ -43,6 +50,7 @@ class UiContractTests(unittest.TestCase):
         self.assertEqual(ui_contract._css_redundancy_issues(), [])
         self.assertEqual(ui_contract._listener_marker_issues(), [])
         self.assertEqual(ui_contract._table_search_issues(), [])
+        self.assertEqual(ui_contract._table_consistency_issues(), [])
         self.assertEqual(ui_contract._review_file_count_issues(), [])
         self.assertEqual(ui_contract._model_choice_label_issues(), [])
         self.assertEqual(ui_contract._ordering_issues(), [])

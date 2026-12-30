@@ -52,7 +52,7 @@ function sortCellContent(cell) {
 
 function cellSortValue(cell) {
   if (cell !== null && typeof cell === 'object' && !(cell instanceof Node) && 'content' in cell && 'value' in cell) {
-    return cell.value;
+    return typeof cell.value === 'function' ? cell.value() : cell.value;
   }
   if (cell === null || cell === undefined) return null;
   if (typeof cell === 'number' || typeof cell === 'boolean') return cell;
@@ -79,6 +79,12 @@ function compareSortValues(left, right) {
 }
 
 const TABLE_SCHEMAS = new Map();
+const TABLE_REFRESH = new WeakMap();
+
+export function refreshTable(node) {
+  const refresh = TABLE_REFRESH.get(node);
+  if (refresh) refresh();
+}
 
 function schemaFor(columns, defaultSort) {
   const key = `${columns.join('\u001f')}|${defaultSort.column}:${defaultSort.direction}`;
@@ -115,7 +121,7 @@ export function table(columns, rows, options = {}) {
   const entries = rows.map((row) => ({
     row,
     tr: el('tr', {}, ...row.map((cell) => el('td', {}, sortCellContent(cell)))),
-    searchText: row.map(cellSearchText).join(' ').toLowerCase(),
+    searchText: '',
   }));
   const buttons = labels.map((column, index) => {
     const indicator = el('span', { class: 'sort-indicator', 'aria-hidden': 'true' });
@@ -166,6 +172,7 @@ export function table(columns, rows, options = {}) {
   search.addEventListener('input', draw);
 
   function draw() {
+    for (const entry of entries) entry.searchText = entry.row.map(cellSearchText).join(' ').toLowerCase();
     const query = search.value.trim().toLowerCase();
     const matching = query ? entries.filter((entry) => entry.searchText.includes(query)) : entries;
     const ordered = [...matching];
@@ -180,9 +187,15 @@ export function table(columns, rows, options = {}) {
         return descending ? -result : result;
       });
     }
-    body.replaceChildren(...ordered.map((entry) => entry.tr));
+    const rendered = ordered.map((entry) => entry.tr);
     if (!ordered.length) {
-      body.append(el('tr', {}, el('td', { class: 'muted', colspan: String(labels.length), text: 'No matching rows' })));
+      rendered.push(
+        el('tr', {}, el('td', { class: 'muted', colspan: String(labels.length), text: 'No matching rows' })),
+      );
+    }
+    const current = [...body.children];
+    if (rendered.length !== current.length || rendered.some((node, index) => current[index] !== node)) {
+      body.replaceChildren(...rendered);
     }
     headers.forEach((header, index) => {
       const active = sort.column === index;
@@ -211,6 +224,7 @@ export function table(columns, rows, options = {}) {
     el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...headers)), body)),
   );
   schema.listeners.add({ draw, node: wrap });
+  TABLE_REFRESH.set(wrap, draw);
   draw();
   return wrap;
 }

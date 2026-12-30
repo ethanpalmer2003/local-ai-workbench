@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { el } from './components.js';
+import { el, refreshTable, sortCell, table } from './components.js';
 
 let stageBusy = false;
 let stageSelects = [];
@@ -14,7 +14,7 @@ let modelCatalog = null;
 let uiMetadata = null;
 let selectedCombination = '';
 let stageSignature = '';
-let runtimeSort = { key: 'framework', direction: 'asc' };
+let runtimeTable = null;
 const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
 const STAGE_ACTIVE_STATES = new Set(['loaded', 'external', 'shared resident', 'loading']);
@@ -153,11 +153,11 @@ function fillRuntime(ref, runtime) {
   ref.frameworkLoaded.textContent = FRAMEWORK_STATE_LABELS[runtime.frameworkLoaded] || runtime.frameworkLoaded;
   ref.modelState.dataset.state = runtime.modelState;
   ref.modelState.textContent = MODEL_STATE_LABELS[runtime.modelState] || runtime.modelState;
-  ref.element.dataset.framework = frameworkState;
-  ref.element.dataset.model = runtime.modelState;
+  ref.purpose.dataset.framework = frameworkState;
+  ref.purpose.dataset.model = runtime.modelState;
   const frameworkLoadedText = FRAMEWORK_STATE_LABELS[runtime.frameworkLoaded] || runtime.frameworkLoaded;
   const modelText = MODEL_STATE_LABELS[runtime.modelState] || runtime.modelState;
-  ref.element.title = `${runtime.framework}; listener ${listenerText}; framework ${frameworkLoadedText}; model ${modelText}`;
+  ref.purpose.title = `${runtime.framework}; listener ${listenerText}; framework ${frameworkLoadedText}; model ${modelText}`;
 }
 
 function syncStageStatuses() {
@@ -175,7 +175,7 @@ function syncStageStatuses() {
     ref.runtime = runtime;
     fillRuntime(ref, runtime);
   }
-  sortStageRows();
+  if (runtimeTable) refreshTable(runtimeTable);
 }
 
 export function syncStatus(status) {
@@ -264,7 +264,6 @@ async function moveEvictionStage(stage, offset) {
   }
 }
 
-const runtimeCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 const STAGE_COLUMNS = [
   ['purpose', 'Purpose'],
   ['model', 'Model'],
@@ -274,99 +273,13 @@ const STAGE_COLUMNS = [
   ['framework_loaded', 'Framework loaded'],
   ['model_state', 'Model state'],
 ];
+/** @type {{ column: number, direction: 'asc' | 'desc' }} */
+const STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), direction: 'asc' };
 
-function sortHeaderCell(key, label) {
-  const indicator = el('span', { class: 'sort-indicator', 'aria-hidden': 'true' });
-  const button = el(
-    'button',
-    { type: 'button', class: 'sort-button', 'data-sort': key, title: `Sort by ${label}` },
-    label,
-    indicator,
-  );
-  button.addEventListener('click', () => {
-    runtimeSort = { key, direction: runtimeSort.key === key && runtimeSort.direction === 'asc' ? 'desc' : 'asc' };
-    sortStageRows();
-  });
-  return el('span', { class: 'stage-column', role: 'columnheader', 'data-sort': key }, button);
-}
-
-function stageHeaderRow() {
-  return el(
-    'div',
-    { class: 'stage-row stage-head' },
-    ...STAGE_COLUMNS.map(([key, label]) => sortHeaderCell(key, label)),
-  );
-}
-
-function runtimeSortText(ref, key) {
-  if (key === 'purpose') return String(ref.spec.title || '');
-  if (key === 'model') {
-    const select = ref.element.querySelector('.stage-model');
-    return select?.selectedOptions?.[0]?.textContent || select?.value || String(ref.spec.model || '');
-  }
-  if (key === 'mode') {
-    const select = ref.element.querySelector('.stage-mode');
-    return select?.selectedOptions?.[0]?.textContent || String(ref.spec.mode || '');
-  }
-  const runtime = ref.runtime || {};
-  if (key === 'framework') return String(runtime.framework || '');
-  if (key === 'listener') return runtime.frameworkActive ? 'active' : 'inactive';
-  if (key === 'framework_loaded') return String(runtime.frameworkLoaded || '');
-  if (key === 'model_state') return String(runtime.modelState || '');
-  return '';
-}
-
-function sortStageRows() {
-  const holder = document.getElementById('stage-rows');
-  if (!holder || !stageRowRefs.length) return;
-  const descending = runtimeSort.direction === 'desc';
-  const ordered = [...stageRowRefs].sort((left, right) => {
-    const result = runtimeCollator.compare(
-      runtimeSortText(left, runtimeSort.key),
-      runtimeSortText(right, runtimeSort.key),
-    );
-    if (result) return descending ? -result : result;
-    const title = runtimeCollator.compare(String(left.spec.title || ''), String(right.spec.title || ''));
-    return title || runtimeCollator.compare(String(left.id), String(right.id));
-  });
-  const header = holder.querySelector('.stage-head');
-  const current = [...holder.querySelectorAll('.stage-row:not(.stage-head)')];
-  if (ordered.some((ref, index) => current[index] !== ref.element)) {
-    holder.replaceChildren(...(header ? [header] : []), ...ordered.map((ref) => ref.element));
-  }
-  for (const button of holder.querySelectorAll('.stage-head .sort-button')) {
-    const sortKey = button.getAttribute('data-sort');
-    const active = sortKey === runtimeSort.key;
-    button.setAttribute('data-direction', active ? runtimeSort.direction : '');
-    const label = STAGE_COLUMNS.find(([key]) => key === sortKey)?.[1] || 'column';
-    button.setAttribute(
-      'aria-label',
-      active ? `Sort by ${label}, ${runtimeSort.direction === 'asc' ? 'ascending' : 'descending'}` : `Sort by ${label}`,
-    );
-  }
-  alignStageColumns(holder);
-}
-
-function alignStageColumns(holder) {
-  const rows = [...holder.querySelectorAll('.stage-row')].filter((row) => row instanceof HTMLElement);
-  if (!rows.length) return;
-  for (const row of rows) row.style.gridTemplateColumns = '';
-  const templates = rows.map((row) =>
-    getComputedStyle(row)
-      .gridTemplateColumns.split(' ')
-      .map((value) => parseFloat(value) || 0),
-  );
-  const count = templates[0].length;
-  const widths = Array.from({ length: count }, (_, index) =>
-    Math.max(...templates.map((values) => values[index] || 0)),
-  );
-  const template = widths.map((width) => `${width}px`).join(' ');
-  for (const row of rows) row.style.gridTemplateColumns = template;
-}
-
-function stageRowElement(row, modes) {
-  const element = el('div', { class: 'stage-row', 'data-purpose': row.id });
-  element.append(el('span', { class: 'stage-purpose', text: row.title }));
+function stageRowCells(row, modes, ref) {
+  const purpose = el('span', { class: 'stage-purpose', text: row.title });
+  ref.purpose = purpose;
+  const cells = [purpose];
   if (row.kind === 'stage') {
     if (row.control === 'select') {
       const model = el('select', {
@@ -377,15 +290,16 @@ function stageRowElement(row, modes) {
       });
       model.addEventListener('change', () => void changeStageModel(model));
       stageModelSelects.push(model);
-      element.append(model);
+      cells.push(sortCell(model, () => model.selectedOptions?.[0]?.textContent || model.value));
     } else if (row.control === 'model' && row.model) {
-      element.append(
-        el('span', {
-          class: 'stage-model stage-model-display',
-          title: String(row.model),
-          text: String(row.model),
-        }),
-      );
+      const display = el('span', {
+        class: 'stage-model stage-model-display',
+        title: String(row.model),
+        text: String(row.model),
+      });
+      cells.push(sortCell(display, () => String(row.model || '')));
+    } else {
+      cells.push('');
     }
     const mode = el(
       'select',
@@ -399,10 +313,10 @@ function stageRowElement(row, modes) {
     );
     mode.addEventListener('change', () => void changeStageMode(mode));
     stageSelects.push(mode);
-    element.append(mode);
+    cells.push(sortCell(mode, () => mode.selectedOptions?.[0]?.textContent || mode.value));
   } else if (row.kind === 'listener') {
-    element.append(el('span', { class: 'stage-cell', text: row.model || '' }));
-    element.append(el('span', { class: 'stage-cell', text: row.mode || '' }));
+    cells.push(el('span', { class: 'stage-cell', text: row.model || '' }));
+    cells.push(el('span', { class: 'stage-cell', text: row.mode || '' }));
   } else {
     const choices = row.models || [];
     const model = el(
@@ -422,7 +336,7 @@ function stageRowElement(row, modes) {
       ),
     );
     if (row.model) model.value = row.model;
-    element.append(model);
+    cells.push(sortCell(model, () => model.selectedOptions?.[0]?.textContent || model.value));
     const modeId = row.mode || defaultMode();
     const mode = el(
       'select',
@@ -434,14 +348,23 @@ function stageRowElement(row, modes) {
       },
       ...modes.filter((item) => item.id === modeId).map((item) => el('option', { value: item.id, text: item.title })),
     );
-    element.append(mode);
+    cells.push(sortCell(mode, () => mode.selectedOptions?.[0]?.textContent || mode.value));
   }
   const framework = el('span', { class: 'stage-cell runtime-framework' });
   const listener = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework' });
   const frameworkLoaded = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'framework-loaded' });
   const modelState = el('span', { class: 'stage-cell runtime-state', 'data-kind': 'model' });
-  element.append(framework, listener, frameworkLoaded, modelState);
-  return { element, framework, listener, frameworkLoaded, modelState };
+  ref.framework = framework;
+  ref.listener = listener;
+  ref.frameworkLoaded = frameworkLoaded;
+  ref.modelState = modelState;
+  cells.push(
+    sortCell(framework, () => ref.runtime?.framework || ''),
+    sortCell(listener, () => (ref.runtime?.frameworkActive ? 'active' : 'inactive')),
+    sortCell(frameworkLoaded, () => ref.runtime?.frameworkLoaded || ''),
+    sortCell(modelState, () => ref.runtime?.modelState || ''),
+  );
+  return cells;
 }
 
 function ensureStageSwitches(lifecycle) {
@@ -471,24 +394,17 @@ function ensureStageSwitches(lifecycle) {
   stageRowRefs = [];
   const holder = document.getElementById('stage-rows');
   if (!holder) return;
-  holder.replaceChildren(
-    stageHeaderRow(),
-    ...entries.map((row) => {
-      const { element, framework, listener, frameworkLoaded, modelState } = stageRowElement(row, modes);
-      stageRowRefs.push({
-        id: row.id,
-        kind: row.kind,
-        spec: row,
-        element,
-        framework,
-        listener,
-        frameworkLoaded,
-        modelState,
-      });
-      return element;
-    }),
+  const rows = entries.map((row) => {
+    const ref = { id: row.id, kind: row.kind, spec: row, runtime: {} };
+    stageRowRefs.push(ref);
+    return stageRowCells(row, modes, ref);
+  });
+  runtimeTable = table(
+    STAGE_COLUMNS.map(([, label]) => label),
+    rows,
+    { defaultSort: STAGE_DEFAULT_SORT },
   );
-  sortStageRows();
+  holder.replaceChildren(runtimeTable);
 }
 
 function syncStageModes(lifecycle) {

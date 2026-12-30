@@ -393,13 +393,12 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("--table-cell-x: 6px;", shared)
         self.assertIn("padding: var(--table-cell-y) var(--table-cell-x);", styles)
         self.assertNotIn("border-radius: 99px;", styles)
-        self.assertIn(
-            "grid-template-columns: max-content minmax(11rem, 15rem) max-content max-content "
-            "max-content max-content max-content;",
-            styles,
-        )
-        self.assertIn("gap: 4px;", styles)
-        self.assertNotIn("minmax(10rem, 1fr)", styles)
+        self.assertIn("--table-valign: middle;", shared)
+        self.assertIn("--table-font-size: 12px;", shared)
+        self.assertIn("--table-line-height: 1.35;", shared)
+        self.assertIn("vertical-align: var(--table-valign);", styles)
+        self.assertNotIn(".stage-row", styles)
+        self.assertNotIn(".stage-rows", styles)
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         self.assertIn("row.framework ? `${row.label} (${row.framework})` : row.label", settings)
         self.assertIn("--stop-bg:", shared)
@@ -427,15 +426,18 @@ class WorkbenchUiTests(unittest.TestCase):
 
     def test_stage_row_combines_controls_framework_and_model_status(self):
         settings = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
-        self.assertIn("function stageHeaderRow", settings)
         self.assertIn("STAGE_COLUMNS", settings)
         for label in ("Purpose", "Model", "Mode", "Framework", "Listener", "Framework loaded", "Model state"):
             self.assertIn(f"'{label}'", settings)
-        self.assertIn("runtimeSort = { key: 'framework', direction: 'asc' }", settings)
-        self.assertIn("function sortStageRows", settings)
-        self.assertIn("function sortHeaderCell", settings)
-        self.assertIn("function alignStageColumns", settings)
-        self.assertIn("function stageRowElement", settings)
+        self.assertIn(
+            "STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), direction: 'asc' }",
+            settings,
+        )
+        self.assertIn("function stageRowCells", settings)
+        self.assertIn("runtimeTable = table(", settings)
+        self.assertIn("refreshTable(runtimeTable)", settings)
+        self.assertNotIn("class: 'stage-row'", settings)
+        self.assertNotIn("alignStageColumns", settings)
         self.assertIn("stageModelSelects.push(model)", settings)
         self.assertIn("stageSelects.push(mode)", settings)
         self.assertIn("function fillRuntime", settings)
