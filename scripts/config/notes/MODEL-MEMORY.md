@@ -35,12 +35,12 @@ One place for the names that differ between engines. Use these words the same wa
   - Flags: `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --n-cpu-moe 20`.
   - `-ot` keeps PLE on CPU. Lazy mode reads rows from disk on demand (without it, 20.3 GiB becomes
     a CPU buffer). 20 expert layers stay on CPU.
-  - The [memory planner](../../tools/reporting/model_memory.py) estimates 13.9 GB (13.0 GiB) of
-    VRAM and 9.0 GB (8.4 GiB) of host RAM at 128K.
+  - The [memory planner](../../tools/reporting/model_memory.py) estimates 14.09 GB (13.12 GiB) of
+    VRAM and 9.35 GB (8.71 GiB) of host RAM at 128K.
 
 ### Estimate plus the 2.23
 
-  - Estimate plus the 2.23 GiB MoE cache from the 32K `--moe-cache-fit` probe gives 15.21 GiB
+  - Estimate plus the 2.23 GiB MoE cache from the 32K `--moe-cache-fit` probe gives 15.35 GiB
     against the measured 15.29 GiB. The flag stays off because decode fell to 7.6 tok/s.
 - Strata: passes shard 2 as `--ple-gguf`. `--ple-io direct` reads rows from SSD, `mmap` maps the
   table, and `ram` locks it in RAM. `--ple-row-cache` and `--ple-inflight` tune the reads.

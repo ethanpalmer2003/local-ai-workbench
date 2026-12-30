@@ -225,6 +225,45 @@ class ModelMemoryTests(unittest.TestCase):
         )
         self.assertEqual(vram_estimate.kv_cache_mib_for_layout(layout, 131072), 1768.13)
 
+    def test_metadata_layout_adds_qwen4_indexer_and_recurrent_state(self):
+        recurrent = [True] * 41
+        ratios = [0] * 41
+        for index in (3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 40):
+            recurrent[index] = False
+            ratios[index] = 4
+        metadata = {
+            "general.architecture": "qwen4exp",
+            "qwen4exp.block_count": 41,
+            "qwen4exp.nextn_predict_layers": 1,
+            "qwen4exp.attention.head_count_kv": 2,
+            "qwen4exp.attention.key_length": 256,
+            "qwen4exp.attention.value_length": 256,
+            "qwen4exp.full_attention_interval": 4,
+            "qwen4exp.attention.recurrent_layers": recurrent,
+            "qwen4exp.attention.compress_ratios": ratios,
+            "qwen4exp.attention.indexer.head_count": 4,
+            "qwen4exp.attention.indexer.key_length": 128,
+            "qwen4exp.ssm.conv_kernel": 4,
+            "qwen4exp.ssm.inner_size": 4096,
+            "qwen4exp.ssm.state_size": 128,
+            "qwen4exp.ssm.group_count": 16,
+            "qwen4exp.ssm.time_step_rank": 32,
+            "qwen4exp.embedding_length": 2048,
+            "qwen4exp.hyper_connection.count": 4,
+            "qwen4exp.ple.layers": [1],
+            "qwen4exp.ple.conv_kernel": 4,
+            "qwen4exp.ple.ngram_size": 3,
+        }
+        layout = vram_estimate.attention_layout_from_metadata(metadata)
+        self.assertEqual(layout.full_layers, 10)
+        self.assertEqual(layout.indexer_layers, 10)
+        self.assertEqual(layout.indexer_head_dim, 256)
+        self.assertAlmostEqual(layout.recurrent_state_mib, 68.1313, places=3)
+        self.assertAlmostEqual(vram_estimate.kv_cache_mib_for_layout(layout, 131072), 1768.1313, places=3)
+        self.assertAlmostEqual(
+            vram_estimate._kv_cache_mib(metadata, 131072, vram_estimate.Q8_0_BYTES_PER_ELEMENT), 1768.1313, places=3
+        )
+
     def test_future_table_uses_the_configured_resident_budget(self):
         budget, rows = model_memory._future_rows(model_memory.FUTURE_MODELS, 131072)
         by_name = {row[0]: row for row in rows}

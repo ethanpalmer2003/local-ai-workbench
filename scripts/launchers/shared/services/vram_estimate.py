@@ -23,6 +23,7 @@ PLAN_RUNTIME_MIB = 256.0
 PLAN_HOST_MIB = 256.0
 TABLE_PLACEMENTS = ("ssd", "ram", "vram")
 Q8_0_BYTES_PER_ELEMENT = 34 / 32
+RS_REPLAY_TOKENS = 2
 QUANT_BITS_PER_WEIGHT: dict[str, float] = {
     "IQ2_XXS": 2.06,
     "IQ2_XS": 2.31,
@@ -97,34 +98,99 @@ def largest_fitting_quant(main_params_b: float, kv_bytes: float, budget_bytes: f
     return chosen
 
 
-def _kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> float:
-    """GQA models expose head_count_kv. MHA models only have head_count.
+def _meta_int(meta: dict[str, Any], key: str, default: int = 0) -> int:
+    value = meta.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return default
+    return int(value)
 
-    SWA models (gemma family): most layers only cache the sliding window
-      gemma pattern is 5 SWA layers : 1 full-attention layer
-    K + V across all layers
-    """
-    arch = str(meta.get("general.architecture", "llama"))
-    layers = int(meta.get(f"{arch}.block_count", 0))
-    kv_heads = int(meta.get(f"{arch}.attention.head_count_kv", meta.get(f"{arch}.attention.head_count", 0)) or 0)
-    key_len = int(meta.get(f"{arch}.attention.key_length", 0))
-    value_len = int(meta.get(f"{arch}.attention.value_length", 0))
-    if not (layers and kv_heads and key_len and value_len):
+
+def _recurrent_state_mib(meta: dict[str, Any], arch: str, recurrent_layers: int) -> float:
+    """llama.cpp recurrent-state cache: one state per recurrent layer plus rollback snapshots."""
+    if recurrent_layers <= 0:
         return 0.0
+    conv = _meta_int(meta, f"{arch}.ssm.conv_kernel")
+    inner = _meta_int(meta, f"{arch}.ssm.inner_size")
+    state = _meta_int(meta, f"{arch}.ssm.state_size")
+    groups = _meta_int(meta, f"{arch}.ssm.group_count")
+    dt_rank = _meta_int(meta, f"{arch}.ssm.time_step_rank")
+    if conv <= 1 or inner <= 0 or state <= 0 or groups <= 0:
+        return 0.0
+    pending_tokens = RS_REPLAY_TOKENS + 1
+    conv_cols = conv - 1
+    conv_dim = conv_cols * (inner + 2 * groups * state)
+    conv_replay = (conv_dim // conv_cols) * (conv_cols + pending_tokens)
+    state_dim = state * inner
+    pending_dim = state * groups * pending_tokens + inner * pending_tokens + dt_rank * 2 * pending_tokens
+    bytes_total = (conv_replay + state_dim + pending_dim) * 4 * recurrent_layers
+    ple_layers = meta.get(f"{arch}.ple.layers")
+    ple_kernel = _meta_int(meta, f"{arch}.ple.conv_kernel")
+    ple_ngram = _meta_int(meta, f"{arch}.ple.ngram_size")
+    hc_mult = _meta_int(meta, f"{arch}.hyper_connection.count")
+    n_embd = _meta_int(meta, f"{arch}.embedding_length")
+    if isinstance(ple_layers, (list, tuple)) and ple_kernel > 1 and ple_ngram and hc_mult and n_embd:
+        ple_dim = (ple_kernel - 1) * ple_ngram * hc_mult * n_embd
+        ple_window = (ple_kernel - 1) * ple_ngram
+        ple_replay = ple_dim // ple_window * (ple_window + pending_tokens)
+        bytes_total += len(ple_layers) * ple_replay * 4
+    return bytes_total / MIB
 
-    interval = int(meta.get(f"{arch}.full_attention_interval", 0) or 0)
-    if interval > 1:
-        layers = max(1, layers // interval)
-    swa = int(meta.get(f"{arch}.attention.sliding_window", 0) or 0)
-    if swa and swa < ctx:
-        swa_layers = layers * 5 // 6
-        full_layers = layers - swa_layers
-        tokens = swa_layers * swa + full_layers * ctx
+
+def attention_layout_from_metadata(meta: dict[str, Any]) -> AttentionLayout:
+    """Build the attention/recurrent cache layout from GGUF metadata."""
+    arch = str(meta.get("general.architecture", "llama"))
+    block_count = _meta_int(meta, f"{arch}.block_count")
+    kv_heads = _meta_int(meta, f"{arch}.attention.head_count_kv", _meta_int(meta, f"{arch}.attention.head_count"))
+    key_len = _meta_int(meta, f"{arch}.attention.key_length")
+    value_len = _meta_int(meta, f"{arch}.attention.value_length")
+    if not (block_count and kv_heads and key_len and value_len):
+        return AttentionLayout()
+    nextn = min(_meta_int(meta, f"{arch}.nextn_predict_layers"), block_count)
+    main_layers = max(1, block_count - nextn)
+    interval = _meta_int(meta, f"{arch}.full_attention_interval")
+    flags = meta.get(f"{arch}.attention.recurrent_layers")
+    if isinstance(flags, (list, tuple)):
+        recurrent_layers = sum(1 for flag in flags[:main_layers] if flag)
+        attention_layers = max(1, main_layers - recurrent_layers)
     else:
-        tokens = layers * ctx
+        recurrent_layers = 0
+        attention_layers = max(1, main_layers // interval) if interval > 1 else main_layers
+    head_dim = (key_len + value_len) // 2
+    swa = _meta_int(meta, f"{arch}.attention.sliding_window")
+    if swa > 0:
+        sliding_layers = attention_layers * 5 // 6
+        full_layers = attention_layers - sliding_layers
+    else:
+        sliding_layers = 0
+        full_layers = attention_layers
+    indexer_key = _meta_int(meta, f"{arch}.attention.indexer.key_length")
+    indexer_heads = _meta_int(meta, f"{arch}.attention.indexer.head_count")
+    indexer_layers = 0
+    indexer_head_dim = 0
+    if indexer_key > 0 and indexer_heads > 0:
+        compress = meta.get(f"{arch}.attention.compress_ratios")
+        kpool = max((int(v) for v in compress if int(v) > 1), default=0) if isinstance(compress, (list, tuple)) else 0
+        if kpool <= 0:
+            kpool = _meta_int(meta, f"{arch}.attention.indexer.kpool")
+        indexer_layers = attention_layers
+        indexer_head_dim = indexer_key * (2 if kpool > 1 else 1)
+    return AttentionLayout(
+        full_layers=full_layers,
+        full_kv_heads=kv_heads,
+        full_head_dim=head_dim,
+        sliding_layers=sliding_layers,
+        sliding_window=swa,
+        sliding_kv_heads=kv_heads if sliding_layers else 0,
+        sliding_head_dim=head_dim if sliding_layers else 0,
+        indexer_layers=indexer_layers,
+        indexer_head_dim=indexer_head_dim,
+        recurrent_state_mib=_recurrent_state_mib(meta, arch, recurrent_layers),
+    )
 
-    elems = tokens * kv_heads * (key_len + value_len)
-    return elems * bytes_per_elem / MIB
+
+def _kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> float:
+    """KV, indexer and recurrent cache MiB from GGUF metadata."""
+    return kv_cache_mib_for_layout(attention_layout_from_metadata(meta), ctx, bytes_per_elem)
 
 
 def _token_embedding_bytes(index: list[dict[str, Any]], total: int) -> int:
