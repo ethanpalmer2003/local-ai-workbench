@@ -57,8 +57,9 @@ def listening_process_ids(port: int) -> list[int]:
 
 def listening_pids_by_port(ports: Iterable[int]) -> dict[int, list[int]]:
     """Every listener PID by port from one snapshot, instead of one scan per port."""
-    pairs = _listening_pids({str(port) for port in ports})
-    return {port: sorted({int(pid) for text, pid in pairs if int(text) == port}) for port in ports}
+    requested = tuple(ports)
+    pairs = _listening_pids({str(port) for port in requested})
+    return {port: sorted({int(pid) for text, pid in pairs if int(text) == port}) for port in requested}
 
 
 def describe_process(pid: int) -> str:

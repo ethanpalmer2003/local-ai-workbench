@@ -221,6 +221,17 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertNotIn("strata", categories)
         self.assertTrue(all(set(row["category"]) <= set(CATEGORIES) for row in rows))
 
+    def test_listening_pids_by_port_reads_a_generator_once(self):
+        from scripts.shared import processes
+
+        original = processes._listening_pids
+        processes._listening_pids = lambda _targets: [("9931", "42")]
+        try:
+            rows = processes.listening_pids_by_port(port for port in (9931, 8080))
+        finally:
+            processes._listening_pids = original
+        self.assertEqual(rows, {9931: [42], 8080: []})
+
     def test_service_endpoints_do_not_declare_their_own_categories(self):
         from scripts.config.models.catalog import CATEGORIES
         from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
@@ -396,9 +407,11 @@ class WorkbenchApiTests(unittest.TestCase):
 class WorkbenchActionTests(unittest.TestCase):
     def setUp(self):
         actions._owned.clear()
+        actions._hosted.clear()
 
     def tearDown(self):
         actions._owned.clear()
+        actions._hosted.clear()
 
     def test_workbench_actions_only_expose_default_services(self):
         from scripts.launchers import launch_all
@@ -471,6 +484,70 @@ class WorkbenchActionTests(unittest.TestCase):
         seams = actions.ActionSeams(port_listening=lambda port: port == busy, start=start)
         actions.autostart_local_listeners(seams=seams)
         self.assertEqual(started, ["llamacpp"])
+
+    def test_local_listener_starts_and_stops_inside_workbench(self):
+        stopped: list[str] = []
+        started: list[tuple[str, int, int]] = []
+
+        class FakeThread:
+            def is_alive(self) -> bool:
+                return True
+
+        class FakeListener:
+            thread = FakeThread()
+
+            def stop(self) -> None:
+                stopped.append("listener")
+
+        listener = FakeListener()
+
+        def start(service_id: str, *, public_port: int, internal_port: int) -> FakeListener:
+            started.append((service_id, public_port, internal_port))
+            return listener
+
+        launch_calls: list[str] = []
+        seams = actions.ActionSeams(
+            launches=lambda **_kwargs: {"polystrata": ("PolyStrata", lambda: launch_calls.append("process"))},
+            port_listening=lambda _port: False,
+        )
+        original = actions.local_listeners.start
+        actions.local_listeners.start = start
+        try:
+            state = actions._start("polystrata", seams=seams)
+            self.assertTrue(state["owned"])
+            self.assertEqual(state["pid"], os.getpid())
+            self.assertIs(actions._hosted["polystrata"], listener)
+            stopped_state = actions._stop("polystrata", seams=seams)
+        finally:
+            actions.local_listeners.start = original
+        endpoint = api.SERVICE_ENDPOINTS["polystrata"]
+        self.assertEqual(started, [("polystrata", endpoint.port, endpoint.internal_port)])
+        self.assertEqual(launch_calls, [])
+        self.assertEqual(stopped, ["listener"])
+        self.assertFalse(stopped_state["owned"])
+        self.assertNotIn("polystrata", actions._hosted)
+
+    def test_local_listener_stop_closes_every_hosted_listener(self):
+        stopped: list[str] = []
+
+        class FakeThread:
+            def is_alive(self) -> bool:
+                return True
+
+        class FakeListener:
+            thread = FakeThread()
+
+            def __init__(self, name: str) -> None:
+                self.name = name
+
+            def stop(self) -> None:
+                stopped.append(self.name)
+
+        actions._hosted["llamacpp"] = FakeListener("llamacpp")
+        actions._hosted["polystrata"] = FakeListener("polystrata")
+        actions.stop_local_listeners()
+        self.assertEqual(sorted(stopped), ["llamacpp", "polystrata"])
+        self.assertEqual(actions._hosted, {})
 
     def test_practice_autostart_hosts_the_workspace_in_this_process(self):
         closed: list[str] = []

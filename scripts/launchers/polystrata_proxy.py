@@ -107,6 +107,15 @@ class Handler(LazyHandler):
     unload_paths: ClassVar[frozenset[str]] = UNLOAD_PATHS
 
 
+def backend_for_service(internal_port: int | None = None, idle_timeout_s: int | None = None) -> Backend:
+    """Build the PolyStrata backend for Workbench's in-process lazy listener."""
+    service = coding_clients.POLYSTRATA_SERVICE
+    return Backend(
+        service.internal_port if internal_port is None else internal_port,
+        service.idle_timeout_s if idle_timeout_s is None else idle_timeout_s,
+    )
+
+
 def main() -> None:
     service = coding_clients.POLYSTRATA_SERVICE
     parser = argparse.ArgumentParser(
@@ -115,7 +124,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=service.port)
     parser.add_argument("--idle-timeout-s", type=int, default=service.idle_timeout_s)
     args = parser.parse_args()
-    backend = Backend(service.internal_port, args.idle_timeout_s)
+    backend = backend_for_service(service.internal_port, args.idle_timeout_s)
     print(f"[{TAG}] model '{coding_clients.POLYSTRATA_MODEL_NAME}' is lazy on port {args.port}", flush=True)
     serve_lazy_proxy(Handler, backend, service.listen_ip, args.port, service.internal_port, TAG)
 

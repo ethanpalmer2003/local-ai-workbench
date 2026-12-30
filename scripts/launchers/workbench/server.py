@@ -762,6 +762,7 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         print("\n[workbench] stopping", flush=True)
     finally:
+        actions.stop_local_listeners()
         gateway.stop()
         server.server_close()
     return 0

@@ -4,6 +4,7 @@ Only processes this workbench started are stopped here. One started by a batch o
   launcher is external and stays untouched.
 """
 
+import os
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -17,17 +18,19 @@ from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers import launch_all, launch_util
 from scripts.launchers.llamacpp import language_practice
+from scripts.launchers.proxy_lazy import ThreadedProxy
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.launchers.speech.asr.server import DispatchServer, make_handler
 from scripts.launchers.speech.asr.shared import stages as speech_stages
 from scripts.launchers.speech.asr.shared import workspace as speech_workspace
 from scripts.launchers.speech.asr.shared.practice_runtime import PracticeRuntime
-from scripts.launchers.workbench import api
+from scripts.launchers.workbench import api, local_listeners
 from scripts.shared.execution_context import execution_context
 from scripts.shared.wait import http_ready, wait_ready
 
 _owned: dict[str, Popen[Any]] = {}
+_hosted: dict[str, ThreadedProxy] = {}
 _state_lock = threading.RLock()
 _action_lock = threading.Lock()
 _practice_handler_class: type | None = None
@@ -130,14 +133,21 @@ def _model_actions(active: ActionSeams) -> ModelActionMap:
     }
 
 
+def _listener_alive(listener: ThreadedProxy | None) -> bool:
+    return listener is not None and listener.thread.is_alive()
+
+
 def _state(service_id: str, active: ActionSeams) -> dict[str, Any]:
     _managed(service_id, active)
     with _state_lock:
         process = _owned.get(service_id)
         if process is not None and process.poll() is not None:
             process = _owned.pop(service_id, None)
-        owned = process is not None
-        pid = process.pid if process is not None else None
+        listener = _hosted.get(service_id)
+        if listener is not None and not _listener_alive(listener):
+            listener = _hosted.pop(service_id, None)
+        owned = process is not None or listener is not None
+        pid = process.pid if process is not None else os.getpid() if listener is not None else None
     supported = ["start", "stop"]
     if service_id in _model_actions(active):
         supported += ["load", "unload"]
@@ -275,11 +285,11 @@ AUTOSTART_LOCAL_LISTENERS = ("llamacpp", "polystrata")
 
 
 def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
-    """Start the lazy local model listeners when Workbench starts and their ports are free.
+    """Host the lazy local model listeners inside Workbench when their ports are free.
 
     Both listeners answer discovery without loading weights. The model loads on the
     first harness request and unloads after idle time, so Workbench can sit listening
-    for FreeHand or any other harness without holding VRAM.
+    for FreeHand or any other harness without holding VRAM or extra proxy processes.
     """
     active = _seams(seams)
     listening = launch_util.port_listening if active.port_listening is None else active.port_listening
@@ -297,10 +307,47 @@ def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
             print(f"[workbench] lazy listener {service_id} listening on port {endpoint.port}", flush=True)
         except Exception as error:
             print(f"[FAIL] {service_id} listener autostart failed: {error}", flush=True)
+    api.invalidate_caches()
+
+
+def _start_local_listener(service_id: str, active: ActionSeams) -> dict[str, Any]:
+    endpoint = api.SERVICE_ENDPOINTS[service_id]
+    if endpoint.internal_port is None:
+        raise RuntimeError(f"{service_id} has no internal port for its lazy listener")
+    listening = launch_util.port_listening if active.port_listening is None else active.port_listening
+    with _state_lock:
+        listener = _hosted.get(service_id)
+        if _listener_alive(listener):
+            return _state(service_id, active)
+        _hosted.pop(service_id, None)
+        busy = next((port for port in (endpoint.port, endpoint.internal_port) if listening(port)), None)
+        if busy is not None:
+            raise RuntimeError(
+                f"{service_id} is already listening on port {busy}; "
+                "it was not started by the workbench and is left alone"
+            )
+        _hosted[service_id] = local_listeners.start(
+            service_id, public_port=endpoint.port, internal_port=endpoint.internal_port
+        )
+    return _state(service_id, active)
+
+
+def stop_local_listeners() -> None:
+    """Close every in-process listener and its framework backend on Workbench shutdown."""
+    with _state_lock:
+        listeners = list(_hosted.items())
+        _hosted.clear()
+    for service_id, listener in listeners:
+        try:
+            listener.stop()
+        except Exception as error:
+            print(f"[workbench] local listener {service_id} stop failed: {error}", flush=True)
 
 
 def _start(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     active = _seams(seams)
+    if service_id in AUTOSTART_LOCAL_LISTENERS:
+        return _start_local_listener(service_id, active)
     title, launch = _managed(service_id, active)
     endpoint = api.SERVICE_ENDPOINTS[service_id]
     listening = launch_util.port_listening if active.port_listening is None else active.port_listening
@@ -359,6 +406,13 @@ def _unload_quietly(service_id: str, active: ActionSeams) -> None:
 
 def _stop(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     active = _seams(seams)
+    if service_id in AUTOSTART_LOCAL_LISTENERS:
+        with _state_lock:
+            listener = _hosted.pop(service_id, None)
+            if not _listener_alive(listener):
+                raise RuntimeError(f"{service_id} is not owned by the workbench; it was left running")
+        listener.stop()
+        return _state(service_id, active)
     _managed(service_id, active)
     with _state_lock:
         process = _owned.get(service_id)

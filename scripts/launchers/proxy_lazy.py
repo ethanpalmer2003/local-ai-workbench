@@ -5,17 +5,18 @@ import json
 import subprocess
 import threading
 import time
+from dataclasses import dataclass
 from typing import Any, ClassVar
 from urllib.parse import parse_qs, urlsplit
 
 from scripts.launchers.launch_util import kill_process_tree, kill_processes_on_ports
 from scripts.launchers.proxy_util import (
+    ExclusiveThreadingHTTPServer,
     ProxyHandlerMixin,
     build_forward_headers,
     read_request_body,
     relay_stream,
     send_bytes,
-    serve_proxy,
 )
 
 IDLE_POLL_SECONDS = 30
@@ -85,6 +86,11 @@ class LazyBackend:
             return
         self._proc = None
         print(f"[{self._tag}] {self._stopped_message}")
+
+    def close(self) -> None:
+        """Stop the owned backend and release its process tree."""
+        with self._lock:
+            self._stop()
 
     def unload_waiting(self, wait_s: float) -> str:
         """Wait for in-flight requests, then stop the backend."""
@@ -198,16 +204,52 @@ class LazyHandler(ProxyHandlerMixin):
             self.backend.release()
 
 
-def _watch_idle(backend: LazyBackend) -> None:
-    while True:
-        time.sleep(min(IDLE_POLL_SECONDS, backend.idle_timeout_s))
+def _watch_idle(backend: LazyBackend, stop_event: threading.Event) -> None:
+    while not stop_event.wait(min(IDLE_POLL_SECONDS, backend.idle_timeout_s)):
         backend.stop_if_idle()
+
+
+@dataclass
+class ThreadedProxy:
+    """A lazy proxy HTTP listener running on its own thread in the caller's process."""
+
+    server: ExclusiveThreadingHTTPServer
+    thread: threading.Thread
+    stop_event: threading.Event
+    backend: LazyBackend
+
+    def stop(self) -> None:
+        """Close the listener and any framework backend it started."""
+        self.stop_event.set()
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+        self.backend.close()
+
+
+def start_lazy_proxy(
+    handler: type[LazyHandler], backend: LazyBackend, listen_ip: str, public_port: int, internal_port: int, tag: str
+) -> ThreadedProxy:
+    """Bind one lazy proxy port and serve it from a daemon thread."""
+    handler.backend = backend
+    server = ExclusiveThreadingHTTPServer((listen_ip, public_port), handler)
+    stop_event = threading.Event()
+    threading.Thread(target=_watch_idle, args=(backend, stop_event), daemon=True).start()
+    thread = threading.Thread(target=server.serve_forever, name=f"{tag}-listener", daemon=True)
+    thread.start()
+    print(f"[{tag}] forwarding to http://127.0.0.1:{internal_port}", flush=True)
+    print(f"[{tag}] listening on {listen_ip}:{public_port}", flush=True)
+    return ThreadedProxy(server, thread, stop_event, backend)
 
 
 def serve_lazy_proxy(
     handler: type[LazyHandler], backend: LazyBackend, listen_ip: str, public_port: int, internal_port: int, tag: str
 ) -> None:
-    handler.backend = backend
-    threading.Thread(target=_watch_idle, args=(backend,), daemon=True).start()
     kill_processes_on_ports(public_port)
-    serve_proxy(handler, listen_ip, public_port, f"http://127.0.0.1:{internal_port}", tag)
+    proxy = start_lazy_proxy(handler, backend, listen_ip, public_port, internal_port, tag)
+    try:
+        proxy.thread.join()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        proxy.stop()

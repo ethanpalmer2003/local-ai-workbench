@@ -15,7 +15,7 @@ bat/windows/browser/launch_workbench.bat
 
 The page uses the `WORKBENCH` port from [launcher_base.py](../../config/launcher_base.py). Windows shows a console, and a rerun reports its URL.
 
-- Startup loads no model. It starts hidden lazy listeners for llama.cpp and PolyStrata when their ports are free. Both answer discovery without loading weights.
+- Startup loads no model. It hosts in-process lazy listeners for llama.cpp and PolyStrata when their ports are free, with no separate proxy processes. Both answer discovery without loading weights.
 - The first harness request loads the requested model in a visible terminal, and closing that terminal ends the model. Idle time closes it too.
 - Before either listener loads a model it unloads the other local coding model, leaving one large coding model loaded at a time. The default bind is loopback. `--host 0.0.0.0` serves the LAN too.
 - Token comes from `WORKBENCH_TOKEN`, otherwise it is generated into `data/.env`. The browser stores it in a cookie and localStorage. `Remove token` clears both and reloads.

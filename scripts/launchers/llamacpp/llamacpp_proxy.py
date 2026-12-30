@@ -206,7 +206,7 @@ class Handler(LazyHandler):
         self._relay(method, body)
 
 
-def main() -> None:
+def _parser() -> argparse.ArgumentParser:
     service = base_cfg.LLAMACPP_SERVICE
     parser = argparse.ArgumentParser(
         description="Lazy llama.cpp proxy: starts llama-server on the first request that needs it."
@@ -214,13 +214,27 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=service.port)
     parser.add_argument("--idle-timeout-s", type=int, default=service.idle_timeout_s)
     llamacpp.add_config_args(parser)
-    args = parser.parse_args()
-    conf = llamacpp.config_from_args(args, port=service.internal_port)
-    configs = _coding_configs(args, conf, service.internal_port)
-    backend = Backend(configs, args.idle_timeout_s)
+    return parser
+
+
+def backend_for_service(public_port: int | None = None, internal_port: int | None = None) -> Backend:
+    """Build the proxy backend from the configured coding profiles for Workbench hosting."""
+    service = base_cfg.LLAMACPP_SERVICE
+    args = _parser().parse_args([])
+    if public_port is not None:
+        args.port = public_port
+    conf = llamacpp.config_from_args(args, port=service.internal_port if internal_port is None else internal_port)
+    configs = _coding_configs(args, conf, conf.port)
+    return Backend(configs, args.idle_timeout_s)
+
+
+def main() -> None:
+    service = base_cfg.LLAMACPP_SERVICE
+    args = _parser().parse_args()
+    backend = backend_for_service(args.port, service.internal_port)
     print(f"[{TAG}] profiles serve models: {', '.join(backend.model_ids)}")
     print(f"[{TAG}] lazy start with visible model terminal; idle unload {args.idle_timeout_s}s")
-    serve_lazy_proxy(Handler, backend, service.listen_ip, args.port, conf.port, TAG)
+    serve_lazy_proxy(Handler, backend, service.listen_ip, args.port, backend.port, TAG)
 
 
 if __name__ == "__main__":

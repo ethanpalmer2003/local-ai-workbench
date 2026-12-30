@@ -21,7 +21,7 @@ Profiles supply model/context/speculation defaults over native INI.
 - `launch_test_llm.bat` opens `/fullstacktest/` with only the LLM stage enabled.
 - The API proxy module uses public/internal ports from `LLAMACPP_SERVICE` and stays hidden. It lists every distinct coding profile model id and selects the profile from the request `model`, unloading a different loaded profile first.
 - Each started profile opens llama-server in a visible terminal, and closing that terminal ends the model. Before starting a profile it asks PolyStrata to unload its engine, and `POST /unload` waits for in-flight requests then stops llama-server.
-- PolyStrata runs [unload_proxy.py](unload_proxy.py) before its own load so only one large coding model is loaded at a time. Health/model-list responses do not establish a loaded model. Workbench starts the proxy with its lazy listeners.
+- PolyStrata runs [unload_proxy.py](unload_proxy.py) before its own load so only one large coding model is loaded at a time. Health/model-list responses do not establish a loaded model. Workbench hosts the lazy listener in process instead of starting this proxy.
 
 Existing service handling follows the [shared port policy](../shared/README.md).
 
