@@ -4,18 +4,61 @@ import { bytes, card, clipCell, el, empty, failure, memoryValue, sortCell, stat,
 const WORKBENCH_COLUMNS = ['proc', 'role', 'pid', 'vram', 'ram'];
 const EXTERNAL_COLUMNS = ['proc', 'pid', 'vram', 'ram'];
 
+function scopeTotals(rows, scope) {
+  let vramMb = 0;
+  let ramBytes = 0;
+  for (const row of rows) {
+    if (String(row.scope || 'Other') !== scope) continue;
+    vramMb += Number(row.vram_mb || 0);
+    ramBytes += Number(row.ram_bytes || 0);
+  }
+  return { vram: vramMb * 1024 * 1024, ram: ramBytes };
+}
+
+function summaryRow(label, value, note = '') {
+  return el(
+    'div',
+    { class: 'memory-row' },
+    el('span', { class: 'muted', text: label }),
+    el('strong', { text: value }),
+    note ? el('span', { class: 'muted', text: note }) : null,
+  );
+}
+
+function statGroup(title, rows) {
+  return el('div', { class: 'card stat memory-group' }, el('span', { class: 'muted', text: title }), ...rows);
+}
+
 function summary(payload) {
   const ram = payload.ram || {};
   const vram = payload.vram || {};
-  const vramText =
+  const processes = Array.isArray(payload.processes) ? payload.processes : [];
+  const workbench = scopeTotals(processes, 'Workbench');
+  const external = scopeTotals(processes, 'Other');
+  const vramTotal =
     vram.total_mb === null || vram.total_mb === undefined
       ? 'Unavailable'
       : `${memoryValue(vram.used_mb * 1024 * 1024)} / ${bytes(vram.total_mb * 1024 * 1024)}`;
   const vramNote = vram.available_mb == null ? '' : `${bytes(vram.available_mb * 1024 * 1024)} free`;
-  const ramText =
+  const ramTotal =
     ram.total_bytes == null ? 'Unavailable' : `${memoryValue(ram.used_bytes)} / ${bytes(ram.total_bytes)}`;
   const ramNote = ram.available_bytes == null ? '' : `${bytes(ram.available_bytes)} free`;
-  return el('div', { class: 'memory-summary' }, stat('VRAM', vramText, vramNote), stat('RAM', ramText, ramNote));
+  const vramScope = (value) => (vram.total_mb == null ? 'Unavailable' : bytes(value));
+  const ramScope = (value) => (ram.total_bytes == null ? 'Unavailable' : bytes(value));
+  return el(
+    'div',
+    { class: 'memory-summary' },
+    statGroup('VRAM', [
+      summaryRow('Total', vramTotal, vramNote),
+      summaryRow('Workbench', vramScope(workbench.vram)),
+      summaryRow('External', vramScope(external.vram)),
+    ]),
+    statGroup('RAM', [
+      summaryRow('Total', ramTotal, ramNote),
+      summaryRow('Workbench', ramScope(workbench.ram)),
+      summaryRow('External', ramScope(external.ram)),
+    ]),
+  );
 }
 
 function groupProcesses(rows, scope) {

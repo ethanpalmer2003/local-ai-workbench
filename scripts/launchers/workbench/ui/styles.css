@@ -249,6 +249,9 @@ input[type="search"] {
 .table-wrap .data-clip.open { max-width: none; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .table-wrap .data-clip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .memory-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.memory-group { gap: 4px; }
+.memory-row { display: flex; align-items: baseline; gap: 8px; }
+.memory-row strong { margin-left: auto; font-size: var(--font-base); font-variant-numeric: tabular-nums; }
 .runtime-toggle { min-height: var(--control-height); padding: var(--control-pad-y) var(--control-pad-x); border: 1px solid var(--line); border-radius: var(--radius-md); background: transparent; color: var(--dim); cursor: pointer; text-align: left; white-space: nowrap; }
 .runtime-toggle:hover:not(:disabled) { border-color: var(--focus); }
 .runtime-toggle[data-state="loaded"], .runtime-toggle[data-state="active"], .runtime-toggle[data-state="active-proxy"] { color: var(--ok); }
