@@ -72,17 +72,10 @@ function rowCells(row, open, prefixes) {
 export async function render(container) {
   try {
     const ui = await api.ui();
-    const groups = Array.isArray(ui.evidence_filters) ? ui.evidence_filters : [];
     const prefixes = Array.isArray(ui.evidence_path_prefixes) ? ui.evidence_path_prefixes : [];
-    const selected = new Map(
-      groups.map((group) => [group.id, new Set(Array.isArray(group.defaults) ? group.defaults : [])]),
-    );
-    const tableHolder = el('div', {});
     const outputPath = el('div', { class: 'evidence-output-path mono', text: 'Select a file' });
     const output = el('pre', { class: 'log-output', text: 'Select a row' });
     const outputPane = el('div', { class: 'evidence-output' }, outputPath, output);
-    let seq = 0;
-
     const open = async (path) => {
       outputPath.textContent = path;
       output.textContent = 'Loading...';
@@ -93,83 +86,17 @@ export async function render(container) {
         output.textContent = error instanceof Error ? error.message : String(error);
       }
     };
-
-    const controls = groups.map((group) => {
-      const options = (group.options || []).map((option) => {
-        const button = el('button', {
-          type: 'button',
-          class: 'filter-toggle',
-          text: option.label,
-          'aria-pressed': String(selected.get(group.id).has(option.id)),
-        });
-        button.addEventListener('click', () => {
-          const active = selected.get(group.id);
-          if (active.has(option.id)) active.delete(option.id);
-          else active.add(option.id);
-          button.setAttribute('aria-pressed', String(active.has(option.id)));
-          void show().catch((error) => tableHolder.replaceChildren(failure(error)));
-        });
-        return button;
-      });
-      return el('div', { class: 'filter-group' }, el('span', { class: 'muted', text: group.label }), ...options);
-    });
-
-    async function show() {
-      const mine = ++seq;
-      let showLogs = false;
-      let noRuns = false;
-      const params = {};
-      for (const group of groups) {
-        const active = selected.get(group.id);
-        const values = [];
-        for (const option of group.options || []) {
-          if (!active.has(option.id)) continue;
-          if (option.source === 'logs') {
-            showLogs = true;
-            continue;
-          }
-          values.push(option.id);
-        }
-        if (!values.length) {
-          if (group.empty === 'none') noRuns = true;
-          continue;
-        }
-        params[group.id] = values;
-      }
-      const rows = [];
-      if (!noRuns) {
-        const runs = await api.runs(params);
-        if (mine !== seq) return;
-        rows.push(...runs.map(runRow));
-      }
-      if (showLogs) {
-        const logs = await api.logs();
-        if (mine !== seq) return;
-        rows.push(...logs.map((log) => logRow(log, prefixes)));
-      }
-      rows.sort((left, right) => Number(right.modified || 0) - Number(left.modified || 0));
-      tableHolder.replaceChildren(
-        rows.length
-          ? table(
-              COLUMNS,
-              rows.map((row) => rowCells(row, open, prefixes)),
-              {
-                defaultSort: { column: 5, direction: 'desc' },
-                filterColumns: ['Type', 'Area', 'Media', 'Path', 'Status'],
-              },
-            )
-          : el('p', { class: 'muted', text: 'No evidence' }),
-      );
-    }
-
-    container.replaceChildren(
-      card(
-        'Evidence',
-        el('div', { class: 'filter-bar' }, ...controls),
-        el('div', { class: 'evidence-view' }, tableHolder, outputPane),
-      ),
-    );
-    await show();
+    const [runs, logs] = await Promise.all([api.runs(), api.logs()]);
+    const rows = [...runs.map(runRow), ...logs.map((log) => logRow(log, prefixes))];
+    rows.sort((left, right) => Number(right.modified || 0) - Number(left.modified || 0));
+    const tableHolder = rows.length
+      ? table(
+          COLUMNS,
+          rows.map((row) => rowCells(row, open, prefixes)),
+          { defaultSort: { column: 5, direction: 'desc' } },
+        )
+      : el('p', { class: 'muted', text: 'No evidence' });
+    container.replaceChildren(card('Evidence', el('div', { class: 'evidence-view' }, tableHolder, outputPane)));
   } catch (error) {
     container.replaceChildren(failure(error));
   }

@@ -320,12 +320,11 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         view = (ui_dir / "views" / "evidence.js").read_text(encoding="utf-8")
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
-        filters = {group["id"]: group for group in api.ui_metadata()["evidence_filters"]}
-        self.assertEqual(filters["content"]["defaults"], ["benchmarks", "tests", "logs"])
         components = (ui_dir / "components.js").read_text(encoding="utf-8")
+        self.assertNotIn("evidence_filters", api.ui_metadata())
         self.assertIn("const COLUMNS = ['Type', 'Area', 'Media', 'Path', 'Status', 'Modified']", view)
-        self.assertIn("filterColumns: ['Type', 'Area', 'Media', 'Path', 'Status']", view)
-        self.assertIn("column-filter", components)
+        self.assertIn("column-filter-button", components)
+        self.assertIn("column-filter-menu", components)
         self.assertIn("Clear filters", components)
         self.assertIn("mediaLabel", view)
         self.assertIn("api.runs", view)

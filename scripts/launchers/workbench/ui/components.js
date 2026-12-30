@@ -80,22 +80,22 @@ function compareSortValues(left, right) {
 
 const TABLE_SCHEMAS = new Map();
 const TABLE_REFRESH = new WeakMap();
+let TABLE_FILTER_ID = 0;
 
 export function refreshTable(node) {
   const refresh = TABLE_REFRESH.get(node);
   if (refresh) refresh();
 }
 
-function schemaFor(columns, defaultSort, filterColumns) {
-  const key = `${columns.join('\u001f')}|${defaultSort.column}:${defaultSort.direction}|${filterColumns.join(',')}`;
+function schemaFor(columns, defaultSort) {
+  const key = `${columns.join('\u001f')}|${defaultSort.column}:${defaultSort.direction}`;
   const existing = TABLE_SCHEMAS.get(key);
   if (existing) return existing;
   const schema = {
     columns,
     defaultSort: { ...defaultSort },
     sort: { ...defaultSort },
-    filters: Object.fromEntries(filterColumns.map((column) => [column, ''])),
-    filterColumns,
+    filters: {},
     listeners: new Set(),
   };
   TABLE_SCHEMAS.set(key, schema);
@@ -109,17 +109,27 @@ function redrawSchema(schema) {
   }
 }
 
+function cellDisplayText(cell) {
+  const content = sortCellContent(cell);
+  if (content === null || content === undefined) return '';
+  if (content instanceof Node) return (content.textContent ?? '').trim();
+  return String(content).trim();
+}
+
+function columnFilterValues(entries, column) {
+  const values = new Set();
+  for (const entry of entries) values.add(cellDisplayText(entry.row[column]));
+  return [...values].sort((left, right) => collator.compare(left, right));
+}
+
 /**
  * @param {string[]} columns
  * @param {unknown[][]} rows
- * @param {{ defaultSort?: SortState, filterColumns?: (string | number)[] }} [options]
+ * @param {{ defaultSort?: SortState }} [options]
  */
 export function table(columns, rows, options = {}) {
   const defaultSort = options.defaultSort ?? { column: 0, direction: 'asc' };
-  const filterColumns = (options.filterColumns ?? [])
-    .map((column) => (typeof column === 'number' ? column : columns.indexOf(column)))
-    .filter((column) => column >= 0);
-  const schema = schemaFor(columns, defaultSort, filterColumns);
+  const schema = schemaFor(columns, defaultSort);
   const labels = schema.columns;
   const schemaDefault = schema.defaultSort;
   const sort = schema.sort;
@@ -127,8 +137,9 @@ export function table(columns, rows, options = {}) {
     row,
     tr: el('tr', {}, ...row.map((cell) => el('td', {}, sortCellContent(cell)))),
     searchText: '',
-    searchTexts: [],
+    filterValues: [],
   }));
+  const filterButtons = [];
   const buttons = labels.map((column, index) => {
     const indicator = el('span', { class: 'sort-indicator', 'aria-hidden': 'true' });
     return el(
@@ -150,28 +161,29 @@ export function table(columns, rows, options = {}) {
       indicator,
     );
   });
-  const headers = labels.map((_, index) => el('th', { scope: 'col', 'aria-sort': 'none' }, buttons[index]));
-  const filterInputs = new Map();
-  const filterRow = el(
-    'tr',
-    { class: 'filter-row' },
-    ...labels.map((column, index) => {
-      if (!schema.filterColumns.includes(index)) return el('th', {});
-      const input = el('input', {
-        type: 'search',
-        class: 'column-filter',
-        placeholder: `Filter ${column}`,
-        'aria-label': `Filter ${column}`,
-      });
-      input.value = schema.filters[index] || '';
-      input.addEventListener('input', () => {
-        schema.filters[index] = input.value;
-        draw();
-      });
-      filterInputs.set(index, input);
-      return el('th', {}, input);
-    }),
-  );
+  const headers = labels.map((column, index) => {
+    const filterButton = el(
+      'button',
+      {
+        type: 'button',
+        class: 'column-filter-button',
+        title: `Filter ${column || 'column'}`,
+        'aria-label': `Filter ${column || 'column'}`,
+      },
+      el('span', { class: 'filter-icon', 'aria-hidden': 'true' }),
+      el('span', { class: 'filter-count', 'aria-hidden': 'true' }),
+    );
+    filterButtons[index] = filterButton;
+    filterButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openFilterMenu(index, filterButton);
+    });
+    return el(
+      'th',
+      { scope: 'col', 'aria-sort': 'none' },
+      el('div', { class: 'th-head' }, buttons[index], filterButton),
+    );
+  });
   const body = el('tbody');
   const defaultName = labels[schemaDefault.column] || 'column';
   const defaultDirection = schemaDefault.direction === 'asc' ? 'ascending' : 'descending';
@@ -202,29 +214,92 @@ export function table(columns, rows, options = {}) {
     title: 'Clear column filters',
     disabled: '',
     onclick: () => {
-      for (const column of schema.filterColumns) {
-        schema.filters[column] = '';
-        const input = filterInputs.get(column);
-        if (input) input.value = '';
-      }
+      schema.filters = {};
+      closeMenu();
       draw();
     },
   });
+  let menu = null;
+  let menuButton = null;
+  const onOutside = (event) => {
+    if (menu && !menu.contains(event.target) && !menuButton?.contains(event.target)) closeMenu();
+  };
+  const onKey = (event) => {
+    if (event.key === 'Escape') closeMenu();
+  };
+  function closeMenu() {
+    if (menu) menu.remove();
+    menu = null;
+    menuButton = null;
+    document.removeEventListener('click', onOutside);
+    document.removeEventListener('keydown', onKey);
+  }
+  function openFilterMenu(column, button) {
+    if (menu && menuButton === button) {
+      closeMenu();
+      return;
+    }
+    closeMenu();
+    if (!schema.filters[column]) schema.filters[column] = new Set();
+    const selected = schema.filters[column];
+    const options = el('div', { class: 'column-filter-options' });
+    for (const value of columnFilterValues(entries, column)) {
+      const id = `table-filter-${++TABLE_FILTER_ID}`;
+      const checkbox = el('input', { type: 'checkbox', id });
+      checkbox.checked = selected.has(value);
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selected.add(value);
+        else selected.delete(value);
+        draw();
+      });
+      options.append(
+        el('label', { class: 'column-filter-option', for: id }, checkbox, el('span', { text: value || '(blank)' })),
+      );
+    }
+    const clear = el('button', {
+      type: 'button',
+      class: 'column-filter-clear',
+      text: 'Clear',
+      onclick: () => {
+        schema.filters[column] = new Set();
+        closeMenu();
+        draw();
+      },
+    });
+    menu = el(
+      'div',
+      { class: 'column-filter-menu', role: 'group', 'aria-label': `Filter ${labels[column] || 'column'}` },
+      el(
+        'div',
+        { class: 'column-filter-title' },
+        el('span', { text: (labels[column] || 'Column').toUpperCase() }),
+        clear,
+      ),
+      options,
+    );
+    document.body.append(menu);
+    const rect = button.getBoundingClientRect();
+    const width = Math.min(240, window.innerWidth - 16);
+    menu.style.width = `${width}px`;
+    menu.style.left = `${Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))}px`;
+    menu.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - 280)}px`;
+    menuButton = button;
+    document.addEventListener('click', onOutside);
+    document.addEventListener('keydown', onKey);
+  }
 
   search.addEventListener('input', draw);
 
   function draw() {
     for (const entry of entries) {
-      entry.searchTexts = entry.row.map((cell) => cellSearchText(cell).toLowerCase());
-      entry.searchText = entry.searchTexts.join(' ');
+      entry.searchText = entry.row.map(cellSearchText).join(' ').toLowerCase();
+      entry.filterValues = entry.row.map((cell) => cellDisplayText(cell));
     }
     const query = search.value.trim().toLowerCase();
-    const columnTerms = schema.filterColumns
-      .map((column) => [column, (schema.filters[column] || '').trim().toLowerCase()])
-      .filter(([, term]) => term);
+    const selectedFilters = Object.entries(schema.filters).filter(([, selected]) => selected && selected.size);
     const matching = entries.filter((entry) => {
       if (query && !entry.searchText.includes(query)) return false;
-      return columnTerms.every(([column, term]) => entry.searchTexts[column].includes(term));
+      return selectedFilters.every(([column, selected]) => selected.has(entry.filterValues[Number(column)]));
     });
     const ordered = [...matching];
     if (sort.column !== null) {
@@ -258,10 +333,18 @@ export function table(columns, rows, options = {}) {
         'aria-label',
         active ? `Sort by ${name}, ${sort.direction === 'asc' ? 'ascending' : 'descending'}` : `Sort by ${name}`,
       );
+      const count = schema.filters[index]?.size || 0;
+      const filterButton = filterButtons[index];
+      const badge = filterButton.querySelector('.filter-count');
+      if (badge) badge.textContent = count ? String(count) : '';
+      filterButton.classList.toggle('active', count > 0);
+      const title = count ? `Filter ${name} (${count} selected)` : `Filter ${name}`;
+      filterButton.title = title;
+      filterButton.setAttribute('aria-label', title);
     });
     const atDefault = sort.column === schemaDefault.column && sort.direction === schemaDefault.direction;
     reset.disabled = atDefault;
-    clearFilters.disabled = !columnTerms.length;
+    clearFilters.disabled = !selectedFilters.length;
     const name = labels[sort.column] || 'column';
     const direction = sort.direction === 'asc' ? 'ascending' : 'descending';
     status.textContent = atDefault
@@ -273,7 +356,7 @@ export function table(columns, rows, options = {}) {
     'div',
     { class: 'table-box' },
     el('div', { class: 'table-toolbar' }, search, status, clearFilters, reset),
-    el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...headers), filterRow), body)),
+    el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...headers)), body)),
   );
   schema.listeners.add({ draw, node: wrap });
   TABLE_REFRESH.set(wrap, draw);

@@ -1,7 +1,7 @@
 """Static workbench metadata served by /api/ui: labels, stage models, routes and launch commands."""
 
 from collections.abc import Mapping, Sequence
-from typing import Any, TypedDict
+from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
@@ -21,21 +21,6 @@ from scripts.launchers.shared.services.service_lifecycle import (
 from scripts.launchers.speech.asr.shared import practice_asr, practice_models, stages
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, gateway_href
 from scripts.launchers.workbench.ui_links import SERVICE_PRESENTATION, UI_ROUTES, ui_links
-
-
-class EvidenceFilterOption(TypedDict):
-    id: str
-    label: str
-    source: str
-
-
-class EvidenceFilterGroup(TypedDict):
-    id: str
-    label: str
-    defaults: list[str]
-    empty: str
-    options: tuple[EvidenceFilterOption, ...]
-
 
 IMAGE_SAMPLERS = ("euler_a", "euler", "heun", "dpmpp_2m", "dpmpp_2m_sde", "dpmpp_3m_sde", "uni_pc", "lcm")
 SERVICE_BATS: dict[str, str] = {
@@ -74,20 +59,6 @@ WORKBENCH_VIEWS: tuple[dict[str, object], ...] = (
     {"id": "images", "label": "Images", "group": "tests"},
     {"id": "practice", "label": "Practice", "group": "tests"},
 )
-EVIDENCE_FILTERS: tuple[EvidenceFilterGroup, ...] = (
-    {
-        "id": "content",
-        "label": "Content type",
-        "defaults": ["benchmarks", "tests", "logs"],
-        "empty": "none",
-        "options": (
-            {"id": "benchmarks", "label": "Benchmarks", "source": "runs"},
-            {"id": "logs", "label": "Logs", "source": "logs"},
-            {"id": "tests", "label": "Tests", "source": "runs"},
-        ),
-    },
-)
-
 MEASUREMENT_SECTIONS: tuple[dict[str, str], ...] = (
     {"id": "default_framework_default_model", "label": "Default frameworks, default models"},
     {"id": "default_framework_other_model", "label": "Default frameworks, non-default models"},
@@ -251,13 +222,6 @@ def ui_metadata() -> dict[str, Any]:
         "default_mode": DEFAULT_MODE,
         "commands": {view: sorted(commands, key=str.casefold) for view, commands in VIEW_COMMANDS.items()},
         "measurement_sections": [dict(section) for section in MEASUREMENT_SECTIONS],
-        "evidence_filters": [
-            {
-                **{key: value for key, value in group.items() if key != "options"},
-                "options": [dict(option) for option in group["options"]],
-            }
-            for group in EVIDENCE_FILTERS
-        ],
         "evidence_path_prefixes": [
             path.relative_to(project_cfg.BASE_DIR).as_posix() + "/"
             for path in (

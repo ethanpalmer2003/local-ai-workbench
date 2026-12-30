@@ -188,12 +188,6 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual({row["name"] for row in images}, {"sd.cpp image screen"})
         self.assertEqual({row["name"] for row in videos}, {"ComfyUI LTX 2.5 video benchmark"})
 
-    def test_ui_metadata_exposes_evidence_filter_groups(self):
-        filters = {group["id"]: group for group in api.ui_metadata()["evidence_filters"]}
-        self.assertEqual(list(filters), ["content"])
-        self.assertEqual(filters["content"]["defaults"], ["benchmarks", "tests", "logs"])
-        self.assertEqual({option["id"] for option in filters["content"]["options"]}, {"benchmarks", "tests", "logs"})
-
     def test_open_webui_is_a_managed_optional_service(self):
         endpoint = api.LISTENER_ENDPOINTS["openwebui"]
         self.assertEqual(endpoint.port, base_cfg.OPEN_WEBUI.port)
@@ -329,8 +323,6 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(
             ui["nonlocal_providers"], sorted(ui["nonlocal_providers"], key=lambda row: row["label"].casefold())
         )
-        content_options = next(group["options"] for group in ui["evidence_filters"] if group["id"] == "content")
-        self.assertEqual([option["label"] for option in content_options], ["Benchmarks", "Logs", "Tests"])
         links = cast(dict[str, list[dict[str, str]]], ui["links"])
         self.assertEqual([row["label"] for row in links["workbench"]], ["Kobold Lite", "Llama UI"])
         self.assertEqual(
