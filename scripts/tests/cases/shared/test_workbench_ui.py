@@ -106,6 +106,18 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("type: 'search'", models)
         self.assertIn(".table-toolbar { display: flex; align-items: center; justify-content: flex-start;", styles)
 
+    def test_slider_panels_fit_content_and_models_use_end_framework_labels(self):
+        ui_dir = server.UI_DIR
+        css = (ui_dir / "styles.css").read_text(encoding="utf-8")
+        profiles = (project_cfg.BASE_DIR / "scripts" / "config" / "launcher_profiles.py").read_text(encoding="utf-8")
+        self.assertIn("bottom: auto; max-height: 96vh;", css)
+        self.assertIn(".slider-panel { width: fit-content;", css)
+        self.assertIn(".table-wrap .stage-model { width: 13rem;", css)
+        self.assertIn('"Nova3D (sd.cpp)"', profiles)
+        self.assertIn('"Nova3D (ComfyUI)"', profiles)
+        self.assertIn('"FLUX 3 Klein (ComfyUI)"', profiles)
+        self.assertIn('"LTX 2.5 (ComfyUI)"', profiles)
+
     def test_slider_value_sits_in_the_header_row(self):
         ui_dir = server.UI_DIR
         html = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")

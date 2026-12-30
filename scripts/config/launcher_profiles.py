@@ -106,12 +106,15 @@ def default_videogen_model() -> str:
 
 
 IMAGE_CHOICES = (
-    ("sdcpp", "sd.cpp Nova3D", "sd.cpp"),
-    ("comfyui-image", "ComfyUI Nova3D", "ComfyUI"),
-    ("comfyui-flux3", "FLUX 3 Klein", "ComfyUI"),
-    ("comfyui-qwen21", "Qwen-Image 2.1", "ComfyUI"),
+    ("sdcpp", "Nova3D (sd.cpp)", "sd.cpp"),
+    ("comfyui-image", "Nova3D (ComfyUI)", "ComfyUI"),
+    ("comfyui-flux3", "FLUX 3 Klein (ComfyUI)", "ComfyUI"),
+    ("comfyui-qwen21", "Qwen-Image 2.1 (ComfyUI)", "ComfyUI"),
 )
-VIDEO_CHOICES = (("comfyui-video", "LTX 2.5", "ComfyUI"), ("comfyui-minimax-h3", "MiniMax H3", "ComfyUI"))
+VIDEO_CHOICES = (
+    ("comfyui-video", "LTX 2.5 (ComfyUI)", "ComfyUI"),
+    ("comfyui-minimax-h3", "MiniMax H3 (ComfyUI)", "ComfyUI"),
+)
 DEFAULT_IMAGE_CHOICE = IMAGE_CHOICES[0][0]
 DEFAULT_VIDEO_CHOICE = VIDEO_CHOICES[0][0]
 
