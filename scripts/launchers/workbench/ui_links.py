@@ -3,6 +3,7 @@
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.workbench.endpoints import (
     ALL_SERVICE_ENDPOINTS,
+    LISTENER_ENDPOINTS,
     SERVICE_ENDPOINTS,
     ServiceEndpoint,
     gateway_href,
@@ -14,7 +15,6 @@ UI_ROUTES: dict[str, str] = {
     "comparison": "/comparison/",
     "modelsettings": "/modelsettings/",
     "llama_ui": "/?ui=llama",
-    "openwebui": "http://127.0.0.1:8080",
     "kobold_lite": "/gateway/koboldcpp/",
 }
 SERVICE_PRESENTATION: dict[str, tuple[str, str]] = {
@@ -24,6 +24,7 @@ SERVICE_PRESENTATION: dict[str, tuple[str, str]] = {
     "comfyui": ("ComfyUI", "Default ComfyUI UI"),
     "polystrata": ("PolyStrata", "Default coding backend UI and API"),
     "koboldcpp": ("KoboldCpp", "Lite proxy UI and native KoboldCpp UI"),
+    "openwebui": ("Open WebUI", "Optional chat UI"),
 }
 
 
@@ -82,17 +83,7 @@ def ui_links() -> dict[str, list[dict[str, str]]]:
         for service_id in ordered_ids
         if service_id in default_services
     ]
-    services.append(
-        {
-            "id": "openwebui",
-            "label": "Open WebUI",
-            "service": "",
-            "gateway": "",
-            "proxy": "",
-            "direct": UI_ROUTES["openwebui"],
-            "note": "Optional external UI",
-        }
-    )
+    services.append(_service_row("openwebui", LISTENER_ENDPOINTS["openwebui"]))
     workbench.sort(key=lambda row: row["label"].casefold())
     services.sort(key=lambda row: row["label"].casefold())
     return {"workbench": workbench, "services": services}

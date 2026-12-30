@@ -82,10 +82,12 @@ KOBOLDCPP_LISTENER = ServiceEndpoint(
     gateway=True,
 )
 ASR_LISTENER = ServiceEndpoint(speech_cfg.ASR_SERVICE.port, "asr", listener_kind="built")
+OPEN_WEBUI_ENDPOINT = ServiceEndpoint(base_cfg.OPEN_WEBUI.port, listener_kind="external")
 LISTENER_ENDPOINTS: dict[str, ServiceEndpoint] = {
     **SERVICE_ENDPOINTS,
     "koboldcpp": KOBOLDCPP_LISTENER,
     "asr": ASR_LISTENER,
+    "openwebui": OPEN_WEBUI_ENDPOINT,
 }
 
 

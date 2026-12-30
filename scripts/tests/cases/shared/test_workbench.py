@@ -11,6 +11,7 @@ from typing import Any, cast
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
+from scripts.launchers import launch_all
 from scripts.launchers.shared.services import service_lifecycle
 from scripts.launchers.speech.asr.shared import stages as speech_stages
 from scripts.launchers.workbench import actions, api, documents
@@ -194,6 +195,16 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual({option["id"] for option in filters["content"]["options"]}, {"benchmarks", "tests", "logs"})
         self.assertEqual({option["label"] for option in filters["media"]["options"]}, {"Images", "Videos"})
 
+    def test_open_webui_is_a_managed_optional_service(self):
+        endpoint = api.LISTENER_ENDPOINTS["openwebui"]
+        self.assertEqual(endpoint.port, base_cfg.OPEN_WEBUI.port)
+        self.assertIn("openwebui", launch_all.service_launches(include_disabled=True))
+        self.assertNotIn("openwebui", launch_all.service_launches())
+        row = next(item for item in api.ui_links()["services"] if item["id"] == "openwebui")
+        self.assertEqual(row["service"], "openwebui")
+        self.assertEqual(row["direct"], f"http://127.0.0.1:{endpoint.port}/")
+        self.assertEqual(api.ui_metadata()["service_labels"]["openwebui"], "Open WebUI")
+
     def test_comfyui_is_a_configured_service_with_its_launch_path(self):
         endpoint = api.SERVICE_ENDPOINTS["comfyui"]
         self.assertEqual(endpoint.port, base_cfg.COMFYUI_PORT)
@@ -356,7 +367,8 @@ class WorkbenchApiTests(unittest.TestCase):
             services["polystrata"]["direct"], f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['polystrata'].internal_port}/"
         )
         self.assertNotIn("koboldcpp", services)
-        self.assertEqual(services["openwebui"]["direct"], "http://127.0.0.1:8080")
+        self.assertEqual(services["openwebui"]["service"], "openwebui")
+        self.assertEqual(services["openwebui"]["direct"], f"http://127.0.0.1:{base_cfg.OPEN_WEBUI.port}/")
         self.assertEqual(workbench["llama_ui"]["service"], "llamacpp")
         self.assertEqual(services["llamacpp"]["service"], "llamacpp")
 

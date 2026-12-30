@@ -78,6 +78,17 @@ class WorkbenchStartupSettings:
 WORKBENCH = WorkbenchStartupSettings()
 
 
+@dataclass(frozen=True)
+class OpenWebuiStartupSettings:
+    """Optional Open WebUI chat front end, separate from PolyStrata's 8080 proxy."""
+
+    listen_ip: str = "127.0.0.1"
+    port: int = 8082
+
+
+OPEN_WEBUI = OpenWebuiStartupSettings()
+
+
 @dataclass
 class LlamacppStartupBuild:
     bin_dir: Path

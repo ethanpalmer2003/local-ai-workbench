@@ -294,9 +294,7 @@ def _workbench_link_issues() -> list[str]:
 
 def _endpoint_link_issues(row: dict[str, str], endpoints: dict[str, workbench_api.ServiceEndpoint]) -> list[str]:
     service_id = row["id"]
-    if service_id == "openwebui":
-        return []
-    endpoint = endpoints.get(service_id)
+    endpoint = endpoints.get(service_id) or workbench_api.LISTENER_ENDPOINTS.get(service_id)
     if endpoint is None:
         return [f"Links row {service_id!r} has no workbench endpoint"]
     issues: list[str] = []

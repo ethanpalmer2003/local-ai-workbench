@@ -18,6 +18,19 @@ from scripts.launchers.speech.both.audiocpp import audiocpp
 from scripts.shared.platform import api as platform_api
 
 
+def _launch_open_webui() -> Popen[Any]:
+    """Start the optional Open WebUI chat front end with its own persisted data."""
+    data_dir = project_cfg.OPEN_WEBUI_DATA_DIR
+    data_dir.mkdir(parents=True, exist_ok=True)
+    exe = project_cfg.TOOL_BIN_DIR / project_cfg.exe_name("open-webui")
+    return launch_process(
+        [str(exe), "serve", "--host", base_cfg.OPEN_WEBUI.listen_ip, "--port", str(base_cfg.OPEN_WEBUI.port)],
+        "Open WebUI",
+        cwd=str(project_cfg.BASE_DIR),
+        env={"DATA_DIR": str(data_dir)},
+    )
+
+
 def service_launches(
     include_disabled: bool = False, include_kobold: bool = False
 ) -> dict[str, tuple[str, Callable[[], Any]]]:
@@ -80,6 +93,9 @@ def service_launches(
 
     if include_kobold:
         services["koboldcpp"] = ("KoboldCpp", lambda: launch_module("scripts.launchers.koboldcpp.kobold", "KoboldCpp"))
+
+    if include_disabled:
+        services["openwebui"] = ("Open WebUI", _launch_open_webui)
 
     return services
 
