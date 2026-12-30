@@ -107,7 +107,7 @@
       "label": "speech/tts/audiocpp/fish-drama3-q2",
       "filename": "drama-3-backbone-8bit-experts-Q2_K.gguf",
       "url": "https://huggingface.co/Jmica/Drama-3-GGUF/blob/main/drama-3-backbone-8bit-experts-Q2_K.gguf",
-      "notes": "For lower VRAM use fish_drama3.cpu_expert_layers to offload experts to host RAM.",
+      "notes": "",
       "sha256": "5cb86588eff6404f4482830cfd3d69713f27115c02530a29f772535262fb7826",
       "source_page": null,
       "speech_class": "fast-multilingual"

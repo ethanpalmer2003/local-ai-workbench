@@ -371,9 +371,14 @@ def _serve(layers: int, run: RunPaths) -> None:
             launch_util.stop_process(process, "audiocpp", timeout=20)
 
 
+def case_label(build: str, layers: int) -> str:
+    suffix = "max-vram" if layers == 0 else "min-vram" if layers == 40 else f"cpu-{layers}"
+    return f"{build}-{suffix}"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--layers", nargs="+", type=int, choices=range(1, 41), default=[40])
+    parser.add_argument("--layers", nargs="+", type=int, choices=range(0, 41), default=[0, 40])
     parser.add_argument("--build", nargs="+", choices=("vulkan", "rocm-release"), default=["vulkan"])
     parser.add_argument("--inspect", action="store_true")
     parser.add_argument("--serve", action="store_true")
@@ -408,7 +413,7 @@ def main() -> int:
                 args.request_timeout,
                 args.text,
                 args.max_tokens,
-                label=f"{build}-cpu-{layers}",
+                label=case_label(build, layers),
                 build=build,
             )
             results.append(result)
