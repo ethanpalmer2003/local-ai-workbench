@@ -194,13 +194,6 @@ def _allowlist_families() -> list[ExceptionFamily]:
         ),
         ExceptionFamily(
             "allowlist",
-            "Batch wrappers",
-            "scripts/review/checks/layout.py",
-            len(layout.BATCH_WRAPPERS),
-            "guide-owned batch wrappers outside the batch tree",
-        ),
-        ExceptionFamily(
-            "allowlist",
             "Root batches",
             "scripts/review/checks/layout.py",
             len(layout.ROOT_BATCHES),

@@ -26,6 +26,7 @@ def _llamacpp_internal_port() -> int | None:
 
 
 COMFYUI_BAT = "bat/windows/browser/comfyui/launch_comfyui.bat"
+OPEN_WEBUI_ENDPOINT = ServiceEndpoint(base_cfg.OPEN_WEBUI.port, listener_kind="external", gateway=True)
 ALL_SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
     "llamacpp": ServiceEndpoint(
         base_cfg.LLAMACPP_SERVICE.port,
@@ -59,10 +60,12 @@ ALL_SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         "polystrata",
         coding_clients.POLYSTRATA_SERVICE.internal_port,
         launch=coding_clients.POLYSTRATA_SERVICE.launcher,
+        gateway=True,
     ),
     "strata": ServiceEndpoint(
         coding_clients.STRATA_SERVICE.port, "strata", launch="bat/windows/launch_strata_pi_agent.bat"
     ),
+    "openwebui": OPEN_WEBUI_ENDPOINT,
 }
 
 
@@ -82,7 +85,6 @@ KOBOLDCPP_LISTENER = ServiceEndpoint(
     gateway=True,
 )
 ASR_LISTENER = ServiceEndpoint(speech_cfg.ASR_SERVICE.port, "asr", listener_kind="built")
-OPEN_WEBUI_ENDPOINT = ServiceEndpoint(base_cfg.OPEN_WEBUI.port, listener_kind="external")
 LISTENER_ENDPOINTS: dict[str, ServiceEndpoint] = {
     **SERVICE_ENDPOINTS,
     "koboldcpp": KOBOLDCPP_LISTENER,

@@ -6,12 +6,7 @@
       "owner": "scripts/review/checks/style/line_length.py"
     },
     "Batch runs alone": {
-      "count": 7,
-      "kind": "allowlist",
-      "owner": "scripts/review/checks/layout.py"
-    },
-    "Batch wrappers": {
-      "count": 4,
+      "count": 9,
       "kind": "allowlist",
       "owner": "scripts/review/checks/layout.py"
     },

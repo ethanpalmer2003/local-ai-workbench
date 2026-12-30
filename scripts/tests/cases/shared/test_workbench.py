@@ -369,6 +369,7 @@ class WorkbenchApiTests(unittest.TestCase):
         )
         self.assertNotIn("koboldcpp", services)
         self.assertEqual(services["openwebui"]["service"], "openwebui")
+        self.assertEqual(services["openwebui"]["gateway"], "/gateway/openwebui/")
         self.assertEqual(services["openwebui"]["direct"], f"http://127.0.0.1:{base_cfg.OPEN_WEBUI.port}/")
         self.assertEqual(workbench["llama_ui"]["service"], "llamacpp")
         self.assertEqual(services["llamacpp"]["service"], "llamacpp")
