@@ -2,6 +2,7 @@
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+from scripts.download.frameworks.framework_catalog import active_service_ids
 from scripts.launchers.workbench.endpoints import (
     ALL_SERVICE_ENDPOINTS,
     LISTENER_ENDPOINTS,
@@ -46,6 +47,7 @@ def _service_row(service_id: str, endpoint: ServiceEndpoint) -> dict[str, str]:
         "proxy": _local_url(endpoint.port) if endpoint.internal_port is not None else "",
         "direct": _local_url(direct_port),
         "note": note,
+        "active": service_id in active_service_ids(),
     }
 
 
@@ -61,11 +63,13 @@ def _kobold_lite_row() -> dict[str, str]:
         "proxy": proxy,
         "direct": _local_url(endpoint.port),
         "note": "Lite proxy UI and native KoboldCpp UI",
+        "active": "koboldcpp" in active_service_ids(),
     }
 
 
-def ui_links() -> dict[str, list[dict[str, str]]]:
+def ui_links() -> dict[str, list[dict[str, object]]]:
     """Every workbench UI and every framework UI at gateway, proxy and direct levels."""
+    active = active_service_ids()
     workbench = [
         {
             "id": "llama_ui",
@@ -74,6 +78,7 @@ def ui_links() -> dict[str, list[dict[str, str]]]:
             "href": UI_ROUTES["llama_ui"],
             "direct": _local_url(base_cfg.WORKBENCH.port, UI_ROUTES["llama_ui"]),
             "note": "llama.cpp UI with speech",
+            "active": "llamacpp" in active,
         },
         _kobold_lite_row(),
     ]

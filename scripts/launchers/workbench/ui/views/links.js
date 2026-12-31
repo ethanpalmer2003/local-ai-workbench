@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, el, failure, frameworkStatus, resourceTable, sortCell, toggleButton } from '../components.js';
+import { card, el, failure, frameworkStatus, inactiveFolder, resourceTable, sortCell, toggleButton } from '../components.js';
 
 const LINK_COLUMNS = ['Resource', 'LAN', 'Proxy', 'Direct', 'Framework'];
 
@@ -42,7 +42,7 @@ export async function render(container) {
       const statesById = new Map(states.map((row) => [row.id, row]));
       const workbench = statusPayload.workbench || {};
       const links = [...ui.links.workbench, ...ui.links.services];
-      const rows = links.map((row) => {
+      const entries = links.map((row) => {
         const service = row.service ? services.get(row.service) : null;
         const state = row.service ? statesById.get(row.service) : null;
         const status = frameworkStatus(service, state);
@@ -58,15 +58,21 @@ export async function render(container) {
         const lan = lanUrl(row, workbench);
         const proxy = absoluteUrl(row.proxy, workbench);
         const direct = absoluteUrl(row.direct, workbench);
-        return [
-          sortCell(row.label, row.label),
-          sortCell(linkAnchor('LAN', lan), lan),
-          sortCell(linkAnchor('Proxy', proxy), proxy),
-          sortCell(linkAnchor('Direct', direct), direct),
-          framework,
-        ];
+        return {
+          active: row.active !== false,
+          cells: [
+            sortCell(row.label, row.label),
+            sortCell(linkAnchor('LAN', lan), lan),
+            sortCell(linkAnchor('Proxy', proxy), proxy),
+            sortCell(linkAnchor('Direct', direct), direct),
+            framework,
+          ],
+        };
       });
+      const rows = entries.filter((entry) => entry.active).map((entry) => entry.cells);
+      const inactive = entries.filter((entry) => !entry.active).map((entry) => entry.cells);
       holder.replaceChildren(resourceTable(rows, { columns: LINK_COLUMNS }));
+      if (inactive.length) holder.append(inactiveFolder(inactive, LINK_COLUMNS));
     } catch (error) {
       holder.replaceChildren(failure(error));
     }

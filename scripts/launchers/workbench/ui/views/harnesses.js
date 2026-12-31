@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { actionButtons, badge, card, el, failure, resourceTable, sortCell } from '../components.js';
+import { actionButtons, badge, card, el, failure, inactiveFolder, resourceTable, sortCell } from '../components.js';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const ACTION_LABELS = {
@@ -45,7 +45,8 @@ export async function render(container) {
           ? payload.lan_ip || location.hostname
           : location.hostname
         : location.hostname;
-      const rows = payload.harnesses.map((row) => {
+      const entries = payload.harnesses.map((row) => {
+        const active = row.active !== false;
         const actions = Array.isArray(row.actions) ? row.actions : [];
         const running = row.running ?? row.listening;
         const route = row.route ? ` (${row.route})` : '';
@@ -54,12 +55,14 @@ export async function render(container) {
           action,
           onclick: () => void act(row.id, action),
         }));
-        buttons.push({
-          label: ACTION_LABELS.restart,
-          action: 'restart',
-          disabled: !running,
-          onclick: () => void act(row.id, 'restart'),
-        });
+        if (active) {
+          buttons.push({
+            label: ACTION_LABELS.restart,
+            action: 'restart',
+            disabled: !running,
+            onclick: () => void act(row.id, 'restart'),
+          });
+        }
         const status = row.browser
           ? badge(
               running ? `running${route}${row.managed ? ' (workbench)' : ''}` : 'not started',
@@ -79,15 +82,21 @@ export async function render(container) {
           el('div', { text: row.interface }),
           row.note ? el('span', { class: 'muted', text: row.note }) : null,
         );
-        return [
-          sortCell(label, row.label),
-          detail,
-          localNetworkLink(row, host),
-          sortCell(status, running),
-          actionButtons(buttons),
-        ];
+        return {
+          active,
+          cells: [
+            sortCell(label, row.label),
+            detail,
+            localNetworkLink(row, host),
+            sortCell(status, running),
+            actionButtons(buttons),
+          ],
+        };
       });
+      const rows = entries.filter((entry) => entry.active).map((entry) => entry.cells);
+      const inactive = entries.filter((entry) => !entry.active).map((entry) => entry.cells);
       holder.replaceChildren(resourceTable(rows));
+      if (inactive.length) holder.append(inactiveFolder(inactive));
     } catch (error) {
       holder.replaceChildren(failure(error));
     }

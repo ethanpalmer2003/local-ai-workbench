@@ -26,6 +26,8 @@ from scripts.launchers.coding_agent import pi_web
 from scripts.launchers.workbench.harness_defs import (
     CLI_IDS,
     DEFAULT_HARNESSES,
+    INACTIVE_NO_WEB_HARNESSES,
+    INACTIVE_WEB_HARNESSES,
     NO_WEB_HARNESSES,
     ROUTES,
     START_ACTIONS,
@@ -403,6 +405,7 @@ def _payload_row(harness: HarnessWeb, token: str) -> dict[str, Any]:
         "route": route,
         "actions": actions,
         "path": path,
+        "active": True,
     }
 
 
@@ -442,6 +445,44 @@ def payload(bind_host: str, workbench_port: int, token: str, lan_ip: str) -> dic
                 "managed": running,
                 "route": _harness_route(harness_id) if running else None,
                 "actions": actions,
+                "active": True,
+            }
+        )
+    for harness in INACTIVE_WEB_HARNESSES:
+        rows.append(
+            {
+                "id": harness.id,
+                "label": harness.label,
+                "default_routes": [],
+                "interface": "Web UI",
+                "note": harness.note,
+                "browser": True,
+                "gateway_port": harness.gateway_port,
+                "upstream_port": harness.upstream_port,
+                "listening": False,
+                "running": False,
+                "managed": False,
+                "route": None,
+                "actions": [],
+                "path": "/",
+                "active": False,
+            }
+        )
+    for harness_id, label, interface, note in INACTIVE_NO_WEB_HARNESSES:
+        rows.append(
+            {
+                "id": harness_id,
+                "label": label,
+                "default_routes": [],
+                "interface": interface,
+                "note": note,
+                "browser": False,
+                "listening": False,
+                "running": False,
+                "managed": False,
+                "route": None,
+                "actions": [],
+                "active": False,
             }
         )
     state = lan_state(bind_host, workbench_port, lan_ip)

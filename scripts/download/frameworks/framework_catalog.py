@@ -59,7 +59,31 @@ HARNESS_TOOLS = {
 }
 
 
+SERVICE_PREFIXES: dict[str, tuple[str, ...]] = {
+    "audiocpp": ("speech/both/audiocpp/",),
+    "comfyui": ("comfyui/",),
+    "koboldcpp": ("koboldcpp",),
+    "llamacpp": ("llamacpp/", "hrx/"),
+    "openwebui": ("tools/open-webui",),
+    "polystrata": ("polystrata",),
+    "sdcpp": ("sdcpp/",),
+    "strata": ("strata/",),
+}
+
+
 def active_harness_ids() -> frozenset[str]:
     """Harness ids whose framework catalog rows are active (in_use=True)."""
     active = {tool.name for tool in TOOLS if tool.in_use}
     return frozenset(harness for harness, tool_name in HARNESS_TOOLS.items() if tool_name in active)
+
+
+def active_service_ids() -> frozenset[str]:
+    """Workbench service ids whose framework catalog rows are active (in_use=True) on this OS."""
+    active = {tool.name for tool in TOOLS if tool.in_use}
+
+    def covered(prefix: str) -> bool:
+        return any(name == prefix or name.startswith(prefix) for name in active)
+
+    return frozenset(
+        service for service, prefixes in SERVICE_PREFIXES.items() if any(covered(prefix) for prefix in prefixes)
+    )

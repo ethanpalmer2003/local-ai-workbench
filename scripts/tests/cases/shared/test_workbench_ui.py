@@ -796,5 +796,52 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("totals.files", view)
 
 
+class InactiveFrameworkTests(unittest.TestCase):
+    def test_active_service_ids_follow_the_catalog_in_use_flag(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from scripts.download.frameworks import framework_catalog
+
+        tools = [
+            SimpleNamespace(name="koboldcpp", in_use=True),
+            SimpleNamespace(name="comfyui/rocm", in_use=False),
+            SimpleNamespace(name="speech/both/audiocpp/rocm", in_use=False),
+        ]
+        with patch.object(framework_catalog, "TOOLS", tools):
+            self.assertEqual(framework_catalog.active_service_ids(), frozenset({"koboldcpp"}))
+
+    def test_link_rows_carry_the_active_flag(self):
+        from unittest.mock import patch
+
+        from scripts.launchers.workbench import ui_links
+
+        with patch.object(ui_links, "active_service_ids", return_value=frozenset({"koboldcpp"})):
+            rows = ui_links.ui_links()
+        every = [row for group in rows.values() for row in group]
+        self.assertTrue(all(isinstance(row["active"], bool) for row in every))
+        by_id = {row["id"]: row for row in every}
+        self.assertTrue(by_id["kobold_lite"]["active"])
+        self.assertFalse(by_id["llama_ui"]["active"])
+
+    def test_harness_payload_lists_inactive_harnesses_without_actions(self):
+        from unittest.mock import patch
+
+        from scripts.launchers.workbench import harness_defs, harnesses
+
+        inactive = harness_defs.HarnessWeb("demo", "Demo", 5199, None, "Demo harness")
+        with (
+            patch.object(harnesses, "WEB_HARNESSES", ()),
+            patch.object(harnesses, "NO_WEB_HARNESSES", ()),
+            patch.object(harnesses, "INACTIVE_WEB_HARNESSES", (inactive,)),
+            patch.object(harnesses, "INACTIVE_NO_WEB_HARNESSES", ()),
+        ):
+            payload = harnesses.payload("127.0.0.1", 5099, "token", "127.0.0.1")
+        rows = payload["harnesses"]
+        self.assertEqual([row["id"] for row in rows], ["demo"])
+        self.assertFalse(rows[0]["active"])
+        self.assertEqual(rows[0]["actions"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

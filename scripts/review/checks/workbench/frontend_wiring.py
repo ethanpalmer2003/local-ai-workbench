@@ -382,6 +382,24 @@ def _workbench_refresh_issues() -> list[str]:
     return issues
 
 
+def _workbench_inactive_folder_issues() -> list[str]:
+    """Inactive frameworks and harnesses sit in an Inactive folder, driven by the catalog flag."""
+    launcher = project_cfg.component("workbench").launcher_dir
+    components = read(WORKBENCH_UI / "components.js")
+    links = read(WORKBENCH_UI / "views" / "links.js")
+    harnesses = read(WORKBENCH_UI / "views" / "harnesses.js")
+    issues: list[str] = []
+    if "export function inactiveFolder" not in components or "'details'" not in components:
+        issues.append("workbench components.js needs an inactiveFolder details group")
+    for name, source in (("links.js", links), ("harnesses.js", harnesses)):
+        if "inactiveFolder(" not in source or "row.active" not in source:
+            issues.append(f"{name} must split inactive rows into the inactive folder")
+    for family, relative in (("links", "ui_links.py"), ("harness", "harnesses.py")):
+        if '"active"' not in read(launcher / relative):
+            issues.append(f"workbench {family} rows must carry the active flag")
+    return issues
+
+
 def _workbench_error_surface_issues() -> list[str]:
     """Runtime errors surface in the page instead of being swallowed silently."""
     html = read(WORKBENCH_UI / "index.html")
@@ -724,6 +742,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_settings_layout_issues(),
         *_workbench_refresh_issues(),
         *_workbench_error_surface_issues(),
+        *_workbench_inactive_folder_issues(),
         *_workbench_prose_issues(),
         *_workbench_table_sort_issues(),
         *_workbench_three_row_issues(),

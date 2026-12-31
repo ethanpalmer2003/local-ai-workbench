@@ -25,6 +25,8 @@ button[aria-selected="true"] { background: var(--accent-bg); border-color: var(-
 .table-wrap .stage-model { width: 13rem; max-width: 100%; }
 .table-wrap .stage-mode { width: 8rem; max-width: 100%; }
 .table-wrap .stage-model-display { display: flex; align-items: center; min-height: var(--control-height); width: 13rem; max-width: 100%; padding: var(--control-pad-y) var(--control-pad-x); border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inactive-folder { margin-top: 10px; }
+.inactive-folder > summary { cursor: pointer; color: var(--dim); font-size: var(--font-sm); }
 .eviction-order { position: relative; font-size: var(--font-sm); color: var(--dim); }
 .eviction-order > summary { display: flex; align-items: center; max-width: 24rem; min-height: var(--control-height); padding: var(--control-pad-y) var(--control-pad-x); border: 1px solid var(--line); border-radius: var(--radius-md); font-size: var(--control-font); cursor: pointer; list-style: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eviction-order > summary::-webkit-details-marker { display: none; }

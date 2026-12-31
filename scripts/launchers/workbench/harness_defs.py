@@ -29,19 +29,23 @@ class HarnessWeb:
 
 
 _ACTIVE_HARNESSES = active_harness_ids()
-WEB_HARNESSES: tuple[HarnessWeb, ...] = tuple(
-    row
-    for row in (
-        HarnessWeb("freehand", "FreeHand", 5100, None, "FreeHand web UI"),
-        HarnessWeb("pi", "Pi", 5102, pi_web.WEB_PORTS["pi"], "Pi Web UI (pi-web on Bun)"),
-        HarnessWeb("oppi", "Oppi", 5103, pi_web.WEB_PORTS["oppi"], "Oppi Web UI (pi-web on Bun)"),
-    )
-    if row.id in _ACTIVE_HARNESSES
+ALL_WEB_HARNESSES: tuple[HarnessWeb, ...] = (
+    HarnessWeb("freehand", "FreeHand", 5100, None, "FreeHand web UI"),
+    HarnessWeb("pi", "Pi", 5102, pi_web.WEB_PORTS["pi"], "Pi Web UI (pi-web on Bun)"),
+    HarnessWeb("oppi", "Oppi", 5103, pi_web.WEB_PORTS["oppi"], "Oppi Web UI (pi-web on Bun)"),
+)
+ALL_NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = (
+    ("codex", "Codex", "Terminal / app", "No browser UI; starts a Codex console on the PC"),
+)
+WEB_HARNESSES: tuple[HarnessWeb, ...] = tuple(row for row in ALL_WEB_HARNESSES if row.id in _ACTIVE_HARNESSES)
+INACTIVE_WEB_HARNESSES: tuple[HarnessWeb, ...] = tuple(
+    row for row in ALL_WEB_HARNESSES if row.id not in _ACTIVE_HARNESSES
 )
 NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = tuple(
-    row
-    for row in (("codex", "Codex", "Terminal / app", "No browser UI; starts a Codex console on the PC"),)
-    if row[0] in _ACTIVE_HARNESSES
+    row for row in ALL_NO_WEB_HARNESSES if row[0] in _ACTIVE_HARNESSES
+)
+INACTIVE_NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = tuple(
+    row for row in ALL_NO_WEB_HARNESSES if row[0] not in _ACTIVE_HARNESSES
 )
 CLI_IDS = frozenset(item[0] for item in NO_WEB_HARNESSES)
 WEB_MANAGED_KEYS = {"pi": ("pi-web", "pi-sessiond"), "oppi": ("oppi-web", "oppi-sessiond")}

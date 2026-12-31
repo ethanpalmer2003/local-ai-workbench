@@ -647,6 +647,13 @@ export function empty(text) {
   return el('div', { class: 'empty', text });
 }
 
+export function inactiveFolder(rows, columns) {
+  const folder = el('details', { class: 'inactive-folder' });
+  folder.append(el('summary', { text: 'Inactive' }));
+  folder.append(columns ? resourceTable(rows, { columns }) : resourceTable(rows));
+  return folder;
+}
+
 export function failure(error) {
   return el('div', { class: 'error', text: error instanceof Error ? error.message : String(error) });
 }
