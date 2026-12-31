@@ -647,6 +647,29 @@ export function table(columns, rows, options = {}) {
     document.addEventListener('keydown', onKey);
   }
 
+  let filterSyncScheduled = false;
+
+  function syncFilterButtons() {
+    if (!wrap.isConnected) return;
+    headers.forEach((header, index) => {
+      if (!filterButtons[index]) return;
+      header.classList.remove('filter-inline');
+      const compactWidth = header.getBoundingClientRect().width;
+      header.classList.add('filter-inline');
+      const inlineWidth = header.getBoundingClientRect().width;
+      if (inlineWidth > compactWidth + 1) header.classList.remove('filter-inline');
+    });
+  }
+
+  function scheduleFilterSync() {
+    if (filterSyncScheduled) return;
+    filterSyncScheduled = true;
+    requestAnimationFrame(() => {
+      filterSyncScheduled = false;
+      syncFilterButtons();
+    });
+  }
+
   function draw() {
     for (const entry of entries) {
       entry.searchText = entry.row.map(cellSearchText).join(' ').toLowerCase();
@@ -716,6 +739,7 @@ export function table(columns, rows, options = {}) {
     const direction = sort.direction === 'asc' ? 'ascending' : 'descending';
     defaultStatus.textContent = `Default order: ${defaultLabel}`;
     currentStatus.textContent = `Current order: ${name} (${direction})`;
+    scheduleFilterSync();
   }
 
   const wrap = el(
