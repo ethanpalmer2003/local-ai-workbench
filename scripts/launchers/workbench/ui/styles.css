@@ -300,7 +300,7 @@ p[data-tone="error"] { color: var(--bad); }
 .state-chip[data-state="active"] { color: var(--focus); background: rgb(134 183 255 / 12%); }
 .state-chip[data-state="inactive"] { color: var(--dim); background: rgb(148 163 184 / 10%); border-style: dashed; }
 .state-label[data-state="active"] { color: var(--ok); }
-.state-label[data-state="inactive"] { color: var(--dim); }
+.state-label[data-state="inactive"] { color: var(--bad); }
 
 .page-search { margin: 0 0 10px; }
 .taxonomy-controls { display: flex; gap: 6px; margin-bottom: 6px; }

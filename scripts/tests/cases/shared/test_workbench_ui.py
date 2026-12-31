@@ -293,6 +293,7 @@ class WorkbenchUiTests(unittest.TestCase):
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         for state in ("default", "active", "inactive"):
             self.assertIn(f'.state-chip[data-state="{state}"]', styles)
+        self.assertIn('.state-label[data-state="inactive"] { color: var(--bad); }', styles)
 
     def test_docs_tab_reviews_tracked_markdown(self):
         ui_dir = server.UI_DIR
