@@ -131,6 +131,12 @@ function section(title, ...children) {
   return details;
 }
 
+function setAllOpen(root, open) {
+  root.querySelectorAll('details').forEach((node) => {
+    if (!node.hidden) node.open = open;
+  });
+}
+
 function applyFilter(root, query) {
   const leaves = [...root.querySelectorAll('.taxonomy-leaf')];
   for (const leaf of leaves) {
@@ -233,8 +239,15 @@ export async function render(container) {
           );
         }),
       );
+      const controls = el(
+        'div',
+        { class: 'taxonomy-controls' },
+        el('button', { type: 'button', text: 'Open all', onclick: () => setAllOpen(holder, true) }),
+        el('button', { type: 'button', text: 'Close all', onclick: () => setAllOpen(holder, false) }),
+      );
       holder.replaceChildren(
         el('p', { class: 'muted', text: `Targets: ${targets.map(targetTitle).join(', ')}` }),
+        controls,
         section('Purpose tree', tree),
         section('Frameworks', frameworks),
         section('Harnesses', harnesses),
@@ -244,6 +257,9 @@ export async function render(container) {
       applyFilter(holder, pageQuery());
       registerPageFilter(holder, () => applyFilter(holder, pageQuery()));
       holder.querySelector('details.taxonomy-section')?.setAttribute('open', '');
+      holder.querySelectorAll('details.taxonomy-parent').forEach((node) => {
+        node.open = true;
+      });
     } catch (error) {
       holder.replaceChildren(failure(error));
     }

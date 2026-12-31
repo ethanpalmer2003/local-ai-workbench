@@ -303,6 +303,7 @@ p[data-tone="error"] { color: var(--bad); }
 .state-label[data-state="inactive"] { color: var(--dim); }
 
 .page-search { margin: 0 0 10px; }
+.taxonomy-controls { display: flex; gap: 6px; margin-bottom: 6px; }
 .page-search .table-search { width: min(420px, 100%); }
 .taxonomy-tree details { margin: 2px 0 2px 14px; }
 .taxonomy-tree details > summary { cursor: pointer; padding: 2px 0; }
