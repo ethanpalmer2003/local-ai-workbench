@@ -20,7 +20,8 @@ own folder. It stops with the path named when that folder holds no `pyproject.to
 caller at the root with `REPO_ROOT` set. The batches the runner cannot host call it directly instead of repeating
 the check: `call "<repo>/bat/windows/_root.bat" "%~dp0../.." %~nx0`.
 
-Every batch has a shell mirror in the matching `bat/linux/` path with the same name and `.sh` suffix.
+Every routine batch has a shell mirror in the matching `bat/linux/` path with the same name and
+`.sh` suffix. Windows-only batches (`WINDOWS_ONLY_BATCHES`, the ComfyUI ROCm pair) have no mirror.
 [_run.sh](linux/_run.sh) and [_root.sh](linux/_root.sh) own the same steps on POSIX systems, with two
 differences: the venv python is `.venv/bin/python` and there is no pause. The layout check fails a batch
 whose mirror is missing or names a different `RUN_MODULE`.

@@ -114,7 +114,7 @@ class PolicyTests(unittest.TestCase):
         )
 
     def test_a_batch_shell_mirror_must_exist_and_name_the_same_module(self):
-        """the ComfyUI pair needs a mirror like every other batch."""
+        """A routine batch needs a mirror; a Windows-only batch has none."""
         relative = "bat/windows/checks/test_full.bat"
         text = 'set "RUN_MODULE=scripts.tests.validate"\n'
         with tempfile.TemporaryDirectory() as folder:
@@ -136,9 +136,10 @@ class PolicyTests(unittest.TestCase):
             )
             mirror.unlink()
             self.assertEqual(
-                layout._shell_mirror_issue(bat, "bat/windows/browser/comfyui/launch_comfyui.bat", text),
-                ["Batch has no shell mirror: bat/windows/browser/comfyui/launch_comfyui.bat"],
+                layout._shell_mirror_issue(bat, relative, text), [f"Batch has no shell mirror: {relative}"]
             )
+            windows_only = "bat/windows/browser/comfyui/launch_comfyui.bat"
+            self.assertEqual(layout._shell_mirror_issue(bat, windows_only, text), [])
 
     def test_a_comment_mentioning_the_venv_is_not_an_invocation(self):
         self.assertEqual(
@@ -180,9 +181,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_the_windows_only_comfyui_pair_stays_out_of_the_pause_audit(self):
         batch = "bat/windows/browser/comfyui/comfyui_bootstrap.bat"
-        shell = "bat/linux/browser/comfyui/comfyui_bootstrap.sh"
         self.assertEqual(layout._batch_pause_issue(batch, "echo done\npause\n"), [])
-        self.assertEqual(layout._shell_wait_issue(shell, "echo done\nexit 0\n"), [])
 
     def test_the_runner_and_the_batches_that_cannot_delegate_run_alone(self):
         for relative in sorted(layout.BATCH_RUNS_ALONE):

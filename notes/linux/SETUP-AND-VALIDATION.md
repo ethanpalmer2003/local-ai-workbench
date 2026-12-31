@@ -58,8 +58,8 @@ Done on Linux Mint 27, 2026-12-30:
 
 - Install Linux frameworks (`bat/linux/update_frameworks.sh`). until then ASR rows are unavailable
   and no model runs.
-- Steps 2-8: model-free suite and scoped gate, download probes, HRX tarball, ComfyUI on ROCm,
-  one native build, process modes, owner evidence.
+- Steps 2-8: model-free suite and scoped gate, download probes, HRX tarball, one native build,
+  process modes, owner evidence.
 - Per-process VRAM rows need `rocm-smi` or `amd-smi`. sysfs reports adapter totals only.
 - Autostart skips harness web servers. FreeHand is a desktop shortcut. Decide whether Linux should
   autostart them like Windows. Deferred entries unchanged.
@@ -72,7 +72,7 @@ Done on Linux Mint 27, 2026-12-30:
 3. One download per family picks its Linux asset and passes its version probe.
 4. HRX: Ubuntu ROCm tarball unpacks, `llama-server --list-devices` lists HRX, performance probe runs,
    runtime installs ([limits](../../scripts/config/llamacpp/windows/HRX.md)).
-5. ComfyUI launches through `launch_comfyui.sh` on ROCm with GPU detection and package sync.
+5. ComfyUI ROCm stays Windows-only for now (no Linux launcher or mirror).
 
 ### One small native build
 
@@ -89,4 +89,4 @@ No Linux path yet. each catalog `deferred_reason` covers the detail:
 - AudioCpp Vulkan/ROCm: upstream Windows assets only. Linux needs a source build.
 - eSpeak NG MSI unpack: Linux uses the system package.
 - MeCab portable provisioning: Windows wheel only.
-- ComfyUI vendor updater: Windows batch script.
+- ComfyUI ROCm: Windows-only framework; its launcher pair and vendor updater have no Linux path.

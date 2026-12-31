@@ -65,7 +65,6 @@ class BatLaunchers(unittest.TestCase):
             "bat/windows/_run.bat",
             "bat/linux/_run.sh",
             "bat/windows/browser/comfyui/comfyui_bootstrap.bat",
-            "bat/linux/browser/comfyui/comfyui_bootstrap.sh",
             "scripts/launchers/workbench/launch.py",
         ):
             text = (project_cfg.BASE_DIR / relative).read_text(encoding="utf-8")

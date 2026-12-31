@@ -531,6 +531,8 @@ RUN_MODULE_VALUE = re.compile(r'RUN_MODULE="?([A-Za-z_][\w.]*(?:[ \t]+[^\s"]+)*)
 
 def _shell_mirror_issue(path: Path, relative: str, text: str) -> list[str]:
     """The Linux shell mirror exists and names the same RUN_MODULE as its Windows batch."""
+    if relative in WINDOWS_ONLY_FILES:
+        return []
     parts = relative.split("/")
     if parts[:2] == ["bat", "windows"]:
         mirror = (

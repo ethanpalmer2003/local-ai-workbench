@@ -25,7 +25,6 @@ ROOT_RUNNERS = {
     "bat/windows/_run.bat": "scripts.shared.launch_runner",
     "bat/linux/_run.sh": "scripts.shared.launch_runner",
     "bat/windows/browser/comfyui/comfyui_bootstrap.bat": "scripts.shared.launch_runner",
-    "bat/linux/browser/comfyui/comfyui_bootstrap.sh": "scripts.shared.launch_runner",
     "scripts/launchers/workbench/launch.py": "scripts.shared.launch_runner",
 }
 GUARD_OWNERS = {
