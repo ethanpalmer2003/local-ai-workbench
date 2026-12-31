@@ -256,8 +256,7 @@ export async function render(container) {
       );
       applyFilter(holder, pageQuery());
       registerPageFilter(holder, () => applyFilter(holder, pageQuery()));
-      holder.querySelector('details.taxonomy-section')?.setAttribute('open', '');
-      holder.querySelectorAll('details.taxonomy-parent').forEach((node) => {
+      holder.querySelectorAll('details.taxonomy-section, details.taxonomy-parent').forEach((node) => {
         node.open = true;
       });
     } catch (error) {

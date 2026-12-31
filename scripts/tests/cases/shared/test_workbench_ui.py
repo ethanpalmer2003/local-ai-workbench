@@ -280,7 +280,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("stateForStates", taxonomy_js)
         self.assertIn("stateForFlags", taxonomy_js)
         self.assertIn("setAllOpen", taxonomy_js)
-        self.assertIn("details.taxonomy-parent", taxonomy_js)
+        self.assertIn("details.taxonomy-section, details.taxonomy-parent", taxonomy_js)
         self.assertIn("Open all", taxonomy_js)
         self.assertIn("Close all", taxonomy_js)
         self.assertIn("registerPageFilter", taxonomy_js)
