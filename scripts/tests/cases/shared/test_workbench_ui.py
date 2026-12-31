@@ -191,6 +191,8 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_tables_shrink_to_their_content(self):
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn(".table-wrap { width: fit-content;", styles)
+        self.assertIn(".card { width: fit-content; max-width: 100%;", styles)
+        self.assertNotIn("min-width: 100%", styles)
         self.assertIn("table { width: auto; max-width: none;", styles)
         self.assertIn(".table-wrap td { white-space: nowrap; }", styles)
         for path in server.UI_DIR.rglob("*.js"):
