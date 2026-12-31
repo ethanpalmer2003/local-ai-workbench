@@ -267,6 +267,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("registerPageFilter", taxonomy_js)
         self.assertIn("row.state !== 'default'", taxonomy_js)
         self.assertIn("taxonomy-leaf-static", taxonomy_js)
+        styles_text = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("details.taxonomy-leaf > summary", styles_text)
         self.assertIn("details", taxonomy_js)
         self.assertNotIn("resourceTable", taxonomy_js)
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
