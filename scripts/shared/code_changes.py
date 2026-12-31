@@ -173,7 +173,7 @@ def _symbol_shape(tree: ast.Module) -> tuple[dict[str, SymbolFacts], list[str]]:
     return symbols, other
 
 
-def _shape_dump(node: ast.AST) -> str:
+def _shape_dump(node: ast.stmt) -> str:
     return _dump_without_docstrings(ast.Module(body=[node], type_ignores=[]))
 
 
