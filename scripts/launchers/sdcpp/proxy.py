@@ -41,14 +41,15 @@ FIELD_MAP = {
 }
 
 CAPABILITY_TTL_SECONDS = 60.0
-_CAP_CACHE: dict[str, Any] = {"at": 0.0, "support": None}
+CAPABILITY_TIMEOUT = (0.2, 2.0)
+_CAP_CACHE: dict[str, Any] = {"at": 0.0, "support": None, "checked": False}
 
 
 def _fetch_capabilities_json() -> dict[str, Any] | None:
     """The backend's advertised capabilities, or None when it cannot be reached."""
     url = f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.internal_port}/sdcpp/v1/capabilities"
     try:
-        payload = requests.get(url, timeout=2).json()
+        payload = requests.get(url, timeout=CAPABILITY_TIMEOUT).json()
     except (requests.RequestException, ValueError):
         return None
     return payload if isinstance(payload, dict) else None
@@ -68,10 +69,11 @@ def _supported_fields(node: object, prefix: str = "") -> set[str]:
 def _capabilities() -> tuple[set[str], set[str], set[str]] | None:
     """Supported native fields, samplers and schedulers from the backend, cached briefly."""
     now = time.monotonic()
-    if _CAP_CACHE["support"] is not None and now - float(_CAP_CACHE["at"]) < CAPABILITY_TTL_SECONDS:
+    if _CAP_CACHE["checked"] and now - float(_CAP_CACHE["at"]) < CAPABILITY_TTL_SECONDS:
         return _CAP_CACHE["support"]
     payload = _fetch_capabilities_json()
     if payload is None:
+        _CAP_CACHE.update(at=now, support=None, checked=True)
         return None
     defaults = payload.get("defaults")
     samplers = payload.get("samplers")
@@ -86,7 +88,7 @@ def _capabilities() -> tuple[set[str], set[str], set[str]] | None:
         {str(name) for name in samplers} if isinstance(samplers, list) else set(),
         {str(name) for name in schedulers} if isinstance(schedulers, list) else set(),
     )
-    _CAP_CACHE.update(at=now, support=support)
+    _CAP_CACHE.update(at=now, support=support, checked=True)
     return support
 
 

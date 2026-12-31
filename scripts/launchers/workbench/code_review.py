@@ -1,6 +1,8 @@
 """Code review counts for the workbench Review tab: files, classes, functions by type and section."""
 
 import ast
+import time
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -31,9 +33,22 @@ def _area(directory: str) -> str:
     return "root" if directory == "." else directory.split("/", 1)[0]
 
 
+_cache: tuple[float, Path, dict[str, Any]] | None = None
+
+
 def rows(*, root: Path | None = None) -> dict[str, Any]:
     """Source-file and maintained-file counts from the shared code inventory."""
+    global _cache
     base = project_cfg.BASE_DIR if root is None else root
+    if root is None and _cache is not None and _cache[1] == base and time.monotonic() - _cache[0] < 60:
+        return deepcopy(_cache[2])
+    payload = _build_rows(base)
+    if root is None:
+        _cache = (time.monotonic(), base, payload)
+    return payload
+
+
+def _build_rows(base: Path) -> dict[str, Any]:
     folders, source_files = inventory_code.repository_inventory(base)
     types: dict[str, dict[str, Any]] = {}
     sections: dict[str, dict[str, Any]] = {}

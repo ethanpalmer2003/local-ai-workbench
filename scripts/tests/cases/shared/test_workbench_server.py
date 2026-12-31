@@ -137,7 +137,17 @@ class WorkbenchServerTests(unittest.TestCase):
             "/api/speech-lifecycle",
         )
         headers = {"X-Workbench-Token": "test-token"}
-        with mock.patch("scripts.launchers.launch_util.listening_pids_by_port", return_value={}):
+        heavy = {
+            "/api/status": lambda: {"gpu": None, "ram": None, "services": [], "models": {"total": 0, "installed": 0}},
+            "/api/models": lambda: [],
+            "/api/review": lambda: {"totals": {}, "by_type": [], "by_section": [], "by_area": []},
+            "/api/sub-usage": lambda: {"providers": []},
+            "/api/memory-consumers": lambda: {"ram": None, "vram": {}, "processes": []},
+        }
+        with (
+            mock.patch("scripts.launchers.launch_util.listening_pids_by_port", return_value={}),
+            mock.patch.dict(server.API_ROUTES, heavy),
+        ):
             for path in endpoints:
                 with self.subTest(path=path):
                     if path == "/api/logs":

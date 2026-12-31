@@ -160,7 +160,7 @@ class StatusSeams:
 _cache: dict[str, tuple[float, Any]] = {}
 
 
-def _cached[T](key: str, ttl: float, produce: Callable[[], T]) -> T:
+def cached[T](key: str, ttl: float, produce: Callable[[], T]) -> T:
     """A generous server-side cache: repeat page loads coalesce instead of re-probing.
 
     Static facts (catalog installs, run folders, log listings) keep long lives. Volatile service
@@ -178,7 +178,7 @@ def _cached[T](key: str, ttl: float, produce: Callable[[], T]) -> T:
 
 def invalidate_caches() -> None:
     """Drop volatile service state after a workbench action changed it. Static facts stay cached."""
-    for key in ("services", "status"):
+    for key in ("services", "status", "memory-consumers"):
         _cache.pop(key, None)
 
 
@@ -313,7 +313,7 @@ def model_rows(
             tuple((package.id, package.members) for package in package_entries),
         )
     )
-    rows = _cached(key, 300, lambda: _raw_model_rows(model_entries, package_entries))
+    rows = cached(key, 300, lambda: _raw_model_rows(model_entries, package_entries))
     measured = read_measured_vram() if measured_reader is None else measured_reader()
     measurements = read_vram_measurements() if measurement_reader is None else measurement_reader()
     by_model = _measurements_by_model(rows, measurements)
@@ -499,7 +499,7 @@ def service_rows() -> list[ServiceRow]:
     Readiness probing is the expensive part, so bursts of page loads share one 15-second result.
     Workbench actions invalidate it explicitly, so post-action reads are never stale.
     """
-    return _cached("services", 15, _service_rows)
+    return cached("services", 15, _service_rows)
 
 
 def _service_rows(
@@ -514,10 +514,21 @@ def _service_rows(
     loaded_probe_fn = _loaded_state if loaded_probe is None else loaded_probe
     framework_probe_fn = _framework_loaded if framework_probe is None else framework_probe
     listeners = finder(endpoint.port for endpoint in LISTENER_ENDPOINTS.values())
-    with ThreadPoolExecutor(max_workers=len(LISTENER_ENDPOINTS)) as pool:
-        ready = dict(zip(LISTENER_ENDPOINTS, pool.map(probe, LISTENER_ENDPOINTS.items()), strict=True))
-        loaded = dict(zip(LISTENER_ENDPOINTS, pool.map(loaded_probe_fn, LISTENER_ENDPOINTS.items()), strict=True))
-        framework = dict(zip(LISTENER_ENDPOINTS, pool.map(framework_probe_fn, LISTENER_ENDPOINTS.items()), strict=True))
+    custom = ready_probe is not None or loaded_probe is not None or framework_probe is not None
+    if custom:
+        active = list(LISTENER_ENDPOINTS.items())
+        ready, loaded, framework = {}, {}, {}
+    else:
+        active = [item for item in LISTENER_ENDPOINTS.items() if listeners.get(item[1].port)]
+        ready = dict.fromkeys(LISTENER_ENDPOINTS, False)
+        loaded = dict.fromkeys(LISTENER_ENDPOINTS)
+        framework = {service_id: False if service_id == "koboldcpp" else None for service_id in LISTENER_ENDPOINTS}
+    if active:
+        ids = [service_id for service_id, _endpoint in active]
+        with ThreadPoolExecutor(max_workers=len(active)) as pool:
+            ready.update(zip(ids, pool.map(probe, active), strict=True))
+            loaded.update(zip(ids, pool.map(loaded_probe_fn, active), strict=True))
+            framework.update(zip(ids, pool.map(framework_probe_fn, active), strict=True))
     return [
         {
             "id": service_id,
@@ -644,7 +655,7 @@ def recent_runs(
     content_key = tuple(content or ())
     media_key = tuple(media or ())
     key = f"runs:{limit}:{view or ''}:{content_key}:{media_key}:{active_roots}:{base_dir}"
-    return _cached(
+    return cached(
         key,
         30,
         lambda: _recent_runs(limit, view, roots=active_roots, base_dir=base_dir, content=content_key, media=media_key),
@@ -729,14 +740,14 @@ def _recent_runs(
 def log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = None) -> list[LogRow]:
     """Recent log and generated files inside the allowlisted roots (cached 30 seconds)."""
     active_roots = tuple(roots) if roots is not None else None
-    return _cached(f"logs:{active_roots}:{base_dir}", 30, lambda: _log_rows(roots=active_roots, base_dir=base_dir))
+    return cached(f"logs:{active_roots}:{base_dir}", 30, lambda: _log_rows(roots=active_roots, base_dir=base_dir))
 
 
 def status(*, seams: StatusSeams | None = None) -> dict[str, object]:
     """One dashboard response, with no write and no model start (cached 15 seconds)."""
     if seams is not None:
         return _status(seams)
-    return _cached("status", 15, _status)
+    return cached("status", 15, _status)
 
 
 def _status(seams: StatusSeams | None = None) -> dict[str, object]:

@@ -29,6 +29,7 @@ from scripts.launchers import launch_util
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
 from scripts.launchers.runtime import memory_consumers
 from scripts.launchers.runtime.browser import open_browser
+from scripts.launchers.speech.asr.shared import practice_models
 from scripts.launchers.workbench import (
     actions,
     api,
@@ -40,12 +41,7 @@ from scripts.launchers.workbench import (
     output_images,
     speech_assets,
 )
-from scripts.launchers.workbench.speech_assets import (
-    asset_path,
-    practice_mount,
-    practice_public,
-    speech_names_other_model,
-)
+from scripts.launchers.workbench.speech_assets import asset_path, practice_mount, practice_public
 
 UI_DIR = project_cfg.WORKBENCH_UI_DIR
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -153,6 +149,10 @@ MAX_ACTION_BYTES = 4096
 
 def _memory_consumers() -> dict[str, Any]:
     """RAM and VRAM consumers with Workbench listeners and model processes labeled."""
+    return api.cached("memory-consumers", 15, _build_memory_consumers)
+
+
+def _build_memory_consumers() -> dict[str, Any]:
     labels = api.ui_metadata().get("service_labels", {})
     endpoints = api.SERVICE_ENDPOINTS
     ports = sorted(
@@ -388,7 +388,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             method == "POST"
             and mount_path.split("?", 1)[0] == "/v1/audio/speech"
             and not self._authorized()
-            and speech_names_other_model(body)
+            and practice_models.speech_names_other_model(body)
         )
 
     def _pump_practice(self, sock: socket.socket) -> None:

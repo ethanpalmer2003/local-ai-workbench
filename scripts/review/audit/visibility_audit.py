@@ -66,6 +66,11 @@ class _Context(NamedTuple):
     module_reexports: dict[str, dict[str, tuple[str, str]]]
 
 
+class _Binding(NamedTuple):
+    aliases: dict[str, str]
+    refs: set[tuple[str, str]]
+
+
 def _relative(path: Path, base: Path | None = None) -> str:
     root = project_cfg.BASE_DIR if base is None else base
     try:
@@ -181,17 +186,7 @@ def _add_from_imports(
     return refs
 
 
-def _add_dynamic_aliases(tree: ast.Module, module_names: set[str], aliases: dict[str, str]) -> None:
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-            module = _dynamic_module(node.value, module_names)
-            if module:
-                aliases[node.targets[0].id] = module
-
-
-def _import_bindings(
-    source: _Source, module_names: set[str], functions: dict[str, set[str]]
-) -> tuple[dict[str, str], set[tuple[str, str]]]:
+def _import_bindings(source: _Source, module_names: set[str], functions: dict[str, set[str]]) -> _Binding:
     aliases: dict[str, str] = {}
     refs: set[tuple[str, str]] = set()
     for node in ast.walk(source.tree):
@@ -199,8 +194,15 @@ def _import_bindings(
             _add_imports(node, aliases)
         elif isinstance(node, ast.ImportFrom) and (module := _from_module(source, node)) is not None:
             refs.update(_add_from_imports(module, node.names, module_names, functions, aliases))
-    _add_dynamic_aliases(source.tree, module_names, aliases)
-    return aliases, refs
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            module = _dynamic_module(node.value, module_names)
+            if module:
+                aliases[node.targets[0].id] = module
+    return _Binding(aliases, refs)
+
+
+def _bindings(sources: list[_Source], module_names: set[str], functions: dict[str, set[str]]) -> dict[str, _Binding]:
+    return {source.relative: _import_bindings(source, module_names, functions) for source in sources}
 
 
 def _namespaces(sources: list[_Source], module_names: set[str]) -> _Namespaces:
@@ -260,23 +262,20 @@ def _resolve_reference(
     return module_reexports.get(module, {}).get(name, surface)
 
 
-def _escaped_modules(sources: list[_Source], module_names: set[str]) -> set[str]:
+def _escaped_modules(sources: list[_Source], bindings: dict[str, _Binding]) -> set[str]:
     escaped: set[str] = set()
     for source in sources:
-        aliases, _ = _import_bindings(source, module_names, {})
-        bases = {
-            id(node.value)
-            for node in ast.walk(source.tree)
-            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
-        }
+        aliases = bindings[source.relative].aliases
+        bases: set[int] = set()
+        loads: list[tuple[int, str]] = []
         for node in ast.walk(source.tree):
-            if (
-                isinstance(node, ast.Name)
-                and isinstance(node.ctx, ast.Load)
-                and node.id in aliases
-                and id(node) not in bases
-            ):
-                escaped.add(aliases[node.id])
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+                bases.add(id(node.value))
+            elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in aliases:
+                loads.append((id(node), node.id))
+        for node_id, name in loads:
+            if node_id not in bases:
+                escaped.add(aliases[name])
     return escaped
 
 
@@ -303,9 +302,9 @@ def _attribute_refs(tree: ast.Module, aliases: dict[str, str], context: _Context
     return refs
 
 
-def _source_refs(source: _Source, context: _Context) -> set[tuple[str, str]]:
-    aliases, refs = _import_bindings(source, context.module_names, context.functions)
-    refs |= _attribute_refs(source.tree, aliases, context)
+def _source_refs(source: _Source, context: _Context, binding: _Binding | None = None) -> set[tuple[str, str]]:
+    active = _import_bindings(source, context.module_names, context.functions) if binding is None else binding
+    refs = set(active.refs) | _attribute_refs(source.tree, active.aliases, context)
     return {ref for ref in refs if ref[1] in context.functions.get(ref[0], set())}
 
 
@@ -325,10 +324,12 @@ def _production_functions(sources: list[_Source]) -> _Catalog:
     return _Catalog(functions, dict(by_module), exports)
 
 
-def _references(sources: list[_Source], context: _Context) -> dict[tuple[str, str], set[str]]:
+def _references(
+    sources: list[_Source], context: _Context, bindings: dict[str, _Binding]
+) -> dict[tuple[str, str], set[str]]:
     found: dict[tuple[str, str], set[str]] = defaultdict(set)
     for source in sources:
-        for target in _source_refs(source, context):
+        for target in _source_refs(source, context, bindings[source.relative]):
             if target[0] != source.module:
                 found[target].add(source.relative)
     return dict(found)
@@ -411,9 +412,11 @@ def main(argv: list[str] | None = None, *, root: Path | None = None) -> int:
     functions, by_module, exports = _production_functions(production_sources)
     namespaces = _namespaces(production_sources, module_names)
     context = _Context(module_names, by_module, namespaces.attrs, namespaces.reexports)
-    escaped = _escaped_modules([*production_sources, *test_sources], module_names)
-    production_refs = _references(production_sources, context)
-    test_refs = _references(test_sources, context)
+    all_sources = [*production_sources, *test_sources]
+    bindings = _bindings(all_sources, module_names, by_module)
+    escaped = _escaped_modules(all_sources, bindings)
+    production_refs = _references(production_sources, context, bindings)
+    test_refs = _references(test_sources, context, bindings)
     rows = _mismatches(functions, exports, production_refs, test_refs, escaped)
     if selected is not None:
         base_resolved = base.resolve()

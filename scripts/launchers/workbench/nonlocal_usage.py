@@ -5,7 +5,9 @@ environment: only the env var name and whether it is set are returned.
 """
 
 import os
+import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import TypedDict
 from urllib.parse import urlsplit
 
@@ -269,8 +271,21 @@ def _provider_row(provider: coding_clients.NonlocalProviderSettings, request: Re
     return _row(provider, key, "unknown provider")
 
 
+_usage_cache: tuple[float, list[UsageRow]] | None = None
+USAGE_CACHE_TTL_S = 30.0
+
+
 def usage(request_fn: RequestFn | None = None) -> dict[str, object]:
     """Every configured provider's percentage usage. missing keys stay listed without a request."""
-    request = requests.get if request_fn is None else request_fn
-    rows = [_provider_row(provider, request) for provider in coding_clients.NONLOCAL_PROVIDERS.values()]
+    global _usage_cache
+    providers = list(coding_clients.NONLOCAL_PROVIDERS.values())
+    if request_fn is not None:
+        rows = [_provider_row(provider, request_fn) for provider in providers]
+        return {"providers": rows}
+    now = time.monotonic()
+    if _usage_cache is not None and now - _usage_cache[0] < USAGE_CACHE_TTL_S:
+        return {"providers": _usage_cache[1]}
+    with ThreadPoolExecutor(max_workers=len(providers) or 1) as pool:
+        rows = list(pool.map(lambda provider: _provider_row(provider, requests.get), providers))
+    _usage_cache = (now, rows)
     return {"providers": rows}

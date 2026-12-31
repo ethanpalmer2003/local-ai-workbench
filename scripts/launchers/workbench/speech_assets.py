@@ -1,10 +1,8 @@
 """Workbench-owned speech workspace and shared browser asset routes."""
 
-import json
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.launchers.speech.asr.shared import practice_models
 
 SPEECH_DIR = project_cfg.WORKBENCH_SPEECH_UI_DIR
 BROWSER_DIR = project_cfg.WORKBENCH_BROWSER_UI_DIR
@@ -106,19 +104,3 @@ def practice_public(mount_path: str) -> bool:
     """True only for the practice page assets and speech use, not test pages or management."""
     pure = mount_path.split("?", 1)[0]
     return pure not in PRACTICE_MANAGEMENT_ROUTES | NON_PRACTICE_MOUNTED_ROUTES and not pure.startswith("/slots/")
-
-
-def speech_names_other_model(body: bytes | None) -> bool:
-    """True when a speech request names a model other than the selected practice TTS model."""
-    if not body:
-        return False
-    try:
-        payload = json.loads(body)
-    except (ValueError, TypeError):
-        return False
-    if not isinstance(payload, dict):
-        return False
-    if payload.get("_comparison") is True:
-        return True
-    model = payload.get("model")
-    return bool(model) and model != practice_models.tts_spec()["id"]

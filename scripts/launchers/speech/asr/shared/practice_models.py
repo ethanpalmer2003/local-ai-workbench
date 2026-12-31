@@ -1,5 +1,6 @@
 """Practice model catalog and native TTS configuration. Paths remain catalog-owned."""
 
+import json
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -189,3 +190,19 @@ def delivery_plan(
     result = speech_delivery.resolve("tts", key, speech_delivery.tts_supported(streaming), values)
     result.update(audiocpp_catalog.streaming_defaults(service, resolved["id"]))
     return result
+
+
+def speech_names_other_model(body: bytes | None) -> bool:
+    """True when a speech request names a model other than the selected practice TTS model."""
+    if not body:
+        return False
+    try:
+        payload = json.loads(body)
+    except (ValueError, TypeError):
+        return False
+    if not isinstance(payload, dict):
+        return False
+    if payload.get("_comparison") is True:
+        return True
+    model = payload.get("model")
+    return bool(model) and model != tts_spec()["id"]

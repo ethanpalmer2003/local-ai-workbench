@@ -1,6 +1,8 @@
 """Static workbench metadata served by /api/ui: labels, stage models, routes and launch commands."""
 
+import time
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from typing import Any
 
 from scripts.config import launcher_base as base_cfg
@@ -210,8 +212,22 @@ def _listener_rows() -> list[dict[str, object]]:
     )
 
 
+_metadata_cache: tuple[float, dict[str, Any]] | None = None
+METADATA_TTL_S = 5.0
+
+
 def ui_metadata() -> dict[str, Any]:
     """Backend-owned workbench labels, stage models, combinations and launch commands."""
+    global _metadata_cache
+    now = time.monotonic()
+    if _metadata_cache is not None and now - _metadata_cache[0] < METADATA_TTL_S:
+        return deepcopy(_metadata_cache[1])
+    metadata = _build_metadata()
+    _metadata_cache = (now, metadata)
+    return deepcopy(metadata)
+
+
+def _build_metadata() -> dict[str, Any]:
     stage_rows: list[dict[str, object]] = []
     asr_frameworks = _framework_options(practice_asr.asr_options())
     stage_frameworks = {
