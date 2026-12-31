@@ -7,7 +7,7 @@
   It also names the suite classes that live beside their workers (including
   `frameworks_smoke.DEFAULT_CLASSES`). `run.py` hands pytest node ids for those classes. A test file needs no registry edit. A class added to a non-test module must be named. Ad-hoc run: `pytest scripts/tests/cases/<area> -q`.
 - The default run is a feedback loop ([selection](scoped_selection.py) covers the rule): it keeps
-  classes one import hop from a Python change. Every push runs the scoped suite over its range,
+  the direct users and tests of changed symbols, and the import walk for structural changes. Every push runs the scoped suite over its range,
   reusing classes green at commit, and on the periodic full push the pre-push hook also runs every
   class.
 

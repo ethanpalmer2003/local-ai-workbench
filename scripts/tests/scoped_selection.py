@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.code_changes import TextSources, _paths_with_code_changes, _top_level_constant_changes
+from scripts.shared.code_changes import TextSources, _paths_with_code_changes, _top_level_symbol_changes
 from scripts.shared.file_sets import NoUpstreamError, changed_since_head, changed_since_upstream, staged_since_head
 from scripts.shared.import_graph import REACH_DEPTH, ImportGraph, _find_affected_modules, _module_names, import_graph
 from scripts.tests.registry import test_module, test_qualname
@@ -110,14 +110,14 @@ def select_test_classes(
     graph_builder = import_graph if active.import_graph is None else active.import_graph
     edges = graph_builder(root)
     cap = HOP_CLASS_CAP if active.hop_class_cap is None else active.hop_class_cap
-    constants = _top_level_constant_changes(python_code_changes, root, staged, sources=active.text_sources)
+    symbols = _top_level_symbol_changes(python_code_changes, root, staged, sources=active.text_sources)
     changed_modules, narrowed = _selection_modules(
-        python_code_changes, constants, edges, root, {test_module(item) for item in test_classes}
+        python_code_changes, symbols, edges, root, {test_module(item) for item in test_classes}
     )
     changed_modules = _with_forced_modules(changed_modules, batches, bug_targets, entry_edits)
     if not changed_modules:
-        return Selection((), test_classes, "constant change: no test references the changed symbols")
-    depth, reachable = _depth_and_reach(edges, changed_modules, test_classes, cap)
+        return Selection((), test_classes, "symbol change: no test references the changed symbols")
+    depth, reachable = _narrowed_reach(edges, changed_modules, test_classes, cap, narrowed)
 
     reason = _reach_reason(
         edges,
@@ -128,7 +128,7 @@ def select_test_classes(
         depth,
         bug_targets=bug_targets,
         entry_edits=entry_edits,
-        constant_scope=narrowed,
+        symbol_scope=narrowed,
     )
     return _build_selection(test_classes, reachable, reason)
 
@@ -281,24 +281,32 @@ def _with_forced_modules(
     return modules
 
 
+def _narrowed_reach(
+    edges: ImportGraph, modules: set[str], test_classes: Sequence[TestClass], cap: int, narrowed: bool
+) -> tuple[int, set[str]]:
+    """Reach direct tests for symbol changes. keep the bounded module walk for structural changes."""
+    if not narrowed:
+        return _depth_and_reach(edges, modules, test_classes, cap)
+    return REACH_DEPTH, _find_affected_modules(edges, modules, depth=REACH_DEPTH)
+
+
 def _selection_modules(
     python_paths: list[str],
-    constants: dict[str, set[str] | None],
+    changes: dict[str, set[str] | None],
     edges: ImportGraph,
     root: Path | None,
     test_modules: set[str],
 ) -> tuple[set[str], bool]:
-    """Modules to start the reverse walk from, narrowed to symbol users for constant-only edits."""
+    """Modules to start from, narrowed to users of changed symbols when every change is analyzable."""
     modules: set[str] = set()
-    narrowed = False
+    narrowed = True
     for path in python_paths:
         names = _module_names([path])
         if not names:
             continue
         module = next(iter(names))
-        symbols = constants.get(path)
+        symbols = changes.get(path)
         if symbols:
-            narrowed = True
             references = _reference_modules(edges, symbols, root, exclude={module})
             if references:
                 modules.update(references)
@@ -306,7 +314,8 @@ def _selection_modules(
                 modules.add(module)
         else:
             modules.add(module)
-    return modules, narrowed
+            narrowed = False
+    return modules, narrowed and bool(modules)
 
 
 def _module_path(module: str, root: Path | None) -> Path | None:
@@ -358,7 +367,7 @@ def _reach_reason(
     depth: int = REACH_DEPTH,
     bug_targets: list[str] | None = None,
     entry_edits: list[str] | None = None,
-    constant_scope: bool = False,
+    symbol_scope: bool = False,
 ) -> str:
     """Format the selection summary, noting any changed paths that do not map to a module or batch test.
 
@@ -374,5 +383,5 @@ def _reach_reason(
     note += "; bug target change runs the bug-hunt test" if bug_targets else ""
     note += "; entry edit runs the entry-help test" if entry_edits else ""
     hops = f"; {depth} hops" if depth != REACH_DEPTH else ""
-    label = "Python constant change" if constant_scope else "Python module change"
+    label = "Python symbol change" if symbol_scope else "Python module change"
     return f"{label}. {len(reachable)} of {len(edges)} modules reachable{detail}{note}{hops}"

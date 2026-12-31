@@ -103,6 +103,7 @@ ALL: dict[str, str] = {
     "scripts.review.checks.prose.prose_economy": "check",
     "scripts.review.checks.skip_policy": "check",
     "scripts.review.audit.generated_files": "report",
+    "scripts.review.audit.generalization_audit": "report",
     "scripts.review.audit.kind_audit": "report",
     "scripts.review.audit.minimality_audit": "report",
     "scripts.review.audit.uncited_numbers": "check",

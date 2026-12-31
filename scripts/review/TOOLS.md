@@ -26,6 +26,7 @@ Informational audits run by hand and never join hooks:
 
 ### Engineering candidates
 - `python -m scripts.review.tools.engineering_balance` for over- and under-engineering candidates.
+- `python -m scripts.review.audit.generalization_audit` for check and audit rules that name one concrete path or module.
 
 ## Entry points
 

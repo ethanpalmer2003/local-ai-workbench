@@ -23,7 +23,7 @@
 ### Full gate and suite
 
 - Full gate and suite runs ignore `--yes`. Only hook stages and scoped suite modes (`--staged`, `--uncommitted`, `--unpushed`) select them by hand. The deny list derives from `consent.MANUAL_ENTRIES`. removing an entry lets `--yes` unlock it. Single test files are exempt.
-- The suite is a feedback loop: one import hop from the change. no Python path runs none, comments and docstrings too. Manifest edits ([registry](../../scripts/tests/registry.py), runner, selection) force manifest test modules instead of every class.
+- The suite is a feedback loop: symbol changes run their direct users. structural changes use the bounded import walk. no Python path runs none, comments and docstrings too. Manifest edits ([registry](../../scripts/tests/registry.py), runner, selection) force manifest test modules instead of every class.
 - Types check changed non-test modules. importers and tests wait for periodic push. `--commit` reads the index against `HEAD`, periodic full push checks the whole tree, and an empty set runs every section. `--local` runs the machine gate and `--all` both. Sections record seconds under `runs/shared-state/logs/shared/review/`.
 - Staleness has one owner per question: which files to read and what moved since upstream is [file sets](../../scripts/shared/file_sets.py), git only. Whether inputs still match a recorded run is [staleness](../../scripts/shared/io/staleness.py), content only, backing live-suite stamps and validation cache. Evidence age is an age rule beside the evidence.
 - Live and measure work is scheduled from [TODO](../../notes/TODO.md), never part of a code change. Levels: [tool inventory](../../scripts/review/TOOLS.md#levels).

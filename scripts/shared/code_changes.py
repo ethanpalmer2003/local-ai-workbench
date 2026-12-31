@@ -4,6 +4,7 @@ import ast
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import GitError
@@ -74,13 +75,20 @@ def _staged_code_changes(paths: list[str], readable: list[str], root: Path | Non
     ]
 
 
-def _top_level_constant_changes(
+class SymbolFacts(NamedTuple):
+    """The code dump and referenced names of one top-level symbol."""
+
+    dump: str
+    refs: frozenset[str]
+
+
+def _top_level_symbol_changes(
     paths: list[str], root: Path | None = None, staged: bool = False, *, sources: TextSources | None = None
 ) -> dict[str, set[str] | None]:
-    """Changed top-level constant names per Python path, or None for paths with other code changes.
+    """Changed top-level symbol names per Python path, or None when a path needs a module-level walk.
 
-    Only simple module-level assignments and annotations can narrow a test selection. A changed
-    function, class, import or other statement returns None so the caller keeps the full import walk.
+    Assignments, functions and classes name the symbols that changed. Imports and executable top-level
+    statements return None because their side effects reach every importer.
     """
     active = TextSources() if sources is None else sources
     python_paths = [path for path in paths if path.endswith(".py")]
@@ -95,7 +103,7 @@ def _top_level_constant_changes(
         except GitError:
             return dict.fromkeys(python_paths)
         return {
-            path: _constant_changes(before.get(path), after.get(path)) if path in readable and path in after else None
+            path: _symbol_changes(before.get(path), after.get(path)) if path in readable and path in after else None
             for path in python_paths
         }
     read_before = upstream_texts if active.upstream is None else active.upstream
@@ -110,47 +118,73 @@ def _top_level_constant_changes(
         except OSError:
             changes[path] = None
             continue
-        changes[path] = _constant_changes(before.get(path), current)
+        changes[path] = _symbol_changes(before.get(path), current)
     return changes
 
 
-def _constant_changes(previous: str | None, current: str | None) -> set[str] | None:
-    """Changed simple module-level assignment names, or None when anything else changed."""
+def _symbol_changes(previous: str | None, current: str | None) -> set[str] | None:
+    """Changed top-level symbols, expanded through same-module references, or None for a module walk."""
     if not previous or current is None:
         return None
     before = ast_parse_text_or_file(previous)
     after = ast_parse_text_or_file(current)
     if before is None or after is None:
         return None
-    old_constants, old_other = _top_level_shape(before)
-    new_constants, new_other = _top_level_shape(after)
+    old_symbols, old_other = _symbol_shape(before)
+    new_symbols, new_other = _symbol_shape(after)
     if old_other != new_other:
         return None
     changed = {
-        name
-        for name in old_constants.keys() | new_constants.keys()
-        if old_constants.get(name) != new_constants.get(name)
+        name for name in old_symbols.keys() | new_symbols.keys() if old_symbols.get(name) != new_symbols.get(name)
     }
-    return changed or None
+    if not changed:
+        return None
+    return _dependent_symbols(changed, new_symbols)
 
 
-def _top_level_shape(tree: ast.Module) -> tuple[dict[str, str], list[str]]:
-    """Simple assignment nodes keyed by target name, plus every other top-level statement dump."""
-    constants: dict[str, str] = {}
+def _dependent_symbols(changed: set[str], symbols: dict[str, SymbolFacts]) -> set[str]:
+    """Expand changed names to same-module symbols that reference them."""
+    result = set(changed)
+    while True:
+        extra = {name for name, facts in symbols.items() if name not in result and facts.refs & result}
+        if not extra:
+            return result
+        result.update(extra)
+
+
+def _symbol_shape(tree: ast.Module) -> tuple[dict[str, SymbolFacts], list[str]]:
+    """Top-level symbols keyed by name, plus every other top-level statement dump."""
+    symbols: dict[str, SymbolFacts] = {}
     other: list[str] = []
     for node in tree.body:
         if _is_docstring(node):
             continue
-        if isinstance(node, ast.Assign) and all(isinstance(target, ast.Name) for target in node.targets):
-            dumped = ast.dump(node)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            symbols[node.name] = SymbolFacts(_shape_dump(node), _node_references(node))
+        elif isinstance(node, ast.Assign) and all(isinstance(target, ast.Name) for target in node.targets):
+            facts = SymbolFacts(_shape_dump(node), _node_references(node))
             for target in node.targets:
                 if isinstance(target, ast.Name):
-                    constants[target.id] = dumped
+                    symbols[target.id] = facts
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            constants[node.target.id] = ast.dump(node)
+            symbols[node.target.id] = SymbolFacts(_shape_dump(node), _node_references(node))
         else:
             other.append(ast.dump(node))
-    return constants, other
+    return symbols, other
+
+
+def _shape_dump(node: ast.AST) -> str:
+    return _dump_without_docstrings(ast.Module(body=[node], type_ignores=[]))
+
+
+def _node_references(node: ast.AST) -> frozenset[str]:
+    names: set[str] = set()
+    for child in ast.walk(node):
+        if isinstance(child, ast.Name):
+            names.add(child.id)
+        elif isinstance(child, ast.Attribute):
+            names.add(child.attr)
+    return frozenset(names)
 
 
 def _code_changed_since_upstream(

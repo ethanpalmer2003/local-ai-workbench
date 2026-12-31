@@ -251,7 +251,45 @@ class TestSelection(unittest.TestCase):
             )
             self.assertEqual(chosen.kept, (used,))
             self.assertEqual(chosen.dropped, (other,))
-            self.assertIn("Python constant change", chosen.reason)
+            self.assertIn("Python symbol change", chosen.reason)
+
+    def test_symbol_change_stops_at_direct_tests_instead_of_walking_through_a_hub(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            files = {
+                "scripts/config/settings.py": "def mode():\n    return 'half'\n",
+                "scripts/app/hub.py": "from scripts.config import settings\nMODE = settings.mode()\n",
+                "scripts/app/leaf.py": "from scripts.app import hub\nLEAF = hub.MODE\n",
+                "scripts/tests/cases/test_hub.py": "VALUE = 3\n",
+                "scripts/tests/cases/test_leaf.py": "VALUE = 4\n",
+            }
+            for relative, source in files.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(source, encoding="utf-8")
+            hub_test = type("Hub", (unittest.TestCase,), {"__module__": "scripts.tests.cases.test_hub"})
+            leaf_test = type("Leaf", (unittest.TestCase,), {"__module__": "scripts.tests.cases.test_leaf"})
+            edges = _graph(
+                {
+                    "scripts.config.settings": (),
+                    "scripts.app.hub": ("scripts.config.settings",),
+                    "scripts.app.leaf": ("scripts.app.hub",),
+                    "scripts.tests.cases.test_hub": ("scripts.app.hub",),
+                    "scripts.tests.cases.test_leaf": ("scripts.app.leaf",),
+                }
+            )
+            sources = code_changes.TextSources(
+                upstream=lambda _paths, _root: {"scripts/config/settings.py": "def mode():\n    return 'full'\n"}
+            )
+            chosen = scoped_selection.select_test_classes(
+                (hub_test, leaf_test),
+                change_set=["scripts/config/settings.py"],
+                root=root,
+                seams=self.seams(edges=edges, sources=sources),
+            )
+            self.assertEqual(chosen.kept, (hub_test,))
+            self.assertEqual(chosen.dropped, (leaf_test,))
+            self.assertIn("Python symbol change", chosen.reason)
 
     def test_manifest_paths_force_the_manifest_test_modules(self):
         self.assertEqual(scoped_selection.FULL_TRIGGERS, frozenset())
@@ -321,9 +359,16 @@ class TestSelection(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertTrue((scoped_selection.project_cfg.BASE_DIR / path).is_file(), path)
 
-    def test_constant_only_changes_name_assignments_and_function_changes_fall_back(self):
-        self.assertEqual(code_changes._constant_changes("A = 1\nB = 2\n", "A = 1\nB = 3\n"), {"B"})
-        self.assertIsNone(code_changes._constant_changes("def f():\n    return 1\n", "def f():\n    return 2\n"))
+    def test_symbol_changes_name_assignments_functions_classes_and_dependents(self):
+        self.assertEqual(code_changes._symbol_changes("A = 1\nB = 2\n", "A = 1\nB = 3\n"), {"B"})
+        self.assertEqual(code_changes._symbol_changes("def f():\n    return 1\n", "def f():\n    return 2\n"), {"f"})
+        self.assertEqual(
+            code_changes._symbol_changes("def f():\n    return 1\nX = f()\n", "def f():\n    return 2\nX = f()\n"),
+            {"f", "X"},
+        )
+        self.assertEqual(code_changes._symbol_changes("class C:\n    A = 1\n", "class C:\n    A = 2\n"), {"C"})
+        self.assertIsNone(code_changes._symbol_changes("import a\nA = 1\n", "import b\nA = 1\n"))
+        self.assertIsNone(code_changes._symbol_changes("A = 1\n", "A = 1\nif A:\n    A = 2\n"))
 
     def test_a_docstring_or_comment_edit_compares_equal(self):
         before = ast.parse('"""Old."""\n\n\ndef run() -> None:\n    """Doc."""\n    print(1)\n')
