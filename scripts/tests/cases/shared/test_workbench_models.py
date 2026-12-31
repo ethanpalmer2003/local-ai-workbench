@@ -306,6 +306,24 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual(rows[0]["process_peak_mb"], 12.0)
         self.assertEqual(rows[0]["request_peak_mb"], 12.0)
 
+    def test_models_use_backend_stage_groups_and_relative_file_paths(self):
+        rows = api.model_rows()
+        groups = api.ui_metadata()["model_groups"]
+        group_ids = [group["id"] for group in groups]
+        self.assertEqual(group_ids, ["asr", "llm", "image", "tts", "videogen", "modifiers"])
+        self.assertEqual(
+            [group["title"] for group in groups],
+            ["ASR models", "LLM models", "Image models", "TTS models", "Video models", "Modifiers and helpers"],
+        )
+        self.assertTrue(all(row["group"] in group_ids for row in rows))
+        chat = next(row for row in rows if row["category"] == "llm-chat")
+        self.assertEqual(chat["group"], "llm")
+        self.assertTrue(chat["files"])
+        self.assertTrue(chat["files"][0].startswith("llm/chat_models/"))
+        media_group = next(group for group in groups if group["id"] == "image")
+        self.assertTrue(media_group["media_columns"])
+        self.assertFalse(next(group for group in groups if group["id"] == "llm")["media_columns"])
+
     def test_models_merge_package_members_and_keep_singles_unmerged(self):
         from scripts.config.models.packages import ModelPackage
 

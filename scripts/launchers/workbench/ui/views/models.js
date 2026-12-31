@@ -37,9 +37,8 @@ const LLM_TEST_COLUMNS = [
 const numberText = (value, digits = 1) => (value === null || value === undefined ? '-' : Number(value).toFixed(digits));
 const FILE_MODEL_COLUMNS = [...MODEL_COLUMNS, 'files', 'notes'];
 const MEDIA_MODEL_COLUMNS = [...MODEL_COLUMNS, 'text_encoder', 'diffusion', 'files', 'notes'];
-const UNMERGED_MODEL_COLUMNS = FILE_MODEL_COLUMNS;
 const filesText = (model) =>
-  Array.isArray(model.components) ? model.components.map((item) => item.split('/').pop()).join(', ') : model.filename;
+  Array.isArray(model.files) && model.files.length ? model.files.join(', ') : model.filename || '';
 
 export async function render(container) {
   try {
@@ -49,9 +48,7 @@ export async function render(container) {
       api.ui(),
       api.llmTestData(),
     ]);
-    const media = models.filter((model) => model.media);
-    const modifiers = models.filter((model) => !model.media && !Array.isArray(model.components) && model.modifier);
-    const unmerged = models.filter((model) => !model.media && !model.modifier);
+    const groups = Array.isArray(ui.model_groups) ? ui.model_groups : [];
     const measurementRow = (row) => [
       sortCell(clipCell(row.model, 'mono'), row.model),
       row.framework || '-',
@@ -97,23 +94,29 @@ export async function render(container) {
       sortCell(vram(model.estimated_vram_mb), model.estimated_vram_mb),
       sortCell(vram(model.real_vram_mb), model.real_vram_mb),
     ];
-    const mediaRows = media.map((model) => [
+    const mediaRow = (model) => [
       ...baseCells(model),
       sortCell(vram(model.text_encoder_vram_mb), model.text_encoder_vram_mb),
       sortCell(vram(model.diffusion_vram_mb), model.diffusion_vram_mb),
       sortCell(clipCell(filesText(model), 'mono'), filesText(model)),
       notesCell(model.notes),
-    ]);
-    const unmergedRows = unmerged.map((model) => [
+    ];
+    const fileRow = (model) => [
       ...baseCells(model),
-      clipCell(filesText(model), 'mono'),
+      sortCell(clipCell(filesText(model), 'mono'), filesText(model)),
       notesCell(model.notes),
-    ]);
-    const modifierRows = modifiers.map((model) => [
-      ...baseCells(model),
-      clipCell(model.filename),
-      notesCell(model.notes),
-    ]);
+    ];
+    const modelSections = groups.map((group) => {
+      const rows = models.filter((model) => model.group === group.id);
+      const columns = group.media_columns ? MEDIA_MODEL_COLUMNS : FILE_MODEL_COLUMNS;
+      const cells = rows.map(group.media_columns ? mediaRow : fileRow);
+      return card(
+        `${group.title} (${cells.length})`,
+        cells.length
+          ? table(columns, cells, { defaultSort: { column: 0, direction: 'asc' } })
+          : el('p', { class: 'muted', text: `No ${String(group.title).toLowerCase()}` }),
+      );
+    });
     container.replaceChildren(
       ...measurementSections.map((section) => {
         const rows = measurements.filter((row) => row.section === section.id);
@@ -128,24 +131,7 @@ export async function render(container) {
           ? table(LLM_TEST_COLUMNS, llmRows, { defaultSort: { column: 11, direction: 'desc' } })
           : el('p', { class: 'muted', text: 'No LLM test data' }),
       ),
-      card(
-        `Image and video models (${mediaRows.length})`,
-        mediaRows.length
-          ? table(MEDIA_MODEL_COLUMNS, mediaRows, { defaultSort: { column: 0, direction: 'asc' } })
-          : el('p', { class: 'muted', text: 'No image and video models' }),
-      ),
-      card(
-        `Unmerged models (${unmergedRows.length})`,
-        unmergedRows.length
-          ? table(UNMERGED_MODEL_COLUMNS, unmergedRows, { defaultSort: { column: 0, direction: 'asc' } })
-          : el('p', { class: 'muted', text: 'No unmerged models' }),
-      ),
-      card(
-        `Modifiers and helpers (${modifierRows.length})`,
-        modifierRows.length
-          ? table(UNMERGED_MODEL_COLUMNS, modifierRows, { defaultSort: { column: 0, direction: 'asc' } })
-          : el('p', { class: 'muted', text: 'No modifiers' }),
-      ),
+      ...modelSections,
     );
   } catch (error) {
     container.replaceChildren(failure(error));

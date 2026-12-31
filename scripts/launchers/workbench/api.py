@@ -38,6 +38,7 @@ from scripts.launchers.runtime.memory_consumers import RamRow, ram_snapshot
 from scripts.launchers.shared.log_evidence import LogRow
 from scripts.launchers.shared.log_evidence import log_rows as _log_rows
 from scripts.launchers.shared.log_evidence import log_tail as log_tail
+from scripts.launchers.shared.services.service_lifecycle import stage_for_category
 from scripts.launchers.shared.services.vram_estimate import (
     gguf_cpu_moe_estimate_mb,
     model_vram_estimate_mb,
@@ -83,6 +84,8 @@ class ModelRow(TypedDict):
     measurements: list[dict[str, Any]]
     modifier: bool
     media: bool
+    group: str
+    files: list[str]
     components: list[str] | None
     datetime: str | None
     text_encoder_vram_mb: float | None
@@ -468,6 +471,19 @@ def _latest_measurement_mb(items: Sequence[dict[str, Any]]) -> float | None:
     return None if latest is None else latest[0]
 
 
+def _relative_model_path(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(project_cfg.DATA_DIR.resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def _model_group(category: str, modifier: bool) -> str:
+    if modifier:
+        return "modifiers"
+    return stage_for_category(category) or "other"
+
+
 def model_rows(
     *,
     models: Sequence[Any] | None = None,
@@ -506,6 +522,8 @@ def model_rows(
                 "measurements": items,
                 "modifier": row["modifier"],
                 "media": row["media"],
+                "group": row["group"],
+                "files": row["files"],
                 "components": row["components"],
                 "datetime": row["datetime"],
                 "text_encoder_vram_mb": row["text_encoder_vram_mb"],
@@ -571,6 +589,7 @@ def _package_rows(
         media_estimates = _media_component_estimates(package, estimate_for) if media else {}
         text_encoder_mb = media_estimates.get("text_encoder")
         diffusion_mb = media_estimates.get("diffusion")
+        files = [path for member in present for path in member["files"]]
         package_rows.append(
             {
                 "id": package.id,
@@ -583,6 +602,8 @@ def _package_rows(
                 "measurements": [],
                 "modifier": False,
                 "media": media,
+                "group": _model_group(package.category, False),
+                "files": files,
                 "components": list(package.members),
                 "datetime": max((member["datetime"] for member in present if member["datetime"]), default=None),
                 "text_encoder_vram_mb": text_encoder_mb,
@@ -623,6 +644,11 @@ def _raw_model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any]
             "measurements": [],
             "modifier": model.label in CPU_ONLY_MODELS or str(model.filename or "").startswith(MODIFIER_PREFIXES),
             "media": False,
+            "group": _model_group(
+                model.category,
+                model.label in CPU_ONLY_MODELS or str(model.filename or "").startswith(MODIFIER_PREFIXES),
+            ),
+            "files": [_relative_model_path(model.path)],
             "components": None,
             "datetime": stamp,
             "text_encoder_vram_mb": None,

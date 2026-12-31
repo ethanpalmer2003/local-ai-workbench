@@ -39,6 +39,16 @@ STAGE_CATEGORIES = {stage: meta.category for stage, meta in STAGE_META.items()}
 STAGE_TITLES = {stage: meta.title for stage, meta in STAGE_META.items()}
 STAGE_FAMILIES = {stage: meta.categories for stage, meta in STAGE_META.items()}
 SELECT_STAGES = frozenset(stage for stage, meta in STAGE_META.items() if meta.selectable)
+
+
+def stage_for_category(category: str) -> str | None:
+    """The backend stage family that owns one model category."""
+    for stage in STAGES:
+        if category in STAGE_FAMILIES[stage]:
+            return stage
+    return None
+
+
 DEFAULT_PRIORITIES = {stage: meta.priority for stage, meta in STAGE_META.items()}
 MODE_TITLES = {
     "preload": "Preload",

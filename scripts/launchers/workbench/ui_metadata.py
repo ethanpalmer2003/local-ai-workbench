@@ -22,6 +22,7 @@ from scripts.launchers.shared.services.service_lifecycle import (
     STAGE_CATEGORIES,
     STAGE_FAMILIES,
     STAGE_TITLES,
+    STAGES,
 )
 from scripts.launchers.speech.asr.shared import practice_asr, practice_models, stages
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, gateway_href
@@ -69,6 +70,13 @@ MEASUREMENT_SECTIONS: tuple[dict[str, str], ...] = (
     {"id": "default_framework_other_model", "label": "Default frameworks, non-default models"},
     {"id": "other_framework_default_model", "label": "Default models, non-default frameworks"},
     {"id": "no_defaults", "label": "No defaults"},
+)
+MODEL_GROUPS: tuple[dict[str, object], ...] = (
+    *(
+        {"id": stage, "title": f"{STAGE_TITLES[stage]} models", "media_columns": stage in {"image", "videogen"}}
+        for stage in STAGES
+    ),
+    {"id": "modifiers", "title": "Modifiers and helpers", "media_columns": False},
 )
 
 
@@ -267,6 +275,7 @@ def _build_metadata() -> dict[str, Any]:
         "default_mode": DEFAULT_MODE,
         "commands": {view: sorted(commands, key=str.casefold) for view, commands in VIEW_COMMANDS.items()},
         "measurement_sections": [dict(section) for section in MEASUREMENT_SECTIONS],
+        "model_groups": [dict(group) for group in MODEL_GROUPS],
         "evidence_path_prefixes": [
             display_path(path) + "/"
             for path in (
