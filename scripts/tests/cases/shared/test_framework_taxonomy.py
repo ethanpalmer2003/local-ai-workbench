@@ -94,6 +94,16 @@ class FrameworkTaxonomyTests(unittest.TestCase):
         self.assertEqual(taxonomy.tool_groups("speech/both/audiocpp/vulkan"), ("asr", "tts", "tts-multilingual"))
         self.assertEqual(taxonomy.tool_groups("llamacpp/vulkan"), taxonomy.purposes_of("llamacpp"))
         self.assertEqual(taxonomy.tool_groups("coding_agent/pi"), ("harnesses",))
+        self.assertEqual(taxonomy.tool_groups("koboldcpp"), ("tools",))
+        self.assertEqual(taxonomy.tool_groups("tools/open-webui"), ("tools",))
+
+    def test_chat_interfaces_are_tools_not_llm_engines(self):
+        framework_ids = {framework.id for framework in taxonomy.FRAMEWORKS}
+        self.assertNotIn("koboldcpp", framework_ids)
+        self.assertNotIn("openwebui", framework_ids)
+        self.assertEqual(taxonomy.component_owner("koboldcpp"), ("tools", "chat-interfaces", "koboldcpp"))
+        self.assertEqual(taxonomy.component_owner("tools/open-webui"), ("tools", "chat-interfaces", "openwebui"))
+        self.assertEqual(set(taxonomy.service_tools()) & {"koboldcpp", "openwebui"}, {"koboldcpp", "openwebui"})
 
     def test_active_without_default_ranks_between_default_and_inactive(self):
         active = framework_catalog.active_service_ids()

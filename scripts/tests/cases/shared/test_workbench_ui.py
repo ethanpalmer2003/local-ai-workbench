@@ -259,7 +259,9 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assert_framework_tree(parents, framework_leaves)
         self.assert_no_same_collapse(payload)
         tool_leaves = {row["id"]: row for row in sections["tools"]["children"]}
-        self.assertEqual(tool_leaves["chat-interfaces"]["children"][0]["title"], "tools/open-webui")
+        self.assertEqual(
+            [row["title"] for row in tool_leaves["chat-interfaces"]["children"]], ["koboldcpp", "tools/open-webui"]
+        )
         self.assertNotIn("llamacpp", {row["id"] for row in sections["tools"]["children"]})
         harnesses = {row["id"]: row for row in sections["harnesses"]["children"]}
         self.assertEqual(set(harnesses), set(taxonomy.HARNESSES))
@@ -291,6 +293,9 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertEqual(coding_states[taxonomy.default_framework("llm-coding", "windows")], "default")
         self.assertEqual(coding_states["llamacpp"], "active")
         self.assertEqual(coding_states["strata"], "inactive")
+        self.assertNotIn("koboldcpp", coding_states)
+        chat = llm["llm-chat"]
+        self.assertEqual({badge["text"] for badge in chat["badges"]}, {"llamacpp", "polystrata"})
         ranks = {"default": 0, "active": 1, "inactive": 2}
         for parent in parents.values():
             for leaf in parent["children"]:
@@ -305,11 +310,11 @@ class WorkbenchUiTests(unittest.TestCase):
             self.assertEqual(framework_leaves[family_id]["title"], parent["title"])
         self.assertEqual(framework_leaves["llm"]["title"], "LLM inference engines")
         llm_engines = {row["id"]: row for row in framework_leaves["llm"]["children"]}
-        for engine in ("llamacpp", "koboldcpp", "polystrata", "strata", "avalon", "loom", "rustingstrata"):
+        for engine in ("llamacpp", "polystrata", "strata", "avalon", "loom", "rustingstrata"):
             self.assertIn(engine, llm_engines)
+        self.assertNotIn("koboldcpp", llm_engines)
         self.assertTrue(llm_engines["llamacpp"]["children"])
         self.assertEqual(llm_engines["avalon"]["children"], [])
-        self.assertEqual(llm_engines["koboldcpp"]["children"], [])
         self.assertEqual(llm_engines["polystrata"]["children"], [])
         media_engines = {row["id"]: row for row in framework_leaves["media"]["children"]}
         self.assertEqual(

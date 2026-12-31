@@ -1,6 +1,13 @@
 """Compose the llama.cpp, speech and other framework catalogs."""
 
-from scripts.config.shared.framework_taxonomy import FRAMEWORKS, GROUPS, HARNESSES, PURPOSE_TREE, default_framework
+from scripts.config.shared.framework_taxonomy import (
+    FRAMEWORKS,
+    GROUPS,
+    HARNESSES,
+    PURPOSE_TREE,
+    default_framework,
+    service_tools,
+)
 from scripts.config.shared.framework_taxonomy import group_leaves as group_leaves
 from scripts.config.shared.framework_taxonomy import tool_groups as tool_groups
 from scripts.download.frameworks import update_shared
@@ -110,8 +117,15 @@ def _active_framework_ids(target: str = TARGET) -> frozenset[str]:
 
 
 def active_service_ids(target: str = TARGET) -> frozenset[str]:
-    """Workbench service ids whose framework rows are active (in_use=True) on an operating system."""
-    return _active_framework_ids(target)
+    """Workbench service ids whose catalog rows are active (in_use=True) on an operating system."""
+    active = _active_tool_names(target)
+
+    def covered(prefix: str) -> bool:
+        return any(name == prefix or name.startswith(prefix) for name in active)
+
+    return frozenset(
+        service for service, prefixes in service_tools().items() if any(covered(tool) for tool in prefixes)
+    )
 
 
 def framework_state(framework_id: str, purpose: str, target: str) -> str:

@@ -62,10 +62,8 @@ FRAMEWORKS: tuple[Framework, ...] = (
     Framework("audiocpp", ("asr", "tts", "tts-multilingual"), ("speech/both/audiocpp/",)),
     Framework("comfyui", ("videogen", "image"), ("comfyui/",)),
     Framework("sdcpp", ("image", "videogen"), ("sdcpp/",)),
-    Framework("koboldcpp", ("llm-chat", "llm-multilingual", "llm-coding"), ("koboldcpp",)),
     Framework("polystrata", ("llm-coding", "llm-chat"), ("polystrata",)),
     Framework("strata", ("llm-coding",), ("strata/",)),
-    Framework("openwebui", ("llm-chat",), ("tools/open-webui",)),
 )
 HARNESSES: dict[str, str] = {
     "freehand": "coding_agent/freehand",
@@ -107,6 +105,7 @@ EXTRA_GROUPS: tuple[tuple[str, str], ...] = (
 )
 TOOL_GROUP_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("speech/asr/", ("asr",)),
+    ("koboldcpp", ("tools",)),
     ("avalon", LLM_PURPOSES),
     ("loom/", LLM_PURPOSES),
     ("rustingstrata", LLM_PURPOSES),
@@ -124,7 +123,6 @@ ENGINE_GROUPS: tuple[tuple[str, tuple[Engine, ...]], ...] = (
         (
             Engine("llamacpp", "llama.cpp", ("llamacpp/",)),
             Engine("hrx", "HRX", ("hrx/",)),
-            Engine("koboldcpp", "KoboldCpp", ("koboldcpp",)),
             Engine("polystrata", "PolyStrata", ("polystrata",)),
             Engine("strata", "Strata", ("strata/",)),
             Engine("avalon", "Avalon", ("avalon",)),
@@ -146,7 +144,11 @@ ENGINE_GROUPS: tuple[tuple[str, tuple[Engine, ...]], ...] = (
     ("media", (Engine("sdcpp", "sd.cpp", ("sdcpp/",)), Engine("comfyui", "ComfyUI", ("comfyui/",)))),
 )
 TOOL_LEAVES: tuple[tuple[str, str, tuple[Engine, ...]], ...] = (
-    ("chat-interfaces", "Chat interfaces", (Engine("openwebui", "Open WebUI", ("tools/open-webui",)),)),
+    (
+        "chat-interfaces",
+        "Chat interfaces",
+        (Engine("koboldcpp", "KoboldCpp", ("koboldcpp",)), Engine("openwebui", "Open WebUI", ("tools/open-webui",))),
+    ),
     (
         "coding-tools",
         "Coding tools",
@@ -186,6 +188,15 @@ def coding_default() -> str:
         return _CODING_FRAMEWORKS[key]
     except KeyError as error:
         raise ValueError(f"Default stack backend has no framework id: {backend!r}") from error
+
+
+def service_tools() -> dict[str, tuple[str, ...]]:
+    """Catalog prefixes of every workbench service: purpose frameworks and chat interfaces."""
+    services = {framework.id: framework.tools for framework in FRAMEWORKS}
+    for leaf, _title, entries in TOOL_LEAVES:
+        if leaf == "chat-interfaces":
+            services.update({entry.id: entry.tools for entry in entries})
+    return services
 
 
 def purposes_of(framework_id: str) -> tuple[str, ...]:
