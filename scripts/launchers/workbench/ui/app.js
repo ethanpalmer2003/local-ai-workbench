@@ -37,6 +37,7 @@ const modelsInstalled = document.getElementById('models-installed');
 const workbenchPlatform = document.getElementById('workbench-platform');
 const lanStatus = document.getElementById('lan-status');
 const listenerCount = document.getElementById('listener-count');
+const addToken = document.getElementById('add-token');
 const removeToken = document.getElementById('remove-token');
 const tokenConfirm = document.getElementById('token-confirm');
 const tokenConfirmCancel = document.getElementById('token-confirm-cancel');
@@ -278,6 +279,27 @@ function closeTokenConfirm() {
   showTokenConfirm(false);
 }
 
+addToken?.addEventListener('click', async () => {
+  if (!(addToken instanceof HTMLButtonElement)) return;
+  const token = (prompt('Workbench token (WORKBENCH_TOKEN on the PC):') ?? '').trim();
+  if (!token) return;
+  addToken.disabled = true;
+  try {
+    await api.setToken(token);
+    addToken.textContent = 'Token saved';
+    setTimeout(() => {
+      addToken.textContent = 'Add token';
+    }, 2000);
+  } catch (error) {
+    reportError(error, 'token');
+    if (listenerCount) {
+      listenerCount.textContent = 'Token save failed';
+      listenerCount.title = error instanceof Error ? error.message : String(error);
+    }
+  } finally {
+    addToken.disabled = false;
+  }
+});
 removeToken?.addEventListener('click', () => showTokenConfirm(true));
 tokenConfirmCancel?.addEventListener('click', closeTokenConfirm);
 tokenConfirm?.addEventListener('click', (event) => {

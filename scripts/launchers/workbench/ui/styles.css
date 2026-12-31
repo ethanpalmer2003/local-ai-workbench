@@ -293,7 +293,7 @@ p[data-tone="error"] { color: var(--bad); }
   align-items: center;
   padding: 1px 7px;
   border: 1px solid currentColor;
-  border-radius: 999px;
+  border-radius: var(--radius-lg);
   font-size: var(--font-sm);
   line-height: 1.4;
 }
@@ -305,7 +305,7 @@ p[data-tone="error"] { color: var(--bad); }
 .taxonomy-controls { display: flex; gap: 6px; margin-bottom: 6px; }
 .page-search .table-search { width: min(420px, 100%); }
 .taxonomy-tree details { margin: 2px 0; }
-.taxonomy-tree details > summary { cursor: pointer; padding: 2px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; list-style: none; }
+.taxonomy-tree details > summary { cursor: pointer; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; list-style: none; }
 .taxonomy-tree details > summary::-webkit-details-marker { display: none; }
 .taxonomy-tree details > summary::before { content: '\25B8'; flex: none; width: 1em; color: var(--dim); font-size: var(--font-xs); }
 .taxonomy-tree details[open] > summary::before { content: '\25BE'; }

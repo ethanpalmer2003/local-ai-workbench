@@ -168,6 +168,26 @@ export const api = {
   speechCombination: (combination) => postJson('/api/speech-combination', { combination }),
   speechLoadCombination: (combination) => postJson('/api/speech-load-combination', { combination }),
   speechDefault: () => postJson('/api/speech-default', {}),
+  setToken: async (raw) => {
+    const token = String(raw ?? '').trim();
+    if (!token) throw new Error('Token is required');
+    const login = await fetch('/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    if (!login.ok) {
+      const detail = await login.text();
+      throw new Error(`${login.status} ${login.statusText}: ${detail}`);
+    }
+    try {
+      localStorage.setItem('workbench-token', token);
+    } catch {
+      // storage unavailable: the cookie still authenticates this browser
+    }
+    cache.clear();
+    return true;
+  },
   clearToken: async () => {
     try {
       localStorage.removeItem('workbench-token');

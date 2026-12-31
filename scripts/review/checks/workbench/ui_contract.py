@@ -371,14 +371,17 @@ def collapsible_issues() -> list[str]:
 def _table_search_issues() -> list[str]:
     root = project_cfg.component("workbench").launcher_dir / "ui"
     components = _read(root / "components.js")
+    app = _read(root / "app.js")
+    html = _read(root / "index.html")
     models = _read(root / "views" / "models.js")
     checks = (
         (
-            "table-search" in components
-            and "search.addEventListener('input', draw)" in components
+            'id="page-search"' in html
+            and "setPageQuery(" in app
+            and "registerPageFilter" in components
             and "entry.searchText.includes(query)" in components
             and "No matching rows" in components,
-            "every shared table must carry its own search filter",
+            "shared tables must use the global page search filter",
         ),
         ("type: 'search'" not in models, "models must not add a separate table search"),
     )
@@ -565,12 +568,13 @@ def _token_confirm_issues() -> list[str]:
     html = _read(root / "index.html")
     app = _read(root / "app.js")
     issues: list[str] = []
-    for needle in ('id="token-confirm"', 'id="token-confirm-cancel"', 'id="token-confirm-remove"'):
+    for needle in ('id="add-token"', 'id="token-confirm"', 'id="token-confirm-cancel"', 'id="token-confirm-remove"'):
         if needle not in html:
             issues.append(f"token confirmation markup missing {needle}")
     for needle in (
         "showTokenConfirm(true)",
         "tokenConfirmCancel?.addEventListener('click', closeTokenConfirm)",
+        "api.setToken(token)",
         "api.clearToken()",
     ):
         if needle not in app:

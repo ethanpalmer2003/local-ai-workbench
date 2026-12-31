@@ -470,9 +470,11 @@ class WorkbenchUiTests(unittest.TestCase):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         controls = html.split('<div class="topbar-controls">', 1)[1].split('<div class="topbar-actions">', 1)[0]
-        for control in ("remove-token", "memory-unit-toggle", "refresh-workbench"):
+        for control in ("add-token", "remove-token", "memory-unit-toggle", "refresh-workbench"):
             self.assertIn(f'id="{control}"', controls)
         self.assertIn(">Controls<", controls)
+        self.assertIn(">Add token<", controls)
+        self.assertIn(">Remove token<", controls)
         self.assertIn(">Sliders<", controls)
         for slider in ("subusage-toggle", "model-settings-toggle", "memory-toggle"):
             self.assertIn(f'id="{slider}"', controls)
