@@ -46,6 +46,16 @@ class WorkbenchServerTests(unittest.TestCase):
             proxy_util.ExclusiveThreadingHTTPServer.allow_reuse_address, platform_api.allow_reuse_address()
         )
 
+    def test_loopback_address_helper_matches_loopback_and_ipv4_mapped(self):
+        from scripts.launchers import proxy_util
+
+        self.assertTrue(proxy_util.is_loopback_address("127.0.0.1"))
+        self.assertTrue(proxy_util.is_loopback_address("127.0.1.1"))
+        self.assertTrue(proxy_util.is_loopback_address("::1"))
+        self.assertTrue(proxy_util.is_loopback_address("::ffff:127.0.0.1"))
+        self.assertFalse(proxy_util.is_loopback_address("172.16.1.110"))
+        self.assertFalse(proxy_util.is_loopback_address("not-an-ip"))
+
     def test_lan_ip_keeps_the_hostname_address_off_loopback(self):
         with (
             mock.patch("scripts.launchers.workbench.server._env_value", return_value=""),
@@ -161,19 +171,18 @@ class WorkbenchServerTests(unittest.TestCase):
                         self.assertIsInstance(payload, (dict, list))
                         json.dumps(payload)
 
-    def test_the_server_serves_the_shell_and_gates_health_with_the_token(self):
+    def test_the_server_serves_the_shell_and_health_without_a_token_on_loopback(self):
         with self._serve(server.ServerSeams(token=lambda: "test-token")) as base:
             page = requests.get(base + "/", timeout=2)
             allowed = requests.get(base + "/", headers={"X-Workbench-Token": "test-token"}, timeout=2)
-            refused = requests.get(base + "/api/health", timeout=2)
-            health = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
-        self.assertEqual(page.status_code, 401)
-        self.assertNotIn("AI Workbench", page.text)
-        self.assertIn("Workbench token", page.text)
+            health = requests.get(base + "/api/health", timeout=2)
+            allowed_health = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("AI Workbench", page.text)
         self.assertEqual(allowed.status_code, 200)
-        self.assertIn("AI Workbench", allowed.text)
-        self.assertEqual(refused.status_code, 401)
+        self.assertEqual(health.status_code, 200)
         self.assertEqual(health.json(), {"ok": True})
+        self.assertEqual(allowed_health.status_code, 200)
 
     def test_conditional_requests_skip_unchanged_api_and_asset_bodies(self):
         with self._serve(server.ServerSeams(token=lambda: "test-token")) as base:
@@ -195,12 +204,12 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(asset_again.status_code, 304)
         self.assertEqual(asset_again.content, b"")
 
-    def test_docs_route_returns_markdown_inventory_with_the_token(self):
+    def test_docs_route_returns_markdown_inventory_without_a_token_on_loopback(self):
         with self._serve(server.ServerSeams(token=lambda: "test-token")) as base:
-            refused = requests.get(base + "/api/docs", timeout=2)
-            allowed = requests.get(base + "/api/docs", headers={"X-Workbench-Token": "test-token"}, timeout=2)
-        self.assertEqual(refused.status_code, 401)
+            allowed = requests.get(base + "/api/docs", timeout=2)
+            with_token = requests.get(base + "/api/docs", headers={"X-Workbench-Token": "test-token"}, timeout=2)
         self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(with_token.status_code, 200)
         payload = allowed.json()
         self.assertGreater(payload["summary"]["total"], 0)
         self.assertIn("README.md", {row["path"] for row in payload["documents"]})
@@ -227,7 +236,8 @@ class WorkbenchServerTests(unittest.TestCase):
 
     def test_a_lan_bind_refuses_requests_without_the_token(self):
         lan_ip = socket.gethostbyname(socket.gethostname())
-        with self._serve(server.ServerSeams(token=lambda: "test-token"), lan_ip) as base:
+        remote = mock.patch("scripts.launchers.workbench.server.is_loopback_address", return_value=False)
+        with remote, self._serve(server.ServerSeams(token=lambda: "test-token"), lan_ip) as base:
             refused = requests.get(base + "/api/actions", timeout=2)
             refused_ui = requests.get(base + "/api/ui", timeout=2)
             refused_post = requests.post(base + "/api/start-many", json={"services": ["sdcpp"]}, timeout=2)
@@ -286,7 +296,8 @@ class WorkbenchServerTests(unittest.TestCase):
             raise requests.ConnectionError("down")
 
         seams = server.ServerSeams(token=lambda: good, request=cast(Any, request))
-        with self._serve(seams, lan_ip) as base:
+        remote = mock.patch("scripts.launchers.workbench.server.is_loopback_address", return_value=False)
+        with remote, self._serve(seams, lan_ip) as base:
             shell = requests.get(base + "/", timeout=2)
             asset = requests.get(base + "/app.js", timeout=2)
             cookie = {"Cookie": "wb_token=test-token"}
@@ -333,7 +344,8 @@ class WorkbenchServerTests(unittest.TestCase):
             return fake
 
         seams = server.ServerSeams(token=lambda: "test-token", request=cast(Any, request))
-        with self._serve(seams, lan_ip) as base:
+        remote = mock.patch("scripts.launchers.workbench.server.is_loopback_address", return_value=False)
+        with remote, self._serve(seams, lan_ip) as base:
             shell = requests.get(base + "/", timeout=2)
             page = requests.get(base + "/practice", timeout=2)
             test_page = requests.get(base + "/fullstacktest/", timeout=2)
@@ -390,7 +402,8 @@ class WorkbenchServerTests(unittest.TestCase):
             practice_load_combination=cast(Any, load_combination),
             practice_default=cast(Any, default),
         )
-        with self._serve(seams, lan_ip) as base:
+        remote = mock.patch("scripts.launchers.workbench.server.is_loopback_address", return_value=False)
+        with remote, self._serve(seams, lan_ip) as base:
             refused_models = requests.get(base + "/api/speech-models", timeout=2)
             refused_stage = requests.post(
                 base + "/api/speech-stage", json={"stage": "tts", "mode": "preload"}, timeout=2
@@ -445,11 +458,11 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(allowed_load_combination.status_code, 200)
         self.assertEqual(allowed_default.status_code, 200)
 
-    def test_loopback_gates_the_workbench_and_keeps_only_practice_public(self):
+    def test_loopback_serves_the_workbench_without_a_token(self):
         good = "test-token"
         with self._serve(server.ServerSeams(token=lambda: good)) as base:
-            refused = requests.get(base + "/api/status", timeout=2)
-            refused_health = requests.get(base + "/api/health", timeout=2)
+            open_status = requests.get(base + "/api/status", timeout=2)
+            open_health = requests.get(base + "/api/health", timeout=2)
             allowed = requests.get(base + "/api/health", headers={"X-Workbench-Token": good}, timeout=2)
             practice = requests.get(base + "/practice", timeout=2)
             stylesheet = requests.get(base + "/speech.css", timeout=2)
@@ -462,8 +475,8 @@ class WorkbenchServerTests(unittest.TestCase):
             login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
             cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
             after_clear = requests.get(base + "/api/health", timeout=2)
-        self.assertEqual(refused.status_code, 401)
-        self.assertEqual(refused_health.status_code, 401)
+        self.assertEqual(open_status.status_code, 200)
+        self.assertEqual(open_health.status_code, 200)
         self.assertEqual(allowed.status_code, 200)
         self.assertEqual(practice.status_code, 200)
         self.assertIn("Practice prompt", practice.text)
@@ -471,15 +484,15 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertIn("width:", stylesheet.text)
         self.assertEqual(browser_module.status_code, 200)
         self.assertIn("PcmAudio", browser_module.text)
-        self.assertEqual(models.status_code, 401)
-        self.assertEqual(test_page.status_code, 401)
-        self.assertEqual(comparison.status_code, 401)
+        self.assertEqual(models.status_code, 502)
+        self.assertEqual(test_page.status_code, 200)
+        self.assertEqual(comparison.status_code, 200)
         self.assertEqual(allowed_test.status_code, 200)
         self.assertIn("Full stack test", allowed_test.text)
         self.assertEqual(allowed_comparison.status_code, 200)
         self.assertEqual(login.status_code, 200)
         self.assertEqual(cleared.status_code, 200)
-        self.assertEqual(after_clear.status_code, 401)
+        self.assertEqual(after_clear.status_code, 200)
 
     def test_start_many_route_starts_the_named_services(self):
         calls: list[list[str]] = []
@@ -497,7 +510,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(calls, [["sdcpp"]])
         self.assertEqual(bad.status_code, 400)
 
-    def test_memory_unit_route_is_token_gated_and_validates_the_choice(self):
+    def test_memory_unit_route_is_open_on_loopback_and_validates_the_choice(self):
         received: list[str] = []
 
         def set_unit(unit: str) -> str:
@@ -508,24 +521,26 @@ class WorkbenchServerTests(unittest.TestCase):
         seams = server.ServerSeams(token=lambda: "test-token", memory_unit=set_unit)
         token = {"X-Workbench-Token": "test-token"}
         with self._serve(seams) as base:
-            refused = requests.post(base + "/api/memory-unit", json={"unit": "GB"}, timeout=2)
+            open_call = requests.post(base + "/api/memory-unit", json={"unit": "GB"}, timeout=2)
             allowed = requests.post(base + "/api/memory-unit", json={"unit": "GB"}, headers=token, timeout=2)
             invalid = requests.post(base + "/api/memory-unit", json={"unit": "TB"}, headers=token, timeout=2)
-        self.assertEqual(refused.status_code, 401)
+        self.assertEqual(open_call.status_code, 200)
+        self.assertEqual(open_call.json(), {"unit": "GB"})
         self.assertEqual(allowed.status_code, 200)
         self.assertEqual(allowed.json(), {"unit": "GB"})
-        self.assertEqual(received, ["GB"])
+        self.assertEqual(received, ["GB", "GB"])
         self.assertEqual(invalid.status_code, 400)
 
-    def test_sub_usage_route_is_token_gated_and_lists_providers(self):
+    def test_sub_usage_route_is_open_on_loopback_and_lists_providers(self):
         payload = {"providers": [{"id": "openrouter", "label": "OpenRouter", "percent": 50.9}]}
         seams = server.ServerSeams(token=lambda: "test-token")
         token = {"X-Workbench-Token": "test-token"}
         patch = mock.patch.dict(server.API_ROUTES, {"/api/sub-usage": lambda: payload})
         with patch, self._serve(seams) as base:
-            refused = requests.get(base + "/api/sub-usage", timeout=2)
+            open_call = requests.get(base + "/api/sub-usage", timeout=2)
             allowed = requests.get(base + "/api/sub-usage", headers=token, timeout=2)
-        self.assertEqual(refused.status_code, 401)
+        self.assertEqual(open_call.status_code, 200)
+        self.assertEqual(open_call.json(), payload)
         self.assertEqual(allowed.status_code, 200)
         self.assertEqual(allowed.json(), payload)
 
@@ -627,20 +642,23 @@ class HarnessGatewayTests(unittest.TestCase):
         gateway.start()
         return gateway, f"http://127.0.0.1:{gateway.servers['demo'].server_port}"
 
-    def test_gateway_requires_the_workbench_token_and_forwards_upstream_credentials(self):
+    def test_gateway_requires_the_workbench_token_for_remote_clients_and_forwards_upstream_credentials(self):
         upstream = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _EchoUpstream)
         thread = threading.Thread(target=upstream.serve_forever, daemon=True)
         thread.start()
         gateway, base = self._gateway(upstream.server_port, "Bearer upstream-token")
+        remote = mock.patch("scripts.launchers.workbench.harness_gateway.is_loopback_address", return_value=False)
         try:
-            page = requests.get(base + "/hello?x=1", headers={"Accept": "text/html"}, timeout=3)
-            api_refused = requests.get(base + "/api/x", timeout=3)
-            headers = {"X-Workbench-Token": "test-token", "Origin": base, "Referer": base + "/page"}
-            allowed = requests.get(base + "/hello?x=1", headers=headers, timeout=3)
-            login = requests.post(base + "/api/token", json={"token": "test-token"}, timeout=3)
-            session = requests.Session()
-            session.cookies.set("wb_token", "test-token")
-            with_cookie = session.get(base + "/again", timeout=3)
+            with remote:
+                page = requests.get(base + "/hello?x=1", headers={"Accept": "text/html"}, timeout=3)
+                api_refused = requests.get(base + "/api/x", timeout=3)
+                headers = {"X-Workbench-Token": "test-token", "Origin": base, "Referer": base + "/page"}
+                allowed = requests.get(base + "/hello?x=1", headers=headers, timeout=3)
+                login = requests.post(base + "/api/token", json={"token": "test-token"}, timeout=3)
+                session = requests.Session()
+                session.cookies.set("wb_token", "test-token")
+                with_cookie = session.get(base + "/again", timeout=3)
+            loopback_open = requests.get(base + "/hello?x=1", timeout=3)
             self.assertEqual(page.status_code, 401)
             self.assertIn("Workbench token", page.text)
             self.assertEqual(api_refused.status_code, 401)
@@ -654,6 +672,7 @@ class HarnessGatewayTests(unittest.TestCase):
             self.assertNotIn("x-workbench-token", seen["headers"])
             self.assertIn("wb_token=", login.headers.get("Set-Cookie", ""))
             self.assertEqual(with_cookie.status_code, 200)
+            self.assertEqual(loopback_open.status_code, 200)
         finally:
             gateway.stop()
             upstream.shutdown()
@@ -749,7 +768,7 @@ class HarnessGatewayTests(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
-        self.assertEqual(refused.status_code, 401)
+        self.assertEqual(refused.status_code, 200)
         self.assertEqual(allowed.status_code, 200)
         payload = allowed.json()
         rows = {row["id"]: row for row in payload["harnesses"]}

@@ -15,6 +15,7 @@ from scripts.shared.platform.selection import IS_WINDOWS
 TASK_NAME = "AI Workbench"
 SERVICE_NAME = "ai-workbench.service"
 WAIT_SECONDS = 120
+MOUNT_RETRY_SECONDS = 10
 
 
 def python_path(root: Path) -> Path:
@@ -72,11 +73,49 @@ def unit_path() -> Path:
     return Path.home() / ".config" / "systemd" / "user" / SERVICE_NAME
 
 
+def data_volume_device(target: Path) -> Path | None:
+    """The device node behind a data folder under /run/media/<user>/<volume>."""
+    parts = target.parts
+    if len(parts) < 5 or parts[:3] != ("/", "run", "media"):
+        return None
+    volume = parts[4]
+    for kind in ("by-uuid", "by-label"):
+        device = Path("/dev/disk") / kind / volume
+        if device.exists():
+            return device
+    return None
+
+
+def mount_data(target: Path) -> bool:
+    """Mount the volume that owns the data folder when it is under /run/media and unmounted."""
+    if target.is_dir():
+        return True
+    device = data_volume_device(target)
+    if device is None:
+        return False
+    result = subprocess.run(
+        ["udisksctl", "mount", "-b", str(device)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        print(f"[WARN] could not mount {device}: {result.stderr.strip()}", flush=True)
+    return target.is_dir()
+
+
 def wait_for_data(target: Path, seconds: int) -> bool:
-    """Wait until the data folder exists; at logon the shared drive can mount after the session."""
+    """Wait until the data folder exists; mount its volume when it lives under /run/media."""
     deadline = time.monotonic() + seconds
+    next_mount = 0.0
     while not target.is_dir():
-        if time.monotonic() >= deadline:
+        now = time.monotonic()
+        if now >= next_mount:
+            mount_data(target)
+            next_mount = now + MOUNT_RETRY_SECONDS
+            if target.is_dir():
+                break
+        if now >= deadline:
             return False
         time.sleep(1)
     return True

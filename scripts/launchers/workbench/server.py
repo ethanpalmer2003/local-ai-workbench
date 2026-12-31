@@ -1,6 +1,6 @@
 """Local workbench HTTP server: dashboard, actions, and the loopback gateway for local network access.
 
-Practice is public. Every other workbench and speech workspace route needs the token.
+Loopback clients on this PC need no token. LAN clients need the token for every route except practice.
 """
 
 import argparse
@@ -26,7 +26,13 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import memory_units
 from scripts.launchers import launch_util
-from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
+from scripts.launchers.proxy_util import (
+    ExclusiveThreadingHTTPServer,
+    is_loopback_address,
+    request_token,
+    send_bytes,
+    send_json_error,
+)
 from scripts.launchers.runtime import memory_consumers
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.speech.asr.shared import practice_models
@@ -236,12 +242,18 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
     def _token(self) -> str:
         return _workbench_token() if self.seams.token is None else self.seams.token()
 
+    def _client_is_loopback(self) -> bool:
+        """Whether this connection comes from this machine, which needs no token."""
+        return is_loopback_address(self.client_address[0])
+
     def _authorized(self) -> bool:
-        """Every workbench route requires the token. Only the public practice page bypasses it."""
+        """This PC's loopback needs no token; remote clients need the token. Only practice is public."""
+        if self._client_is_loopback():
+            return True
         return hmac.compare_digest(request_token(self.headers), self._token())
 
     def _gateway_authorized(self, path: str) -> bool:
-        """Gateway access: only practice is public, everything else needs the token."""
+        """Gateway access: loopback is open, practice is public, everything else needs the token."""
         mount = practice_mount(path)
         return self._authorized() or (mount is not None and practice_public(mount))
 

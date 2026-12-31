@@ -17,6 +17,10 @@ class AutostartWaitTests(unittest.TestCase):
             missing = Path(folder) / "absent"
             self.assertFalse(workbench_autostart.wait_for_data(missing, 0))
 
+    def test_data_volume_device_ignores_paths_outside_run_media(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIsNone(workbench_autostart.data_volume_device(Path(folder)))
+
 
 if __name__ == "__main__":
     unittest.main()

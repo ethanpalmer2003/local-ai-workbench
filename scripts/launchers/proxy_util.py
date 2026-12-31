@@ -66,6 +66,17 @@ def build_forward_headers(client_headers: Message, body: bytes) -> dict[str, str
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
+def is_loopback_address(host: str) -> bool:
+    """Whether a peer address string is this machine's loopback."""
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    return address.is_loopback
+
+
 def same_workspace_origin(origin: str | None, host_header: str | None) -> bool:
     """Whether a browser Origin is this gateway's own page: loopback, on the host header's port.
 

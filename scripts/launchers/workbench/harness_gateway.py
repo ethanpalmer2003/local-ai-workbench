@@ -10,7 +10,13 @@ from http.server import BaseHTTPRequestHandler
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
-from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, request_token, send_bytes, send_json_error
+from scripts.launchers.proxy_util import (
+    ExclusiveThreadingHTTPServer,
+    is_loopback_address,
+    request_token,
+    send_bytes,
+    send_json_error,
+)
 from scripts.launchers.workbench.harness_defs import LOGIN_PAGE, WEB_HARNESSES, HarnessWeb
 
 MAX_BODY_BYTES = 64 * 1024 * 1024
@@ -27,6 +33,9 @@ class _HarnessGatewayHandler(BaseHTTPRequestHandler):
         return None
 
     def _authorized(self) -> bool:
+        """This PC's loopback needs no token; remote clients need the workbench token."""
+        if is_loopback_address(self.client_address[0]):
+            return True
         return hmac.compare_digest(request_token(self.headers), self.gateway.token())
 
     def _json_body(self) -> dict[str, Any]:

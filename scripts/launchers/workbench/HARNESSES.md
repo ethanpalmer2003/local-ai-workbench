@@ -19,7 +19,7 @@ runs the gateway on the same host.
 
 Upstream ports use framework defaults. gateway ports 5100 to 5103 are workbench-owned.
 
-Every gateway requires the workbench token on the connection. The gateway injects upstream
+Every LAN gateway connection requires the workbench token; loopback connections from this PC need none. The gateway injects upstream
 credentials itself, so no per-harness token is needed. Start local routes a harness through the
 default coding backend from the framework defaults (PolyStrata today). Start nonlocal routes it
 through the configured nonlocal provider.
