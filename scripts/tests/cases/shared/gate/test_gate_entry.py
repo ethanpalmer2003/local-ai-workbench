@@ -66,11 +66,12 @@ class GateEntryTests(unittest.TestCase):
         seams = gate.EntrySeams(
             hook_due=lambda label, *_args, **_kwargs: label == "full review gate",
             gate_retry=lambda: frozenset({"visibility", "inventory"}),
+            complete_retry=lambda: calls.append("complete") or None,
             full=lambda *_args, **kwargs: calls.append(kwargs.get("only_sections")) or 0,
             changed=lambda: [],
         )
         self.assertEqual(gate.main(["--push"], seams=seams), 0)
-        self.assertEqual(calls, [frozenset({"visibility", "inventory"})])
+        self.assertEqual(calls, [frozenset({"visibility", "inventory"}), "complete"])
 
     def test_a_due_pre_push_runs_the_whole_gate_without_reading_changes(self):
         calls: list[str] = []
@@ -174,8 +175,9 @@ class PushScheduleTests(unittest.TestCase):
             self.assertEqual(
                 push_schedule.gate_retry_sections(state_file=stamp), frozenset({"visibility", "inventory"})
             )
-            push_schedule.clear_gate_failure(state_file=stamp)
+            push_schedule.complete_gate_retry(state_file=stamp)
             self.assertEqual(push_schedule.gate_retry_sections(state_file=stamp), frozenset())
+            self.assertFalse(push_schedule._begin_push(now=2.0, state_file=stamp, head="h2").due)
 
     def test_the_window_label_derives_from_the_schedule_constants(self):
         label = push_schedule._window_label()

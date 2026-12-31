@@ -7,6 +7,7 @@ change would let through.
 """
 
 import argparse
+from functools import cache
 
 from scripts.review.audit import inventory_code
 from scripts.review.checks import owned_tokens
@@ -16,11 +17,13 @@ from scripts.review.core.config import REVIEW
 from scripts.shared.tables import render_table
 
 
+@cache
 def _borderline_annotations() -> list[annotation_check.Annotation]:
     """Annotations in the band a stricter limit would catch: at the warning or above."""
     return annotation_check.findings()
 
 
+@cache
 def _report() -> list[str]:
     """The whole rules table plus the detail a limit change would need."""
     folders, source_files = inventory_code.repository_inventory(REVIEW.root)

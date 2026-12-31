@@ -245,11 +245,12 @@ def record_gate_failure(sections: list[str], *, state_file: Path | None = None) 
     _write(path, state)
 
 
-def clear_gate_failure(*, state_file: Path | None = None) -> None:
-    """Clear the failed-section retry once those sections pass."""
+def complete_gate_retry(*, state_file: Path | None = None) -> None:
+    """Clear the failed-section retry and close the periodic window after its sections pass."""
     path = _state_path() if state_file is None else state_file
     state = _read(path)
     if not state:
         return
     state["gate_retry"] = []
     _write(path, state)
+    _complete_full_run(state_file=path)

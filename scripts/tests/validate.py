@@ -10,6 +10,7 @@ ComfyUI is vendor-managed and updated by hand, so it stays out of the automatic 
 import argparse
 import os
 from collections.abc import Callable
+from functools import cache
 
 from scripts.config.shared import stage_times
 from scripts.shared import consent
@@ -63,6 +64,11 @@ def plan(
 
     `build` adds a separate build stage after the framework preflight, so the updater never builds.
     """
+    return _cached_plan(None if only is None else tuple(only), models, build)
+
+
+@cache
+def _cached_plan(only: tuple[str, ...] | None, models: bool, build: str | None) -> tuple[stage_runner.Stage, ...]:
     keys = list(only) if only else [key for key in ALL_KEYS if models or key in DEFAULT_KEYS]
     fingerprints = stage_runner.stage_fingerprints()
     manifests = stage_runner._stage_manifests()

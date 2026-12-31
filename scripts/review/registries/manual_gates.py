@@ -8,6 +8,7 @@ the runner, registry and validate live under scripts/tests/ too, so only cases/ 
 
 import ast
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -49,8 +50,17 @@ def _python_usages(path: Path, relative: str) -> list[Usage]:
     return found
 
 
+@cache
+def _default_usages() -> tuple[Usage, ...]:
+    return tuple(_scan_usages(None))
+
+
 def _usages(paths: list[Path] | None = None) -> list[Usage]:
     """Every live guard call and its definition, sorted by file and line."""
+    return _scan_usages(paths) if paths is not None else list(_default_usages())
+
+
+def _scan_usages(paths: list[Path] | None) -> list[Usage]:
     files = [path for path in maintained_files() if path.suffix == ".py"] if paths is None else paths
     found: list[Usage] = []
     for path in files:

@@ -8,6 +8,7 @@ from typing import Any
 
 from scripts.review.core.config import REVIEW
 from scripts.shared import file_sets
+from scripts.tools import push_schedule
 
 PYTHON_SECTIONS = frozenset(
     {
@@ -269,3 +270,14 @@ def periodic_changes(read_last_full: Callable[[], str | None]) -> list[str] | No
         return file_sets.changed_since_commit(baseline)
     except file_sets.GitError:
         return None
+
+
+def run_fast_periodic(argv: list[str] | None, run_full: Callable[..., int], fast_due: Callable[[], bool]) -> int:
+    """Run the fast periodic sections when due. Returns a failing status, or 0 to continue."""
+    if not fast_due():
+        return 0
+    print(f"[INFO] Fast periodic sections due: {', '.join(FAST_PERIODIC_SECTIONS)}", flush=True)
+    result = run_full(argv, pushing=True, changed=None, only_sections=FAST_PERIODIC_SECTIONS)
+    if not result:
+        push_schedule.complete_fast_run()
+    return result
