@@ -75,7 +75,9 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
     )
     parser.add_argument("--only", help="select a catalog name or group prefix, for example hrx")
     parser.add_argument(
-        "--category", choices=tuple(cfg.CATEGORIES), help="select one purpose group, for example asr or llm-chat"
+        "--category",
+        choices=tuple(cfg.CATEGORIES),
+        help="select a purpose parent, leaf or tool group, for example llm, asr or harnesses",
     )
     consent.flag(parser)
     args = parser.parse_args(argv)
@@ -86,7 +88,7 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
         tool
         for tool in catalog
         if (not args.only or tool.name == args.only or tool.name.startswith(args.only + "/"))
-        and (not args.category or args.category in cfg.tool_groups(tool.name))
+        and (not args.category or any(group in cfg.tool_groups(tool.name) for group in cfg.group_leaves(args.category)))
     ]
     if not tools:
         parser.error(f"No catalog entries match {args.only!r}")

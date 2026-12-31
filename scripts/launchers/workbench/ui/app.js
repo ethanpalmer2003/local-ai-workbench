@@ -8,6 +8,7 @@ import * as links from './views/links.js';
 import * as models from './views/models.js';
 import * as review from './views/review.js';
 import { practice as practiceView, speechTest, comparison as comparisonView } from './views/tests.js';
+import * as taxonomy from './views/taxonomy.js';
 
 import { bytes, clearErrors, el, failure, reportError, setMemoryUnit } from './components.js';
 
@@ -22,6 +23,7 @@ const RENDERERS = {
   fullstacktest: speechTest.render,
   comparison: comparisonView.render,
   images: images.render,
+  taxonomy: taxonomy.render,
 };
 
 let views = [];

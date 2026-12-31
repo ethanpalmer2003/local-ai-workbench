@@ -1,6 +1,7 @@
 """Compose the llama.cpp, speech and other framework catalogs."""
 
-from scripts.config.shared.framework_taxonomy import FRAMEWORKS, GROUPS, HARNESSES, default_framework
+from scripts.config.shared.framework_taxonomy import FRAMEWORKS, GROUPS, HARNESSES, PURPOSE_TREE, default_framework
+from scripts.config.shared.framework_taxonomy import group_leaves as group_leaves
 from scripts.config.shared.framework_taxonomy import tool_groups as tool_groups
 from scripts.download.frameworks import update_shared
 from scripts.download.frameworks.llamacpp import rdna_release
@@ -19,7 +20,7 @@ from scripts.download.frameworks.update_types import ToolSpec as ToolSpec
 from scripts.download.frameworks.update_types import update_kind as update_kind
 
 CONFIG_MODULES = frozenset({__name__, update_shared.__name__, llamacpp_updates.__name__})
-CATEGORIES = dict(GROUPS)
+CATEGORIES = {**{parent: title for parent, title, _leaves in PURPOSE_TREE}, **dict(GROUPS)}
 CATALOGS = {
     "llamacpp": llamacpp_updates.TOOLS,
     "speech": audiocpp_updates.TOOLS,

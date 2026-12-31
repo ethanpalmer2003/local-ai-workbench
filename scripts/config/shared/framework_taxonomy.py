@@ -15,18 +15,12 @@ from dataclasses import dataclass
 from scripts.config.shared import default_stack
 
 TARGETS: tuple[str, ...] = ("windows", "linux")
-PURPOSES: tuple[str, ...] = (
-    "llm-coding",
-    "llm-multilingual",
-    "llm-chat",
-    "llm-projector",
-    "asr",
-    "tts",
-    "tts-multilingual",
-    "image",
-    "videogen",
-    "embedding",
+PURPOSE_TREE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("llm", "LLM", ("llm-coding", "llm-multilingual", "llm-chat", "llm-projector", "embedding")),
+    ("speech", "Speech", ("asr", "tts", "tts-multilingual")),
+    ("media", "Media", ("image", "videogen")),
 )
+PURPOSES: tuple[str, ...] = tuple(leaf for _parent, _title, leaves in PURPOSE_TREE for leaf in leaves)
 DEFAULT_STACK = "default-stack"
 DEFAULT_STACK_PURPOSE = "llm-coding"
 _CODING_FRAMEWORKS = {"polystrata": "polystrata", "strata": "strata", "llamacpp": "llamacpp"}
@@ -86,7 +80,7 @@ PURPOSE_TITLES: dict[str, str] = {
     "videogen": "Video",
     "embedding": "Embedding",
 }
-LLM_PURPOSES: tuple[str, ...] = ("llm-coding", "llm-multilingual", "llm-chat", "llm-projector", "embedding")
+LLM_PURPOSES: tuple[str, ...] = PURPOSE_TREE[0][2]
 EXTRA_GROUPS: tuple[tuple[str, str], ...] = (
     ("harnesses", "Harnesses"),
     ("benchmarks", "Benchmarks"),
@@ -138,6 +132,16 @@ def tool_groups(tool_name: str) -> tuple[str, ...]:
     raise ValueError(f"No purpose group for catalog tool: {tool_name}")
 
 
+def group_leaves(group_id: str) -> tuple[str, ...]:
+    """The leaf purposes one group selects: a parent selects its children, any other group itself."""
+    for parent, _title, leaves in PURPOSE_TREE:
+        if group_id == parent:
+            return leaves
+    if group_id in {group for group, _title in GROUPS}:
+        return (group_id,)
+    raise ValueError(f"Unknown purpose group: {group_id}")
+
+
 def default_framework(purpose: str, target: str) -> str | None:
     """The default framework for one purpose on this OS; None when that purpose has none there."""
     entry = DEFAULTS[purpose]
@@ -183,6 +187,14 @@ def _validate_defaults() -> None:
 
 
 def _validate_groups() -> None:
+    parents = [parent for parent, _title, _leaves in PURPOSE_TREE]
+    if len(set(parents)) != len(parents):
+        raise ValueError("Framework taxonomy purpose parents repeat")
+    if not all(title.strip() for _parent, title, _leaves in PURPOSE_TREE):
+        raise ValueError("Framework taxonomy purpose parents need titles")
+    tree_leaves = [leaf for _parent, _title, leaves in PURPOSE_TREE for leaf in leaves]
+    if tuple(tree_leaves) != PURPOSES:
+        raise ValueError("Framework taxonomy purposes must be the purpose tree leaves")
     group_ids = [group for group, _title in GROUPS]
     if len(set(group_ids)) != len(group_ids):
         raise ValueError("Framework taxonomy groups repeat")
@@ -190,6 +202,8 @@ def _validate_groups() -> None:
         raise ValueError("Framework taxonomy groups must be the purposes plus the extra groups")
     if not all(title.strip() for _group, title in GROUPS):
         raise ValueError("Framework taxonomy groups need titles")
+    if any(leaf not in PURPOSE_TITLES for leaf in PURPOSES):
+        raise ValueError("Framework taxonomy purposes need titles")
     for prefix, groups in TOOL_GROUP_RULES:
         unknown = set(groups) - set(group_ids)
         if unknown:

@@ -125,6 +125,7 @@ export const api = {
   },
   health: () => getJson('/api/health'),
   ui: () => getJson('/api/ui'),
+  taxonomy: () => getJson('/api/taxonomy'),
   status: (options) => getJson('/api/status', options),
   models: () => getJson('/api/models'),
   vramMeasurements: () => getJson('/api/vram-measurements'),

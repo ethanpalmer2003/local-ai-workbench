@@ -69,7 +69,7 @@ __all__ = [
 MARKER_NAME = ".release_published_at"
 ASSET_MARKER_NAME = ".release_asset"
 VERSION_CACHE = project_cfg.component("shared").cache_dir / "framework_versions.json"
-CATEGORY_HEADINGS = (*((group, title.upper()) for group, title in taxonomy.GROUPS), ("broken", "BROKEN BUT UPDATING"))
+EXTRA_HEADINGS = (*taxonomy.EXTRA_GROUPS, ("broken", "Broken but updating"))
 EXPANDED_STATUSES = ("CHECK FAILED", "SKIPPED BY OPTION")
 STATUS_LABELS = {
     "CHECK FAILED": "check failed",
@@ -301,20 +301,32 @@ class UpdateSummary:
                 rows.append((key, kind, STATUS_LABELS.get(title, title.lower()), "; ".join(details)))
         return rows
 
+    def _print_table(self, category: str) -> None:
+        rows = self.table_rows(category)
+        if not rows:
+            return
+        columns = TABLE_COLUMNS if any(row[3] for row in rows) else TABLE_COLUMNS[:3]
+        print(render_table(rows, columns))
+        counts: dict[str, int] = {}
+        for row in rows:
+            label = "up to date" if row[2] == "-" else row[2]
+            counts[label] = counts.get(label, 0) + 1
+        print(f"{len(rows)} tool(s): " + ", ".join(f"{count} {status}" for status, count in counts.items()))
+
     def print(self) -> None:
         """the detail column exists only when a row has something to say."""
-        for category, heading in CATEGORY_HEADINGS:
-            rows = self.table_rows(category)
-            if not rows:
+        for _parent, parent_title, leaves in taxonomy.PURPOSE_TREE:
+            present = [leaf for leaf in leaves if self.table_rows(leaf)]
+            if not present:
                 continue
-            print(f"\n=== {heading} ===")
-            columns = TABLE_COLUMNS if any(row[3] for row in rows) else TABLE_COLUMNS[:3]
-            print(render_table(rows, columns))
-            counts: dict[str, int] = {}
-            for row in rows:
-                label = "up to date" if row[2] == "-" else row[2]
-                counts[label] = counts.get(label, 0) + 1
-            print(f"{len(rows)} tool(s): " + ", ".join(f"{count} {status}" for status, count in counts.items()))
+            print(f"\n=== {parent_title.upper()} ===")
+            for leaf in present:
+                print(f"\n{taxonomy.PURPOSE_TITLES[leaf]}:")
+                self._print_table(leaf)
+        for category, heading in EXTRA_HEADINGS:
+            if self.table_rows(category):
+                print(f"\n=== {heading.upper()} ===")
+                self._print_table(category)
 
 
 ManagedHandler = Callable[[cfg.ToolSpec, Path, Path, bool, UpdateSummary | None], None]

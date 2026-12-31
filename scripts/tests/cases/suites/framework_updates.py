@@ -66,7 +66,8 @@ class FrameworkUpdates(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(entry.main(["--category", "asr", "--check-only"], runtime=runtime), 0)
         self.assertEqual(seen, [("speech/asr/demo", True)])
-        self.assertIn("=== ASR ===", output.getvalue())
+        self.assertIn("=== SPEECH ===", output.getvalue())
+        self.assertIn("ASR:", output.getvalue())
         self.assertNotIn("=== HARNESSES ===", output.getvalue())
 
     def test_tar_release_keeps_sibling_native_libraries(self):
@@ -518,8 +519,9 @@ class FrameworkUpdates(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             summary.print()
         text = output.getvalue()
-        asr = text.split("=== ASR ===", 1)[1].split("=== BENCHMARKS ===", 1)[0]
+        asr = text.split("=== SPEECH ===", 1)[1].split("=== BENCHMARKS ===", 1)[0]
         benchmarks = text.split("=== BENCHMARKS ===", 1)[1]
+        self.assertIn("ASR:", asr)
         self.assertLess(benchmarks.index("benchmarks/npm-demo"), benchmarks.index("benchmarks/git-demo"))
         self.assertIn("| benchmarks/git-demo", benchmarks)
         self.assertRegex(benchmarks, r"\| benchmarks/git-demo\s+\| git fast-forward\s+\| - ")

@@ -1,7 +1,7 @@
 # Workbench dashboard
 
 - Local dashboard for services, models, GPU and RAM state, run evidence, logs, harnesses, non-local usage and links.
-- Tabs in three rows: Harnesses, Links. Models, Evidence, Docs, Review, Non-local. then static pages.
+- Tabs in three rows: Harnesses, Links. Models, Evidence, Docs, Review, Taxonomy, Non-local. then static pages.
 - Every table sorts from headers and keeps a `Reset sorting` control. tables sharing a column schema share one sort state. The header memory-unit control switches every size between GiB and GB.
 - Browser and token rules: [WORKBENCH.md](../../../.agents/rules/WORKBENCH.md).
 
@@ -28,6 +28,7 @@ The page uses `WORKBENCH` from [launcher_base.py](../../config/launcher_base.py)
 ## Tabs and actions
 
 - Harnesses and Links share one resource table. The runtime table carries Framework and Listener toggles plus model Load/Unload buttons. the Links table has a Framework toggle. Actions follow owned processes through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is refused, not adopted. Frameworks and harnesses whose catalog `in_use` flag is off on this OS (AudioCpp and ComfyUI on Linux, or any inactive harness) move into a closed Inactive folder below the table, from `framework_catalog.active_service_ids()`.
+- Taxonomy draws the purpose tree from [framework_taxonomy.py](../../config/shared/framework_taxonomy.py): parent sections with leaf purposes, defaults and framework states on this OS, frameworks with their purposes and catalog tools, harnesses, every catalog tool group, and the skipped rows.
 - Models shows catalog, package, install, estimate and measured VRAM rows. Image and video stages choose from configured models, including FLUX 3 Klein, Qwen-Image 2.1 and MiniMax H3. Harnesses lists each harness interface and gateway setup in [HARNESSES.md](HARNESSES.md).
 - Data lists current VRAM and RAM totals with the top consuming processes, marking Workbench listeners and models separately from other processes.
 - Review counts files, classes and functions by file type and section. Evidence and Logs query configured run and log roots. Docs groups maintained Markdown and YAML into the named categories, tags each Keep or Review, and lists merge candidates. Practice, Full stack test, Comparison and Model settings embed speech pages. Comparison runs speech or image batches across selected models.

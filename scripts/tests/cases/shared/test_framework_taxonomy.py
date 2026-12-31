@@ -41,6 +41,13 @@ class FrameworkTaxonomyTests(unittest.TestCase):
                 self.assertIn(framework_id, known)
                 self.assertTrue(known[framework_id])
 
+    def test_purpose_tree_groups_leaves_under_parents(self):
+        self.assertEqual(taxonomy.PURPOSES, tuple(leaf for _p, _t, leaves in taxonomy.PURPOSE_TREE for leaf in leaves))
+        self.assertEqual(taxonomy.group_leaves("llm"), taxonomy.LLM_PURPOSES)
+        self.assertEqual(taxonomy.group_leaves("asr"), ("asr",))
+        self.assertEqual(taxonomy.group_leaves("harnesses"), ("harnesses",))
+        self.assertEqual({parent for parent, _title, _leaves in taxonomy.PURPOSE_TREE}, {"llm", "speech", "media"})
+
     def test_every_catalog_tool_maps_to_purpose_groups(self):
         from scripts.download.frameworks import framework_catalog
 

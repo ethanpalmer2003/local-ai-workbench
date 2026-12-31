@@ -231,6 +231,24 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("label: 'Full stack test'", app)
         self.assertNotIn("speechtest", app)
 
+    def test_taxonomy_tab_reads_the_taxonomy_payload(self):
+        from scripts.config.shared import framework_taxonomy as taxonomy
+        from scripts.launchers.workbench import taxonomy_view
+        from scripts.shared.platform.selection import TARGET
+
+        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        self.assertEqual(views["taxonomy"]["label"], "Taxonomy")
+        self.assertEqual(views["taxonomy"]["group"], "data")
+        payload = taxonomy_view.payload()
+        parents = {row["id"]: row for row in payload["tree"]}
+        self.assertEqual(set(parents), {"llm", "speech", "media"})
+        children = {child["id"]: child for child in parents["llm"]["children"]}
+        self.assertEqual(children["llm-coding"]["default"], taxonomy.default_framework("llm-coding", TARGET))
+        groups = {row["id"]: row for row in payload["groups"]}
+        pi_rows = [row for row in groups["harnesses"]["tools"] if row["name"] == "coding_agent/pi"]
+        self.assertEqual(len(pi_rows), 1)
+        self.assertIn("payload.target", (server.UI_DIR / "views" / "taxonomy.js").read_text(encoding="utf-8"))
+
     def test_docs_tab_reviews_tracked_markdown(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
@@ -517,7 +535,7 @@ class WorkbenchUiTests(unittest.TestCase):
             groups.setdefault(row["group"], []).append(row["id"])
         self.assertEqual(groups["main"], ["harnesses", "links"])
         self.assertEqual(metadata["default_view"], "links")
-        self.assertEqual(groups["data"], ["docs", "evidence", "models", "review"])
+        self.assertEqual(groups["data"], ["docs", "evidence", "models", "review", "taxonomy"])
         self.assertEqual(groups["tests"], ["comparison", "fullstacktest", "images", "practice"])
         self.assertIn('id="datatabs"', html)
         self.assertIn("getElementById('datatabs')", app)

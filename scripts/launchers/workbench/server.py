@@ -46,6 +46,7 @@ from scripts.launchers.workbench import (
     nonlocal_usage,
     output_images,
     speech_assets,
+    taxonomy_view,
 )
 from scripts.launchers.workbench.speech_assets import asset_path, practice_mount, practice_public
 
@@ -188,6 +189,7 @@ API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/docs": documents.rows,
     "/api/review": code_review.rows,
     "/api/ui": api.ui_metadata,
+    "/api/taxonomy": taxonomy_view.payload,
     "/api/speech-models": actions.practice_catalog,
     "/api/speech-lifecycle": actions.practice_lifecycle,
     "/api/sub-usage": nonlocal_usage.usage,
