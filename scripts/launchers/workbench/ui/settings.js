@@ -752,7 +752,16 @@ async function openEmbed(embed) {
     embed.frame = document.createElement('iframe');
     embed.frame.className = 'settings-embed-frame';
     embed.frame.title = ui.routes[embed.routeKey];
-    embed.frame.addEventListener('load', () => loading.remove());
+    embed.frame.addEventListener('load', () => {
+      loading.remove();
+      const fit = () => {
+        const height = embed.frame?.contentDocument?.documentElement?.scrollHeight;
+        if (height) embed.frame.style.height = `${height}px`;
+      };
+      fit();
+      const content = embed.frame?.contentDocument;
+      if (content && typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(content.documentElement);
+    });
     embed.frame.src = ui.routes[embed.routeKey];
     embed.body.replaceChildren(loading, embed.frame);
   } catch (error) {

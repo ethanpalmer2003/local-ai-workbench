@@ -77,12 +77,11 @@ button[aria-selected="true"] { background: var(--accent-bg); border-color: var(-
 }
 #settings-panel { width: min(360px, 92vw); z-index: 20; }
 #model-settings-panel, .slider-panel { left: auto; right: 0; bottom: auto; max-height: 96vh; display: flex; flex-direction: column; border-right: 0; border-left: 1px solid var(--line); animation: model-settings-slide-right .18s ease-out; z-index: 20; }
-.slider-panel { width: fit-content; max-width: 96vw; min-width: min(280px, 96vw); }
-#model-settings-panel { width: min(720px, 96vw); height: 96vh; }
+.slider-panel { width: min(720px, 96vw); max-width: 96vw; min-width: min(280px, 96vw); }
 @keyframes model-settings-slide-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) { #model-settings-panel, .slider-panel { animation: none; } }
 #model-settings-body, .slider-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.settings-embed-frame { flex: 1; width: 100%; min-height: 0; border: 0; border-radius: var(--radius-lg); background: var(--panel); }
+.settings-embed-frame { display: block; width: 100%; min-height: 0; border: 0; background: transparent; }
 #settings-panel[aria-hidden="true"], #model-settings-panel[aria-hidden="true"], .slider-panel[aria-hidden="true"] { display: none; }
 #settings-backdrop { z-index: 19; }
 #settings-body label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }

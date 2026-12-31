@@ -111,14 +111,21 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("type: 'search'", models)
         self.assertIn(".table-toolbar { display: flex; align-items: center; justify-content: flex-start;", styles)
 
-    def test_slider_panels_fit_content_and_models_use_end_framework_labels(self):
+    def test_slider_panels_share_one_shell_and_models_use_end_framework_labels(self):
         ui_dir = server.UI_DIR
         css = (ui_dir / "styles.css").read_text(encoding="utf-8")
+        speech = (ui_dir / "speech" / "speech.css").read_text(encoding="utf-8")
         stages = {row["id"]: row for row in api.ui_metadata()["stages"]}
         self.assertIn("bottom: auto; max-height: 96vh;", css)
-        self.assertIn(".slider-panel { width: fit-content;", css)
-        self.assertIn("#model-settings-panel { width: min(720px, 96vw); height: 96vh; }", css)
-        self.assertIn(".settings-embed-frame { flex: 1; width: 100%; min-height: 0;", css)
+        self.assertIn(".slider-panel { width: min(720px, 96vw);", css)
+        self.assertNotIn("#model-settings-panel { width:", css)
+        self.assertIn(".settings-embed-frame { display: block; width: 100%; min-height: 0;", css)
+        self.assertIn("new ResizeObserver(fit)", (ui_dir / "settings.js").read_text(encoding="utf-8"))
+        self.assertIn(
+            "html[data-view=settings] :is(input,select,textarea,.framework-display) { background:var(--panel-2);",
+            speech,
+        )
+        self.assertIn("html[data-view=settings] label { gap:4px; font-size:var(--font-sm); color:var(--dim); }", speech)
         self.assertIn(".table-wrap .stage-model { width: 13rem;", css)
         self.assertGreater(stages["asr"]["framework_options"], 1)
         self.assertEqual(stages["image"]["framework_options"], 2)
