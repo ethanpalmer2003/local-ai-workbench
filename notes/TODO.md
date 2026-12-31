@@ -37,6 +37,9 @@ Upstream releases to screen when they land. Model families are tracked in [NEW-M
 This repo's own tooling, checks, and screens.
 
 - [ ] Decide a tool that keeps non-GitHub state in sync between the two checkouts, e.g. a framework removed in one is removed in both. [Linux setup](linux/SETUP-AND-VALIDATION.md). ~30 min
+- [ ] Decide whether latest LLM test evidence should go to GitHub as one latest-only JSON per purpose
+  so Windows and Linux can compare without the shared data drive; a superseded result replaces its
+  entry instead of adding another. [Workbench](../scripts/launchers/workbench/README.md). ~30 min
 
 - [ ] Deferred: prove the [OS access backstop](../.agents/rules/HARNESS.md) in a shell: one area for outside-repo paths and deep-scan trees, on Windows and Linux. ~2 h
 
