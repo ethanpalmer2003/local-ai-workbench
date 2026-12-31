@@ -271,11 +271,17 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertEqual(coding_states[taxonomy.default_framework("llm-coding", "windows")], "default")
         self.assertEqual(coding_states["llamacpp"], "active")
         self.assertEqual(coding_states["strata"], "inactive")
+        ranks = {"default": 0, "active": 1, "inactive": 2}
+        for parent in parents.values():
+            for leaf in parent["children"]:
+                states = [ranks[badge["state"]] for badge in leaf["badges"]]
+                self.assertEqual(states, sorted(states), leaf["id"])
         media = {row["id"]: row for row in parents["media"]["children"]}
         video_badges = [badge["text"] for badge in media["videogen"]["badges"]]
-        self.assertIn("comfyui · Windows default", video_badges)
-        self.assertIn("comfyui · Linux inactive", video_badges)
-        self.assertIn("sdcpp", video_badges)
+        self.assertEqual(
+            video_badges,
+            ["comfyui · Windows default", "sdcpp", "comfyui · Linux inactive"],
+        )
         framework_leaves = {row["id"]: row for row in sections["frameworks"]["children"]}
         self.assertIn("llm-inference", framework_leaves)
         self.assertEqual(framework_leaves["llm-inference"]["title"], "LLM inference engines")

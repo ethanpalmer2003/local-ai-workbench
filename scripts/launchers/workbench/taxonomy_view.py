@@ -107,13 +107,14 @@ def _purpose_section(targets: list[str]) -> dict[str, object]:
     for parent, parent_title, leaves in taxonomy.PURPOSE_TREE:
         leaf_nodes = []
         for leaf in leaves:
-            entries = [
-                (rank, framework.id, badges)
-                for framework in taxonomy.FRAMEWORKS
-                if leaf in framework.purposes
-                for rank, badges in [_framework_badges(framework, leaf, targets)]
-            ]
-            badges = [badge for _rank, _entry_id, group in sorted(entries) for badge in group]
+            entries = []
+            for framework in taxonomy.FRAMEWORKS:
+                if leaf not in framework.purposes:
+                    continue
+                _rank, group = _framework_badges(framework, leaf, targets)
+                for badge in group:
+                    entries.append((_state_rank(badge["state"]), framework.id, badge))
+            badges = [badge for _rank, _framework_id, badge in sorted(entries, key=lambda item: (item[0], item[1]))]
             leaf_nodes.append(
                 _node(
                     leaf,
