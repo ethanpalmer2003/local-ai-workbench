@@ -18,6 +18,17 @@ from scripts.launchers.workbench import api, documents
 
 
 class WorkbenchApiTests(unittest.TestCase):
+    def test_workbench_launch_mode_reads_overlay_and_falls_back_to_console(self):
+        from unittest import mock
+
+        from scripts.config import launcher_base
+
+        self.assertEqual(launcher_base.WORKBENCH.launch_mode, launcher_base.WorkbenchLaunchMode.CONSOLE)
+        with mock.patch("scripts.config.local_overlay.setting", return_value="headless"):
+            self.assertEqual(launcher_base._workbench_launch_mode(), launcher_base.WorkbenchLaunchMode.HEADLESS)
+        with mock.patch("scripts.config.local_overlay.setting", return_value="invalid"):
+            self.assertEqual(launcher_base._workbench_launch_mode(), launcher_base.WorkbenchLaunchMode.CONSOLE)
+
     def test_code_review_counts_files_classes_and_functions_by_type_and_section(self):
         from scripts.launchers.workbench import code_review
 

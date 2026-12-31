@@ -13,13 +13,17 @@ python -m scripts.launchers.workbench --no-browser
 bat/windows/browser/launch_workbench.bat
 ```
 
-The page uses `WORKBENCH` from [launcher_base.py](../../config/launcher_base.py). Windows shows a console and reruns report the URL.
+### Launch mode
+
+The page uses `WORKBENCH` from [launcher_base.py](../../config/launcher_base.py). Its `launch_mode` is `console` by default (one visible console with logs on Windows) or `headless` (no console window, output in `runs/temp/workbench-autostart.log`). Set the other mode with `workbench.launch_mode` in `data/local_overlay/defaults.yaml`. Manual and logon launches follow it.
+
+### Startup and bind
 
 - Startup loads no model. It hosts seven in-process lazy listeners when their ports are free, proxy listeners AudioCpp, ComfyUI, KoboldCpp, llama.cpp, PolyStrata and sd.cpp, plus the ASR gateway. They answer discovery and health without loading weights or starting a framework.
 - The Listener column reports `active-proxy`/`inactive-proxy` for proxy listeners and `active`/`inactive` for built listeners. Framework cells are toggles: gray means stopped, green means running, and clicking starts or stops the framework backend. Listener cells are toggles: green by default, clicking turns the in-process listener off or back on. Model rows have Load and Unload buttons for the selected model.
 - The first real request starts the requested framework. llama.cpp, PolyStrata and AudioCpp use their configured model startup, and closing the model terminal or idle time ends the model. Before either coding listener loads a model it unloads the other local coding model, leaving one large coding model loaded at a time.
 - The default bind is loopback. `--host 0.0.0.0` serves the LAN too. Set `WORKBENCH_LAN_IP` in the environment or `data/.env` to override the detected PC LAN address. Token comes from `WORKBENCH_TOKEN`, otherwise it is generated into `data/.env`. the browser stores it in a cookie and localStorage, and `Remove token` clears both and reloads.
-- For logon autostart, run `bat/windows/manage/manage_workbench_autostart.bat` (`.sh` on Linux, both LAN-bound). `_off` removes it. Windows logon runs `--no-browser` headless, logging to `runs/temp/workbench-autostart.log`.
+- For logon autostart, run `bat/windows/manage/manage_workbench_autostart.bat` (`.sh` on Linux, both LAN-bound). `_off` removes it. Windows logon passes `--no-browser` and follows the same `launch_mode`.
 
 ## Tabs and actions
 

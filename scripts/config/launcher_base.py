@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 
+from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import path as model_path
@@ -28,6 +29,11 @@ class ExistingServicePolicy(str, Enum):
     KILL = "kill"
     REUSE = "reuse"
     ERROR = "error"
+
+
+class WorkbenchLaunchMode(str, Enum):
+    CONSOLE = "console"
+    HEADLESS = "headless"
 
 
 @dataclass
@@ -67,15 +73,24 @@ class GenericStartupServiceSettings:
     warmup: bool = True
 
 
+def _workbench_launch_mode() -> WorkbenchLaunchMode:
+    raw = local_overlay.setting("workbench.launch_mode", WorkbenchLaunchMode.CONSOLE.value)
+    try:
+        return WorkbenchLaunchMode(raw)
+    except ValueError:
+        return WorkbenchLaunchMode.CONSOLE
+
+
 @dataclass(frozen=True)
 class WorkbenchStartupSettings:
     """The local dashboard. Model-free on startup. Loopback unless a LAN bind is requested with a token."""
 
     host: str = "127.0.0.1"
     port: int = 5099
+    launch_mode: WorkbenchLaunchMode = WorkbenchLaunchMode.CONSOLE
 
 
-WORKBENCH = WorkbenchStartupSettings()
+WORKBENCH = WorkbenchStartupSettings(launch_mode=_workbench_launch_mode())
 
 
 @dataclass(frozen=True)
