@@ -258,6 +258,7 @@ class WorkbenchUiTests(unittest.TestCase):
         taxonomy_js = (server.UI_DIR / "views" / "taxonomy.js").read_text(encoding="utf-8")
         self.assertIn("payload.target", taxonomy_js)
         self.assertIn("state-chip", taxonomy_js)
+        self.assertNotIn("textCell(frameworkSummary", taxonomy_js)
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         for state in ("default", "active", "inactive"):
             self.assertIn(f'.state-chip[data-state="{state}"]', styles)

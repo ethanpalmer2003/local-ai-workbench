@@ -43,7 +43,7 @@ export async function render(container) {
           child.default
             ? el('span', { class: 'state-chip', 'data-state': 'default', title: 'default', text: child.default })
             : textCell('none'),
-          textCell(frameworkSummary(child)),
+          frameworkSummary(child),
         ]);
         tree.append(section(parent.title, resourceTable(rows, { columns: TREE_COLUMNS })));
       });
