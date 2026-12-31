@@ -177,6 +177,7 @@ TOOL_LEAVES: tuple[tuple[str, str, tuple[Engine, ...]], ...] = (
         ),
     ),
 )
+TOOL_LEAF_TITLES: dict[str, str] = {leaf: title for leaf, title, _entries in TOOL_LEAVES}
 GROUPS: tuple[tuple[str, str], ...] = tuple((purpose, PURPOSE_TITLES[purpose]) for purpose in PURPOSES) + EXTRA_GROUPS
 
 

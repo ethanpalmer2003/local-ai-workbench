@@ -188,10 +188,13 @@ async function refreshConnection() {
         : []),
       ...serviceRows,
     ];
-    const activeListeners = listeners.filter((service) => service.ready || service.listening).length;
+    const inactiveListeners = listeners.filter((service) => !(service.ready || service.listening));
+    const activeListeners = listeners.length - inactiveListeners.length;
     if (listenerCount) {
       listenerCount.textContent = `Listeners ${activeListeners}/${listeners.length}`;
-      listenerCount.title = `Active service listeners: ${activeListeners} of ${listeners.length}`;
+      listenerCount.title = inactiveListeners.length
+        ? `Active service listeners: ${activeListeners} of ${listeners.length}; not listening: ${inactiveListeners.map((service) => service.id).join(', ')}`
+        : `Active service listeners: ${activeListeners} of ${listeners.length}`;
     }
     syncRuntimeStatus(status);
     const gpu = status.gpu;

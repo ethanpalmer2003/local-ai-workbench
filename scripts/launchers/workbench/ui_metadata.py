@@ -12,7 +12,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.llamacpp import profiles as llamacpp_profiles
 from scripts.config.models import api as model_cfg
-from scripts.config.shared import memory_units
+from scripts.config.shared import framework_taxonomy, memory_units
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.shared.services.service_lifecycle import (
     DEFAULT_MODE,
@@ -201,7 +201,7 @@ def _listener_rows() -> list[dict[str, object]]:
         [
             {
                 "id": "koboldcpp",
-                "title": SERVICE_PRESENTATION["koboldcpp"][0],
+                "title": framework_taxonomy.TOOL_LEAF_TITLES["chat-interfaces"],
                 "service_id": "koboldcpp",
                 "listener_service": "koboldcpp",
                 "framework": "koboldcpp",

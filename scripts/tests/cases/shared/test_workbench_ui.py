@@ -732,6 +732,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('id="listener-count"', html)
         self.assertNotIn("Services ready", app)
         self.assertIn("Listeners ${activeListeners}/${listeners.length}", app)
+        self.assertIn("not listening:", app)
         self.assertIn("Models installed ", app)
         self.assertNotIn(".runtime-state::before", styles)
         self.assertIn(

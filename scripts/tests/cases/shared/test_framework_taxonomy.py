@@ -104,6 +104,7 @@ class FrameworkTaxonomyTests(unittest.TestCase):
         self.assertEqual(taxonomy.component_owner("koboldcpp"), ("tools", "chat-interfaces", "koboldcpp"))
         self.assertEqual(taxonomy.component_owner("tools/open-webui"), ("tools", "chat-interfaces", "openwebui"))
         self.assertEqual(set(taxonomy.service_tools()) & {"koboldcpp", "openwebui"}, {"koboldcpp", "openwebui"})
+        self.assertEqual(taxonomy.TOOL_LEAF_TITLES["chat-interfaces"], "Chat interfaces")
 
     def test_active_without_default_ranks_between_default_and_inactive(self):
         active = framework_catalog.active_service_ids()
