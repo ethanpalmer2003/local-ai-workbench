@@ -131,6 +131,8 @@ class WorkbenchUiTests(unittest.TestCase):
             speech,
         )
         self.assertIn("html[data-view=settings] label { gap:4px; font-size:var(--font-sm); color:var(--dim); }", speech)
+        self.assertIn("html[data-view=settings] fieldset :is(.controls,.fixed-fields) { display:contents; }", speech)
+        self.assertIn("html[data-view=settings] #settings fieldset { display:flex; flex-wrap:wrap;", speech)
         self.assertIn(".table-wrap .stage-model { width: 13rem;", css)
         self.assertGreater(stages["asr"]["framework_options"], 1)
         self.assertEqual(stages["image"]["framework_options"], 2)

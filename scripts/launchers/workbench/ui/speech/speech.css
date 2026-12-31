@@ -234,6 +234,11 @@
   html[data-view=settings] :is(input,select,textarea,.framework-display) { background:var(--panel-2); color:var(--fg); }
   html[data-view=settings] .framework-display { width:auto; max-width:22rem; }
   html[data-view=settings] .fixed-fields { gap:8px; }
+  html[data-view=settings] fieldset :is(.controls,.fixed-fields) { display:contents; }
+  html[data-view=settings] fieldset label { flex:0 1 auto; min-width:0; }
+  html[data-view=settings] fieldset > .hint { flex:0 1 auto; margin:0; align-self:center; }
+  html[data-view=settings] .pipeline fieldset { gap:6px 10px; }
+  html[data-view=settings] #settings fieldset { display:flex; flex-wrap:wrap; align-items:flex-end; gap:6px 10px; margin:0; padding:0; border:0; background:transparent; }
   #workspace-options input[type="number"], #media-test input[type="number"], #settings input[type="number"] { width: 4.5rem; }
   #workspace-options textarea, #media-test textarea, #settings textarea { width: min(100%, 20rem); min-height: var(--textarea-min-height); max-height: 40vh; field-sizing: content; resize: vertical; }
   html[data-view=comparison] #comparison { background:transparent; }
