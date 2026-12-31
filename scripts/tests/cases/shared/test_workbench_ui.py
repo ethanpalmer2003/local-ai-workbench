@@ -580,6 +580,10 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("const COLUMNS = ['Type', 'Area', 'Media', 'Path', 'Status', 'date']", view)
         self.assertIn("dateText(row.modified)", view)
         self.assertIn("column-filter-button", components)
+        filter_rule = styles.split(".column-filter-button {", 1)[1].split("}", 1)[0]
+        self.assertIn("position: absolute", filter_rule)
+        self.assertIn("opacity: 0", filter_rule)
+        self.assertIn("th:hover .column-filter-button", styles)
         self.assertIn("column-filter-menu", components)
         self.assertIn("COLUMN_ABBREVIATIONS", components)
         self.assertIn("export function columnLabel", components)

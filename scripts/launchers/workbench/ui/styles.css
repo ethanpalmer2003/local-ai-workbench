@@ -136,7 +136,7 @@ html.panel-open, html.panel-open body { overflow: hidden; }
 table { width: auto; max-width: none; border-collapse: collapse; font-size: var(--table-font-size); line-height: var(--table-line-height); }
 th, td { padding: var(--table-cell-y) var(--table-cell-x); border-bottom: 1px solid var(--line); text-align: var(--table-text-align); vertical-align: var(--table-valign); overflow-wrap: anywhere; }
 .table-wrap td { white-space: nowrap; }
-th { padding: 0; color: var(--dim); font-weight: 600; font-size: var(--table-font-size); white-space: nowrap; overflow-wrap: normal; }
+th { position: relative; padding: 0; color: var(--dim); font-weight: 600; font-size: var(--table-font-size); white-space: nowrap; overflow-wrap: normal; }
 .th-head { display: flex; align-items: center; min-width: 0; }
 th .sort-button {
   display: flex;
@@ -157,7 +157,8 @@ th .sort-button {
   text-align: var(--table-text-align);
   white-space: nowrap;
 }
-.column-filter-button { display: inline-flex; flex: none; align-items: center; gap: 2px; min-height: 0; padding: var(--table-cell-y) var(--table-cell-x); border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--dim); }
+.column-filter-button { position: absolute; top: 0; right: 0; bottom: 0; display: inline-flex; align-items: center; gap: 2px; min-height: 0; padding: var(--table-cell-y) var(--table-cell-x); border: 0; border-left: 1px solid var(--line); border-radius: 0; background: var(--panel); color: var(--dim); opacity: 0; pointer-events: none; }
+th:hover .column-filter-button, th:focus-within .column-filter-button, .column-filter-button:focus-visible, .column-filter-button.active { opacity: 1; pointer-events: auto; }
 .column-filter-button:hover, .column-filter-button.active { color: var(--fg); background: rgb(134 183 255 / 10%); }
 .filter-icon { display: inline-block; width: 10px; height: 10px; background: currentColor; clip-path: polygon(0 0, 100% 0, 60% 50%, 60% 100%, 40% 100%, 40% 50%); }
 .filter-count { font-size: var(--font-xs); line-height: 1; }
