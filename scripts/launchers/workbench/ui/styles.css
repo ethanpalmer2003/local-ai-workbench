@@ -300,3 +300,11 @@ p[data-tone="error"] { color: var(--bad); }
 .state-chip[data-state="inactive"] { color: var(--dim); background: rgb(148 163 184 / 10%); border-style: dashed; }
 .state-label[data-state="active"] { color: var(--ok); }
 .state-label[data-state="inactive"] { color: var(--dim); }
+
+.page-search { margin: 0 0 10px; }
+.page-search .table-search { width: min(420px, 100%); }
+.taxonomy-tree details { margin: 2px 0 2px 14px; }
+.taxonomy-tree details > summary { cursor: pointer; padding: 2px 0; }
+.taxonomy-tree > details { margin-left: 0; }
+.taxonomy-tree .taxonomy-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 0 2px 6px; }
+.taxonomy-tree .taxonomy-item .muted { font-size: var(--font-sm); }

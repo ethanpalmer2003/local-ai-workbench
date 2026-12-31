@@ -10,7 +10,7 @@ import * as review from './views/review.js';
 import { practice as practiceView, speechTest, comparison as comparisonView } from './views/tests.js';
 import * as taxonomy from './views/taxonomy.js';
 
-import { bytes, clearErrors, el, failure, reportError, setMemoryUnit } from './components.js';
+import { bytes, clearErrors, el, failure, reportError, setMemoryUnit, setPageQuery } from './components.js';
 
 const RENDERERS = {
   harnesses: harnesses.render,
@@ -32,6 +32,7 @@ let viewGroups = [];
 let defaultView = '';
 let tabs = [];
 const view = document.getElementById('view');
+const pageSearch = document.getElementById('page-search');
 const modelsInstalled = document.getElementById('models-installed');
 const workbenchPlatform = document.getElementById('workbench-platform');
 const lanStatus = document.getElementById('lan-status');
@@ -44,6 +45,8 @@ const refreshButton = document.getElementById('refresh-workbench');
 const loadingbar = document.getElementById('loadingbar');
 const memoryUnitButton = document.getElementById('memory-unit-toggle');
 let memoryUnit = 'GiB';
+if (pageSearch) pageSearch.addEventListener('input', () => setPageQuery(pageSearch.value));
+
 function syncMemoryUnitButton() {
   if (!(memoryUnitButton instanceof HTMLButtonElement)) return;
   memoryUnitButton.textContent = memoryUnit;
@@ -122,6 +125,8 @@ async function render(name = currentView()) {
     return;
   }
   selectTab(selected.id);
+  if (pageSearch) pageSearch.value = '';
+  setPageQuery('');
   loadingbar.hidden = false;
   const loading = document.createElement('p');
   loading.className = 'muted';

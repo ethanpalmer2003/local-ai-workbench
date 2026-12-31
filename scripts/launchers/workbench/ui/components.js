@@ -99,7 +99,27 @@ function compareSortValues(left, right) {
 
 const TABLE_SCHEMAS = new Map();
 const TABLE_REFRESH = new WeakMap();
+const PAGE_FILTERS = new Set();
 let TABLE_FILTER_ID = 0;
+let PAGE_QUERY = '';
+
+export function pageQuery() {
+  return PAGE_QUERY;
+}
+
+export function setPageQuery(value) {
+  PAGE_QUERY = String(value || '').trim().toLowerCase();
+  for (const listener of [...PAGE_FILTERS]) {
+    if (listener.node.isConnected) listener.draw();
+    else PAGE_FILTERS.delete(listener);
+  }
+}
+
+export function registerPageFilter(node, draw) {
+  const listener = { node, draw };
+  PAGE_FILTERS.add(listener);
+  return () => PAGE_FILTERS.delete(listener);
+}
 
 export function refreshTable(node) {
   const refresh = TABLE_REFRESH.get(node);
@@ -330,12 +350,6 @@ export function table(columns, rows, options = {}) {
   const defaultName = labels[schemaDefault.column] || 'column';
   const defaultDirection = schemaDefault.direction === 'asc' ? 'ascending' : 'descending';
   const defaultLabel = `${defaultName} (${defaultDirection})`;
-  const search = el('input', {
-    type: 'search',
-    class: 'table-search',
-    placeholder: 'Filter rows',
-    'aria-label': 'Filter rows',
-  });
   const defaultStatus = el('span', { class: 'muted table-sort-status', text: `Default order: ${defaultLabel}` });
   const currentStatus = el('span', { class: 'muted table-sort-status', text: `Current order: ${defaultLabel}` });
   const reset = el('button', {
@@ -505,15 +519,13 @@ export function table(columns, rows, options = {}) {
     document.addEventListener('keydown', onKey);
   }
 
-  search.addEventListener('input', draw);
-
   function draw() {
     for (const entry of entries) {
       entry.searchText = entry.row.map(cellSearchText).join(' ').toLowerCase();
       entry.filterValues = entry.row.map((cell) => cellDisplayText(cell));
       entry.filterNumbers = entry.row.map((cell, index) => filterNumber(cell, numericInfo[index]));
     }
-    const query = search.value.trim().toLowerCase();
+    const query = PAGE_QUERY;
     const activeFilters = Object.entries(schema.filters).filter(([, filter]) => filterActive(filter));
     const matching = entries.filter((entry) => {
       if (query && !entry.searchText.includes(query)) return false;
@@ -581,11 +593,13 @@ export function table(columns, rows, options = {}) {
   const wrap = el(
     'div',
     { class: 'table-box' },
-    el('div', { class: 'table-toolbar' }, search, clearFilters, reset),
+    el('div', { class: 'table-toolbar' }, clearFilters, reset),
     el('div', { class: 'table-status' }, defaultStatus, currentStatus),
     el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...headers)), body)),
   );
-  schema.listeners.add({ draw, node: wrap });
+  const listener = { draw, node: wrap };
+  schema.listeners.add(listener);
+  PAGE_FILTERS.add(listener);
   TABLE_REFRESH.set(wrap, draw);
   draw();
   return wrap;
