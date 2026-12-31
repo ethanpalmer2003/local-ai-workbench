@@ -33,6 +33,43 @@ class LinuxGpuMemoryTests(unittest.TestCase):
         ):
             self.assertIsNone(gpu_memory.sysfs_snapshot())
 
+    def test_gpu_process_usage_falls_back_to_amdgpu_fdinfo(self):
+        with TemporaryDirectory() as folder:
+            proc = Path(folder)
+            first = proc / "123" / "fdinfo"
+            first.mkdir(parents=True)
+            (first / "5").write_text(
+                "drm-driver:\tamdgpu\ndrm-client-id:\t7\ndrm-total-vram:\t2048 KiB\ndrm-resident-vram:\t2048 KiB\n",
+                encoding="utf-8",
+            )
+            (first / "6").write_text(
+                "drm-driver:\tamdgpu\ndrm-client-id:\t7\ndrm-total-vram:\t2048 KiB\n", encoding="utf-8"
+            )
+            second = proc / "456" / "fdinfo"
+            second.mkdir(parents=True)
+            (second / "3").write_text(
+                "drm-driver:\tamdgpu\ndrm-client-id:\t8\ndrm-resident-vram:\t1024 KiB\n", encoding="utf-8"
+            )
+            other = proc / "789" / "fdinfo"
+            other.mkdir(parents=True)
+            (other / "1").write_text("drm-driver:\ti915\ndrm-total-vram:\t8192 KiB\n", encoding="utf-8")
+            rows = gpu_memory._fdinfo_process_vram(proc)
+        self.assertEqual(
+            rows,
+            [
+                {"pid": 123, "used_mb": 2.0, "adapter_id": "amdgpu"},
+                {"pid": 456, "used_mb": 1.0, "adapter_id": "amdgpu"},
+            ],
+        )
+
+    def test_gpu_process_usage_uses_fdinfo_when_amd_smi_is_missing(self):
+        fallback = [{"pid": 5, "used_mb": 12.0, "adapter_id": "amdgpu"}]
+        with (
+            mock.patch("scripts.launchers.runtime.linux.gpu_memory._amd_smi_json", return_value=None),
+            mock.patch("scripts.launchers.runtime.linux.gpu_memory._fdinfo_process_vram", return_value=fallback),
+        ):
+            self.assertEqual(gpu_memory.gpu_process_usage(), fallback)
+
     def test_rocm_snapshot_falls_back_to_sysfs_when_tools_are_missing(self):
         with (
             mock.patch("scripts.launchers.runtime.linux.gpu_memory._get_rocm_memory", return_value=None),

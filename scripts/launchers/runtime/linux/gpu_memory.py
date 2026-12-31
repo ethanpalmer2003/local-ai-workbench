@@ -98,9 +98,81 @@ def _amd_smi_json(arguments: list[str]) -> object | None:
         return None
 
 
+def _fdinfo_kib(value: str) -> float:
+    parts = value.split()
+    if not parts:
+        return 0.0
+    number = float(parts[0])
+    unit = parts[1].casefold() if len(parts) > 1 else "kib"
+    if unit == "gib":
+        return number * 1024 * 1024
+    if unit == "mib":
+        return number * 1024
+    if unit == "b":
+        return number / 1024
+    return number
+
+
+def _fdinfo_fields(text: str) -> dict[str, str]:
+    fields: dict[str, str] = {}
+    for line in text.splitlines():
+        key, separator, value = line.partition(":")
+        if separator:
+            fields[key.strip()] = value.strip()
+    return fields
+
+
+def _fdinfo_pid_kib(fdinfo: Path) -> float:
+    seen: set[str] = set()
+    total = 0.0
+    try:
+        entries = list(fdinfo.iterdir())
+    except OSError:
+        return 0.0
+    for entry in entries:
+        try:
+            fields = _fdinfo_fields(entry.read_text())
+        except OSError:
+            continue
+        if fields.get("drm-driver") != "amdgpu":
+            continue
+        client = fields.get("drm-client-id", "")
+        if client in seen:
+            continue
+        seen.add(client)
+        raw = fields.get("drm-resident-vram") or fields.get("drm-total-vram") or fields.get("drm-memory-vram")
+        if raw:
+            try:
+                total += _fdinfo_kib(raw)
+            except ValueError:
+                continue
+    return total
+
+
+def _fdinfo_process_vram(proc_root: Path = Path("/proc")) -> list[GpuProcessUsage]:
+    """Per-process amdgpu VRAM from DRM fdinfo when amd-smi is unavailable."""
+    rows: list[GpuProcessUsage] = []
+    try:
+        pid_dirs = list(proc_root.iterdir())
+    except OSError:
+        return []
+    for pid_dir in pid_dirs:
+        if not pid_dir.name.isdigit():
+            continue
+        kib = _fdinfo_pid_kib(pid_dir / "fdinfo")
+        if kib <= 0:
+            continue
+        rows.append({"pid": int(pid_dir.name), "used_mb": round(kib / 1024, 1), "adapter_id": "amdgpu"})
+    return sorted(rows, key=lambda item: item["used_mb"], reverse=True)
+
+
 def _get_process_vram(pid: int) -> float | None:
     data = _amd_smi_json(["process", "--pid", str(pid), "--general", "--json"])
-    return None if data is None else _find_vram(data)
+    vram = None if data is None else _find_vram(data)
+    if vram is not None:
+        return vram
+    kib = _fdinfo_pid_kib(Path("/proc") / str(pid) / "fdinfo")
+    return None if kib <= 0 else round(kib / 1024, 1)
 
 
 def _sysfs_cards() -> list[tuple[str, float, float]]:
@@ -168,19 +240,20 @@ def _process_vram_rows(value: object) -> list[GpuProcessUsage]:
 
 
 def gpu_process_usage() -> list[GpuProcessUsage]:
-    """Best-effort per-process VRAM rows from amd-smi."""
+    """Best-effort per-process VRAM rows from amd-smi, falling back to DRM fdinfo."""
     data = _amd_smi_json(["process", "--json"])
-    if data is None:
-        return []
-    rows: dict[int, GpuProcessUsage] = {}
-    for row in _process_vram_rows(data):
-        pid = row["pid"]
-        existing = rows.get(pid)
-        if existing is None:
-            rows[pid] = row
-        else:
-            existing["used_mb"] = round(existing["used_mb"] + row["used_mb"], 1)
-    return sorted(rows.values(), key=lambda item: item["used_mb"], reverse=True)
+    if data is not None:
+        rows: dict[int, GpuProcessUsage] = {}
+        for row in _process_vram_rows(data):
+            pid = row["pid"]
+            existing = rows.get(pid)
+            if existing is None:
+                rows[pid] = row
+            else:
+                existing["used_mb"] = round(existing["used_mb"] + row["used_mb"], 1)
+        if rows:
+            return sorted(rows.values(), key=lambda item: item["used_mb"], reverse=True)
+    return _fdinfo_process_vram()
 
 
 def adapter_counter() -> GpuAdapterCounter:
