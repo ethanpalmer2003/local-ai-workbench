@@ -61,6 +61,7 @@ class HarnessLauncherTests(unittest.TestCase):
                         (
                             freehand_patch.HOOKS_EVENTS_OLD,
                             "\n\ndef run_status_line_command(spec):\n    pass\n",
+                            freehand_patch.HOOKS_POST_BASH_OLD,
                             freehand_patch.HOOKS_ATTACH_OLD,
                         )
                     ),
@@ -72,6 +73,7 @@ class HarnessLauncherTests(unittest.TestCase):
                             freehand_patch.AGENT_INIT_OLD,
                             freehand_patch.AGENT_SUBMIT_OLD,
                             freehand_patch.AGENT_SENDING_OLD,
+                            freehand_patch.AGENT_POST_BASH_OLD,
                         )
                     ),
                     encoding="utf-8",
@@ -81,6 +83,10 @@ class HarnessLauncherTests(unittest.TestCase):
                 self.assertIn("agent.prompt_hook = prompt", (base / "hooks.py").read_text(encoding="utf-8"))
                 self.assertIn(
                     "self.provider.note(reminder)", (base / "runtime" / "agent.py").read_text(encoding="utf-8")
+                )
+                self.assertIn("output_tail", (base / "hooks.py").read_text(encoding="utf-8"))
+                self.assertIn(
+                    "post_bash_hook(cmd, rc, dur, outfile)", (base / "runtime" / "agent.py").read_text(encoding="utf-8")
                 )
             self.assertTrue(freehand_patch.ensure_prompt_hook(root))
 
@@ -240,6 +246,9 @@ class HarnessLauncherTests(unittest.TestCase):
             prompt = config["hooks"]["prompt"][-1]
             self.assertIn("harness/guards/freehand_guard.mjs", prompt["command"].replace("\\", "/"))
             self.assertEqual(prompt["timeout_s"], 15)
+            post_bash = config["hooks"]["post_bash"][-1]
+            self.assertIn("harness/guards/freehand_guard.mjs", post_bash["command"].replace("\\", "/"))
+            self.assertEqual(post_bash["timeout_s"], 15)
             auth = json.loads((client.home / "auth.json").read_text(encoding="utf-8"))
             self.assertEqual(auth["api_keys"][route.provider.key_env], "test-key")
             for cid, label, key_name in (

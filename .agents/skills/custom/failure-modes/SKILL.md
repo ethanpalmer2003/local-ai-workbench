@@ -58,6 +58,7 @@ description: Use when a step fails and could repeat, or when recording a missing
 | A scratch splitter looped unseen after its shell timeout expired | The timeout ended the foreground wait and parked the child as a background job. A hung job never completes, so no completion notice ever arrived to expose it | [probe_scripts.js](../../../../harness/policies/probe_scripts.js) refuses a direct `runs/temp/` script run foreground or background. Scratch runs through [probe_runner.py](../../../../scripts/tools/probe_runner.py) `--script`, which kills the whole tree at its deadline and returns 124 |
 | A retrieval-gate denial blocked writes and edits after a code-shaped prompt | The gate refused every non-retrieval tool, so file changes waited on an index lookup they did not need | [retrieval_gate.js](../../../../harness/policies/retrieval_gate.js) gates only search tools. Direct reads, writes, edits and shells pass, and the policy tests cover both sides |
 | A direct read of a known file after a code-shaped prompt was blocked | The gate treated read tools like searches, so opening a file waited on an index lookup | [retrieval_gate.js](../../../../harness/policies/retrieval_gate.js) gates only searches. Direct reads, writes, edits and shells pass while armed |
+| A user-fixable blocker repeated and the agent kept retrying instead of asking | The blocker needed the user, but the tool loop kept going | [blocker_gate.js](../../../../harness/policies/blocker_gate.js) latches after two matching failures and refuses every tool until the next user prompt. FreeHand passes the bash output tail to its post-bash hook |
 
 ## Unguarded
 
@@ -74,7 +75,6 @@ description: Use when a step fails and could repeat, or when recording a missing
 
 | Symptom | Root cause | Replacement | Why no check |
 | --- | --- | --- | --- |
-| The same command re-run three times with the same failure | No root cause was named before the retry | Stop, read the message once, name the cause, then change the command | `agent process`: retry history spans calls |
 | A new test fails on first run against the author's own helper | Asserted an imagined outcome instead of tracing the logic | Hand-trace the kept and removed sets, then assert the exact list | `judgment`: expected output needs the author's reasoning |
 | Implemented a placement, then reverted it on stated preference | Guessed at a judgment call (junction vs real dir) instead of asking | When two placements both work, ask with the question tool before implementing | `judgment`: placement needs user preference |
 | Re-ran a whole-history scan between each fix | Each pass cost 25 to 90 seconds of CPU for one answer | Collect every term and path from one pass, fix them together, then scan once | `agent process`: repeat cost spans calls |

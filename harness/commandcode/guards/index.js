@@ -3,6 +3,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { BlockerGate } from '../../policies/blocker_gate.js';
 import { heavyLists } from '../../policies/deep_scan.js';
 import { firstRefusal } from '../../policies/support/refusal_chain.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
@@ -50,6 +51,7 @@ function lastUserText(state) {
 
 export default function (cmd) {
   const gates = new RetrievalGates({ maxSteers: 2 });
+  const blockers = new BlockerGate();
   const key = 'command-code';
   const gate = () => gates.for(key);
 
@@ -66,19 +68,26 @@ export default function (cmd) {
     // - a typed prompt re-arms the gate immediately, before the turn builds the run's state
     transformInput: ({ text }) => {
       gate().arm(text ?? '');
+      blockers.arm(text ?? '');
       return { action: 'continue' };
     },
     // - a headless run never reaches transformInput, so the first turn also arms from the prompt it carries
     onTurnStart: ({ state, turnNumber }) => {
-      if (turnNumber === 1) gate().arm(lastUserText(state));
+      if (turnNumber === 1) {
+        gate().arm(lastUserText(state));
+        blockers.arm(lastUserText(state));
+      }
       return state;
     },
     // - a new session starts unsatisfied, so the first prompt must consult the index
     onSessionStart: () => {
       gates.drop(key);
+      blockers.reset();
     },
     beforeToolCall: ({ toolName, input }) => {
       const call = translate(toolName, input);
+      const latched = blockers.refusal();
+      if (latched) return { block: true, additionalContext: latched };
       const reason = firstRefusal(call, WORKSPACE, HEAVY);
       if (reason) return { block: true, additionalContext: reason };
       if (!gate().blocked(call.tool, call.input)) return undefined;
@@ -86,14 +95,16 @@ export default function (cmd) {
       return { block: true, additionalContext: DENY_REASON };
     },
     afterToolCall: ({ toolName, input, result, isError }) => {
-      if (isError === true) return undefined;
       const call = translate(toolName, input);
       const content = Array.isArray(result) ? result : result ? [result] : [];
+      blockers.observe(call, { isError: isError === true, content });
+      if (isError === true) return undefined;
       gate().satisfy(call.tool, call.input, { isError: false, content });
       return undefined;
     },
     // - a direct answer with no lookup is steered back to the index, with the policy's own cap
     onStop: () => {
+      if (blockers.refusal()) return undefined;
       const text = gate().steerText();
       return text ? { continue: true, reason: text } : undefined;
     },

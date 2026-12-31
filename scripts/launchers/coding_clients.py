@@ -398,6 +398,7 @@ def _write_freehand_hooks(data: dict[str, Any]) -> None:
         data["hooks"] = hooks
     command = _freehand_guard_command()
     _write_freehand_hook_event(hooks, "pre_bash", command)
+    _write_freehand_hook_event(hooks, "post_bash", command)
     _write_freehand_hook_event(hooks, "prompt", command)
 
 

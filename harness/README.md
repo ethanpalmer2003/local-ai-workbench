@@ -19,7 +19,7 @@ so `update_frameworks` neither checks nor updates them.
 
 ## Shared policies
 
-[policies/](policies) holds the harness-agnostic decisions: [commit_chain.js](policies/commit_chain.js),
+[policies/](policies) holds the harness-agnostic decisions: [blocker_gate.js](policies/blocker_gate.js), [commit_chain.js](policies/commit_chain.js),
 [deep_scan.js](policies/deep_scan.js), [delete_guard.js](policies/delete_guard.js), [destructive_git.js](policies/destructive_git.js),
 [full_runs.js](policies/full_runs.js), [inline_python.js](policies/inline_python.js),
 [job_wait.js](policies/job_wait.js), [launcher_scripts.js](policies/launcher_scripts.js),
@@ -52,7 +52,7 @@ JSON, restores per-session state from `--state-dir`, and prints the host's block
   `scripts.launchers.coding_clients` writes that plus its provider config. Codex reviews and trusts
   the generated hooks once through `/hooks`. Pass `--dangerously-bypass-hook-trust` after `--` only for
   unattended automation.
-- The command hook registers `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop`. The retrieval
+- The command hook registers `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop`. A repeated user-fixable blocker latches the blocker gate: every tool is refused until the next user prompt and the reminder tells the agent to stop and ask. The retrieval
   gate is marked visible only when an index MCP server (graphify or qmd) is present.
 - FreeHand's user-only `pre_bash` hook runs [guards/freehand_guard.mjs](guards/freehand_guard.mjs) before each
   bash command, returning the refusal chain's reason with a non-zero exit. The managed FreeHand checkout is

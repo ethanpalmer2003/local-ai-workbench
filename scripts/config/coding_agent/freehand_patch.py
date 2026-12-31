@@ -112,6 +112,37 @@ AGENT_SENDING_NEW = """        reminder = self.prompt_reminder
             self.prompt_reminder = ""
             body[key] = [*body[key], self.provider.note(reminder)]
         self._req = self.trace.request(body, key, self.meta["turn"], cache_points)"""
+HOOKS_POST_BASH_OLD = """    def post_bash(command: str, exit_code: int, duration_s: float) -> None:
+        run_event("post_bash", {"session": sid, "cwd": str(cwd), "command": command, "exit_code": exit_code,
+                                "duration_s": round(duration_s, 3)}, cwd=cwd, blocking=False)"""
+HOOKS_POST_BASH_NEW = """    def post_bash(
+        command: str, exit_code: int, duration_s: float, output_path: Path | None = None
+    ) -> None:
+        output_tail = ""
+        if output_path is not None:
+            try:
+                with output_path.open("rb") as stream:
+                    stream.seek(max(0, output_path.stat().st_size - 8000))
+                    output_tail = stream.read(8000).decode("utf-8", "replace")
+            except OSError:
+                output_tail = ""
+        run_event(
+            "post_bash",
+            {"session": sid, "cwd": str(cwd), "command": command, "exit_code": exit_code,
+             "duration_s": round(duration_s, 3), "output_tail": output_tail},
+            cwd=cwd,
+            blocking=False,
+        )"""
+AGENT_POST_BASH_OLD = """        if self.post_bash_hook:
+            try:
+                self.post_bash_hook(cmd, rc, dur)
+            except Exception:  # noqa: BLE001
+                pass"""
+AGENT_POST_BASH_NEW = """        if self.post_bash_hook:
+            try:
+                self.post_bash_hook(cmd, rc, dur, outfile)
+            except Exception:  # noqa: BLE001
+                pass"""
 
 
 def _apply(path: Path, replacements: list[tuple[str, str]]) -> str | None:
@@ -151,28 +182,35 @@ def ensure_prompt_hook(framework_dir: Path) -> bool:
     for hooks, agent in targets:
         hook_text = hooks.read_text(encoding="utf-8")
         agent_text = agent.read_text(encoding="utf-8")
-        if "agent.prompt_hook = prompt" in hook_text and "self.provider.note(reminder)" in agent_text:
-            patched = True
-            continue
-        patched_hooks = _apply(
-            hooks,
-            [
-                (HOOKS_EVENTS_OLD, HOOKS_EVENTS_NEW),
-                ("\n\ndef run_status_line_command(", "\n\n" + HOOKS_RUN_SOURCE + "def run_status_line_command("),
-                (HOOKS_ATTACH_OLD, HOOKS_ATTACH_NEW),
-            ],
-        )
-        patched_agent = _apply(
-            agent,
-            [
-                (AGENT_INIT_OLD, AGENT_INIT_NEW),
-                (AGENT_SUBMIT_OLD, AGENT_SUBMIT_NEW),
-                (AGENT_SENDING_OLD, AGENT_SENDING_NEW),
-            ],
-        )
-        if patched_hooks is None or patched_agent is None:
-            return False
-        atomic.write_text(hooks, patched_hooks)
-        atomic.write_text(agent, patched_agent)
+        prompt_done = "agent.prompt_hook = prompt" in hook_text and "self.provider.note(reminder)" in agent_text
+        if prompt_done:
+            patched_hooks, patched_agent = hook_text, agent_text
+        else:
+            patched_hooks = _apply(
+                hooks,
+                [
+                    (HOOKS_EVENTS_OLD, HOOKS_EVENTS_NEW),
+                    ("\n\ndef run_status_line_command(", "\n\n" + HOOKS_RUN_SOURCE + "def run_status_line_command("),
+                    (HOOKS_ATTACH_OLD, HOOKS_ATTACH_NEW),
+                ],
+            )
+            patched_agent = _apply(
+                agent,
+                [
+                    (AGENT_INIT_OLD, AGENT_INIT_NEW),
+                    (AGENT_SUBMIT_OLD, AGENT_SUBMIT_NEW),
+                    (AGENT_SENDING_OLD, AGENT_SENDING_NEW),
+                ],
+            )
+            if patched_hooks is None or patched_agent is None:
+                return False
+        if HOOKS_POST_BASH_OLD in patched_hooks:
+            patched_hooks = patched_hooks.replace(HOOKS_POST_BASH_OLD, HOOKS_POST_BASH_NEW, 1)
+        if AGENT_POST_BASH_OLD in patched_agent:
+            patched_agent = patched_agent.replace(AGENT_POST_BASH_OLD, AGENT_POST_BASH_NEW, 1)
+        if patched_hooks != hook_text:
+            atomic.write_text(hooks, patched_hooks)
+        if patched_agent != agent_text:
+            atomic.write_text(agent, patched_agent)
         patched = True
     return patched

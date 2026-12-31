@@ -1,5 +1,6 @@
 /** Shared host runtime that adapts the harness-agnostic policies to each host tool vocabulary. */
 
+import { BlockerGate } from '../policies/blocker_gate.js';
 import { firstRefusal } from '../policies/support/refusal_chain.js';
 import { heavyLists } from '../policies/deep_scan.js';
 import { DENY_REASON, RetrievalGate } from '../policies/retrieval_gate.js';
@@ -45,6 +46,7 @@ export class HostGuard {
     this.heavy = heavy;
     this.gate = new RetrievalGate({ maxSteers });
     this.check = new ResponseCheck();
+    this.blockers = new BlockerGate();
   }
 
   /** Whether a tool name can satisfy the retrieval gate. */
@@ -56,6 +58,7 @@ export class HostGuard {
   arm(text) {
     this.gate.arm(text);
     this.check.arm(text);
+    this.blockers.arm(text);
   }
 
   /** The shared refusal reason for one host call, or ''. */
@@ -66,6 +69,8 @@ export class HostGuard {
   /** The reason a host call is refused before running, or ''. */
   beforeTool(toolName, input, retrievalAvailable = true) {
     const call = translateCall(this.host, toolName, input);
+    const latched = this.blockers.refusal();
+    if (latched) return latched;
     const reason = firstRefusal(call, this.workspace, this.heavy);
     if (reason) return reason;
     if (!this.gate.blocked(call.tool, call.input)) return '';
@@ -76,6 +81,7 @@ export class HostGuard {
   afterTool(toolName, input, { isError = false, content = [] } = {}) {
     const call = translateCall(this.host, toolName, input);
     this.gate.satisfy(call.tool, call.input, { isError, content });
+    this.blockers.observe(call, { isError, content });
   }
 
   /** The next retrieval steer, or ''. */
@@ -96,6 +102,7 @@ export class HostGuard {
       steers: this.gate.steers,
       armed: this.check.armed,
       delivered: this.check.delivered,
+      blocker: this.blockers.snapshot(),
     };
   }
 
@@ -107,5 +114,6 @@ export class HostGuard {
     if (Number.isInteger(state.steers)) this.gate.steers = state.steers;
     if (typeof state.armed === 'boolean') this.check.armed = state.armed;
     if (typeof state.delivered === 'boolean') this.check.delivered = state.delivered;
+    if (state.blocker) this.blockers.restore(state.blocker);
   }
 }

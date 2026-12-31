@@ -384,9 +384,7 @@ test('full gate and suite commands are refused, single checks allowed', () => {
     '',
   );
   assert.notEqual(
-    fullRunRefusal(
-      shell('pytest scripts/tests/cases/review/test_a.py > out.txt scripts/tests/cases/review/test_b.py'),
-    ),
+    fullRunRefusal(shell('pytest scripts/tests/cases/review/test_a.py > out.txt scripts/tests/cases/review/test_b.py')),
     '',
   );
   assert.equal(fullRunRefusal(shell('git add -A && git commit -m "raw pytest breadth, unittest discover"')), '');

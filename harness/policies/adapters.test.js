@@ -9,8 +9,9 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { processEvent } from '../guards/event_guard.mjs';
-import { preBash } from '../guards/freehand_guard.mjs';
+import { postBash, preBash, resetBlocker } from '../guards/freehand_guard.mjs';
 import { HostGuard, translateCall } from '../guards/host_guard.js';
+import { BlockerGate } from '../policies/blocker_gate.js';
 import { heavyLists } from '../policies/deep_scan.js';
 import { DENY_REASON } from '../policies/retrieval_gate.js';
 import { canonicalTool } from '../policies/support/tool_vocabulary.js';
@@ -262,6 +263,88 @@ test('FreeHand pre_bash hooks refuse through the shared refusal chain', () => {
   assert.equal(prompted.status, 0);
   assert.match(prompted.stdout, /Response self-check/);
   assert.match(prompted.stdout, /FAILURES\.md` in the private local overlay/);
+});
+
+test('FreeHand post_bash latches repeated user-fixable blockers and prompt clears it', () => {
+  const workspace = mkdtempSync(join(tmpdir(), 'freehand-blocker-'));
+  try {
+    const event = {
+      event: 'post_bash',
+      session: 'b1',
+      cwd: workspace,
+      command: 'schtasks /change /tn AI Workbench',
+      exit_code: 1,
+      output_tail: 'ERROR: Access is denied.',
+    };
+    postBash(event, workspace);
+    assert.equal(preBash({ event: 'pre_bash', session: 'b1', cwd: workspace, command: 'git status' }, workspace), '');
+    postBash(event, workspace);
+    assert.match(
+      preBash({ event: 'pre_bash', session: 'b1', cwd: workspace, command: 'git status' }, workspace),
+      /Blocker gate latched/,
+    );
+    resetBlocker({ event: 'prompt', session: 'b1', cwd: workspace }, workspace);
+    assert.equal(preBash({ event: 'pre_bash', session: 'b1', cwd: workspace, command: 'git status' }, workspace), '');
+    const silent = { event: 'post_bash', session: 'b2', cwd: workspace, command: 'git commit -m x', exit_code: 1 };
+    postBash(silent, workspace);
+    postBash(silent, workspace);
+    assert.equal(preBash({ event: 'pre_bash', session: 'b2', cwd: workspace, command: 'git status' }, workspace), '');
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test('the blocker gate latches repeated user-fixable failures and clears on a new prompt', () => {
+  const gate = new BlockerGate();
+  gate.arm('fix the task');
+  const call = { tool: 'shell', input: { command: 'schtasks /change /tn AI Workbench' } };
+  assert.equal(gate.observe(call, { isError: true, content: ['Access is denied.'] }), '');
+  assert.equal(gate.refusal(), '');
+  assert.match(gate.observe(call, { isError: true, content: ['Access is denied.'] }), /access denied/);
+  assert.match(gate.refusal(), /Stop calling tools/);
+  assert.match(gate.refusal(), /ask the user/);
+  gate.arm('try again');
+  assert.equal(gate.refusal(), '');
+  const shell = { tool: 'shell', input: { command: 'pytest one.py' } };
+  assert.equal(gate.observe(shell, { isError: true, content: ['1 failed'] }), '');
+  assert.equal(gate.observe(shell, { isError: true, content: ['2 failed'] }), '');
+  assert.match(gate.observe(shell, { isError: true, content: ['2 failed'] }), /same failure repeated/);
+  const restored = new BlockerGate();
+  restored.restore(gate.snapshot());
+  assert.match(restored.refusal(), /same failure repeated/);
+});
+
+test('the shared host guard latches repeated user-fixable failures until a new prompt', () => {
+  const guard = new HostGuard({ host: 'pi', workspace: WORKSPACE, heavy: HEAVY });
+  guard.arm('fix the task');
+  const bad = { isError: true, content: ['Access is denied.'] };
+  guard.afterTool('bash', { command: 'schtasks /change /tn AI Workbench' }, bad);
+  assert.equal(guard.beforeTool('read', { path: 'README.md' }, true), '');
+  guard.afterTool('bash', { command: 'schtasks /change /tn AI Workbench' }, bad);
+  assert.match(guard.beforeTool('read', { path: 'README.md' }, true), /Blocker gate latched/);
+  guard.arm('new prompt');
+  assert.equal(guard.beforeTool('read', { path: 'README.md' }, true), '');
+});
+
+test('the Command Code adapter latches repeated blockers until a new prompt', () => {
+  const { cmd, hooks } = fakeCommandCode();
+  commandcodeGuards(cmd);
+  const bad = {
+    toolName: 'shell_command',
+    input: { command: 'schtasks /change' },
+    result: ['Access is denied.'],
+    isError: true,
+  };
+  hooks.transformInput({ text: 'fix the task' });
+  hooks.afterToolCall(bad);
+  assert.equal(hooks.beforeToolCall({ toolName: 'read_file', input: { file_path: 'README.md' } }), undefined);
+  hooks.afterToolCall(bad);
+  assert.match(
+    hooks.beforeToolCall({ toolName: 'read_file', input: { file_path: 'README.md' } }).additionalContext,
+    /Blocker gate latched/,
+  );
+  hooks.transformInput({ text: 'new prompt' });
+  assert.equal(hooks.beforeToolCall({ toolName: 'read_file', input: { file_path: 'README.md' } }), undefined);
 });
 
 test('host tool names collapse into the canonical vocabulary', () => {
