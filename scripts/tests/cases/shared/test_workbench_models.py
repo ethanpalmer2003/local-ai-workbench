@@ -328,18 +328,20 @@ class WorkbenchModelTests(unittest.TestCase):
             ]
             package = ModelPackage("z/bundle", "image", ("z/first", "z/second"))
             rows = api.model_rows(models=models, packages=(package,), measured_reader=lambda: {"z/bundle": 500.0})
-            merged = [row for row in rows if row["merged_from"] is not None]
-            unmerged = [row for row in rows if row["merged_from"] is None]
+            merged = [row for row in rows if row["media"]]
+            unmerged = [row for row in rows if not row["media"]]
             self.assertEqual([row["id"] for row in merged], ["z/bundle"])
             self.assertEqual([row["id"] for row in unmerged], ["z/single"])
-            self.assertEqual(merged[0]["merged_from"], ["z/first", "z/second"])
+            self.assertEqual(merged[0]["components"], ["z/first", "z/second"])
             self.assertTrue(merged[0]["installed"])
-            self.assertTrue(merged[0]["merged"])
+            self.assertTrue(merged[0]["media"])
             self.assertEqual(merged[0]["size_bytes"], 812 * 1024)
             self.assertEqual(merged[0]["estimated_vram_mb"], 0.8)
             self.assertEqual(merged[0]["real_vram_mb"], 500.0)
             self.assertIsNone(merged[0]["filename"])
-            self.assertFalse(unmerged[0]["merged"])
+            self.assertFalse(unmerged[0]["media"])
+            self.assertIsNone(unmerged[0]["text_encoder_vram_mb"])
+            self.assertIsNone(unmerged[0]["diffusion_vram_mb"])
             ignored = ModelPackage("z/ignored", "image", ("z/first", "z/second"), vram_ignore=("z/second",))
             phased = ModelPackage(
                 "z/phased", "image", ("z/first", "z/second"), vram_phases=(("z/first",), ("z/second",))
@@ -350,16 +352,22 @@ class WorkbenchModelTests(unittest.TestCase):
             self.assertEqual(by_id["z/phased"]["estimated_vram_mb"], 0.5)
             self.assertEqual(by_id["z/ignored"]["notes"], "")
 
-    def test_merged_packages_need_two_primary_components(self):
-        from scripts.config.models.packages import PACKAGES, is_merged_package
+    def test_media_packages_need_two_primary_components(self):
+        from scripts.config.models.packages import PACKAGES, is_media_package, media_member_group
 
         packages = {package.id: package for package in PACKAGES}
-        self.assertTrue(is_merged_package(packages["videogen/ltx-2.5"]))
-        self.assertTrue(is_merged_package(packages["imagegen/flux3-klein"]))
-        self.assertFalse(is_merged_package(packages["llamacpp/Qwen4-35B-A3B"]))
-        self.assertFalse(is_merged_package(packages["llamacpp/gemma-4-E4B"]))
-        self.assertFalse(is_merged_package(packages["speech/asr/speechcpp/qwen3-asr-0.6b"]))
-        self.assertFalse(is_merged_package(packages["speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3"]))
+        self.assertTrue(is_media_package(packages["videogen/ltx-2.5"]))
+        self.assertTrue(is_media_package(packages["imagegen/flux3-klein"]))
+        self.assertFalse(is_media_package(packages["llamacpp/Qwen4-35B-A3B"]))
+        self.assertFalse(is_media_package(packages["llamacpp/gemma-4-E4B"]))
+        self.assertFalse(is_media_package(packages["speech/asr/speechcpp/qwen3-asr-0.6b"]))
+        self.assertFalse(is_media_package(packages["speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3"]))
+        self.assertEqual(media_member_group("videogen/gemma4-12b-with-proj-ltx-2.5-Q5_K_M"), "text_encoder")
+        self.assertEqual(media_member_group("videogen/ltx-2.5-22b-distilled-UD-Q4_K_XL"), "diffusion")
+        self.assertEqual(media_member_group("imagegen/qwen3vl-4b-UD-Q4_K_XL"), "text_encoder")
+        self.assertEqual(media_member_group("imagegen/flux-3-image-klein-UD-Q4_K_XL"), "diffusion")
+        self.assertEqual(media_member_group("imagegen/qwen3vl-8b-mmproj-q8_0"), "text_encoder")
+        self.assertEqual(media_member_group("imagegen/flux2-vae"), "diffusion")
 
     def test_sidecar_package_stays_unmerged(self):
         from scripts.config.models.packages import ModelPackage
@@ -385,8 +393,8 @@ class WorkbenchModelTests(unittest.TestCase):
             package = ModelPackage("z/main-package", "llm-coding", ("z/main", "z/main-mmproj"))
             rows = api.model_rows(models=models, packages=(package,), measured_reader=lambda: {})
         self.assertEqual([row["id"] for row in rows], ["z/main-package"])
-        self.assertFalse(rows[0]["merged"])
-        self.assertEqual(rows[0]["merged_from"], ["z/main", "z/main-mmproj"])
+        self.assertFalse(rows[0]["media"])
+        self.assertEqual(rows[0]["components"], ["z/main", "z/main-mmproj"])
 
     def test_catalog_packages_reference_catalog_labels_and_categories(self):
         from scripts.config.models import api as model_cfg
@@ -440,7 +448,8 @@ class WorkbenchModelTests(unittest.TestCase):
             )
             rows = api.model_rows(models=[model], packages=(), measured_reader=lambda: {})
         self.assertTrue(rows[0]["modifier"])
-        self.assertIsNone(rows[0]["merged_from"])
+        self.assertIsNone(rows[0]["components"])
+        self.assertFalse(rows[0]["media"])
         self.assertEqual(rows[0]["filename"], "lora.bin")
 
 

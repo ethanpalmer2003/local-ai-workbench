@@ -22,7 +22,13 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
-from scripts.config.models.packages import CPU_ONLY_MODELS, MODIFIER_PREFIXES, PACKAGES, is_merged_package
+from scripts.config.models.packages import (
+    CPU_ONLY_MODELS,
+    MODIFIER_PREFIXES,
+    PACKAGES,
+    is_media_package,
+    media_member_group,
+)
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
@@ -74,8 +80,10 @@ class ModelRow(TypedDict):
     context_tokens: int | None
     measurements: list[dict[str, Any]]
     modifier: bool
-    merged: bool
-    merged_from: list[str] | None
+    media: bool
+    components: list[str] | None
+    text_encoder_vram_mb: float | None
+    diffusion_vram_mb: float | None
     filename: str | None
     notes: str
 
@@ -335,13 +343,31 @@ def model_rows(
                 "context_tokens": row["context_tokens"],
                 "measurements": items,
                 "modifier": row["modifier"],
-                "merged": row["merged"],
-                "merged_from": row["merged_from"],
+                "media": row["media"],
+                "components": row["components"],
+                "text_encoder_vram_mb": row["text_encoder_vram_mb"],
+                "diffusion_vram_mb": row["diffusion_vram_mb"],
                 "filename": row["filename"],
                 "notes": row["notes"],
             }
         )
     return result
+
+
+def _estimate_total(labels: tuple[str, ...], estimates: dict[str, float | None]) -> float | None:
+    values = [estimates[label] for label in labels]
+    if any(value is None for value in values):
+        return None
+    return round(sum(value for value in values if value is not None), 1)
+
+
+def _media_component_estimates(package: Any, estimates: dict[str, float | None]) -> dict[str, float | None]:
+    groups: dict[str, list[str]] = {"text_encoder": [], "diffusion": []}
+    for label in package.members:
+        if label in package.vram_ignore:
+            continue
+        groups[media_member_group(label)].append(label)
+    return {role: _estimate_total(tuple(labels), estimates) if labels else None for role, labels in groups.items()}
 
 
 def _package_rows(
@@ -368,14 +394,8 @@ def _package_rows(
             except (OSError, ValueError):
                 estimate_for[label] = None
 
-        def total(labels: tuple[str, ...], estimates: dict[str, float | None] = estimate_for) -> float | None:
-            values = [estimates[label] for label in labels]
-            if any(value is None for value in values):
-                return None
-            return round(sum(value for value in values if value is not None), 1)
-
         if package.vram_phases:
-            phase_totals = [total(phase) for phase in package.vram_phases]
+            phase_totals = [_estimate_total(phase, estimate_for) for phase in package.vram_phases]
             estimated = (
                 round(max(value for value in phase_totals if value is not None), 1)
                 if phase_totals and all(value is not None for value in phase_totals)
@@ -383,7 +403,11 @@ def _package_rows(
             )
         else:
             labels = tuple(label for label in package.members if label not in package.vram_ignore)
-            estimated = total(labels) if labels else None
+            estimated = _estimate_total(labels, estimate_for) if labels else None
+        media = is_media_package(package)
+        media_estimates = _media_component_estimates(package, estimate_for) if media else {}
+        text_encoder_mb = media_estimates.get("text_encoder")
+        diffusion_mb = media_estimates.get("diffusion")
         package_rows.append(
             {
                 "id": package.id,
@@ -395,8 +419,10 @@ def _package_rows(
                 "context_tokens": contexts.model_context(package.category),
                 "measurements": [],
                 "modifier": False,
-                "merged": is_merged_package(package),
-                "merged_from": list(package.members),
+                "media": media,
+                "components": list(package.members),
+                "text_encoder_vram_mb": text_encoder_mb,
+                "diffusion_vram_mb": diffusion_mb,
                 "filename": None,
                 "notes": package.notes,
             }
@@ -430,8 +456,10 @@ def _raw_model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any]
             "context_tokens": contexts.model_context(model.category),
             "measurements": [],
             "modifier": model.label in CPU_ONLY_MODELS or str(model.filename or "").startswith(MODIFIER_PREFIXES),
-            "merged": False,
-            "merged_from": None,
+            "media": False,
+            "components": None,
+            "text_encoder_vram_mb": None,
+            "diffusion_vram_mb": None,
             "filename": Path(model.filename).name if model.filename else None,
             "notes": model.notes,
         }
@@ -440,7 +468,7 @@ def _raw_model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any]
     entries.sort(key=lambda item: item[0])
     rows = [row for _key, row in entries]
     package_rows = _package_rows({row["id"]: row for row in rows}, model_entries, package_entries)
-    covered = {member for package in package_rows for member in package["merged_from"] or []}
+    covered = {member for package in package_rows for member in package["components"] or []}
     return [*[row for row in rows if row["id"] not in covered], *package_rows]
 
 

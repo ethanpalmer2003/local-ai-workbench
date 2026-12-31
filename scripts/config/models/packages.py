@@ -8,6 +8,9 @@ CPU_ONLY_MODELS = frozenset(
 )
 MODIFIER_PREFIXES = ("lora/",)
 AUXILIARY_TOKENS = frozenset({"mmproj", "projector", "vad", "tokenizer", "vae", "upscaler", "ple"})
+TEXT_ENCODER_TOKENS = frozenset({"clip", "gemma4", "te"})
+TEXT_ENCODER_PREFIXES = ("qwen3",)
+MEDIA_CATEGORIES = frozenset({"image", "videogen"})
 TOKEN_SPLIT = re.compile(r"[^a-z0-9]+")
 
 
@@ -140,13 +143,31 @@ PACKAGES: tuple[ModelPackage, ...] = (
 )
 
 
+def _member_tokens(label: str) -> set[str]:
+    return set(TOKEN_SPLIT.split(label.casefold()))
+
+
 def _auxiliary_member(label: str) -> bool:
-    return bool(AUXILIARY_TOKENS & set(TOKEN_SPLIT.split(label.casefold())))
+    return bool(AUXILIARY_TOKENS & _member_tokens(label))
 
 
-def is_merged_package(package: ModelPackage) -> bool:
-    """A merged model combines at least two primary component files, not a model and its sidecars."""
+def is_media_package(package: ModelPackage) -> bool:
+    """An image or video model combines at least two primary components, not a model and sidecars."""
+    if package.category not in MEDIA_CATEGORIES:
+        return False
     return sum(not _auxiliary_member(label) for label in package.members) >= 2
+
+
+def media_member_group(label: str) -> str:
+    """Which media estimate a package member belongs to: text_encoder or diffusion."""
+    tokens = _member_tokens(label)
+    if tokens & {"mmproj", "projector", "tokenizer"}:
+        return "text_encoder"
+    if tokens & {"vae", "upscaler"}:
+        return "diffusion"
+    if tokens & TEXT_ENCODER_TOKENS or any(token.startswith(TEXT_ENCODER_PREFIXES) for token in tokens):
+        return "text_encoder"
+    return "diffusion"
 
 
 def package_for_member(label: str) -> str | None:

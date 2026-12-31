@@ -20,20 +20,20 @@ const MEASUREMENT_COLUMNS = [
 ];
 const MODEL_COLUMNS = ['id', 'category', 'installed', 'size', 'ctx', 'estimated_vram', 'real_vram'];
 const FILE_MODEL_COLUMNS = [...MODEL_COLUMNS, 'files', 'notes'];
-const MERGED_MODEL_COLUMNS = FILE_MODEL_COLUMNS;
+const MEDIA_MODEL_COLUMNS = [...MODEL_COLUMNS, 'text_encoder', 'diffusion', 'files', 'notes'];
 const UNMERGED_MODEL_COLUMNS = FILE_MODEL_COLUMNS;
 const filesText = (model) =>
-  Array.isArray(model.merged_from) ? model.merged_from.map((item) => item.split('/').pop()).join(', ') : model.filename;
+  Array.isArray(model.components) ? model.components.map((item) => item.split('/').pop()).join(', ') : model.filename;
 
 export async function render(container) {
   try {
     const [models, measurements, ui] = await Promise.all([api.models(), api.vramMeasurements(), api.ui()]);
-    const merged = models.filter((model) => model.merged);
-    const modifiers = models.filter((model) => !model.merged && !Array.isArray(model.merged_from) && model.modifier);
-    const unmerged = models.filter((model) => !model.merged && !model.modifier);
+    const media = models.filter((model) => model.media);
+    const modifiers = models.filter((model) => !model.media && !Array.isArray(model.components) && model.modifier);
+    const unmerged = models.filter((model) => !model.media && !model.modifier);
     const status = el('span', {
       class: 'muted',
-      text: `${merged.length} merged, ${unmerged.length} unmerged, ${modifiers.length} modifiers`,
+      text: `${media.length} image and video, ${unmerged.length} unmerged, ${modifiers.length} modifiers`,
     });
     const measurementRow = (row) => [
       sortCell(clipCell(row.model, 'mono'), row.model),
@@ -64,8 +64,10 @@ export async function render(container) {
       sortCell(vram(model.estimated_vram_mb), model.estimated_vram_mb),
       sortCell(vram(model.real_vram_mb), model.real_vram_mb),
     ];
-    const mergedRows = merged.map((model) => [
+    const mediaRows = media.map((model) => [
       ...baseCells(model),
+      sortCell(vram(model.text_encoder_vram_mb), model.text_encoder_vram_mb),
+      sortCell(vram(model.diffusion_vram_mb), model.diffusion_vram_mb),
       sortCell(clipCell(filesText(model), 'mono'), filesText(model)),
       clipCell(model.notes),
     ]);
@@ -91,10 +93,10 @@ export async function render(container) {
         ),
       ),
       card(
-        'Merged models',
-        mergedRows.length
-          ? table(MERGED_MODEL_COLUMNS, mergedRows, { defaultSort: { column: 0, direction: 'asc' } })
-          : el('p', { class: 'muted', text: 'No merged models' }),
+        'Image and video models',
+        mediaRows.length
+          ? table(MEDIA_MODEL_COLUMNS, mediaRows, { defaultSort: { column: 0, direction: 'asc' } })
+          : el('p', { class: 'muted', text: 'No image and video models' }),
       ),
       card(
         'Unmerged models',
