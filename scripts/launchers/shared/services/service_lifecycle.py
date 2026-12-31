@@ -27,13 +27,13 @@ class StageDefaults(NamedTuple):
 
 
 STAGE_META = {
-    "asr": StageDefaults("asr", 3, True, "ASR", ("asr", "asr-multilingual")),
+    "asr": StageDefaults("asr", 1, True, "ASR", ("asr", "asr-multilingual")),
+    "tts": StageDefaults("tts", 2, True, "TTS", ("tts", "tts-multilingual")),
+    "image": StageDefaults("image", 3, True, "Image", ("image",)),
     "llm": StageDefaults(
-        "llm-chat", 5, True, "LLM", ("llm-coding", "llm-multilingual", "llm-chat", "llm-projector", "embedding")
+        "llm-chat", 4, True, "LLM", ("llm-coding", "llm-multilingual", "llm-chat", "llm-projector", "embedding")
     ),
-    "image": StageDefaults("image", 2, True, "Image", ("image",)),
-    "tts": StageDefaults("tts", 4, True, "TTS", ("tts", "tts-multilingual")),
-    "videogen": StageDefaults("videogen", 1, True, "Video", ("videogen",)),
+    "videogen": StageDefaults("videogen", 5, True, "Video", ("videogen",)),
 }
 STAGE_CATEGORIES = {stage: meta.category for stage, meta in STAGE_META.items()}
 STAGE_TITLES = {stage: meta.title for stage, meta in STAGE_META.items()}
@@ -85,7 +85,7 @@ class ServiceLifecycle:
         self.active = 0
         self.active_stages = dict.fromkeys(groups, 0)
         self.states = dict.fromkeys(groups, "unloaded")
-        self.modes = {stage: "unloaded" if stage == "videogen" else DEFAULT_MODE for stage in groups}
+        self.modes = dict.fromkeys(groups, DEFAULT_MODE)
         self.priorities = {stage: DEFAULT_PRIORITIES.get(stage, 3) for stage in groups}
         self.requirements: dict[str, float] = {}
         self.requirement_sources: dict[str, str] = {}
@@ -144,9 +144,12 @@ class ServiceLifecycle:
 
     def _eviction_candidate(self, requested: str) -> str | None:
         order = list(self.groups)
+        requester = self.priorities.get(requested, 3)
         choices = []
         for other in order:
             if other == requested or self.modes.get(other) != "evictable":
+                continue
+            if self.priorities.get(other, 3) <= requester:
                 continue
             service = self.services[self.groups[other]]
             if service.external or other not in service.residents:
@@ -171,7 +174,9 @@ class ServiceLifecycle:
         while free is not None and free < required:
             candidate = self._eviction_candidate(stage)
             if candidate is None:
-                break
+                raise RuntimeError(
+                    f"{stage} needs {required:.0f} MB VRAM but only {free:.0f} MB is free; unload other stages first"
+                )
             self._evict(candidate, stage)
             free = self._free_mb()
 

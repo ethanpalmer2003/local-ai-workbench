@@ -11,43 +11,44 @@ class PracticeLifecycleTests(unittest.TestCase):
     def test_evict_mode_pre_evicts_only_the_lowest_priority_stage_needed_for_known_vram(self):
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
-        usage = {"used": 10000.0, "total": 16000.0}
-        processes = {stage: running_process(pid=pid) for stage, pid in {"tts": 401, "asr": 402, "llm": 403}.items()}
+        usage = {"used": 0.0, "total": 12000.0}
+        sizes = {"tts": 2000.0, "image": 3000.0, "llm": 4000.0, "asr": 5000.0}
+        processes = {
+            stage: running_process(pid=pid) for stage, pid in {"tts": 401, "image": 402, "llm": 403, "asr": 404}.items()
+        }
+        by_pid = {str(process.pid): stage for stage, process in processes.items()}
 
         def start(stage):
             def launch():
-                usage["used"] += {"tts": 0.0, "asr": 1000.0, "llm": 6000.0}[stage]
+                usage["used"] += sizes[stage]
                 return processes[stage]
 
             return launch
 
         def stop(process):
-            usage["used"] -= {"401": 0.0, "402": 1000.0, "403": 6000.0}[str(process.pid)]
+            usage["used"] -= sizes[by_pid[str(process.pid)]]
 
-        services = {stage: Service(start(stage)) for stage in ("tts", "asr", "llm")}
-        measured: list[tuple[str, float]] = []
+        services = {stage: Service(start(stage)) for stage in sizes}
         manager = ServiceLifecycle(
             services,
             {stage: stage for stage in services},
-            models={"llm": "model.gguf"},
             vram=lambda: (usage["used"], usage["total"]),
-            estimates={"llm": 6000.0},
-            on_measured=lambda stage, value: measured.append((stage, value)),
+            estimates={"asr": 5000.0},
             stop=stop,
         )
-        manager.ensure("tts")
+        for stage in ("tts", "image", "llm"):
+            manager.ensure(stage)
+        for stage in services:
+            manager.modes[stage] = "evictable"
         manager.ensure("asr")
-        manager.modes["tts"] = manager.modes["asr"] = "evictable"
-        manager.modes["llm"] = "evictable"
-        manager.ensure("llm")
-        self.assertIn("tts", services["tts"].residents)
-        self.assertNotIn("asr", services["asr"].residents)
+        self.assertNotIn("tts", services["tts"].residents)
+        self.assertIn("image", services["image"].residents)
         self.assertIn("llm", services["llm"].residents)
-        self.assertEqual([row for row in manager.events if row.get("reason") == "evicted"][0]["stage"], "asr")
+        self.assertIn("asr", services["asr"].residents)
+        self.assertEqual([row for row in manager.events if row.get("reason") == "evicted"][0]["stage"], "tts")
         snapshot = manager.snapshot()["stages"]
-        self.assertEqual(snapshot["llm"]["required_mb"], 6000.0)
-        self.assertEqual(snapshot["llm"]["requirement_source"], "measured")
-        self.assertIn(("llm", 6000.0), measured)
+        self.assertEqual(snapshot["asr"]["required_mb"], 5000.0)
+        self.assertEqual(snapshot["asr"]["requirement_source"], "measured")
         manager.close()
 
     def test_evict_mode_retries_after_failure_skipping_active_and_non_evictable_stages(self):
@@ -56,40 +57,65 @@ class PracticeLifecycleTests(unittest.TestCase):
         processes = {
             stage: running_process(pid=pid) for stage, pid in {"tts": 501, "asr": 502, "image": 503, "llm": 504}.items()
         }
-        llm_calls = 0
+        asr_calls = 0
 
-        def start_llm():
-            nonlocal llm_calls
-            llm_calls += 1
-            if llm_calls == 1:
+        def start_asr():
+            nonlocal asr_calls
+            asr_calls += 1
+            if asr_calls == 1:
                 raise RuntimeError("out of memory")
-            return processes["llm"]
+            return processes["asr"]
 
         def start_of(stage: str):
             return lambda: processes[stage]
 
         services = {
             "tts": Service(start_of("tts")),
-            "asr": Service(start_of("asr")),
+            "asr": Service(start_asr),
             "image": Service(start_of("image")),
-            "llm": Service(start_llm),
+            "llm": Service(start_of("llm")),
         }
         stopped: list[object] = []
         manager = ServiceLifecycle(services, {stage: stage for stage in services}, stop=stopped.append)
         for stage in services:
             manager.modes[stage] = "evictable"
         manager.ensure("tts")
-        manager.ensure("asr")
         manager.ensure("image")
+        manager.ensure("llm")
         with manager.use("image"):
-            manager.ensure("llm")
-        self.assertEqual(llm_calls, 2)
-        self.assertEqual(stopped, [processes["asr"]])
-        self.assertIn("tts", services["tts"].residents)
-        self.assertNotIn("asr", services["asr"].residents)
+            manager.ensure("asr")
+        self.assertEqual(asr_calls, 2)
+        self.assertEqual(stopped, [processes["tts"]])
+        self.assertNotIn("tts", services["tts"].residents)
         self.assertIn("image", services["image"].residents)
         self.assertIn("llm", services["llm"].residents)
+        self.assertIn("asr", services["asr"].residents)
         self.assertEqual(manager.events[-1]["phase"], "request")
+        manager.close()
+
+    def test_heavy_stage_reports_error_instead_of_evicting_lighter_residents(self):
+        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
+
+        usage = {"used": 10000.0, "total": 15000.0}
+        processes = {stage: running_process(pid=pid) for stage, pid in {"tts": 701, "llm": 702, "video": 703}.items()}
+        services = {
+            "tts": Service(lambda: processes["tts"]),
+            "llm": Service(lambda: processes["llm"]),
+            "videogen": Service(lambda: processes["video"]),
+        }
+        manager = ServiceLifecycle(
+            services,
+            {stage: stage for stage in services},
+            vram=lambda: (usage["used"], usage["total"]),
+            estimates={"videogen": 6000.0},
+            stop=lambda _process: None,
+        )
+        manager.ensure("tts")
+        manager.modes["tts"] = "evictable"
+        with self.assertRaisesRegex(RuntimeError, "needs 6000 MB VRAM"):
+            manager.ensure("videogen")
+        self.assertIn("tts", services["tts"].residents)
+        self.assertNotIn("videogen", services["videogen"].residents)
         manager.close()
 
     def test_evict_mode_does_not_evict_non_evictable_residents(self):

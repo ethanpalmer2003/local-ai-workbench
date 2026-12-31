@@ -306,12 +306,10 @@ class PracticeTests(unittest.TestCase):
         finally:
             manager.close()
 
-    def test_videogen_stage_defaults_to_unloaded(self):
+    def test_videogen_stage_defaults_to_load_on_first(self):
         manager = ServiceLifecycle({"videogen": Service(lambda: None)}, {"videogen": "videogen"})
         try:
-            self.assertEqual(manager.modes["videogen"], "unloaded")
-            with self.assertRaisesRegex(RuntimeError, "VIDEOGEN is unloaded"):
-                manager.ensure("videogen")
+            self.assertEqual(manager.modes["videogen"], "load_on_first")
         finally:
             manager.close()
 
