@@ -62,6 +62,68 @@ export function sortCell(content, value) {
   return { content, value };
 }
 
+let notesPopover = null;
+let notesButton = null;
+
+function closeNotesPopover() {
+  if (!notesPopover) return;
+  notesPopover.cleanup?.();
+  notesPopover.remove();
+  notesButton?.setAttribute('aria-expanded', 'false');
+  notesPopover = null;
+  notesButton = null;
+}
+
+function toggleNotesPopover(text, button) {
+  if (notesPopover && notesButton === button) {
+    closeNotesPopover();
+    return;
+  }
+  closeNotesPopover();
+  const popover = el('div', { class: 'notes-popover', role: 'dialog', 'aria-label': 'Note' }, el('div', { text }));
+  document.body.append(popover);
+  const width = Math.min(360, window.innerWidth - 16);
+  popover.style.width = `${width}px`;
+  const rect = button.getBoundingClientRect();
+  const height = popover.getBoundingClientRect().height;
+  const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+  const top = rect.bottom + height + 8 > window.innerHeight ? Math.max(8, rect.top - height - 6) : rect.bottom + 6;
+  popover.style.left = `${left}px`;
+  popover.style.top = `${top}px`;
+  const onDocumentClick = (event) => {
+    if (!popover.contains(event.target) && event.target !== button) closeNotesPopover();
+  };
+  const onKeyDown = (event) => {
+    if (event.key === 'Escape') closeNotesPopover();
+  };
+  popover.cleanup = () => {
+    document.removeEventListener('click', onDocumentClick);
+    document.removeEventListener('keydown', onKeyDown);
+  };
+  document.addEventListener('click', onDocumentClick);
+  document.addEventListener('keydown', onKeyDown);
+  notesPopover = popover;
+  notesButton = button;
+  button.setAttribute('aria-expanded', 'true');
+}
+
+export function notesCell(notes) {
+  const text = String(notes || '').trim();
+  if (!text) return '';
+  const button = el('button', {
+    type: 'button',
+    class: 'notes-button',
+    text: 'Notes',
+    'aria-label': 'Show note',
+    'aria-expanded': 'false',
+    onclick: (event) => {
+      event.stopPropagation();
+      toggleNotesPopover(text, button);
+    },
+  });
+  return sortCell(button, text);
+}
+
 function sortCellContent(cell) {
   if (cell !== null && typeof cell === 'object' && !(cell instanceof Node) && 'content' in cell && 'value' in cell) {
     return cell.content;

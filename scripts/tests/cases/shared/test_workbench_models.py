@@ -335,6 +335,7 @@ class WorkbenchModelTests(unittest.TestCase):
             self.assertEqual(merged[0]["components"], ["z/first", "z/second"])
             self.assertTrue(merged[0]["installed"])
             self.assertTrue(merged[0]["media"])
+            self.assertIsNotNone(merged[0]["datetime"])
             self.assertEqual(merged[0]["size_bytes"], 812 * 1024)
             self.assertEqual(merged[0]["estimated_vram_mb"], 0.8)
             self.assertEqual(merged[0]["real_vram_mb"], 500.0)
@@ -342,6 +343,7 @@ class WorkbenchModelTests(unittest.TestCase):
             self.assertFalse(unmerged[0]["media"])
             self.assertIsNone(unmerged[0]["text_encoder_vram_mb"])
             self.assertIsNone(unmerged[0]["diffusion_vram_mb"])
+            self.assertIsNotNone(unmerged[0]["datetime"])
             ignored = ModelPackage("z/ignored", "image", ("z/first", "z/second"), vram_ignore=("z/second",))
             phased = ModelPackage(
                 "z/phased", "image", ("z/first", "z/second"), vram_phases=(("z/first",), ("z/second",))

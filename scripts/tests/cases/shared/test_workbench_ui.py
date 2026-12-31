@@ -226,6 +226,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("UNMERGED_MODEL_COLUMNS", models)
         self.assertIn("models.filter((model) => model.media)", models)
         self.assertIn("filesText(model)", models)
+        self.assertIn("notesCell(model.notes)", models)
+        self.assertIn("'datetime'", models)
         self.assertIn("text_encoder", models)
         self.assertIn("diffusion", models)
         self.assertIn("DOCUMENT_COLUMNS", docs)

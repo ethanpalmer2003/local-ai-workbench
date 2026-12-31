@@ -12,6 +12,7 @@ import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -82,6 +83,7 @@ class ModelRow(TypedDict):
     modifier: bool
     media: bool
     components: list[str] | None
+    datetime: str | None
     text_encoder_vram_mb: float | None
     diffusion_vram_mb: float | None
     filename: str | None
@@ -345,6 +347,7 @@ def model_rows(
                 "modifier": row["modifier"],
                 "media": row["media"],
                 "components": row["components"],
+                "datetime": row["datetime"],
                 "text_encoder_vram_mb": row["text_encoder_vram_mb"],
                 "diffusion_vram_mb": row["diffusion_vram_mb"],
                 "filename": row["filename"],
@@ -421,6 +424,7 @@ def _package_rows(
                 "modifier": False,
                 "media": media,
                 "components": list(package.members),
+                "datetime": max((member["datetime"] for member in present if member["datetime"]), default=None),
                 "text_encoder_vram_mb": text_encoder_mb,
                 "diffusion_vram_mb": diffusion_mb,
                 "filename": None,
@@ -437,9 +441,11 @@ def _raw_model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any]
     for model in model_entries:
         installed = model.path.is_file()
         try:
-            size = model.path.stat().st_size if installed else None
+            stat = model.path.stat() if installed else None
         except OSError:
-            size = None
+            stat = None
+        size = stat.st_size if stat else None
+        stamp = datetime.fromtimestamp(stat.st_mtime, UTC).strftime("%Y-%m-%d %H:%M") if stat else None
         row: ModelRow = {
             "id": model.label,
             "category": model.category,
@@ -458,6 +464,7 @@ def _raw_model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any]
             "modifier": model.label in CPU_ONLY_MODELS or str(model.filename or "").startswith(MODIFIER_PREFIXES),
             "media": False,
             "components": None,
+            "datetime": stamp,
             "text_encoder_vram_mb": None,
             "diffusion_vram_mb": None,
             "filename": Path(model.filename).name if model.filename else None,

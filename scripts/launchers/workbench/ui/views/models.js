@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, clipCell, el, failure, flag, memoryValue, sortCell, table } from '../components.js';
+import { card, clipCell, el, failure, flag, memoryValue, notesCell, sortCell, table } from '../components.js';
 
 const vram = (mb) => memoryValue(mb === null || mb === undefined ? null : mb * 1024 * 1024);
 const contextText = (tokens) => (tokens ? `${Math.round(tokens / 1024)}k` : '');
@@ -18,7 +18,7 @@ const MEASUREMENT_COLUMNS = [
   'updated',
   'source',
 ];
-const MODEL_COLUMNS = ['id', 'category', 'installed', 'size', 'ctx', 'estimated_vram', 'real_vram'];
+const MODEL_COLUMNS = ['id', 'category', 'installed', 'datetime', 'size', 'ctx', 'estimated_vram', 'real_vram'];
 const FILE_MODEL_COLUMNS = [...MODEL_COLUMNS, 'files', 'notes'];
 const MEDIA_MODEL_COLUMNS = [...MODEL_COLUMNS, 'text_encoder', 'diffusion', 'files', 'notes'];
 const UNMERGED_MODEL_COLUMNS = FILE_MODEL_COLUMNS;
@@ -59,6 +59,7 @@ export async function render(container) {
       sortCell(clipCell(model.id, 'mono'), model.id),
       model.category,
       sortCell(flag(model.installed), model.installed),
+      sortCell(model.datetime || '-', model.datetime || ''),
       sortCell(memoryValue(model.size_bytes), model.size_bytes),
       sortCell(contextText(model.context_tokens), model.context_tokens),
       sortCell(vram(model.estimated_vram_mb), model.estimated_vram_mb),
@@ -69,17 +70,17 @@ export async function render(container) {
       sortCell(vram(model.text_encoder_vram_mb), model.text_encoder_vram_mb),
       sortCell(vram(model.diffusion_vram_mb), model.diffusion_vram_mb),
       sortCell(clipCell(filesText(model), 'mono'), filesText(model)),
-      clipCell(model.notes),
+      notesCell(model.notes),
     ]);
     const unmergedRows = unmerged.map((model) => [
       ...baseCells(model),
       clipCell(filesText(model), 'mono'),
-      clipCell(model.notes),
+      notesCell(model.notes),
     ]);
     const modifierRows = modifiers.map((model) => [
       ...baseCells(model),
       clipCell(model.filename),
-      clipCell(model.notes),
+      notesCell(model.notes),
     ]);
     container.replaceChildren(
       card('Catalog models', el('div', { class: 'toolbar' }, status)),
