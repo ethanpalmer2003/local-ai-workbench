@@ -74,9 +74,7 @@ def service_categories(service_id: str) -> tuple[str, ...]:
     return tuple(category for category, framework in DEFAULT_FRAMEWORKS.items() if framework == service_id)
 
 
-SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
-    service_id: endpoint for service_id, endpoint in ALL_SERVICE_ENDPOINTS.items() if service_categories(service_id)
-}
+SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = dict(ALL_SERVICE_ENDPOINTS)
 KOBOLDCPP_LISTENER = ServiceEndpoint(
     speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
     "koboldcpp_lite",

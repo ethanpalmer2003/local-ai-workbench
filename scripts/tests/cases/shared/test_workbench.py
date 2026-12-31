@@ -252,14 +252,20 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertIsNone(framework["comfyui"])
         self.assertIsNone(framework["koboldcpp"])
         self.assertTrue(all("label" not in row and "role" not in row for row in rows))
+        from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+
         categories = {row["id"]: row["category"] for row in rows}
         self.assertEqual(categories["audiocpp"], ["asr", "tts", "tts-multilingual"])
         self.assertEqual(categories["sdcpp"], ["image"])
-        self.assertEqual(categories["comfyui"], ["videogen"])
+        self.assertEqual(
+            categories["comfyui"],
+            [category for category, framework in DEFAULT_FRAMEWORKS.items() if framework == "comfyui"],
+        )
         self.assertEqual(categories["llamacpp"], ["llm-multilingual", "llm-chat", "llm-projector", "embedding"])
         self.assertEqual(categories["polystrata"], ["llm-coding"])
         self.assertEqual(categories["koboldcpp"], [])
-        self.assertNotIn("strata", categories)
+        self.assertEqual(categories["strata"], [])
+        self.assertEqual(categories["openwebui"], [])
         self.assertTrue(all(set(row["category"]) <= set(CATEGORIES) for row in rows))
 
     def test_listening_pids_by_port_reads_a_generator_once(self):
@@ -276,22 +282,28 @@ class WorkbenchApiTests(unittest.TestCase):
     def test_service_endpoints_do_not_declare_their_own_categories(self):
         from scripts.config.models.catalog import CATEGORIES
         from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+        from scripts.launchers.workbench import endpoints
 
         self.assertTrue(set(DEFAULT_FRAMEWORKS) <= set(CATEGORIES))
         self.assertNotIn("category", api.ServiceEndpoint.__dataclass_fields__)
+        self.assertEqual(set(api.SERVICE_ENDPOINTS), set(endpoints.ALL_SERVICE_ENDPOINTS))
         for service_id in api.SERVICE_ENDPOINTS:
             categories = api.service_categories(service_id)
-            self.assertTrue(categories)
             self.assertTrue(all(DEFAULT_FRAMEWORKS[category] == service_id for category in categories))
+        for category, service_id in DEFAULT_FRAMEWORKS.items():
+            if service_id is not None:
+                self.assertIn(category, api.service_categories(service_id))
 
     def test_ui_metadata_owns_stage_models_combinations_and_commands(self):
         ui = cast(dict[str, Any], api.ui_metadata())
         self.assertEqual([row["id"] for row in ui["stages"]], ["asr", "llm", "image", "tts", "videogen"])
         self.assertEqual([row["title"] for row in ui["stages"]], ["ASR", "LLM", "Image", "TTS", "Video"])
         self.assertEqual([row["category"] for row in ui["stages"]], ["asr", "llm-chat", "image", "tts", "videogen"])
+        from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+
         rows = {row["id"]: row for row in ui["stages"]}
         self.assertEqual(rows["videogen"]["model"], profile_cfg.default_videogen_model())
-        self.assertEqual(rows["videogen"]["framework"], "comfyui")
+        self.assertEqual(rows["videogen"]["framework"], DEFAULT_FRAMEWORKS["videogen"])
         self.assertEqual(rows["image"]["model"], base_cfg.SDCPP_SERVICE.model)
         self.assertEqual(rows["image"]["framework"], "sdcpp")
         self.assertEqual(rows["image"]["service_id"], "sdcpp")
@@ -384,7 +396,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(
             services["polystrata"]["direct"], f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['polystrata'].internal_port}/"
         )
-        self.assertNotIn("koboldcpp", services)
+        self.assertEqual(services["koboldcpp"]["gateway"], "/gateway/koboldcpp/")
         self.assertEqual(services["openwebui"]["service"], "openwebui")
         self.assertEqual(services["openwebui"]["gateway"], "/gateway/openwebui/")
         self.assertEqual(services["openwebui"]["direct"], f"http://127.0.0.1:{base_cfg.OPEN_WEBUI.port}/")

@@ -1,7 +1,6 @@
 """Workbench Links table rows: local UI routes, gateways, proxies and direct URLs."""
 
 from scripts.config import launcher_base as base_cfg
-from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.download.frameworks.framework_catalog import active_service_ids
 from scripts.launchers.workbench.endpoints import (
     ALL_SERVICE_ENDPOINTS,
@@ -82,14 +81,9 @@ def ui_links() -> dict[str, list[dict[str, object]]]:
         },
         _kobold_lite_row(),
     ]
-    default_services = set(DEFAULT_FRAMEWORKS.values())
     ordered_ids = [service_id for service_id in SERVICE_PRESENTATION if service_id in SERVICE_ENDPOINTS]
     ordered_ids += [service_id for service_id in SERVICE_ENDPOINTS if service_id not in SERVICE_PRESENTATION]
-    services = [
-        _service_row(service_id, SERVICE_ENDPOINTS[service_id])
-        for service_id in ordered_ids
-        if service_id in default_services
-    ]
+    services = [_service_row(service_id, SERVICE_ENDPOINTS[service_id]) for service_id in ordered_ids]
     services.append(_service_row("openwebui", LISTENER_ENDPOINTS["openwebui"]))
     workbench.sort(key=lambda row: row["label"].casefold())
     services.sort(key=lambda row: row["label"].casefold())

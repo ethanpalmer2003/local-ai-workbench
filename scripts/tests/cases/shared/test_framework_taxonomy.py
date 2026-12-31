@@ -17,13 +17,25 @@ class FrameworkTaxonomyTests(unittest.TestCase):
         for purpose in taxonomy.PURPOSES:
             for target in taxonomy.TARGETS:
                 framework_id = taxonomy.default_framework(purpose, target)
-                self.assertIn(purpose, taxonomy.purposes_of(framework_id))
+                if framework_id is not None:
+                    self.assertIn(purpose, taxonomy.purposes_of(framework_id))
+
+    def test_shared_defaults_apply_everywhere_except_linux_video(self):
+        self.assertIsNone(taxonomy.default_framework("videogen", "linux"))
+        self.assertEqual(taxonomy.default_framework("videogen", "windows"), "comfyui")
+        for purpose in taxonomy.PURPOSES:
+            if purpose != "videogen":
+                self.assertEqual(
+                    taxonomy.default_framework(purpose, "windows"), taxonomy.default_framework(purpose, "linux")
+                )
 
     def test_current_defaults_are_active_or_listed_as_known_inactive(self):
         known = taxonomy.KNOWN_INACTIVE_DEFAULTS.get(TARGET, {})
         active = framework_catalog.active_service_ids()
         for purpose, framework_id in DEFAULT_FRAMEWORKS.items():
-            if framework_id in active:
+            if framework_id is None:
+                self.assertIsNone(taxonomy.default_framework(purpose, TARGET))
+            elif framework_id in active:
                 self.assertEqual(framework_catalog.framework_state(framework_id, purpose, TARGET), "default")
             else:
                 self.assertIn(framework_id, known)

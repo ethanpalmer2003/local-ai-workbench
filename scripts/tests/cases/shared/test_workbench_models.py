@@ -103,15 +103,18 @@ class WorkbenchModelTests(unittest.TestCase):
     def test_measurement_rows_flag_default_frameworks_per_stage(self):
         from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 
+        video_default = DEFAULT_FRAMEWORKS["videogen"]
         measurements = [
             {"model_id": "a/asr", "framework": DEFAULT_FRAMEWORKS["asr"], "stage": "asr"},
             {"model_id": "b/image", "framework": DEFAULT_FRAMEWORKS["image"], "stage": "image"},
-            {"model_id": "c/video", "framework": DEFAULT_FRAMEWORKS["videogen"], "stage": "videogen"},
+            {"model_id": "c/video", "framework": video_default or "other-framework", "stage": "videogen"},
             {"model_id": "d/image", "framework": "other-framework", "stage": "image"},
             {"model_id": "e/unknown", "framework": "other-framework", "stage": "unknown-stage"},
         ]
         rows = api.measurement_rows(measurements)
-        self.assertEqual([row["default"] for row in rows], [True, True, True, False, False])
+        self.assertEqual([row["default"] for row in rows][:2], [True, True])
+        self.assertEqual([row["default"] for row in rows][3:], [False, False])
+        self.assertEqual(rows[2]["default"], video_default is not None)
         self.assertEqual([row["default_model"] for row in rows], [False, False, False, False, False])
 
     def test_model_rows_and_measurements_report_assumed_llm_contexts(self):

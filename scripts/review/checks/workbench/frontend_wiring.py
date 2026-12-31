@@ -63,17 +63,16 @@ def _workbench_service_issues() -> list[str]:
     fields = getattr(workbench_api.ServiceEndpoint, "__dataclass_fields__", {})
     if "category" in fields:
         issues.append("workbench ServiceEndpoint owns categories; derive them from DEFAULT_FRAMEWORKS")
-    defaults = set(DEFAULT_FRAMEWORKS.values())
-    if set(workbench_api.SERVICE_ENDPOINTS) != defaults:
-        issues.append(
-            f"workbench service endpoints {sorted(workbench_api.SERVICE_ENDPOINTS)} do not match "
-            f"default frameworks {sorted(defaults)}"
-        )
+    defaults = {framework_id for framework_id in DEFAULT_FRAMEWORKS.values() if framework_id is not None}
+    missing = sorted(defaults - set(workbench_api.SERVICE_ENDPOINTS))
+    if missing:
+        issues.append(f"workbench default frameworks {missing} have no service endpoint")
+    for category, framework_id in DEFAULT_FRAMEWORKS.items():
+        if framework_id is not None and category not in workbench_api.service_categories(framework_id):
+            issues.append(f"workbench default framework {framework_id} does not claim category {category}")
     for service_id in workbench_api.SERVICE_ENDPOINTS:
         categories = workbench_api.service_categories(service_id)
-        if not categories:
-            issues.append(f"workbench service {service_id} has no default category")
-        elif any(DEFAULT_FRAMEWORKS.get(category) != service_id for category in categories):
+        if any(DEFAULT_FRAMEWORKS.get(category) != service_id for category in categories):
             issues.append(f"workbench service {service_id} claims a non-default category")
     return issues
 
@@ -282,8 +281,7 @@ def _workbench_naming_issues(metadata: dict[str, object]) -> list[str]:
 
 
 def _workbench_link_issues() -> list[str]:
-    """Links rows need a direct URL. framework rows must use default frameworks."""
-    defaults = set(DEFAULT_FRAMEWORKS.values())
+    """Links rows need a direct URL. service rows must name a configured service and carry its active flag."""
     issues: list[str] = []
     link_rows = ui_links.ui_links()
     for group in ("workbench", "services"):
@@ -295,8 +293,10 @@ def _workbench_link_issues() -> list[str]:
             if group != "services":
                 continue
             service_id = row.get("id")
-            if service_id not in defaults and service_id != "openwebui":
-                issues.append(f"workbench Links service {service_id!r} is not a default framework")
+            if service_id not in ui_links.SERVICE_ENDPOINTS:
+                issues.append(f"workbench Links service {service_id!r} is not a configured service")
+            if not isinstance(row.get("active"), bool):
+                issues.append(f"workbench Links service {service_id!r} needs an active flag")
     return issues
 
 

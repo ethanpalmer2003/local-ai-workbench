@@ -3,7 +3,9 @@
 Purposes are the model categories the workbench selects frameworks for. Each framework lists the
 framework catalog tool prefixes whose in_use flag says whether it is active on an operating system.
 The default framework for a purpose is declared once for both systems or per system where they
-differ; the default ranks above an active framework, and both rank above an inactive one.
+differ; a null entry leaves that purpose with no default there (Linux videogen, because ComfyUI
+ROCm is Windows-only). The default ranks above an active framework, and both rank above an
+inactive one.
 """
 
 from dataclasses import dataclass
@@ -57,7 +59,7 @@ HARNESSES: dict[str, str] = {
     "oppi": "coding_agent/oppi",
     "codex": "coding_agent/codex",
 }
-DEFAULTS: dict[str, dict[str, str]] = {
+DEFAULTS: dict[str, dict[str, str | None]] = {
     "llm-coding": {"both": DEFAULT_STACK},
     "llm-multilingual": {"both": "llamacpp"},
     "llm-chat": {"both": "llamacpp"},
@@ -67,13 +69,10 @@ DEFAULTS: dict[str, dict[str, str]] = {
     "tts": {"both": "audiocpp"},
     "tts-multilingual": {"both": "audiocpp"},
     "image": {"both": "sdcpp"},
-    "videogen": {"both": "comfyui"},
+    "videogen": {"windows": "comfyui", "linux": None},
 }
 KNOWN_INACTIVE_DEFAULTS: dict[str, dict[str, str]] = {
-    "linux": {
-        "audiocpp": "AudioCpp publishes Windows release assets only",
-        "comfyui": "ComfyUI ROCm is a Windows-only framework for now",
-    }
+    "linux": {"audiocpp": "AudioCpp publishes Windows release assets only"}
 }
 
 
@@ -95,12 +94,12 @@ def purposes_of(framework_id: str) -> tuple[str, ...]:
     raise ValueError(f"Unknown framework: {framework_id}")
 
 
-def default_framework(purpose: str, target: str) -> str:
-    """The default framework for one purpose on this operating system."""
+def default_framework(purpose: str, target: str) -> str | None:
+    """The default framework for one purpose on this OS; None when that purpose has none there."""
     entry = DEFAULTS[purpose]
-    choice = entry.get(target, entry.get("both", ""))
+    choice = entry[target] if target in entry else entry.get("both")
     if not choice:
-        raise ValueError(f"No default framework for {purpose} on {target}")
+        return None
     return coding_default() if choice == DEFAULT_STACK and purpose == DEFAULT_STACK_PURPOSE else choice
 
 
@@ -126,8 +125,13 @@ def _validate_frameworks() -> None:
 def _validate_defaults() -> None:
     ids = {framework.id for framework in FRAMEWORKS}
     for purpose in DEFAULTS:
+        entry = DEFAULTS[purpose]
+        if not ({"both"} & set(entry) or set(TARGETS) <= set(entry)):
+            raise ValueError(f"{purpose} default must name both targets or each one")
         for target in TARGETS:
             framework_id = default_framework(purpose, target)
+            if framework_id is None:
+                continue
             if framework_id not in ids:
                 raise ValueError(f"{purpose} default {framework_id} is not a framework")
             if purpose not in purposes_of(framework_id):
