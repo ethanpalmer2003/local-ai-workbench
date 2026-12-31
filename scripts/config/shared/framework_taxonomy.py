@@ -71,7 +71,7 @@ KNOWN_INACTIVE_DEFAULTS: dict[str, dict[str, str]] = {}
 PURPOSE_TITLES: dict[str, str] = {
     "llm-coding": "Coding LLM",
     "llm-multilingual": "Multilingual LLM",
-    "llm-chat": "LLM",
+    "llm-chat": "Chat LLM",
     "llm-projector": "LLM projector",
     "asr": "ASR",
     "tts": "TTS",
@@ -186,7 +186,7 @@ def _validate_defaults() -> None:
                 raise ValueError(f"{purpose} default {framework_id} does not serve it")
 
 
-def _validate_groups() -> None:
+def _validate_tree() -> None:
     parents = [parent for parent, _title, _leaves in PURPOSE_TREE]
     if len(set(parents)) != len(parents):
         raise ValueError("Framework taxonomy purpose parents repeat")
@@ -195,6 +195,15 @@ def _validate_groups() -> None:
     tree_leaves = [leaf for _parent, _title, leaves in PURPOSE_TREE for leaf in leaves]
     if tuple(tree_leaves) != PURPOSES:
         raise ValueError("Framework taxonomy purposes must be the purpose tree leaves")
+    if any(leaf not in PURPOSE_TITLES for leaf in PURPOSES):
+        raise ValueError("Framework taxonomy purposes need titles")
+    for _parent, parent_title, leaves in PURPOSE_TREE:
+        for leaf in leaves:
+            if PURPOSE_TITLES[leaf].casefold() == parent_title.casefold():
+                raise ValueError(f"Framework taxonomy leaf {leaf} repeats its parent title {parent_title!r}")
+
+
+def _validate_groups() -> None:
     group_ids = [group for group, _title in GROUPS]
     if len(set(group_ids)) != len(group_ids):
         raise ValueError("Framework taxonomy groups repeat")
@@ -202,8 +211,6 @@ def _validate_groups() -> None:
         raise ValueError("Framework taxonomy groups must be the purposes plus the extra groups")
     if not all(title.strip() for _group, title in GROUPS):
         raise ValueError("Framework taxonomy groups need titles")
-    if any(leaf not in PURPOSE_TITLES for leaf in PURPOSES):
-        raise ValueError("Framework taxonomy purposes need titles")
     for prefix, groups in TOOL_GROUP_RULES:
         unknown = set(groups) - set(group_ids)
         if unknown:
@@ -212,6 +219,7 @@ def _validate_groups() -> None:
 
 def _validate() -> None:
     _validate_purposes()
+    _validate_tree()
     _validate_frameworks()
     _validate_defaults()
     _validate_groups()

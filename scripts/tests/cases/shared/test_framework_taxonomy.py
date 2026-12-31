@@ -47,6 +47,9 @@ class FrameworkTaxonomyTests(unittest.TestCase):
         self.assertEqual(taxonomy.group_leaves("asr"), ("asr",))
         self.assertEqual(taxonomy.group_leaves("harnesses"), ("harnesses",))
         self.assertEqual({parent for parent, _title, _leaves in taxonomy.PURPOSE_TREE}, {"llm", "speech", "media"})
+        for _parent, parent_title, leaves in taxonomy.PURPOSE_TREE:
+            for leaf in leaves:
+                self.assertNotEqual(taxonomy.PURPOSE_TITLES[leaf].casefold(), parent_title.casefold())
 
     def test_every_catalog_tool_maps_to_purpose_groups(self):
         from scripts.download.frameworks import framework_catalog
