@@ -2,7 +2,7 @@
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config.coding_agent import clients as coding_clients
-from scripts.launchers import comfyui_proxy, polystrata_proxy, proxy_lazy
+from scripts.launchers import comfyui_proxy, openwebui_proxy, polystrata_proxy, proxy_lazy
 from scripts.launchers.koboldcpp import kobold_lite
 from scripts.launchers.llamacpp import llamacpp_proxy
 from scripts.launchers.proxy_util import ThreadedServer
@@ -10,7 +10,7 @@ from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.speech.both.audiocpp import audiocpp_proxy
 from scripts.launchers.workbench import asr_listener
 
-SERVICES = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "polystrata", "sdcpp")
+SERVICES = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "openwebui", "polystrata", "sdcpp")
 
 
 def start(
@@ -59,4 +59,6 @@ def start(
         return kobold_lite.start_listener(public_port=public_port, internal_port=internal_port, quiet=quiet)
     if service_id == "comfyui":
         return comfyui_proxy.start_listener(public_port=public_port, internal_port=internal_port, quiet=quiet)
+    if service_id == "openwebui":
+        return openwebui_proxy.start_listener(public_port=public_port, internal_port=internal_port, quiet=quiet)
     raise ValueError(f"{service_id} has no in-process lazy listener")

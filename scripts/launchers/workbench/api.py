@@ -61,7 +61,7 @@ ListenerFinder = Callable[..., ListenerMap]
 ReadyProbe = Callable[[tuple[str, ServiceEndpoint]], bool]
 LoadedProbe = Callable[[tuple[str, ServiceEndpoint]], bool | None]
 FrameworkProbe = Callable[[tuple[str, ServiceEndpoint]], bool | None]
-LAZY_MODEL_SERVICES = frozenset({"llamacpp", "polystrata", "audiocpp", "sdcpp", "comfyui"})
+LAZY_MODEL_SERVICES = frozenset({"llamacpp", "polystrata", "audiocpp", "sdcpp", "comfyui", "openwebui"})
 
 
 class ModelRow(TypedDict):

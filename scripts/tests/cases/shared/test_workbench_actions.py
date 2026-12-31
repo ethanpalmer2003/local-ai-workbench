@@ -100,6 +100,7 @@ class WorkbenchActionTests(unittest.TestCase):
         seams = actions.ActionSeams(port_listening=lambda _port: False, start=start)
         actions.autostart_local_listeners(seams=seams)
         self.assertEqual(started, list(actions.LOCAL_LISTENERS))
+        self.assertIn("openwebui", started)
 
     def test_local_listeners_autostart_leave_a_listening_service_alone(self):
         started: list[str] = []

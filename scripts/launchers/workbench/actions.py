@@ -332,7 +332,7 @@ def autostart_practice(*, seams: ActionSeams | None = None) -> None:
         print(f"[FAIL] speech workspace autostart failed: {error}", flush=True)
 
 
-LOCAL_LISTENERS = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "polystrata", "sdcpp")
+LOCAL_LISTENERS = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "openwebui", "polystrata", "sdcpp")
 
 
 def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:

@@ -26,7 +26,9 @@ def _llamacpp_internal_port() -> int | None:
 
 
 COMFYUI_BAT = "bat/windows/browser/comfyui/launch_comfyui.bat"
-OPEN_WEBUI_ENDPOINT = ServiceEndpoint(base_cfg.OPEN_WEBUI.port, listener_kind="external", gateway=True)
+OPEN_WEBUI_ENDPOINT = ServiceEndpoint(
+    base_cfg.OPEN_WEBUI.port, "openwebui", base_cfg.OPEN_WEBUI.internal_port, gateway=True
+)
 ALL_SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
     "llamacpp": ServiceEndpoint(
         base_cfg.LLAMACPP_SERVICE.port,

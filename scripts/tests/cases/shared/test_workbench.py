@@ -221,7 +221,8 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertNotIn("openwebui", launch_all.service_launches())
         row = next(item for item in api.ui_links()["services"] if item["id"] == "openwebui")
         self.assertEqual(row["service"], "openwebui")
-        self.assertEqual(row["direct"], f"http://127.0.0.1:{endpoint.port}/")
+        self.assertEqual(row["proxy"], f"http://127.0.0.1:{endpoint.port}/")
+        self.assertEqual(row["direct"], f"http://127.0.0.1:{endpoint.internal_port}/")
         self.assertEqual(api.ui_metadata()["service_labels"]["openwebui"], "Open WebUI")
 
     def test_comfyui_is_a_configured_service_with_its_launch_path(self):
@@ -266,7 +267,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(categories["koboldcpp"], [])
         self.assertNotIn("strata", categories)
         self.assertEqual(categories["openwebui"], [])
-        self.assertEqual(kinds["openwebui"], "external")
+        self.assertEqual(kinds["openwebui"], "proxy")
         self.assertTrue(all(set(row["category"]) <= set(CATEGORIES) for row in rows))
 
     def test_listening_pids_by_port_reads_a_generator_once(self):
@@ -411,7 +412,8 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(services["koboldcpp"]["gateway"], "/gateway/koboldcpp/")
         self.assertEqual(services["openwebui"]["service"], "openwebui")
         self.assertEqual(services["openwebui"]["gateway"], "/gateway/openwebui/")
-        self.assertEqual(services["openwebui"]["direct"], f"http://127.0.0.1:{base_cfg.OPEN_WEBUI.port}/")
+        self.assertEqual(services["openwebui"]["proxy"], f"http://127.0.0.1:{base_cfg.OPEN_WEBUI.port}/")
+        self.assertEqual(services["openwebui"]["direct"], f"http://127.0.0.1:{base_cfg.OPEN_WEBUI.internal_port}/")
         self.assertEqual(workbench["llama_ui"]["service"], "llamacpp")
         self.assertEqual(services["llamacpp"]["service"], "llamacpp")
 

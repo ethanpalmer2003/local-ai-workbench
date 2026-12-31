@@ -122,6 +122,7 @@ class OpenWebuiStartupSettings:
 
     listen_ip: str = "127.0.0.1"
     port: int = 8082
+    internal_port: int = 8083
 
 
 OPEN_WEBUI = OpenWebuiStartupSettings()

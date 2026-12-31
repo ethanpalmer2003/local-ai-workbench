@@ -17,6 +17,7 @@ ROUTES = {
     "sdcpp": "/v1/models",
     "koboldcpp_lite": "/health",
     "comfyui": "/health",
+    "openwebui": "/health",
     "asr": "/health",
     "koboldcpp": "/api/v1/model",
     "strata": "/v1/models",
