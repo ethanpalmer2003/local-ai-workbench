@@ -197,22 +197,21 @@ def _coding_rows() -> list[dict[str, object]]:
 
 
 def _listener_rows() -> list[dict[str, object]]:
-    return sorted(
-        [
-            {
-                "id": "koboldcpp",
-                "title": framework_taxonomy.TOOL_LEAF_TITLES["chat-interfaces"],
-                "service_id": "koboldcpp",
-                "listener_service": "koboldcpp",
-                "framework": "koboldcpp",
-                "model": "",
-                "mode": "",
-                "framework_options": 1,
-                "model_state": "none",
-            }
-        ],
-        key=lambda row: str(row["title"]).casefold(),
-    )
+    title = framework_taxonomy.TOOL_LEAF_TITLES["chat-interfaces"]
+    return [
+        {
+            "id": service_id,
+            "title": title,
+            "service_id": service_id,
+            "listener_service": service_id,
+            "framework": service_id,
+            "model": "",
+            "mode": "",
+            "framework_options": 1,
+            "model_state": "none",
+        }
+        for service_id in ("koboldcpp", "openwebui")
+    ]
 
 
 _metadata_cache: tuple[float, dict[str, Any]] | None = None

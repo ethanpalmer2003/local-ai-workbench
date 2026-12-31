@@ -62,9 +62,6 @@ ALL_SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         launch=coding_clients.POLYSTRATA_SERVICE.launcher,
         gateway=True,
     ),
-    "strata": ServiceEndpoint(
-        coding_clients.STRATA_SERVICE.port, "strata", launch="bat/windows/launch_strata_pi_agent.bat"
-    ),
     "openwebui": OPEN_WEBUI_ENDPOINT,
 }
 

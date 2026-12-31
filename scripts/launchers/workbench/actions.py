@@ -158,6 +158,11 @@ def _model_actions(active: ActionSeams) -> ModelActionMap:
     }
 
 
+def _external_listener(service_id: str) -> bool:
+    endpoint = api.LISTENER_ENDPOINTS.get(service_id)
+    return endpoint is not None and endpoint.listener_kind == "external"
+
+
 def _listener_alive(listener: HostedListener | None) -> bool:
     return listener is not None and listener.thread.is_alive()
 
@@ -194,6 +199,8 @@ def _state(service_id: str, active: ActionSeams) -> dict[str, Any]:
         supported += ["listener_start", "listener_stop"]
         if service_id != "koboldcpp":
             supported += ["load", "unload"]
+    elif _external_listener(service_id):
+        supported += ["listener_start", "listener_stop"]
     elif service_id in _model_actions(active):
         supported += ["load", "unload"]
     return {"id": service_id, "owned": owned, "pid": pid, "actions": supported, "framework_loaded": framework_loaded}
@@ -619,12 +626,16 @@ def _require_local_listener(service_id: str) -> None:
 
 def _listener_start(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     active = _seams(seams)
+    if _external_listener(service_id):
+        return _start(service_id, seams=active)
     _require_local_listener(service_id)
     return _start_local_listener(service_id, active)
 
 
 def _listener_stop(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     active = _seams(seams)
+    if _external_listener(service_id):
+        return _stop(service_id, seams=active)
     _require_local_listener(service_id)
     with _state_lock:
         listener = _hosted.pop(service_id, None)
