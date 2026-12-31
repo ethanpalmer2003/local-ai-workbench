@@ -17,21 +17,27 @@ STAGES = ("asr", "llm", "image", "tts", "videogen")
 
 
 class StageDefaults(NamedTuple):
-    """One backend stage's model category, eviction priority and model-selection control."""
+    """One backend stage's title, model category family, eviction priority and selection control."""
 
     category: str
     priority: int
     selectable: bool
+    title: str
+    categories: tuple[str, ...]
 
 
 STAGE_META = {
-    "asr": StageDefaults("asr", 3, True),
-    "llm": StageDefaults("llm-chat", 5, True),
-    "image": StageDefaults("image", 2, True),
-    "tts": StageDefaults("tts", 4, True),
-    "videogen": StageDefaults("videogen", 1, True),
+    "asr": StageDefaults("asr", 3, True, "ASR", ("asr", "asr-multilingual")),
+    "llm": StageDefaults(
+        "llm-chat", 5, True, "LLM", ("llm-coding", "llm-multilingual", "llm-chat", "llm-projector", "embedding")
+    ),
+    "image": StageDefaults("image", 2, True, "Image", ("image",)),
+    "tts": StageDefaults("tts", 4, True, "TTS", ("tts", "tts-multilingual")),
+    "videogen": StageDefaults("videogen", 1, True, "Video", ("videogen",)),
 }
 STAGE_CATEGORIES = {stage: meta.category for stage, meta in STAGE_META.items()}
+STAGE_TITLES = {stage: meta.title for stage, meta in STAGE_META.items()}
+STAGE_FAMILIES = {stage: meta.categories for stage, meta in STAGE_META.items()}
 SELECT_STAGES = frozenset(stage for stage, meta in STAGE_META.items() if meta.selectable)
 DEFAULT_PRIORITIES = {stage: meta.priority for stage, meta in STAGE_META.items()}
 MODE_TITLES = {

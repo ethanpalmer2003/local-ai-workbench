@@ -86,8 +86,10 @@ def _stage_row_issues(row: object) -> list[str]:
     if not isinstance(stage, str):
         return []
     issues: list[str] = []
-    if row.get("title") != model_cfg.category_label(service_lifecycle.STAGE_CATEGORIES.get(stage, "")):
-        issues.append(f"workbench stage {stage!r} title is not the backend category title")
+    if row.get("title") != service_lifecycle.STAGE_TITLES.get(stage):
+        issues.append(f"workbench stage {stage!r} title is not the backend stage title")
+    if row.get("categories") != list(service_lifecycle.STAGE_FAMILIES.get(stage, ())):
+        issues.append(f"workbench stage {stage!r} categories are not the backend stage family")
     expected_control = "select" if stage in service_lifecycle.SELECT_STAGES else "model"
     if row.get("control") != expected_control:
         issues.append(f"workbench stage {stage!r} control is not the backend control")
@@ -102,6 +104,22 @@ def _stage_html_issues() -> list[str]:
         issues.append("workbench index.html hardcodes stage tabs; render them from backend metadata")
     if "<option" in index_html:
         issues.append("workbench index.html hardcodes stage options; render them from backend metadata")
+    return issues
+
+
+def _stage_family_issues() -> list[str]:
+    """Every model category belongs to exactly one eviction stage family."""
+    covered = [category for categories in service_lifecycle.STAGE_FAMILIES.values() for category in categories]
+    issues = []
+    repeated = sorted({category for category in covered if covered.count(category) > 1})
+    if repeated:
+        issues.append(f"workbench model categories belong to several stage families: {repeated}")
+    missing = sorted(set(model_cfg.CATEGORIES) - set(covered))
+    if missing:
+        issues.append(f"workbench stage families do not cover model categories {missing}")
+    unknown = sorted(set(covered) - set(model_cfg.CATEGORIES) - {"asr-multilingual"})
+    if unknown:
+        issues.append(f"workbench stage families name unknown model categories {unknown}")
     return issues
 
 
@@ -120,7 +138,7 @@ def _workbench_stage_issues(metadata: dict[str, object]) -> list[str]:
     expected_modes = [{"id": mode, "title": service_lifecycle.MODE_TITLES[mode]} for mode in service_lifecycle.MODES]
     if metadata.get("stage_modes") != expected_modes:
         issues.append("workbench stage modes do not mirror backend MODES and MODE_TITLES")
-    return issues + _stage_html_issues()
+    return issues + _stage_html_issues() + _stage_family_issues()
 
 
 CONTAINER_FREE_BODY_IDS = frozenset({"loadingbar", "settings-backdrop", "token-confirm"})

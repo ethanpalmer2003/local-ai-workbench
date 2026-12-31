@@ -20,6 +20,8 @@ from scripts.launchers.shared.services.service_lifecycle import (
     MODES,
     SELECT_STAGES,
     STAGE_CATEGORIES,
+    STAGE_FAMILIES,
+    STAGE_TITLES,
 )
 from scripts.launchers.speech.asr.shared import practice_asr, practice_models, stages
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, gateway_href
@@ -242,7 +244,8 @@ def _build_metadata() -> dict[str, Any]:
         row: dict[str, object] = {
             "id": stage,
             "category": STAGE_CATEGORIES[stage],
-            "title": model_cfg.category_label(STAGE_CATEGORIES[stage]),
+            "categories": list(STAGE_FAMILIES[stage]),
+            "title": STAGE_TITLES[stage],
             "control": "select" if stage in SELECT_STAGES else "model",
             "framework": framework,
             "service_id": listener_service,
