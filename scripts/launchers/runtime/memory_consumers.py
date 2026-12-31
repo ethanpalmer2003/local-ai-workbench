@@ -170,14 +170,32 @@ def _read_gpu_processes(vram_rows: Callable[[], Iterable[GpuProcessUsage]] | Non
     return _vram_by_pid(rows)
 
 
-def _read_gpu_summary(adapter_snapshot: Callable[[], GpuMemorySnapshot | None] | None) -> dict[str, object]:
+def _read_adapter_snapshot(adapter_snapshot: Callable[[], GpuMemorySnapshot | None] | None) -> GpuMemorySnapshot | None:
     try:
-        snapshot = (
-            (get_adapter_snapshot() or get_gpu_memory_snapshot()) if adapter_snapshot is None else adapter_snapshot()
-        )
+        return (get_adapter_snapshot() or get_gpu_memory_snapshot()) if adapter_snapshot is None else adapter_snapshot()
     except Exception:
-        return _vram_summary(None)
-    return _vram_summary(snapshot)
+        return None
+
+
+def _add_unattributed_vram(rows: list[ProcessConsumer], snapshot: GpuMemorySnapshot | None) -> list[ProcessConsumer]:
+    if snapshot is None or snapshot.used_mb is None:
+        return rows
+    attributed = sum(float(row["vram_mb"] or 0.0) for row in rows)
+    residual = round(snapshot.used_mb - attributed, 1)
+    if residual <= 0:
+        return rows
+    rows.append(
+        {
+            "pid": 0,
+            "name": "Unattributed VRAM",
+            "scope": "Other",
+            "role": "External",
+            "vram_mb": residual,
+            "ram_bytes": 0,
+            "command": "",
+        }
+    )
+    return rows
 
 
 def usage(
@@ -198,8 +216,10 @@ def usage(
         row = _process_row(info, active_roles, workbench_pid, vram_by_pid)
         if row is not None:
             rows.append(row)
+    snapshot = _read_adapter_snapshot(adapter_snapshot)
+    rows = _add_unattributed_vram(rows, snapshot)
     return {
         "ram": ram_snapshot() if ram_provider is None else ram_provider(),
-        "vram": _read_gpu_summary(adapter_snapshot),
+        "vram": _vram_summary(snapshot),
         "processes": _select_consumers(rows),
     }

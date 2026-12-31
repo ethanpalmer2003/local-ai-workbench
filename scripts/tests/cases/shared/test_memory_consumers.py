@@ -39,6 +39,21 @@ class MemoryConsumerTests(unittest.TestCase):
         self.assertEqual(payload["vram"]["total_mb"], 4096.0)
         self.assertEqual(payload["ram"]["used_bytes"], 600)
 
+    def test_unattributed_vram_makes_scope_totals_match_the_adapter(self):
+        processes = [_process(30, "browser.exe", 900, ["browser.exe"])]
+        payload = memory_consumers.usage(
+            process_iter=lambda _attrs: processes,
+            vram_rows=lambda: [{"pid": 30, "used_mb": 500.0, "adapter_id": "gpu0"}],
+            adapter_snapshot=lambda: GpuMemorySnapshot(800.0, 4096.0, None, adapter_id="gpu0"),
+            ram_provider=lambda: None,
+        )
+        rows = payload["processes"]
+        residual = next(row for row in rows if row["name"] == "Unattributed VRAM")
+        self.assertEqual(residual["scope"], "Other")
+        self.assertEqual(residual["role"], "External")
+        self.assertEqual(residual["vram_mb"], 300.0)
+        self.assertEqual(sum(row["vram_mb"] or 0.0 for row in rows), payload["vram"]["used_mb"])
+
     def test_inferred_model_processes_are_workbench_scoped(self):
         processes = [_process(22, "llama-server.exe", 100, ["llama-server", "-m", "model.gguf"])]
         payload = memory_consumers.usage(
