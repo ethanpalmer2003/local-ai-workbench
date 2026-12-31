@@ -29,6 +29,7 @@ def _build(
         raise FileNotFoundError(f"FreeHand source checkout missing at {root}")
     freehand_patch.ensure_web_resume(root)
     freehand_patch.ensure_prompt_hook(root)
+    freehand_patch.ensure_window_mode(root)
     uv = shutil.which("uv")
     if not uv:
         raise FileNotFoundError("uv not found on PATH")

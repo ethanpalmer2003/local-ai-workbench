@@ -9,7 +9,11 @@ The upstream hook API has no prompt or context event. A second patch adds a prom
 is appended to the first model request of each user turn, so the response reminder reaches FreeHand.
 """
 
+import hashlib
+import json
+import struct
 from pathlib import Path
+from typing import Any
 
 from scripts.shared.io import atomic
 
@@ -35,6 +39,13 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pageshow", (event) => { if (event.persisted) resyncOpenSession(); });
 window.addEventListener("online", resyncOpenSession);
 """
+
+
+WINDOW_BOUNDS_OLD = "  const bounds = readState().bounds || {};"
+WINDOW_BOUNDS_NEW = """  const mode = String(process.env.FREEHAND_WINDOW_MODE || "full").trim().toLowerCase();
+  const area = screen.getPrimaryDisplay().workArea;
+  const bounds = { x: area.x, y: area.y,
+    width: mode === "half" ? Math.round(area.width / 2) : area.width, height: area.height };"""
 
 
 def _web_resume_targets(framework_dir: Path) -> list[Path]:
@@ -65,6 +76,97 @@ def ensure_web_resume(framework_dir: Path) -> bool:
         atomic.write_text(path, text.replace(OLD_HANDLER, NEW_HANDLER, 1))
         patched = True
     return patched
+
+
+def _asar_header(data: bytes) -> tuple[int, dict[str, Any]]:
+    header_size = struct.unpack_from("<I", data, 4)[0]
+    length = struct.unpack_from("<I", data, 12)[0]
+    if header_size != length + 8:
+        raise ValueError("unexpected asar header size")
+    return 16 + length, json.loads(data[16 : 16 + length].decode("utf-8"))
+
+
+def _asar_file_nodes(header: dict[str, Any]) -> list[dict[str, Any]]:
+    nodes: list[dict[str, Any]] = []
+    stack = [header]
+    while stack:
+        folder = stack.pop()
+        files = folder.get("files")
+        if not isinstance(files, dict):
+            continue
+        for node in files.values():
+            if not isinstance(node, dict):
+                continue
+            if isinstance(node.get("files"), dict):
+                stack.append(node)
+            elif "offset" in node and "size" in node:
+                nodes.append(node)
+    return sorted(nodes, key=lambda node: int(node["offset"]))
+
+
+def _asar_integrity(content: bytes, entry: dict[str, Any]) -> None:
+    integrity = entry.get("integrity")
+    if not isinstance(integrity, dict):
+        return
+    block = int(integrity.get("blockSize", 4194304))
+    integrity["hash"] = hashlib.sha256(content).hexdigest()
+    integrity["blocks"] = [
+        hashlib.sha256(content[start : start + block]).hexdigest() for start in range(0, len(content), block)
+    ]
+
+
+def _patch_asar_main(path: Path) -> bool:
+    data = path.read_bytes()
+    base, header = _asar_header(data)
+    files = header.get("files")
+    if not isinstance(files, dict):
+        return False
+    entry = files.get("main.js")
+    if not isinstance(entry, dict) or "offset" not in entry or "size" not in entry:
+        return False
+    offset = int(entry["offset"])
+    size = int(entry["size"])
+    old = data[base + offset : base + offset + size].decode("utf-8")
+    if WINDOW_BOUNDS_OLD not in old:
+        return "process.env.FREEHAND_WINDOW_MODE" in old
+    content = old.replace(WINDOW_BOUNDS_OLD, WINDOW_BOUNDS_NEW, 1).encode("utf-8")
+    pieces: list[bytes] = []
+    cursor = 0
+    for node in _asar_file_nodes(header):
+        start = int(node["offset"])
+        length = int(node["size"])
+        payload = content if node is entry else data[base + start : base + start + length]
+        node["offset"] = str(cursor)
+        node["size"] = len(payload)
+        if node is entry:
+            _asar_integrity(payload, node)
+        pieces.append(payload)
+        cursor += len(payload)
+    text = json.dumps(header, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    prefix = struct.pack("<II", 4, 8 + len(text)) + struct.pack("<II", 4 + len(text), len(text))
+    atomic.write_bytes(path, prefix + text + b"".join(pieces))
+    return True
+
+
+def ensure_window_mode(framework_dir: Path) -> bool:
+    """Make FreeHand start in its configured full or half monitor layout."""
+    source = framework_dir / "desktop" / "main.js"
+    dist = framework_dir / "desktop" / "dist"
+    archives = sorted(dist.glob("*-unpacked/resources/app.asar")) if dist.is_dir() else []
+    results: list[bool] = []
+    if source.is_file():
+        text = source.read_text(encoding="utf-8")
+        if WINDOW_BOUNDS_OLD in text:
+            atomic.write_text(source, text.replace(WINDOW_BOUNDS_OLD, WINDOW_BOUNDS_NEW, 1))
+            results.append(True)
+        else:
+            results.append("process.env.FREEHAND_WINDOW_MODE" in text)
+    for archive in archives:
+        try:
+            results.append(_patch_asar_main(archive))
+        except (OSError, ValueError, KeyError, TypeError, struct.error):
+            results.append(False)
+    return bool(results) and all(results)
 
 
 HOOKS_EVENTS_OLD = 'EVENTS = ("on_session_start", "pre_bash", "post_bash", "post_turn")'

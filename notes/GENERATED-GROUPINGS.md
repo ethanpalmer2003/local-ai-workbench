@@ -44,6 +44,7 @@ Work queues come from `work_queues.py`, which reads states from each queue itsel
 | Entry-point kind                          | entry     | [owner](../scripts/review/registries/entry_points.py)                     |
 | Existing service policy                   | selection | [owner](../scripts/config/launcher_base.py)                               |
 | File set                                  | entry     | [owner](../scripts/shared/file_sets.py)                                   |
+| FreeHand window mode                      | selection | [owner](../scripts/config/launcher_base.py)                               |
 | Harness action                            | selection | [owner](../scripts/launchers/workbench/harness_defs.py)                   |
 | Image mode                                | selection | [owner](../scripts/config/launcher_profiles.py)                           |
 | Koboldcpp speech startup engine           | selection | [owner](../scripts/config/launcher_profiles.py)                           |

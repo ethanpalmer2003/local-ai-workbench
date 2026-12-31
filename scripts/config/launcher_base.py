@@ -36,6 +36,11 @@ class WorkbenchLaunchMode(str, Enum):
     HEADLESS = "headless"
 
 
+class FreeHandWindowMode(str, Enum):
+    FULL = "full"
+    HALF = "half"
+
+
 @dataclass
 class GenericStartupWarmupSettings:
     attempts: int = 60
@@ -91,6 +96,24 @@ class WorkbenchStartupSettings:
 
 
 WORKBENCH = WorkbenchStartupSettings(launch_mode=_workbench_launch_mode())
+
+
+def _freehand_window_mode() -> FreeHandWindowMode:
+    raw = local_overlay.setting("freehand.window_mode", FreeHandWindowMode.FULL.value)
+    try:
+        return FreeHandWindowMode(raw.strip().lower())
+    except (AttributeError, ValueError):
+        return FreeHandWindowMode.FULL
+
+
+@dataclass(frozen=True)
+class FreeHandStartupSettings:
+    """The managed FreeHand desktop window layout when it starts."""
+
+    window_mode: FreeHandWindowMode = FreeHandWindowMode.FULL
+
+
+FREEHAND = FreeHandStartupSettings(window_mode=_freehand_window_mode())
 
 
 @dataclass(frozen=True)

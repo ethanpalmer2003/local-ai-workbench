@@ -234,6 +234,12 @@ def build_taxonomies() -> dict[str, Taxonomy]:
             "scripts/config/launcher_base.py",
             _declared_members("scripts/config/launcher_base.py", "WorkbenchLaunchMode"),
         ),
+        "FreeHand window mode": Taxonomy(
+            "FreeHand window mode",
+            "selection",
+            "scripts/config/launcher_base.py",
+            _declared_members("scripts/config/launcher_base.py", "FreeHandWindowMode"),
+        ),
         "Image mode": Taxonomy(
             "Image mode",
             "selection",

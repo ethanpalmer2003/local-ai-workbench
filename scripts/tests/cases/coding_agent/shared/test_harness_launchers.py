@@ -2,6 +2,7 @@
 
 import json
 import os
+import struct
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -89,6 +90,34 @@ class HarnessLauncherTests(unittest.TestCase):
                     "post_bash_hook(cmd, rc, dur, outfile)", (base / "runtime" / "agent.py").read_text(encoding="utf-8")
                 )
             self.assertTrue(freehand_patch.ensure_prompt_hook(root))
+
+    def test_freehand_window_mode_reads_overlay_and_falls_back_to_full(self):
+        from scripts.config import launcher_base
+
+        with mock.patch("scripts.config.local_overlay.setting", return_value="half"):
+            self.assertEqual(launcher_base._freehand_window_mode(), launcher_base.FreeHandWindowMode.HALF)
+        with mock.patch("scripts.config.local_overlay.setting", return_value="invalid"):
+            self.assertEqual(launcher_base._freehand_window_mode(), launcher_base.FreeHandWindowMode.FULL)
+
+    def test_freehand_window_patch_applies_to_source_and_packaged_asar(self):
+        from scripts.config.coding_agent import freehand_patch
+
+        body = b"function createWindow(url) {\n" + freehand_patch.WINDOW_BOUNDS_OLD.encode("utf-8") + b"\n}\n"
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            source = root / "desktop" / "main.js"
+            source.parent.mkdir(parents=True)
+            source.write_text(body.decode("utf-8"), encoding="utf-8")
+            archive = root / "desktop" / "dist" / "win-unpacked" / "resources" / "app.asar"
+            archive.parent.mkdir(parents=True)
+            header = {"files": {"main.js": {"size": len(body), "offset": "0"}}}
+            encoded = json.dumps(header, separators=(",", ":")).encode("utf-8")
+            prefix = struct.pack("<II", 4, 8 + len(encoded)) + struct.pack("<II", 4 + len(encoded), len(encoded))
+            archive.write_bytes(prefix + encoded + body)
+            self.assertTrue(freehand_patch.ensure_window_mode(root))
+            self.assertIn("FREEHAND_WINDOW_MODE", source.read_text(encoding="utf-8"))
+            self.assertIn(b"FREEHAND_WINDOW_MODE", archive.read_bytes())
+            self.assertTrue(freehand_patch.ensure_window_mode(root))
 
     @staticmethod
     def freehand_client(folder: str) -> agent_settings.FreehandStartupRequestClientSettings:
@@ -221,6 +250,7 @@ class HarnessLauncherTests(unittest.TestCase):
             )
             self.assertEqual(command, [str(client.exe)])
             self.assertEqual(env["FREEHAND_HOME"], str(client.home))
+            self.assertEqual(env["FREEHAND_WINDOW_MODE"], "full")
             self.assertEqual(env["APPDATA"], str(client.home.parent / "appdata"))
             self.assertEqual(env["LOCALAPPDATA"], str(client.home.parent / "localappdata"))
             self.assertEqual(env[route.provider.key_env], "test-key")

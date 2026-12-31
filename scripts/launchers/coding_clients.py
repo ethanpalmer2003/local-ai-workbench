@@ -575,6 +575,7 @@ def prepare_freehand(
     _write_freehand_keys(selected.home, provider, provider_list, api_key)
     freehand_patch.ensure_web_resume(selected.framework_dir)
     freehand_patch.ensure_prompt_hook(selected.framework_dir)
+    freehand_patch.ensure_window_mode(selected.framework_dir)
     skills_config.sync(selected.home / "skills")
     root = selected.home.parent
     for folder in (root / "appdata", root / "localappdata", selected.home / project_cfg.GUARD_STATE_RELATIVE):
@@ -583,6 +584,7 @@ def prepare_freehand(
     env.update(
         {
             "FREEHAND_HOME": str(selected.home),
+            "FREEHAND_WINDOW_MODE": base_cfg.FREEHAND.window_mode.value,
             "APPDATA": str(root / "appdata"),
             "LOCALAPPDATA": str(root / "localappdata"),
         }
