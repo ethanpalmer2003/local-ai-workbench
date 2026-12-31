@@ -57,6 +57,7 @@ environment names and the overlay layout live in [inputs](notes/INPUTS.md) . The
 | --- | --- | --- |
 | Ports, modes, enable flags, timeouts | [launcher_base.py](launcher_base.py) and [launcher_speech.py](launcher_speech.py) | none |
 | Default framework per model category | [shared/framework_defaults.py](shared/framework_defaults.py) (llm-coding follows [default_stack.yaml](shared/default_stack.yaml)) | none |
+| Purposes, framework purposes, active states and defaults per OS | [shared/framework_taxonomy.py](shared/framework_taxonomy.py); [framework_defaults.py](shared/framework_defaults.py) reads it for this OS (llm-coding follows [default_stack.yaml](shared/default_stack.yaml)) | none |
 | Chat LLM, chat TTS model/instruction, video model | `KOBOLD_CHAT` and `default_videogen_model` in [launcher_profiles.py](launcher_profiles.py) | `chat.llm`, `chat.tts.model`, `chat.tts.instruction` |
 | Default speaker and default voice | [speaker_profiles.py](speaker_profiles.py) and [local_overlay.py](local_overlay.py) | `speakers.yaml` `default` |
 | Image prompt, negative, sampler, size, seed, LoRAs | `SDCPP_PROXY_PROMPT` and `SDCPP_REQUEST_DEFAULTS` in [launcher_speech.py](launcher_speech.py) | `image.prompt`, `image.prefix`, `image.suffix`, `image.loras` |

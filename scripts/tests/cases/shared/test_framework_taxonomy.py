@@ -1,0 +1,40 @@
+"""The framework taxonomy owns purposes, defaults per OS and the default/active/inactive order."""
+
+import unittest
+
+from scripts.config.models import catalog as model_cfg
+from scripts.config.shared import framework_taxonomy as taxonomy
+from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+from scripts.download.frameworks import framework_catalog
+from scripts.shared.platform.selection import TARGET
+
+
+class FrameworkTaxonomyTests(unittest.TestCase):
+    def test_purposes_are_the_model_categories(self):
+        self.assertEqual(tuple(model_cfg.CATEGORIES), taxonomy.PURPOSES)
+
+    def test_every_default_serves_its_purpose_on_both_targets(self):
+        for purpose in taxonomy.PURPOSES:
+            for target in taxonomy.TARGETS:
+                framework_id = taxonomy.default_framework(purpose, target)
+                self.assertIn(purpose, taxonomy.purposes_of(framework_id))
+
+    def test_current_defaults_are_active_or_listed_as_known_inactive(self):
+        known = taxonomy.KNOWN_INACTIVE_DEFAULTS.get(TARGET, {})
+        active = framework_catalog.active_service_ids()
+        for purpose, framework_id in DEFAULT_FRAMEWORKS.items():
+            if framework_id in active:
+                self.assertEqual(framework_catalog.framework_state(framework_id, purpose, TARGET), "default")
+            else:
+                self.assertIn(framework_id, known)
+                self.assertTrue(known[framework_id])
+
+    def test_active_without_default_ranks_between_default_and_inactive(self):
+        active = framework_catalog.active_service_ids()
+        self.assertEqual(framework_catalog.framework_state("strata", "llm-coding", TARGET), "inactive")
+        if "llamacpp" in active and DEFAULT_FRAMEWORKS["llm-coding"] != "llamacpp":
+            self.assertEqual(framework_catalog.framework_state("llamacpp", "llm-coding", TARGET), "active")
+
+
+if __name__ == "__main__":
+    unittest.main()

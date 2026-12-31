@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+from scripts.config.shared.framework_taxonomy import FRAMEWORKS, HARNESSES, default_framework
 from scripts.download.frameworks import update_shared
 from scripts.download.frameworks.llamacpp import rdna_release
 from scripts.download.frameworks.llamacpp import updates as llamacpp_updates
@@ -51,24 +52,7 @@ update_shared.RELEASE_NOTES["llamacpp/rocm-lemonade"] = llamacpp_updates.release
 update_shared.RELEASE_RESOLVERS["llamacpp/vulkan-stable"] = llamacpp_updates.stable_release
 
 
-HARNESS_TOOLS = {
-    "freehand": "coding_agent/freehand",
-    "pi": "coding_agent/pi",
-    "oppi": "coding_agent/oppi",
-    "codex": "coding_agent/codex",
-}
-
-
-SERVICE_PREFIXES: dict[str, tuple[str, ...]] = {
-    "audiocpp": ("speech/both/audiocpp/",),
-    "comfyui": ("comfyui/",),
-    "koboldcpp": ("koboldcpp",),
-    "llamacpp": ("llamacpp/", "hrx/"),
-    "openwebui": ("tools/open-webui",),
-    "polystrata": ("polystrata",),
-    "sdcpp": ("sdcpp/",),
-    "strata": ("strata/",),
-}
+HARNESS_TOOLS = HARNESSES
 
 
 def active_harness_ids() -> frozenset[str]:
@@ -77,13 +61,22 @@ def active_harness_ids() -> frozenset[str]:
     return frozenset(harness for harness, tool_name in HARNESS_TOOLS.items() if tool_name in active)
 
 
-def active_service_ids() -> frozenset[str]:
-    """Workbench service ids whose framework catalog rows are active (in_use=True) on this OS."""
+def _active_framework_ids() -> frozenset[str]:
     active = {tool.name for tool in TOOLS if tool.in_use}
 
     def covered(prefix: str) -> bool:
         return any(name == prefix or name.startswith(prefix) for name in active)
 
-    return frozenset(
-        service for service, prefixes in SERVICE_PREFIXES.items() if any(covered(prefix) for prefix in prefixes)
-    )
+    return frozenset(framework.id for framework in FRAMEWORKS if any(covered(tool) for tool in framework.tools))
+
+
+def active_service_ids() -> frozenset[str]:
+    """Workbench service ids whose framework rows are active (in_use=True) on this OS."""
+    return _active_framework_ids()
+
+
+def framework_state(framework_id: str, purpose: str, target: str) -> str:
+    """Default, active or inactive for one framework and purpose on an operating system."""
+    if framework_id not in _active_framework_ids():
+        return "inactive"
+    return "default" if default_framework(purpose, target) == framework_id else "active"
