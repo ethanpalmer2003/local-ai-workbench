@@ -20,7 +20,7 @@ class MaterializeTests(unittest.TestCase):
             source.write_text('{"path": "{AI_ROOT}/data"}\n', encoding="utf-8")
             target = paths.materialize(source, folder="paths-test")
             self.assertNotEqual(target, source)
-            self.assertIn(paths.project_cfg.BASE_DIR.as_posix(), target.read_text(encoding="utf-8"))
+            self.assertIn(paths.project_cfg.DATA_DIR.as_posix(), target.read_text(encoding="utf-8"))
             self.assertNotIn("{AI_ROOT}", target.read_text(encoding="utf-8"))
 
 

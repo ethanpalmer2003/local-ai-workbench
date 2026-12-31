@@ -138,7 +138,7 @@
       populate(
         voices,
         catalog.voices,
-        document.getElementById('voice').value.trim() || activeDefaults?.voice || '',
+        document.getElementById('voice')?.value.trim() || activeDefaults?.voice || '',
         'available',
       );
       voiceInfo.clear();
@@ -161,7 +161,7 @@
         cloneModels,
         requestedModels.length
           ? requestedModels
-          : document.getElementById('model').value.trim() || activeDefaults?.model || '',
+          : document.getElementById('tts-model')?.value.trim() || activeDefaults?.model || '',
         'installed',
       );
       choicesLoaded = true;

@@ -13,9 +13,10 @@ from scripts.shared.platform import api as platform_api
 
 
 class ConfigPathTests(unittest.TestCase):
-    def test_a_placeholder_resolves_to_the_repository_root(self):
+    def test_a_data_placeholder_resolves_to_the_data_root(self):
         text = paths._resolve_text('{"path": "{AI_ROOT}/data"}')
-        self.assertEqual(text, f'{{"path": "{project_cfg.BASE_DIR.as_posix()}/data"}}')
+        self.assertEqual(text, f'{{"path": "{project_cfg.DATA_DIR.as_posix()}"}}')
+        self.assertEqual(paths._resolve_text("{AI_ROOT}/runs"), f"{project_cfg.BASE_DIR.as_posix()}/runs")
 
     def test_a_json_object_loads_with_its_placeholder_resolved(self):
         with TemporaryDirectory() as folder:

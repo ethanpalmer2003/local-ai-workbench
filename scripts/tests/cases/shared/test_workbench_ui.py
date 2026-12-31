@@ -878,6 +878,10 @@ class WorkbenchUiTests(unittest.TestCase):
         index = (ui_dir / "index.html").read_text(encoding="utf-8")
         self.assertIn("card(label, holder)", tests)
         self.assertIn("frame(holder,", tests)
+        self.assertIn(".card:has(.frame-wrap) { width: 100%; }", styles)
+        comparison = (ui_dir / "speech" / "audiocpp_comparison.js").read_text(encoding="utf-8")
+        self.assertNotIn("document.getElementById('model')", comparison)
+        self.assertIn("document.getElementById('tts-model')?.value", comparison)
         self.assertIn("'Images'", images)
         self.assertNotIn("'Output images'", images)
         head = speech.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]

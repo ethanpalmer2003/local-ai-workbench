@@ -11,7 +11,10 @@ PLACEHOLDER = "{AI_ROOT}"
 
 
 def _resolve_text(text: str) -> str:
-    return text.replace(PLACEHOLDER, project_cfg.BASE_DIR.as_posix())
+    root = project_cfg.BASE_DIR.as_posix()
+    data = project_cfg.DATA_DIR.as_posix()
+    text = text.replace(f"{PLACEHOLDER}/data", data)
+    return text.replace(PLACEHOLDER, root)
 
 
 def load_text(path: Path) -> str:
