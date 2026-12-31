@@ -19,6 +19,20 @@ const MEASUREMENT_COLUMNS = [
   'source',
 ];
 const MODEL_COLUMNS = ['id', 'category', 'installed', 'datetime', 'size', 'ctx', 'estimated_vram', 'real_vram'];
+const LLM_TEST_COLUMNS = [
+  'framework',
+  'model',
+  'build',
+  'profile',
+  'context',
+  'decode',
+  'prefill',
+  'ttft',
+  'prompt',
+  'samples',
+  'date',
+];
+const numberText = (value, digits = 1) => (value === null || value === undefined ? '-' : Number(value).toFixed(digits));
 const FILE_MODEL_COLUMNS = [...MODEL_COLUMNS, 'files', 'notes'];
 const MEDIA_MODEL_COLUMNS = [...MODEL_COLUMNS, 'text_encoder', 'diffusion', 'files', 'notes'];
 const UNMERGED_MODEL_COLUMNS = FILE_MODEL_COLUMNS;
@@ -27,7 +41,12 @@ const filesText = (model) =>
 
 export async function render(container) {
   try {
-    const [models, measurements, ui] = await Promise.all([api.models(), api.vramMeasurements(), api.ui()]);
+    const [models, measurements, ui, llmTests] = await Promise.all([
+      api.models(),
+      api.vramMeasurements(),
+      api.ui(),
+      api.llmTestData(),
+    ]);
     const media = models.filter((model) => model.media);
     const modifiers = models.filter((model) => !model.media && !Array.isArray(model.components) && model.modifier);
     const unmerged = models.filter((model) => !model.media && !model.modifier);
@@ -55,6 +74,19 @@ export async function render(container) {
         ? table(MEASUREMENT_COLUMNS, rows, { defaultSort: { column: 0, direction: 'asc' } })
         : el('p', { class: 'muted', text: empty });
     const measurementSections = Array.isArray(ui.measurement_sections) ? ui.measurement_sections : [];
+    const llmRows = llmTests.map((row) => [
+      row.framework || '-',
+      sortCell(clipCell(row.model, 'mono'), row.model),
+      row.build || '-',
+      row.profile || '-',
+      row.context || '-',
+      sortCell(numberText(row.decode), row.decode),
+      sortCell(numberText(row.prefill), row.prefill),
+      sortCell(row.ttft === null || row.ttft === undefined ? '-' : `${Number(row.ttft).toFixed(3)} s`, row.ttft),
+      sortCell(row.prompt === null || row.prompt === undefined ? '-' : String(Math.round(row.prompt)), row.prompt),
+      row.samples ?? '-',
+      row.date || '-',
+    ]);
     const baseCells = (model) => [
       sortCell(clipCell(model.id, 'mono'), model.id),
       model.category,
@@ -92,6 +124,12 @@ export async function render(container) {
             'No VRAM records',
           ),
         ),
+      ),
+      card(
+        'LLMs',
+        llmRows.length
+          ? table(LLM_TEST_COLUMNS, llmRows, { defaultSort: { column: 10, direction: 'desc' } })
+          : el('p', { class: 'muted', text: 'No LLM test data' }),
       ),
       card(
         'Image and video models',

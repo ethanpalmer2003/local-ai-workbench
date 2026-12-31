@@ -56,7 +56,7 @@ WORKBENCH_VIEWS: tuple[dict[str, object], ...] = (
     {"id": "links", "label": "Links", "group": "main"},
     {"id": "docs", "label": "Docs", "group": "data"},
     {"id": "evidence", "label": "Evidence", "group": "data"},
-    {"id": "models", "label": "Models", "group": "data"},
+    {"id": "models", "label": "Models and framework test data", "group": "data"},
     {"id": "review", "label": "Review", "group": "data"},
     {"id": "taxonomy", "label": "Taxonomy", "group": "data"},
     {"id": "comparison", "label": "Comparison", "group": "tests"},

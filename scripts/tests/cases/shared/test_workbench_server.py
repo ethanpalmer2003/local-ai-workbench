@@ -136,6 +136,7 @@ class WorkbenchServerTests(unittest.TestCase):
             "/api/status",
             "/api/models",
             "/api/vram-measurements",
+            "/api/llm-test-data",
             "/api/services",
             "/api/actions",
             "/api/runs",
@@ -150,6 +151,7 @@ class WorkbenchServerTests(unittest.TestCase):
         heavy = {
             "/api/status": lambda: {"gpu": None, "ram": None, "services": [], "models": {"total": 0, "installed": 0}},
             "/api/models": lambda: [],
+            "/api/llm-test-data": lambda: [],
             "/api/review": lambda: {"totals": {}, "by_type": [], "by_section": [], "by_area": []},
             "/api/sub-usage": lambda: {"providers": []},
             "/api/memory-consumers": lambda: {"ram": None, "vram": {}, "processes": []},

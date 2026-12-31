@@ -18,6 +18,7 @@ from typing import Any, TypedDict
 
 import requests
 
+from scripts.benchmarks.shared.evidence import ENGINE_ALIASES
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
@@ -88,6 +89,143 @@ class ModelRow(TypedDict):
     diffusion_vram_mb: float | None
     filename: str | None
     notes: str
+
+
+class LLMTestRow(TypedDict):
+    framework: str
+    model: str
+    build: str
+    profile: str
+    context: str
+    decode: float | None
+    prefill: float | None
+    ttft: float | None
+    prompt: float | None
+    samples: int | None
+    date: str
+
+
+LLM_REPORT_PATTERNS = (
+    "inference_engines/benchmark_coding_engines/**/report.json",
+    "llm/benchmark_inference_engines/**/report.json",
+)
+LLM_SHARD = re.compile(r"-\d{5}-of-\d{5}(?=\.gguf|$)")
+LLM_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _llm_text(value: object) -> str:
+    return str(value).strip() if value is not None else ""
+
+
+def _llm_number(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _llm_feature(text: str, key: str) -> str:
+    match = re.search(rf"\b{re.escape(key)}\s+([^;]+)", text)
+    return match.group(1).strip() if match else ""
+
+
+def _llm_report_date(report: Path, root: Path) -> str:
+    for part in report.relative_to(root).parts:
+        if LLM_DATE.match(part):
+            return part
+    try:
+        return datetime.fromtimestamp(report.stat().st_mtime).date().isoformat()
+    except OSError:
+        return ""
+
+
+def _llm_context(row: dict[str, Any], payload: dict[str, Any]) -> str:
+    row_settings = row.get("settings") if isinstance(row.get("settings"), dict) else {}
+    settings = payload.get("settings") if isinstance(payload.get("settings"), dict) else {}
+    arguments = settings.get("arguments") if isinstance(settings.get("arguments"), dict) else {}
+    for value in (arguments.get("context"), settings.get("context"), row_settings.get("ctx_size"), row.get("context")):
+        found = _llm_text(value)
+        if found:
+            return found
+    return "-"
+
+
+def _llm_test_row(row: object, payload: dict[str, Any], report: Path, root: Path) -> LLMTestRow | None:
+    if not isinstance(row, dict):
+        return None
+    decode = _llm_number(row.get("decode_tokens_per_second"))
+    prefill = _llm_number(row.get("cold_prefill_tokens_per_second"))
+    if prefill is None:
+        prefill = _llm_number(row.get("prefill_tokens_per_second"))
+    if decode is None and prefill is None:
+        return None
+    settings = payload.get("settings") if isinstance(payload.get("settings"), dict) else {}
+    arguments = settings.get("arguments") if isinstance(settings.get("arguments"), dict) else {}
+    features = _llm_text(row.get("features"))
+    engine = _llm_text(row.get("engine")) or _llm_text(row.get("backend")) or "-"
+    model_raw = _llm_text(row.get("model")) or _llm_text(row.get("identifier")) or "-"
+    model_name = Path(model_raw.replace("\\", "/")).name
+    samples = row.get("samples") if isinstance(row.get("samples"), int) else None
+    if samples is None and isinstance(row.get("request_samples"), list):
+        samples = len(row["request_samples"])
+    prompt = _llm_number(row.get("prompt_tokens"))
+    ttft = _llm_number(row.get("ttft_seconds"))
+    return {
+        "framework": ENGINE_ALIASES.get(engine.casefold(), engine) or engine,
+        "model": LLM_SHARD.sub("", model_name),
+        "build": _llm_text(arguments.get("build"))
+        or _llm_feature(features, "build")
+        or _llm_text(row.get("backend"))
+        or "-",
+        "profile": _llm_text(arguments.get("profile"))
+        or _llm_feature(features, "profile")
+        or _llm_text(row.get("identifier"))
+        or _llm_text(row.get("quant"))
+        or "-",
+        "context": _llm_context(row, payload),
+        "decode": round(decode, 1) if decode is not None else None,
+        "prefill": round(prefill, 1) if prefill is not None else None,
+        "ttft": round(ttft, 3) if ttft is not None else None,
+        "prompt": round(prompt, 1) if prompt is not None else None,
+        "samples": samples,
+        "date": _llm_report_date(report, root),
+    }
+
+
+def _llm_test_rows(root: Path) -> list[LLMTestRow]:
+    latest: dict[tuple[str, str, str, str], tuple[tuple[str, str], LLMTestRow]] = {}
+    for pattern in LLM_REPORT_PATTERNS:
+        for report in sorted(root.glob(pattern)):
+            try:
+                payload = json.loads(report.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if not isinstance(payload, dict):
+                continue
+            results = payload.get("results")
+            if not isinstance(results, list):
+                continue
+            for row in results:
+                record = _llm_test_row(row, payload, report, root)
+                if record is None:
+                    continue
+                key = (record["framework"], record["model"], record["profile"], record["build"])
+                order = (record["date"], report.as_posix())
+                if key not in latest or order > latest[key][0]:
+                    latest[key] = (order, record)
+    return sorted(
+        (record for _, record in latest.values()),
+        key=lambda row: (
+            row["framework"].casefold(),
+            row["model"].casefold(),
+            row["profile"].casefold(),
+            row["build"].casefold(),
+        ),
+    )
+
+
+def llm_test_rows(root: Path | None = None) -> list[LLMTestRow]:
+    base = project_cfg.BENCHMARK_OUTPUT_DIR if root is None else root
+    return cached(f"llm-test-data:{base}", 30, lambda: _llm_test_rows(base))
 
 
 class ServiceRow(TypedDict):

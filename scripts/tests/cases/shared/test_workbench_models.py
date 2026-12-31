@@ -354,6 +354,95 @@ class WorkbenchModelTests(unittest.TestCase):
             self.assertEqual(by_id["z/phased"]["estimated_vram_mb"], 0.5)
             self.assertEqual(by_id["z/ignored"]["notes"], "")
 
+    def test_llm_test_rows_read_latest_decode_and_prefill_reports(self):
+        import json
+
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            coding_root = base / "inference_engines" / "benchmark_coding_engines" / "unreviewed"
+            old_report = coding_root / "2026-12-27" / "1798411569920790100" / "artifacts" / "report.json"
+            new_report = coding_root / "2026-12-30" / "1798663438422082900" / "artifacts" / "report.json"
+            payload = {
+                "name": "llm/benchmark_coding_engines",
+                "settings": {"arguments": {"profile": "qwen4", "context": "prefix"}},
+                "results": [
+                    {
+                        "engine": "llamacpp",
+                        "model": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+                        "features": "build vulkan; profile qwen4",
+                        "decode_tokens_per_second": 24.5,
+                        "cold_prefill_tokens_per_second": 219.7,
+                        "ttft_seconds": 0.102,
+                        "prompt_tokens": 3056.0,
+                        "samples": 3,
+                    }
+                ],
+            }
+            new_payload = {
+                **payload,
+                "results": [
+                    {
+                        **payload["results"][0],
+                        "decode_tokens_per_second": 44.5,
+                        "cold_prefill_tokens_per_second": 951.8,
+                        "ttft_seconds": 0.087,
+                        "samples": 6,
+                    }
+                ],
+            }
+            for report, data in ((old_report, payload), (new_report, new_payload)):
+                report.parent.mkdir(parents=True)
+                report.write_text(json.dumps(data), encoding="utf-8")
+            inference = (
+                base
+                / "llm"
+                / "benchmark_inference_engines"
+                / "unreviewed"
+                / "1793680110201374500"
+                / "artifacts"
+                / "report.json"
+            )
+            inference.parent.mkdir(parents=True)
+            inference.write_text(
+                json.dumps(
+                    {
+                        "name": "llm/benchmark_inference_engines",
+                        "results": [
+                            {
+                                "engine": "avalon",
+                                "model": "C:\\AI\\data\\llm\\Swift-IQ2_XS.gguf",
+                                "identifier": "avalon/swift-iq2-xs",
+                                "backend": "avalon",
+                                "settings": {"ctx_size": "65536"},
+                                "decode_tokens_per_second": 12.852,
+                                "prefill_tokens_per_second": 18.366,
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            rows = api.llm_test_rows(root=base)
+        by_model = {row["model"]: row for row in rows}
+        self.assertEqual(sorted(by_model), ["Qwen4-35B-A3B-UD-IQ4_XS.gguf", "Swift-IQ2_XS.gguf"])
+        qwen = by_model["Qwen4-35B-A3B-UD-IQ4_XS.gguf"]
+        self.assertEqual(qwen["framework"], "llama.cpp")
+        self.assertEqual(qwen["build"], "vulkan")
+        self.assertEqual(qwen["profile"], "qwen4")
+        self.assertEqual(qwen["context"], "prefix")
+        self.assertEqual(qwen["decode"], 44.5)
+        self.assertEqual(qwen["prefill"], 951.8)
+        self.assertEqual(qwen["ttft"], 0.087)
+        self.assertEqual(qwen["prompt"], 3056.0)
+        self.assertEqual(qwen["samples"], 6)
+        self.assertEqual(qwen["date"], "2026-12-30")
+        avalon = by_model["Swift-IQ2_XS.gguf"]
+        self.assertEqual(avalon["framework"], "Avalon")
+        self.assertEqual(avalon["build"], "avalon")
+        self.assertEqual(avalon["context"], "65536")
+        self.assertEqual(avalon["decode"], 12.9)
+        self.assertEqual(avalon["prefill"], 18.4)
+
     def test_media_packages_need_two_primary_components(self):
         from scripts.config.models.packages import PACKAGES, is_media_package, media_member_group
 

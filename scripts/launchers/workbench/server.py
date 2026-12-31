@@ -182,6 +182,7 @@ API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/status": api.status,
     "/api/models": api.model_rows,
     "/api/vram-measurements": api.measurement_rows,
+    "/api/llm-test-data": api.llm_test_rows,
     "/api/services": api.service_rows,
     "/api/actions": actions.snapshot,
     "/api/runs": api.recent_runs,

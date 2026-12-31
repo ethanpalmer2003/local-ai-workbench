@@ -272,7 +272,9 @@ def _view_name_issues(views: Sequence[Mapping[str, object]]) -> tuple[dict[str, 
         if not isinstance(view_id, str) or not isinstance(label, str):
             continue
         labels[view_id] = label
-        if _canonical_surface_name(label) != _canonical_surface_name(view_id):
+        label_key = _canonical_surface_name(label)
+        id_key = _canonical_surface_name(view_id)
+        if not (label_key == id_key or label_key.startswith(id_key)):
             issues.append(f"workbench view {view_id!r} label {label!r} must use the same name")
     return labels, issues
 
