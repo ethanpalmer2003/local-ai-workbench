@@ -23,8 +23,8 @@ LLM engine status and verdict:
 | llama.cpp RDNA build with rdna-boosts | Windows, AMD | RDNA3/RDNA4 compiled with ROCm and the Visual Studio toolchain, `gfx1101` by default | Built for ROCm and Vulkan 2026-11-20. Both slower than the plain Vulkan default, so parked and archived |
 | HRX (hrx-system, HRX llama.cpp fork, rocm-systems) | Windows, AMD | AMD, source trees compiled by hand | Deferred. See [upstream](../../../notes/UPSTREAM-INDEX.md) |
 | sccache | Windows and Linux, CPU | none | Compiler cache for the RDNA build |
-| AudioCpp Vulkan | Windows, any GPU | Vulkan 1.3 | Active speech runtime |
-| AudioCpp ROCm | Windows, AMD | AMD `gfx1101` | Active speech runtime |
+| AudioCpp Vulkan | Windows and Linux, any GPU | Vulkan 1.3 | Active speech runtime on Windows; Ubuntu x64 asset published, not run here |
+| AudioCpp ROCm | Windows and Linux, AMD | AMD `gfx1101` | Active speech runtime on Windows; Ubuntu x64 asset published, not run here |
 | eSpeak NG, MeCab | any, CPU | none | Text processing for speech |
 | Parakeet CPU | Windows and Linux, CPU | none | Streaming passes |
 | Parakeet Vulkan | Windows and Linux, any GPU | Vulkan | Streaming Vulkan crashes upstream |

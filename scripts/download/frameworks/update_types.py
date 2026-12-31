@@ -100,7 +100,6 @@ class ToolSpec:
     source_path: str = ""
     source_checkout: str = ""
     gpu_targets: str = ""
-    category: str = "other"
     group: str = ""
     tracked_checkouts: str = ""
     cooldown_days: int = 3

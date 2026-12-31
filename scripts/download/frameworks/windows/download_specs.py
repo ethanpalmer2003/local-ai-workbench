@@ -12,6 +12,7 @@ ASR = {
 
 AUDIOCPP = {
     "in_use": True,
+    "additions_in_use": True,
     "deferred_release": None,
     "deferred_espeak": None,
     "deferred_mecab": None,

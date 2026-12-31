@@ -7,6 +7,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks.llamacpp import rdna_release
@@ -56,11 +57,21 @@ class FrameworkUpdateAged(unittest.TestCase):
                 "tag_name": "b1",
                 "published_at": (now - timedelta(days=5)).isoformat(),
                 "prerelease": True,
-                "assets": [{"name": "llama-b1-bin-win-vulkan-x64.zip", "browser_download_url": "https://x/b1"}],
+                "assets": [
+                    {"name": "llama-b1-bin-ubuntu-vulkan-x64.tar.gz", "browser_download_url": "https://x/b1-linux"},
+                    {"name": "llama-b1-bin-win-vulkan-x64.zip", "browser_download_url": "https://x/b1"},
+                ],
             },
         ]
+        from scripts.shared.platform import api as platform_api
+
         release, asset = updater.get_release(tool, hooks=updater.UpdateHooks(get_json=FakeJson(releases)))
-        self.assertEqual((release["tag_name"], asset["name"]), ("b1", "llama-b1-bin-win-vulkan-x64.zip"))
+        expected = (
+            "llama-b1-bin-ubuntu-vulkan-x64.tar.gz"
+            if platform_api.TARGET == "linux"
+            else "llama-b1-bin-win-vulkan-x64.zip"
+        )
+        self.assertEqual((release["tag_name"], asset["name"]), ("b1", expected))
 
     def _aged_entries(self, aged_days: int = 30) -> list[dict]:
         now = datetime.now(UTC)
@@ -89,7 +100,7 @@ class FrameworkUpdateAged(unittest.TestCase):
                 self.assertFalse(updater.process_snapshot(tool, dest, root, True, hooks=hooks))
 
     def _run_source_behind(self, run: FakeRun) -> updater.UpdateSummary:
-        tool = cfg.ToolSpec("example/src", "", cfg.ReleaseType.SOURCE, repo="example/src")
+        tool = cfg.ToolSpec("benchmarks/example-src", "", cfg.ReleaseType.SOURCE, repo="example/src")
         hooks = updater.UpdateHooks(
             get_json=FakeJson(self._aged_entries()), run=run, check_output=lambda *_args, **_kwargs: "aged-head\n"
         )
@@ -174,7 +185,7 @@ class FrameworkUpdateAged(unittest.TestCase):
         self.assertEqual(summary.available, [updater.tool_label(tool)])
         command = run.calls[1][0]
         self.assertEqual(command[1:5], ["tool", "upgrade", "graphifyy", "--exclude-newer"])
-        self.assertIn("tool", command[0])
+        self.assertTrue(command[0].endswith(project_cfg.exe_name("uv")))
 
     def test_a_fresh_npm_latest_is_deferred(self):
         """the registry time map gates the update the same way a release stamp does."""

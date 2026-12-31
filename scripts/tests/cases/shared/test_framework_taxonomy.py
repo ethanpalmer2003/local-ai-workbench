@@ -41,6 +41,18 @@ class FrameworkTaxonomyTests(unittest.TestCase):
                 self.assertIn(framework_id, known)
                 self.assertTrue(known[framework_id])
 
+    def test_every_catalog_tool_maps_to_purpose_groups(self):
+        from scripts.download.frameworks import framework_catalog
+
+        valid = {group for group, _title in taxonomy.GROUPS}
+        for tool in framework_catalog.TOOLS:
+            groups = taxonomy.tool_groups(tool.name)
+            self.assertTrue(groups)
+            self.assertTrue(set(groups) <= valid)
+        self.assertEqual(taxonomy.tool_groups("speech/both/audiocpp/vulkan"), ("asr", "tts", "tts-multilingual"))
+        self.assertEqual(taxonomy.tool_groups("llamacpp/vulkan"), taxonomy.purposes_of("llamacpp"))
+        self.assertEqual(taxonomy.tool_groups("coding_agent/pi"), ("harnesses",))
+
     def test_active_without_default_ranks_between_default_and_inactive(self):
         active = framework_catalog.active_service_ids()
         self.assertEqual(framework_catalog.framework_state("strata", "llm-coding", TARGET), "inactive")

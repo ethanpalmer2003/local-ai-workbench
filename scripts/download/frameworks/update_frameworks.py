@@ -1,4 +1,4 @@
-"""Update framework categories. Check every selected tool before applying changes.
+"""Update framework purpose groups. Check every selected tool before applying changes.
 
 a check plus the installs it decides on is
 minutes of network and unpacking
@@ -59,7 +59,7 @@ def _broken_tools(tools: list[cfg.ToolSpec]) -> set[str]:
 
 def _mark_broken(summary: updater.UpdateSummary, tools: list[cfg.ToolSpec]) -> None:
     for label in _broken_tools(tools):
-        summary.categories[label] = "broken"
+        summary.overrides[label] = "broken"
 
 
 def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None) -> int:
@@ -74,7 +74,9 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
         "--check-only", action="store_true", help="check everything and print groups without installing"
     )
     parser.add_argument("--only", help="select a catalog name or group prefix, for example hrx")
-    parser.add_argument("--category", choices=tuple(cfg.CATEGORIES), help="select llama.cpp, TTS/ASR, or other tools")
+    parser.add_argument(
+        "--category", choices=tuple(cfg.CATEGORIES), help="select one purpose group, for example asr or llm-chat"
+    )
     consent.flag(parser)
     args = parser.parse_args(argv)
     if not args.check_only and not consent.ask("Framework update", UPDATE_SECONDS, args.yes):
@@ -84,7 +86,7 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
         tool
         for tool in catalog
         if (not args.only or tool.name == args.only or tool.name.startswith(args.only + "/"))
-        and (not args.category or tool.category == args.category)
+        and (not args.category or args.category in cfg.tool_groups(tool.name))
     ]
     if not tools:
         parser.error(f"No catalog entries match {args.only!r}")
@@ -92,7 +94,7 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
     if not tools:
         parser.error(f"No active catalog entries match {args.only!r}")
     summary = updater.UpdateSummary(
-        categories={updater.tool_label(tool): tool.category for tool in tools},
+        group_members={updater.tool_label(tool): cfg.tool_groups(tool.name) for tool in tools},
         kinds={updater.tool_label(tool): cfg.update_kind(tool) for tool in tools},
     )
     if args.skip_comfyui:

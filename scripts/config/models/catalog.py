@@ -14,6 +14,7 @@ import yaml
 
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
+from scripts.config.shared.framework_taxonomy import PURPOSE_TITLES
 from scripts.config.shared.framework_taxonomy import PURPOSES as CATEGORIES
 from scripts.shared.io import atomic
 
@@ -21,19 +22,10 @@ from .types import ModelDownload
 
 CHAT_CATEGORIES = ("llm-chat", "llm-multilingual")
 CATEGORY_LABELS: dict[str, str] = {
-    "asr": "ASR",
+    **PURPOSE_TITLES,
     "asr-multilingual": "Multilingual ASR",
-    "embedding": "Embedding",
-    "image": "Image",
-    "llm-chat": "LLM",
-    "llm-coding": "Coding LLM",
     "llm-coding-dense": "Dense coding LLM",
     "llm-coding-moe": "MoE coding LLM",
-    "llm-multilingual": "Multilingual LLM",
-    "llm-projector": "LLM projector",
-    "tts": "TTS",
-    "tts-multilingual": "Multilingual TTS",
-    "videogen": "Video",
 }
 
 

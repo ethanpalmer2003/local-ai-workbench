@@ -1,7 +1,7 @@
 """AudioCpp release catalog entries.
 
-upstream published Windows release assets only through the releases checked on 2026-12-10.
-  A Linux AudioCpp needs a source build path, so both entries defer off Windows
+upstream publishes Windows zip assets and Ubuntu x64 tarballs for the Vulkan and ROCm builds.
+  The eSpeak NG MSI and MeCab Windows wheel stay Windows-only additions; Linux uses its own packages
 
 If the default Vulkan build fails on this CPU, switch to the portable asset pattern.
 the rocblas variant bundles the rocBLAS kernels this GPU needs. The plain -test zip omits them
@@ -45,7 +45,7 @@ TOOLS = [
         ReleaseType.DATE,
         repo="espeak-ng/espeak-ng",
         asset_pattern=_SPEC["espeak_asset"],
-        in_use=_SPEC["in_use"],
+        in_use=_SPEC["additions_in_use"],
         deferred_reason=_SPEC["deferred_espeak"],
     ),
     ToolSpec(
@@ -53,7 +53,7 @@ TOOLS = [
         _SPEC["mecab_exe"],
         ReleaseType.PYPI,
         package="mecab-python3",
-        in_use=_SPEC["in_use"],
+        in_use=_SPEC["additions_in_use"],
         deferred_reason=_SPEC["deferred_mecab"],
     ),
 ]

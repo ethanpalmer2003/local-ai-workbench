@@ -2,19 +2,19 @@
 
 ```text
 <repo>/bat/windows/update_frameworks.bat --check-only
-<repo>/bat/windows/update_frameworks.bat --category speech --check-only
+<repo>/bat/windows/update_frameworks.bat --category llm-chat --check-only
 <repo>/bat/windows/update_frameworks.bat --only asr
 ```
 
 - Policy: install the latest aged release of every engine (see [aged adoption](../README.md#aged-adoption)). The retained fallback is the llama.cpp stable build as `vulkan-stable`, refreshed from the latest stable tag's nightly. Slow-shipping engines keep none. the previous install is only a trash rollback. [Build selection](../../config/llamacpp/BUILDS.md) covers the fallback.
 - Entry: [update_frameworks.py](update_frameworks.py). [framework_catalog.py](framework_catalog.py) composes catalogs and handlers. Shared download, verification and replacement logic lives in [update_shared.py](update_shared.py). [update_types.py](update_types.py) covers catalog types.
-- Categories: `llamacpp` -> [llamacpp/updates.py](llamacpp/updates.py) `speech` -> [speech/both/audiocpp/updates.py](speech/both/audiocpp/updates.py) `other` -> [shared/other_updates.py](shared/other_updates.py). ASR entries live in [speech/asr/updates.py](speech/asr/updates.py). Component keys resolve install paths through `framework_install_dir()`.
+- Groups: output sections and `--category` use the purpose groups from [framework_taxonomy.py](../../config/shared/framework_taxonomy.py): the model purposes plus `harnesses`, `benchmarks`, `review` and `tools`. A component serving several purposes is listed under each of them. Catalogs: [llamacpp/updates.py](llamacpp/updates.py), [speech/both/audiocpp/updates.py](speech/both/audiocpp/updates.py), [speech/asr/updates.py](speech/asr/updates.py), [shared/other_updates.py](shared/other_updates.py). Component keys resolve install paths through `framework_install_dir()`.
 - Check selected active entries first, print categories/status, then apply. `--category` and `--only KEY` combine `--only` includes children. Disabled entries remain skipped. Omit `--check-only` to install/update.
 - After the catalog passes, a `=== TOOLCHAINS ===` section checks npm, bun, uv and pip themselves against their registries and updates only the ones behind. It is skipped for `--only` and `--category` runs. Logic: [toolchains.py](toolchains.py).
 
 ## Output is one aligned
 
-- Output is one aligned table per category, one row per component: `tool`, then the kind that
+- Output is one aligned table per purpose group, one row per component: `tool`, then the kind that
   updates it, its status and any version detail. Kinds, ordered in [update_types.py](update_types.py):
   git fast-forward, github release, npm package, uv tool, app installer, vendor script, git snapshot, git
   fast-forward + build, git snapshot + build, pip wheel, local build.

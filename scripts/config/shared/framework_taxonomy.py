@@ -1,7 +1,9 @@
 """One taxonomy for frameworks and harnesses: purposes, catalog rows, activity and defaults.
 
-Purposes are the model categories the workbench selects frameworks for. Each framework lists the
-framework catalog tool prefixes whose in_use flag says whether it is active on an operating system.
+Purposes are the model categories the workbench selects frameworks for, and the purpose groups are
+the taxonomy's one grouping vocabulary: a catalog tool with several purposes appears under each
+group. Each framework lists the framework catalog tool prefixes whose in_use flag says whether it is
+active on an operating system.
 The default framework for a purpose is declared once for both systems or per system where they
 differ; a null entry leaves that purpose with no default there (Linux videogen, because ComfyUI
 ROCm is Windows-only). The default ranks above an active framework, and both rank above an
@@ -71,9 +73,40 @@ DEFAULTS: dict[str, dict[str, str | None]] = {
     "image": {"both": "sdcpp"},
     "videogen": {"windows": "comfyui", "linux": None},
 }
-KNOWN_INACTIVE_DEFAULTS: dict[str, dict[str, str]] = {
-    "linux": {"audiocpp": "AudioCpp publishes Windows release assets only"}
+KNOWN_INACTIVE_DEFAULTS: dict[str, dict[str, str]] = {}
+PURPOSE_TITLES: dict[str, str] = {
+    "llm-coding": "Coding LLM",
+    "llm-multilingual": "Multilingual LLM",
+    "llm-chat": "LLM",
+    "llm-projector": "LLM projector",
+    "asr": "ASR",
+    "tts": "TTS",
+    "tts-multilingual": "Multilingual TTS",
+    "image": "Image",
+    "videogen": "Video",
+    "embedding": "Embedding",
 }
+LLM_PURPOSES: tuple[str, ...] = ("llm-coding", "llm-multilingual", "llm-chat", "llm-projector", "embedding")
+EXTRA_GROUPS: tuple[tuple[str, str], ...] = (
+    ("harnesses", "Harnesses"),
+    ("benchmarks", "Benchmarks"),
+    ("review", "Review tools"),
+    ("tools", "Tools"),
+)
+TOOL_GROUP_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("speech/asr/", ("asr",)),
+    ("avalon", LLM_PURPOSES),
+    ("loom/", LLM_PURPOSES),
+    ("rustingstrata", LLM_PURPOSES),
+    ("coding_agent/", ("harnesses",)),
+    ("benchmarks/jscpd", ("review",)),
+    ("benchmarks/codecharta", ("review",)),
+    ("benchmarks/typescript", ("review",)),
+    ("shared/pstack", ("review",)),
+    ("benchmarks/", ("benchmarks",)),
+    ("tools/", ("tools",)),
+)
+GROUPS: tuple[tuple[str, str], ...] = tuple((purpose, PURPOSE_TITLES[purpose]) for purpose in PURPOSES) + EXTRA_GROUPS
 
 
 def coding_default() -> str:
@@ -92,6 +125,17 @@ def purposes_of(framework_id: str) -> tuple[str, ...]:
         if framework.id == framework_id:
             return framework.purposes
     raise ValueError(f"Unknown framework: {framework_id}")
+
+
+def tool_groups(tool_name: str) -> tuple[str, ...]:
+    """Every purpose group a catalog tool belongs to. A multi-purpose framework joins each purpose."""
+    for framework in FRAMEWORKS:
+        if any(tool_name == prefix or tool_name.startswith(prefix) for prefix in framework.tools):
+            return framework.purposes
+    for prefix, groups in TOOL_GROUP_RULES:
+        if tool_name == prefix or tool_name.startswith(prefix):
+            return groups
+    raise ValueError(f"No purpose group for catalog tool: {tool_name}")
 
 
 def default_framework(purpose: str, target: str) -> str | None:
@@ -138,10 +182,25 @@ def _validate_defaults() -> None:
                 raise ValueError(f"{purpose} default {framework_id} does not serve it")
 
 
+def _validate_groups() -> None:
+    group_ids = [group for group, _title in GROUPS]
+    if len(set(group_ids)) != len(group_ids):
+        raise ValueError("Framework taxonomy groups repeat")
+    if set(group_ids) != set(PURPOSES) | {group for group, _title in EXTRA_GROUPS}:
+        raise ValueError("Framework taxonomy groups must be the purposes plus the extra groups")
+    if not all(title.strip() for _group, title in GROUPS):
+        raise ValueError("Framework taxonomy groups need titles")
+    for prefix, groups in TOOL_GROUP_RULES:
+        unknown = set(groups) - set(group_ids)
+        if unknown:
+            raise ValueError(f"{prefix} names unknown groups: {sorted(unknown)}")
+
+
 def _validate() -> None:
     _validate_purposes()
     _validate_frameworks()
     _validate_defaults()
+    _validate_groups()
 
 
 _validate()

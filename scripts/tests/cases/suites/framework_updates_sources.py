@@ -14,6 +14,7 @@ from typing import Any
 import requests
 
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import framework_taxonomy as taxonomy
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks.llamacpp import rdna_release
@@ -229,7 +230,12 @@ class FrameworkUpdateSources(unittest.TestCase):
         }
         installed = {path.name for path in project_cfg.FRAMEWORKS_DIR.iterdir() if path.is_dir()}
         self.assertFalse(installed - covered - SELF_UPDATING_ROOTS)
-        self.assertEqual({tool.name for tool in cfg.TOOLS if not tool.in_use}, {"llamacpp/source"})
+        from scripts.shared.platform import api as platform_api
+
+        expected_inactive = {"llamacpp/source", "comfyui/rocm"}
+        if platform_api.TARGET == "linux":
+            expected_inactive |= {"speech/both/audiocpp/additions/espeak-ng", "speech/both/audiocpp/additions/mecab"}
+        self.assertEqual({tool.name for tool in cfg.TOOLS if not tool.in_use}, expected_inactive)
 
     def test_unused_tools_do_not_query_or_run(self):
         calls: list[str] = []
@@ -362,19 +368,33 @@ class FrameworkUpdateSources(unittest.TestCase):
         sdk = next(tool for tool in cfg.TOOLS if tool.name == "loom/sdk")
         serve = next(tool for tool in cfg.TOOLS if tool.name == "loom/serve")
         info = next(tool for tool in cfg.TOOLS if tool.name == "loom/tools")
+        from scripts.shared.platform import api as platform_api
+
         sdk_pattern, serve_pattern, info_pattern = (tool.asset_pattern or "" for tool in (sdk, serve, info))
-        self.assertTrue(re.search(sdk_pattern, "hrx_loom-0.2.0-py3-none-win_amd64.whl"))
+        linux = platform_api.TARGET == "linux"
+        sdk_good = (
+            "hrx_loom-0.2.0-py3-none-manylinux_2_39_x86_64.whl" if linux else "hrx_loom-0.2.0-py3-none-win_amd64.whl"
+        )
+        self.assertTrue(re.search(sdk_pattern, sdk_good))
+        other_platform = (
+            "hrx_loom-0.2.0-py3-none-win_amd64.whl" if linux else "hrx_loom-0.2.0-py3-none-manylinux_2_39_x86_64.whl"
+        )
         for other in (
-            "hrx_loom-0.2.0+debug-py3-none-win_amd64.whl",
-            "hrx_loom-0.2.0+tracy-py3-none-win_amd64.whl",
-            "hrx_loom-0.2.0+asan-py3-none-win_amd64.whl",
-            "hrx_loom-0.2.0-py3-none-manylinux_2_39_x86_64.whl",
+            sdk_good.replace("0.2.0", "0.2.0+debug"),
+            sdk_good.replace("0.2.0", "0.2.0+tracy"),
+            sdk_good.replace("0.2.0", "0.2.0+asan"),
+            other_platform,
         ):
             self.assertFalse(re.search(sdk_pattern, other), other)
-        self.assertTrue(re.search(serve_pattern, "loom-serve-0.2.0-win_amd64.zip"))
-        self.assertTrue(re.search(info_pattern, "amdf-info-0.2.0-win_amd64.zip"))
+        suffix = "manylinux_2_39_x86_64" if linux else "win_amd64"
+        self.assertTrue(re.search(serve_pattern, f"loom-serve-0.2.0-{suffix}.zip"))
+        self.assertTrue(re.search(info_pattern, f"amdf-info-0.2.0-{suffix}.zip"))
         self.assertTrue(
-            all(tool.category == "loom" and tool.in_use for tool in cfg.TOOLS if tool.name.startswith("loom/"))
+            all(
+                taxonomy.tool_groups(tool.name) == taxonomy.LLM_PURPOSES and tool.in_use
+                for tool in cfg.TOOLS
+                if tool.name.startswith("loom/")
+            )
         )
 
     def test_hrx_sources_update_while_local_work_stays_parked(self):
@@ -396,15 +416,26 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "prerelease": True,
                 "assets": [
                     {
+                        "name": "llama-b1-bin-ubuntu-vulkan-x64.tar.gz",
+                        "browser_download_url": "https://example.test/llama-b1-linux.tar.gz",
+                    },
+                    {
                         "name": "llama-b1-bin-win-vulkan-x64.zip",
                         "browser_download_url": "https://example.test/llama-b1.zip",
-                    }
+                    },
                 ],
             },
         ]
+        from scripts.shared.platform import api as platform_api
+
         release, asset = updater.get_release(tool, hooks=updater.UpdateHooks(get_json=FakeJson(releases)))
         self.assertEqual(release["tag_name"], "b1")
-        self.assertEqual(asset["name"], "llama-b1-bin-win-vulkan-x64.zip")
+        expected = (
+            "llama-b1-bin-ubuntu-vulkan-x64.tar.gz"
+            if platform_api.TARGET == "linux"
+            else "llama-b1-bin-win-vulkan-x64.zip"
+        )
+        self.assertEqual(asset["name"], expected)
 
     def test_a_gui_app_compares_the_release_recorded_at_install(self):
         """CodeCharta is an Electron app: running it for --version opens a window and times out."""
@@ -441,8 +472,9 @@ class FrameworkUpdateSources(unittest.TestCase):
                 target = Path(command[command.index("--target") + 1])
                 (target / "loom").mkdir(parents=True)
                 (target / "loom" / "__init__.py").write_text("", encoding="utf-8")
+                script_name = project_cfg.exe_name("loom-serve")
                 (target / "Scripts").mkdir()
-                (target / "Scripts" / "loom-serve.exe").write_bytes(b"exe")
+                (target / "Scripts" / script_name).write_bytes(b"exe")
                 return FakeResult(returncode=0)
 
             class WheelResponse:
@@ -461,7 +493,7 @@ class FrameworkUpdateSources(unittest.TestCase):
             )
             loom_updates.install_sdk(asset, root / "sdk", root, "loom/__init__.py", hooks=hooks)
             marker = json.loads((staged_dirs[0] / "INSTALL.json").read_text(encoding="utf-8"))
-            self.assertEqual(marker["console_script"], "Scripts/loom-serve.exe")
+            self.assertEqual(marker["console_script"], f"Scripts/{project_cfg.exe_name('loom-serve')}")
 
     def test_benchmark_catalog_is_grouped_under_frameworks_benchmarks(self):
         """a parked row is dropped before --only, so nothing here may be parked or it cannot install."""

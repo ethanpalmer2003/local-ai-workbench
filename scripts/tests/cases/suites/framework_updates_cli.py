@@ -99,7 +99,9 @@ class FrameworkUpdateCli(unittest.TestCase):
 
         with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
             entry.main(["--check-only", "--skip-comfyui"], runtime=self._update_runtime(folder, process))
-        self.assertEqual(len(calls), sum(tool.in_use for tool in cfg.TOOLS) - 1)
+        active = [tool for tool in cfg.TOOLS if tool.in_use]
+        expected = sum(tool.name != "comfyui/rocm" for tool in active)
+        self.assertEqual(len(calls), expected)
         self.assertTrue(all(check_only for _name, check_only in calls))
 
     def test_main_reports_failed_update_and_still_checks_remaining_tools(self):

@@ -11,15 +11,16 @@ ASR = {
 }
 
 AUDIOCPP = {
-    "in_use": False,
-    "deferred_release": "upstream publishes Windows release assets only",
+    "in_use": True,
+    "additions_in_use": False,
+    "deferred_release": None,
     "deferred_espeak": "the MSI unpack is Windows-only. Linux uses the system eSpeak NG package",
     "deferred_mecab": "portable provisioning reads the Windows wheel only",
-    "vulkan_asset": r"audio-.*-bin-windows-x64-vulkan\.zip$",
-    "rocm_asset": r"^audio-.*-bin-windows-x64-rocm[\d.]+-rocblas-test\.zip$",
+    "vulkan_asset": r"^audio-.*-bin-ubuntu-x64-vulkan\.tar\.gz$",
+    "rocm_asset": r"^audio-.*-bin-ubuntu-x64-rocm[\d.]+-rocblas-test\.tar\.gz$",
     "espeak_asset": r"^espeak-ng\.msi$",
-    "espeak_exe": "eSpeak NG/libespeak-ng.dll",
-    "mecab_exe": "libmecab.dll",
+    "espeak_exe": "espeak-ng",
+    "mecab_exe": "libmecab.so",
 }
 
 LLAMACPP = {

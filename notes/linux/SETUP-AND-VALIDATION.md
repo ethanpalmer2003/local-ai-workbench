@@ -54,7 +54,7 @@ Done on Linux Mint 27, 2026-12-30:
 - FreeHand opens from `~/Desktop/FreeHand.desktop`: wrapper waits for workbench, calls
   `start_nonlocal`, opens `http://127.0.0.1:5100/`. No Linux Electron build exists.
 - Framework defaults are shared with Windows. Linux leaves videogen empty because ComfyUI ROCm is
-  Windows-only, and records the AudioCpp defaults as known inactive (upstream Windows assets only).
+  Windows-only. AudioCpp installs Linux Ubuntu Vulkan and ROCm tarballs from the same releases.
 
 ## What is left
 
@@ -88,7 +88,6 @@ Done on Linux Mint 27, 2026-12-30:
 
 No Linux path yet. each catalog `deferred_reason` covers the detail:
 
-- AudioCpp Vulkan/ROCm: upstream Windows assets only. Linux needs a source build.
 - eSpeak NG MSI unpack: Linux uses the system package.
 - MeCab portable provisioning: Windows wheel only.
 - ComfyUI ROCm: Windows-only framework; its launcher pair and vendor updater have no Linux path.

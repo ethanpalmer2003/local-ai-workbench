@@ -1,8 +1,7 @@
 """Compose the llama.cpp, speech and other framework catalogs."""
 
-from dataclasses import replace
-
-from scripts.config.shared.framework_taxonomy import FRAMEWORKS, HARNESSES, default_framework
+from scripts.config.shared.framework_taxonomy import FRAMEWORKS, GROUPS, HARNESSES, default_framework
+from scripts.config.shared.framework_taxonomy import tool_groups as tool_groups
 from scripts.download.frameworks import update_shared
 from scripts.download.frameworks.llamacpp import rdna_release
 from scripts.download.frameworks.llamacpp import updates as llamacpp_updates
@@ -20,7 +19,7 @@ from scripts.download.frameworks.update_types import ToolSpec as ToolSpec
 from scripts.download.frameworks.update_types import update_kind as update_kind
 
 CONFIG_MODULES = frozenset({__name__, update_shared.__name__, llamacpp_updates.__name__})
-CATEGORIES = dict(update_shared.CATEGORY_HEADINGS)
+CATEGORIES = dict(GROUPS)
 CATALOGS = {
     "llamacpp": llamacpp_updates.TOOLS,
     "speech": audiocpp_updates.TOOLS,
@@ -28,7 +27,7 @@ CATALOGS = {
     "loom": loom_updates.TOOLS,
     "other": other_updates.TOOLS,
 }
-TOOLS = [replace(tool, category=category) for category, tools in CATALOGS.items() for tool in tools]
+TOOLS = [tool for tools in CATALOGS.values() for tool in tools]
 
 update_shared.MANAGED_HANDLERS.update(
     {

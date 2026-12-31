@@ -21,6 +21,7 @@ import psutil
 import requests
 
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import framework_taxonomy as taxonomy
 from scripts.config.trash import archive_path
 from scripts.download.frameworks import github
 from scripts.download.frameworks import update_types as cfg
@@ -68,14 +69,7 @@ __all__ = [
 MARKER_NAME = ".release_published_at"
 ASSET_MARKER_NAME = ".release_asset"
 VERSION_CACHE = project_cfg.component("shared").cache_dir / "framework_versions.json"
-CATEGORY_HEADINGS = (
-    ("llamacpp", "LLAMA.CPP"),
-    ("speech", "TTS / ASR"),
-    ("asr", "ASR"),
-    ("loom", "LOOM"),
-    ("other", "OTHER"),
-    ("broken", "BROKEN BUT UPDATING"),
-)
+CATEGORY_HEADINGS = (*((group, title.upper()) for group, title in taxonomy.GROUPS), ("broken", "BROKEN BUT UPDATING"))
 EXPANDED_STATUSES = ("CHECK FAILED", "SKIPPED BY OPTION")
 STATUS_LABELS = {
     "CHECK FAILED": "check failed",
@@ -164,7 +158,8 @@ class UpdateSummary:
     skipped: list[str] = field(default_factory=list)
     apply_keys: set[str] = field(default_factory=set)
     patch_sources: list[tuple[cfg.ToolSpec, Path, str]] = field(default_factory=list)
-    categories: dict[str, str] = field(default_factory=dict)
+    group_members: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    overrides: dict[str, str] = field(default_factory=dict)
     kinds: dict[str, str] = field(default_factory=dict)
     group_keys: dict[str, str] = field(default_factory=dict)
     timings: dict[str, dict[str, float]] = field(default_factory=dict)
@@ -210,7 +205,7 @@ class UpdateSummary:
     def record(self, tool: cfg.ToolSpec, group: str, detail: str = "", actionable: bool = False) -> None:
         """one line per component: pi packages, command-code CLI and desktop, Strata parts."""
         label = tool_label(tool)
-        self.categories[label] = tool.category
+        self.group_members[label] = taxonomy.tool_groups(tool.name)
         self.kinds[label] = cfg.update_kind(tool)
         self.group_keys[label] = tool.group or tool.name
         getattr(self, group).append(label + (f" :: {detail}" if detail else ""))
@@ -224,6 +219,8 @@ class UpdateSummary:
         self.apply_keys.discard(label)
         self.group_keys.pop(label, None)
         self.kinds.pop(label, None)
+        self.group_members.pop(label, None)
+        self.overrides.pop(label, None)
         self.patch_sources[:] = [entry for entry in self.patch_sources if tool_label(entry[0]) != label]
 
     def rows(
@@ -252,7 +249,11 @@ class UpdateSummary:
         return frozenset(keys)
 
     def _in_category(self, entry: str, category: str) -> bool:
-        return self.categories.get(entry.partition(" :: ")[0], "other") == category
+        label = entry.partition(" :: ")[0]
+        override = self.overrides.get(label)
+        if override is not None:
+            return override == category
+        return category in self.group_members.get(label, ())
 
     def kinds_present(self, category: str) -> list[str]:
         seen = {

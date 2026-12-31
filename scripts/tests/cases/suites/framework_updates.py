@@ -46,10 +46,10 @@ class MirrorRun(FakeRun):
 class FrameworkUpdates(unittest.TestCase):
     pi_tool = next(tool for tool in cfg.TOOLS if tool.package == "@earendil-works/pi-coding-agent")
 
-    def test_category_selects_only_speech_and_preserves_check_only(self):
+    def test_category_selects_only_one_purpose_and_preserves_check_only(self):
         tools = [
-            cfg.ToolSpec("llamacpp/demo", "tool.exe", cfg.ReleaseType.DATE, category="llamacpp"),
-            cfg.ToolSpec("tts/demo", "tool.exe", cfg.ReleaseType.DATE, category="speech"),
+            cfg.ToolSpec("coding_agent/demo", "tool.exe", cfg.ReleaseType.DATE),
+            cfg.ToolSpec("speech/asr/demo", "tool.exe", cfg.ReleaseType.DATE),
         ]
         seen: list[tuple[str, bool]] = []
 
@@ -64,10 +64,10 @@ class FrameworkUpdates(unittest.TestCase):
                 tools=tools, process_tool=check, cache_dir=Path(folder), logs_dir=Path(folder)
             )
             with contextlib.redirect_stdout(io.StringIO()) as output:
-                self.assertEqual(entry.main(["--category", "speech", "--check-only"], runtime=runtime), 0)
-        self.assertEqual(seen, [("tts/demo", True)])
-        self.assertIn("=== TTS / ASR ===", output.getvalue())
-        self.assertNotIn("=== LLAMA.CPP ===", output.getvalue())
+                self.assertEqual(entry.main(["--category", "asr", "--check-only"], runtime=runtime), 0)
+        self.assertEqual(seen, [("speech/asr/demo", True)])
+        self.assertIn("=== ASR ===", output.getvalue())
+        self.assertNotIn("=== HARNESSES ===", output.getvalue())
 
     def test_tar_release_keeps_sibling_native_libraries(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -101,26 +101,33 @@ class FrameworkUpdates(unittest.TestCase):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/both/audiocpp/rocm")
         self.assertTrue(tool.in_use)
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
-        plain = {
+        from scripts.shared.platform import api as platform_api
+
+        windows_plain = {
             "name": "audio-v0.9.7-bin-windows-x64-rocm10.0.0-test.zip",
-            "browser_download_url": "https://example.test/plain.zip",
+            "browser_download_url": "https://example.test/windows-plain.zip",
         }
-        rocblas = {
+        windows_rocblas = {
             "name": "audio-v0.9.7-bin-windows-x64-rocm10.0.0-rocblas-test.zip",
-            "browser_download_url": "https://example.test/rocblas.zip",
+            "browser_download_url": "https://example.test/windows-rocblas.zip",
         }
-        ubuntu = {
+        ubuntu_plain = {
             "name": "audio-v0.9.7-bin-ubuntu-x64-rocm10.0.0-test.tar.gz",
-            "browser_download_url": "https://example.test/ubuntu.tar.gz",
+            "browser_download_url": "https://example.test/ubuntu-plain.tar.gz",
+        }
+        ubuntu_rocblas = {
+            "name": "audio-v0.9.7-bin-ubuntu-x64-rocm10.0.0-rocblas-test.tar.gz",
+            "browser_download_url": "https://example.test/ubuntu-rocblas.tar.gz",
         }
         payload = {
             "tag_name": "v0.9.7",
             "published_at": "2026-12-01T00:00:00Z",
             "prerelease": False,
-            "assets": [ubuntu, rocblas, plain],
+            "assets": [ubuntu_plain, windows_plain, ubuntu_rocblas, windows_rocblas],
         }
+        expected = windows_rocblas if platform_api.TARGET == "windows" else ubuntu_rocblas
         _, selected = updater.get_release(tool, hooks=updater.UpdateHooks(get_json=FakeJson(payload)))
-        self.assertEqual(selected, rocblas)
+        self.assertEqual(selected, expected)
 
     def test_whisper_stable_release_resolves_its_linked_binary_release(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/asr/whispercpp/vulkan-build")
@@ -165,9 +172,16 @@ class FrameworkUpdates(unittest.TestCase):
                 return nightly
             raise AssertionError(url)
 
+        from scripts.shared.platform import api as platform_api
+
         release, asset = llamacpp_updates.stable_release(tool, updater.UpdateHooks(get_json=get_json))
         self.assertEqual(release["tag_name"], "v1.2.0")
-        self.assertEqual(asset["name"], "llama-b13368-bin-win-vulkan-x64.zip")
+        expected = (
+            "llama-b13368-bin-win-vulkan-x64.zip"
+            if platform_api.TARGET == "windows"
+            else "llama-b13368-bin-ubuntu-vulkan-x64.tar.gz"
+        )
+        self.assertEqual(asset["name"], expected)
         self.assertEqual(len(calls), 2)
         self.assertIsNotNone(tool.version_regex)
         self.assertRegex("version: 1.2.0-dev (build 13368, commit 7b923e6)", tool.version_regex or "")
@@ -183,9 +197,9 @@ class FrameworkUpdates(unittest.TestCase):
     def test_final_status_groups_appear_once_in_order_and_unused_tools_are_not_processed(self):
         """Inactive entries are ignored outright: not checked, not listed."""
         tools = [
-            cfg.ToolSpec("patched-source", "", cfg.ReleaseType.SOURCE),
-            cfg.ToolSpec("unused-a", "", cfg.ReleaseType.BAT, in_use=False),
-            cfg.ToolSpec("unused-b", "", cfg.ReleaseType.BAT, in_use=False),
+            cfg.ToolSpec("benchmarks/patched-source", "", cfg.ReleaseType.SOURCE),
+            cfg.ToolSpec("benchmarks/unused-a", "", cfg.ReleaseType.BAT, in_use=False),
+            cfg.ToolSpec("benchmarks/unused-b", "", cfg.ReleaseType.BAT, in_use=False),
         ]
 
         def process(tool: cfg.ToolSpec, _folder: Path, _check: bool, summary: updater.UpdateSummary | None = None):
@@ -205,9 +219,9 @@ class FrameworkUpdates(unittest.TestCase):
         text = output.getvalue()
         self.assertEqual(text.count("| manual merge/rebuild |"), 1)
         self.assertNotIn("NOT CURRENTLY IN USE", text)
-        self.assertNotIn("unused-a", text)
-        self.assertNotIn("unused-b", text)
-        self.assertNotIn("=== unused-a ===", text)
+        self.assertNotIn("benchmarks/unused-a", text)
+        self.assertNotIn("benchmarks/unused-b", text)
+        self.assertNotIn("=== benchmarks/unused-a ===", text)
 
     def test_strata_is_never_checked_here(self):
         """Strata updates only inside its own app, so this updater has no entry and no handler."""
@@ -462,7 +476,7 @@ class FrameworkUpdates(unittest.TestCase):
 
     def test_a_current_only_table_drops_the_detail_column(self):
         summary = updater.UpdateSummary()
-        tool = cfg.ToolSpec("benchmarks/demo", "", cfg.ReleaseType.SOURCE, category="other")
+        tool = cfg.ToolSpec("benchmarks/demo", "", cfg.ReleaseType.SOURCE)
         summary.record(tool, "current")
         with contextlib.redirect_stdout(io.StringIO()) as output:
             summary.print()
@@ -472,7 +486,7 @@ class FrameworkUpdates(unittest.TestCase):
 
     def test_summary_collapses_a_component_onto_one_line(self):
         summary = updater.UpdateSummary()
-        app = cfg.ToolSpec("coding_agent/demo-app", "", cfg.ReleaseType.DESKTOP, category="other")
+        app = cfg.ToolSpec("coding_agent/demo-app", "", cfg.ReleaseType.DESKTOP)
         summary.record(app, "current", "engine: 0.1.57")
         summary.record(app, "current", "app: 0.2.11")
         pi = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/pi")
@@ -495,34 +509,31 @@ class FrameworkUpdates(unittest.TestCase):
     def test_summary_nests_status_under_update_kind_inside_its_category(self):
         """the actionable row sorts above the current one, and a current row shows a dash."""
         summary = updater.UpdateSummary()
-        git = cfg.ToolSpec("benchmarks/demo", "", cfg.ReleaseType.SOURCE, category="other")
-        npm = cfg.ToolSpec("coding_agent/demo", "", cfg.ReleaseType.NPM, category="other")
-        release = cfg.ToolSpec("tts/demo", "", cfg.ReleaseType.DATE, category="speech")
+        git = cfg.ToolSpec("benchmarks/git-demo", "", cfg.ReleaseType.SOURCE)
+        npm = cfg.ToolSpec("benchmarks/npm-demo", "", cfg.ReleaseType.NPM)
+        release = cfg.ToolSpec("speech/asr/demo", "", cfg.ReleaseType.DATE)
         summary.record(git, "current")
         summary.record(npm, "available")
         summary.record(release, "available")
         with contextlib.redirect_stdout(io.StringIO()) as output:
             summary.print()
         text = output.getvalue()
-        other = text.split("=== OTHER ===", 1)[1]
-        speech = text.split("=== TTS / ASR ===", 1)[1].split("=== OTHER ===", 1)[0]
-        self.assertLess(other.index("coding_agent/demo"), other.index("benchmarks/demo"))
-        self.assertIn("| benchmarks/demo", other)
-        self.assertRegex(other, r"\| benchmarks/demo\s+\| git fast-forward\s+\| - ")
-        self.assertIn("| benchmarks/demo", other)
-        self.assertIn("| coding_agent/demo", other)
-        self.assertIn("git fast-forward", other)
-        self.assertIn("npm package", other)
-        self.assertNotIn("npm package", speech)
-        self.assertIn("github release", speech)
-        self.assertIn("| tts/demo", speech)
+        asr = text.split("=== ASR ===", 1)[1].split("=== BENCHMARKS ===", 1)[0]
+        benchmarks = text.split("=== BENCHMARKS ===", 1)[1]
+        self.assertLess(benchmarks.index("benchmarks/npm-demo"), benchmarks.index("benchmarks/git-demo"))
+        self.assertIn("| benchmarks/git-demo", benchmarks)
+        self.assertRegex(benchmarks, r"\| benchmarks/git-demo\s+\| git fast-forward\s+\| - ")
+        self.assertIn("| benchmarks/npm-demo", benchmarks)
+        self.assertIn("git fast-forward", benchmarks)
+        self.assertIn("npm package", benchmarks)
+        self.assertNotIn("npm package", asr)
+        self.assertIn("github release", asr)
+        self.assertIn("| speech/asr/demo", asr)
 
     def test_a_component_split_across_update_kinds_is_expanded_not_repeated(self):
         summary = updater.UpdateSummary()
-        cli = cfg.ToolSpec("coding_agent/demo", "", cfg.ReleaseType.NPM, category="other")
-        app = cfg.ToolSpec(
-            "coding_agent/demo-desktop", "", cfg.ReleaseType.DESKTOP, category="other", group="coding_agent/demo"
-        )
+        cli = cfg.ToolSpec("coding_agent/demo", "", cfg.ReleaseType.NPM)
+        app = cfg.ToolSpec("coding_agent/demo-desktop", "", cfg.ReleaseType.DESKTOP, group="coding_agent/demo")
         summary.record(cli, "current")
         summary.record(app, "current")
         with contextlib.redirect_stdout(io.StringIO()) as output:
@@ -551,7 +562,7 @@ class FrameworkUpdates(unittest.TestCase):
         summary = updater.UpdateSummary()
         summary.record(hrx, "current")
         for label in update_frameworks._broken_tools([hrx]):
-            summary.categories[label] = "broken"
+            summary.overrides[label] = "broken"
         with contextlib.redirect_stdout(io.StringIO()) as output:
             summary.print()
         text = output.getvalue()
@@ -604,8 +615,11 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertIn("custom node(s) behind", summary.available[0])
 
     def test_all_checks_and_grouped_plan_precede_updates_and_failed_checks_are_not_applied(self):
-        tools = [cfg.ToolSpec(name, "", cfg.ReleaseType.SOURCE) for name in ("new", "current", "patched", "broken")]
-        tools.append(cfg.ToolSpec("unused", "", cfg.ReleaseType.BAT, in_use=False))
+        tools = [
+            cfg.ToolSpec(name, "", cfg.ReleaseType.SOURCE)
+            for name in ("benchmarks/new", "benchmarks/current", "benchmarks/patched", "benchmarks/broken")
+        ]
+        tools.append(cfg.ToolSpec("benchmarks/unused", "", cfg.ReleaseType.BAT, in_use=False))
         events = []
 
         def process(tool: cfg.ToolSpec, _folder: Path, check_only: bool, summary: updater.UpdateSummary | None = None):
@@ -615,13 +629,16 @@ class FrameworkUpdates(unittest.TestCase):
                 assert summary is not None
                 summary.record(
                     tool,
-                    {"new": "available", "current": "current", "patched": "manual_rebuild", "broken": "available"}[
-                        tool.name
-                    ],
+                    {
+                        "benchmarks/new": "available",
+                        "benchmarks/current": "current",
+                        "benchmarks/patched": "manual_rebuild",
+                        "benchmarks/broken": "available",
+                    }[tool.name],
                 )
-                return tool.name != "broken"
+                return tool.name != "benchmarks/broken"
             self.assertEqual(events[:4], [(tool.name, True) for tool in tools[:4]])
-            self.assertEqual(tool.name, "new")
+            self.assertEqual(tool.name, "benchmarks/new")
             return True
 
         with CasePaths(__file__).temporary_directory() as folder:
@@ -641,8 +658,8 @@ class FrameworkUpdates(unittest.TestCase):
             self.assertIn("1 update available", text)
             self.assertLess(text.index("check failed"), text.index("=== APPLYING UPDATES ==="))
             self.assertNotIn("NOT CURRENTLY IN USE", text)
-            self.assertNotIn(("unused", True), events)
-            self.assertEqual(events[-1], ("new", False))
+            self.assertNotIn(("benchmarks/unused", True), events)
+            self.assertEqual(events[-1], ("benchmarks/new", False))
             log = next(Path(folder).rglob("*.log")).read_text()
             self.assertIn("Status: SOURCE UP TO DATE", log)
 
