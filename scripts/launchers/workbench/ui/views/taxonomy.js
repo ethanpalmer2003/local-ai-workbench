@@ -28,12 +28,17 @@ function purposeDetails(parent) {
       el('span', { text: child.title }),
       child.default ? stateChip(child.default, 'default') : el('span', { class: 'muted', text: 'none' }),
     );
-    const chips = el(
-      'div',
-      { class: 'state-chips' },
-      ...child.frameworks.map((row) => stateChip(row.id, row.state)),
-    );
-    leaf.append(summary, chips);
+    const others = child.frameworks.filter((row) => row.state !== 'default');
+    leaf.append(summary);
+    if (others.length) {
+      leaf.append(
+        el(
+          'div',
+          { class: 'state-chips' },
+          ...others.map((row) => stateChip(row.id, row.state)),
+        ),
+      );
+    }
     details.append(leaf);
   }
   return details;
