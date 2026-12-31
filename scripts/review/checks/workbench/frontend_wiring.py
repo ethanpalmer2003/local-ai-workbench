@@ -16,7 +16,7 @@ from scripts.launchers.shared.services import service_lifecycle
 from scripts.launchers.speech.asr.shared import practice_runtime, stages
 from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
 from scripts.launchers.workbench import api as workbench_api
-from scripts.launchers.workbench import harness_defs, ui_links
+from scripts.launchers.workbench import harness_defs, taxonomy_view, ui_links
 from scripts.review.checks.workbench import ui_contract
 from scripts.review.checks.workbench.frontend_core import (
     SETTINGS_CONTRACTS,
@@ -795,6 +795,24 @@ def _workbench_media_choice_issues() -> list[str]:
     return issues
 
 
+def _workbench_taxonomy_issues() -> list[str]:
+    """One family id keeps one title across the purpose tree and the engine groups."""
+    payload = taxonomy_view.payload()
+    sections = {section["id"]: section for section in payload["sections"]}
+    purposes = {row["id"]: row["title"] for row in sections["purposes"]["children"]}
+    frameworks = {row["id"]: row["title"] for row in sections["frameworks"]["children"]}
+    issues = [
+        f"taxonomy family {family} is {frameworks.get(family)!r} under frameworks but {title!r} under purposes"
+        for family, title in purposes.items()
+        if frameworks.get(family) != title
+    ]
+    if set(frameworks) != set(purposes):
+        issues.append(
+            f"taxonomy framework families {sorted(frameworks)} do not match purpose families {sorted(purposes)}"
+        )
+    return issues
+
+
 def _workbench_group_issues() -> list[str]:
     """Workbench tabs, endpoints, owners and harness routes must mirror backend ownership."""
     metadata = workbench_api.ui_metadata()
@@ -822,6 +840,7 @@ def _workbench_group_issues() -> list[str]:
         *ui_contract.collapsible_issues(),
         *_workbench_review_issues(),
         *_workbench_media_choice_issues(),
+        *_workbench_taxonomy_issues(),
     ]
 
 

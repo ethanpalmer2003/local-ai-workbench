@@ -50,7 +50,7 @@ class FrameworkTaxonomyTests(unittest.TestCase):
         for tool in framework_catalog.TOOLS:
             owners = [
                 ("frameworks", leaf, entry.id)
-                for leaf, _title, entries in taxonomy.ENGINE_GROUPS
+                for leaf, entries in taxonomy.ENGINE_GROUPS
                 for entry in entries
                 if matches(tool.name, entry.tools)
             ]
@@ -74,6 +74,11 @@ class FrameworkTaxonomyTests(unittest.TestCase):
         self.assertEqual(taxonomy.group_leaves("asr"), ("asr",))
         self.assertEqual(taxonomy.group_leaves("harnesses"), ("harnesses",))
         self.assertEqual({parent for parent, _title, _leaves in taxonomy.PURPOSE_TREE}, {"llm", "speech", "media"})
+        self.assertEqual(
+            {parent: title for parent, title, _leaves in taxonomy.PURPOSE_TREE},
+            {family: taxonomy.FAMILY_TITLES[family] for family, _entries in taxonomy.ENGINE_GROUPS},
+        )
+        self.assertEqual(len(set(taxonomy.FAMILY_TITLES.values())), len(taxonomy.FAMILY_TITLES))
         for _parent, parent_title, leaves in taxonomy.PURPOSE_TREE:
             for leaf in leaves:
                 self.assertNotEqual(taxonomy.PURPOSE_TITLES[leaf].casefold(), parent_title.casefold())

@@ -181,9 +181,9 @@ def _engine_node(
 
 def _engine_section(targets: list[str], owners: dict[str, list[framework_catalog.ToolSpec]]) -> dict[str, object]:
     leaf_nodes = []
-    for leaf, leaf_title, entries in taxonomy.ENGINE_GROUPS:
+    for leaf, entries in taxonomy.ENGINE_GROUPS:
         children = [_engine_node(entry, leaf, targets, owners.get(entry.id, [])) for entry in entries]
-        leaf_nodes.append(_node(leaf, leaf_title, "leaf", children=children))
+        leaf_nodes.append(_node(leaf, taxonomy.FAMILY_TITLES[leaf], "leaf", children=children))
     return _node("frameworks", "Frameworks", "section", children=leaf_nodes, open_default=True)
 
 

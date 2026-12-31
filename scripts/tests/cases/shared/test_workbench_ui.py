@@ -251,7 +251,27 @@ class WorkbenchUiTests(unittest.TestCase):
         sections = {row["id"]: row for row in payload["sections"]}
         self.assertEqual(list(sections), ["purposes", "frameworks", "tools", "harnesses", "skipped"])
         self.assertTrue(all(section["open"] for section in payload["sections"]))
+        self.assert_open_defaults(payload)
+        parents = {row["id"]: row for row in sections["purposes"]["children"]}
+        self.assertEqual(set(parents), {"llm", "speech", "media"})
+        self.assert_purpose_tree(parents, taxonomy)
+        framework_leaves = {row["id"]: row for row in sections["frameworks"]["children"]}
+        self.assert_framework_tree(parents, framework_leaves)
+        self.assert_no_same_collapse(payload)
+        tool_leaves = {row["id"]: row for row in sections["tools"]["children"]}
+        self.assertEqual(tool_leaves["chat-interfaces"]["children"][0]["title"], "tools/open-webui")
+        self.assertNotIn("llamacpp", {row["id"] for row in sections["tools"]["children"]})
+        harnesses = {row["id"]: row for row in sections["harnesses"]["children"]}
+        self.assertEqual(set(harnesses), set(taxonomy.HARNESSES))
+        skipped = {row["title"] for row in sections["skipped"]["children"]}
+        self.assertIn("comfyui/rocm", skipped)
+        for tool in framework_catalog.TOOLS:
+            section, leaf, owner = taxonomy.component_owner(tool.name)
+            self.assertIn(section, {"frameworks", "tools", "harnesses"})
+            self.assertTrue(leaf and owner)
+        self.assert_taxonomy_markup()
 
+    def assert_open_defaults(self, payload):
         def check_open_defaults(node):
             if node["kind"] in {"section", "parent"}:
                 self.assertTrue(node["open"], node["id"])
@@ -262,8 +282,8 @@ class WorkbenchUiTests(unittest.TestCase):
 
         for section in payload["sections"]:
             check_open_defaults(section)
-        parents = {row["id"]: row for row in sections["purposes"]["children"]}
-        self.assertEqual(set(parents), {"llm", "speech", "media"})
+
+    def assert_purpose_tree(self, parents, taxonomy):
         llm = {row["id"]: row for row in parents["llm"]["children"]}
         coding = llm["llm-coding"]
         self.assertEqual(coding["children"], [])
@@ -278,21 +298,25 @@ class WorkbenchUiTests(unittest.TestCase):
                 self.assertEqual(states, sorted(states), leaf["id"])
         media = {row["id"]: row for row in parents["media"]["children"]}
         video_badges = [badge["text"] for badge in media["videogen"]["badges"]]
-        self.assertEqual(
-            video_badges,
-            ["comfyui · Windows default", "sdcpp", "comfyui · Linux inactive"],
-        )
-        framework_leaves = {row["id"]: row for row in sections["frameworks"]["children"]}
-        self.assertIn("llm-inference", framework_leaves)
-        self.assertEqual(framework_leaves["llm-inference"]["title"], "LLM inference engines")
-        llm_engines = {row["id"]: row for row in framework_leaves["llm-inference"]["children"]}
+        self.assertEqual(video_badges, ["comfyui · Windows default", "sdcpp", "comfyui · Linux inactive"])
+
+    def assert_framework_tree(self, parents, framework_leaves):
+        for family_id, parent in parents.items():
+            self.assertEqual(framework_leaves[family_id]["title"], parent["title"])
+        self.assertEqual(framework_leaves["llm"]["title"], "LLM inference engines")
+        llm_engines = {row["id"]: row for row in framework_leaves["llm"]["children"]}
         for engine in ("llamacpp", "koboldcpp", "polystrata", "strata", "avalon", "loom", "rustingstrata"):
             self.assertIn(engine, llm_engines)
         self.assertTrue(llm_engines["llamacpp"]["children"])
         self.assertEqual(llm_engines["avalon"]["children"], [])
         self.assertEqual(llm_engines["koboldcpp"]["children"], [])
         self.assertEqual(llm_engines["polystrata"]["children"], [])
+        media_engines = {row["id"]: row for row in framework_leaves["media"]["children"]}
+        self.assertEqual(
+            [badge["text"] for badge in media_engines["comfyui"]["badges"]], ["Windows active", "Linux inactive"]
+        )
 
+    def assert_no_same_collapse(self, payload):
         def check_no_same_collapse(node):
             children = node.get("children") or []
             if len(children) == 1:
@@ -302,22 +326,8 @@ class WorkbenchUiTests(unittest.TestCase):
 
         for section in payload["sections"]:
             check_no_same_collapse(section)
-        media_engines = {row["id"]: row for row in framework_leaves["media-engines"]["children"]}
-        self.assertEqual(
-            [badge["text"] for badge in media_engines["comfyui"]["badges"]],
-            ["Windows active", "Linux inactive"],
-        )
-        tool_leaves = {row["id"]: row for row in sections["tools"]["children"]}
-        self.assertEqual(tool_leaves["chat-interfaces"]["children"][0]["title"], "tools/open-webui")
-        self.assertNotIn("llamacpp", {row["id"] for row in sections["tools"]["children"]})
-        harnesses = {row["id"]: row for row in sections["harnesses"]["children"]}
-        self.assertEqual(set(harnesses), set(taxonomy.HARNESSES))
-        skipped = {row["title"] for row in sections["skipped"]["children"]}
-        self.assertIn("comfyui/rocm", skipped)
-        for tool in framework_catalog.TOOLS:
-            section, leaf, owner = taxonomy.component_owner(tool.name)
-            self.assertIn(section, {"frameworks", "tools", "harnesses"})
-            self.assertTrue(leaf and owner)
+
+    def assert_taxonomy_markup(self):
         taxonomy_js = (server.UI_DIR / "views" / "taxonomy.js").read_text(encoding="utf-8")
         self.assertIn("renderNode", taxonomy_js)
         self.assertIn("taxonomy-node", taxonomy_js)
