@@ -13,6 +13,7 @@ UI_SUFFIXES = frozenset({".js", ".cjs", ".html"})
 EXCLUDED = frozenset({"node_modules", "__pycache__", "state", "output"})
 SENTENCE = re.compile(r"[.!?]\s+[A-Z]")
 LITERAL = re.compile(r"(['\"`])((?:\\.|(?!\1).)*)\1")
+HINT_ELEMENT = re.compile(r"<([a-z0-9]+)\b([^>]*\bclass=[\"'][^\"']*\bhint\b[^\"']*[\"'][^>]*)>(.*?)</\1>", re.I | re.S)
 POLLING = re.compile(r"\bsetInterval\s*\(")
 DATA_POLL = re.compile(r"\b(?:refresh|fetch|api\.|status|lifecycle|poll|load)\b", re.IGNORECASE)
 PROMPT_LITERALS = (
@@ -86,6 +87,22 @@ def _prose_issues(paths: list[Path] | None = None) -> list[str]:
                 line = source[: match.start()].count("\n") + 1
                 issues.append(f"{relative_path(path)}:{line}: explanatory UI sentence {value[:60]!r}")
         issues.extend(_html_text_issues(path, text))
+    return issues
+
+
+def _static_hint_issues(paths: list[Path] | None = None) -> list[str]:
+    """Every hint element binds to a state id; static hint prose is not displayed."""
+    issues: list[str] = []
+    files = [path for path in (_served_ui_files() if paths is None else paths) if path.suffix == ".html"]
+    for path in files:
+        source = _without_comments(_read(path))
+        for match in HINT_ELEMENT.finditer(source):
+            if re.search(r"\bid=[\"'][^\"']+[\"']", match.group(2)):
+                continue
+            text = " ".join(re.sub(r"<[^>]+>", " ", match.group(3)).split())
+            if text:
+                line = source[: match.start()].count("\n") + 1
+                issues.append(f"{relative_path(path)}:{line}: static hint text {text[:60]!r}")
     return issues
 
 
@@ -693,6 +710,7 @@ def _runtime_display_issues(settings: str) -> list[str]:
 def all_issues() -> list[str]:
     return (
         _prose_issues()
+        + _static_hint_issues()
         + _polling_issues()
         + _model_label_issues()
         + _category_label_issues()

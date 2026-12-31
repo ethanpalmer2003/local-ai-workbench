@@ -23,6 +23,17 @@ class UiContractTests(unittest.TestCase):
             issues = ui_contract._prose_issues([path])
         self.assertEqual(issues, [])
 
+    def test_hint_audit_flags_static_hint_and_allows_bound_status(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "view.html"
+            path.write_text(
+                '<p class="hint">Static explanatory text</p><p id="state" class="hint">Loading...</p>\n',
+                encoding="utf-8",
+            )
+            issues = ui_contract._static_hint_issues([path])
+        self.assertEqual(len(issues), 1)
+        self.assertIn("static hint text", issues[0])
+
     def test_polling_audit_flags_data_refresh_and_allows_audio_flush(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "view.js"
@@ -51,6 +62,7 @@ class UiContractTests(unittest.TestCase):
 
     def test_live_ui_contract_audits_pass(self):
         self.assertEqual(ui_contract._prose_issues(), [])
+        self.assertEqual(ui_contract._static_hint_issues(), [])
         self.assertEqual(ui_contract._polling_issues(), [])
         self.assertEqual(ui_contract._model_label_issues(), [])
         self.assertEqual(ui_contract._static_view_issues(), [])
