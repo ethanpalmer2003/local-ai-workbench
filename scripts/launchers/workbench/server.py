@@ -259,6 +259,13 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         mount = practice_mount(path)
         return self._authorized() or (mount is not None and practice_public(mount))
 
+    def _gateway_unauthorized(self) -> None:
+        """A browser navigation gets the token prompt; API fetches get the JSON 401."""
+        if "text/html" in self.headers.get("Accept", ""):
+            send_bytes(self, 401, LOGIN_PAGE, "text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
+            return
+        send_json_error(self, 401, "Workbench token required", "unauthorized")
+
     def _send_conditional(self, body: bytes, content_type: str, cache_control: str) -> None:
         """Send body with a strong ETag, or an empty 304 when the caller's copy still matches."""
         etag = '"' + hashlib.sha256(body).hexdigest() + '"'
@@ -299,7 +306,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             return
         if parsed.path.startswith("/gateway/"):
             if not self._gateway_authorized(parsed.path):
-                send_json_error(self, 401, "Workbench token required", "unauthorized")
+                self._gateway_unauthorized()
                 return
             self._proxy("GET", parsed.path, parsed.query)
             return

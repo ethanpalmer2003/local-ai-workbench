@@ -307,6 +307,8 @@ class WorkbenchServerTests(unittest.TestCase):
             login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
             cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
             gateway = requests.get(base + "/gateway/sdcpp/v1/models", headers=cookie, timeout=2)
+            gateway_prompt = requests.get(base + "/gateway/sdcpp/v1/models", headers={"Accept": "text/html"}, timeout=2)
+            gateway_json = requests.get(base + "/gateway/sdcpp/v1/models", timeout=2)
         self.assertEqual(shell.status_code, 401)
         self.assertNotIn("AI Workbench", shell.text)
         self.assertEqual(asset.status_code, 401)
@@ -321,6 +323,11 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertIn("wb_token=;", cleared.headers.get("Set-Cookie", ""))
         self.assertIn("Max-Age=0", cleared.headers.get("Set-Cookie", ""))
         self.assertEqual(gateway.status_code, 502)
+        self.assertEqual(gateway_prompt.status_code, 401)
+        self.assertIn("Workbench token (WORKBENCH_TOKEN on the PC):", gateway_prompt.text)
+        self.assertNotIn('"unauthorized"', gateway_prompt.text)
+        self.assertEqual(gateway_json.status_code, 401)
+        self.assertIn('"unauthorized"', gateway_json.text)
 
     def test_speech_use_is_public_but_the_shell_and_speech_management_are_token_gated(self):
         """No workspace is hosted in this test: public speech routes reach dispatch and report not running.
