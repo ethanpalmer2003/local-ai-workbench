@@ -141,7 +141,7 @@ def _workbench_stage_issues(metadata: dict[str, object]) -> list[str]:
     return issues + _stage_html_issues() + _stage_family_issues()
 
 
-CONTAINER_FREE_BODY_IDS = frozenset({"loadingbar", "settings-backdrop", "token-confirm"})
+CONTAINER_FREE_BODY_IDS = frozenset({"loadingbar", "settings-backdrop"})
 CONTAINER_FREE_BODY_CLASSES = frozenset({"slider-panel"})
 
 

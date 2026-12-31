@@ -568,19 +568,15 @@ def _token_confirm_issues() -> list[str]:
     html = _read(root / "index.html")
     app = _read(root / "app.js")
     issues: list[str] = []
-    for needle in ('id="add-token"', 'id="token-confirm"', 'id="token-confirm-cancel"', 'id="token-confirm-remove"'):
-        if needle not in html:
-            issues.append(f"token confirmation markup missing {needle}")
-    for needle in (
-        "showTokenConfirm(true)",
-        "tokenConfirmCancel?.addEventListener('click', closeTokenConfirm)",
-        "api.setToken(token)",
-        "api.clearToken()",
-    ):
+    if 'id="add-token"' not in html:
+        issues.append('token control markup missing id="add-token"')
+    if 'id="remove-token"' not in html:
+        issues.append('token control markup missing id="remove-token"')
+    if "token-confirm" in html:
+        issues.append("Remove token must use the browser confirmation, not a custom dialog")
+    for needle in ("api.setToken(token)", "confirm('Remove token?')", "api.clearToken()"):
         if needle not in app:
-            issues.append(f"token confirmation behavior missing {needle}")
-    if "removeToken.addEventListener('click', async" in app:
-        issues.append("Remove token must open confirmation before clearing the token")
+            issues.append(f"token control behavior missing {needle}")
     return issues
 
 
