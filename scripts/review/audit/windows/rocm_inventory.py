@@ -1,7 +1,8 @@
 """Inventory ROCm installs on this machine: location, kind, version, size and project references.
 
-Read-only. Scans the AMD program folder, the data runtime folder, framework `rocm` folders and the
-AudioCpp ROCm additions, then reports which of them the project configuration actually points at.
+Read-only, on Windows and Linux. Scans the AMD program folder, the data runtime folder, framework
+`rocm` folders and the AudioCpp ROCm additions, then reports which of them the project configuration
+actually points at.
 """
 
 import argparse
@@ -17,7 +18,19 @@ from scripts.shared.io.sizes import human_size
 from scripts.shared.tables import render_table
 
 AMD_ROOT = project_cfg.AMD_ROCM_PROGRAM_ROOT
-MARKERS = ("amdhip64.dll", "amdhip64_7.dll", "hipblas.dll", "hipblaslt.dll", "libhipblaslt.dll", "rocblas.dll")
+MARKERS = (
+    "amdhip64.dll",
+    "amdhip64_7.dll",
+    "hipblas.dll",
+    "hipblaslt.dll",
+    "libhipblaslt.dll",
+    "rocblas.dll",
+    "libamdhip64.so",
+    "libhipblas.so",
+    "libhipblaslt.so",
+    "librocblas.so",
+)
+SEARCH_DIRS = ("", "bin", "lib")
 VERSION_FILES = (".hipVersion", "bin/.hipVersion")
 
 
@@ -35,7 +48,7 @@ class Install:
 
 
 def _has_marker(directory: Path) -> bool:
-    return any((directory / marker).is_file() or (directory / "bin" / marker).is_file() for marker in MARKERS)
+    return any((directory / folder / marker).is_file() for folder in SEARCH_DIRS for marker in MARKERS)
 
 
 def _is_rocm(root: Path) -> bool:

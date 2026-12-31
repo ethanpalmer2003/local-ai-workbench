@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.review.audit.windows import rocm_inventory
 from scripts.shared.io.sizes import human_size
 
@@ -26,10 +27,17 @@ class RocmInventoryTests(unittest.TestCase):
             self.assertTrue(rocm_inventory._is_rocm(root))
             self.assertFalse(rocm_inventory._is_rocm(empty))
 
+    def test_a_linux_tree_with_a_shared_hip_library_is_a_rocm_install(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "rocm"
+            (root / "lib").mkdir(parents=True)
+            (root / "lib" / "libamdhip64.so").write_bytes(b"x")
+            self.assertTrue(rocm_inventory._is_rocm(root))
+
     def test_kind_separates_sdk_builds_from_bundled_and_plain_runtimes(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             sdk = _tree(folder, "sdk")
-            (sdk / "bin" / "clang++.exe").write_bytes(b"x")
+            (sdk / "bin" / project_cfg.exe_name("clang++")).write_bytes(b"x")
             build = _tree(folder, "build")
             (build / "BUILD.json").write_text('{"rocm_version": "10.2"}', encoding="utf-8")
             plain = _tree(folder, "plain")

@@ -243,7 +243,6 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
             "Inventory ROCm installs on this machine: location, kind, version, size and project references.",
             "Read-only. --json prints machine-readable rows, --no-sizes skips walking each tree.",
         ),
-        platforms="windows",
     ),
     BatchCommand(
         path="manage/manage_strata_profile",
