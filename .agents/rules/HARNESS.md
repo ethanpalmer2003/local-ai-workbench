@@ -29,6 +29,10 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
 - Proving either variant is deferred work in [TODO](../../notes/TODO.md). Nothing here changes the
   current prompts or guards.
 
+## Restarts
+
+- When the user says to restart yourself or the harness, restart immediately. Never add a delay to finish a reply.
+
 ## Context and compaction
 
 - Non-local LLMs compact at half their model context window. DeepSeek V4.1 Flash is 1,000,000 tokens,
