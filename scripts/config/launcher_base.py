@@ -99,18 +99,18 @@ WORKBENCH = WorkbenchStartupSettings(launch_mode=_workbench_launch_mode())
 
 
 def _freehand_window_mode() -> FreeHandWindowMode:
-    raw = local_overlay.setting("freehand.window_mode", FreeHandWindowMode.FULL.value)
+    raw = local_overlay.setting("freehand.window_mode", FreeHandWindowMode.HALF.value)
     try:
         return FreeHandWindowMode(raw.strip().lower())
     except (AttributeError, ValueError):
-        return FreeHandWindowMode.FULL
+        return FreeHandWindowMode.HALF
 
 
 @dataclass(frozen=True)
 class FreeHandStartupSettings:
     """The managed FreeHand desktop window layout when it starts."""
 
-    window_mode: FreeHandWindowMode = FreeHandWindowMode.FULL
+    window_mode: FreeHandWindowMode = FreeHandWindowMode.HALF
 
 
 FREEHAND = FreeHandStartupSettings(window_mode=_freehand_window_mode())

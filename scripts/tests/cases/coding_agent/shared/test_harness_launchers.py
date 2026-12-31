@@ -91,13 +91,14 @@ class HarnessLauncherTests(unittest.TestCase):
                 )
             self.assertTrue(freehand_patch.ensure_prompt_hook(root))
 
-    def test_freehand_window_mode_reads_overlay_and_falls_back_to_full(self):
+    def test_freehand_window_mode_reads_overlay_and_falls_back_to_half(self):
         from scripts.config import launcher_base
 
-        with mock.patch("scripts.config.local_overlay.setting", return_value="half"):
-            self.assertEqual(launcher_base._freehand_window_mode(), launcher_base.FreeHandWindowMode.HALF)
-        with mock.patch("scripts.config.local_overlay.setting", return_value="invalid"):
+        self.assertEqual(launcher_base.FREEHAND.window_mode, launcher_base.FreeHandWindowMode.HALF)
+        with mock.patch("scripts.config.local_overlay.setting", return_value="full"):
             self.assertEqual(launcher_base._freehand_window_mode(), launcher_base.FreeHandWindowMode.FULL)
+        with mock.patch("scripts.config.local_overlay.setting", return_value="invalid"):
+            self.assertEqual(launcher_base._freehand_window_mode(), launcher_base.FreeHandWindowMode.HALF)
 
     def test_freehand_window_patch_applies_to_source_and_packaged_asar(self):
         from scripts.config.coding_agent import freehand_patch
@@ -115,9 +116,12 @@ class HarnessLauncherTests(unittest.TestCase):
             prefix = struct.pack("<II", 4, 8 + len(encoded)) + struct.pack("<II", 4 + len(encoded), len(encoded))
             archive.write_bytes(prefix + encoded + body)
             self.assertTrue(freehand_patch.ensure_window_mode(root))
-            self.assertIn("FREEHAND_WINDOW_MODE", source.read_text(encoding="utf-8"))
+            self.assertIn('FREEHAND_WINDOW_MODE || "half"', source.read_text(encoding="utf-8"))
             self.assertIn(b"FREEHAND_WINDOW_MODE", archive.read_bytes())
             self.assertTrue(freehand_patch.ensure_window_mode(root))
+            source.write_text(freehand_patch.WINDOW_BOUNDS_PREVIOUS, encoding="utf-8")
+            self.assertTrue(freehand_patch.ensure_window_mode(root))
+            self.assertIn('FREEHAND_WINDOW_MODE || "half"', source.read_text(encoding="utf-8"))
 
     @staticmethod
     def freehand_client(folder: str) -> agent_settings.FreehandStartupRequestClientSettings:
@@ -250,7 +254,7 @@ class HarnessLauncherTests(unittest.TestCase):
             )
             self.assertEqual(command, [str(client.exe)])
             self.assertEqual(env["FREEHAND_HOME"], str(client.home))
-            self.assertEqual(env["FREEHAND_WINDOW_MODE"], "full")
+            self.assertEqual(env["FREEHAND_WINDOW_MODE"], "half")
             self.assertEqual(env["APPDATA"], str(client.home.parent / "appdata"))
             self.assertEqual(env["LOCALAPPDATA"], str(client.home.parent / "localappdata"))
             self.assertEqual(env[route.provider.key_env], "test-key")

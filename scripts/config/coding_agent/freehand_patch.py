@@ -42,10 +42,25 @@ window.addEventListener("online", resyncOpenSession);
 
 
 WINDOW_BOUNDS_OLD = "  const bounds = readState().bounds || {};"
-WINDOW_BOUNDS_NEW = """  const mode = String(process.env.FREEHAND_WINDOW_MODE || "full").trim().toLowerCase();
+WINDOW_BOUNDS_PREVIOUS = """  const mode = String(process.env.FREEHAND_WINDOW_MODE || "full").trim().toLowerCase();
   const area = screen.getPrimaryDisplay().workArea;
   const bounds = { x: area.x, y: area.y,
     width: mode === "half" ? Math.round(area.width / 2) : area.width, height: area.height };"""
+WINDOW_BOUNDS_NEW = """  const mode = String(process.env.FREEHAND_WINDOW_MODE || "half").trim().toLowerCase();
+  const area = screen.getPrimaryDisplay().workArea;
+  const bounds = { x: area.x, y: area.y,
+    width: mode === "full" ? area.width : Math.round(area.width / 2), height: area.height };"""
+
+
+def _window_bounds_text(text: str) -> str | None:
+    if WINDOW_BOUNDS_NEW in text:
+        return text
+    for old in (WINDOW_BOUNDS_OLD, WINDOW_BOUNDS_PREVIOUS):
+        if old in text:
+            return text.replace(old, WINDOW_BOUNDS_NEW, 1)
+    if "process.env.FREEHAND_WINDOW_MODE" in text:
+        return text
+    return None
 
 
 def _web_resume_targets(framework_dir: Path) -> list[Path]:
@@ -127,9 +142,12 @@ def _patch_asar_main(path: Path) -> bool:
     offset = int(entry["offset"])
     size = int(entry["size"])
     old = data[base + offset : base + offset + size].decode("utf-8")
-    if WINDOW_BOUNDS_OLD not in old:
-        return "process.env.FREEHAND_WINDOW_MODE" in old
-    content = old.replace(WINDOW_BOUNDS_OLD, WINDOW_BOUNDS_NEW, 1).encode("utf-8")
+    patched = _window_bounds_text(old)
+    if patched is None:
+        return False
+    if patched == old:
+        return True
+    content = patched.encode("utf-8")
     pieces: list[bytes] = []
     cursor = 0
     for node in _asar_file_nodes(header):
@@ -156,11 +174,13 @@ def ensure_window_mode(framework_dir: Path) -> bool:
     results: list[bool] = []
     if source.is_file():
         text = source.read_text(encoding="utf-8")
-        if WINDOW_BOUNDS_OLD in text:
-            atomic.write_text(source, text.replace(WINDOW_BOUNDS_OLD, WINDOW_BOUNDS_NEW, 1))
-            results.append(True)
+        patched = _window_bounds_text(text)
+        if patched is None:
+            results.append(False)
         else:
-            results.append("process.env.FREEHAND_WINDOW_MODE" in text)
+            if patched != text:
+                atomic.write_text(source, patched)
+            results.append(True)
     for archive in archives:
         try:
             results.append(_patch_asar_main(archive))
