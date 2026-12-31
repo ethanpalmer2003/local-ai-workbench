@@ -80,8 +80,14 @@ def multilingual_picks():
 
 
 def reset_default(runtime, sessions):
-    """Reset picks to plain workbench defaults, then answer the model catalog."""
+    """Reset to plain picks with every available stage on load-on-first, then answer the catalog."""
     runtime.select(plain_picks(), lambda: sessions.reset(runtime.controls.engine))
+    lifecycle = getattr(runtime, "lifecycle", None)
+    release = getattr(lifecycle, "release", None)
+    for selected in _available(runtime, STAGES):
+        _set_mode(runtime, selected, "load_on_first")
+        if callable(release):
+            release(selected)
     return runtime.controls.catalog()
 
 

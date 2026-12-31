@@ -145,8 +145,12 @@ class PracticeLifecycleTests(unittest.TestCase):
             before()
             selected.append(picks)
 
+        modes = {"asr": "unloaded", "tts": "evictable", "llm": "preload", "image": "unloaded", "videogen": "evictable"}
+        released: list[str] = []
         runtime = SimpleNamespace(
-            select=select, controls=SimpleNamespace(engine="engine", catalog=lambda: {"selected": "default"})
+            select=select,
+            controls=SimpleNamespace(engine="engine", catalog=lambda: {"selected": "default"}),
+            lifecycle=SimpleNamespace(modes=modes, release=released.append),
         )
         sessions = SimpleNamespace(reset=lambda engine: reset_calls.append(engine))
         self.assertEqual(speech_stages.reset_default(runtime, sessions), {"selected": "default"})
@@ -155,6 +159,8 @@ class PracticeLifecycleTests(unittest.TestCase):
             [{"asr": profile_cfg.DEFAULT_ASR.value, "tts": profile_cfg.DEFAULT_TTS, "llm": profile_cfg.DEFAULT_LLM}],
         )
         self.assertEqual(reset_calls, ["engine"])
+        self.assertEqual(set(modes.values()), {"load_on_first"})
+        self.assertEqual(released, list(speech_stages.STAGES))
 
     def test_select_combination_only_selects_picks_without_loading(self):
         from scripts.launchers.speech.asr.shared import stages as speech_stages
