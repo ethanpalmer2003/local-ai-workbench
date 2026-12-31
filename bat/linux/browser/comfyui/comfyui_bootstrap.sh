@@ -1,17 +1,5 @@
 #!/bin/sh
 # Shell mirror of comfyui_bootstrap.bat. Keep the steps and settings in parity with it.
-close_on_error() {
-  code=$?
-  if [ -t 0 ] && [ -t 1 ]; then
-    PYTHONPATH="$(dirname "$0")/../../../..${PYTHONPATH:+:$PYTHONPATH}" "$(dirname "$0")/../../../../.venv/bin/python" -m scripts.shared.batch_pause --exit "$code"
-    if [ "$?" -eq 0 ]; then
-      printf 'Press Enter to close...'
-      read -r _ || true
-    fi
-  fi
-  exit "$code"
-}
-trap close_on_error EXIT
 # shellcheck disable=SC1091
 . "$(dirname "$0")/../../_root.sh" "$(dirname "$0")/../../../.." "$0"
 

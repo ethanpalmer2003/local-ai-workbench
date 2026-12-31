@@ -22,7 +22,7 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files, tracked_files
 from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_capped
-from scripts.tools.maintenance.batch_commands import SPECIAL_BATCHES
+from scripts.tools.maintenance.batch_commands import SPECIAL_BATCHES, WINDOWS_ONLY_BATCHES
 
 LARGE_FILE_MIB = 50
 BYTES_PER_MIB = 1024 * 1024
@@ -465,10 +465,17 @@ BATCH_RUNS_ALONE = _batch_runs_alone()
 
 BARE_PAUSE = re.compile(r"^pause\b", re.IGNORECASE)
 PAUSE_HELPER = "scripts.shared.batch_pause"
+WINDOWS_ONLY_FILES = frozenset(
+    f"bat/{folder}/{name}{suffix}"
+    for name in WINDOWS_ONLY_BATCHES
+    for folder, suffix in (("windows", ".bat"), ("linux", ".sh"))
+)
 
 
 def _batch_pause_issue(relative: str, text: str) -> list[str]:
     """A batch waits for Enter through the shared pause settings, never with a bare pause."""
+    if relative in WINDOWS_ONLY_FILES:
+        return []
     for line in text.splitlines():
         if not COMMENT_LINE.match(line) and BARE_PAUSE.match(line.strip()):
             return [f"Batch pauses without the shared pause settings: {relative}"]
@@ -479,7 +486,7 @@ def _batch_pause_issue(relative: str, text: str) -> list[str]:
 
 def _shell_wait_issue(relative: str, text: str) -> list[str]:
     """A shell wrapper waits for Enter through the shared pause settings."""
-    if 'exec "' in text:
+    if relative in WINDOWS_ONLY_FILES or 'exec "' in text:
         return []
     if PAUSE_HELPER not in text:
         return [f"Shell wrapper must use {PAUSE_HELPER}: {relative}"]

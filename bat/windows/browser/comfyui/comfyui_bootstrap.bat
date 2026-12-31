@@ -5,7 +5,7 @@ setlocal enabledelayedexpansion
 :: Install location (script can live anywhere)
 :: ============================================================
 call "%~dp0../../_root.bat" "%~dp0../../../.." %~nx0
-if errorlevel 1 goto root_fail
+if errorlevel 1 exit /b 2
 for /f "delims=" %%I in ('%REPO_ROOT%\.venv\Scripts\python.exe -c "from scripts.config import project_config as p; print(p.COMFYUI_ROCM_DIR)"') do set "COMFYUI_ROCM_DIR=%%I"
 for /f "delims=" %%I in ('%REPO_ROOT%\.venv\Scripts\python.exe -c "from scripts.config import project_config as p; print(p.OUTPUT_DIR)"') do set "COMFYUI_OUTPUT_DIR=%%I"
 for /f "delims=" %%I in ('%REPO_ROOT%\.venv\Scripts\python.exe -c "from scripts.config import sync_configs as s; print(s._installed_node())"') do set "COMFYUI_NODE_FILE=%%I"
@@ -13,19 +13,16 @@ for /f "delims=" %%I in ('%REPO_ROOT%\.venv\Scripts\python.exe -c "from scripts.
 if errorlevel 1 (
     echo [FAIL] ComfyUI configuration sync failed. Startup stopped.
     popd
-    call :pause_wanted 1
+    pause
     exit /b 1
 )
 popd
-if not defined COMFYUI_ROCM_DIR (
-    call :pause_wanted 1
-    exit /b 1
-)
+if not defined COMFYUI_ROCM_DIR exit /b 1
 
 pushd "%COMFYUI_ROCM_DIR%"
 if errorlevel 1 (
     echo Cannot access %COMFYUI_ROCM_DIR%
-    call :pause_wanted 1
+    pause
     exit /b 1
 )
 
@@ -55,7 +52,7 @@ set "PATH=%PYTHON_DIR%;%PYTHON_DIR%/Scripts;%PATH%"
 if not exist "%PYTHON_DIR%/python.exe" (
     echo [ERROR] python.exe not found at %PYTHON_DIR%/python.exe
     popd
-    call :pause_wanted 1
+    pause
     exit /b 1
 )
 
@@ -63,7 +60,7 @@ if not exist "%PYTHON_DIR%/python.exe" (
 if not defined COMFYUI_NODE_FILE (
     echo [FAIL] Could not resolve the installed ComfyUI node path. Startup stopped.
     popd
-    call :pause_wanted 1
+    pause
     exit /b 1
 )
 echo %GREEN%[INFO]%RESET% Checking the installed ComfyUI node...
@@ -71,7 +68,7 @@ echo %GREEN%[INFO]%RESET% Checking the installed ComfyUI node...
 if errorlevel 1 (
     echo [FAIL] The installed ComfyUI node does not load under this interpreter. Startup stopped.
     popd
-    call :pause_wanted 1
+    pause
     exit /b 1
 )
 
@@ -198,17 +195,5 @@ echo.
 set "LAUNCH_EXIT=!ERRORLEVEL!"
 popd
 
-call :pause_wanted !LAUNCH_EXIT!
+pause
 exit /b %LAUNCH_EXIT%
-
-:root_fail
-call :pause_wanted 2
-exit /b 2
-
-:pause_wanted
-if defined RUN_NO_PAUSE exit /b 0
-pushd "%~dp0..\..\..\.."
-"%~dp0..\..\..\..\.venv\Scripts\python.exe" -m scripts.shared.batch_pause --exit %~1
-if not errorlevel 1 pause
-popd
-exit /b 0

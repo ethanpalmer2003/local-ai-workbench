@@ -178,6 +178,12 @@ class PolicyTests(unittest.TestCase):
             [],
         )
 
+    def test_the_windows_only_comfyui_pair_stays_out_of_the_pause_audit(self):
+        batch = "bat/windows/browser/comfyui/comfyui_bootstrap.bat"
+        shell = "bat/linux/browser/comfyui/comfyui_bootstrap.sh"
+        self.assertEqual(layout._batch_pause_issue(batch, "echo done\npause\n"), [])
+        self.assertEqual(layout._shell_wait_issue(shell, "echo done\nexit 0\n"), [])
+
     def test_the_runner_and_the_batches_that_cannot_delegate_run_alone(self):
         for relative in sorted(layout.BATCH_RUNS_ALONE):
             self.assertEqual(layout._batch_runner_issue(relative, '".venv/Scripts/python.exe" -m x\n'), [])
