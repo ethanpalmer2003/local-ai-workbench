@@ -115,8 +115,3 @@ def kill_process_tree(
 def kill_process_for_port(pid: int, kill_tree: Callable[[int], None], _alive: Callable[[int], bool]) -> None:
     """Stop one port listener with the shared tree kill."""
     kill_tree(pid)
-
-
-def _allow_reuse_address() -> bool:
-    """POSIX needs SO_REUSEADDR to rebind a listener through TIME_WAIT."""
-    return True

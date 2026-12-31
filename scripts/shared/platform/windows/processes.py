@@ -209,8 +209,3 @@ def kill_process_for_port(pid: int, _kill_tree: Callable[[int], None], alive: Ca
     _ = subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True, check=False)
     if alive(pid):
         _terminate_process(pid)
-
-
-def _allow_reuse_address() -> bool:
-    """Windows refuses to share a bound port, so SO_REUSEADDR stays off."""
-    return False

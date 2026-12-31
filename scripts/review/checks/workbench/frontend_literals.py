@@ -6,7 +6,7 @@ from scripts.config.models import api as model_cfg
 from scripts.launchers.workbench import api as workbench_api
 
 
-def add_values(owners: dict[str, str], values: Iterable[str], label: str) -> None:
+def _add_values(owners: dict[str, str], values: Iterable[str], label: str) -> None:
     for value in values:
         owners[value] = label
 
@@ -25,7 +25,7 @@ def _metadata_rows(metadata: dict[str, object], key: str) -> list[dict[str, obje
     return [row for row in value if isinstance(row, dict)] if isinstance(value, list) else []
 
 
-def metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
+def _metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
     owners: dict[str, str] = {}
     for key in ("stages", "coding", "multilingual", "listeners"):
         for row in _metadata_rows(metadata, key):
@@ -37,7 +37,7 @@ def metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
                         _add_fields(owners, model, ("id", "label"), "workbench /api/ui metadata")
     routes = metadata.get("routes")
     if isinstance(routes, dict):
-        add_values(owners, (value for value in routes.values() if isinstance(value, str)), "workbench routes")
+        _add_values(owners, (value for value in routes.values() if isinstance(value, str)), "workbench routes")
     return owners
 
 
@@ -56,15 +56,15 @@ def backend_owned_labels() -> dict[str, str]:
 def backend_owned_literals(stage_combinations: Iterable[str]) -> dict[str, str]:
     """Backend-owned data values the workbench UI must fetch over the API instead of copying."""
     owners: dict[str, str] = {}
-    add_values(owners, stage_combinations, "stages.COMBINATIONS")
-    owners.update(metadata_literals(workbench_api.ui_metadata()))
+    _add_values(owners, stage_combinations, "stages.COMBINATIONS")
+    owners.update(_metadata_literals(workbench_api.ui_metadata()))
     for commands in workbench_api.VIEW_COMMANDS.values():
-        add_values(owners, commands, "workbench view commands")
-    add_values(owners, workbench_api.SERVICE_BATS.values(), "workbench service commands")
+        _add_values(owners, commands, "workbench view commands")
+    _add_values(owners, workbench_api.SERVICE_BATS.values(), "workbench service commands")
     for service_id in workbench_api.SERVICE_ENDPOINTS:
-        add_values(owners, (service_id,), f"service endpoint {service_id}")
+        _add_values(owners, (service_id,), f"service endpoint {service_id}")
     for link in workbench_api.GATEWAY_LINKS.values():
-        add_values(owners, (link["label"], link["href"]), "workbench gateway links")
-    add_values(owners, (model.label for model in model_cfg.MODELS), "model catalog")
-    add_values(owners, (model.label.split("/", 1)[-1] for model in model_cfg.MODELS), "model catalog short name")
+        _add_values(owners, (link["label"], link["href"]), "workbench gateway links")
+    _add_values(owners, (model.label for model in model_cfg.MODELS), "model catalog")
+    _add_values(owners, (model.label.split("/", 1)[-1] for model in model_cfg.MODELS), "model catalog short name")
     return owners
