@@ -149,6 +149,35 @@ class PolicyTests(unittest.TestCase):
             [],
         )
 
+    def test_a_batch_waits_for_enter_only_through_the_shared_pause_settings(self):
+        self.assertEqual(
+            layout._batch_pause_issue("bat/windows/checks/x.bat", "echo done\npause\n"),
+            ["Batch pauses without the shared pause settings: bat/windows/checks/x.bat"],
+        )
+        helper = "call :pause_wanted %RUN_EXIT%\nif not errorlevel 1 pause\n"
+        self.assertEqual(layout._batch_pause_issue("bat/windows/checks/x.bat", helper), [])
+        self.assertEqual(
+            layout._batch_pause_issue("bat/windows/_run.bat", "echo done\nexit /b 0\n"),
+            ["Batch runner must use scripts.shared.batch_pause: bat/windows/_run.bat"],
+        )
+        self.assertEqual(
+            layout._batch_pause_issue("bat/windows/_run.bat", "python -m scripts.shared.batch_pause --exit 0\n"), []
+        )
+
+    def test_a_shell_wrapper_waits_for_enter_only_through_the_shared_pause_settings(self):
+        relative = "bat/linux/checks/x.sh"
+        self.assertEqual(
+            layout._shell_wait_issue(relative, "echo done\nexit 0\n"),
+            ["Shell wrapper must use scripts.shared.batch_pause: bat/linux/checks/x.sh"],
+        )
+        self.assertEqual(layout._shell_wait_issue(relative, 'exec "$(dirname "$0")/../_run.sh" "$@"\n'), [])
+        self.assertEqual(
+            layout._shell_wait_issue(
+                relative, "trap close_on_error EXIT\npython -m scripts.shared.batch_pause --exit $?\n"
+            ),
+            [],
+        )
+
     def test_the_runner_and_the_batches_that_cannot_delegate_run_alone(self):
         for relative in sorted(layout.BATCH_RUNS_ALONE):
             self.assertEqual(layout._batch_runner_issue(relative, '".venv/Scripts/python.exe" -m x\n'), [])

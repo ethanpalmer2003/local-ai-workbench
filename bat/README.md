@@ -5,7 +5,10 @@ returns the exit code, through [_run.bat](windows/_run.bat). An agent, a pre-com
 script calls the module directly instead, because a pause would hang it and the title is noise in a log.
 
 Every batch that only runs a module delegates to [_run.bat](windows/_run.bat), which covers the venv
-path, working directory, title, pause and exit code. The layout check fails a batch that repeats that
+path, working directory, title, exit code and the terminal wait. The local overlay settings
+`batch.pause_always` and `batch.pause_on_error` (both on by default) decide when a wrapper waits for
+Enter, so the terminal stays visible after every run by default. The layout check rejects a bare
+`pause` in any batch and a shell wrapper without the shared `scripts.shared.batch_pause` helper. The layout check fails a batch that repeats that
 work. Placement and naming: [folder rules](../.agents/rules/FOLDERS.md). Entry points are split by target:
 `bat/windows/` holds `.bat` files and `bat/linux/` holds the matching `.sh` mirrors.
 

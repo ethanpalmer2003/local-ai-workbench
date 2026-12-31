@@ -463,6 +463,29 @@ def _batch_runs_alone() -> frozenset[str]:
 BATCH_RUNS_ALONE = _batch_runs_alone()
 
 
+BARE_PAUSE = re.compile(r"^pause\b", re.IGNORECASE)
+PAUSE_HELPER = "scripts.shared.batch_pause"
+
+
+def _batch_pause_issue(relative: str, text: str) -> list[str]:
+    """A batch waits for Enter through the shared pause settings, never with a bare pause."""
+    for line in text.splitlines():
+        if not COMMENT_LINE.match(line) and BARE_PAUSE.match(line.strip()):
+            return [f"Batch pauses without the shared pause settings: {relative}"]
+    if relative == "bat/windows/_run.bat" and PAUSE_HELPER not in text:
+        return [f"Batch runner must use {PAUSE_HELPER}: {relative}"]
+    return []
+
+
+def _shell_wait_issue(relative: str, text: str) -> list[str]:
+    """A shell wrapper waits for Enter through the shared pause settings."""
+    if 'exec "' in text:
+        return []
+    if PAUSE_HELPER not in text:
+        return [f"Shell wrapper must use {PAUSE_HELPER}: {relative}"]
+    return []
+
+
 def _batch_runner_issues() -> list[str]:
     """A batch sets RUN_MODULE and calls the runner. It never repeats what the runner covers."""
     issues = []
@@ -474,6 +497,14 @@ def _batch_runner_issues() -> list[str]:
         issues += _batch_runner_issue(relative, text)
         issues += _root_check_issue(relative, text)
         issues += _shell_mirror_issue(path, relative, text)
+        issues += _batch_pause_issue(relative, text)
+    for path in tracked_files():
+        if path.suffix != ".sh" or not path.is_relative_to(project_cfg.BAT_DIR / "linux"):
+            continue
+        if path.name.startswith("_") and path.name != "_run.sh":
+            continue
+        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
+        issues += _shell_wait_issue(relative, path.read_text(encoding="utf-8"))
     return issues
 
 

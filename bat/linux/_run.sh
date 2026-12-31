@@ -1,8 +1,19 @@
 #!/bin/sh
 # Shared shell runner. Callers set RUN_TITLE and RUN_MODULE before calling it.
-# It covers the venv path, working directory, title, and exit code.
-# Unlike _run.bat there is no pause. A terminal running a script stays open
-# and a scripted run must never hang waiting for a key.
+# It covers the venv path, working directory, title, exit code and the terminal pause.
+# The local overlay settings batch.pause_always and batch.pause_on_error decide when it waits for Enter.
+close_on_error() {
+  code=$?
+  if [ -t 0 ] && [ -t 1 ]; then
+    PYTHONPATH="$SCRIPT_DIR/../..${PYTHONPATH:+:$PYTHONPATH}" "$SCRIPT_DIR/../../.venv/bin/python" -m scripts.shared.batch_pause --exit "$code"
+    if [ "$?" -eq 0 ]; then
+      printf 'Press Enter to close...'
+      read -r _ || true
+    fi
+  fi
+  exit "$code"
+}
+trap close_on_error EXIT
 if [ -z "${RUN_MODULE:-}" ]; then
   echo "[FAIL] _run.sh needs RUN_MODULE"
   exit 2
