@@ -41,6 +41,13 @@ def target_module(prefix: str, name: str) -> ModuleType:
     return importlib.import_module(f"{prefix}.{TARGET}.{name}")
 
 
+def target_module_for(target: str, prefix: str, name: str) -> ModuleType:
+    """Import `name` from a named supported target package under `prefix`."""
+    if target not in SUPPORTED_TARGETS:
+        raise UnsupportedPlatformError(f"Unsupported target {target!r}")
+    return importlib.import_module(f"{prefix}.{target}.{name}")
+
+
 def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None] | None = None) -> dict[str, str]:
     """Extra environment variables the HRX runtime needs on this target."""
     return _paths.hrx_runtime_environment(runtime_dir, existing)

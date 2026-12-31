@@ -1,42 +1,86 @@
 import { api } from '../api.js';
 import { card, el, failure, pageQuery, registerPageFilter } from '../components.js';
 
-function stateChip(text, state) {
-  return el('span', { class: 'state-chip', 'data-state': state, title: state, text });
+function targetTitle(id) {
+  return id.charAt(0).toUpperCase() + id.slice(1);
+}
+
+function stateChip(text, state, title = state) {
+  return el('span', { class: 'state-chip', 'data-state': state, title, text });
 }
 
 function stateLabel(state) {
   return el('span', { class: 'state-label', 'data-state': state, text: state });
 }
 
-function purposeDetails(parent) {
+function targetState(target, state, reason = '') {
+  const title = reason ? `${targetTitle(target)}: ${state} (${reason})` : `${targetTitle(target)}: ${state}`;
+  return el('span', {
+    class: 'state-label',
+    'data-state': state,
+    title,
+    text: `${targetTitle(target)} ${state}`,
+  });
+}
+
+function defaultChips(child, targets) {
+  const values = targets.map((target) => child.defaults[target] || '');
+  if (values.every((value) => value === values[0])) {
+    const value = values[0];
+    if (value) return [stateChip(value, 'default', `default on ${targets.map(targetTitle).join(' and ')}`)];
+    return [
+      el('span', {
+        class: 'muted',
+        text: 'none',
+        title: `no default on ${targets.map(targetTitle).join(' or ')}`,
+      }),
+    ];
+  }
+  return targets.map((target, index) =>
+    values[index]
+      ? stateChip(`${targetTitle(target)}: ${values[index]}`, 'default')
+      : el('span', { class: 'muted', text: `${targetTitle(target)}: none` }),
+  );
+}
+
+function frameworkStates(row, targets) {
+  return el(
+    'span',
+    { class: 'taxonomy-framework' },
+    el('span', { text: row.id }),
+    ...targets.map((target) => targetState(target, row.states[target])),
+  );
+}
+
+function purposeDetails(parent, targets) {
   const details = el('details', { class: 'taxonomy-parent' });
   details.append(el('summary', { text: parent.title }));
   for (const child of parent.children) {
-    const others = child.frameworks.filter((row) => row.state !== 'default');
+    const alternatives = child.frameworks.filter((row) =>
+      targets.some((target) => row.states[target] !== 'default'),
+    );
     const searchable = [
       parent.title,
       child.title,
-      child.default || '',
-      ...child.frameworks.map((row) => `${row.id} ${row.state}`),
+      ...targets.map((target) => `${target} ${child.defaults[target] || 'none'}`),
+      ...child.frameworks.flatMap((row) =>
+        targets.map((target) => `${row.id} ${target} ${row.states[target]}`),
+      ),
     ]
       .join(' ')
       .toLowerCase();
-    const head = [
-      el('span', { text: child.title }),
-      child.default ? stateChip(child.default, 'default') : el('span', { class: 'muted', text: 'none' }),
-    ];
-    const leaf = el(others.length ? 'details' : 'div', {
-      class: others.length ? 'taxonomy-leaf' : 'taxonomy-leaf taxonomy-leaf-static',
+    const head = [el('span', { text: child.title }), ...defaultChips(child, targets)];
+    const leaf = el(alternatives.length ? 'details' : 'div', {
+      class: alternatives.length ? 'taxonomy-leaf' : 'taxonomy-leaf taxonomy-leaf-static',
     });
     leaf.dataset.search = searchable;
-    if (others.length) {
+    if (alternatives.length) {
       leaf.append(el('summary', {}, ...head));
       leaf.append(
         el(
           'div',
-          { class: 'state-chips' },
-          ...others.map((row) => stateChip(row.id, row.state)),
+          { class: 'taxonomy-alternatives' },
+          ...alternatives.map((row) => frameworkStates(row, targets)),
         ),
       );
     } else {
@@ -90,16 +134,22 @@ export async function render(container) {
   const load = async () => {
     try {
       const payload = await api.taxonomy();
+      const targets = payload.targets;
       const tree = el('div');
-      payload.tree.forEach((parent) => tree.append(purposeDetails(parent)));
+      payload.tree.forEach((parent) => tree.append(purposeDetails(parent, targets)));
       const frameworks = el(
         'div',
         {},
         ...payload.frameworks.map((row) =>
           itemRow(
             row.id,
-            [row.id, ...row.purposes, ...row.tools, row.active ? 'active' : 'inactive'].join(' '),
-            stateLabel(row.active ? 'active' : 'inactive'),
+            [
+              row.id,
+              ...row.purposes,
+              ...row.tools,
+              ...targets.map((target) => `${target} ${row.active[target] ? 'active' : 'inactive'}`),
+            ].join(' '),
+            ...targets.map((target) => targetState(target, row.active[target] ? 'active' : 'inactive')),
             el('span', { class: 'muted', text: row.purposes.join(', ') }),
             el('span', { class: 'muted', text: row.tools.join(', ') }),
           ),
@@ -111,8 +161,8 @@ export async function render(container) {
         ...payload.harnesses.map((row) =>
           itemRow(
             row.id,
-            `${row.id} ${row.tool} ${row.active ? 'active' : 'inactive'}`,
-            stateLabel(row.active ? 'active' : 'inactive'),
+            `${row.id} ${row.tool} ${targets.map((target) => `${target} ${row.active[target]}`).join(' ')}`,
+            ...targets.map((target) => targetState(target, row.active[target] ? 'active' : 'inactive')),
             el('span', { class: 'muted', text: row.tool }),
           ),
         ),
@@ -123,12 +173,20 @@ export async function render(container) {
         const label = group.parent ? `${group.parent} / ${group.title}` : group.title;
         groupDetails.append(el('summary', { text: label }));
         group.tools.forEach((tool) => {
+          const reasons = targets
+            .filter((target) => tool.reason[target])
+            .map((target) => `${targetTitle(target)}: ${tool.reason[target]}`)
+            .join('; ');
           groupDetails.append(
             itemRow(
               tool.name,
-              `${group.title} ${tool.name} ${tool.reason} ${tool.in_use ? 'yes' : 'no'}`,
-              stateLabel(tool.in_use ? 'active' : 'inactive'),
-              el('span', { class: 'muted', text: tool.reason }),
+              [
+                group.title,
+                tool.name,
+                ...targets.map((target) => `${target} ${tool.in_use[target]} ${tool.reason[target]}`),
+              ].join(' '),
+              ...targets.map((target) => targetState(target, tool.in_use[target] ? 'active' : 'inactive')),
+              el('span', { class: 'muted', text: reasons }),
             ),
           );
         });
@@ -137,12 +195,26 @@ export async function render(container) {
       const skipped = el(
         'div',
         {},
-        ...payload.skipped.map((row) =>
-          itemRow(row.name, `${row.name} ${row.reason}`, el('span', { class: 'muted', text: row.reason })),
-        ),
+        ...payload.skipped.map((row) => {
+          const reasons = targets
+            .filter((target) => row.targets[target].reason)
+            .map((target) => `${targetTitle(target)}: ${row.targets[target].reason}`)
+            .join('; ');
+          return itemRow(
+            row.name,
+            [
+              row.name,
+              ...targets.map((target) => `${target} ${row.targets[target].in_use} ${row.targets[target].reason}`),
+            ].join(' '),
+            ...targets.map((target) =>
+              targetState(target, row.targets[target].in_use ? 'active' : 'inactive', row.targets[target].reason),
+            ),
+            el('span', { class: 'muted', text: reasons }),
+          );
+        }),
       );
       holder.replaceChildren(
-        el('p', { class: 'muted', text: `Platform: ${payload.target}` }),
+        el('p', { class: 'muted', text: `Targets: ${targets.map(targetTitle).join(', ')}` }),
         section('Purpose tree', tree),
         section('Frameworks', frameworks),
         section('Harnesses', harnesses),

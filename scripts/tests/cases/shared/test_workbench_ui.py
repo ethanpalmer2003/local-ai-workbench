@@ -246,26 +246,39 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertEqual(views["taxonomy"]["label"], "Taxonomy")
         self.assertEqual(views["taxonomy"]["group"], "data")
         payload = taxonomy_view.payload()
+        self.assertEqual(payload["targets"], ["windows", "linux"])
         parents = {row["id"]: row for row in payload["tree"]}
         self.assertEqual(set(parents), {"llm", "speech", "media"})
         children = {child["id"]: child for child in parents["llm"]["children"]}
-        self.assertEqual(children["llm-coding"]["default"], taxonomy.default_framework("llm-coding", TARGET))
+        for target in payload["targets"]:
+            self.assertEqual(
+                children["llm-coding"]["defaults"][target],
+                taxonomy.default_framework("llm-coding", target),
+            )
+        video = {child["id"]: child for child in parents["media"]["children"]}["videogen"]
+        self.assertEqual(video["defaults"]["windows"], "comfyui")
+        self.assertEqual(video["defaults"]["linux"], "")
         ranks = {"default": 0, "active": 1, "inactive": 2}
         for parent in payload["tree"]:
             for child in parent["children"]:
-                order = [ranks[row["state"]] for row in child["frameworks"]]
+                order = [
+                    min(ranks[row["states"][target]] for target in payload["targets"])
+                    for row in child["frameworks"]
+                ]
                 self.assertEqual(order, sorted(order))
-        framework_ranks = [ranks[row["states"].get("llm-coding", "inactive")] for row in payload["frameworks"]]
-        self.assertEqual(len(payload["frameworks"]), len(taxonomy.FRAMEWORKS))
-        self.assertTrue(all(rank >= 0 for rank in framework_ranks))
+        frameworks = {row["id"]: row for row in payload["frameworks"]}
+        self.assertEqual(len(frameworks), len(taxonomy.FRAMEWORKS))
+        self.assertEqual(frameworks["comfyui"]["active"], {"windows": True, "linux": False})
         groups = {row["id"]: row for row in payload["groups"]}
         pi_rows = [row for row in groups["harnesses"]["tools"] if row["name"] == "coding_agent/pi"]
         self.assertEqual(len(pi_rows), 1)
+        self.assertEqual(set(pi_rows[0]["in_use"]), set(payload["targets"]))
+        self.assertTrue(all(set(row["targets"]) == set(payload["targets"]) for row in payload["skipped"]))
         taxonomy_js = (server.UI_DIR / "views" / "taxonomy.js").read_text(encoding="utf-8")
         self.assertIn("payload.target", taxonomy_js)
         self.assertIn("state-chip", taxonomy_js)
         self.assertIn("registerPageFilter", taxonomy_js)
-        self.assertIn("row.state !== 'default'", taxonomy_js)
+        self.assertIn("row.states[target] !== 'default'", taxonomy_js)
         self.assertIn("taxonomy-leaf-static", taxonomy_js)
         styles_text = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn("details.taxonomy-leaf > summary", styles_text)

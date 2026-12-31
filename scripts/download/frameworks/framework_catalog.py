@@ -18,6 +18,8 @@ from scripts.download.frameworks.speech.both.audiocpp.windows import espeak as a
 from scripts.download.frameworks.update_types import ReleaseType as ReleaseType
 from scripts.download.frameworks.update_types import ToolSpec as ToolSpec
 from scripts.download.frameworks.update_types import update_kind as update_kind
+from scripts.shared.platform import api as platform_api
+from scripts.shared.platform.selection import TARGET
 
 CONFIG_MODULES = frozenset({__name__, update_shared.__name__, llamacpp_updates.__name__})
 CATEGORIES = {**{parent: title for parent, title, _leaves in PURPOSE_TREE}, **dict(GROUPS)}
@@ -55,14 +57,51 @@ update_shared.RELEASE_RESOLVERS["llamacpp/vulkan-stable"] = llamacpp_updates.sta
 HARNESS_TOOLS = HARNESSES
 
 
-def active_harness_ids() -> frozenset[str]:
-    """Harness ids whose framework catalog rows are active (in_use=True)."""
-    active = {tool.name for tool in TOOLS if tool.in_use}
+def _target_specs(target: str) -> object:
+    return platform_api.target_module_for(target, "scripts.download.frameworks", "download_specs")
+
+
+def tool_in_use(tool: ToolSpec, target: str = TARGET) -> bool:
+    """Whether one catalog row is active on a target, using that target's download specs."""
+    if target == TARGET:
+        return tool.in_use
+    specs = _target_specs(target)
+    if tool.name == "comfyui/rocm":
+        return bool(specs.OTHER["comfyui_in_use"])
+    if tool.name.startswith("speech/both/audiocpp/"):
+        audio = specs.AUDIOCPP
+        return bool(audio["additions_in_use"] if "/additions/" in tool.name else audio["in_use"])
+    return tool.in_use
+
+
+def tool_deferred_reason(tool: ToolSpec, target: str = TARGET) -> str:
+    """Why one catalog row is inactive on a target, empty when it is active."""
+    if tool_in_use(tool, target):
+        return ""
+    if target == TARGET:
+        return tool.deferred_reason or ""
+    specs = _target_specs(target)
+    if tool.name == "comfyui/rocm":
+        return str(specs.OTHER.get("comfyui_deferred") or "")
+    if tool.name == "speech/both/audiocpp/additions/espeak-ng":
+        return str(specs.AUDIOCPP.get("deferred_espeak") or "")
+    if tool.name == "speech/both/audiocpp/additions/mecab":
+        return str(specs.AUDIOCPP.get("deferred_mecab") or "")
+    return tool.deferred_reason or ""
+
+
+def _active_tool_names(target: str) -> set[str]:
+    return {tool.name for tool in TOOLS if tool_in_use(tool, target)}
+
+
+def active_harness_ids(target: str = TARGET) -> frozenset[str]:
+    """Harness ids whose framework catalog rows are active (in_use=True) on an operating system."""
+    active = _active_tool_names(target)
     return frozenset(harness for harness, tool_name in HARNESS_TOOLS.items() if tool_name in active)
 
 
-def _active_framework_ids() -> frozenset[str]:
-    active = {tool.name for tool in TOOLS if tool.in_use}
+def _active_framework_ids(target: str = TARGET) -> frozenset[str]:
+    active = _active_tool_names(target)
 
     def covered(prefix: str) -> bool:
         return any(name == prefix or name.startswith(prefix) for name in active)
@@ -70,13 +109,13 @@ def _active_framework_ids() -> frozenset[str]:
     return frozenset(framework.id for framework in FRAMEWORKS if any(covered(tool) for tool in framework.tools))
 
 
-def active_service_ids() -> frozenset[str]:
-    """Workbench service ids whose framework rows are active (in_use=True) on this OS."""
-    return _active_framework_ids()
+def active_service_ids(target: str = TARGET) -> frozenset[str]:
+    """Workbench service ids whose framework rows are active (in_use=True) on an operating system."""
+    return _active_framework_ids(target)
 
 
 def framework_state(framework_id: str, purpose: str, target: str) -> str:
     """Default, active or inactive for one framework and purpose on an operating system."""
-    if framework_id not in _active_framework_ids():
+    if framework_id not in _active_framework_ids(target):
         return "inactive"
     return "default" if default_framework(purpose, target) == framework_id else "active"
