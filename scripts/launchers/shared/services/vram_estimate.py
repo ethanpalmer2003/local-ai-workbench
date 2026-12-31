@@ -15,6 +15,7 @@ from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.runtime.resources import resource_snapshot
 from scripts.launchers.shared.services import framework_identity
 from scripts.launchers.shared.services.service_lifecycle import STAGE_CATEGORIES
+from scripts.shared.platform import api as platform_api
 
 MIB = 1024 * 1024
 COMPUTE_ALLOWANCE_MIB = 400.0
@@ -479,8 +480,23 @@ def model_vram_estimate_mb(category: str, path: Path) -> float | None:
     return round(value, 1)
 
 
+def _measured_vram_dir() -> Path:
+    return project_cfg.BENCHMARK_OUTPUT_DIR / "vram-measurements"
+
+
 def _measured_vram_path() -> Path:
-    return project_cfg.component("speech/asr/shared").state_dir / "vram_measurements.json"
+    return _measured_vram_dir() / f"{platform_api.TARGET}.json"
+
+
+def _measurement_sources(path: Path | None = None) -> list[tuple[Path, str]]:
+    if path is not None:
+        return [(path, "")]
+    folder = _measured_vram_dir()
+    files = sorted(folder.glob("*.json")) if folder.is_dir() else []
+    if files:
+        return [(item, item.stem if item.stem in {"windows", "linux", "macos"} else "") for item in files]
+    legacy = project_cfg.component("speech/asr/shared").state_dir / "vram_measurements.json"
+    return [(legacy, platform_api.TARGET)] if legacy.is_file() else []
 
 
 def stage_default_framework(stage: str) -> str | None:
@@ -640,12 +656,16 @@ def _write_records(path: Path | None, records: ModelRecords) -> None:
 def read_vram_measurements(path: Path | None = None) -> list[dict[str, Any]]:
     """Every measured model, framework, build and stage row with canonical VRAM fields."""
     rows: list[dict[str, Any]] = []
-    for model_id, framework, build, stage, entry in _iter_entries(_read_records(path)):
-        row = {"model_id": model_id, "framework": framework, "build": build, "stage": stage, **_empty_record()}
-        row.update({key: entry.get(key) for key in row if key in entry})
-        if any(row[key] is not None for key in ("process_peak_mb", "load_peak_mb", "request_peak_mb")):
-            rows.append(row)
-    return sorted(rows, key=lambda row: (row["model_id"], row["framework"], row["build"], row["stage"]))
+    for source, platform in _measurement_sources(path):
+        for model_id, framework, build, stage, entry in _iter_entries(_read_records(source)):
+            row = {"model_id": model_id, "framework": framework, "build": build, "stage": stage, **_empty_record()}
+            row["platform"] = platform
+            row.update({key: entry.get(key) for key in row if key in entry})
+            if any(row[key] is not None for key in ("process_peak_mb", "load_peak_mb", "request_peak_mb")):
+                rows.append(row)
+    return sorted(
+        rows, key=lambda row: (row["model_id"], row["framework"], row["build"], row["stage"], row["platform"])
+    )
 
 
 def read_measured_vram(path: Path | None = None) -> dict[str, float]:

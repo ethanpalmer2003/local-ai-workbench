@@ -354,6 +354,29 @@ class WorkbenchModelTests(unittest.TestCase):
             self.assertEqual(by_id["z/phased"]["estimated_vram_mb"], 0.5)
             self.assertEqual(by_id["z/ignored"]["notes"], "")
 
+    def test_measurement_rows_keep_windows_and_linux_apart(self):
+        rows = api.measurement_rows(
+            [
+                {
+                    "model_id": "z/model",
+                    "framework": "llamacpp",
+                    "stage": "llm",
+                    "platform": "windows",
+                    "process_peak_mb": 100.0,
+                    "updated": "2026-12-29T00:00:00+00:00",
+                },
+                {
+                    "model_id": "z/model",
+                    "framework": "llamacpp",
+                    "stage": "llm",
+                    "platform": "linux",
+                    "process_peak_mb": 90.0,
+                    "updated": "2026-12-30T00:00:00+00:00",
+                },
+            ]
+        )
+        self.assertEqual(sorted(row["platform"] for row in rows), ["linux", "windows"])
+
     def test_llm_test_rows_read_latest_decode_and_prefill_reports(self):
         import json
 

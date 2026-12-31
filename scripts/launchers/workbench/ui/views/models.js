@@ -6,6 +6,7 @@ const contextText = (tokens) => (tokens ? `${Math.round(tokens / 1024)}k` : '');
 const MEASUREMENT_COLUMNS = [
   'model',
   'framework',
+  'platform',
   'build',
   'version',
   'stage',
@@ -51,13 +52,10 @@ export async function render(container) {
     const media = models.filter((model) => model.media);
     const modifiers = models.filter((model) => !model.media && !Array.isArray(model.components) && model.modifier);
     const unmerged = models.filter((model) => !model.media && !model.modifier);
-    const status = el('span', {
-      class: 'muted',
-      text: `${media.length} image and video, ${unmerged.length} unmerged, ${modifiers.length} modifiers`,
-    });
     const measurementRow = (row) => [
       sortCell(clipCell(row.model, 'mono'), row.model),
       row.framework || '-',
+      row.platform || '-',
       row.build || '-',
       sortCell(clipCell(row.framework_version), row.framework_version || '-'),
       row.stage || '-',
@@ -117,36 +115,33 @@ export async function render(container) {
       notesCell(model.notes),
     ]);
     container.replaceChildren(
-      card('Catalog models', el('div', { class: 'toolbar' }, status)),
-      ...measurementSections.map((section) =>
-        card(
-          `Real VRAM usage (${section.label})`,
-          measurementTable(
-            measurements.filter((row) => row.section === section.id).map(measurementRow),
-            'No VRAM records',
-          ),
-        ),
-      ),
+      ...measurementSections.map((section) => {
+        const rows = measurements.filter((row) => row.section === section.id);
+        return card(
+          `Real VRAM usage (${section.label}) (${rows.length})`,
+          measurementTable(rows.map(measurementRow), 'No VRAM records'),
+        );
+      }),
       card(
-        'LLMs',
+        `LLMs (${llmRows.length})`,
         llmRows.length
           ? table(LLM_TEST_COLUMNS, llmRows, { defaultSort: { column: 11, direction: 'desc' } })
           : el('p', { class: 'muted', text: 'No LLM test data' }),
       ),
       card(
-        'Image and video models',
+        `Image and video models (${mediaRows.length})`,
         mediaRows.length
           ? table(MEDIA_MODEL_COLUMNS, mediaRows, { defaultSort: { column: 0, direction: 'asc' } })
           : el('p', { class: 'muted', text: 'No image and video models' }),
       ),
       card(
-        'Unmerged models',
+        `Unmerged models (${unmergedRows.length})`,
         unmergedRows.length
           ? table(UNMERGED_MODEL_COLUMNS, unmergedRows, { defaultSort: { column: 0, direction: 'asc' } })
           : el('p', { class: 'muted', text: 'No unmerged models' }),
       ),
       card(
-        'Modifiers and helpers',
+        `Modifiers and helpers (${modifierRows.length})`,
         modifierRows.length
           ? table(UNMERGED_MODEL_COLUMNS, modifierRows, { defaultSort: { column: 0, direction: 'asc' } })
           : el('p', { class: 'muted', text: 'No modifiers' }),
