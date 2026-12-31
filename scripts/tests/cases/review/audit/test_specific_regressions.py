@@ -42,6 +42,9 @@ class SpecificRegressionTests(unittest.TestCase):
         )
         self.assertEqual(specific_regressions._findings_for("test_x.py", source), [])
 
+    def test_framework_catalog_is_a_config_module(self):
+        self.assertTrue(specific_regressions._is_config_module("scripts.download.frameworks.framework_catalog"))
+
     def test_main_fails_on_a_finding_and_passes_clean(self):
         stream = io.StringIO()
         with redirect_stdout(stream):

@@ -5,16 +5,6 @@
       "kind": "derived",
       "owner": "scripts/review/checks/style/line_length.py"
     },
-    "Batch runs alone": {
-      "count": 9,
-      "kind": "allowlist",
-      "owner": "scripts/review/checks/layout.py"
-    },
-    "Cohesion exempt files": {
-      "count": 1,
-      "kind": "allowlist",
-      "owner": "scripts/review/audit/cohesion_audit.py"
-    },
     "Documented version pins": {
       "count": 0,
       "kind": "exemption",
@@ -62,11 +52,6 @@
     },
     "Markdown-name allowed names": {
       "count": 3,
-      "kind": "allowlist",
-      "owner": "scripts/review/checks/docs.py"
-    },
-    "Model-name allowed paths": {
-      "count": 4,
       "kind": "allowlist",
       "owner": "scripts/review/checks/docs.py"
     },

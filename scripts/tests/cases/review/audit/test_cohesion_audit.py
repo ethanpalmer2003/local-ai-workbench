@@ -35,6 +35,22 @@ class CohesionAuditTests(unittest.TestCase):
         findings = self._findings(body)
         self.assertTrue(any("duplicate vocabulary" in finding for finding in findings), findings)
 
+    def test_a_declared_exemption_with_a_reason_passes(self):
+        body = (
+            'COHESION_EXEMPT = "the format stores two maps"\n'
+            'A = {"a": "1", "b": "2", "c": "3", "d": "4"}\n'
+            'B = {"a": "x", "b": "y", "c": "z", "d": "w"}\n'
+        )
+        self.assertEqual(self._findings(body), [])
+
+    def test_an_exemption_without_a_reason_does_not_pass(self):
+        body = (
+            'COHESION_EXEMPT = ""\n'
+            'A = {"a": "1", "b": "2", "c": "3", "d": "4"}\n'
+            'B = {"a": "x", "b": "y", "c": "z", "d": "w"}\n'
+        )
+        self.assertEqual(len(self._findings(body)), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

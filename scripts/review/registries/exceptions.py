@@ -12,7 +12,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.review.audit import cohesion_audit, general_specific_audit, import_floors
+from scripts.review.audit import general_specific_audit, import_floors
 from scripts.review.audit.windows import yaml_style
 from scripts.review.checks import docs, layout, overlay_access, version_pins
 from scripts.review.checks.prose import spellings
@@ -159,13 +159,6 @@ def _allowlist_families() -> list[ExceptionFamily]:
         ),
         ExceptionFamily(
             "allowlist",
-            "Model-name allowed paths",
-            "scripts/review/checks/docs.py",
-            len(docs.MODEL_NAME_ALLOWED),
-            "documents that intentionally name concrete model instances",
-        ),
-        ExceptionFamily(
-            "allowlist",
             "Markdown-name allowed names",
             "scripts/review/checks/docs.py",
             len(docs.MARKDOWN_NAME_ALLOWED),
@@ -180,24 +173,10 @@ def _allowlist_families() -> list[ExceptionFamily]:
         ),
         ExceptionFamily(
             "allowlist",
-            "Batch runs alone",
-            "scripts/review/checks/layout.py",
-            len(layout.BATCH_RUNS_ALONE),
-            "batch files that must run independently",
-        ),
-        ExceptionFamily(
-            "allowlist",
             "Root batches",
             "scripts/review/checks/layout.py",
             len(layout.ROOT_BATCHES),
             "approved root-level batch entry points",
-        ),
-        ExceptionFamily(
-            "allowlist",
-            "Cohesion exempt files",
-            "scripts/review/audit/cohesion_audit.py",
-            len(cohesion_audit.EXEMPT),
-            "CodeCharta registry file authored as one generated mapping",
         ),
         ExceptionFamily(
             "allowlist",

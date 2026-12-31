@@ -18,6 +18,7 @@ from scripts.download.frameworks.update_types import ReleaseType as ReleaseType
 from scripts.download.frameworks.update_types import ToolSpec as ToolSpec
 from scripts.download.frameworks.update_types import update_kind as update_kind
 
+CONFIG_MODULES = frozenset({__name__, update_shared.__name__, llamacpp_updates.__name__})
 CATEGORIES = dict(update_shared.CATEGORY_HEADINGS)
 CATALOGS = {
     "llamacpp": llamacpp_updates.TOOLS,

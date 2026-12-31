@@ -14,7 +14,6 @@ from urllib.parse import unquote
 from scripts.config import project_config as project_cfg
 from scripts.review.checks.docs_duplicates import duplicate_sentence_issues
 from scripts.review.checks.docs_policy import MARKDOWN_LINK as MARKDOWN_LINK
-from scripts.review.checks.docs_policy import MODEL_NAME_ALLOWED as MODEL_NAME_ALLOWED
 from scripts.review.checks.docs_policy import RETIRED_LOG as RETIRED_LOG
 from scripts.review.checks.docs_policy import cached_text as _cached_text
 from scripts.review.checks.docs_policy import hub_sibling_issues as _hub_sibling_issues

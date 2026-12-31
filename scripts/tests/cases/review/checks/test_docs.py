@@ -303,11 +303,18 @@ class ModelNameTests(unittest.TestCase):
             path.unlink()
             path.parent.rmdir()
 
-    def test_catalog_and_dated_evidence_are_skipped(self):
-        for relative in ("scripts/config/models/README.md", "notes/REVIEWS.md", "scripts/tests/notes/OUTCOMES.md"):
+    def test_catalog_quantized_guide_and_dated_evidence_are_skipped(self):
+        for relative in (
+            "scripts/config/models/README.md",
+            "scripts/config/sdcpp/QUANTIZED.md",
+            "notes/REVIEWS.md",
+            "scripts/tests/notes/OUTCOMES.md",
+        ):
             with self.subTest(relative=relative):
                 self.assertTrue(docs_policy._model_names_skipped(relative))
-        self.assertFalse(docs_policy._model_names_skipped("scripts/launchers/asr/README.md"))
+        for relative in ("scripts/config/sdcpp/README.md", "scripts/launchers/asr/README.md"):
+            with self.subTest(relative=relative):
+                self.assertFalse(docs_policy._model_names_skipped(relative))
 
 
 class GeneratedPageTests(unittest.TestCase):

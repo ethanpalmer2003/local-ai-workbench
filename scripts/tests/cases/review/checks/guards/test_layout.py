@@ -152,6 +152,8 @@ class PolicyTests(unittest.TestCase):
     def test_the_runner_and_the_batches_that_cannot_delegate_run_alone(self):
         for relative in sorted(layout.BATCH_RUNS_ALONE):
             self.assertEqual(layout._batch_runner_issue(relative, '".venv/Scripts/python.exe" -m x\n'), [])
+        self.assertIn("bat/windows/_run.bat", layout.BATCH_RUNS_ALONE)
+        self.assertNotIn("bat/windows/browser/launch_workbench.bat", layout.BATCH_RUNS_ALONE)
 
     def test_a_batch_that_skips_the_runner_must_call_the_root_check(self):
         self.assertEqual(

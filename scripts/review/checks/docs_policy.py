@@ -7,13 +7,9 @@ from urllib.parse import unquote
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.shared import file_sets
+from scripts.shared.document_roles import document_role
 
-MODEL_NAME_ALLOWED = (
-    "scripts/config/models/",
-    "scripts/config/sdcpp/QUANTIZED.md",
-    "notes/REVIEWS.md",
-    "scripts/tests/notes/",
-)
+MODEL_NAME_GUIDE = "QUANTIZED.md"
 MARKDOWN_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
 
@@ -76,9 +72,19 @@ def retired_name_issues(files: list[Path]) -> list[str]:
     return issues
 
 
+def _repo_prefix(path: Path) -> str:
+    return path.relative_to(project_cfg.BASE_DIR).as_posix().rstrip("/") + "/"
+
+
 def _model_names_skipped(relative: str) -> bool:
-    """The catalog, dated evidence and native layouts may name an instance."""
-    return relative.startswith(MODEL_NAME_ALLOWED)
+    """The catalog, quantized component guides, dated evidence and review records may name an instance."""
+    if document_role(relative) == "review record":
+        return True
+    if relative.startswith(_repo_prefix(project_cfg.MODELS_CONFIG_DIR)):
+        return True
+    if relative.startswith(_repo_prefix(project_cfg.TESTS_DIR / "notes")):
+        return True
+    return Path(relative).name == MODEL_NAME_GUIDE and relative.startswith(_repo_prefix(project_cfg.CONFIG_DIR))
 
 
 def model_name_issues(files: list[Path]) -> list[str]:

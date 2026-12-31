@@ -9,17 +9,11 @@ import ast
 from pathlib import Path
 from typing import NamedTuple
 
+from scripts.download.frameworks.framework_catalog import CONFIG_MODULES
 from scripts.review.core.config import REVIEW
 from scripts.shared.section_output import collect_findings, make_main
 
 CONFIG_MODULE_PREFIX = "scripts.config."
-CONFIG_MODULES = frozenset(
-    {
-        "scripts.download.frameworks.framework_catalog",
-        "scripts.download.frameworks.update_shared",
-        "scripts.download.frameworks.llamacpp.updates",
-    }
-)
 PATH_CALLS = frozenset({"framework_install_dir", "component"})
 IDENTITY_FIELDS = frozenset({"framework", "BUILDS", "COMPONENTS"})
 IDENTITY_SUFFIXES = ("_DIR", "_PATH", "_EXE")

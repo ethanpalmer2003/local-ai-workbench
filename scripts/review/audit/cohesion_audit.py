@@ -1,7 +1,6 @@
 """Related facets must live in one object, not in parallel tables keyed by the same subject.
 
-CodeCharta is exempt: the file format itself carries attribute types and descriptors as
-two maps, so one object cannot hold both.
+A module whose external file format requires parallel maps declares COHESION_EXEMPT with its reason.
 """
 
 import ast
@@ -15,7 +14,7 @@ from scripts.shared.section_output import emit_findings
 
 MIN_SHARED = 4
 MIN_OVERLAP = 0.6
-EXEMPT = frozenset({"scripts/review/registries/codecharta.py"})
+EXEMPT_MARKER = "COHESION_EXEMPT"
 
 
 def _dict_keys(node: ast.Assign) -> tuple[str, frozenset[str]] | None:
@@ -92,6 +91,19 @@ def _enum_findings(trees: dict[str, ast.Module]) -> list[str]:
     return findings
 
 
+def _is_exemption_declaration(node: ast.stmt) -> bool:
+    if not isinstance(node, ast.Assign):
+        return False
+    if not any(isinstance(target, ast.Name) and target.id == EXEMPT_MARKER for target in node.targets):
+        return False
+    value = node.value
+    return isinstance(value, ast.Constant) and isinstance(value.value, str) and bool(value.value.strip())
+
+
+def _declares_exemption(tree: ast.Module) -> bool:
+    return any(_is_exemption_declaration(node) for node in tree.body)
+
+
 def _findings(paths: list[Path] | None = None) -> list[str]:
     """Every split-object finding over the maintained Python sources."""
     files = [path for path in maintained_files() if path.suffix == ".py"] if paths is None else paths
@@ -102,11 +114,13 @@ def _findings(paths: list[Path] | None = None) -> list[str]:
             relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         except ValueError:
             relative = path.as_posix()
-        if relative.startswith("scripts/tests/") or relative in EXEMPT:
+        if relative.startswith("scripts/tests/"):
             continue
         try:
             tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
         except (OSError, SyntaxError):
+            continue
+        if _declares_exemption(tree):
             continue
         trees[relative] = tree
         found.extend(_table_findings(relative, tree))

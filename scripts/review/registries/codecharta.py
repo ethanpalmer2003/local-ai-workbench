@@ -15,6 +15,10 @@ from scripts.config import project_config as project_cfg
 from scripts.shared.cli import flag_parser
 from scripts.shared.file_sets import tracked_files
 
+COHESION_EXEMPT = (
+    "The CodeCharta file format stores attribute types and descriptors as two maps keyed by the same subject."
+)
+
 OUTPUT = project_cfg.CODECHARTA_JSON
 SUFFIXES = frozenset({".py", ".md", ".bat"})
 SKIP_ROOTS = frozenset({"runs", "data", "frameworks", "trash", "state", "graphify-out", ".venv", ".git"})

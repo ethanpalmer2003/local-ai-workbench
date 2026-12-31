@@ -22,6 +22,7 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files, tracked_files
 from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_capped
+from scripts.tools.maintenance.batch_commands import SPECIAL_BATCHES
 
 LARGE_FILE_MIB = 50
 BYTES_PER_MIB = 1024 * 1024
@@ -430,19 +431,6 @@ def _configured_batch_issues() -> list[str]:
     return issues
 
 
-BATCH_RUNS_ALONE = frozenset(
-    {
-        "bat/windows/_run.bat",
-        "bat/windows/_root.bat",
-        "bat/windows/models/sync_python_env.bat",
-        "bat/windows/browser/comfyui/comfyui_bootstrap.bat",
-        "bat/windows/browser/comfyui/launch_comfyui.bat",
-        "bat/windows/manage/manage_workbench_autostart.bat",
-        "bat/windows/manage/manage_workbench_autostart_off.bat",
-        "bat/windows/checks/check_repo.bat",
-        "bat/windows/checks/format_py.bat",
-    }
-)
 RUNNER_CALL = re.compile(r'call\s+"%~dp0[^"]*_run\.bat"', re.IGNORECASE)
 VENV_PYTHON = re.compile(r"\.venv[\\/](?:Scripts[\\/]python\.exe|bin[\\/]python)", re.IGNORECASE)
 COMMENT_LINE = re.compile(r"^\s*(?:rem\b|::)", re.IGNORECASE)
@@ -453,6 +441,26 @@ REACHES_ROOT_CHECK = re.compile(r"_run\.bat|comfyui_bootstrap\.bat", re.IGNORECA
 
 def _executed_lines(text: str) -> str:
     return "\n".join(line for line in text.splitlines() if not COMMENT_LINE.match(line))
+
+
+def _batch_delegates(relative: str) -> bool:
+    path = project_cfg.BASE_DIR / relative
+    return bool(RUNNER_CALL.search(_executed_lines(path.read_text(encoding="utf-8-sig"))))
+
+
+def _batch_runs_alone() -> frozenset[str]:
+    """Hand-written batches and root runners that do not delegate to _run.bat."""
+    windows = project_cfg.BAT_DIR / "windows"
+    candidates = {f"bat/windows/{name}.bat" for name in SPECIAL_BATCHES}
+    candidates.update(path.relative_to(project_cfg.BASE_DIR).as_posix() for path in windows.glob("_*.bat"))
+    return frozenset(
+        relative
+        for relative in candidates
+        if (project_cfg.BASE_DIR / relative).is_file() and not _batch_delegates(relative)
+    )
+
+
+BATCH_RUNS_ALONE = _batch_runs_alone()
 
 
 def _batch_runner_issues() -> list[str]:
