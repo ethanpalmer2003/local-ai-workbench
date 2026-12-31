@@ -305,12 +305,7 @@ p[data-tone="error"] { color: var(--bad); }
 .page-search { margin: 0 0 10px; }
 .taxonomy-controls { display: flex; gap: 6px; margin-bottom: 6px; }
 .page-search .table-search { width: min(420px, 100%); }
-.taxonomy-tree details { margin: 2px 0 2px 14px; }
-.taxonomy-tree details > summary { cursor: pointer; padding: 2px 0; }
-.taxonomy-tree details.taxonomy-leaf > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.taxonomy-tree .taxonomy-leaf-static { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 2px 14px; padding: 2px 0; }
-.taxonomy-tree .taxonomy-alternatives { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 4px 14px; }
-.taxonomy-framework { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.taxonomy-tree > details { margin-left: 0; }
-.taxonomy-tree .taxonomy-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 0 2px 6px; }
-.taxonomy-tree .taxonomy-item .muted { font-size: var(--font-sm); }
+.taxonomy-tree details { margin: 2px 0; }
+.taxonomy-tree details > summary { cursor: pointer; padding: 2px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.taxonomy-tree .taxonomy-children { display: flex; flex-direction: column; gap: 2px; margin-left: 14px; }
+.taxonomy-tree .taxonomy-node-static { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0; padding: 2px 0; }

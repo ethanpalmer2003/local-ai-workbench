@@ -239,58 +239,67 @@ class WorkbenchUiTests(unittest.TestCase):
 
     def test_taxonomy_tab_reads_the_taxonomy_payload(self):
         from scripts.config.shared import framework_taxonomy as taxonomy
+        from scripts.download.frameworks import framework_catalog
         from scripts.launchers.workbench import taxonomy_view
-        from scripts.shared.platform.selection import TARGET
 
         views = {row["id"]: row for row in api.ui_metadata()["views"]}
         self.assertEqual(views["taxonomy"]["label"], "Taxonomy")
         self.assertEqual(views["taxonomy"]["group"], "data")
         payload = taxonomy_view.payload()
         self.assertEqual(payload["targets"], ["windows", "linux"])
-        parents = {row["id"]: row for row in payload["tree"]}
+        self.assertEqual(payload["header"], "Targets: Windows, Linux")
+        sections = {row["id"]: row for row in payload["sections"]}
+        self.assertEqual(list(sections), ["purposes", "frameworks", "tools", "harnesses", "skipped"])
+        self.assertTrue(all(section["open"] for section in payload["sections"]))
+        parents = {row["id"]: row for row in sections["purposes"]["children"]}
         self.assertEqual(set(parents), {"llm", "speech", "media"})
-        children = {child["id"]: child for child in parents["llm"]["children"]}
-        for target in payload["targets"]:
-            self.assertEqual(
-                children["llm-coding"]["defaults"][target],
-                taxonomy.default_framework("llm-coding", target),
-            )
-        video = {child["id"]: child for child in parents["media"]["children"]}["videogen"]
-        self.assertEqual(video["defaults"]["windows"], "comfyui")
-        self.assertEqual(video["defaults"]["linux"], "")
-        ranks = {"default": 0, "active": 1, "inactive": 2}
-        for parent in payload["tree"]:
-            for child in parent["children"]:
-                order = [
-                    min(ranks[row["states"][target]] for target in payload["targets"])
-                    for row in child["frameworks"]
-                ]
-                self.assertEqual(order, sorted(order))
-        frameworks = {row["id"]: row for row in payload["frameworks"]}
-        self.assertEqual(len(frameworks), len(taxonomy.FRAMEWORKS))
-        self.assertEqual(frameworks["comfyui"]["active"], {"windows": True, "linux": False})
-        groups = {row["id"]: row for row in payload["groups"]}
-        pi_rows = [row for row in groups["harnesses"]["tools"] if row["name"] == "coding_agent/pi"]
-        self.assertEqual(len(pi_rows), 1)
-        self.assertEqual(set(pi_rows[0]["in_use"]), set(payload["targets"]))
-        self.assertTrue(all(set(row["targets"]) == set(payload["targets"]) for row in payload["skipped"]))
+        llm = {row["id"]: row for row in parents["llm"]["children"]}
+        self.assertEqual(
+            [badge["text"] for badge in llm["llm-coding"]["badges"]],
+            [taxonomy.default_framework("llm-coding", "windows")],
+        )
+        media = {row["id"]: row for row in parents["media"]["children"]}
+        self.assertEqual(
+            [badge["text"] for badge in media["videogen"]["badges"]],
+            ["Windows: comfyui", "Linux: none"],
+        )
+        coding_entries = {row["title"] for row in llm["llm-coding"]["children"]}
+        self.assertNotIn(taxonomy.default_framework("llm-coding", "windows"), coding_entries)
+        self.assertIn("llamacpp", coding_entries)
+        framework_leaves = {row["id"]: row for row in sections["frameworks"]["children"]}
+        self.assertIn("llm-inference", framework_leaves)
+        self.assertEqual(framework_leaves["llm-inference"]["title"], "LLM inference engines")
+        llm_engines = {row["id"]: row for row in framework_leaves["llm-inference"]["children"]}
+        for engine in ("llamacpp", "koboldcpp", "polystrata", "strata", "avalon", "loom", "rustingstrata"):
+            self.assertIn(engine, llm_engines)
+        self.assertTrue(llm_engines["llamacpp"]["children"])
+        media_engines = {row["id"]: row for row in framework_leaves["media-engines"]["children"]}
+        self.assertEqual(
+            [badge["text"] for badge in media_engines["comfyui"]["badges"]],
+            ["Windows active", "Linux inactive"],
+        )
+        tool_leaves = {row["id"]: row for row in sections["tools"]["children"]}
+        self.assertEqual(tool_leaves["chat-interfaces"]["children"][0]["title"], "tools/open-webui")
+        self.assertNotIn("llamacpp", {row["id"] for row in sections["tools"]["children"]})
+        harnesses = {row["id"]: row for row in sections["harnesses"]["children"]}
+        self.assertEqual(set(harnesses), set(taxonomy.HARNESSES))
+        skipped = {row["title"] for row in sections["skipped"]["children"]}
+        self.assertIn("comfyui/rocm", skipped)
+        for tool in framework_catalog.TOOLS:
+            section, leaf, owner = taxonomy.component_owner(tool.name)
+            self.assertIn(section, {"frameworks", "tools", "harnesses"})
+            self.assertTrue(leaf and owner)
         taxonomy_js = (server.UI_DIR / "views" / "taxonomy.js").read_text(encoding="utf-8")
-        self.assertIn("payload.target", taxonomy_js)
-        self.assertIn("state-chip", taxonomy_js)
-        self.assertIn("stateForStates", taxonomy_js)
-        self.assertIn("stateForFlags", taxonomy_js)
-        self.assertIn("setAllOpen", taxonomy_js)
-        self.assertIn("details.taxonomy-section, details.taxonomy-parent", taxonomy_js)
+        self.assertIn("renderNode", taxonomy_js)
+        self.assertIn("taxonomy-node", taxonomy_js)
+        self.assertIn("payload.sections", taxonomy_js)
         self.assertIn("Open all", taxonomy_js)
         self.assertIn("Close all", taxonomy_js)
+        self.assertIn("setAllOpen", taxonomy_js)
         self.assertIn("registerPageFilter", taxonomy_js)
-        self.assertIn("row.states[target] !== 'default'", taxonomy_js)
-        self.assertIn("taxonomy-leaf-static", taxonomy_js)
-        styles_text = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
-        self.assertIn("details.taxonomy-leaf > summary", styles_text)
-        self.assertIn("details", taxonomy_js)
         self.assertNotIn("resourceTable", taxonomy_js)
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
+        self.assertIn(".taxonomy-tree .taxonomy-children", styles)
         for state in ("default", "active", "inactive"):
             self.assertIn(f'.state-chip[data-state="{state}"]', styles)
         self.assertIn('.state-label[data-state="inactive"] { color: var(--bad); }', styles)

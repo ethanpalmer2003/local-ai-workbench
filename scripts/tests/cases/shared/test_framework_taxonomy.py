@@ -41,6 +41,33 @@ class FrameworkTaxonomyTests(unittest.TestCase):
                 self.assertIn(framework_id, known)
                 self.assertTrue(known[framework_id])
 
+    def test_every_catalog_tool_has_one_component_owner(self):
+        from scripts.download.frameworks import framework_catalog
+
+        def matches(tool_name: str, prefixes: tuple[str, ...]) -> bool:
+            return any(tool_name == prefix or tool_name.startswith(prefix) for prefix in prefixes)
+
+        for tool in framework_catalog.TOOLS:
+            owners = [
+                ("frameworks", leaf, entry.id)
+                for leaf, _title, entries in taxonomy.ENGINE_GROUPS
+                for entry in entries
+                if matches(tool.name, entry.tools)
+            ]
+            owners += [
+                ("tools", leaf, entry.id)
+                for leaf, _title, entries in taxonomy.TOOL_LEAVES
+                for entry in entries
+                if matches(tool.name, entry.tools)
+            ]
+            owners += [
+                ("harnesses", "harnesses", harness)
+                for harness, prefix in taxonomy.HARNESSES.items()
+                if matches(tool.name, (prefix,))
+            ]
+            self.assertEqual(len(owners), 1, tool.name)
+            self.assertEqual(taxonomy.component_owner(tool.name), owners[0])
+
     def test_purpose_tree_groups_leaves_under_parents(self):
         self.assertEqual(taxonomy.PURPOSES, tuple(leaf for _p, _t, leaves in taxonomy.PURPOSE_TREE for leaf in leaves))
         self.assertEqual(taxonomy.group_leaves("llm"), taxonomy.LLM_PURPOSES)

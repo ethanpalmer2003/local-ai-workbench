@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from scripts.config.shared import default_stack
 
 TARGETS: tuple[str, ...] = ("windows", "linux")
+TARGET_TITLES: dict[str, str] = {"windows": "Windows", "linux": "Linux"}
 PURPOSE_TREE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("llm", "LLM", ("llm-coding", "llm-multilingual", "llm-chat", "llm-projector", "embedding")),
     ("speech", "Speech", ("asr", "tts", "tts-multilingual")),
@@ -32,6 +33,15 @@ class Framework:
 
     id: str
     purposes: tuple[str, ...]
+    tools: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Engine:
+    """One engine or tool family in the catalog: its id, label and catalog tool prefixes."""
+
+    id: str
+    title: str
     tools: tuple[str, ...]
 
 
@@ -100,6 +110,69 @@ TOOL_GROUP_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("benchmarks/", ("benchmarks",)),
     ("tools/", ("tools",)),
 )
+ENGINE_GROUPS: tuple[tuple[str, str, tuple[Engine, ...]], ...] = (
+    (
+        "llm-inference",
+        "LLM inference engines",
+        (
+            Engine("llamacpp", "llama.cpp", ("llamacpp/",)),
+            Engine("hrx", "HRX", ("hrx/",)),
+            Engine("koboldcpp", "KoboldCpp", ("koboldcpp",)),
+            Engine("polystrata", "PolyStrata", ("polystrata",)),
+            Engine("strata", "Strata", ("strata/",)),
+            Engine("avalon", "Avalon", ("avalon",)),
+            Engine("loom", "Loom", ("loom/",)),
+            Engine("rustingstrata", "RustingStrata", ("rustingstrata",)),
+        ),
+    ),
+    (
+        "speech-engines",
+        "Speech engines",
+        (
+            Engine("audiocpp", "AudioCpp", ("speech/both/audiocpp/",)),
+            Engine("parakeetcpp", "parakeet.cpp", ("speech/asr/parakeetcpp/",)),
+            Engine("whispercpp", "whisper.cpp", ("speech/asr/whispercpp/",)),
+            Engine("nemo-speechcpp", "NeMo-Speech.cpp", ("speech/asr/nemo-speechcpp/",)),
+            Engine("speechcpp", "speech.cpp", ("speech/asr/speechcpp/",)),
+            Engine("funasr", "FunASR", ("speech/asr/funasr/",)),
+        ),
+    ),
+    (
+        "media-engines",
+        "Image and video engines",
+        (Engine("sdcpp", "sd.cpp", ("sdcpp/",)), Engine("comfyui", "ComfyUI", ("comfyui/",))),
+    ),
+)
+TOOL_LEAVES: tuple[tuple[str, str, tuple[Engine, ...]], ...] = (
+    ("chat-interfaces", "Chat interfaces", (Engine("openwebui", "Open WebUI", ("tools/open-webui",)),)),
+    (
+        "coding-tools",
+        "Coding tools",
+        (
+            Engine("codebase-memory-mcp", "codebase-memory-mcp", ("tools/codebase-memory-mcp",)),
+            Engine("graphifyy", "Graphifyy", ("tools/graphifyy",)),
+        ),
+    ),
+    (
+        "benchmarks",
+        "Benchmarks",
+        (
+            Engine("aider-polyglot", "Aider polyglot", ("benchmarks/aider-polyglot",)),
+            Engine("club-rdna16", "Club RDNA16", ("benchmarks/club-rdna16",)),
+            Engine("speed-bench", "Speed bench", ("benchmarks/speed-bench",)),
+        ),
+    ),
+    (
+        "review-tools",
+        "Review tools",
+        (
+            Engine("jscpd", "jscpd", ("benchmarks/jscpd",)),
+            Engine("codecharta", "CodeCharta", ("benchmarks/codecharta",)),
+            Engine("typescript", "TypeScript", ("benchmarks/typescript",)),
+            Engine("pstack", "pstack", ("shared/pstack",)),
+        ),
+    ),
+)
 GROUPS: tuple[tuple[str, str], ...] = tuple((purpose, PURPOSE_TITLES[purpose]) for purpose in PURPOSES) + EXTRA_GROUPS
 
 
@@ -140,6 +213,26 @@ def group_leaves(group_id: str) -> tuple[str, ...]:
     if group_id in {group for group, _title in GROUPS}:
         return (group_id,)
     raise ValueError(f"Unknown purpose group: {group_id}")
+
+
+def _matches(tool_name: str, prefixes: tuple[str, ...]) -> bool:
+    return any(tool_name == prefix or tool_name.startswith(prefix) for prefix in prefixes)
+
+
+def component_owner(tool_name: str) -> tuple[str, str, str]:
+    """The section, leaf and entry owning one catalog tool: frameworks, tools or harnesses."""
+    for leaf, _title, entries in ENGINE_GROUPS:
+        for entry in entries:
+            if _matches(tool_name, entry.tools):
+                return ("frameworks", leaf, entry.id)
+    for leaf, _title, entries in TOOL_LEAVES:
+        for entry in entries:
+            if _matches(tool_name, entry.tools):
+                return ("tools", leaf, entry.id)
+    for harness, prefix in HARNESSES.items():
+        if _matches(tool_name, (prefix,)):
+            return ("harnesses", "harnesses", harness)
+    raise ValueError(f"No taxonomy component owns catalog tool: {tool_name}")
 
 
 def default_framework(purpose: str, target: str) -> str | None:
@@ -203,6 +296,11 @@ def _validate_tree() -> None:
                 raise ValueError(f"Framework taxonomy leaf {leaf} repeats its parent title {parent_title!r}")
 
 
+def _validate_targets() -> None:
+    if set(TARGET_TITLES) != set(TARGETS):
+        raise ValueError("Framework taxonomy target titles must cover TARGETS")
+
+
 def _validate_groups() -> None:
     group_ids = [group for group, _title in GROUPS]
     if len(set(group_ids)) != len(group_ids):
@@ -217,12 +315,33 @@ def _validate_groups() -> None:
             raise ValueError(f"{prefix} names unknown groups: {sorted(unknown)}")
 
 
+def _validate_components() -> None:
+    leaf_ids = [leaf for leaf, _title, _entries in (*ENGINE_GROUPS, *TOOL_LEAVES)]
+    if len(set(leaf_ids)) != len(leaf_ids):
+        raise ValueError("Framework taxonomy component leaves repeat")
+    for leaf, title, entries in (*ENGINE_GROUPS, *TOOL_LEAVES):
+        if not title.strip():
+            raise ValueError(f"Framework taxonomy component leaf {leaf} needs a title")
+        ids = [entry.id for entry in entries]
+        if len(set(ids)) != len(ids):
+            raise ValueError(f"Framework taxonomy component leaf {leaf} repeats an entry")
+        if not entries:
+            raise ValueError(f"Framework taxonomy component leaf {leaf} needs entries")
+        for entry in entries:
+            if not entry.title.strip():
+                raise ValueError(f"Framework taxonomy component {entry.id} needs a title")
+            if not entry.tools and leaf != "llm-inference":
+                raise ValueError(f"Framework taxonomy component {entry.id} needs catalog tools")
+
+
 def _validate() -> None:
     _validate_purposes()
     _validate_tree()
+    _validate_targets()
     _validate_frameworks()
     _validate_defaults()
     _validate_groups()
+    _validate_components()
 
 
 _validate()
