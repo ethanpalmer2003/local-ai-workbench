@@ -31,8 +31,8 @@ class HarnessWeb:
 _ACTIVE_HARNESSES = active_harness_ids()
 ALL_WEB_HARNESSES: tuple[HarnessWeb, ...] = (
     HarnessWeb("freehand", "FreeHand", 5100, None, "FreeHand web UI"),
-    HarnessWeb("pi", "Pi", 5102, pi_web.WEB_PORTS["pi"], "Pi Web UI (pi-web on Bun)"),
-    HarnessWeb("oppi", "Oppi", 5103, pi_web.WEB_PORTS["oppi"], "Oppi Web UI (pi-web on Bun)"),
+    HarnessWeb("pi", "Pi", 5102, pi_web.WEB_PORTS["pi"], "pi-web on Bun"),
+    HarnessWeb("oppi", "Oppi", 5103, pi_web.WEB_PORTS["oppi"], "pi-web on Bun"),
 )
 ALL_NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = (
     ("codex", "Codex", "Terminal / app", "No browser UI; starts a Codex console on the PC"),
