@@ -300,6 +300,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("resourceTable", taxonomy_js)
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn(".taxonomy-tree .taxonomy-children", styles)
+        self.assertIn(".taxonomy-tree details > summary::before", styles)
+        self.assertIn(".taxonomy-tree details[open] > summary::before", styles)
         for state in ("default", "active", "inactive"):
             self.assertIn(f'.state-chip[data-state="{state}"]', styles)
         self.assertIn('.state-label[data-state="inactive"] { color: var(--bad); }', styles)
