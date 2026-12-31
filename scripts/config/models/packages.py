@@ -1,11 +1,14 @@
 """Catalog entries that form one multi-file model package."""
 
+import re
 from dataclasses import dataclass
 
 CPU_ONLY_MODELS = frozenset(
     {"speech/asr/audiocpp/silero-vad", "speech/asr/speechcpp/silero-vad", "speech/asr/parakeetcpp/silero-vad-f16"}
 )
 MODIFIER_PREFIXES = ("lora/",)
+AUXILIARY_TOKENS = frozenset({"mmproj", "projector", "vad", "tokenizer", "vae", "upscaler", "ple"})
+TOKEN_SPLIT = re.compile(r"[^a-z0-9]+")
 
 
 @dataclass(frozen=True)
@@ -135,6 +138,15 @@ PACKAGES: tuple[ModelPackage, ...] = (
         ("speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0", "speech/asr/parakeetcpp/silero-vad-f16"),
     ),
 )
+
+
+def _auxiliary_member(label: str) -> bool:
+    return bool(AUXILIARY_TOKENS & set(TOKEN_SPLIT.split(label.casefold())))
+
+
+def is_merged_package(package: ModelPackage) -> bool:
+    """A merged model combines at least two primary component files, not a model and its sidecars."""
+    return sum(not _auxiliary_member(label) for label in package.members) >= 2
 
 
 def package_for_member(label: str) -> str | None:

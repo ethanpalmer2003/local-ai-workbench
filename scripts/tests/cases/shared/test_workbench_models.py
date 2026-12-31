@@ -334,10 +334,12 @@ class WorkbenchModelTests(unittest.TestCase):
             self.assertEqual([row["id"] for row in unmerged], ["z/single"])
             self.assertEqual(merged[0]["merged_from"], ["z/first", "z/second"])
             self.assertTrue(merged[0]["installed"])
+            self.assertTrue(merged[0]["merged"])
             self.assertEqual(merged[0]["size_bytes"], 812 * 1024)
             self.assertEqual(merged[0]["estimated_vram_mb"], 0.8)
             self.assertEqual(merged[0]["real_vram_mb"], 500.0)
             self.assertIsNone(merged[0]["filename"])
+            self.assertFalse(unmerged[0]["merged"])
             ignored = ModelPackage("z/ignored", "image", ("z/first", "z/second"), vram_ignore=("z/second",))
             phased = ModelPackage(
                 "z/phased", "image", ("z/first", "z/second"), vram_phases=(("z/first",), ("z/second",))
@@ -347,6 +349,44 @@ class WorkbenchModelTests(unittest.TestCase):
             self.assertEqual(by_id["z/ignored"]["estimated_vram_mb"], 0.3)
             self.assertEqual(by_id["z/phased"]["estimated_vram_mb"], 0.5)
             self.assertEqual(by_id["z/ignored"]["notes"], "")
+
+    def test_merged_packages_need_two_primary_components(self):
+        from scripts.config.models.packages import PACKAGES, is_merged_package
+
+        packages = {package.id: package for package in PACKAGES}
+        self.assertTrue(is_merged_package(packages["videogen/ltx-2.5"]))
+        self.assertTrue(is_merged_package(packages["imagegen/flux3-klein"]))
+        self.assertFalse(is_merged_package(packages["llamacpp/Qwen4-35B-A3B"]))
+        self.assertFalse(is_merged_package(packages["llamacpp/gemma-4-E4B"]))
+        self.assertFalse(is_merged_package(packages["speech/asr/speechcpp/qwen3-asr-0.6b"]))
+        self.assertFalse(is_merged_package(packages["speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3"]))
+
+    def test_sidecar_package_stays_unmerged(self):
+        from scripts.config.models.packages import ModelPackage
+
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            main, sidecar = base / "main.gguf", base / "main-mmproj.gguf"
+            main.write_bytes(b"x" * 1024)
+            sidecar.write_bytes(b"y" * 1024)
+            models = [
+                SimpleNamespace(
+                    label="z/main", group="z", category="llm-coding", path=main, filename="main.gguf", notes=""
+                ),
+                SimpleNamespace(
+                    label="z/main-mmproj",
+                    group="z",
+                    category="llm-coding",
+                    path=sidecar,
+                    filename="main-mmproj.gguf",
+                    notes="",
+                ),
+            ]
+            package = ModelPackage("z/main-package", "llm-coding", ("z/main", "z/main-mmproj"))
+            rows = api.model_rows(models=models, packages=(package,), measured_reader=lambda: {})
+        self.assertEqual([row["id"] for row in rows], ["z/main-package"])
+        self.assertFalse(rows[0]["merged"])
+        self.assertEqual(rows[0]["merged_from"], ["z/main", "z/main-mmproj"])
 
     def test_catalog_packages_reference_catalog_labels_and_categories(self):
         from scripts.config.models import api as model_cfg

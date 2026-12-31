@@ -224,6 +224,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("MODEL_COLUMNS", models)
         self.assertIn("MERGED_MODEL_COLUMNS", models)
         self.assertIn("UNMERGED_MODEL_COLUMNS", models)
+        self.assertIn("models.filter((model) => model.merged)", models)
+        self.assertIn("filesText(model)", models)
         self.assertIn("DOCUMENT_COLUMNS", docs)
         self.assertIn("MERGE_COLUMNS", docs)
 

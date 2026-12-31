@@ -22,7 +22,7 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
-from scripts.config.models.packages import CPU_ONLY_MODELS, MODIFIER_PREFIXES, PACKAGES
+from scripts.config.models.packages import CPU_ONLY_MODELS, MODIFIER_PREFIXES, PACKAGES, is_merged_package
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
@@ -74,6 +74,7 @@ class ModelRow(TypedDict):
     context_tokens: int | None
     measurements: list[dict[str, Any]]
     modifier: bool
+    merged: bool
     merged_from: list[str] | None
     filename: str | None
     notes: str
@@ -334,6 +335,7 @@ def model_rows(
                 "context_tokens": row["context_tokens"],
                 "measurements": items,
                 "modifier": row["modifier"],
+                "merged": row["merged"],
                 "merged_from": row["merged_from"],
                 "filename": row["filename"],
                 "notes": row["notes"],
@@ -393,6 +395,7 @@ def _package_rows(
                 "context_tokens": contexts.model_context(package.category),
                 "measurements": [],
                 "modifier": False,
+                "merged": is_merged_package(package),
                 "merged_from": list(package.members),
                 "filename": None,
                 "notes": package.notes,
@@ -427,6 +430,7 @@ def _raw_model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any]
             "context_tokens": contexts.model_context(model.category),
             "measurements": [],
             "modifier": model.label in CPU_ONLY_MODELS or str(model.filename or "").startswith(MODIFIER_PREFIXES),
+            "merged": False,
             "merged_from": None,
             "filename": Path(model.filename).name if model.filename else None,
             "notes": model.notes,

@@ -19,15 +19,18 @@ const MEASUREMENT_COLUMNS = [
   'source',
 ];
 const MODEL_COLUMNS = ['id', 'category', 'installed', 'size', 'ctx', 'estimated_vram', 'real_vram'];
-const MERGED_MODEL_COLUMNS = [...MODEL_COLUMNS, 'files', 'notes'];
-const UNMERGED_MODEL_COLUMNS = [...MODEL_COLUMNS, 'filename', 'notes'];
+const FILE_MODEL_COLUMNS = [...MODEL_COLUMNS, 'files', 'notes'];
+const MERGED_MODEL_COLUMNS = FILE_MODEL_COLUMNS;
+const UNMERGED_MODEL_COLUMNS = FILE_MODEL_COLUMNS;
+const filesText = (model) =>
+  Array.isArray(model.merged_from) ? model.merged_from.map((item) => item.split('/').pop()).join(', ') : model.filename;
 
 export async function render(container) {
   try {
     const [models, measurements, ui] = await Promise.all([api.models(), api.vramMeasurements(), api.ui()]);
-    const merged = models.filter((model) => Array.isArray(model.merged_from));
-    const modifiers = models.filter((model) => !Array.isArray(model.merged_from) && model.modifier);
-    const unmerged = models.filter((model) => !Array.isArray(model.merged_from) && !model.modifier);
+    const merged = models.filter((model) => model.merged);
+    const modifiers = models.filter((model) => !model.merged && !Array.isArray(model.merged_from) && model.modifier);
+    const unmerged = models.filter((model) => !model.merged && !model.modifier);
     const status = el('span', {
       class: 'muted',
       text: `${merged.length} merged, ${unmerged.length} unmerged, ${modifiers.length} modifiers`,
@@ -63,15 +66,12 @@ export async function render(container) {
     ];
     const mergedRows = merged.map((model) => [
       ...baseCells(model),
-      sortCell(
-        clipCell(model.merged_from.map((item) => item.split('/').pop()).join(', '), 'mono'),
-        model.merged_from.join(', '),
-      ),
+      sortCell(clipCell(filesText(model), 'mono'), filesText(model)),
       clipCell(model.notes),
     ]);
     const unmergedRows = unmerged.map((model) => [
       ...baseCells(model),
-      clipCell(model.filename),
+      clipCell(filesText(model), 'mono'),
       clipCell(model.notes),
     ]);
     const modifierRows = modifiers.map((model) => [

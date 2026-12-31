@@ -7,7 +7,7 @@
   `tts`, `tts-multilingual`, `image`, `videogen`, `embedding`), `label` (canonical id whose prefix is
   the component owner), `filename`, `url`, `notes`, `sha256`, and `source_page`. For TTS weight
   files, add `speech_class` plus the profile floor. Keep `notes` empty unless it states a fact not covered by other fields. Voice modes stay with the framework or model metadata that declares them.
-- `packages.py` covers the multi-file packages shown as merged rows on the workbench Models page, plus LoRA modifiers and CPU-only helper assets shown in their own table. Package files are not repeated in the unmerged table.
+- `packages.py` covers the multi-file packages shown on the workbench Models page, plus LoRA modifiers and CPU-only helper assets shown in their own table. A package counts as merged only when at least two primary component files are present (text encoder, diffusion, VAE and the like); a model plus sidecar files such as PLE, mmproj, VAD, tokenizer or upscaler stays in the unmerged table. Package files are not repeated in the unmerged table.
 
 ## catalog.py validates uniqueness, ownership
 
