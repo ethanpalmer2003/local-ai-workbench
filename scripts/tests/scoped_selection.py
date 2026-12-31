@@ -102,9 +102,6 @@ def select_test_classes(
     if manifest is not None:
         return manifest
 
-    if _module_deleted(python_code_changes, root):
-        return Selection(test_classes, (), "Python file deleted, every class ran")
-
     bug_targets = [path for path in python_code_changes if path in BUG_TARGET_PATHS]
     entry_edits = [path for path in python_code_changes if path.startswith(ENTRY_HELP_ROOTS)]
     if not _module_names(python_code_changes) and not batches:
@@ -163,13 +160,13 @@ def _initial_set(
     if mode is not None:
         resolved, staged = _change_set_for_mode(mode, root, seams)
         if resolved is None:
-            return Selection(test_classes, (), "no upstream ref, every class ran")
+            return Selection((), test_classes, "no upstream ref, nothing ran")
         return resolved, staged
     read = changed_since_upstream if seams.changed_since_upstream is None else seams.changed_since_upstream
     try:
         return read(root), False
     except NoUpstreamError:
-        return Selection(test_classes, (), "no upstream ref, every class ran")
+        return Selection((), test_classes, "no upstream ref, nothing ran")
 
 
 def _change_set_for_mode(mode: str, root: Path | None, seams: SelectionSeams) -> tuple[list[str] | None, bool]:
@@ -241,16 +238,16 @@ def affected_class_names(
 ) -> set[str]:
     """Class names a raw path set can reach, without comparing source content.
 
-    Later unpushed commits use this to invalidate an earlier green suite stamp. Any manifest edit or
-    deleted Python path keeps every class, matching the selector's conservative rules. Non-Python and
-    non-batch paths reach no class on their own.
+    Later unpushed commits use this to invalidate an earlier green suite stamp. Manifest edits force
+    their manifest test modules. a deleted path never expands the selection to every class. Non-Python
+    and non-batch paths reach no class on their own.
     """
     active = _seams(seams)
     graph_builder = import_graph if active.import_graph is None else active.import_graph
     cap = HOP_CLASS_CAP if active.hop_class_cap is None else active.hop_class_cap
     python_paths = [path for path in paths if path.endswith(".py")]
     batches = [path for path in paths if path.endswith((".bat", ".sh"))]
-    if any(path in FULL_TRIGGERS for path in python_paths) or _module_deleted(python_paths, root):
+    if any(path in FULL_TRIGGERS for path in python_paths):
         return {f"{test_module(item)}.{test_qualname(item)}" for item in test_classes}
     if any(path in MANIFEST_TRIGGERS for path in python_paths):
         return {
@@ -350,12 +347,6 @@ def _build_selection(test_classes: Sequence[TestClass], reachable: set[str], rea
     kept = tuple(test_class for test_class in test_classes if test_module(test_class) in reachable)
     dropped = tuple(test_class for test_class in test_classes if test_module(test_class) not in reachable)
     return Selection(kept=kept, dropped=dropped, reason=reason)
-
-
-def _module_deleted(paths: list[str], root: Path | None) -> bool:
-    """Whether any changed Python file is missing on disk, which hides its importers from the graph."""
-    base = root or project_cfg.BASE_DIR
-    return any(path.endswith(".py") and not (base / path).is_file() for path in paths)
 
 
 def _reach_reason(

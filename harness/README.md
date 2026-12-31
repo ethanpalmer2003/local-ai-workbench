@@ -78,8 +78,8 @@ The retrieval gate needs a visible index tool. The same graphify server is regis
 
 ## Checks
 
-`bun test harness/policies/policies.test.js harness/policies/adapters.test.js` runs the model-free policy and
-adapter checks. It starts no harness, model or service. Shell calls to `node`, `npm` or `npx` are refused
+`bun test harness/policies/policies.test.js harness/policies/adapters.test.js harness/guards/imports.test.js`
+runs the model-free policy, adapter and harness-import checks. It starts no harness, model or service. Shell calls to `node`, `npm` or `npx` are refused
 unless prefixed with `BUN_FALLBACK_CONFIRMED=1` after trying Bun.
 
 The end-to-end smoke is `python -m scripts.tools.harness_smoke` (`--hosts pi oppi codex freehand`

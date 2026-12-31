@@ -20,7 +20,11 @@ from scripts.shared.cli import safe_console
 from scripts.shared.io.paths import display_path
 from scripts.tools.maintenance import sync_repo
 
-HARNESS_TESTS = ("harness/policies/policies.test.js", "harness/policies/adapters.test.js")
+HARNESS_TESTS = (
+    "harness/policies/policies.test.js",
+    "harness/policies/adapters.test.js",
+    "harness/guards/imports.test.js",
+)
 EXCLUDED_PREFIXES = (
     "data/",
     "frameworks/",

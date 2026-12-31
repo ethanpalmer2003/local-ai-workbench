@@ -309,12 +309,12 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(chosen.kept, (PointerTests,))
         self.assertEqual(chosen.reason, "Python module change. 2 of 2 modules reachable")
 
-    def test_a_deleted_module_keeps_every_class(self):
+    def test_a_deleted_module_does_not_fall_back_to_every_class(self):
         chosen = scoped_selection.select_test_classes(
-            (TestSelection,), change_set=["scripts/tools/removed.py"], seams=self.seams()
+            (TestSelection,), change_set=["scripts/tools/removed.py"], seams=self.seams(edges=_graph({}))
         )
-        self.assertEqual(chosen.kept, (TestSelection,))
-        self.assertEqual(chosen.reason, "Python file deleted, every class ran")
+        self.assertEqual(chosen.kept, ())
+        self.assertNotIn("every class", chosen.reason)
 
     def test_every_trigger_path_exists(self):
         for path in scoped_selection.FULL_TRIGGERS:
@@ -382,11 +382,11 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(chosen.kept, ())
         self.assertEqual(chosen.reason, "no paths changed, nothing ran")
 
-    def test_a_branch_without_an_upstream_runs_every_class(self):
+    def test_a_branch_without_an_upstream_runs_nothing(self):
         seams = scoped_selection.SelectionSeams(changed_since_upstream=_no_upstream)
         chosen = scoped_selection.select_test_classes((TestSelection,), seams=seams)
-        self.assertEqual(chosen.kept, (TestSelection,))
-        self.assertEqual(chosen.reason, "no upstream ref, every class ran")
+        self.assertEqual(chosen.kept, ())
+        self.assertEqual(chosen.reason, "no upstream ref, nothing ran")
 
     def test_all_keeps_every_class_and_never_asks_git(self):
         groups = (TestSelection,)
@@ -602,18 +602,21 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(chosen.kept, ())
         self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
-    def test_unpushed_mode_without_an_upstream_runs_every_class(self):
+    def test_unpushed_mode_without_an_upstream_runs_nothing(self):
         seams = scoped_selection.SelectionSeams(changed_since_upstream=_no_upstream)
         chosen = scoped_selection.select_test_classes((TestSelection,), mode="unpushed", seams=seams)
-        self.assertEqual(chosen.kept, (TestSelection,))
-        self.assertEqual(chosen.reason, "no upstream ref, every class ran")
+        self.assertEqual(chosen.kept, ())
+        self.assertEqual(chosen.reason, "no upstream ref, nothing ran")
 
 
 class AffectedClassTests(unittest.TestCase):
-    def test_manifest_and_deleted_paths_keep_their_forced_classes(self):
+    def test_manifest_keeps_its_forced_classes_and_deleted_paths_do_not_expand(self):
         name = f"{TestSelection.__module__}.{TestSelection.__qualname__}"
+        seams = scoped_selection.SelectionSeams(import_graph=lambda _root: _graph({}))
         self.assertEqual(scoped_selection.affected_class_names((TestSelection,), ["scripts/tests/run.py"]), {name})
-        self.assertEqual(scoped_selection.affected_class_names((TestSelection,), ["scripts/tools/removed.py"]), {name})
+        self.assertEqual(
+            scoped_selection.affected_class_names((TestSelection,), ["scripts/tools/removed.py"], seams=seams), set()
+        )
 
     def test_later_python_paths_reach_only_their_importers(self):
         from scripts.tests.cases.koboldcpp.test_kobold_options import KoboldOptionTests
