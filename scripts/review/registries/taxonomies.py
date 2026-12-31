@@ -228,6 +228,12 @@ def build_taxonomies() -> dict[str, Taxonomy]:
             "scripts/config/launcher_base.py",
             _declared_members("scripts/config/launcher_base.py", "ExistingServicePolicy"),
         ),
+        "Workbench launch mode": Taxonomy(
+            "Workbench launch mode",
+            "selection",
+            "scripts/config/launcher_base.py",
+            _declared_members("scripts/config/launcher_base.py", "WorkbenchLaunchMode"),
+        ),
         "Image mode": Taxonomy(
             "Image mode",
             "selection",

@@ -61,6 +61,7 @@ Work queues come from `work_queues.py`, which reads states from each queue itsel
 | Usage profile                             | selection | [owner](../scripts/config/launcher_profiles.py)                           |
 | VAE decode mode                           | selection | [owner](../scripts/config/comfyui/workflow_overrides.py)                  |
 | Video VAE mode                            | selection | [owner](../scripts/config/comfyui/workflow_overrides.py)                  |
+| Workbench launch mode                     | selection | [owner](../scripts/config/launcher_base.py)                               |
 
 ## Work queues
 
