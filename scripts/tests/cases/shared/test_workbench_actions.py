@@ -90,6 +90,34 @@ class WorkbenchActionTests(unittest.TestCase):
         self.assertEqual(env["EMBEDDING_MODEL_AUTO_UPDATE"], "false")
         self.assertEqual(env["RAG_EMBEDDING_MODEL_AUTO_UPDATE"], "false")
 
+    def test_lazy_proxy_reports_missing_backend_as_503(self):
+        from scripts.launchers import proxy_lazy
+
+        class FakeBackend:
+            port = 1
+            idle_timeout_s = 1
+
+            def acquire(self, model=None):
+                raise FileNotFoundError("framework binary missing")
+
+            def release(self):
+                pass
+
+        class FakeHandler(proxy_lazy.LazyHandler):
+            backend = FakeBackend()
+
+            def __init__(self):
+                self.responses = []
+                self.path = "/"
+                self.headers = {}
+
+            def _send_error(self, status, message, code, **kwargs):
+                self.responses.append((status, message, code))
+
+        handler = FakeHandler()
+        handler._serve_request("GET", b"")
+        self.assertEqual(handler.responses, [(503, "framework binary missing", "backend_unavailable")])
+
     def test_local_listeners_autostart_without_starting_frameworks(self):
         started: list[str] = []
 

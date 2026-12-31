@@ -252,7 +252,7 @@ class LazyHandler(LazyManagementMixin):
     def _serve_request(self, method: str, body: bytes) -> None:
         try:
             self.backend.acquire()
-        except (RuntimeError, TimeoutError) as error:
+        except (OSError, RuntimeError, TimeoutError) as error:
             self._send_error(503, str(error), "backend_unavailable")
             return
         self._relay(method, body)
@@ -284,7 +284,7 @@ class LazyExistingMixin(LazyManagementMixin):
             return
         try:
             self.backend.acquire()
-        except (RuntimeError, TimeoutError) as error:
+        except (OSError, RuntimeError, TimeoutError) as error:
             self._send_error(503, str(error), "backend_unavailable")
             return
         try:
