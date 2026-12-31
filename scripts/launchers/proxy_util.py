@@ -166,8 +166,8 @@ def forward_upstream_error(handler: BaseHTTPRequestHandler, tag: str, error: req
         )
         return
     reason = str(error)
-    print(f"[{tag}] upstream unavailable: {reason}")
-    send_json_error(handler, 502, f"upstream unavailable: {reason}", "bad_gateway")
+    print(f"[{tag}] backend unavailable: {reason}")
+    send_json_error(handler, 503, f"backend unavailable: {reason}", "backend_unavailable")
 
 
 def read_request_body(handler: BaseHTTPRequestHandler) -> bytes:

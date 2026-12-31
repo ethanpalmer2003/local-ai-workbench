@@ -118,6 +118,37 @@ class WorkbenchActionTests(unittest.TestCase):
         handler._serve_request("GET", b"")
         self.assertEqual(handler.responses, [(503, "framework binary missing", "backend_unavailable")])
 
+    def test_relay_proxy_reports_missing_upstream_as_503(self):
+        import json
+        from io import BytesIO
+
+        import requests
+
+        from scripts.launchers import proxy_util
+
+        class Handler:
+            def __init__(self):
+                self.status = None
+                self.body = b""
+                self.wfile = BytesIO()
+
+            def send_response(self, status):
+                self.status = status
+
+            def send_header(self, _key, _value):
+                pass
+
+            def end_headers(self):
+                pass
+
+        handler = Handler()
+        proxy_util.forward_upstream_error(handler, "test", requests.ConnectionError("refused"))
+        handler.body = handler.wfile.getvalue()
+        self.assertEqual(handler.status, 503)
+        payload = json.loads(handler.body)
+        self.assertEqual(payload["error"]["type"], "backend_unavailable")
+        self.assertIn("backend unavailable", payload["error"]["message"])
+
     def test_local_listeners_autostart_without_starting_frameworks(self):
         started: list[str] = []
 
