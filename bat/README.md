@@ -36,8 +36,9 @@ The gate rejects stale or unlisted wrappers. Every entry point here is generated
 a Python module; the module owns the work, so Windows and Linux never drift apart. Hand-written
 entry points stay in `SPECIAL_BATCHES`: the ComfyUI ROCm launcher pair, which changes with the
 framework update. `WINDOWS_ONLY_BATCHES` gathers those and the manifest batches labelled
-`platforms="windows"` (Strata and the Windows-only manage audits); a batch labelled
-`platforms="linux"` keeps only its `.sh`.
+`platforms="windows"` (the Windows-only manage audits); a batch labelled
+`platforms="linux"` keeps only its `.sh`. Launchers keep both wrappers because the Python
+module handles the OS.
 
 - [Generated batch index](GENERATED-BATCHES.md) lists every tracked batch with its title and purpose,
   grouped by folder, derived from each batch and its module.

@@ -212,12 +212,7 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
             "  launch_nonlocal_agent.bat --harness freehand",
         ),
     ),
-    BatchCommand(
-        path="launch_strata_pi_agent",
-        title="Strata Pi",
-        module="scripts.launchers.strata.strata_pi",
-        platforms="windows",
-    ),
+    BatchCommand(path="launch_strata_pi_agent", title="Strata Pi", module="scripts.launchers.strata.strata_pi"),
     BatchCommand(
         path="manage/manage_cleanup_state",
         title="Cleanup State",
