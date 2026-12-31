@@ -100,6 +100,9 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         self.assertIn("view tabs are rendered from app.js", issues[0])
 
+    def test_workbench_html_shares_one_page_container(self):
+        self.assertEqual(frontend_wiring._html_container_issues(), [])
+
     def test_workbench_groups_mirror_backend_stages_and_default_frameworks(self):
         self.assertEqual(frontend_wiring._workbench_group_issues(), [])
         self.assertEqual(frontend_wiring._workbench_naming_issues(frontend_wiring.workbench_api.ui_metadata()), [])

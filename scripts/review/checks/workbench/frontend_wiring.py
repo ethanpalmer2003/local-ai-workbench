@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Mapping, Sequence
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -120,6 +121,76 @@ def _workbench_stage_issues(metadata: dict[str, object]) -> list[str]:
     if metadata.get("stage_modes") != expected_modes:
         issues.append("workbench stage modes do not mirror backend MODES and MODE_TITLES")
     return issues + _stage_html_issues()
+
+
+CONTAINER_FREE_BODY_IDS = frozenset({"loadingbar", "settings-backdrop", "token-confirm"})
+CONTAINER_FREE_BODY_CLASSES = frozenset({"slider-panel"})
+
+
+class _PageLayoutParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.stack: list[dict[str, object]] = []
+        self.body_children: list[dict[str, object]] = []
+        self.search_in_page = False
+        self.view_in_page = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = {name: value or "" for name, value in attrs}
+        node = {"tag": tag, "id": values.get("id", ""), "classes": set(values.get("class", "").split())}
+        parent = self.stack[-1] if self.stack else None
+        if parent is not None and parent["tag"] == "body":
+            self.body_children.append(node)
+        if "page" not in node["classes"]:
+            in_page = any("page" in item["classes"] for item in self.stack)
+            if in_page and node["id"] == "page-search":
+                self.search_in_page = True
+            if in_page and node["id"] == "view" and tag == "main":
+                self.view_in_page = True
+        self.stack.append(node)
+
+    def handle_endtag(self, tag: str) -> None:
+        for index in range(len(self.stack) - 1, -1, -1):
+            if self.stack[index]["tag"] == tag:
+                self.stack[index:] = []
+                break
+
+
+def _page_body_issues(parser: _PageLayoutParser) -> list[str]:
+    issues: list[str] = []
+    pages = [node for node in parser.body_children if "page" in node["classes"]]
+    if len(pages) != 1:
+        issues.append("workbench index.html needs exactly one .page container")
+    for node in parser.body_children:
+        if node["tag"] == "script" or "page" in node["classes"]:
+            continue
+        if node["id"] in CONTAINER_FREE_BODY_IDS or node["classes"] & CONTAINER_FREE_BODY_CLASSES:
+            continue
+        issues.append(f"workbench body element {node['tag']}#{node['id']} must sit inside .page")
+    if not parser.search_in_page:
+        issues.append("workbench page search must sit inside the .page container")
+    if not parser.view_in_page:
+        issues.append("workbench view must sit inside the .page container")
+    return issues
+
+
+def _page_container_css_issues(styles: str) -> list[str]:
+    page_rule = styles.split(".page {", 1)[1].split("}", 1)[0] if ".page {" in styles else ""
+    view_rule = styles.split("#view {", 1)[1].split("}", 1)[0] if "#view {" in styles else ""
+    issues: list[str] = []
+    if "width: min(1320px, 100%)" not in page_rule or "margin: auto" not in page_rule:
+        issues.append("workbench .page container must own the shared width and margin")
+    normalized = " ".join(view_rule.split())
+    if normalized != "width: 100%; margin: 0; padding: 0;":
+        issues.append("workbench #view must fill .page with no own margin or padding")
+    return issues
+
+
+def _html_container_issues() -> list[str]:
+    """Every page-level flow element shares the one .page container; fixed overlays may sit outside it."""
+    parser = _PageLayoutParser()
+    parser.feed(read(WORKBENCH_UI / "index.html"))
+    return _page_body_issues(parser) + _page_container_css_issues(read(WORKBENCH_UI / "styles.css"))
 
 
 def _workbench_view_issues(metadata: dict[str, object]) -> list[str]:
@@ -742,6 +813,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_settings_layout_issues(),
         *_workbench_refresh_issues(),
         *_workbench_error_surface_issues(),
+        *_html_container_issues(),
         *_workbench_inactive_folder_issues(),
         *_workbench_prose_issues(),
         *_workbench_table_sort_issues(),
