@@ -119,8 +119,13 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("bottom: auto; max-height: 96vh;", css)
         self.assertIn(".slider-panel { width: min(720px, 96vw);", css)
         self.assertNotIn("#model-settings-panel { width:", css)
-        self.assertIn(".settings-embed-frame { display: block; width: 100%; min-height: 0;", css)
-        self.assertIn("new ResizeObserver(fit)", (ui_dir / "settings.js").read_text(encoding="utf-8"))
+        self.assertIn(".settings-embed-frame { display: block; flex: none; width: 100%; min-height: 0;", css)
+        settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
+        self.assertIn("new ResizeObserver(fit)", settings)
+        self.assertIn("syncPanelScrollLock()", settings)
+        self.assertIn("embed.panel.scrollBy", settings)
+        self.assertIn("html.panel-open, html.panel-open body { overflow: hidden; }", css)
+        self.assertIn("overscroll-behavior: contain;", css)
         self.assertIn(
             "html[data-view=settings] :is(input,select,textarea,.framework-display) { background:var(--panel-2);",
             speech,

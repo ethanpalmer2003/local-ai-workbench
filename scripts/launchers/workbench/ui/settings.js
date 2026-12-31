@@ -717,6 +717,10 @@ export async function refresh() {
   await loadHeader();
 }
 
+function syncPanelScrollLock() {
+  document.documentElement.classList.toggle('panel-open', embeds.some((embed) => embed.opened));
+}
+
 function setOpen(panelElement, toggleElement, open) {
   panelElement.setAttribute('aria-hidden', String(!open));
   toggleElement.setAttribute('aria-expanded', String(open));
@@ -727,6 +731,7 @@ function closeAll() {
     embed.opened = false;
     setOpen(embed.panel, embed.toggle, false);
   }
+  syncPanelScrollLock();
   const backdrop = document.getElementById('settings-backdrop');
   if (backdrop) backdrop.hidden = true;
 }
@@ -738,6 +743,7 @@ async function openEmbed(embed) {
   }
   embed.opened = true;
   setOpen(embed.panel, embed.toggle, true);
+  syncPanelScrollLock();
   const backdrop = document.getElementById('settings-backdrop');
   if (backdrop) backdrop.hidden = false;
   if (embed.renderer) {
@@ -755,12 +761,28 @@ async function openEmbed(embed) {
     embed.frame.addEventListener('load', () => {
       loading.remove();
       const fit = () => {
-        const height = embed.frame?.contentDocument?.documentElement?.scrollHeight;
+        const content = embed.frame?.contentDocument;
+        if (!content) return;
+        const height = Math.max(content.body?.scrollHeight || 0, content.documentElement?.scrollHeight || 0);
         if (height) embed.frame.style.height = `${height}px`;
       };
-      fit();
       const content = embed.frame?.contentDocument;
-      if (content && typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(content.documentElement);
+      if (content) {
+        fit();
+        content.addEventListener(
+          'wheel',
+          (event) => {
+            embed.panel.scrollBy({ top: event.deltaY, left: event.deltaX });
+            event.preventDefault();
+          },
+          { passive: false },
+        );
+        if (typeof ResizeObserver !== 'undefined') {
+          const observer = new ResizeObserver(fit);
+          observer.observe(content.documentElement);
+          if (content.body) observer.observe(content.body);
+        }
+      }
     });
     embed.frame.src = ui.routes[embed.routeKey];
     embed.body.replaceChildren(loading, embed.frame);
