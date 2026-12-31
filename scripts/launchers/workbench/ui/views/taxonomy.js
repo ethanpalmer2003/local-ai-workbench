@@ -13,8 +13,8 @@ function purposeDetails(parent) {
   const details = el('details', { class: 'taxonomy-parent' });
   details.append(el('summary', { text: parent.title }));
   for (const child of parent.children) {
-    const leaf = el('details', { class: 'taxonomy-leaf' });
-    leaf.dataset.search = [
+    const others = child.frameworks.filter((row) => row.state !== 'default');
+    const searchable = [
       parent.title,
       child.title,
       child.default || '',
@@ -22,15 +22,16 @@ function purposeDetails(parent) {
     ]
       .join(' ')
       .toLowerCase();
-    const summary = el(
-      'summary',
-      {},
+    const head = [
       el('span', { text: child.title }),
       child.default ? stateChip(child.default, 'default') : el('span', { class: 'muted', text: 'none' }),
-    );
-    const others = child.frameworks.filter((row) => row.state !== 'default');
-    leaf.append(summary);
+    ];
+    const leaf = el(others.length ? 'details' : 'div', {
+      class: others.length ? 'taxonomy-leaf' : 'taxonomy-leaf taxonomy-leaf-static',
+    });
+    leaf.dataset.search = searchable;
     if (others.length) {
+      leaf.append(el('summary', {}, ...head));
       leaf.append(
         el(
           'div',
@@ -38,6 +39,8 @@ function purposeDetails(parent) {
           ...others.map((row) => stateChip(row.id, row.state)),
         ),
       );
+    } else {
+      leaf.append(...head);
     }
     details.append(leaf);
   }
@@ -58,13 +61,13 @@ function section(title, ...children) {
 }
 
 function applyFilter(root, query) {
-  const leaves = [...root.querySelectorAll('details.taxonomy-leaf')];
+  const leaves = [...root.querySelectorAll('.taxonomy-leaf')];
   for (const leaf of leaves) {
     leaf.hidden = Boolean(query) && !(leaf.dataset.search || '').includes(query);
-    if (query) leaf.open = !leaf.hidden;
+    if (query && leaf.tagName === 'DETAILS') leaf.open = !leaf.hidden;
   }
   for (const parent of root.querySelectorAll('details.taxonomy-parent')) {
-    const parentLeaves = [...parent.querySelectorAll('details.taxonomy-leaf')];
+    const parentLeaves = [...parent.querySelectorAll('.taxonomy-leaf')];
     const visible = parentLeaves.some((leaf) => !leaf.hidden);
     parent.hidden = Boolean(query) && !visible;
     if (query) parent.open = visible;
