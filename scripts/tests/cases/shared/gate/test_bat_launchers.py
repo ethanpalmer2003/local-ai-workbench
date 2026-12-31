@@ -77,6 +77,15 @@ class BatLaunchers(unittest.TestCase):
         self.assertIn("Environment=AI_DATA_DIR=$AI_DATA_DIR", text)
         self.assertIn("ExecStartPre=", text)
 
+    def test_windows_workbench_autostart_runs_headless_and_logs(self):
+        launch = (project_cfg.BAT_DIR / "windows/browser/launch_workbench.bat").read_text(encoding="utf-8")
+        manage = (project_cfg.BAT_DIR / "windows/manage/manage_workbench_autostart.bat").read_text(encoding="utf-8")
+        self.assertIn("--no-browser --host 0.0.0.0", manage)
+        self.assertIn('if /i "%~1"=="--no-browser" goto headless', launch)
+        self.assertIn("workbench-autostart.log", launch)
+        headless = launch.split(":headless", 1)[1].split(":run", 1)[0]
+        self.assertNotIn("start ", headless.lower())
+
     def test_the_framework_update_batch_confirms_the_run_a_person_started(self):
         windows = project_cfg.BAT_DIR / "windows"
         text = (windows / "update_frameworks.bat").read_text(encoding="utf-8")

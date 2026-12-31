@@ -36,8 +36,6 @@ Upstream releases to screen when they land. Model families are tracked in [NEW-M
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
-- [ ] Decide how the Windows and Linux checkouts pull from GitHub before edits so they do not diverge into merges. [Linux setup](linux/SETUP-AND-VALIDATION.md). ~30 min
-
 - [ ] Decide a tool that keeps non-GitHub state in sync between the two checkouts, e.g. a framework removed in one is removed in both. [Linux setup](linux/SETUP-AND-VALIDATION.md). ~30 min
 
 - [ ] Deferred: prove the [OS access backstop](../.agents/rules/HARNESS.md) in a shell: one area for outside-repo paths and deep-scan trees, on Windows and Linux. ~2 h
@@ -49,5 +47,7 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Decide prompt rewriting per image model: FLUX pup (w4a8) or hand-written captions. Qwen PE-T2I/PE-I2I or hand-written. [sd.cpp README](../scripts/config/sdcpp/README.md). ~30 min
 
+## Work that needs the Linux OS
+Work that needs both checkouts seen together, run from Linux.
 
-
+- [ ] Sync Linux and Windows Workbench autostart from Linux: compare systemd unit with the Windows logon task, including logging, port and enabled state. [Linux setup](linux/SETUP-AND-VALIDATION.md). ~30 min

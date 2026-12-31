@@ -27,6 +27,7 @@ SECTION_NEEDS: dict[str, dict[str, str]] = {
         "Measure engines and models": AUTHORIZATION,
         "Watch for releases": AUTHORIZATION,
         "Work on my own code": SELF,
+        "Work that needs the Linux OS": EXTERNAL,
     },
     ".agents/skills/custom/failure-modes/SKILL.md": {"Guarded": SELF, "Unguarded": SELF},
     "notes/UPSTREAM-INDEX.md": {"Fixed locally": SELF, "No local fix": SELF},

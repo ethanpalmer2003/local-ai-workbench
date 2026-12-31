@@ -18,7 +18,7 @@ class LinuxGpuMemoryTests(unittest.TestCase):
                 (device / "mem_info_vram_total").write_text(str(total), encoding="utf-8")
                 (device / "mem_info_vram_used").write_text(str(used), encoding="utf-8")
             (root / "card0-DP-1").mkdir()
-            with mock.patch.object(gpu_memory, "SYSFS_DRM", root):
+            with mock.patch("scripts.launchers.runtime.linux.gpu_memory.SYSFS_DRM", root):
                 snapshot = gpu_memory.sysfs_snapshot()
         self.assertIsNotNone(snapshot)
         assert snapshot is not None
@@ -27,13 +27,18 @@ class LinuxGpuMemoryTests(unittest.TestCase):
         self.assertAlmostEqual(snapshot.used_mb, 690_000_000 / 1024**2, places=3)
 
     def test_sysfs_snapshot_without_amdgpu_counters_is_none(self):
-        with TemporaryDirectory() as folder, mock.patch.object(gpu_memory, "SYSFS_DRM", Path(folder)):
+        with (
+            TemporaryDirectory() as folder,
+            mock.patch("scripts.launchers.runtime.linux.gpu_memory.SYSFS_DRM", Path(folder)),
+        ):
             self.assertIsNone(gpu_memory.sysfs_snapshot())
 
     def test_rocm_snapshot_falls_back_to_sysfs_when_tools_are_missing(self):
         with (
-            mock.patch.object(gpu_memory, "_get_rocm_memory", return_value=None),
-            mock.patch.object(gpu_memory, "_sysfs_memory", return_value=(100.0, 16000.0, "card1")),
+            mock.patch("scripts.launchers.runtime.linux.gpu_memory._get_rocm_memory", return_value=None),
+            mock.patch(
+                "scripts.launchers.runtime.linux.gpu_memory._sysfs_memory", return_value=(100.0, 16000.0, "card1")
+            ),
         ):
             snapshot = gpu_memory.rocm_snapshot()
         assert snapshot is not None

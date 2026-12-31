@@ -41,11 +41,11 @@
 
 ### A failed step names
 
-- A failed step names its cause and the guard that prevents a repeat. Record a meaningful or hard-to-catch public or private failure in `data/local_overlay/.agents/rules/FAILURES.md`; a simple slip fixed on sight stays out. Process failure patterns: [failure modes](skills/custom/failure-modes/SKILL.md).
+- A failed step names its cause and the guard that prevents a repeat. Record a meaningful or hard-to-catch public or private failure in `data/local_overlay/.agents/rules/FAILURES.md`. a simple slip fixed on sight stays out. Process failure patterns: [failure modes](skills/custom/failure-modes/SKILL.md).
 - A convoluted repeatable command becomes a repo tool with test and README line. One-offs stay in `runs/temp/scratch`, then deleted.
-- A published artifact is downloaded, not rebuilt. Check the published pack for the tensor or quant before writing a converter.
+- Download published artifacts. check the pack for the tensor or quant before writing a converter.
 - A broken or blocked claim names its date and version or commit.
-- Each invocation uses its current tool policy. Earlier approval does not change later defaults.
+- Each invocation uses its current tool policy. earlier approval does not change defaults.
 
 ### Before native/GPU work or
 
@@ -53,7 +53,7 @@
 - Before manual llama-server startup, check `launch_util.llama_server_running()`. Manage only own processes. Port policy: [shared launcher helpers](../scripts/launchers/shared/README.md).
 
 ## Structure and safety
-- Reuse one canonical component key wherever that component covers files, so identity stays consistent across config, catalogs, tests and batches. Paths come from `project_config.component()`.
+- Reuse one canonical component key wherever it covers files, so identity stays consistent across config, catalogs, tests and batches. Paths come from `project_config.component()`.
 - Change, move or remove a model through `python -m scripts.tools.maintenance.model_admin` (`where`, `replace`, `remove`): it edits the catalog, regenerates `ids.py`, rewrites references, trashes weights. [Tools](../scripts/tools/README.md).
 - [Folder rules](rules/FOLDERS.md) own typed bindings, naming and the move checklist. Preserve model identity and shared assets through a move.
 - Preserve nonempty data by moving it to `<repo>/trash` and verify each resolved path first. Regenerable artifacts owned by [state cleanup](../scripts/tools/maintenance/state_cleanup.py) are the only deletion exception. Empty files and directories may be deleted.
@@ -63,10 +63,10 @@
 
 - Use uv. Interpreter and checks: [checks](rules/CHECKS.md). Secrets are in `data/.env`, Hugging Face data in `data/huggingface/`.
 - Codex under [.agents/rules/windows/CODEX-HARNESS.md](rules/windows/CODEX-HARNESS.md): a command refusal is a hard stop. Report what must be allowed.
-- Harness behavior: [.agents/rules/HARNESS.md](rules/HARNESS.md) covers what holds under any harness, and [Codex](rules/windows/CODEX-HARNESS.md) keeps its own mechanics.
+- Harness behavior: [HARNESS.md](rules/HARNESS.md) holds under any harness. [Codex](rules/windows/CODEX-HARNESS.md) keeps its own mechanics.
 
 ## Guides and checks
-- One owner per procedure, implementation, fact or document. Every other mention links to it, including defaults, current picks and counts, even in tables. Budgets and the review list: [notes conventions](rules/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](../notes/GENERATED-GROUPINGS.md).
+- One owner per procedure, implementation, fact or document. Every other mention links to it, including defaults, picks and counts, even in tables. Budgets and the review list: [notes conventions](rules/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](../notes/GENERATED-GROUPINGS.md).
 - One way per job: one canonical implementation and entry point. A second helper, writer or schema is a defect. [code](rules/CODE.md), [audit](../scripts/review/tools/one_way.py).
 - Less is more in documentation: duplicated or stale-unread information costs more than it saves.
 - Run the structure and docs checks plus allowed import/type checks after structural edits. Commands and levels are in [checks](rules/CHECKS.md). Live, slow or paid checks are opt-in. Model-free checks are the default.

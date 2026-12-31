@@ -4,7 +4,6 @@ import contextlib
 import json
 import os
 import socket
-import sys
 import threading
 import time
 import unittest
@@ -18,6 +17,7 @@ import requests
 
 from scripts.config.shared import memory_units
 from scripts.launchers.workbench import api, harnesses, server
+from scripts.shared.platform import api as platform_api
 
 
 def _handler(seams: server.ServerSeams | None = None) -> type[server.WorkbenchHandler]:
@@ -33,24 +33,26 @@ class WorkbenchServerTests(unittest.TestCase):
 
     def test_lan_ip_skips_a_loopback_hostname_address(self):
         with (
-            mock.patch.object(server, "_env_value", return_value=""),
-            mock.patch.object(server.socket, "gethostbyname", return_value="127.0.1.1"),
-            mock.patch.object(server, "_routed_lan_ip", return_value="192.0.2.50"),
+            mock.patch("scripts.launchers.workbench.server._env_value", return_value=""),
+            mock.patch("socket.gethostbyname", return_value="127.0.1.1"),
+            mock.patch("scripts.launchers.workbench.server._routed_lan_ip", return_value="192.0.2.50"),
         ):
             self.assertEqual(server._lan_ip(), "192.0.2.50")
 
-    def test_server_reuses_an_address_outside_windows(self):
+    def test_server_reuses_an_address_when_allowed(self):
         from scripts.launchers import proxy_util
 
-        self.assertEqual(proxy_util.ExclusiveThreadingHTTPServer.allow_reuse_address, sys.platform != "win32")
+        self.assertEqual(
+            proxy_util.ExclusiveThreadingHTTPServer.allow_reuse_address, platform_api.allow_reuse_address()
+        )
 
     def test_lan_ip_keeps_the_hostname_address_off_loopback(self):
         with (
-            mock.patch.object(server, "_env_value", return_value=""),
-            mock.patch.object(server.socket, "gethostbyname", return_value="192.168.1.20"),
-            mock.patch.object(server, "_routed_lan_ip", return_value="192.0.2.50"),
+            mock.patch("scripts.launchers.workbench.server._env_value", return_value=""),
+            mock.patch("socket.gethostbyname", return_value="192.0.2.20"),
+            mock.patch("scripts.launchers.workbench.server._routed_lan_ip", return_value="192.0.2.50"),
         ):
-            self.assertEqual(server._lan_ip(), "192.168.1.20")
+            self.assertEqual(server._lan_ip(), "192.0.2.20")
 
     @contextlib.contextmanager
     def _serve(self, seams: server.ServerSeams | None = None, host: str = "127.0.0.1") -> Iterator[str]:

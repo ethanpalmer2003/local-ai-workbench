@@ -601,7 +601,9 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
 
 ENTRY_LINE = re.compile(r"^\s*(?:- \[[ xX]\]|[-*+] |\d+\. |\|)")
 MAX_RUNNING_LIST_DEPTH = {"notes/TODO.md": 2}
-TODO_SECTIONS = frozenset({"Measure engines and models", "Watch for releases", "Work on my own code"})
+TODO_SECTIONS = frozenset(
+    {"Measure engines and models", "Watch for releases", "Work on my own code", "Work that needs the Linux OS"}
+)
 
 
 def _running_list_issues(relative: str, text: str) -> list[str]:

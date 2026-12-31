@@ -18,6 +18,7 @@ from scripts.review.tools import commit_privacy, ensure_hooks, format_staged, ho
 from scripts.shared import file_sets
 from scripts.shared.cli import safe_console
 from scripts.shared.io.paths import display_path
+from scripts.tools.maintenance import sync_repo
 
 HARNESS_TESTS = ("harness/policies/policies.test.js", "harness/policies/adapters.test.js")
 EXCLUDED_PREFIXES = (
@@ -166,7 +167,11 @@ def _message_checks(message_file: str | None) -> tuple[Check, ...]:
 
 
 def _pre_push_checks() -> tuple[Check, ...]:
-    return (Check("harness policy tests", _harness_tests), Check("review gate and suite", _push_checks))
+    return (
+        Check("upstream sync", sync_repo.prepush),
+        Check("harness policy tests", _harness_tests),
+        Check("review gate and suite", _push_checks),
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

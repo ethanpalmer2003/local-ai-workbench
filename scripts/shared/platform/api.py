@@ -106,6 +106,11 @@ def assign_current_process_to_job() -> bool:
     return _processes.assign_current_process_to_job()
 
 
+def allow_reuse_address() -> bool:
+    """Whether a listening socket may reuse an address another listener held."""
+    return _processes.allow_reuse_address()
+
+
 def pid_alive(pid: int) -> bool:
     """Whether the pid is currently a live process on this target."""
     return _processes.pid_alive(pid)

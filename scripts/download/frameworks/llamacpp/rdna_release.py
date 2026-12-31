@@ -67,6 +67,12 @@ def install(
         shared.replace_installation(staged, destination)
 
 
+def _release(tool: ToolSpec, hooks: shared.UpdateHooks | None) -> tuple[shared.Release, shared.Asset]:
+    if hooks is not None and hooks.get_release is not None:
+        return hooks.get_release(tool)
+    return shared.get_release(tool, hooks=hooks)
+
+
 def process_tool(
     tool: ToolSpec,
     dest_dir: Path,
@@ -78,7 +84,7 @@ def process_tool(
     allow_fresh: bool = False,
 ) -> None:
     """Compare the installed patch set with the newest release, then install it unless this is a check."""
-    release, _asset = shared.get_release(tool, hooks=hooks)
+    release, _asset = _release(tool, hooks)
     local = local_release(dest_dir)
     print(f"[INFO] Local release : {local or 'NOT INSTALLED'}")
     print(f"[INFO] Latest release: {release['tag_name']}")

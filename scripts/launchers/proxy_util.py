@@ -29,6 +29,7 @@ import requests
 from scripts.config import launcher_base as base_cfg
 from scripts.launchers.launch_util import print_ready
 from scripts.launchers.proxy_restart import ProxyRestartController
+from scripts.shared.platform import api as platform_api
 
 RequestScope = Callable[[str, str], AbstractContextManager[object]]
 ServerFactory = Callable[[tuple[str, int], type[BaseHTTPRequestHandler]], Any]
@@ -420,11 +421,11 @@ class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
       bound first. Every proxy here covers its port, so a taken port has to fail
       the bind loudly instead.
     - POSIX keeps a closed listener in TIME_WAIT after live connections, so
-      SO_REUSEADDR is needed there to rebind at once; a listening socket still
+      SO_REUSEADDR is needed there to rebind at once. a listening socket still
       refuses the second bind.
     """
 
-    allow_reuse_address = sys.platform != "win32"
+    allow_reuse_address = platform_api.allow_reuse_address()
 
     def handle_error(self, request, client_address):
         """Ignore expected client disconnects instead of printing a traceback."""

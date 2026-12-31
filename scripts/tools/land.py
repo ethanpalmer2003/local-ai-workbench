@@ -6,6 +6,7 @@ import sys
 
 from scripts.shared.cli import safe_console
 from scripts.shared.io.captured import visible_lines
+from scripts.tools.maintenance import sync_repo
 
 
 def _run(command: list[str]) -> int:
@@ -32,6 +33,8 @@ def main(argv: list[str] | None = None) -> int:
             return failed
     else:
         print("[OK] Nothing staged; pushing what is already committed", flush=True)
+    if sync_repo.prepare_push():
+        return 1
     return _run(["git", "push"])
 
 

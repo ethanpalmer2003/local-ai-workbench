@@ -122,6 +122,7 @@ ALL: dict[str, str] = {
     "scripts.tools.reporting.sample_code": "generate",
     "scripts.tools.stage_runner": "act",
     "scripts.tools.maintenance.state_cleanup": "act",
+    "scripts.tools.maintenance.sync_repo": "act",
     "scripts.review.audit.windows.strata_profile": "report",
     "scripts.tools.reporting.yaml_table": "report",
     "scripts.tools.input.get_tts_voices": "act",

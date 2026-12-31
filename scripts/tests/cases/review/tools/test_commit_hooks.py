@@ -90,9 +90,9 @@ class CommitHookGroupTests(unittest.TestCase):
             commit_hooks._report_failure(failing)
         self.assertEqual(noisy.getvalue(), "detail\n")
 
-    def test_pre_push_checks_run_harness_then_review(self):
+    def test_pre_push_checks_run_upstream_then_harness_then_review(self):
         names = [check.name for check in commit_hooks._pre_push_checks()]
-        self.assertEqual(names, ["harness policy tests", "review gate and suite"])
+        self.assertEqual(names, ["upstream sync", "harness policy tests", "review gate and suite"])
 
 
 if __name__ == "__main__":
