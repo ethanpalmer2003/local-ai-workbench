@@ -13,10 +13,10 @@ button[aria-selected="true"] { background: var(--accent-bg); border-color: var(-
   border-bottom: 1px solid var(--line);
 }
 .topbar p { margin: 4px 0 0; }
-.topbar-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; width: 100%; }
+.topbar-head { display: flex; align-items: flex-start; justify-content: flex-start; gap: 16px; flex-wrap: wrap; width: 100%; }
 .topbar-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.topbar-controls { display: flex; align-items: center; justify-content: flex-end; flex-direction: column; gap: 6px; flex-wrap: wrap; margin-left: auto; }
-.topbar-control-row { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.topbar-controls { display: flex; align-items: flex-start; justify-content: flex-start; flex-direction: column; gap: 6px; flex-wrap: wrap; margin-left: 0; }
+.topbar-control-row { display: flex; align-items: center; justify-content: flex-start; gap: 6px; flex-wrap: wrap; }
 .topbar-views { display: inline-flex; align-items: center; gap: 6px; }
 .topbar-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; }
 .topbar-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
@@ -40,6 +40,7 @@ button[aria-selected="true"] { background: var(--accent-bg); border-color: var(-
 .eviction-move:disabled { opacity: .45; cursor: default; }
 .eviction-hint { margin: 8px 0 0; font-size: var(--font-xs); }
 .header-combination { display: flex; align-items: center; gap: 4px; font-size: var(--font-sm); color: var(--dim); }
+.link-pair { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .header-combination select { width: auto; max-width: 12rem; }
 .tab-row, #datatabs, #testtabs {
   display: flex;

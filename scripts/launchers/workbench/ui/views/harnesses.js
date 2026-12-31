@@ -1,7 +1,6 @@
 import { api } from '../api.js';
 import { actionButtons, badge, card, el, failure, inactiveFolder, resourceTable, sortCell } from '../components.js';
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const ACTION_LABELS = {
   start_local: 'Start local',
   start_nonlocal: 'Start nonlocal',
@@ -9,15 +8,21 @@ const ACTION_LABELS = {
   restart: 'Restart',
 };
 
-function localNetworkLink(row, host) {
+function localNetworkLinks(row, payload) {
   if (!row.browser) return el('span', { class: 'muted', text: 'PC console' });
-  const href = `${location.protocol}//${host}:${row.gateway_port}${row.path || '/'}`;
-  return el('a', {
-    href,
-    target: '_blank',
-    rel: 'noopener',
-    text: `${location.protocol}//${host}:${row.gateway_port}/`,
-  });
+  const port = row.gateway_port;
+  const path = row.path || '/';
+  const localUrl = `${location.protocol}//localhost:${port}${path}`;
+  const links = [
+    el('a', { href: localUrl, title: localUrl, target: '_blank', rel: 'noopener', text: 'localhost' }),
+  ];
+  if (payload.lan_bound && payload.lan_ip) {
+    const lanUrl = `${location.protocol}//${payload.lan_ip}:${port}${path}`;
+    links.push(el('a', { href: lanUrl, title: lanUrl, target: '_blank', rel: 'noopener', text: 'LAN' }));
+  } else {
+    links.push(el('span', { class: 'muted', text: 'LAN off' }));
+  }
+  return el('div', { class: 'link-pair' }, ...links);
 }
 
 export async function render(container) {
@@ -39,12 +44,6 @@ export async function render(container) {
   const load = async () => {
     try {
       const payload = await api.harnesses();
-      const local = LOCAL_HOSTS.has(location.hostname);
-      const host = payload.lan_bound
-        ? local
-          ? payload.lan_ip || location.hostname
-          : location.hostname
-        : location.hostname;
       const entries = payload.harnesses.map((row) => {
         const active = row.active !== false;
         const actions = Array.isArray(row.actions) ? row.actions : [];
@@ -87,7 +86,7 @@ export async function render(container) {
           cells: [
             sortCell(label, row.label),
             detail,
-            localNetworkLink(row, host),
+            localNetworkLinks(row, payload),
             sortCell(status, running),
             actionButtons(buttons),
           ],

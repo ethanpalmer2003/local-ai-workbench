@@ -466,7 +466,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn(".runtime-toggle", styles)
         self.assertIn(".table-wrap select:disabled { color: var(--dim); opacity: .45;", styles)
 
-    def test_top_right_controls_are_compact_buttons(self):
+    def test_top_left_controls_are_compact_buttons(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         controls = html.split('<div class="topbar-controls">', 1)[1].split('<div class="topbar-actions">', 1)[0]
@@ -476,7 +476,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn(">Sliders<", controls)
         for slider in ("subusage-toggle", "model-settings-toggle", "memory-toggle"):
             self.assertIn(f'id="{slider}"', controls)
-        self.assertIn(".topbar-controls { display: flex; align-items: center; justify-content: flex-end;", css)
+        self.assertIn(".topbar-controls { display: flex; align-items: flex-start; justify-content: flex-start;", css)
+        self.assertIn("justify-content: flex-start", css.split(".topbar-control-row {", 1)[1].split("}", 1)[0])
         self.assertNotIn(".topbar-controls button", css)
         io_css = project_cfg.WORKBENCH_SHARED_CSS.read_text(encoding="utf-8")
         self.assertIn("min-height: var(--control-height);", io_css)
@@ -622,6 +623,9 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("Restart", harness_script)
         self.assertIn("disabled: !running", harness_script)
         self.assertIn("row.default_routes", harness_script)
+        self.assertIn("localNetworkLinks", harness_script)
+        self.assertIn("text: 'localhost'", harness_script)
+        self.assertIn("text: 'LAN'", harness_script)
         self.assertTrue((ui_dir / "views" / "harnesses.js").is_file())
 
     def test_view_groups_keep_harnesses_control_and_static_pages(self):
@@ -691,7 +695,7 @@ class WorkbenchUiTests(unittest.TestCase):
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn("flex-direction: column", css.split(".topbar-actions", 1)[1].split("}", 1)[0])
 
-    def test_top_controls_align_right_and_panels_left(self):
+    def test_top_controls_align_left_and_panels_left(self):
         css = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         shared = project_cfg.WORKBENCH_SHARED_CSS.read_text(encoding="utf-8")
         topbar = css.split(".topbar {", 1)[1].split("}", 1)[0]
@@ -702,7 +706,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("flex-direction: column", topbar)
         self.assertIn("align-items: flex-start", topbar)
         self.assertIn("justify-content: flex-start", row)
-        self.assertIn("justify-content: flex-end", controls)
+        self.assertIn("justify-content: flex-start", controls)
+        self.assertIn("justify-content: flex-start", css.split(".topbar-head {", 1)[1].split("}", 1)[0])
         self.assertIn("left: 0", panel)
         self.assertIn("border-right: 1px solid var(--line)", panel)
         self.assertIn("left: auto", model_panel)
