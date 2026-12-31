@@ -273,6 +273,19 @@ class WorkbenchUiTests(unittest.TestCase):
         for engine in ("llamacpp", "koboldcpp", "polystrata", "strata", "avalon", "loom", "rustingstrata"):
             self.assertIn(engine, llm_engines)
         self.assertTrue(llm_engines["llamacpp"]["children"])
+        self.assertEqual(llm_engines["avalon"]["children"], [])
+        self.assertEqual(llm_engines["koboldcpp"]["children"], [])
+        self.assertEqual(llm_engines["polystrata"]["children"], [])
+
+        def check_no_same_collapse(node):
+            children = node.get("children") or []
+            if len(children) == 1:
+                self.assertNotEqual(node["title"].casefold(), children[0]["title"].casefold())
+            for child in children:
+                check_no_same_collapse(child)
+
+        for section in payload["sections"]:
+            check_no_same_collapse(section)
         media_engines = {row["id"]: row for row in framework_leaves["media-engines"]["children"]}
         self.assertEqual(
             [badge["text"] for badge in media_engines["comfyui"]["badges"]],

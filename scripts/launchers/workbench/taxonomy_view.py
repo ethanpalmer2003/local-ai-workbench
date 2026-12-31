@@ -169,6 +169,16 @@ def _engine_node(
         flags = {target: entry.id in framework_catalog.active_service_ids(target) for target in targets}
     else:
         flags = {target: any(framework_catalog.tool_in_use(tool, target) for tool in tools) for target in targets}
+    if len(tools) == 1 and (tools[0].name == entry.id or tools[0].name.casefold() == entry.title.casefold()):
+        reasons = {target: framework_catalog.tool_deferred_reason(tools[0], target) for target in targets}
+        return _node(
+            entry.id,
+            entry.title,
+            "engine",
+            badges=_state_badges(targets, _flag_states(targets, flags), reasons),
+            meta=[_reason_text(targets, reasons)],
+            search_extra=f"{entry.id} {leaf} {' '.join(entry.tools)} {tools[0].name} {' '.join(f'{target} {flags[target]}' for target in targets)}",
+        )
     children = [_tool_node(tool, targets) for tool in sorted(tools, key=lambda item: str(item.name))]
     return _node(
         entry.id,
