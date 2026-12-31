@@ -22,20 +22,6 @@ def _badge(text: str, state: str, title: str = "") -> dict[str, str]:
     return {"text": text, "state": state, "title": title or text}
 
 
-def _default_badges(targets: list[str], defaults: dict[str, str]) -> list[dict[str, str]]:
-    values = [defaults[target] or "" for target in targets]
-    if _same(values):
-        if values[0]:
-            title = f"default on {' and '.join(_target_title(target) for target in targets)}"
-            return [_badge(values[0], "default", title)]
-        title = f"no default on {' or '.join(_target_title(target) for target in targets)}"
-        return [_badge("none", "muted", title)]
-    return [
-        _badge(f"{_target_title(target)}: {value or 'none'}", "default" if value else "muted")
-        for target, value in zip(targets, values, strict=True)
-    ]
-
-
 def _state_badges(
     targets: list[str], states: dict[str, str], reasons: dict[str, str] | None = None
 ) -> list[dict[str, str]]:
@@ -98,41 +84,43 @@ def _node(
     }
 
 
+def _framework_badges(framework: taxonomy.Framework, leaf: str, targets: list[str]) -> tuple[int, list[dict[str, str]]]:
+    states = {target: framework_catalog.framework_state(framework.id, leaf, target) for target in targets}
+    rank = min(_state_rank(state) for state in states.values())
+    values = [states[target] for target in targets]
+    if _same(values):
+        state = values[0]
+        title = f"{framework.id}: {state} on {' and '.join(_target_title(target) for target in targets)}"
+        return rank, [_badge(framework.id, state, title)]
+    return rank, [
+        _badge(
+            f"{framework.id} · {_target_title(target)} {states[target]}",
+            states[target],
+            f"{framework.id}: {_target_title(target)} {states[target]}",
+        )
+        for target in targets
+    ]
+
+
 def _purpose_section(targets: list[str]) -> dict[str, object]:
     parent_nodes = []
     for parent, parent_title, leaves in taxonomy.PURPOSE_TREE:
         leaf_nodes = []
         for leaf in leaves:
-            defaults = {target: taxonomy.default_framework(leaf, target) or "" for target in targets}
-            entries = []
-            for framework in taxonomy.FRAMEWORKS:
-                if leaf not in framework.purposes:
-                    continue
-                states = {target: framework_catalog.framework_state(framework.id, leaf, target) for target in targets}
-                if all(state == "default" for state in states.values()):
-                    continue
-                entries.append(
-                    (
-                        min(_state_rank(state) for state in states.values()),
-                        framework.id,
-                        _node(
-                            f"{leaf}:{framework.id}",
-                            framework.id,
-                            "entry",
-                            badges=_state_badges(targets, states),
-                            search_extra=" ".join(f"{target} {state}" for target, state in states.items()),
-                        ),
-                    )
-                )
-            ordered = [node for _rank, _entry_id, node in sorted(entries)]
+            entries = [
+                (rank, framework.id, badges)
+                for framework in taxonomy.FRAMEWORKS
+                if leaf in framework.purposes
+                for rank, badges in [_framework_badges(framework, leaf, targets)]
+            ]
+            badges = [badge for _rank, _entry_id, group in sorted(entries) for badge in group]
             leaf_nodes.append(
                 _node(
                     leaf,
                     taxonomy.PURPOSE_TITLES[leaf],
                     "leaf",
-                    badges=_default_badges(targets, defaults),
-                    children=ordered,
-                    search_extra=" ".join(defaults.values()),
+                    badges=badges,
+                    search_extra=" ".join(f"{badge['text']} {badge['state']}" for badge in badges),
                 )
             )
         parent_nodes.append(_node(parent, parent_title, "parent", children=leaf_nodes, open_default=True))

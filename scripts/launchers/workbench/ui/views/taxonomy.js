@@ -3,10 +3,7 @@ import { card, el, failure, pageQuery, registerPageFilter } from '../components.
 
 function badgeNode(badge) {
   if (badge.state === 'muted') return el('span', { class: 'muted', title: badge.title, text: badge.text });
-  if (badge.state === 'default') {
-    return el('span', { class: 'state-chip', 'data-state': 'default', title: badge.title, text: badge.text });
-  }
-  return el('span', { class: 'state-label', 'data-state': badge.state, title: badge.title, text: badge.text });
+  return el('span', { class: 'state-chip', 'data-state': badge.state, title: badge.title, text: badge.text });
 }
 
 function nodeHead(node) {

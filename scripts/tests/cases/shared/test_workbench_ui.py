@@ -265,18 +265,17 @@ class WorkbenchUiTests(unittest.TestCase):
         parents = {row["id"]: row for row in sections["purposes"]["children"]}
         self.assertEqual(set(parents), {"llm", "speech", "media"})
         llm = {row["id"]: row for row in parents["llm"]["children"]}
-        self.assertEqual(
-            [badge["text"] for badge in llm["llm-coding"]["badges"]],
-            [taxonomy.default_framework("llm-coding", "windows")],
-        )
+        coding = llm["llm-coding"]
+        self.assertEqual(coding["children"], [])
+        coding_states = {badge["text"]: badge["state"] for badge in coding["badges"]}
+        self.assertEqual(coding_states[taxonomy.default_framework("llm-coding", "windows")], "default")
+        self.assertEqual(coding_states["llamacpp"], "active")
+        self.assertEqual(coding_states["strata"], "inactive")
         media = {row["id"]: row for row in parents["media"]["children"]}
-        self.assertEqual(
-            [badge["text"] for badge in media["videogen"]["badges"]],
-            ["Windows: comfyui", "Linux: none"],
-        )
-        coding_entries = {row["title"] for row in llm["llm-coding"]["children"]}
-        self.assertNotIn(taxonomy.default_framework("llm-coding", "windows"), coding_entries)
-        self.assertIn("llamacpp", coding_entries)
+        video_badges = [badge["text"] for badge in media["videogen"]["badges"]]
+        self.assertIn("comfyui · Windows default", video_badges)
+        self.assertIn("comfyui · Linux inactive", video_badges)
+        self.assertIn("sdcpp", video_badges)
         framework_leaves = {row["id"]: row for row in sections["frameworks"]["children"]}
         self.assertIn("llm-inference", framework_leaves)
         self.assertEqual(framework_leaves["llm-inference"]["title"], "LLM inference engines")
@@ -328,7 +327,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn(".taxonomy-tree details[open] > summary::before", styles)
         for state in ("default", "active", "inactive"):
             self.assertIn(f'.state-chip[data-state="{state}"]', styles)
-        self.assertIn('.state-label[data-state="inactive"] { color: var(--bad); }', styles)
+        self.assertIn('.state-chip[data-state="inactive"] { color: var(--bad);', styles)
 
     def test_docs_tab_reviews_tracked_markdown(self):
         ui_dir = server.UI_DIR
