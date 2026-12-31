@@ -21,6 +21,7 @@ const MEASUREMENT_COLUMNS = [
 const MODEL_COLUMNS = ['id', 'category', 'installed', 'datetime', 'size', 'ctx', 'estimated_vram', 'real_vram'];
 const LLM_TEST_COLUMNS = [
   'framework',
+  'platform',
   'model',
   'build',
   'profile',
@@ -76,6 +77,7 @@ export async function render(container) {
     const measurementSections = Array.isArray(ui.measurement_sections) ? ui.measurement_sections : [];
     const llmRows = llmTests.map((row) => [
       row.framework || '-',
+      row.platform || '-',
       sortCell(clipCell(row.model, 'mono'), row.model),
       row.build || '-',
       row.profile || '-',
@@ -128,7 +130,7 @@ export async function render(container) {
       card(
         'LLMs',
         llmRows.length
-          ? table(LLM_TEST_COLUMNS, llmRows, { defaultSort: { column: 10, direction: 'desc' } })
+          ? table(LLM_TEST_COLUMNS, llmRows, { defaultSort: { column: 11, direction: 'desc' } })
           : el('p', { class: 'muted', text: 'No LLM test data' }),
       ),
       card(

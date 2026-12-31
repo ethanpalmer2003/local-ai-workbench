@@ -226,6 +226,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("UNMERGED_MODEL_COLUMNS", models)
         self.assertIn("LLM_TEST_COLUMNS", models)
         self.assertIn("api.llmTestData()", models)
+        self.assertIn("'platform'", models)
         self.assertIn("'decode'", models)
         self.assertIn("'prefill'", models)
         self.assertIn("'LLMs'", models)

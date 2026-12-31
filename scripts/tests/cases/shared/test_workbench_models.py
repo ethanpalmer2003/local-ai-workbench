@@ -364,7 +364,10 @@ class WorkbenchModelTests(unittest.TestCase):
             new_report = coding_root / "2026-12-30" / "1798663438422082900" / "artifacts" / "report.json"
             payload = {
                 "name": "llm/benchmark_coding_engines",
-                "settings": {"arguments": {"profile": "qwen4", "context": "prefix"}},
+                "settings": {
+                    "arguments": {"profile": "qwen4", "context": "prefix"},
+                    "execution_context": {"platform": "win32"},
+                },
                 "results": [
                     {
                         "engine": "llamacpp",
@@ -427,6 +430,7 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual(sorted(by_model), ["Qwen4-35B-A3B-UD-IQ4_XS.gguf", "Swift-IQ2_XS.gguf"])
         qwen = by_model["Qwen4-35B-A3B-UD-IQ4_XS.gguf"]
         self.assertEqual(qwen["framework"], "llama.cpp")
+        self.assertEqual(qwen["platform"], "windows")
         self.assertEqual(qwen["build"], "vulkan")
         self.assertEqual(qwen["profile"], "qwen4")
         self.assertEqual(qwen["context"], "prefix")
@@ -438,6 +442,7 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual(qwen["date"], "2026-12-30")
         avalon = by_model["Swift-IQ2_XS.gguf"]
         self.assertEqual(avalon["framework"], "Avalon")
+        self.assertEqual(avalon["platform"], "-")
         self.assertEqual(avalon["build"], "avalon")
         self.assertEqual(avalon["context"], "65536")
         self.assertEqual(avalon["decode"], 12.9)

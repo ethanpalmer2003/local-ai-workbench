@@ -170,6 +170,7 @@ const COLUMN_ABBREVIATIONS = new Map(
     ['diffusion', 'dif'],
     ['notes', 'note'],
     ['framework', 'fw'],
+    ['platform', 'os'],
     ['build', 'bld'],
     ['profile', 'prof'],
     ['context', 'ctx'],

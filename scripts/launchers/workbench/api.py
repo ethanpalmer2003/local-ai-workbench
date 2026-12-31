@@ -93,6 +93,7 @@ class ModelRow(TypedDict):
 
 class LLMTestRow(TypedDict):
     framework: str
+    platform: str
     model: str
     build: str
     profile: str
@@ -138,6 +139,26 @@ def _llm_report_date(report: Path, root: Path) -> str:
         return ""
 
 
+def _llm_platform(row: dict[str, Any], payload: dict[str, Any], report: Path, root: Path) -> str:
+    settings = payload.get("settings") if isinstance(payload.get("settings"), dict) else {}
+    execution = settings.get("execution_context") if isinstance(settings.get("execution_context"), dict) else {}
+    raw = _llm_text(execution.get("platform")) or _llm_text(payload.get("platform")) or _llm_text(row.get("platform"))
+    if not raw:
+        for part in report.relative_to(root).parts:
+            lowered = part.casefold()
+            if lowered.startswith("windows"):
+                raw = "windows"
+                break
+            if lowered.startswith("linux"):
+                raw = "linux"
+                break
+            if lowered.startswith("macos"):
+                raw = "macos"
+                break
+    aliases = {"win32": "windows", "windows": "windows", "linux": "linux", "darwin": "macos", "macos": "macos"}
+    return aliases.get(raw.casefold(), raw) or "-"
+
+
 def _llm_context(row: dict[str, Any], payload: dict[str, Any]) -> str:
     row_settings = row.get("settings") if isinstance(row.get("settings"), dict) else {}
     settings = payload.get("settings") if isinstance(payload.get("settings"), dict) else {}
@@ -171,6 +192,7 @@ def _llm_test_row(row: object, payload: dict[str, Any], report: Path, root: Path
     ttft = _llm_number(row.get("ttft_seconds"))
     return {
         "framework": ENGINE_ALIASES.get(engine.casefold(), engine) or engine,
+        "platform": _llm_platform(row, payload, report, root),
         "model": LLM_SHARD.sub("", model_name),
         "build": _llm_text(arguments.get("build"))
         or _llm_feature(features, "build")
@@ -192,7 +214,7 @@ def _llm_test_row(row: object, payload: dict[str, Any], report: Path, root: Path
 
 
 def _llm_test_rows(root: Path) -> list[LLMTestRow]:
-    latest: dict[tuple[str, str, str, str], tuple[tuple[str, str], LLMTestRow]] = {}
+    latest: dict[tuple[str, str, str, str, str], tuple[tuple[str, str], LLMTestRow]] = {}
     for pattern in LLM_REPORT_PATTERNS:
         for report in sorted(root.glob(pattern)):
             try:
@@ -208,7 +230,7 @@ def _llm_test_rows(root: Path) -> list[LLMTestRow]:
                 record = _llm_test_row(row, payload, report, root)
                 if record is None:
                     continue
-                key = (record["framework"], record["model"], record["profile"], record["build"])
+                key = (record["platform"], record["framework"], record["model"], record["profile"], record["build"])
                 order = (record["date"], report.as_posix())
                 if key not in latest or order > latest[key][0]:
                     latest[key] = (order, record)
