@@ -251,6 +251,17 @@ class WorkbenchUiTests(unittest.TestCase):
         sections = {row["id"]: row for row in payload["sections"]}
         self.assertEqual(list(sections), ["purposes", "frameworks", "tools", "harnesses", "skipped"])
         self.assertTrue(all(section["open"] for section in payload["sections"]))
+
+        def check_open_defaults(node):
+            if node["kind"] in {"section", "parent"}:
+                self.assertTrue(node["open"], node["id"])
+            else:
+                self.assertFalse(node["open"], node["id"])
+            for child in node.get("children", []):
+                check_open_defaults(child)
+
+        for section in payload["sections"]:
+            check_open_defaults(section)
         parents = {row["id"]: row for row in sections["purposes"]["children"]}
         self.assertEqual(set(parents), {"llm", "speech", "media"})
         llm = {row["id"]: row for row in parents["llm"]["children"]}
