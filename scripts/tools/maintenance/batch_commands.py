@@ -22,6 +22,7 @@ class BatchCommand:
     args: tuple[str, ...] = ()
     purpose: tuple[str, ...] = ()
     no_pause: bool = False
+    platforms: str = "both"
 
 
 BATCH_COMMANDS: tuple[BatchCommand, ...] = (
@@ -211,7 +212,12 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
             "  launch_nonlocal_agent.bat --harness freehand",
         ),
     ),
-    BatchCommand(path="launch_strata_pi_agent", title="Strata Pi", module="scripts.launchers.strata.strata_pi"),
+    BatchCommand(
+        path="launch_strata_pi_agent",
+        title="Strata Pi",
+        module="scripts.launchers.strata.strata_pi",
+        platforms="windows",
+    ),
     BatchCommand(
         path="manage/manage_cleanup_state",
         title="Cleanup State",
@@ -232,6 +238,7 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
         path="manage/manage_low_integrity",
         title="Low Integrity Labels",
         module="scripts.review.audit.windows.low_integrity",
+        platforms="windows",
     ),
     BatchCommand(
         path="manage/manage_rocm_installs",
@@ -241,11 +248,13 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
             "Inventory ROCm installs on this machine: location, kind, version, size and project references.",
             "Read-only. --json prints machine-readable rows, --no-sizes skips walking each tree.",
         ),
+        platforms="windows",
     ),
     BatchCommand(
         path="manage/manage_strata_profile",
         title="Strata Profile Links",
         module="scripts.review.audit.windows.strata_profile",
+        platforms="windows",
     ),
     BatchCommand(
         path="models/analyze_model_metadata", title="Model Metadata", module="scripts.download.models.analyze_model"
@@ -326,9 +335,13 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
     ),
 )
 
-WINDOWS_ONLY_BATCHES = frozenset({"browser/comfyui/comfyui_bootstrap", "browser/comfyui/launch_comfyui"})
-
-SPECIAL_BATCHES: frozenset[str] = WINDOWS_ONLY_BATCHES
+SPECIAL_BATCHES: frozenset[str] = frozenset({"browser/comfyui/comfyui_bootstrap", "browser/comfyui/launch_comfyui"})
+WINDOWS_ONLY_BATCHES: frozenset[str] = SPECIAL_BATCHES | frozenset(
+    command.path for command in BATCH_COMMANDS if command.platforms == "windows"
+)
+LINUX_ONLY_BATCHES: frozenset[str] = frozenset(
+    command.path for command in BATCH_COMMANDS if command.platforms == "linux"
+)
 
 
 def _depth(path: str) -> int:
@@ -381,11 +394,22 @@ def _wrapper_paths(command: BatchCommand, root: Path | None = None) -> tuple[Pat
     )
 
 
+def _wrapper_allowed(command: BatchCommand, path: Path) -> bool:
+    """Whether this platform runs the command at all."""
+    if command.platforms == "both":
+        return True
+    return (command.platforms == "windows") == (path.suffix == ".bat")
+
+
 def _wrapper_issues(base: Path, command: BatchCommand) -> list[str]:
     windows, linux = _wrapper_paths(command, base)
     issues: list[str] = []
     for path, expected in ((windows, _render_windows(command)), (linux, _render_linux(command))):
         relative = path.relative_to(base).as_posix()
+        if not _wrapper_allowed(command, path):
+            if path.is_file():
+                issues.append(f"Wrapper for another platform: {relative}")
+            continue
         if not path.is_file():
             issues.append(f"Missing generated wrapper: {relative}")
         elif path.read_text(encoding="utf-8") != expected:
@@ -421,6 +445,8 @@ def _write_wrappers(root: Path | None = None) -> list[Path]:
     for command in BATCH_COMMANDS:
         windows, linux = _wrapper_paths(command, base)
         for path, text in ((windows, _render_windows(command)), (linux, _render_linux(command))):
+            if not _wrapper_allowed(command, path):
+                continue
             path.parent.mkdir(parents=True, exist_ok=True)
             payload = text.replace("\n", "\r\n") if path.suffix == ".bat" else text
             path.write_bytes(payload.encode("utf-8"))

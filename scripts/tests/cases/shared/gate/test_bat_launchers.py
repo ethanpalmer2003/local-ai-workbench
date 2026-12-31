@@ -12,6 +12,7 @@ import inspect
 import io
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -47,6 +48,36 @@ def batch_modules(path) -> set[str]:
 class BatLaunchers(unittest.TestCase):
     def test_generated_batch_wrappers_match_the_manifest(self):
         self.assertEqual(batch_commands._manifest_issues(), [])
+
+    def test_a_windows_only_batch_has_no_shell_wrapper_and_a_linux_only_batch_no_batch(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            windows_only = batch_commands.BatchCommand(
+                path="browser/demo", title="Demo", module="scripts.demo", platforms="windows"
+            )
+            windows, linux = batch_commands._wrapper_paths(windows_only, root)
+            windows.parent.mkdir(parents=True)
+            windows.write_bytes(batch_commands._render_windows(windows_only).encode("utf-8"))
+            self.assertEqual(batch_commands._wrapper_issues(root, windows_only), [])
+            linux.parent.mkdir(parents=True)
+            linux.write_text(batch_commands._render_linux(windows_only), encoding="utf-8")
+            self.assertEqual(
+                batch_commands._wrapper_issues(root, windows_only),
+                ["Wrapper for another platform: bat/linux/browser/demo.sh"],
+            )
+            linux_only = batch_commands.BatchCommand(
+                path="browser/other", title="Other", module="scripts.other", platforms="linux"
+            )
+            other_windows, other_linux = batch_commands._wrapper_paths(linux_only, root)
+            other_linux.parent.mkdir(parents=True, exist_ok=True)
+            other_linux.write_text(batch_commands._render_linux(linux_only), encoding="utf-8")
+            self.assertEqual(batch_commands._wrapper_issues(root, linux_only), [])
+            other_windows.parent.mkdir(parents=True, exist_ok=True)
+            other_windows.write_bytes(batch_commands._render_windows(linux_only).encode("utf-8"))
+            self.assertEqual(
+                batch_commands._wrapper_issues(root, linux_only),
+                ["Wrapper for another platform: bat/windows/browser/other.bat"],
+            )
 
     def test_every_bat_targets_a_real_module(self):
         batches = sorted(project_cfg.BAT_DIR.rglob("*.bat"))
