@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.io.paths import display_path
 
 LOG_ROOTS = (project_cfg.LOGS_DIR, project_cfg.GENERATED_DIR)
 EVIDENCE_READ_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
@@ -50,7 +51,7 @@ def log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = Non
                 if resolved in seen:
                     continue
                 seen.add(resolved)
-                rows.append({"path": path.relative_to(base).as_posix(), "modified": path.stat().st_mtime})
+                rows.append({"path": display_path(path, base), "modified": path.stat().st_mtime})
             except OSError:
                 continue
     rows.sort(key=lambda row: row["modified"], reverse=True)
@@ -59,7 +60,8 @@ def log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = Non
 
 def _allowed_log(relative: str, *, roots: Sequence[Path] | None = None, base_dir: Path | None = None) -> Path:
     base = project_cfg.BASE_DIR if base_dir is None else base_dir
-    path = (base / relative).resolve()
+    candidate = Path(relative)
+    path = (candidate if candidate.is_absolute() else base / candidate).resolve()
     allowed_roots = LOG_ROOTS if roots is None else roots
     allowed = tuple(root.resolve() for root in allowed_roots)
     if roots is None:

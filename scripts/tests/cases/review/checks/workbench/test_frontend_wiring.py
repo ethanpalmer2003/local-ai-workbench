@@ -8,6 +8,11 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.review.checks.workbench import frontend_core, frontend_wiring
 
 
+class ErrorSurfaceTests(unittest.TestCase):
+    def test_workbench_errors_surface_in_the_page(self):
+        self.assertEqual(frontend_wiring._workbench_error_surface_issues(), [])
+
+
 class EmittedKeyTests(unittest.TestCase):
     def test_a_flat_settings_object_yields_its_keys(self):
         source = 'html = json.dumps({"port": 1, "mode": "streaming"})\n'

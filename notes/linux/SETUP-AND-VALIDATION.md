@@ -1,7 +1,8 @@
 # Linux setup and validation
 
-Setup and live validation for the Linux branches, in one place. As of 2026-12-10 nothing here has
-run on Linux. The conversion is code-complete and tested on Windows with the platform patched. The
+Setup and live validation for the Linux branches, in one place. As of 2026-12-30 the Linux Mint
+checkout runs the workbench, autostart and harness guards; framework installs and the model runs below
+are still open. The
 [platform matrix](../../scripts/download/frameworks/PLATFORMS.md) covers per-family platform claims, and
 each catalog entry covers its asset pattern and deferral.
 Work records live in [linux_work.yaml](../../scripts/config/shared/linux/linux_work.yaml).
@@ -56,6 +57,37 @@ folder, not under `/mnt/`.
   on the first commit), tool caches under `runs/`, and any compiled builds.
 - `runs/` and `trash/` stay with their checkout. Session state and sqlite files do not belong on
   shared NTFS.
+
+## Running on Linux now
+
+Done on Linux Mint 27, 2026-12-30:
+
+- `.venv` matches `uv.lock` (`bat/linux/models/sync_python_env.sh`).
+- `ai-workbench.service` is the enabled systemd user unit: bound `0.0.0.0:5099`, reachable on the LAN,
+  carries `AI_DATA_DIR` for the shared NTFS data folder, waits for that mount before start, and uses
+  `KillMode=process` so a restart leaves harness sessions and FreeHand running.
+- Harness guards run under bash: a `cd`-prefixed recursive scan is allowed, pytest shell redirections
+  do not count as targets, and the workspace containment helper picks the path flavor from spelling.
+- Workbench reads shared data outside the checkout: evidence paths, log rows, the review config, the
+  cleanup prefixes and the commit-hook exclusions no longer call `relative_to` against the checkout.
+- The Memory tab shows adapter VRAM and RAM from amdgpu sysfs (`mem_info_vram_used/total`) when ROCm
+  tools are absent.
+- FreeHand opens from `~/Desktop/FreeHand.desktop`: the wrapper waits for the workbench, asks for
+  `start_nonlocal`, then opens `http://127.0.0.1:5100/`. No Linux Electron build exists.
+- The workbench shows runtime errors in an error bar instead of swallowing them, and the header stage
+  table renders again.
+
+## What is left
+
+- Install the Linux frameworks (`bat/linux/models/update_frameworks.sh`). Until then every ASR catalog
+  row reports unavailable and no model runs.
+- Validation steps 2 to 8 below: the model-free suite and scoped gate on Linux, the per-family download
+  probes, the HRX ROCm tarball, ComfyUI on ROCm, one native build, the process modes, and recording
+  the evidence in the owners.
+- Per-process VRAM rows need `rocm-smi` or `amd-smi`; sysfs only reports adapter totals.
+- Autostart does not start harness web servers; FreeHand is a desktop shortcut. Decide whether Linux
+  should autostart them like Windows.
+- The deferred entries below are unchanged.
 
 ## Validation
 

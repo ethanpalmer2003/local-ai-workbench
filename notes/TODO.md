@@ -36,6 +36,10 @@ Upstream releases to screen when they land. Model families are tracked in [NEW-M
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
+- [ ] Decide how the Windows and Linux checkouts pull from GitHub before edits so they do not diverge into merges. [Linux setup](linux/SETUP-AND-VALIDATION.md). ~30 min
+
+- [ ] Decide a tool that keeps non-GitHub state in sync between the two checkouts, e.g. a framework removed in one is removed in both. [Linux setup](linux/SETUP-AND-VALIDATION.md). ~30 min
+
 - [ ] Deferred: prove the [OS access backstop](../.agents/rules/HARNESS.md) in a shell: one area for outside-repo paths and deep-scan trees, on Windows and Linux. ~2 h
 
 

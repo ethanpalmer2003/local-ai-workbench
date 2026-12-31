@@ -22,6 +22,7 @@ from scripts.launchers.shared.services.service_lifecycle import (
 from scripts.launchers.speech.asr.shared import practice_asr, practice_models, stages
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, gateway_href
 from scripts.launchers.workbench.ui_links import SERVICE_PRESENTATION, UI_ROUTES, ui_links
+from scripts.shared.io.paths import display_path
 
 IMAGE_SAMPLERS = ("euler_a", "euler", "heun", "dpmpp_2m", "dpmpp_2m_sde", "dpmpp_3m_sde", "uni_pc", "lcm")
 SERVICE_BATS: dict[str, str] = {
@@ -248,7 +249,7 @@ def ui_metadata() -> dict[str, Any]:
         "commands": {view: sorted(commands, key=str.casefold) for view, commands in VIEW_COMMANDS.items()},
         "measurement_sections": [dict(section) for section in MEASUREMENT_SECTIONS],
         "evidence_path_prefixes": [
-            path.relative_to(project_cfg.BASE_DIR).as_posix() + "/"
+            display_path(path) + "/"
             for path in (
                 project_cfg.GENERATED_DIR,
                 project_cfg.LOGS_DIR,

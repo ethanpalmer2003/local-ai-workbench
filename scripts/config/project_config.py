@@ -147,7 +147,7 @@ def repo_relative(path: Path) -> str:
 TEST_OUTPUT_DIR = RUNS_DIR / "tests"
 BENCHMARK_OUTPUT_DIR = DATA_DIR / "benchmarks"
 EVIDENCE_DIRS = (STATE_DIR, FRAMEWORK_STATE_DIR, SHARED_STATE_ROOT, TEST_OUTPUT_DIR, BENCHMARK_OUTPUT_DIR)
-EVIDENCE_TREES = tuple(path.relative_to(BASE_DIR).as_posix() for path in EVIDENCE_DIRS)
+EVIDENCE_TREES = tuple(path.relative_to(BASE_DIR).as_posix() for path in EVIDENCE_DIRS if path.is_relative_to(BASE_DIR))
 MINE_GENERATED_ROOTS = (RUNS_DIR, OUTPUT_DIR, BENCHMARK_OUTPUT_DIR)
 
 

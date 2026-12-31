@@ -380,6 +380,25 @@ def _workbench_refresh_issues() -> list[str]:
     return issues
 
 
+def _workbench_error_surface_issues() -> list[str]:
+    """Runtime errors surface in the page instead of being swallowed silently."""
+    html = read(WORKBENCH_UI / "index.html")
+    components = read(WORKBENCH_UI / "components.js")
+    app_js = read(WORKBENCH_UI / "app.js")
+    settings_js = read(WORKBENCH_UI / "settings.js")
+    issues: list[str] = []
+    if 'id="error-bar"' not in html:
+        issues.append("workbench index.html needs an error-bar alert element")
+    if "export function reportError" not in components:
+        issues.append("workbench components.js needs an exported reportError")
+    for name, source in (("app.js", app_js), ("settings.js", settings_js)):
+        if "reportError(" not in source:
+            issues.append(f"{name} must route caught errors through reportError")
+    if "addEventListener('error'" not in app_js or "unhandledrejection" not in app_js:
+        issues.append("workbench app.js must report window errors and unhandled rejections")
+    return issues
+
+
 def _workbench_prose_issues() -> list[str]:
     """Workbench UI labels stay terse: no explanatory sentences in static literals."""
     issues: list[str] = []
@@ -702,6 +721,7 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_usage_issues(),
         *_workbench_settings_layout_issues(),
         *_workbench_refresh_issues(),
+        *_workbench_error_surface_issues(),
         *_workbench_prose_issues(),
         *_workbench_table_sort_issues(),
         *_workbench_three_row_issues(),

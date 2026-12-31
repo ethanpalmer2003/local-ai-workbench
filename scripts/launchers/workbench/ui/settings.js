@@ -1,7 +1,7 @@
 import { api } from './api.js';
 import * as memoryView from './views/memory.js';
 import * as subusageView from './views/nonlocal.js';
-import { actionButtons, clipCell, clipText, el, refreshTable, sortCell, table, toggleButton } from './components.js';
+import { actionButtons, el, refreshTable, reportError, sortCell, table, toggleButton } from './components.js';
 
 let stageBusy = false;
 let stageSelects = [];
@@ -318,6 +318,7 @@ async function moveEvictionStage(stage, offset) {
     syncStageModes(await api.speechPriorityOrder(order));
     clearCombination();
   } catch (error) {
+    reportError(error, 'eviction order');
     if (evictionOrderSummary) evictionOrderSummary.title = error instanceof Error ? error.message : String(error);
   } finally {
     stageBusy = false;
@@ -327,13 +328,13 @@ async function moveEvictionStage(stage, offset) {
 }
 
 const STAGE_COLUMNS = [
-  ['purpose', 'purpose'],
-  ['model', 'model'],
-  ['mode', 'mode'],
-  ['framework', 'fw'],
-  ['listener', 'listen'],
-  ['load', 'load'],
-  ['unload', 'unload'],
+  ['purpose', 'Purpose'],
+  ['model', 'Model'],
+  ['mode', 'Mode'],
+  ['framework', 'Framework'],
+  ['listener', 'Listener'],
+  ['load', 'Load'],
+  ['unload', 'Unload'],
 ];
 /** @type {{ column: number, direction: 'asc' | 'desc' }} */
 const STAGE_DEFAULT_SORT = { column: STAGE_COLUMNS.findIndex(([key]) => key === 'framework'), direction: 'asc' };
@@ -342,7 +343,7 @@ function stageRowCells(row, modes, ref) {
   ref.serviceId = String(row.listener_service || row.service_id || row.service || row.id || '');
   ref.stage = String(row.kind === 'stage' ? row.id : row.stage || '');
   ref.hasModel = row.kind !== 'listener';
-  const purpose = clipCell(row.title, 'stage-purpose');
+  const purpose = el('span', { class: 'stage-purpose', text: row.title });
   ref.purpose = purpose;
   const cells = [purpose];
   if (row.kind === 'stage') {
@@ -362,7 +363,7 @@ function stageRowCells(row, modes, ref) {
       const display = el('span', {
         class: 'stage-model stage-model-display',
         title: String(row.model),
-        text: clipText(row.model),
+        text: String(row.model),
       });
       ref.model = display;
       cells.push(sortCell(display, () => String(row.model || '')));
@@ -552,7 +553,8 @@ function syncCombinations() {
 async function refreshHeaderModels() {
   try {
     syncHeaderModels(await api.speechModels());
-  } catch {
+  } catch (error) {
+    reportError(error, 'speech models');
     for (const select of stageModelSelects) select.disabled = true;
   }
 }
@@ -561,8 +563,8 @@ async function refreshStageModes() {
   if (stageBusy) return;
   try {
     syncStageModes(await api.speechLifecycle());
-  } catch {
-    // Leave the last known stage modes when lifecycle status is unavailable.
+  } catch (error) {
+    reportError(error, 'lifecycle');
   }
 }
 
@@ -576,6 +578,7 @@ async function changeStageMode(select) {
     await api.speechStage(stage, mode);
     clearCombination();
   } catch (error) {
+    reportError(error, 'stage mode');
     select.title = error instanceof Error ? error.message : String(error);
   } finally {
     stageBusy = false;
@@ -594,6 +597,7 @@ async function changeStageModel(select) {
     clearCombination();
     syncHeaderModels(catalog);
   } catch (error) {
+    reportError(error, 'stage model');
     select.title = error instanceof Error ? error.message : String(error);
     await refreshHeaderModels();
   } finally {
@@ -619,9 +623,11 @@ async function changeCombination(select) {
     try {
       await api.speechLoadCombination(name);
     } catch (error) {
+      reportError(error, 'combination load');
       select.title = error instanceof Error ? error.message : String(error);
     }
   } catch (error) {
+    reportError(error, 'combination');
     select.title = error instanceof Error ? error.message : String(error);
     clearCombination();
     await refreshHeaderModels();
@@ -641,6 +647,7 @@ async function resetModels() {
     clearCombination();
     syncHeaderModels(catalog);
   } catch (error) {
+    reportError(error, 'default models');
     if (combinationSelect) combinationSelect.title = error instanceof Error ? error.message : String(error);
     await refreshHeaderModels();
   } finally {
@@ -664,14 +671,14 @@ async function runRuntimeAction(serviceId, action, extra = {}) {
   syncStageModes();
   try {
     await api.action(serviceId, action, extra);
-  } catch {
-    // Keep the current state when the action fails.
+  } catch (error) {
+    reportError(error, `action ${action}`);
   } finally {
     stageBusy = false;
     try {
       await refreshRuntimeActions();
-    } catch {
-      // Leave the last known state when refresh fails.
+    } catch (error) {
+      reportError(error, 'actions refresh');
     }
     syncStageModes();
     await refreshStageModes();
@@ -689,6 +696,7 @@ async function loadHeader() {
     syncStageModes(lifecycle);
     await refreshRuntimeActions();
   } catch (error) {
+    reportError(error, 'workbench header');
     for (const select of [...stageSelects, ...stageModelSelects]) select.disabled = true;
     if (combinationSelect) {
       combinationSelect.disabled = true;

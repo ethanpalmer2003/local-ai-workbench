@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { actionButtons, badge, card, clipCell, clipText, el, failure, resourceTable, sortCell } from '../components.js';
+import { actionButtons, badge, card, el, failure, resourceTable, sortCell } from '../components.js';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const ACTION_LABELS = {
@@ -16,8 +16,7 @@ function localNetworkLink(row, host) {
     href,
     target: '_blank',
     rel: 'noopener',
-    class: 'data-clip data-short',
-    text: clipText(`${location.protocol}//${host}:${row.gateway_port}/`, 'data-short'),
+    text: `${location.protocol}//${host}:${row.gateway_port}/`,
   });
 }
 
@@ -77,8 +76,8 @@ export async function render(container) {
         const detail = el(
           'div',
           {},
-          clipCell(row.interface, 'mono data-short'),
-          row.note ? clipCell(row.note, 'muted data-short') : null,
+          el('div', { text: row.interface }),
+          row.note ? el('span', { class: 'muted', text: row.note }) : null,
         );
         return [
           sortCell(label, row.label),

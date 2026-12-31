@@ -14,6 +14,7 @@ from scripts.benchmarks.shared import evidence
 from scripts.config import project_config as project_cfg
 from scripts.config.shared.evidence_ladder import ORDER
 from scripts.shared.io.generated_page import page_arguments, publish
+from scripts.shared.io.paths import display_path
 
 OUTPUT = project_cfg.GENERATED_EVIDENCE_LADDER_PAGE
 SNAPSHOT = project_cfg.ENGINE_EVIDENCE_SNAPSHOT
@@ -114,7 +115,7 @@ def _render(records: list[evidence.Evidence]) -> str:
     failed_rows.sort()
     engine_rows = [_row((engine, ladder_cell(entry))) for engine, entry in _engine_entries(records).items()]
     ladders = " < ".join(f"`{rung.value}`" for rung in ORDER)
-    source = project_cfg.BENCHMARK_OUTPUT_DIR.relative_to(project_cfg.BASE_DIR).as_posix() + "/"
+    source = display_path(project_cfg.BENCHMARK_OUTPUT_DIR) + "/"
     lines = [
         "# LLM engine evidence ladder",
         "",

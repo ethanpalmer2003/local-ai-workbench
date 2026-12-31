@@ -539,39 +539,9 @@ def _style_contract_issues() -> list[str]:
         "--radius-sm:",
         "--radius-md:",
         "--radius-lg:",
-        "--clip-max:",
-        "--clip-short:",
-        "--clip-tiny:",
     ):
         if token not in shared:
             issues.append(f"shared style tokens missing {token}")
-    return issues
-
-
-TABLE_LABEL_LIMIT = 8
-TABLE_COLUMN_ARRAY = re.compile(r"(?:const|export const)\s+(\w*COLUMNS)\s*=\s*\[(.*?)\];", re.S)
-
-
-def _column_label_issues(name: str, source: str) -> list[str]:
-    issues: list[str] = []
-    for match in TABLE_COLUMN_ARRAY.finditer(source):
-        name_of, body = match.groups()
-        labels = re.findall(r"\[\s*'[^']+'\s*,\s*'([^']+)'\s*\]", body)
-        values = labels or re.findall(r"['\"]([^'\"]+)['\"]", body)
-        for value in values:
-            if len(value) > TABLE_LABEL_LIMIT or not value.islower() or not value.isalnum():
-                issues.append(f"{name} {name_of} label {value!r} must be lowercase letters up to 8")
-    return issues
-
-
-def _table_label_issues() -> list[str]:
-    root = project_cfg.component("workbench").launcher_dir / "ui"
-    issues: list[str] = []
-    for path in sorted(root.rglob("*.js")):
-        if "speech" in path.parts:
-            continue
-        source = _read(path)
-        issues.extend(_column_label_issues(path.name, source))
     return issues
 
 
@@ -587,25 +557,6 @@ def _table_memory_unit_issues() -> list[str]:
             issues.append(f"{name} must render memory cells through memoryValue")
     if "bytes(" in _read(root / "views" / "models.js"):
         issues.append("models table memory cells must not repeat the unit suffix")
-    return issues
-
-
-def _table_clip_issues() -> list[str]:
-    root = project_cfg.component("workbench").launcher_dir / "ui"
-    components = _read(root / "components.js")
-    issues: list[str] = []
-    if "export function clipText" not in components or "value.slice(-limit)" not in components:
-        issues.append("table clip cells must keep the end of the value without an ellipsis")
-    for path in sorted((project_cfg.component("workbench").launcher_dir / "ui").rglob("*.css")):
-        css = _read(path)
-        if "text-overflow: ellipsis" in css or "text-overflow:ellipsis" in css:
-            issues.append(f"{path.name} cutoffs must not use ellipsis")
-    if "clipText(value, className)" not in components:
-        issues.append("shared clip cell must use the shared start cutoff")
-    for name in ("docs.js", "evidence.js", "harnesses.js"):
-        source = _read(root / "views" / name)
-        if "clipText(" not in source:
-            issues.append(f"{name} must use the shared start cutoff for clipped values")
     return issues
 
 
@@ -750,9 +701,7 @@ def all_issues() -> list[str]:
         + _listener_marker_issues()
         + _table_consistency_issues()
         + _style_contract_issues()
-        + _table_label_issues()
         + _table_memory_unit_issues()
-        + _table_clip_issues()
         + _token_confirm_issues()
         + _lan_exposure_issues()
         + _table_search_issues()

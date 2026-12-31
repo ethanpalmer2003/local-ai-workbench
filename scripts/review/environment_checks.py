@@ -14,6 +14,7 @@ from scripts.shared.io.captured import print_on_failure
 SPELL_EXCLUDED = tuple(
     f"{path.relative_to(project_cfg.BASE_DIR).as_posix()}/"
     for path in (project_cfg.DATA_DIR, project_cfg.FRAMEWORKS_DIR, trash.trash_root(), *project_cfg.EVIDENCE_DIRS)
+    if path.is_relative_to(project_cfg.BASE_DIR)
 )
 
 

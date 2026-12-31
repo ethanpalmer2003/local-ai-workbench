@@ -9,8 +9,9 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 
 
-def display_path(path: Path) -> str:
-    """The path as a report prints it: repo-relative when it can be, absolute when it cannot."""
-    if path.is_relative_to(project_cfg.BASE_DIR):
-        return path.relative_to(project_cfg.BASE_DIR).as_posix()
+def display_path(path: Path, base: Path | None = None) -> str:
+    """The path as a report prints it: base-relative when it can be, absolute when it cannot."""
+    root = project_cfg.BASE_DIR if base is None else base
+    if path.is_relative_to(root):
+        return path.relative_to(root).as_posix()
     return path.as_posix()

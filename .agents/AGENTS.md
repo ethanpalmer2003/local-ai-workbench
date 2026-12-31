@@ -41,7 +41,7 @@
 
 ### A failed step names
 
-- A failed step names its cause and the guard that prevents a repeat. Record every public or private failure in `data/local_overlay/.agents/rules/FAILURES.md`. Process failure patterns: [failure modes](skills/custom/failure-modes/SKILL.md).
+- A failed step names its cause and the guard that prevents a repeat. Record a meaningful or hard-to-catch public or private failure in `data/local_overlay/.agents/rules/FAILURES.md`; a simple slip fixed on sight stays out. Process failure patterns: [failure modes](skills/custom/failure-modes/SKILL.md).
 - A convoluted repeatable command becomes a repo tool with test and README line. One-offs stay in `runs/temp/scratch`, then deleted.
 - A published artifact is downloaded, not rebuilt. Check the published pack for the tensor or quant before writing a converter.
 - A broken or blocked claim names its date and version or commit.

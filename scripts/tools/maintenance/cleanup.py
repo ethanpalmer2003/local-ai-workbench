@@ -19,8 +19,8 @@ from scripts.tools.maintenance import state_cleanup
 OUTPUT_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
 MAX_DEPTH = 7
 EXPENSIVE = (
-    f"{project_cfg.BENCHMARK_OUTPUT_DIR.relative_to(project_cfg.BASE_DIR).as_posix()}/",
-    f"{(project_cfg.TEST_OUTPUT_DIR / 'probes').relative_to(project_cfg.BASE_DIR).as_posix()}/",
+    display_path(project_cfg.BENCHMARK_OUTPUT_DIR) + "/",
+    display_path(project_cfg.TEST_OUTPUT_DIR / "probes") + "/",
 )
 EXPENSIVE_KEEP, EXPENSIVE_DAYS = KEEP_BENCHMARK_RUNS, 90
 CHEAP_KEEP, CHEAP_DAYS = KEEP_TEST_RUNS, 7

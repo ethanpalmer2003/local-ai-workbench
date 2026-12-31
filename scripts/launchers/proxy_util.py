@@ -413,15 +413,18 @@ class ProxyHandlerMixin(BaseHTTPRequestHandler):
 
 
 class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
-    """Refuses to share its port.
+    """Refuses to share a port that is already listening.
 
     - Windows SO_REUSEADDR lets a second server bind a port that is already
       listening, which stacks two servers and sends every request to whichever
       bound first. Every proxy here covers its port, so a taken port has to fail
       the bind loudly instead.
+    - POSIX keeps a closed listener in TIME_WAIT after live connections, so
+      SO_REUSEADDR is needed there to rebind at once; a listening socket still
+      refuses the second bind.
     """
 
-    allow_reuse_address = False
+    allow_reuse_address = sys.platform != "win32"
 
     def handle_error(self, request, client_address):
         """Ignore expected client disconnects instead of printing a traceback."""

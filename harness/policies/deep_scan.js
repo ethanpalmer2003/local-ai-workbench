@@ -229,13 +229,33 @@ function hasNamedRoot(command) {
   return false;
 }
 
+const CHANGE_DIRECTORY = new Set(['cd', 'chdir', 'pushd', 'set-location', 'sl']);
+
+/** Whether the token at index is the directory a preceding cd-family command selects. */
+function changeDirectoryTarget(tokens, index) {
+  for (let back = index - 1; back >= 0; back -= 1) {
+    const word = tokens[back]
+      .replace(/^["']|["',;]+$/g, '')
+      .replace(/[),]+$/, '')
+      .toLowerCase();
+    if (!word) return false;
+    if (word.startsWith('-')) continue;
+    return CHANGE_DIRECTORY.has(word);
+  }
+  return false;
+}
+
 /** The path-shaped word in the command that names a heavy tree or a folder above one, or null. */
 function heavyWord(command, workspace, heavy) {
-  for (const raw of command.split(/\s+/)) {
-    const token = raw.replace(/^["']|["',;]+$/g, '').replace(/[),]+$/, '');
+  const tokens = command.split(/\s+/);
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index].replace(/^["']|["',;]+$/g, '').replace(/[),]+$/, '');
     if (!token || token.startsWith('-')) continue;
     const match = scanMatch(token, workspace, heavy);
-    if (match) return { token, match };
+    if (!match) continue;
+    // - `cd <workspace>` selects the default working directory, not a scan root
+    if (workspaceRelative(token, workspace) === '' && changeDirectoryTarget(tokens, index)) continue;
+    return { token, match };
   }
   return null;
 }

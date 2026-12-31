@@ -1,11 +1,14 @@
-"""Linux GPU memory snapshots from ROCm command-line tools."""
+"""Linux GPU memory snapshots from ROCm command-line tools, or amdgpu sysfs counters."""
 
 import json
 import subprocess
 from collections.abc import Mapping
+from pathlib import Path
 
 from scripts.launchers.runtime import gpu_memory as common
 from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot, GpuProcessUsage
+
+SYSFS_DRM = Path("/sys/class/drm")
 
 __all__ = [
     "ADAPTER_COUNTER_SOURCE",
@@ -17,6 +20,7 @@ __all__ = [
     "parse_adapter_counter",
     "parse_process_counter",
     "rocm_snapshot",
+    "sysfs_snapshot",
 ]
 
 
@@ -99,11 +103,44 @@ def _get_process_vram(pid: int) -> float | None:
     return None if data is None else _find_vram(data)
 
 
-def rocm_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:
-    """Read system ROCm VRAM usage and optional per-process usage."""
-    memory = _get_rocm_memory()
+def _sysfs_cards() -> list[tuple[str, float, float]]:
+    """Every amdgpu card exposing VRAM counters as (card name, used MB, total MB)."""
+    cards: list[tuple[str, float, float]] = []
+    for card in sorted(SYSFS_DRM.glob("card[0-9]*")):
+        device = card / "device"
+        try:
+            total_bytes = int((device / "mem_info_vram_total").read_text().strip())
+            used_bytes = int((device / "mem_info_vram_used").read_text().strip())
+        except (OSError, ValueError):
+            continue
+        if total_bytes > 0:
+            cards.append((card.name, used_bytes / 1024**2, total_bytes / 1024**2))
+    return cards
+
+
+def _sysfs_memory() -> tuple[float, float, str] | None:
+    """The largest amdgpu card's used and total VRAM, or None when no sysfs counters exist."""
+    cards = _sysfs_cards()
+    if not cards:
+        return None
+    name, used_mb, total_mb = max(cards, key=lambda card: card[2])
+    return used_mb, total_mb, name
+
+
+def sysfs_snapshot() -> GpuMemorySnapshot | None:
+    """Adapter-only snapshot from the amdgpu sysfs counters, without ROCm installed."""
+    memory = _sysfs_memory()
     if memory is None:
         return None
+    used_mb, total_mb, adapter_id = memory
+    return GpuMemorySnapshot(used_mb=used_mb, total_mb=total_mb, process_used_mb=None, adapter_id=adapter_id)
+
+
+def rocm_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:
+    """Read system ROCm VRAM usage and optional per-process usage, or the amdgpu sysfs counters."""
+    memory = _get_rocm_memory()
+    if memory is None:
+        return sysfs_snapshot()
     used_mb, total_mb = memory
     return GpuMemorySnapshot(used_mb, total_mb, _get_process_vram(pid) if pid is not None else None)
 

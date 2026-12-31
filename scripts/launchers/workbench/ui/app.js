@@ -9,7 +9,7 @@ import * as models from './views/models.js';
 import * as review from './views/review.js';
 import { practice as practiceView, speechTest, comparison as comparisonView } from './views/tests.js';
 
-import { bytes, el, failure, setMemoryUnit } from './components.js';
+import { bytes, clearErrors, el, failure, reportError, setMemoryUnit } from './components.js';
 
 const RENDERERS = {
   harnesses: harnesses.render,
@@ -207,6 +207,7 @@ async function refreshConnection() {
       ramMemory.title = ram ? `RAM total ${bytes(ram.total_bytes)}` : '';
     }
   } catch (error) {
+    reportError(error, 'connection');
     if (listenerCount) listenerCount.textContent = 'Listeners unavailable';
     if (modelsInstalled) modelsInstalled.textContent = 'Models unavailable';
     if (workbenchPlatform) workbenchPlatform.textContent = 'Workbench unavailable';
@@ -219,6 +220,7 @@ async function refreshConnection() {
 async function refreshWorkbench() {
   if (!(refreshButton instanceof HTMLButtonElement)) return;
   refreshButton.disabled = true;
+  clearErrors();
   try {
     api.refresh();
     await loadChrome();
@@ -226,6 +228,7 @@ async function refreshWorkbench() {
     await refreshConnection();
     await render(currentView());
   } catch (error) {
+    reportError(error, 'refresh');
     view.replaceChildren(failure(error));
   } finally {
     refreshButton.disabled = false;
@@ -245,6 +248,7 @@ async function toggleMemoryUnit() {
     await refreshConnection();
     await render(currentView());
   } catch (error) {
+    reportError(error, 'memory unit');
     memoryUnitButton.title = error instanceof Error ? error.message : String(error);
   } finally {
     memoryUnitButton.disabled = false;
@@ -280,6 +284,7 @@ tokenConfirmRemove?.addEventListener('click', async () => {
     await api.clearToken();
     location.reload();
   } catch (error) {
+    reportError(error, 'token');
     if (listenerCount) {
       listenerCount.textContent = 'Token clear failed';
       listenerCount.title = error instanceof Error ? error.message : String(error);
@@ -289,6 +294,8 @@ tokenConfirmRemove?.addEventListener('click', async () => {
   }
 });
 window.addEventListener('hashchange', () => void render());
+window.addEventListener('error', (event) => reportError(event.error ?? event.message, 'script'));
+window.addEventListener('unhandledrejection', (event) => reportError(event.reason, 'promise'));
 
 async function initialRender() {
   try {

@@ -4,6 +4,7 @@ import contextlib
 import json
 import os
 import socket
+import sys
 import threading
 import time
 import unittest
@@ -29,6 +30,27 @@ class WorkbenchServerTests(unittest.TestCase):
     def test_lan_ip_uses_the_local_override(self):
         with mock.patch.dict(os.environ, {"WORKBENCH_LAN_IP": "lan-host"}):
             self.assertEqual(server._lan_ip(), "lan-host")
+
+    def test_lan_ip_skips_a_loopback_hostname_address(self):
+        with (
+            mock.patch.object(server, "_env_value", return_value=""),
+            mock.patch.object(server.socket, "gethostbyname", return_value="127.0.1.1"),
+            mock.patch.object(server, "_routed_lan_ip", return_value="192.0.2.50"),
+        ):
+            self.assertEqual(server._lan_ip(), "192.0.2.50")
+
+    def test_server_reuses_an_address_outside_windows(self):
+        from scripts.launchers import proxy_util
+
+        self.assertEqual(proxy_util.ExclusiveThreadingHTTPServer.allow_reuse_address, sys.platform != "win32")
+
+    def test_lan_ip_keeps_the_hostname_address_off_loopback(self):
+        with (
+            mock.patch.object(server, "_env_value", return_value=""),
+            mock.patch.object(server.socket, "gethostbyname", return_value="192.168.1.20"),
+            mock.patch.object(server, "_routed_lan_ip", return_value="192.0.2.50"),
+        ):
+            self.assertEqual(server._lan_ip(), "192.168.1.20")
 
     @contextlib.contextmanager
     def _serve(self, seams: server.ServerSeams | None = None, host: str = "127.0.0.1") -> Iterator[str]:

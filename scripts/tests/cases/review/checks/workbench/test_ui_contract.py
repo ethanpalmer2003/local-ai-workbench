@@ -49,12 +49,6 @@ class UiContractTests(unittest.TestCase):
         self.assertEqual(len(issues), 4)
         self.assertTrue(all("shared" in issue for issue in issues))
 
-    def test_table_label_audit_rejects_long_or_unformatted_headers(self):
-        issues = ui_contract._column_label_issues(
-            "sample.js", "const COLUMNS = ['Long Column', 'bad_name', 'ok', 'toolonglabel'];\n"
-        )
-        self.assertEqual(len(issues), 3)
-
     def test_live_ui_contract_audits_pass(self):
         self.assertEqual(ui_contract._prose_issues(), [])
         self.assertEqual(ui_contract._polling_issues(), [])
@@ -65,9 +59,7 @@ class UiContractTests(unittest.TestCase):
         self.assertEqual(ui_contract._table_search_issues(), [])
         self.assertEqual(ui_contract._table_consistency_issues(), [])
         self.assertEqual(ui_contract._style_contract_issues(), [])
-        self.assertEqual(ui_contract._table_label_issues(), [])
         self.assertEqual(ui_contract._table_memory_unit_issues(), [])
-        self.assertEqual(ui_contract._table_clip_issues(), [])
         self.assertEqual(ui_contract._token_confirm_issues(), [])
         self.assertEqual(ui_contract._lan_exposure_issues(), [])
         self.assertEqual(ui_contract._framework_option_issues(), [])

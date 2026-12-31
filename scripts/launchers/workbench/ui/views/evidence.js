@@ -1,7 +1,7 @@
 import { api } from '../api.js';
-import { badge, card, clipCell, clipText, el, failure, sortCell, table, timeAgo } from '../components.js';
+import { badge, card, el, failure, sortCell, table, timeAgo } from '../components.js';
 
-const COLUMNS = ['type', 'area', 'media', 'path', 'status', 'when'];
+const COLUMNS = ['Type', 'Area', 'Media', 'Path', 'Status', 'Modified'];
 
 function shortPath(path, prefixes) {
   const original = String(path || '');
@@ -56,15 +56,15 @@ function rowCells(row, open, prefixes) {
     type: 'button',
     class: 'link-button evidence-path',
     title: path,
-    text: clipText(short, 'data-short'),
+    text: short,
     onclick: () => void open(path),
   });
   return [
     badge(row.kind, typeTone(row.kind)),
-    sortCell(clipCell(String(row.area || '-'), 'data-short'), String(row.area || '')),
-    sortCell(clipCell(String(row.media || '-'), 'data-short'), String(row.media || '')),
+    sortCell(String(row.area || '-'), String(row.area || '')),
+    sortCell(String(row.media || '-'), String(row.media || '')),
     sortCell(pathButton, path),
-    sortCell(clipCell(String(row.status || '-'), 'data-short'), String(row.status || '')),
+    sortCell(String(row.status || '-'), String(row.status || '')),
     sortCell(timeAgo(row.modified), row.modified),
   ];
 }

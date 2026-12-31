@@ -52,13 +52,16 @@ def asr_models() -> list[dict[str, Any]]:
     for engine, (framework, label) in LABELS.items():
         path = selector.model(engine)
         key = next((model.label for model in models.MODELS if model.path == path), None)
-        command = selector.backend(engine).command()
-        required = [path, Path(command[0])]
-        if "--mmproj" in command:
+        try:
+            command = selector.backend(engine).command()
+        except (OSError, RuntimeError):
+            command = None
+        required = [path] if command is None else [path, Path(command[0])]
+        if command is not None and "--mmproj" in command:
             required.append(Path(command[command.index("--mmproj") + 1]))
         if engine == profile_cfg.AsrStartupEngine.PARAKEET_STREAM:
             required.append(speech_cfg.PARAKEETCPP_STREAM_LIBRARY)
-        available = all(item.is_file() for item in required)
+        available = command is not None and all(item.is_file() for item in required)
         rows.append(
             {
                 "id": engine.value,

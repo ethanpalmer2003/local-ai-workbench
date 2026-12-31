@@ -69,6 +69,14 @@ class BatLaunchers(unittest.TestCase):
             self.assertIn("scripts.shared.launch_runner", text, f"{relative}: bypasses the launch registry")
             self.assertIn("--identity", text, f"{relative}: has no launch identity")
 
+    def test_the_linux_workbench_autostart_unit_keeps_daemons_alive(self):
+        path = project_cfg.BASE_DIR / "bat/linux/manage/manage_workbench_autostart.sh"
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("KillMode=process", text)
+        self.assertIn("RestartSec=5", text)
+        self.assertIn("Environment=AI_DATA_DIR=$AI_DATA_DIR", text)
+        self.assertIn("ExecStartPre=", text)
+
     def test_the_framework_update_batch_confirms_the_run_a_person_started(self):
         windows = project_cfg.BAT_DIR / "windows"
         text = (windows / "update_frameworks.bat").read_text(encoding="utf-8")

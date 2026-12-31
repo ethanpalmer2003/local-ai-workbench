@@ -17,6 +17,7 @@ from scripts.review.checks.style import line_length
 from scripts.review.tools import commit_privacy, ensure_hooks, format_staged, hook_timing
 from scripts.shared import file_sets
 from scripts.shared.cli import safe_console
+from scripts.shared.io.paths import display_path
 
 HARNESS_TESTS = ("harness/policies/policies.test.js", "harness/policies/adapters.test.js")
 EXCLUDED_PREFIXES = (
@@ -24,8 +25,8 @@ EXCLUDED_PREFIXES = (
     "frameworks/",
     "trash/",
     "state/",
-    f"{project_cfg.TEST_OUTPUT_DIR.relative_to(project_cfg.BASE_DIR).as_posix()}/",
-    f"{project_cfg.BENCHMARK_OUTPUT_DIR.relative_to(project_cfg.BASE_DIR).as_posix()}/",
+    display_path(project_cfg.TEST_OUTPUT_DIR) + "/",
+    display_path(project_cfg.BENCHMARK_OUTPUT_DIR) + "/",
 )
 
 

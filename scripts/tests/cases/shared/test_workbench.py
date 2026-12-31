@@ -58,6 +58,21 @@ class WorkbenchApiTests(unittest.TestCase):
         llm_labels = [row["label"].casefold() for row in chat_models.catalog()]
         self.assertEqual(llm_labels, sorted(llm_labels))
 
+    def test_speech_asr_catalog_marks_rows_unavailable_when_a_framework_is_missing(self):
+        from unittest.mock import patch
+
+        from scripts.launchers.speech.asr.shared import practice_asr
+
+        def missing():
+            raise FileNotFoundError("llama-server")
+
+        backend = SimpleNamespace(command=missing)
+        target = "scripts.launchers.speech.asr.shared.practice_asr.selector.backend"
+        with patch(target, return_value=backend):
+            rows = practice_asr.asr_models()
+        self.assertTrue(rows)
+        self.assertFalse(any(row["available"] for row in rows))
+
     def test_document_review_lists_tracked_markdown_with_text_and_roles(self):
         payload = documents.rows()
         rows = payload["documents"]
@@ -440,6 +455,22 @@ class WorkbenchApiTests(unittest.TestCase):
             finally:
                 log_evidence.EVIDENCE_READ_ROOTS = original
             self.assertEqual(report_text, '{"status": "completed"}')
+
+    def test_external_evidence_roots_keep_absolute_report_and_log_paths(self):
+        with TemporaryDirectory() as folder, TemporaryDirectory() as data:
+            base = Path(folder)
+            external = Path(data)
+            root = external / "benchmarks"
+            artifacts = root / "case" / "unreviewed" / "1795578000000000001" / "artifacts"
+            artifacts.mkdir(parents=True)
+            report = artifacts / "report.json"
+            report.write_text(json.dumps({"name": "case", "status": "completed"}), encoding="utf-8")
+            rows = api.recent_runs(roots=(root,), base_dir=base)
+            logs = api.log_rows(roots=(root / "case" / "unreviewed" / "1795578000000000001",), base_dir=base)
+            text = api.log_tail(report.as_posix(), roots=(external,), base_dir=base)
+        self.assertEqual(rows[0]["report"], report.as_posix())
+        self.assertIn(report.as_posix(), {row["path"] for row in logs})
+        self.assertEqual(text, '{"name": "case", "status": "completed"}')
 
     def test_status_uses_the_existing_sections(self):
         row = cast(api.ModelRow, cast(object, {"id": "a", "installed": True}))

@@ -63,6 +63,16 @@ class ReviewConfigTests(unittest.TestCase):
         self.assertEqual(config.jscpd_output_root, generated / "shared" / "jscpd")
         self.assertEqual(config.review_logs_root, logs / "shared" / "review")
 
+    def test_layout_keeps_shared_data_paths_and_rebases_a_copy_root(self):
+        from scripts.config import project_config
+        from scripts.review.core import config as review_config
+
+        shared = project_config.DATA_DIR / "benchmarks"
+        self.assertEqual(review_config._layout(project_config.BASE_DIR, shared), shared)
+        self.assertEqual(review_config._layout(Path("/copy"), shared), Path("/copy/data/benchmarks"))
+        inside = project_config.BASE_DIR / "notes"
+        self.assertEqual(review_config._layout(Path("/copy"), inside), Path("/copy/notes"))
+
     def test_the_generic_gate_import_does_not_load_component_checks(self):
         modules = (
             "scripts.review.checks.layout",

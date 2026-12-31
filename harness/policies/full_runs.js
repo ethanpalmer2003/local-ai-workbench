@@ -34,6 +34,9 @@ const VALUE_OPTIONS = new Set([
   '--ignore',
   '--basetemp',
 ]);
+// - a shell redirection carries no target: `2>&1`, `>/dev/null`, `>>log` and `2> err.txt`
+const REDIRECT = /^(?:&|\d*)?[<>]|\d*>&\d/;
+const REDIRECT_OPERATOR = /[<>]$/;
 
 export const REASON =
   'Full gate and suite runs are hook-only: commit for the scoped run (the pre-commit ' +
@@ -63,6 +66,10 @@ function pytestTargets(segment) {
   let onlyMeta = true;
   for (let i = at + 1; i < tokens.length; i++) {
     const token = tokens[i];
+    if (REDIRECT.test(token)) {
+      if (REDIRECT_OPERATOR.test(token)) i += 1;
+      continue;
+    }
     if (VALUE_OPTIONS.has(token)) {
       i += 1;
       continue;

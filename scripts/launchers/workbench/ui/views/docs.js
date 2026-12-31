@@ -1,9 +1,9 @@
 import { api } from '../api.js';
-import { card, clipCell, clipText, el, failure, sortCell, table } from '../components.js';
+import { card, el, failure, sortCell, table } from '../components.js';
 import { renderMarkdown } from '../markdown.js';
 
-const DOCUMENT_COLUMNS = ['doc', 'cat', 'eval', 'links', 'lines', 'words'];
-const MERGE_COLUMNS = ['doc1', 'doc2', 'shared', 'match', 'reason'];
+const DOCUMENT_COLUMNS = ['document', 'category', 'eval', 'links', 'lines', 'words'];
+const MERGE_COLUMNS = ['document a', 'document b', 'shared lines', 'similarity', 'reason'];
 
 export async function render(container, _id, label) {
   try {
@@ -78,14 +78,13 @@ export async function render(container, _id, label) {
       sortCell(
         el('button', {
           type: 'button',
-          class: 'link-button data-clip data-short',
-          title: document.path,
-          text: clipText(document.path, 'data-short'),
+          class: 'link-button',
+          text: document.path,
           onclick: () => open(document.path),
         }),
         document.path,
       ),
-      clipCell(labels.get(document.category) || document.category || '-', 'data-short'),
+      labels.get(document.category) || document.category || '-',
       document.action_label || document.action || '-',
       sortCell(String(document.inbound_links ?? 0), document.inbound_links ?? 0),
       sortCell(String(document.lines), document.lines),
@@ -105,11 +104,11 @@ export async function render(container, _id, label) {
     const mergeRows = merges.map((merge) => {
       const [left, right] = merge.documents || [];
       return [
-        sortCell(clipCell(left || '-', 'mono data-short'), left || ''),
-        sortCell(clipCell(right || '-', 'mono data-short'), right || ''),
+        sortCell(el('span', { class: 'mono', text: left || '-' }), left || ''),
+        sortCell(el('span', { class: 'mono', text: right || '-' }), right || ''),
         sortCell(String(merge.shared_lines ?? 0), merge.shared_lines ?? 0),
         sortCell(Number(merge.similarity ?? 0).toFixed(2), merge.similarity ?? 0),
-        clipCell(merge.reason || '-', 'data-short'),
+        merge.reason || '-',
       ];
     });
     drawTable();

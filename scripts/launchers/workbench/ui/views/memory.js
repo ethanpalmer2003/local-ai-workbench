@@ -1,8 +1,8 @@
 import { api } from '../api.js';
 import { bytes, card, clipCell, el, empty, failure, memoryValue, sortCell, stat, table } from '../components.js';
 
-const WORKBENCH_COLUMNS = ['proc', 'role', 'pid', 'vram', 'ram'];
-const EXTERNAL_COLUMNS = ['proc', 'pid', 'vram', 'ram'];
+const WORKBENCH_COLUMNS = ['Process', 'Role', 'PID', 'VRAM', 'RAM'];
+const EXTERNAL_COLUMNS = ['Process', 'PID', 'VRAM', 'RAM'];
 
 function scopeTotals(rows, scope) {
   let vramMb = 0;

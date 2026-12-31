@@ -7,6 +7,7 @@ import argparse
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import mimetypes
 import os
@@ -108,15 +109,41 @@ def _gateway_port(service_id: str) -> int | None:
     return endpoint.port
 
 
+def _routable(address: str) -> bool:
+    """Whether the address is a concrete local IPv4 address other machines can reach."""
+    try:
+        parsed = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    return not (parsed.is_loopback or parsed.is_unspecified)
+
+
+def _routed_lan_ip() -> str:
+    """The local address selecting this machine's default route, or "" when there is none."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        try:
+            probe.connect(("192.0.2.1", 9))
+            address = probe.getsockname()[0]
+        except OSError:
+            return ""
+    return address if _routable(address) else ""
+
+
 def _lan_ip() -> str:
-    """This machine's primary LAN address, or WORKBENCH_LAN_IP from env/data/.env when set."""
+    """This machine's primary LAN address, or WORKBENCH_LAN_IP from env/data/.env when set.
+
+    Debian-family hosts map the hostname to 127.0.1.1, which other machines cannot reach.
+    """
     override = _env_value("WORKBENCH_LAN_IP")
     if override:
         return override
     try:
-        return socket.gethostbyname(socket.gethostname())
+        hostname_ip = socket.gethostbyname(socket.gethostname())
     except OSError:
         return socket.gethostname()
+    if _routable(hostname_ip):
+        return hostname_ip
+    return _routed_lan_ip() or hostname_ip
 
 
 DEFAULT_TAIL = 200

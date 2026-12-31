@@ -62,8 +62,13 @@ def _configured_groups() -> frozenset[str]:
 
 
 def _layout(root: Path, path: Path) -> Path:
-    """Place one project_config path under another checkout root."""
-    return root / path.relative_to(project_cfg.BASE_DIR)
+    """Place one project_config path under a checkout root, rebasing shared data into a copy."""
+    if root == project_cfg.BASE_DIR:
+        return path
+    for base, target in ((project_cfg.DATA_DIR, root / "data"), (project_cfg.BASE_DIR, root)):
+        if path.is_relative_to(base):
+            return target / path.relative_to(base)
+    return path
 
 
 @dataclass(frozen=True)

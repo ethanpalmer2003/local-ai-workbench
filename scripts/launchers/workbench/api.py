@@ -41,6 +41,7 @@ from scripts.launchers.speech.asr import selector as asr_selector
 from scripts.launchers.workbench import ui_metadata as ui_metadata_mod
 from scripts.launchers.workbench.endpoints import LISTENER_ENDPOINTS, ServiceEndpoint, service_categories
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS as SERVICE_ENDPOINTS
+from scripts.shared.io.paths import display_path
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
 
@@ -625,7 +626,7 @@ def _run_row(path: Path, root: Path, view: str | None = None, *, base_dir: Path 
         "status": _report_status(payload, report),
         "outcome": str(payload.get("outcome") or path.parent.name),
         "modified": modified,
-        "report": report.relative_to(base).as_posix() if report.is_file() else "",
+        "report": display_path(report, base) if report.is_file() else "",
     }
 
 

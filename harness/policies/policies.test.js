@@ -273,6 +273,16 @@ test('a grep-family recursion with a bounded root passes', () => {
   assert.equal(unboundedScan('grep -n qwen notes', WORKSPACE, HEAVY), '');
   assert.equal(unboundedScan('findstr /s qwen notes', WORKSPACE, HEAVY), '');
   assert.equal(unboundedScan('echo "grep -rli qwen ."', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('cd D:/work/repo && grep -rn qwen scripts', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('cd D:/work/repo; grep -rn qwen notes', WORKSPACE, HEAVY), '');
+  assert.equal(
+    unboundedScan('cd D:/work/repo && grep -rn qwen data', WORKSPACE, HEAVY),
+    'it names data, which contains the heavy scan trees data/huggingface, data/windows',
+  );
+  assert.equal(
+    unboundedScan('cd frameworks/llm/llamacpp && grep -rn qwen scripts', WORKSPACE, HEAVY),
+    'it names frameworks/llm/llamacpp, a heavy scan tree',
+  );
 });
 
 test('a search tool naming a heavy tree or its ancestor is refused', () => {
@@ -365,6 +375,20 @@ test('full gate and suite commands are refused, single checks allowed', () => {
   );
   assert.equal(fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py -k untagged -q')), '');
   assert.equal(fullRunRefusal(shell('pytest --version')), '');
+  assert.equal(
+    fullRunRefusal(shell('python -m pytest scripts/tests/cases/review/test_output_lines.py -q 2>&1 | tail -8')),
+    '',
+  );
+  assert.equal(
+    fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py > runs/temp/out.txt 2>&1')),
+    '',
+  );
+  assert.notEqual(
+    fullRunRefusal(
+      shell('pytest scripts/tests/cases/review/test_a.py > out.txt scripts/tests/cases/review/test_b.py'),
+    ),
+    '',
+  );
   assert.equal(fullRunRefusal(shell('git add -A && git commit -m "raw pytest breadth, unittest discover"')), '');
   assert.equal(fullRunRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
   assert.notEqual(destructiveGitRefusal({ tool: 'shell_command', input: { command: 'git reset --hard HEAD' } }), '');

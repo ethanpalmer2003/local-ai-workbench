@@ -36,29 +36,12 @@ export function badge(text, tone = 'neutral') {
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
-const CLIP_LIMITS = { 'data-tiny': 5, 'data-short': 9 };
-const CLIP_DEFAULT_LIMIT = 18;
-
-export function clipText(text, className = '') {
-  const value = String(text ?? '-');
-  const classes = className.split(/\s+/);
-  const limit = classes.includes('data-tiny')
-    ? CLIP_LIMITS['data-tiny']
-    : classes.includes('data-short')
-      ? CLIP_LIMITS['data-short']
-      : CLIP_DEFAULT_LIMIT;
-  if (value.length <= limit) return value;
-  return value.slice(-limit);
-}
-
 export function clipCell(text, className = '') {
   const value = String(text || '-');
-  const short = clipText(value, className);
-  const span = el('span', { class: `data-clip ${className}`.trim(), title: value, text: short });
+  const span = el('span', { class: `data-clip ${className}`.trim(), title: value, text: value });
   span.addEventListener('click', () => {
-    const open = span.classList.toggle('open');
-    span.textContent = open ? value : short;
-    span.setAttribute('aria-expanded', String(open));
+    span.classList.toggle('open');
+    span.setAttribute('aria-expanded', String(span.classList.contains('open')));
   });
   span.setAttribute('role', 'button');
   span.setAttribute('tabindex', '0');
@@ -612,7 +595,7 @@ export function flag(value) {
   return badge(value ? 'true' : 'false', value ? 'success' : 'neutral');
 }
 
-export const RESOURCE_COLUMNS = ['name', 'info', 'addr', 'status', 'acts'];
+export const RESOURCE_COLUMNS = ['Resource', 'Detail', 'Address', 'Status', 'Controls'];
 
 export function resourceTable(rows, { columns = RESOURCE_COLUMNS, ...options } = {}) {
   return table(columns, rows, {
@@ -666,6 +649,27 @@ export function empty(text) {
 
 export function failure(error) {
   return el('div', { class: 'error', text: error instanceof Error ? error.message : String(error) });
+}
+
+const ERROR_LINES = new Set();
+
+export function reportError(error, context = '') {
+  const message = error instanceof Error ? error.message : String(error);
+  const line = context ? `${context}: ${message}` : message;
+  if (!line || ERROR_LINES.has(line)) return;
+  ERROR_LINES.add(line);
+  const bar = document.getElementById('error-bar');
+  if (!bar) return;
+  bar.hidden = false;
+  bar.textContent = [...ERROR_LINES].join('\n');
+}
+
+export function clearErrors() {
+  ERROR_LINES.clear();
+  const bar = document.getElementById('error-bar');
+  if (!bar) return;
+  bar.hidden = true;
+  bar.textContent = '';
 }
 
 let memoryUnit = 'GiB';

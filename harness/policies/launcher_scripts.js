@@ -5,6 +5,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 
 import { commandText } from './support/shell_command.js';
 import { isWrite } from './support/tool_vocabulary.js';
+import { insideWorkspace } from './support/workspace.js';
 
 // - what an ad-hoc stack script reaches for, and what a stack's own launcher already owns
 const LAUNCHER_CALL = /launch_util|launch_module|scripts\.launchers|resolve_env/;
@@ -22,9 +23,7 @@ export const REASON =
 
 /** Whether a path is a maintained Python script under the repository's `scripts/` tree. */
 function inScripts(workspace, path) {
-  const absolute = isAbsolute(path) ? path : resolve(workspace, path);
-  const rel = relative(workspace, absolute);
-  return Boolean(rel) && !rel.startsWith('..') && !isAbsolute(rel) && rel.split(/[\\/]/)[0].toLowerCase() === 'scripts';
+  return insideWorkspace(workspace, path).split(/[\\/]/)[0].toLowerCase() === 'scripts';
 }
 
 /** Whether a written Python file would start or stop a stack itself. */
