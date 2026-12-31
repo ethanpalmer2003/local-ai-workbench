@@ -320,7 +320,7 @@ class HarnessLauncherTests(unittest.TestCase):
                 json.dumps({"context_window": 1_000_000, "compaction": {"enabled": True, "threshold_tokens": 500_000}}),
                 encoding="utf-8",
             )
-            local = coding_clients.local_provider_settings()[0]
+            local = coding_clients._local_provider_settings()[0]
             coding_clients.write_freehand_config(local, client=client)
             config = json.loads((client.home / "config.json").read_text(encoding="utf-8"))
             self.assertEqual(config["context_window"], local.context_window)

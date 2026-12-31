@@ -60,7 +60,7 @@ class SyncRepoTests(unittest.TestCase):
             _remote, local, other = _clones(Path(folder))
             _commit(other, "new.txt", "new\n")
             _git(other, "push")
-            status, output = _run(sync_repo.start, local)
+            status, output = _run(sync_repo._start, local)
             self.assertEqual(status, 0)
             self.assertIn("fast-forwarded 1 upstream commit", output)
             self.assertTrue((local / "new.txt").is_file())
@@ -69,7 +69,7 @@ class SyncRepoTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             _remote, local, _other = _clones(Path(folder))
             (local / "base.txt").write_text("changed\n", encoding="utf-8")
-            status, output = _run(sync_repo.start, local)
+            status, output = _run(sync_repo._start, local)
             self.assertEqual(status, 1)
             self.assertIn("working tree has changes", output)
 
@@ -79,7 +79,7 @@ class SyncRepoTests(unittest.TestCase):
             _commit(local, "local.txt", "local\n")
             _commit(other, "remote.txt", "remote\n")
             _git(other, "push")
-            status, output = _run(sync_repo.start, local)
+            status, output = _run(sync_repo._start, local)
             self.assertEqual(status, 1)
             self.assertIn("diverged", output)
 

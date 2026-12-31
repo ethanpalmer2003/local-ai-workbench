@@ -85,7 +85,7 @@ def _run_samples(
     result["benchmark"] = lifecycle.record()
 
 
-def _request_body(prompt: str = PROMPT) -> dict[str, Any]:
+def request_body(prompt: str = PROMPT) -> dict[str, Any]:
     defaults = speech_cfg.SDCPP_REQUEST_DEFAULTS
     native = {
         "negative_prompt": defaults.get("negative_prompt", ""),
@@ -105,7 +105,7 @@ def _request_body(prompt: str = PROMPT) -> dict[str, Any]:
     }
 
 
-def _image_request(body: dict[str, Any], path, timeout: float) -> dict[str, Any]:
+def image_request(body: dict[str, Any], path, timeout: float) -> dict[str, Any]:
 
     start = time.perf_counter()
     response = requests.post(f"http://127.0.0.1:{PORT}/v1/images/generations", json=body, timeout=timeout)
@@ -148,7 +148,7 @@ def _launch_context(build: str, extra_args: tuple[str, ...]) -> tuple[Path, list
     return directory, command, subprocess_environment(build, directory)
 
 
-def _await_ready(process: subprocess.Popen[bytes], deadline: float) -> None:
+def await_ready(process: subprocess.Popen[bytes], deadline: float) -> None:
     """Wait for the server to answer readiness. Raise on early exit or startup timeout."""
 
     wait_ready(
@@ -340,14 +340,14 @@ def arm(
     record: tuple[str, str, str] | None = None,
 ) -> dict[str, Any]:
     directory, command, env = _launch_context(build, extra_args)
-    warmup_body = _request_body(PROMPT + " Warmup view: sunset." if fresh_prompts else PROMPT)
+    warmup_body = request_body(PROMPT + " Warmup view: sunset." if fresh_prompts else PROMPT)
 
     def warmup() -> dict[str, Any]:
-        return _image_request(warmup_body, output.artifacts / "warmup.png", min(150, deadline - time.monotonic()))
+        return image_request(warmup_body, output.artifacts / "warmup.png", min(150, deadline - time.monotonic()))
 
     def measured(index: int) -> dict[str, Any]:
-        body = _request_body(PROMPT + f" View {index + 1}: gentle clouds." if fresh_prompts else PROMPT)
-        row = _image_request(body, output.artifacts / f"image-{index}.png", min(150, deadline - time.monotonic()))
+        body = request_body(PROMPT + f" View {index + 1}: gentle clouds." if fresh_prompts else PROMPT)
+        row = image_request(body, output.artifacts / f"image-{index}.png", min(150, deadline - time.monotonic()))
         row["request"] = body
         return row
 
@@ -359,7 +359,7 @@ def arm(
         command,
         directory,
         env,
-        lambda process, limit: _await_ready(process, limit),
+        lambda process, limit: await_ready(process, limit),
         warmup,
         measured,
         extra={

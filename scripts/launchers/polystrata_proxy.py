@@ -23,7 +23,7 @@ DEFAULT_UNLOAD_WAIT_S = 90.0
 UNLOAD_PATHS = frozenset({"/unload", "/v1/unload", "/v1/models/unload", "/api/models/unload"})
 
 
-def running() -> bool:
+def _running() -> bool:
     """Whether the public port already has a PolyStrata proxy listener."""
     return launch_util.backend_running(int(coding_clients.POLYSTRATA_SERVICE.port))
 

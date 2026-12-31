@@ -1,4 +1,4 @@
-"""Visible PolyStrata backend command and launcher.
+"""Visible PolyStrata backend _command and launcher.
 
 PolyStrata's server already knows how to start unloaded, unload after idle time,
 and switch models on request. This module supplies those flags and the installed
@@ -22,12 +22,12 @@ MODULE = "scripts.launchers.polystrata_lazy"
 UNLOAD_HELPER = project_cfg.LLAMACPP_UNLOAD_HELPER
 
 
-def terminal_dir() -> Path:
+def _terminal_dir() -> Path:
     return project_cfg.component("polystrata").framework_dir / "terminal"
 
 
-def config_path() -> Path:
-    return terminal_dir() / agent_clients.POLYSTRATA_SERVICE.config_name
+def _config_path() -> Path:
+    return _terminal_dir() / agent_clients.POLYSTRATA_SERVICE.config_name
 
 
 def log_path() -> Path:
@@ -36,8 +36,8 @@ def log_path() -> Path:
     return folder / "polystrata-lazy.log"
 
 
-def python_path(terminal: Path | None = None) -> Path:
-    root = terminal_dir() if terminal is None else terminal
+def _python_path(terminal: Path | None = None) -> Path:
+    root = _terminal_dir() if terminal is None else terminal
     return root / ".venv" / platform_api.VENV_DIRECTORY_NAME / f"python{platform_api.EXECUTABLE_SUFFIX}"
 
 
@@ -45,11 +45,11 @@ def _shell_command(parts: list[str]) -> str:
     return " ".join(f'"{part}"' for part in parts)
 
 
-def command(*, port: int | None = None, idle_timeout_s: int | None = None) -> list[str]:
-    terminal = terminal_dir()
-    python = python_path(terminal)
+def _command(*, port: int | None = None, idle_timeout_s: int | None = None) -> list[str]:
+    terminal = _terminal_dir()
+    python = _python_path(terminal)
     server = terminal / "serve" / "server.py"
-    config = config_path()
+    config = _config_path()
     service = agent_clients.POLYSTRATA_SERVICE
     for label, path in (
         ("Python interpreter", python),
@@ -96,9 +96,9 @@ def launch(
 ) -> subprocess.Popen[Any]:
     """Launch PolyStrata in a visible terminal for its loaded model."""
     return launch_util.launch_process(
-        command(port=port, idle_timeout_s=idle_timeout_s),
+        _command(port=port, idle_timeout_s=idle_timeout_s),
         title=TITLE,
-        cwd=str(terminal_dir()),
+        cwd=str(_terminal_dir()),
         mode=mode,
         log_file=str(log_path() if log_file is None else log_file),
         env={"STRATA_API_KEY": None},

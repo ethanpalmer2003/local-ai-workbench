@@ -9,6 +9,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.cli import flag_parser
+from scripts.shared.tables import render_table
 
 
 @dataclass(frozen=True)
@@ -306,7 +307,7 @@ def _depth(path: str) -> int:
     return path.count("/")
 
 
-def render_windows(command: BatchCommand) -> str:
+def _render_windows(command: BatchCommand) -> str:
     """Render the Windows batch wrapper for one manifest command."""
     runner = f"%~dp0{'../' * _depth(command.path)}_run.bat"
     args = " ".join(command.args)
@@ -324,7 +325,7 @@ def render_windows(command: BatchCommand) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_linux(command: BatchCommand) -> str:
+def _render_linux(command: BatchCommand) -> str:
     """Render the POSIX shell mirror for one manifest command."""
     runner = f'$(dirname "$0")/{"../" * _depth(command.path)}_run.sh'
     args = " ".join(command.args)
@@ -340,7 +341,7 @@ def render_linux(command: BatchCommand) -> str:
     return "\n".join(lines) + "\n"
 
 
-def wrapper_paths(command: BatchCommand, root: Path | None = None) -> tuple[Path, Path]:
+def _wrapper_paths(command: BatchCommand, root: Path | None = None) -> tuple[Path, Path]:
     """The Windows and Linux paths for one manifest command."""
     base = project_cfg.BASE_DIR if root is None else root
     relative = Path(command.path)
@@ -351,9 +352,9 @@ def wrapper_paths(command: BatchCommand, root: Path | None = None) -> tuple[Path
 
 
 def _wrapper_issues(base: Path, command: BatchCommand) -> list[str]:
-    windows, linux = wrapper_paths(command, base)
+    windows, linux = _wrapper_paths(command, base)
     issues: list[str] = []
-    for path, expected in ((windows, render_windows(command)), (linux, render_linux(command))):
+    for path, expected in ((windows, _render_windows(command)), (linux, _render_linux(command))):
         relative = path.relative_to(base).as_posix()
         if not path.is_file():
             issues.append(f"Missing generated wrapper: {relative}")
@@ -376,20 +377,20 @@ def _unlisted_issues(base: Path, folder: str, suffix: str) -> list[str]:
     return issues
 
 
-def manifest_issues(root: Path | None = None) -> list[str]:
+def _manifest_issues(root: Path | None = None) -> list[str]:
     """Report wrapper drift and routine wrappers missing from the manifest."""
     base = project_cfg.BASE_DIR if root is None else root
     issues = [issue for command in BATCH_COMMANDS for issue in _wrapper_issues(base, command)]
     return issues + _unlisted_issues(base, "windows", ".bat") + _unlisted_issues(base, "linux", ".sh")
 
 
-def write_wrappers(root: Path | None = None) -> list[Path]:
+def _write_wrappers(root: Path | None = None) -> list[Path]:
     """Write every generated wrapper and return the paths."""
     base = project_cfg.BASE_DIR if root is None else root
     written: list[Path] = []
     for command in BATCH_COMMANDS:
-        windows, linux = wrapper_paths(command, base)
-        for path, text in ((windows, render_windows(command)), (linux, render_linux(command))):
+        windows, linux = _wrapper_paths(command, base)
+        for path, text in ((windows, _render_windows(command)), (linux, _render_linux(command))):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(text.encode("utf-8"))
             written.append(path)
@@ -401,12 +402,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = flag_parser(__doc__, "--write", "write generated batch wrappers")
     args = parser.parse_args(argv)
     if args.write:
-        written = write_wrappers()
+        written = _write_wrappers()
         print(f"[INFO] wrote {len(written)} generated batch wrappers")
         return 0
-    issues = manifest_issues()
-    for issue in issues:
-        print(issue)
+    issues = _manifest_issues()
+    if issues:
+        print(render_table([[issue] for issue in issues], ("issue",)))
     return 1 if issues else 0
 
 

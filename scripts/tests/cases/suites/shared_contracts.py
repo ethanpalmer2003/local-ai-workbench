@@ -251,14 +251,14 @@ class SharedContracts(unittest.TestCase):
 
         with CasePaths(__file__).temporary_directory() as folder:
             terminal = Path(folder)
-            python = polystrata_lazy.python_path(terminal)
+            python = polystrata_lazy._python_path(terminal)
             server = terminal / "serve" / "server.py"
             config = terminal / agent_clients.POLYSTRATA_SERVICE.config_name
             for path in (python, server, config):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("", encoding="utf-8")
-            with mock.patch("scripts.launchers.polystrata_lazy.terminal_dir", return_value=terminal):
-                command = polystrata_lazy.command()
+            with mock.patch("scripts.launchers.polystrata_lazy._terminal_dir", return_value=terminal):
+                command = polystrata_lazy._command()
         self.assertIn("--lazy", command)
         self.assertEqual(
             command[command.index("--idle-unload") + 1], str(agent_clients.POLYSTRATA_SERVICE.idle_timeout_s)
@@ -277,8 +277,8 @@ class SharedContracts(unittest.TestCase):
             return object()
 
         with (
-            mock.patch("scripts.launchers.polystrata_lazy.command", return_value=["python", "server.py"]),
-            mock.patch("scripts.launchers.polystrata_lazy.terminal_dir", return_value=Path(".")),
+            mock.patch("scripts.launchers.polystrata_lazy._command", return_value=["python", "server.py"]),
+            mock.patch("scripts.launchers.polystrata_lazy._terminal_dir", return_value=Path(".")),
             mock.patch("scripts.launchers.polystrata_lazy.log_path", return_value=Path("polystrata.log")),
             mock.patch("scripts.launchers.polystrata_lazy.launch_util.launch_process", side_effect=launch_process),
         ):

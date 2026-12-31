@@ -61,7 +61,7 @@ def _fast_forward(root: Path, behind: int) -> int:
     return 0
 
 
-def start(*, root: Path | None = None) -> int:
+def _start(*, root: Path | None = None) -> int:
     """Fetch and fast-forward a clean checkout. refuse dirty or diverged trees."""
     base = project_cfg.BASE_DIR if root is None else root
     state = _fetch_divergence(base)
@@ -122,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("command", choices=("start", "prepush", "prepare-push"))
     args = parser.parse_args(argv)
     if args.command == "start":
-        return start()
+        return _start()
     if args.command == "prepush":
         return prepush()
     return prepare_push()

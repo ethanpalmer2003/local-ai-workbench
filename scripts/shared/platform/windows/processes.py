@@ -211,6 +211,6 @@ def kill_process_for_port(pid: int, _kill_tree: Callable[[int], None], alive: Ca
         _terminate_process(pid)
 
 
-def allow_reuse_address() -> bool:
+def _allow_reuse_address() -> bool:
     """Windows refuses to share a bound port, so SO_REUSEADDR stays off."""
     return False

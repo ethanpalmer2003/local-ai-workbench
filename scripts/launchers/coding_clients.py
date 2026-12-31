@@ -19,7 +19,7 @@ type LaunchResult = tuple[list[str], dict[str, str]]
 type ClientChoice = coding_clients.SharedStartupRequestCodingClientSettings | None
 
 
-def local_provider_settings() -> tuple[coding_clients.NonlocalProviderSettings, ...]:
+def _local_provider_settings() -> tuple[coding_clients.NonlocalProviderSettings, ...]:
     """The two local OpenAI-compatible connections every harness exposes."""
     conf = llamacpp.LlamaConfig()
     context = int({**conf.get_ini(), **conf.profile.extra_args}.get("ctx-size", str(contexts.REPO_WORK)))
@@ -162,7 +162,7 @@ def write_pi_provider(
 
 def write_pi_local_providers(client: coding_clients.SharedStartupRequestCodingClientSettings) -> None:
     """Merge both local connections into Pi's models.json without changing the active route."""
-    polystrata, llamacpp_provider = local_provider_settings()
+    polystrata, llamacpp_provider = _local_provider_settings()
     write_pi_provider(
         client,
         polystrata.provider,
@@ -294,7 +294,7 @@ def prepare_codex(
         f"env_key = {_toml_string(api_key_env)}",
         'wire_api = "responses"',
     ]
-    locals_to_add = [item for item in local_provider_settings() if item.provider != provider]
+    locals_to_add = [item for item in _local_provider_settings() if item.provider != provider]
     for item in locals_to_add:
         config_lines += [
             "",
@@ -316,7 +316,7 @@ def prepare_codex(
             config_lines += ["", f"[mcp_servers.{server.name}.env]"]
             config_lines += [f"{key} = {_toml_string(value)}" for key, value in server.env]
     atomic.write_text(home / "config.toml", "\n".join(config_lines) + "\n")
-    for item in local_provider_settings():
+    for item in _local_provider_settings():
         profiles = _codex_local_profiles(item)
         for profile_name, model in profiles:
             profile_lines = [f"model = {_toml_string(model)}", f"model_provider = {_toml_string(item.provider)}"]
@@ -501,7 +501,7 @@ def write_freehand_config(
     connections = _freehand_connections(data)
     _freehand_active_config(connections, data)
     ordered: list[coding_clients.NonlocalProviderSettings] = [provider]
-    for item in (*providers, *local_provider_settings()):
+    for item in (*providers, *_local_provider_settings()):
         if all(existing.provider != item.provider for existing in ordered):
             ordered.append(item)
     active_cid = ""

@@ -51,3 +51,20 @@ def backend_owned_labels() -> dict[str, str]:
             if isinstance(title, str) and title:
                 labels[title] = "workbench /api/ui metadata"
     return labels
+
+
+def backend_owned_literals(stage_combinations: Iterable[str]) -> dict[str, str]:
+    """Backend-owned data values the workbench UI must fetch over the API instead of copying."""
+    owners: dict[str, str] = {}
+    add_values(owners, stage_combinations, "stages.COMBINATIONS")
+    owners.update(metadata_literals(workbench_api.ui_metadata()))
+    for commands in workbench_api.VIEW_COMMANDS.values():
+        add_values(owners, commands, "workbench view commands")
+    add_values(owners, workbench_api.SERVICE_BATS.values(), "workbench service commands")
+    for service_id in workbench_api.SERVICE_ENDPOINTS:
+        add_values(owners, (service_id,), f"service endpoint {service_id}")
+    for link in workbench_api.GATEWAY_LINKS.values():
+        add_values(owners, (link["label"], link["href"]), "workbench gateway links")
+    add_values(owners, (model.label for model in model_cfg.MODELS), "model catalog")
+    add_values(owners, (model.label.split("/", 1)[-1] for model in model_cfg.MODELS), "model catalog short name")
+    return owners

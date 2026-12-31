@@ -3,6 +3,7 @@
 import io
 import subprocess
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from email.message import Message
 from pathlib import Path
@@ -75,14 +76,22 @@ class PracticeTurnTests(unittest.TestCase):
 
     @fixture_processes()
     def test_browser_capture_turn_and_reply_contract(self):
-        for mode in ([], ["--asr"], ["--off"], ["--practice"], ["--cached"], ["--practice", "--cached"]):
-            with self.subTest(mode=mode):
+        modes = ([], ["--asr"], ["--off"], ["--practice"], ["--cached"], ["--practice", "--cached"])
+
+        def run(mode: list[str]) -> tuple[list[str], subprocess.CompletedProcess[str]]:
+            with fixture_processes():
                 result = subprocess.run(
                     [coding_clients.PI_CLIENT.runtime_cmd, str(Path(__file__).with_name("practice.cjs")), *mode],
                     capture_output=True,
                     text=True,
                     timeout=20,
                 )
+            return mode, result
+
+        with ThreadPoolExecutor(max_workers=len(modes)) as pool:
+            results = list(pool.map(run, modes))
+        for mode, result in results:
+            with self.subTest(mode=mode):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_sessions_bound_frames_and_preserve_ownership(self):

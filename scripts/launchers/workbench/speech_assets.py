@@ -80,7 +80,7 @@ NON_PRACTICE_MOUNTED_ROUTES = frozenset(
 )
 
 
-def _asset_path(request_path: str) -> Path | None:
+def asset_path(request_path: str) -> Path | None:
     """Resolve one workbench UI asset path inside the UI folder."""
     ui_dir = project_cfg.WORKBENCH_UI_DIR
     relative = request_path.lstrip("/") or "index.html"
@@ -90,25 +90,25 @@ def _asset_path(request_path: str) -> Path | None:
     return target
 
 
-def _practice_mount(path: str) -> str | None:
+def practice_mount(path: str) -> str | None:
     """Workspace path when a request targets the mounted speech surfaces, else None."""
     pure = path.split("?", 1)[0]
     if pure == "/" and "ui=llama" in path.split("?", 1)[-1]:
         return path
     if pure.startswith("/gateway/") or (pure.startswith("/api/") and not pure.startswith("/api/extra/")):
         return None
-    if entry(pure) is None and _asset_path(pure) is not None:
+    if entry(pure) is None and asset_path(pure) is not None:
         return None
     return path
 
 
-def _practice_public(mount_path: str) -> bool:
+def practice_public(mount_path: str) -> bool:
     """True only for the practice page assets and speech use, not test pages or management."""
     pure = mount_path.split("?", 1)[0]
     return pure not in PRACTICE_MANAGEMENT_ROUTES | NON_PRACTICE_MOUNTED_ROUTES and not pure.startswith("/slots/")
 
 
-def _speech_names_other_model(body: bytes | None) -> bool:
+def speech_names_other_model(body: bytes | None) -> bool:
     """True when a speech request names a model other than the selected practice TTS model."""
     if not body:
         return False

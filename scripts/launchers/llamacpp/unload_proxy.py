@@ -7,7 +7,7 @@ import urllib.error
 import urllib.request
 
 
-def unload(url: str, wait_s: int) -> int:
+def _unload(url: str, wait_s: int) -> int:
     target = f"{url}?wait={max(0, int(wait_s))}"
     request = urllib.request.Request(
         target, data=json.dumps({}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST"
@@ -38,7 +38,7 @@ def main() -> int:
     parser.add_argument("--url", default="http://127.0.0.1:9931/unload")
     parser.add_argument("--wait", type=int, default=90)
     args = parser.parse_args()
-    return unload(args.url, args.wait)
+    return _unload(args.url, args.wait)
 
 
 if __name__ == "__main__":

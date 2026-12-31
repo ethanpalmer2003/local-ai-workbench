@@ -35,7 +35,9 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_core.literal_keys("html = json.dumps({"), (set(), False))
 
     def test_backend_owned_literals_include_stage_model_values_and_combinations(self):
-        owners = frontend_wiring._backend_owned_literals()
+        owners = frontend_wiring._backend_owned_literals(
+            item for item in frontend_wiring.stages.COMBINATIONS if item not in frontend_wiring.stages.STAGES
+        )
         self.assertIn(profile_cfg.default_videogen_model(), owners)
         self.assertIn("llm_tts_image", owners)
         self.assertIn("bat/windows/browser/comfyui/launch_comfyui.bat", owners)
@@ -44,7 +46,9 @@ class EmittedKeyTests(unittest.TestCase):
 
     def test_backend_owned_literals_include_coding_rows_and_modes(self):
         metadata = frontend_wiring.workbench_api.ui_metadata()
-        owners = frontend_wiring._backend_owned_literals()
+        owners = frontend_wiring._backend_owned_literals(
+            item for item in frontend_wiring.stages.COMBINATIONS if item not in frontend_wiring.stages.STAGES
+        )
         labels = frontend_wiring._backend_owned_labels()
         coding = metadata["coding"][0]
         self.assertIn(coding["model"], owners)

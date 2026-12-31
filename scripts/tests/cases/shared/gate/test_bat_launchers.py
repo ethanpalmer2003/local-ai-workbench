@@ -44,7 +44,7 @@ def batch_modules(path) -> set[str]:
 
 class BatLaunchers(unittest.TestCase):
     def test_generated_batch_wrappers_match_the_manifest(self):
-        self.assertEqual(batch_commands.manifest_issues(), [])
+        self.assertEqual(batch_commands._manifest_issues(), [])
 
     def test_every_bat_targets_a_real_module(self):
         batches = sorted(project_cfg.BAT_DIR.rglob("*.bat"))

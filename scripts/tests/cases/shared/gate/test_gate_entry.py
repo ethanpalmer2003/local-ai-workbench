@@ -61,6 +61,17 @@ class GateEntryTests(unittest.TestCase):
         self.assertEqual(due_labels, ["full review gate"])
         self.assertEqual(calls, ["touched"])
 
+    def test_a_failed_full_gate_rerun_is_scoped_to_recorded_sections(self):
+        calls: list[object] = []
+        seams = gate.EntrySeams(
+            hook_due=lambda label, *_args, **_kwargs: label == "full review gate",
+            gate_retry=lambda: frozenset({"visibility", "inventory"}),
+            full=lambda *_args, **kwargs: calls.append(kwargs.get("only_sections")) or 0,
+            changed=lambda: [],
+        )
+        self.assertEqual(gate.main(["--push"], seams=seams), 0)
+        self.assertEqual(calls, [frozenset({"visibility", "inventory"})])
+
     def test_a_due_pre_push_runs_the_whole_gate_without_reading_changes(self):
         calls: list[str] = []
         due_labels: list[str] = []
@@ -150,6 +161,21 @@ class PushScheduleTests(unittest.TestCase):
         self.assertFalse(after.fast_due)
         self.assertEqual(after.fast_pushes, 1)
         self.assertEqual(after.pushes, limit + 1)
+
+    def test_a_failed_full_gate_records_retry_sections_through_the_next_head(self):
+        with TemporaryDirectory() as folder:
+            stamp = Path(folder) / "full-run.json"
+            push_schedule._begin_push(now=0.0, state_file=stamp, head="h0")
+            push_schedule.record_gate_failure(["visibility", "inventory"], state_file=stamp)
+            self.assertEqual(
+                push_schedule.gate_retry_sections(state_file=stamp), frozenset({"visibility", "inventory"})
+            )
+            push_schedule._begin_push(now=1.0, state_file=stamp, head="h1")
+            self.assertEqual(
+                push_schedule.gate_retry_sections(state_file=stamp), frozenset({"visibility", "inventory"})
+            )
+            push_schedule.clear_gate_failure(state_file=stamp)
+            self.assertEqual(push_schedule.gate_retry_sections(state_file=stamp), frozenset())
 
     def test_the_window_label_derives_from_the_schedule_constants(self):
         label = push_schedule._window_label()

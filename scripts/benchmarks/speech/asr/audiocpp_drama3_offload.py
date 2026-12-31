@@ -371,7 +371,7 @@ def _serve(layers: int, run: RunPaths) -> None:
             launch_util.stop_process(process, "audiocpp", timeout=20)
 
 
-def case_label(build: str, layers: int) -> str:
+def _case_label(build: str, layers: int) -> str:
     suffix = "max-vram" if layers == 0 else "min-vram" if layers == 40 else f"cpu-{layers}"
     return f"{build}-{suffix}"
 
@@ -413,7 +413,7 @@ def main() -> int:
                 args.request_timeout,
                 args.text,
                 args.max_tokens,
-                label=case_label(build, layers),
+                label=_case_label(build, layers),
                 build=build,
             )
             results.append(result)

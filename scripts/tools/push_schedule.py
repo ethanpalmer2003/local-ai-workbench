@@ -74,6 +74,7 @@ def _begin_push(now: float | None = None, *, state_file: Path | None = None, hea
     last_fast = _saved_time(state.get("last_fast_at"))
     started = _saved_time(state.get("started_at"))
     last_commit = str(state.get("last_full_commit") or "") or None
+    retry = state.get("gate_retry")
     if head and state.get("head") == head and isinstance(state.get("due"), bool):
         return PushSchedule(
             bool(state["due"]), pushes, last, head, last_commit, bool(state.get("fast_due")), fast_pushes
@@ -102,6 +103,7 @@ def _begin_push(now: float | None = None, *, state_file: Path | None = None, hea
             "started_at": started,
             "due": due,
             "fast_due": fast_due,
+            "gate_retry": retry if isinstance(retry, list) else [],
         },
     )
     return PushSchedule(due, pushes, last, head, last_commit, fast_due, fast_pushes)
@@ -224,3 +226,30 @@ def hook_due(label: str, now: float | None = None, *, schedule: PushSchedule | N
         return True
     print(f"[PUSH] {label}: full run not due ({detail}); scoped checks run", flush=True)
     return False
+
+
+def gate_retry_sections(*, state_file: Path | None = None) -> frozenset[str]:
+    """The failed full-gate sections to retry on the next push, when one failed."""
+    state = _read(_state_path() if state_file is None else state_file)
+    fields = state.get("gate_retry")
+    return frozenset(str(field) for field in fields) if isinstance(fields, list) else frozenset()
+
+
+def record_gate_failure(sections: list[str], *, state_file: Path | None = None) -> None:
+    """Remember the failed sections so the next push retries only those sections."""
+    path = _state_path() if state_file is None else state_file
+    state = _read(path)
+    if not state or not sections:
+        return
+    state["gate_retry"] = sorted(set(sections))
+    _write(path, state)
+
+
+def clear_gate_failure(*, state_file: Path | None = None) -> None:
+    """Clear the failed-section retry once those sections pass."""
+    path = _state_path() if state_file is None else state_file
+    state = _read(path)
+    if not state:
+        return
+    state["gate_retry"] = []
+    _write(path, state)

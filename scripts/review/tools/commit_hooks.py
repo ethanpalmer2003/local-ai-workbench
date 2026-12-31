@@ -18,6 +18,7 @@ from scripts.review.tools import commit_privacy, ensure_hooks, format_staged, ho
 from scripts.shared import file_sets
 from scripts.shared.cli import safe_console
 from scripts.shared.io.paths import display_path
+from scripts.shared.tables import render_table
 from scripts.tools.maintenance import sync_repo
 
 HARNESS_TESTS = (
@@ -139,7 +140,7 @@ def _line_limits() -> int:
     issues = inventory_code.line_limit_issues(paths)
     if not issues:
         return 0
-    print("\n".join(issues))
+    print(render_table([[issue] for issue in issues], ("issue",)))
     return 1
 
 

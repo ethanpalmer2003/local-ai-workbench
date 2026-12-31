@@ -258,3 +258,14 @@ def committed_sections(changed: list[str], folder: Path | None = None, *, seams:
             green -= touched_sections(later)
         reused |= green
     return reused - NEVER_REUSED
+
+
+def periodic_changes(read_last_full: Callable[[], str | None]) -> list[str] | None:
+    """Paths changed since the last full run, or None when no baseline is recorded."""
+    baseline = read_last_full()
+    if not baseline:
+        return None
+    try:
+        return file_sets.changed_since_commit(baseline)
+    except file_sets.GitError:
+        return None

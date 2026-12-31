@@ -41,10 +41,10 @@ from scripts.launchers.workbench import (
     speech_assets,
 )
 from scripts.launchers.workbench.speech_assets import (
-    _asset_path,
-    _practice_mount,
-    _practice_public,
-    _speech_names_other_model,
+    asset_path,
+    practice_mount,
+    practice_public,
+    speech_names_other_model,
 )
 
 UI_DIR = project_cfg.WORKBENCH_UI_DIR
@@ -242,8 +242,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _gateway_authorized(self, path: str) -> bool:
         """Gateway access: only practice is public, everything else needs the token."""
-        mount = _practice_mount(path)
-        return self._authorized() or (mount is not None and _practice_public(mount))
+        mount = practice_mount(path)
+        return self._authorized() or (mount is not None and practice_public(mount))
 
     def _send_conditional(self, body: bytes, content_type: str, cache_control: str) -> None:
         """Send body with a strong ETag, or an empty 304 when the caller's copy still matches."""
@@ -256,10 +256,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _practice_route(self, method: str) -> bool:
         """Handle one mounted speech request when the path is speech surface. False when it is not."""
-        mount = _practice_mount(self.path)
+        mount = practice_mount(self.path)
         if mount is None:
             return False
-        if not self._authorized() and not _practice_public(mount):
+        if not self._authorized() and not practice_public(mount):
             send_json_error(self, 401, "Workbench token required", "unauthorized")
             return True
         if method == "GET":
@@ -289,7 +289,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 return
             self._proxy("GET", parsed.path, parsed.query)
             return
-        target = _asset_path(parsed.path)
+        target = asset_path(parsed.path)
         if target is None:
             if self._authorized():
                 send_bytes(self, 404, b"Not found", "text/plain; charset=utf-8")
@@ -388,7 +388,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             method == "POST"
             and mount_path.split("?", 1)[0] == "/v1/audio/speech"
             and not self._authorized()
-            and _speech_names_other_model(body)
+            and speech_names_other_model(body)
         )
 
     def _pump_practice(self, sock: socket.socket) -> None:

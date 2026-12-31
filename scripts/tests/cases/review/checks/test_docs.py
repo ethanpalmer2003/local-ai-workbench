@@ -304,8 +304,8 @@ class ModelNameTests(unittest.TestCase):
     def test_catalog_and_dated_evidence_are_skipped(self):
         for relative in ("scripts/config/models/README.md", "notes/REVIEWS.md", "scripts/tests/notes/OUTCOMES.md"):
             with self.subTest(relative=relative):
-                self.assertTrue(docs_policy.model_names_skipped(relative))
-        self.assertFalse(docs_policy.model_names_skipped("scripts/launchers/asr/README.md"))
+                self.assertTrue(docs_policy._model_names_skipped(relative))
+        self.assertFalse(docs_policy._model_names_skipped("scripts/launchers/asr/README.md"))
 
 
 class GeneratedPageTests(unittest.TestCase):

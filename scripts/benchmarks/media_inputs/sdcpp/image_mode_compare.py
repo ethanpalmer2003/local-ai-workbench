@@ -34,7 +34,7 @@ def _init_image_data() -> str:
 
 
 def _mode_body(init_image: str | None, prompt: str) -> dict[str, Any]:
-    body = backend_compare._request_body(prompt)
+    body = backend_compare.request_body(prompt)
     if init_image is None:
         return body
     native = object_value(
@@ -79,13 +79,13 @@ def _mode_arm(profile: str, mode: str) -> Callable[[RunPaths, dict[str, Any], fl
         def warmup() -> dict[str, Any]:
             body = _mode_body(init_image, backend_compare.PROMPT + " Warmup view: sunset.")
             limit = min(150, deadline - time.monotonic())
-            return backend_compare._image_request(body, output.artifacts / "warmup.png", limit)
+            return backend_compare.image_request(body, output.artifacts / "warmup.png", limit)
 
         def measured(index: int) -> dict[str, Any]:
             prompt = backend_compare.PROMPT + f" View {index + 1}: gentle clouds."
             body = _mode_body(init_image, prompt)
             limit = min(150, deadline - time.monotonic())
-            row = backend_compare._image_request(body, output.artifacts / f"image-{index}.png", limit)
+            row = backend_compare.image_request(body, output.artifacts / f"image-{index}.png", limit)
             row["request"] = body
             return row
 
@@ -97,7 +97,7 @@ def _mode_arm(profile: str, mode: str) -> Callable[[RunPaths, dict[str, Any], fl
             command,
             directory,
             env,
-            lambda process, limit: backend_compare._await_ready(process, limit),
+            lambda process, limit: backend_compare.await_ready(process, limit),
             warmup,
             measured,
             warmup_budget_seconds=120.0,

@@ -20,7 +20,7 @@ harness guards. framework installs and model runs remain open.
   DXCore. It lacks `/dev/kfd`, DXG reserves VRAM, and Vulkan is Dozen over D3D12 at 1.2, below the 1.3
   plus buffer device address requirement. WSL2 numbers describe WSL2, not Linux.
 - Native Mint 27 (dual boot or spare SSD from UEFI) runs checklist items 4-6 and alone exposes
-  system ROCm, RADV Vulkan and apt eSpeak NG as a Linux user has them.
+  system ROCm, RADV Vulkan and apt eSpeak NG natively.
 
 ### Shared data on one PC
 

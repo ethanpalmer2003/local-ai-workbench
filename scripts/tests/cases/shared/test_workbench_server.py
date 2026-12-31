@@ -73,19 +73,19 @@ class WorkbenchServerTests(unittest.TestCase):
         )
 
     def test_practice_mount_covers_native_ui_assets(self):
-        self.assertEqual(server._practice_mount("/manifest.webmanifest"), "/manifest.webmanifest")
-        self.assertEqual(server._practice_mount("/?ui=llama"), "/?ui=llama")
-        self.assertEqual(server._practice_mount("/props"), "/props")
-        self.assertEqual(server._practice_mount("/slots"), "/slots")
-        self.assertEqual(server._practice_mount("/practice"), "/practice")
-        self.assertEqual(server._practice_mount("/shared/browser/pcm_audio.js"), "/shared/browser/pcm_audio.js")
-        self.assertIsNone(server._practice_mount("/app.js"))
-        self.assertIsNone(server._practice_mount("/api/status"))
+        self.assertEqual(server.practice_mount("/manifest.webmanifest"), "/manifest.webmanifest")
+        self.assertEqual(server.practice_mount("/?ui=llama"), "/?ui=llama")
+        self.assertEqual(server.practice_mount("/props"), "/props")
+        self.assertEqual(server.practice_mount("/slots"), "/slots")
+        self.assertEqual(server.practice_mount("/practice"), "/practice")
+        self.assertEqual(server.practice_mount("/shared/browser/pcm_audio.js"), "/shared/browser/pcm_audio.js")
+        self.assertIsNone(server.practice_mount("/app.js"))
+        self.assertIsNone(server.practice_mount("/api/status"))
 
     def test_asset_path_stays_inside_the_ui_folder(self):
-        self.assertIsNotNone(server._asset_path("/"))
-        self.assertIsNone(server._asset_path("/../api.py"))
-        self.assertIsNone(server._asset_path("/missing.js"))
+        self.assertIsNotNone(server.asset_path("/"))
+        self.assertIsNone(server.asset_path("/../api.py"))
+        self.assertIsNone(server.asset_path("/missing.js"))
 
     def test_hosted_practice_streams_chunked_responses_to_the_workbench_client(self):
         class StreamingHandler(BaseHTTPRequestHandler):

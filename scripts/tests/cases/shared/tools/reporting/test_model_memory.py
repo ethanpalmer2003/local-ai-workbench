@@ -233,7 +233,7 @@ class ModelMemoryTests(unittest.TestCase):
             "qwen4exp.ple.conv_kernel": 4,
             "qwen4exp.ple.ngram_size": 3,
         }
-        qwen_layout = vram_estimate.attention_layout_from_metadata(qwen_meta)
+        qwen_layout = vram_estimate._attention_layout_from_metadata(qwen_meta)
         self.assertEqual(
             (qwen_layout.full_layers, qwen_layout.indexer_layers, qwen_layout.indexer_head_dim), (10, 10, 256)
         )
@@ -242,7 +242,7 @@ class ModelMemoryTests(unittest.TestCase):
         self.assertAlmostEqual(
             vram_estimate._kv_cache_mib(qwen_meta, 131072, vram_estimate.Q8_0_BYTES_PER_ELEMENT), 1768.1313, places=3
         )
-        glimmer_layout = vram_estimate.attention_layout_from_metadata(
+        glimmer_layout = vram_estimate._attention_layout_from_metadata(
             {
                 "general.architecture": "muse-glimmer",
                 "muse-glimmer.block_count": 52,

@@ -117,6 +117,6 @@ def kill_process_for_port(pid: int, kill_tree: Callable[[int], None], _alive: Ca
     kill_tree(pid)
 
 
-def allow_reuse_address() -> bool:
+def _allow_reuse_address() -> bool:
     """POSIX needs SO_REUSEADDR to rebind a listener through TIME_WAIT."""
     return True

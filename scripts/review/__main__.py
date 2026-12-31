@@ -37,6 +37,7 @@ from scripts.review.core.reuse import (
     PERIODIC_SECTIONS,
     PUSH_ONLY_SECTIONS,
     committed_sections,
+    periodic_changes,
     retry_sections,
     touched_sections,
 )
@@ -219,17 +220,6 @@ def _write_timings() -> Path:
         encoding="utf-8",
     )
     return path
-
-
-def _periodic_changes(read_last_full: Callable[[], str | None]) -> list[str] | None:
-    """Paths changed since the last full run, or None when no baseline is recorded."""
-    baseline = read_last_full()
-    if not baseline:
-        return None
-    try:
-        return file_sets.changed_since_commit(baseline)
-    except GitError:
-        return None
 
 
 def _dead_code_targets(changed: list[str]) -> list[str]:
@@ -655,6 +645,15 @@ def _full_gate(
     return verdict(printed)
 
 
+def _record_gate_result(result: int) -> int:
+    failed = [str(item["section"]) for item in TIMES if item["status"]]
+    if result and failed:
+        push_schedule.record_gate_failure(failed)
+    elif not result:
+        push_schedule.clear_gate_failure()
+    return result
+
+
 def _push_periodic(
     argv: list[str] | None,
     pushing: bool,
@@ -663,17 +662,25 @@ def _push_periodic(
     due: Callable[..., bool],
     fast_due: Callable[[], bool],
     read_last_full: Callable[[], str | None],
+    gate_retry: Callable[[], frozenset[str]],
 ) -> tuple[bool, int]:
-    """Run the due periodic tier on a push. Returns (handled, result). handled stops the caller."""
     global _checked
     if not pushing or forced:
         return False, 0
+    retry = gate_retry()
+    if retry:
+        print(f"[PUSH] full review gate retry: {', '.join(sorted(retry))}", flush=True)
+        _checked = []
+        result = run_full(argv, pushing=True, only_sections=retry)
+        return True, _record_gate_result(result)
     if due("full review gate"):
         _checked = []
-        periodic_changed = _periodic_changes(read_last_full)
+        periodic_changed = periodic_changes(read_last_full)
         if periodic_changed is None:
-            return True, run_full(argv, pushing=True, changed=None)
-        return True, run_full(argv, pushing=True, changed=periodic_changed, periodic=True)
+            result = run_full(argv, pushing=True, changed=None)
+        else:
+            result = run_full(argv, pushing=True, changed=periodic_changed, periodic=True)
+        return True, _record_gate_result(result)
     fast_result = _run_fast_periodic(argv, run_full, fast_due)
     return fast_result != 0, fast_result
 
@@ -684,10 +691,9 @@ def _run_fast_periodic(argv: list[str] | None, run_full: Callable[..., int], fas
         return 0
     print(f"[INFO] Fast periodic sections due: {', '.join(FAST_PERIODIC_SECTIONS)}", flush=True)
     result = run_full(argv, pushing=True, changed=None, only_sections=FAST_PERIODIC_SECTIONS)
-    if result:
-        return result
-    push_schedule.complete_fast_run()
-    return 0
+    if not result:
+        push_schedule.complete_fast_run()
+    return result
 
 
 @dataclass(frozen=True)
@@ -701,6 +707,7 @@ class EntrySeams:
     last_full_commit: Callable[[], str | None] | None = None
     committed: Callable[[list[str]], set[str]] | None = None
     retry: Callable[[list[str]], set[str]] | None = None
+    gate_retry: Callable[[], frozenset[str]] | None = None
     suite: Callable[[], int] | None = None
 
 
@@ -716,6 +723,7 @@ def _gate_main(argv: list[str] | None = None, *, seams: EntrySeams | None = None
     read_last_full = push_schedule.last_full_commit if active.last_full_commit is None else active.last_full_commit
     reuse_sections = committed_sections if active.committed is None else active.committed
     retry_reuse = retry_sections if active.retry is None else active.retry
+    read_gate_retry = push_schedule.gate_retry_sections if active.gate_retry is None else active.gate_retry
     argv = list(sys.argv[1:] if argv is None else argv)
     global _started_at, _stage, _checked
     TIMES.clear()
@@ -728,7 +736,7 @@ def _gate_main(argv: list[str] | None = None, *, seams: EntrySeams | None = None
     if local:
         return run_full(argv)
     forced = _flag(argv, "--all") or _flag(argv, "--prune")
-    handled, result = _push_periodic(argv, pushing, forced, run_full, due, fast_due, read_last_full)
+    handled, result = _push_periodic(argv, pushing, forced, run_full, due, fast_due, read_last_full, read_gate_retry)
     if handled:
         return result
     baseline = True

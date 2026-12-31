@@ -16,7 +16,7 @@ from scripts.tests.shared.paths import CasePaths
 class SdcppBackendCompareTests(unittest.TestCase):
     def test_the_request_body_carries_the_shared_defaults(self):
         defaults = speech_cfg.SDCPP_REQUEST_DEFAULTS
-        body = compare._request_body("a cabin")
+        body = compare.request_body("a cabin")
         self.assertEqual(body["size"], f"{defaults['width']}x{defaults['height']}")
         self.assertIn("a cabin", body["prompt"])
         native = json.loads(body["prompt"].split("<sd_cpp_extra_args>")[1].split("</sd_cpp_extra_args>")[0])

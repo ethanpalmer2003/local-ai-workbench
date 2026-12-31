@@ -32,9 +32,8 @@ from scripts.review.checks.workbench.frontend_core import (
     path_issues,
     read,
 )
-from scripts.review.checks.workbench.frontend_literals import add_values as _add_values
 from scripts.review.checks.workbench.frontend_literals import backend_owned_labels as _backend_owned_labels
-from scripts.review.checks.workbench.frontend_literals import metadata_literals as _metadata_literals
+from scripts.review.checks.workbench.frontend_literals import backend_owned_literals as _backend_owned_literals
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.section_output import emit_capped
 
@@ -52,7 +51,10 @@ def _workbench_shell_files() -> list[Path]:
 def _workbench_data_issues() -> list[str]:
     """Workbench shell UI data and labels come from the backend API, not repeated literals."""
     files = _workbench_shell_files()
-    return literal_issues(files, _backend_owned_literals()) + label_literal_issues(files, _backend_owned_labels())
+    combinations = (item for item in stages.COMBINATIONS if item not in stages.STAGES)
+    return literal_issues(files, _backend_owned_literals(combinations)) + label_literal_issues(
+        files, _backend_owned_labels()
+    )
 
 
 def _workbench_service_issues() -> list[str]:
@@ -772,23 +774,6 @@ def _settings_issues() -> list[str]:
             place = f"{_relative(fixture)}:{line_at(fixture_text, block.start())}" if block else _relative(fixture)
             issues.append(f"{place}: '{name}.{key}' is read by the script but not provided")
     return issues
-
-
-def _backend_owned_literals() -> dict[str, str]:
-    """Backend-owned data values the workbench UI must fetch over the API instead of copying."""
-    owners: dict[str, str] = {}
-    _add_values(owners, (item for item in stages.COMBINATIONS if item not in stages.STAGES), "stages.COMBINATIONS")
-    owners.update(_metadata_literals(workbench_api.ui_metadata()))
-    for commands in workbench_api.VIEW_COMMANDS.values():
-        _add_values(owners, commands, "workbench view commands")
-    _add_values(owners, workbench_api.SERVICE_BATS.values(), "workbench service commands")
-    for service_id in workbench_api.SERVICE_ENDPOINTS:
-        _add_values(owners, (service_id,), f"service endpoint {service_id}")
-    for link in workbench_api.GATEWAY_LINKS.values():
-        _add_values(owners, (link["label"], link["href"]), "workbench gateway links")
-    _add_values(owners, (model.label for model in model_cfg.MODELS), "model catalog")
-    _add_values(owners, (model.label.split("/", 1)[-1] for model in model_cfg.MODELS), "model catalog short name")
-    return owners
 
 
 def main() -> int:

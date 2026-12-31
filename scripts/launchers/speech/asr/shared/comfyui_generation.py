@@ -164,7 +164,7 @@ def _decode_init_image(value: object) -> tuple[bytes, str]:
     return raw, mime
 
 
-def upload_init_image(base: str, value: object) -> str:
+def _upload_init_image(base: str, value: object) -> str:
     raw, mime = _decode_init_image(value)
     suffix = {"image/jpeg": ".jpg", "image/webp": ".webp"}.get(mime, ".png")
     filename = f"workbench-init-{hashlib.sha256(raw).hexdigest()[:12]}{suffix}"
@@ -397,7 +397,7 @@ def generate(
         builder, model_key = graphs[str(backend)]
         prepared = dict(request)
         if prepared.get("init_image"):
-            prepared["_init_image_name"] = upload_init_image(base, prepared["init_image"])
+            prepared["_init_image_name"] = _upload_init_image(base, prepared["init_image"])
         graph, kind, key = builder(prepared), "images", "image"
         folder = output_dir / "images" / model_key
     elif backend == "comfyui-video":

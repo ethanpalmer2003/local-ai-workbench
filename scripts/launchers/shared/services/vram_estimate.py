@@ -136,7 +136,7 @@ def _recurrent_state_mib(meta: dict[str, Any], arch: str, recurrent_layers: int)
     return bytes_total / MIB
 
 
-def attention_layout_from_metadata(meta: dict[str, Any]) -> AttentionLayout:
+def _attention_layout_from_metadata(meta: dict[str, Any]) -> AttentionLayout:
     """Build the attention/recurrent cache layout from GGUF metadata."""
     arch = str(meta.get("general.architecture", "llama"))
     block_count = _meta_int(meta, f"{arch}.block_count")
@@ -198,7 +198,7 @@ def attention_layout_from_metadata(meta: dict[str, Any]) -> AttentionLayout:
 
 def _kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> float:
     """KV, indexer and recurrent cache MiB from GGUF metadata."""
-    return kv_cache_mib_for_layout(attention_layout_from_metadata(meta), ctx, bytes_per_elem)
+    return kv_cache_mib_for_layout(_attention_layout_from_metadata(meta), ctx, bytes_per_elem)
 
 
 def _token_embedding_bytes(index: list[dict[str, Any]], total: int) -> int:
