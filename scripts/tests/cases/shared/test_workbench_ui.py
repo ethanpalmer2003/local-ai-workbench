@@ -244,10 +244,23 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertEqual(set(parents), {"llm", "speech", "media"})
         children = {child["id"]: child for child in parents["llm"]["children"]}
         self.assertEqual(children["llm-coding"]["default"], taxonomy.default_framework("llm-coding", TARGET))
+        ranks = {"default": 0, "active": 1, "inactive": 2}
+        for parent in payload["tree"]:
+            for child in parent["children"]:
+                order = [ranks[row["state"]] for row in child["frameworks"]]
+                self.assertEqual(order, sorted(order))
+        framework_ranks = [ranks[row["states"].get("llm-coding", "inactive")] for row in payload["frameworks"]]
+        self.assertEqual(len(payload["frameworks"]), len(taxonomy.FRAMEWORKS))
+        self.assertTrue(all(rank >= 0 for rank in framework_ranks))
         groups = {row["id"]: row for row in payload["groups"]}
         pi_rows = [row for row in groups["harnesses"]["tools"] if row["name"] == "coding_agent/pi"]
         self.assertEqual(len(pi_rows), 1)
-        self.assertIn("payload.target", (server.UI_DIR / "views" / "taxonomy.js").read_text(encoding="utf-8"))
+        taxonomy_js = (server.UI_DIR / "views" / "taxonomy.js").read_text(encoding="utf-8")
+        self.assertIn("payload.target", taxonomy_js)
+        self.assertIn("state-chip", taxonomy_js)
+        styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
+        for state in ("default", "active", "inactive"):
+            self.assertIn(f'.state-chip[data-state="{state}"]', styles)
 
     def test_docs_tab_reviews_tracked_markdown(self):
         ui_dir = server.UI_DIR

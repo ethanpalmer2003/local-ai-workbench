@@ -5,6 +5,12 @@ from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.download.frameworks import framework_catalog
 from scripts.shared.platform.selection import TARGET
 
+STATE_ORDER = {"default": 0, "active": 1, "inactive": 2}
+
+
+def _state_rank(state: str) -> int:
+    return STATE_ORDER.get(state, len(STATE_ORDER))
+
 
 def _tool_rows(group: str) -> list[dict[str, object]]:
     rows: dict[str, dict[str, object]] = {}
@@ -25,11 +31,14 @@ def _tree_rows() -> list[dict[str, object]]:
                 "id": leaf,
                 "title": taxonomy.PURPOSE_TITLES[leaf],
                 "default": DEFAULT_FRAMEWORKS[leaf] or "",
-                "frameworks": [
-                    {"id": framework.id, "state": framework_catalog.framework_state(framework.id, leaf, TARGET)}
-                    for framework in taxonomy.FRAMEWORKS
-                    if leaf in framework.purposes
-                ],
+                "frameworks": sorted(
+                    [
+                        {"id": framework.id, "state": framework_catalog.framework_state(framework.id, leaf, TARGET)}
+                        for framework in taxonomy.FRAMEWORKS
+                        if leaf in framework.purposes
+                    ],
+                    key=lambda row: (_state_rank(str(row["state"])), str(row["id"])),
+                ),
             }
             for leaf in leaves
         ]
@@ -39,7 +48,7 @@ def _tree_rows() -> list[dict[str, object]]:
 
 def _framework_rows() -> list[dict[str, object]]:
     active = framework_catalog.active_service_ids()
-    return [
+    rows = [
         {
             "id": framework.id,
             "active": framework.id in active,
@@ -52,6 +61,9 @@ def _framework_rows() -> list[dict[str, object]]:
         }
         for framework in taxonomy.FRAMEWORKS
     ]
+    return sorted(
+        rows, key=lambda row: (min((_state_rank(state) for state in row["states"].values()), default=3), str(row["id"]))
+    )
 
 
 def _group_rows() -> list[dict[str, object]]:

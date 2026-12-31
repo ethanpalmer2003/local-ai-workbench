@@ -284,3 +284,19 @@ p[data-tone="error"] { color: var(--bad); }
 .confirm-panel { display: grid; gap: 8px; width: min(280px, 92vw); padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel); box-shadow: 0 10px 30px rgb(0 0 0 / 35%); }
 .confirm-panel p { margin: 0; }
 .confirm-panel .actions { justify-content: flex-end; }
+
+.state-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.state-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: var(--font-sm);
+  line-height: 1.4;
+}
+.state-chip[data-state="default"] { color: var(--ok); background: rgb(126 231 135 / 12%); font-weight: 600; }
+.state-chip[data-state="active"] { color: var(--focus); background: rgb(134 183 255 / 12%); }
+.state-chip[data-state="inactive"] { color: var(--dim); background: rgb(148 163 184 / 10%); border-style: dashed; }
+.state-label[data-state="active"] { color: var(--ok); }
+.state-label[data-state="inactive"] { color: var(--dim); }
