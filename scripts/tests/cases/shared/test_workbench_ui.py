@@ -277,6 +277,8 @@ class WorkbenchUiTests(unittest.TestCase):
         taxonomy_js = (server.UI_DIR / "views" / "taxonomy.js").read_text(encoding="utf-8")
         self.assertIn("payload.target", taxonomy_js)
         self.assertIn("state-chip", taxonomy_js)
+        self.assertIn("stateForStates", taxonomy_js)
+        self.assertIn("stateForFlags", taxonomy_js)
         self.assertIn("registerPageFilter", taxonomy_js)
         self.assertIn("row.states[target] !== 'default'", taxonomy_js)
         self.assertIn("taxonomy-leaf-static", taxonomy_js)

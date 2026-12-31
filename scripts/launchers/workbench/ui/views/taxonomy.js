@@ -23,6 +23,33 @@ function targetState(target, state, reason = '') {
   });
 }
 
+function allSame(values) {
+  return values.every((value) => value === values[0]);
+}
+
+function stateForStates(targets, states) {
+  const values = targets.map((target) => states[target]);
+  if (allSame(values)) return [stateLabel(values[0])];
+  return targets.map((target, index) => targetState(target, values[index]));
+}
+
+function stateForFlags(targets, flags, reasons = {}) {
+  const states = Object.fromEntries(targets.map((target) => [target, flags[target] ? 'active' : 'inactive']));
+  const values = targets.map((target) => states[target]);
+  const targetReasons = targets.map((target) => reasons[target] || '');
+  if (allSame(values) && allSame(targetReasons)) return [stateLabel(values[0])];
+  return targets.map((target, index) => targetState(target, values[index], targetReasons[index]));
+}
+
+function reasonText(targets, reasons) {
+  const values = targets.map((target) => reasons[target] || '');
+  if (allSame(values)) return values[0] || '';
+  return targets
+    .filter((target) => reasons[target])
+    .map((target) => `${targetTitle(target)}: ${reasons[target]}`)
+    .join('; ');
+}
+
 function defaultChips(child, targets) {
   const values = targets.map((target) => child.defaults[target] || '');
   if (values.every((value) => value === values[0])) {
@@ -48,7 +75,7 @@ function frameworkStates(row, targets) {
     'span',
     { class: 'taxonomy-framework' },
     el('span', { text: row.id }),
-    ...targets.map((target) => targetState(target, row.states[target])),
+    ...stateForStates(targets, row.states),
   );
 }
 
@@ -149,7 +176,7 @@ export async function render(container) {
               ...row.tools,
               ...targets.map((target) => `${target} ${row.active[target] ? 'active' : 'inactive'}`),
             ].join(' '),
-            ...targets.map((target) => targetState(target, row.active[target] ? 'active' : 'inactive')),
+            ...stateForFlags(targets, row.active),
             el('span', { class: 'muted', text: row.purposes.join(', ') }),
             el('span', { class: 'muted', text: row.tools.join(', ') }),
           ),
@@ -162,7 +189,7 @@ export async function render(container) {
           itemRow(
             row.id,
             `${row.id} ${row.tool} ${targets.map((target) => `${target} ${row.active[target]}`).join(' ')}`,
-            ...targets.map((target) => targetState(target, row.active[target] ? 'active' : 'inactive')),
+            ...stateForFlags(targets, row.active),
             el('span', { class: 'muted', text: row.tool }),
           ),
         ),
@@ -173,10 +200,7 @@ export async function render(container) {
         const label = group.parent ? `${group.parent} / ${group.title}` : group.title;
         groupDetails.append(el('summary', { text: label }));
         group.tools.forEach((tool) => {
-          const reasons = targets
-            .filter((target) => tool.reason[target])
-            .map((target) => `${targetTitle(target)}: ${tool.reason[target]}`)
-            .join('; ');
+          const reasons = reasonText(targets, tool.reason);
           groupDetails.append(
             itemRow(
               tool.name,
@@ -185,7 +209,7 @@ export async function render(container) {
                 tool.name,
                 ...targets.map((target) => `${target} ${tool.in_use[target]} ${tool.reason[target]}`),
               ].join(' '),
-              ...targets.map((target) => targetState(target, tool.in_use[target] ? 'active' : 'inactive')),
+              ...stateForFlags(targets, tool.in_use, tool.reason),
               el('span', { class: 'muted', text: reasons }),
             ),
           );
@@ -196,20 +220,16 @@ export async function render(container) {
         'div',
         {},
         ...payload.skipped.map((row) => {
-          const reasons = targets
-            .filter((target) => row.targets[target].reason)
-            .map((target) => `${targetTitle(target)}: ${row.targets[target].reason}`)
-            .join('; ');
+          const flags = Object.fromEntries(targets.map((target) => [target, row.targets[target].in_use]));
+          const reasons = Object.fromEntries(targets.map((target) => [target, row.targets[target].reason]));
           return itemRow(
             row.name,
             [
               row.name,
               ...targets.map((target) => `${target} ${row.targets[target].in_use} ${row.targets[target].reason}`),
             ].join(' '),
-            ...targets.map((target) =>
-              targetState(target, row.targets[target].in_use ? 'active' : 'inactive', row.targets[target].reason),
-            ),
-            el('span', { class: 'muted', text: reasons }),
+            ...stateForFlags(targets, flags, reasons),
+            el('span', { class: 'muted', text: reasonText(targets, reasons) }),
           );
         }),
       );
