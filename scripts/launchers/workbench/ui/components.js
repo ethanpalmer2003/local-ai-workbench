@@ -163,7 +163,7 @@ const COLUMN_ABBREVIATIONS = new Map(
   [
     ['category', 'cat'],
     ['installed', 'inst'],
-    ['datetime', 'dt'],
+    ['date', 'date'],
     ['estimated_vram', 'est'],
     ['real_vram', 'vram'],
     ['text_encoder', 'te'],
@@ -184,7 +184,6 @@ const COLUMN_ABBREVIATIONS = new Map(
     ['request_peak', 'req'],
     ['adapter_peak', 'adp'],
     ['samples', 'n'],
-    ['updated', 'upd'],
     ['source', 'src'],
     ['document', 'doc'],
     ['document a', 'doc a'],
@@ -211,7 +210,6 @@ const COLUMN_ABBREVIATIONS = new Map(
     ['resource', 'res'],
     ['proxy', 'prx'],
     ['direct', 'dir'],
-    ['modified', 'mod'],
     ['purpose', 'goal'],
     ['listener', 'list'],
     ['address', 'addr'],
@@ -840,12 +838,22 @@ export function bytes(value) {
   return text === '-' ? '-' : `${text} ${memoryUnit}`;
 }
 
-export function timeAgo(seconds) {
-  const elapsed = Math.max(0, Date.now() / 1000 - seconds);
-  if (elapsed < 60) return `${Math.round(elapsed)}s ago`;
-  if (elapsed < 3600) return `${Math.round(elapsed / 60)}m ago`;
-  if (elapsed < 86400) return `${Math.round(elapsed / 3600)}h ago`;
-  return `${Math.round(elapsed / 86400)}d ago`;
+const pad2 = (value) => String(value).padStart(2, '0');
+
+export function dateText(value) {
+  if (value === null || value === undefined || value === '') return '-';
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const date = new Date(value < 1e12 ? value * 1000 : value);
+    if (Number.isNaN(date.getTime())) return '-';
+    return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${String(date.getFullYear()).slice(-2)}`;
+  }
+  const text = String(value).trim();
+  if (!text) return '-';
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1].slice(-2)}`;
+  const parsed = new Date(text);
+  if (Number.isNaN(parsed.getTime())) return text;
+  return `${pad2(parsed.getDate())}/${pad2(parsed.getMonth() + 1)}/${String(parsed.getFullYear()).slice(-2)}`;
 }
 
 export function modelText(name, framework) {

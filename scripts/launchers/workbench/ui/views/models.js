@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, clipCell, el, failure, flag, memoryValue, notesCell, sortCell, table } from '../components.js';
+import { card, clipCell, dateText, el, failure, flag, memoryValue, notesCell, sortCell, table } from '../components.js';
 
 const vram = (mb) => memoryValue(mb === null || mb === undefined ? null : mb * 1024 * 1024);
 const contextText = (tokens) => (tokens ? `${Math.round(tokens / 1024)}k` : '');
@@ -16,10 +16,10 @@ const MEASUREMENT_COLUMNS = [
   'request_peak',
   'adapter_peak',
   'samples',
-  'updated',
+  'date',
   'source',
 ];
-const MODEL_COLUMNS = ['id', 'category', 'installed', 'datetime', 'size', 'ctx', 'estimated_vram', 'real_vram'];
+const MODEL_COLUMNS = ['id', 'category', 'installed', 'date', 'size', 'ctx', 'estimated_vram', 'real_vram'];
 const LLM_TEST_COLUMNS = [
   'framework',
   'platform',
@@ -65,7 +65,7 @@ export async function render(container) {
       sortCell(vram(row.request_peak_mb), row.request_peak_mb),
       sortCell(vram(row.adapter_peak_mb), row.adapter_peak_mb),
       row.samples ?? '-',
-      row.updated || '-',
+      sortCell(dateText(row.updated), row.updated || ''),
       clipCell(row.source),
     ];
     const measurementTable = (rows, empty) =>
@@ -85,13 +85,13 @@ export async function render(container) {
       sortCell(row.ttft === null || row.ttft === undefined ? '-' : `${Number(row.ttft).toFixed(3)} s`, row.ttft),
       sortCell(row.prompt === null || row.prompt === undefined ? '-' : String(Math.round(row.prompt)), row.prompt),
       row.samples ?? '-',
-      row.date || '-',
+      sortCell(dateText(row.date), row.date || ''),
     ]);
     const baseCells = (model) => [
       sortCell(clipCell(model.id, 'mono'), model.id),
       model.category,
       sortCell(flag(model.installed), model.installed),
-      sortCell(model.datetime || '-', model.datetime || ''),
+      sortCell(dateText(model.datetime), model.datetime || ''),
       sortCell(memoryValue(model.size_bytes), model.size_bytes),
       sortCell(contextText(model.context_tokens), model.context_tokens),
       sortCell(vram(model.estimated_vram_mb), model.estimated_vram_mb),

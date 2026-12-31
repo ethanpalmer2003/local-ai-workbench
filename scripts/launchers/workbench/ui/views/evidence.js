@@ -1,7 +1,7 @@
 import { api } from '../api.js';
-import { badge, card, el, failure, sortCell, table, timeAgo } from '../components.js';
+import { badge, card, dateText, el, failure, sortCell, table } from '../components.js';
 
-const COLUMNS = ['Type', 'Area', 'Media', 'Path', 'Status', 'Modified'];
+const COLUMNS = ['Type', 'Area', 'Media', 'Path', 'Status', 'date'];
 
 function shortPath(path, prefixes) {
   const original = String(path || '');
@@ -65,7 +65,7 @@ function rowCells(row, open, prefixes) {
     sortCell(String(row.media || '-'), String(row.media || '')),
     sortCell(pathButton, path),
     sortCell(String(row.status || '-'), String(row.status || '')),
-    sortCell(timeAgo(row.modified), row.modified),
+    sortCell(dateText(row.modified), row.modified || 0),
   ];
 }
 
