@@ -16,34 +16,43 @@ from scripts.shared.tables import render_table
 DOMAIN_TERMS = ("asr", "audiocpp", "sdcpp", "comfyui", "kobold", "llamacpp", "llama.cpp", "strata", "whisper")
 TERM_PATTERN = re.compile(r"\b(" + "|".join(re.escape(term) for term in DOMAIN_TERMS) + r")\b", re.IGNORECASE)
 LINK_TARGET = re.compile(r"\]\([^)]*\)")
-DOMAIN_MODULES = (
-    "scripts.launchers.speech.asr",
-    "scripts.launchers.speech.both.audiocpp",
-    "scripts.launchers.sdcpp",
-    "scripts.launchers.koboldcpp",
-    "scripts.launchers.llamacpp",
-    "scripts.launchers.strata",
-    "scripts.launchers.coding_agent",
-    "scripts.config.speech.asr",
-    "scripts.config.speech.both.audiocpp",
-    "scripts.config.sdcpp",
-    "scripts.config.strata",
-    "scripts.config.comfyui",
-    "scripts.config.coding_agent",
-    "scripts.benchmarks.speech.asr",
-    "scripts.benchmarks.comfyui",
-    "scripts.benchmarks.koboldcpp",
-    "scripts.benchmarks.llamacpp",
-    "scripts.benchmarks.coding_agent",
-    "scripts.benchmarks.media_inputs",
-)
-GENERAL_CODE_ROOTS = (
-    "scripts/shared",
-    "scripts/benchmarks/shared",
-    "scripts/launchers/shared",
-    "scripts/review/checks",
-    "scripts/review/registries",
-)
+DOMAIN_HINTS = tuple(term.replace(".", "") for term in DOMAIN_TERMS) + ("coding_agent", "media_inputs")
+
+
+def _in_domain_tree(parts: tuple[str, ...]) -> bool:
+    return any(part == hint or part.startswith(hint) for part in parts for hint in DOMAIN_HINTS)
+
+
+def _domain_modules() -> tuple[str, ...]:
+    """Domain module roots, discovered from the domain folders under each launcher/config/benchmark tree."""
+    modules: set[str] = set()
+    for area in ("config", "launchers", "benchmarks"):
+        root = project_cfg.SCRIPTS_DIR / area
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*")):
+            relative = path.relative_to(root)
+            if path.is_dir() and path.name not in {"__pycache__", "shared"} and _in_domain_tree(relative.parts):
+                modules.add(f"scripts.{area}.{'.'.join(relative.parts)}")
+    return tuple(sorted(name for name in modules if name.rpartition(".")[0] not in modules))
+
+
+def _general_code_roots() -> tuple[str, ...]:
+    """Non-domain shared trees and the review rule trees."""
+    roots = [project_cfg.SHARED_DIR]
+    for path in sorted(project_cfg.SCRIPTS_DIR.rglob("shared")):
+        if not path.is_dir() or path == project_cfg.SHARED_DIR or "__pycache__" in path.parts:
+            continue
+        relative = path.relative_to(project_cfg.SCRIPTS_DIR)
+        if "tests" in relative.parts or "frameworks" in relative.parts or _in_domain_tree(relative.parts):
+            continue
+        roots.append(path)
+    roots.extend(project_cfg.REVIEW_DIR / name for name in ("checks", "registries"))
+    return tuple(sorted(project_cfg.repo_relative(path) for path in roots))
+
+
+DOMAIN_MODULES = _domain_modules()
+GENERAL_CODE_ROOTS = _general_code_roots()
 
 KNOWN_DOC_EXEMPTIONS: dict[tuple[str, str], str] = {
     (".agents/rules/FOLDERS.md", "asr"): "the speech principle names the two members it groups",

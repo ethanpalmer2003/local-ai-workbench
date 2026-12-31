@@ -12,7 +12,7 @@ from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.review.core.reuse import MAX_REPORTED
-from scripts.shared.file_sets import git_text_or_none, maintained_files, tracked_files
+from scripts.shared.file_sets import git_text_or_none, is_test_case, maintained_files, tracked_files
 from scripts.shared.import_graph import ast_parse_text_or_file
 from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_capped
@@ -58,7 +58,7 @@ def _suite_modules() -> frozenset[str]:
 
 def _is_discovered_test(path: str) -> bool:
     """Whether `registry.py` reads this file's classes by discovery or by its suite list."""
-    if path.startswith("scripts/tests/cases/") and Path(path).name.startswith("test_"):
+    if is_test_case(path) and Path(path).name.startswith("test_"):
         return True
     return ".".join(Path(path).with_suffix("").parts) in _suite_modules()
 

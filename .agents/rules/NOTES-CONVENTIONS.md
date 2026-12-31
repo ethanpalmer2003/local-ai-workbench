@@ -1,6 +1,6 @@
 # Markdown
 
-- A document's role decides its home and word cap, and the gate rejects a home the role forbids. `--roles` prints the counts. A list grows between decisions rather than stating one, so it has no cap: every running list, and `.agents/skills/custom/failure-modes/SKILL.md` and `.agents/rules/RESTRICTIONS.md`, whose rows are entries rather than prose.
+- A document's role decides its home and word cap, and the gate rejects a home the role forbids. `--roles` prints the counts. A list grows between decisions rather than stating one, so it has no cap: every running list, and any document whose opening lines include `<!-- uncapped -->`.
 
 | Role | Home | Cap |
 | --- | --- | --- |

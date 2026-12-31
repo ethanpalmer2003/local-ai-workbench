@@ -367,7 +367,7 @@ class TestSelection(unittest.TestCase):
             {"f", "X"},
         )
         self.assertEqual(code_changes._symbol_changes("class C:\n    A = 1\n", "class C:\n    A = 2\n"), {"C"})
-        self.assertIsNone(code_changes._symbol_changes("import a\nA = 1\n", "import b\nA = 1\n"))
+        self.assertEqual(code_changes._symbol_changes("import a\nA = 1\n", "import b\nA = 1\n"), {"a", "b"})
         self.assertIsNone(code_changes._symbol_changes("A = 1\n", "A = 1\nif A:\n    A = 2\n"))
 
     def test_a_docstring_or_comment_edit_compares_equal(self):

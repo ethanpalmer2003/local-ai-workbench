@@ -52,6 +52,14 @@ class NoUpstreamError(RuntimeError):
     """This branch has no upstream ref, so there is nothing to compare against."""
 
 
+TEST_CASE_PREFIX = project_cfg.TEST_CASES_DIR.relative_to(project_cfg.BASE_DIR).as_posix() + "/"
+
+
+def is_test_case(relative: str) -> bool:
+    """Whether a repository-relative path belongs to the test cases tree."""
+    return relative.startswith(TEST_CASE_PREFIX)
+
+
 def git_root() -> Path:
     """The repository root git reports, which a text check resolves its paths against."""
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True)

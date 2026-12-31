@@ -9,7 +9,12 @@ from scripts.review.audit import generalization_audit as audit
 
 class GeneralizationAuditTests(unittest.TestCase):
     def test_a_branch_naming_one_concrete_file_is_reported(self):
-        source = 'def check(relative):\n    if relative == "scripts/config/comfyui/extra.json":\n        return 1\n    return 0\n'
+        source = (
+            "def check(relative):\n"
+            '    if relative == "scripts/config/comfyui/extra.json":\n'
+            "        return 1\n"
+            "    return 0\n"
+        )
         found = audit._findings_for("check.py", source)
         self.assertEqual(
             [(item.line, item.kind, item.detail) for item in found],

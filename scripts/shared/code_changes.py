@@ -168,9 +168,19 @@ def _symbol_shape(tree: ast.Module) -> tuple[dict[str, SymbolFacts], list[str]]:
                     symbols[target.id] = facts
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
             symbols[node.target.id] = SymbolFacts(_shape_dump(node), _node_references(node))
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            facts = SymbolFacts(_shape_dump(node), _node_references(node))
+            for name in _import_names(node):
+                symbols[name] = facts
         else:
             other.append(ast.dump(node))
     return symbols, other
+
+
+def _import_names(node: ast.Import | ast.ImportFrom) -> list[str]:
+    if isinstance(node, ast.ImportFrom):
+        return [alias.asname or alias.name for alias in node.names]
+    return [alias.asname or alias.name.split(".")[0] for alias in node.names]
 
 
 def _shape_dump(node: ast.stmt) -> str:

@@ -12,12 +12,11 @@ from functools import cache
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.file_sets import maintained_files
+from scripts.shared.file_sets import TEST_CASE_PREFIX, maintained_files
 from scripts.shared.tables import render_table
 
 GUARD_CALL = "full_run_refused"
 CONSENT_MODULE = "scripts/shared/consent.py"
-TEST_CASES_DIR = "scripts/tests/cases/"
 
 
 @dataclass(frozen=True)
@@ -44,7 +43,7 @@ def _python_usages(path: Path, relative: str) -> list[Usage]:
     found: list[Usage] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and _calls_guard(node):
-            found.append(Usage(relative, node.lineno, "test" if relative.startswith(TEST_CASES_DIR) else "guard"))
+            found.append(Usage(relative, node.lineno, "test" if relative.startswith(TEST_CASE_PREFIX) else "guard"))
         elif relative == CONSENT_MODULE and isinstance(node, ast.FunctionDef) and node.name == GUARD_CALL:
             found.append(Usage(relative, node.lineno, "definition"))
     return found

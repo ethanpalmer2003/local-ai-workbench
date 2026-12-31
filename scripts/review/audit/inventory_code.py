@@ -25,7 +25,10 @@ from scripts.shared.tables import render_table
 
 MIN_FOLDER_ITEMS = 3
 MAX_FOLDER_ITEMS = 20
-SINGLE_FILE_LAYOUTS = (".agents/skills/", "scripts/config/koboldcpp")
+SKILLS_PREFIX = project_cfg.repo_relative(project_cfg.AGENTS_SKILLS_DIR) + "/"
+COMPONENT_CONFIG_DIRS = frozenset(
+    project_cfg.repo_relative(component.config_dir) for component in project_cfg.COMPONENTS.values()
+)
 PLATFORM_LAYOUT_NAMES = frozenset({"windows", "linux"})
 WARN_FILE_LINES = 600
 MAX_FILE_LINES = 800
@@ -462,11 +465,13 @@ def empty_folders(roots: Iterable[Path]) -> list[Path]:
 
 
 def _single_file_layout(directory: str) -> bool:
-    """Whether a one-file folder is required: a skill package, harness locale bundle or OS area."""
+    """Whether a one-file folder is required: a skill package, harness locale, component config or OS area."""
     parts = Path(directory).parts
     if len(parts) == 3 and parts[0] == "harness" and parts[2] == "locale":
         return True
-    return directory.startswith(SINGLE_FILE_LAYOUTS) or bool(PLATFORM_LAYOUT_NAMES & set(parts))
+    if directory.startswith(SKILLS_PREFIX) or directory in COMPONENT_CONFIG_DIRS:
+        return True
+    return bool(PLATFORM_LAYOUT_NAMES & set(parts))
 
 
 def folder_validation(folders: list[FolderRecord]) -> FolderEnds:

@@ -90,11 +90,6 @@
       "kind": "allowlist",
       "owner": "scripts/review/checks/docs.py"
     },
-    "Single-file layouts": {
-      "count": 2,
-      "kind": "allowlist",
-      "owner": "scripts/review/audit/inventory_code.py"
-    },
     "Spelling self references": {
       "count": 2,
       "kind": "allowlist",
@@ -119,11 +114,6 @@
       "count": 3,
       "kind": "allowlist",
       "owner": "scripts/review/audit/windows/yaml_style.py"
-    },
-    "Uncapped documents": {
-      "count": 2,
-      "kind": "allowlist",
-      "owner": "scripts/review/checks/docs.py"
     }
   },
   "rule": "New or expanded audit exceptions need explicit user approval before this snapshot changes.",

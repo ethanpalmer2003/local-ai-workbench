@@ -14,7 +14,6 @@ from scripts.shared.tables import render_table
 
 POLICY_DIR = Path("harness/policies")
 PUSH_SCHEDULE = "scripts/tools/push_schedule.py"
-TEST_CASES_PREFIX = "scripts/tests/cases/"
 MESSAGE_CONST = re.compile(r"(?m)^\s*(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=\s*")
 MODULE_TOKEN = re.compile(r"(?<![A-Za-z0-9_])scripts(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
 PATH_TOKEN = re.compile(r"(?<![A-Za-z0-9_])((?:\.agents|bat|harness|notes|scripts)/[A-Za-z0-9_.\-/]+)")
@@ -124,7 +123,7 @@ def _scan() -> list[tuple[str, int, str]]:
         found.extend(_message_issues(relative, text, root))
     for relative in file_sets.tracked_text_files(root):
         path = root / relative
-        if relative == PUSH_SCHEDULE or relative.startswith(TEST_CASES_PREFIX):
+        if relative == PUSH_SCHEDULE or file_sets.is_test_case(relative):
             continue
         if LOCALE_FILE.fullmatch(relative):
             found.extend(_locale_issues(relative, path, root))

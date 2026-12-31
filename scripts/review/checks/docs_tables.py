@@ -3,11 +3,10 @@
 import re
 
 from scripts.review.tools.docs_report import prose_words
-from scripts.shared.document_roles import document_role
+from scripts.shared.document_roles import document_role, is_uncapped_document
 
 TABLE_ROW_LIMIT = 20
 SECTION_WORD_LIMIT = 250
-UNCAPPED = frozenset({".agents/skills/custom/failure-modes/SKILL.md", ".agents/rules/RESTRICTIONS.md"})
 GENERATED_NAME = re.compile(r"(?:^|/)GENERATED-[A-Z][A-Z0-9-]*\.md$")
 HEADING_LINE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
 
@@ -19,7 +18,7 @@ def table_issues(relative: str, text: str) -> list[str]:
     count a reader scans by. A row holding `||` or a stray pipe is the same defect. One table also stops
     at the row limit, so a long inventory groups under headings instead of scrolling forever.
     """
-    if relative in UNCAPPED or GENERATED_NAME.search(relative):
+    if is_uncapped_document(text) or GENERATED_NAME.search(relative):
         return []
     issues: list[str] = []
     expected: int | None = None
@@ -64,7 +63,7 @@ def table_issues(relative: str, text: str) -> list[str]:
 
 def section_issues(relative: str, text: str) -> list[str]:
     """One heading carries a bounded stretch of prose, so a long section splits under subheadings."""
-    if relative in UNCAPPED or GENERATED_NAME.search(relative) or document_role(relative) == "running list":
+    if is_uncapped_document(text) or GENERATED_NAME.search(relative) or document_role(relative) == "running list":
         return []
     issues: list[str] = []
     title = "preamble"

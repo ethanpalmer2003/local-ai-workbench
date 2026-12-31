@@ -21,18 +21,11 @@ from scripts.review.checks.docs_policy import hub_sibling_issues as _hub_sibling
 from scripts.review.checks.docs_policy import line_at as _line_at
 from scripts.review.checks.docs_policy import model_name_issues as _model_name_issues
 from scripts.review.checks.docs_policy import retired_name_issues as _retired_name_issues
-from scripts.review.checks.docs_tables import (
-    GENERATED_NAME,
-    HEADING_LINE,
-    UNCAPPED,
-    document_role,
-    section_issues,
-    table_issues,
-)
+from scripts.review.checks.docs_tables import GENERATED_NAME, HEADING_LINE, document_role, section_issues, table_issues
 from scripts.review.checks.prose import list_runs
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.tools.docs_report import prose_words, skill_frontmatter_issues
-from scripts.shared.document_roles import GENERATED_HEADER
+from scripts.shared.document_roles import GENERATED_HEADER, is_uncapped_document
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_capped, save_findings
@@ -117,9 +110,9 @@ def _cap_table_issues() -> list[str]:
     return issues
 
 
-def _markdown_budget(relative: str) -> int | None:
-    """One of three caps by role, or None for a list, which is deliberately uncapped."""
-    if relative in UNCAPPED or document_role(relative) == "running list":
+def _markdown_budget(relative: str, text: str = "") -> int | None:
+    """One of three caps by role, or None for a list or an uncapped register."""
+    if is_uncapped_document(text) or document_role(relative) == "running list":
         return None
     return WORD_TIERS[ROLE_TIERS.get(document_role(relative) or "", "medium")]
 
@@ -184,8 +177,9 @@ def _word_rows(files: list[Path]) -> list[tuple[int, int, str, bool]]:
         if path.suffix != ".md":
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        budget = _markdown_budget(relative)
-        words = prose_words(_cached_text(path))
+        text = _cached_text(path)
+        budget = _markdown_budget(relative, text)
+        words = prose_words(text)
         rows.append((words, budget or 0, relative, budget is not None and words > budget))
     return sorted(rows, reverse=True)
 
@@ -220,10 +214,11 @@ def _near_cap_documents(files: list[Path]) -> list[tuple[int, int, str]]:
         if path.suffix != ".md":
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        budget = _markdown_budget(relative)
+        content = _cached_text(path)
+        budget = _markdown_budget(relative, content)
         if budget is None:
             continue
-        words = prose_words(_cached_text(path))
+        words = prose_words(content)
         if _near_cap(words, budget):
             near.append((words, budget, relative))
     return sorted(near, reverse=True)
@@ -256,7 +251,7 @@ def _entry_line_issues(relative: str, number: int, line: str) -> list[str]:
 
 def _entry_issues(relative: str, text: str) -> list[str]:
     """Long table cells and list entries in uncapped lists and registers."""
-    if _markdown_budget(relative) is not None:
+    if _markdown_budget(relative, text) is not None:
         return []
     issues: list[str] = []
     fence = False
@@ -577,7 +572,7 @@ def _guard_reference_issues() -> list[str]:
 def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] | None = None) -> list[str]:
     issues = []
     relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-    budget = _markdown_budget(relative)
+    budget = _markdown_budget(relative, text)
     words = prose_words(text)
     if budget is not None and words > budget:
         issues.append(f"{relative}: {words} words exceeds {budget}; keep procedures in one owner guide")

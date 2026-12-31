@@ -11,7 +11,7 @@ from functools import cache
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.config.comfyui.workflow_overrides import PLACEHOLDER_IMAGE
+from scripts.config.comfyui.workflow_overrides import PLACEHOLDER_IMAGE, is_workflow_json
 from scripts.review.core.sources import check_parser, check_targets
 from scripts.shared.file_sets import read_text, tracked_files
 from scripts.shared.section_output import emit_findings
@@ -96,7 +96,7 @@ def _owner_terms() -> tuple[tuple[str, ...], tuple[str, ...]]:
 
 def _workflow_files(paths: list[str]) -> list[str]:
     """Tracked ComfyUI workflow JSON in a changed set. The audit scans these beside Python."""
-    return [path for path in paths if path.startswith("scripts/config/comfyui/") and path.endswith(".json")]
+    return [path for path in paths if is_workflow_json(path)]
 
 
 def targets(python_files: list[str], changed: list[str]) -> list[str]:
@@ -200,7 +200,7 @@ def _issues(root: Path | None = None, paths: list[Path] | None = None) -> list[s
     found = []
     for entry in paths if paths is not None else tracked_files():
         path = entry.as_posix() if not entry.is_absolute() else entry.relative_to(base).as_posix()
-        if path.startswith("scripts/config/comfyui/") and path.endswith(".json"):
+        if is_workflow_json(path):
             found.extend(_workflow_issues(base, path))
             continue
         if path in SELF_REFERENTIAL or path == DECLARES_PATHS:

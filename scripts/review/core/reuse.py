@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from scripts.config.comfyui.workflow_overrides import is_workflow_json
 from scripts.review.core.config import REVIEW
 from scripts.shared import file_sets
 from scripts.tools import push_schedule
@@ -121,7 +122,7 @@ def touched_sections(paths: list[str]) -> set[str]:
     if suffixes & {".bat", ".sh"}:
         sections.update({"unslop", "technical writing"})
     sections |= _test_coupling_sections(paths, suffixes)
-    if any(path.startswith("scripts/config/comfyui/") and path.endswith(".json") for path in paths) or suffixes & {
+    if any(is_workflow_json(path) for path in paths) or suffixes & {
         ".jinja",
         ".bat",
         ".sh",

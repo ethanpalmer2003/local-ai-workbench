@@ -307,7 +307,7 @@ def _selection_modules(
         module = next(iter(names))
         symbols = changes.get(path)
         if symbols:
-            references = _reference_modules(edges, symbols, root, exclude={module})
+            references = _reference_modules(edges, symbols, root, exclude={module}, source=module)
             if references:
                 modules.update(references)
             elif module in test_modules:
@@ -329,12 +329,14 @@ def _module_path(module: str, root: Path | None) -> Path | None:
     return init if init.is_file() else None
 
 
-def _reference_modules(edges: ImportGraph, symbols: set[str], root: Path | None, *, exclude: set[str]) -> set[str]:
-    """Modules whose source names any changed symbol, excluding the module that defines it."""
+def _reference_modules(
+    edges: ImportGraph, symbols: set[str], root: Path | None, *, exclude: set[str], source: str | None = None
+) -> set[str]:
+    """Modules that import the source and name a changed symbol, excluding the source itself."""
     pattern = re.compile(r"\b(?:" + "|".join(re.escape(name) for name in sorted(symbols)) + r")\b")
     found: set[str] = set()
     for module in edges.nodes:
-        if module in exclude:
+        if module in exclude or (source is not None and source not in edges.successors(module)):
             continue
         path = _module_path(module, root)
         if path is None:

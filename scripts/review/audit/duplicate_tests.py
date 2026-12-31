@@ -13,8 +13,8 @@ from scripts.review.registries.jscpd_report import pair_findings, pairs, run_jsc
 from scripts.shared.section_output import emit_findings
 
 OUTPUT_DIR = REVIEW.generated_root / "jscpd-tests"
-TARGET = "scripts/tests/cases"
-PREFIX = "scripts/tests/cases/"
+TARGET = REVIEW.relative(REVIEW.test_cases_root)
+PREFIX = TARGET + "/"
 IGNORE = ",".join(("**/node_modules/**", "**/__pycache__/**"))
 MIN_TOKENS = 60
 MIN_LINES = 6

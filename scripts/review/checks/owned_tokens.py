@@ -101,7 +101,7 @@ def _findings(paths: list[Path] | None = None, rules: tuple[Rule, ...] = RULES) 
         if path.suffix.lower() not in {".py", ".bat", ".js"}:
             continue
         relative = display_path(path)
-        if relative.startswith("scripts/tests/cases/"):
+        if file_sets.is_test_case(relative):
             continue
         literals = _python_strings(path) if path.suffix.lower() == ".py" else _text_lines(path)
         for rule in rules:

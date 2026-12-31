@@ -12,7 +12,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.review.audit import cohesion_audit, general_specific_audit, import_floors, inventory_code
+from scripts.review.audit import cohesion_audit, general_specific_audit, import_floors
 from scripts.review.audit.windows import yaml_style
 from scripts.review.checks import docs, layout, overlay_access, version_pins
 from scripts.review.checks.prose import spellings
@@ -159,13 +159,6 @@ def _allowlist_families() -> list[ExceptionFamily]:
         ),
         ExceptionFamily(
             "allowlist",
-            "Uncapped documents",
-            "scripts/review/checks/docs.py",
-            len(docs.UNCAPPED),
-            "running lists and rule registers intentionally uncapped",
-        ),
-        ExceptionFamily(
-            "allowlist",
             "Model-name allowed paths",
             "scripts/review/checks/docs.py",
             len(docs.MODEL_NAME_ALLOWED),
@@ -198,13 +191,6 @@ def _allowlist_families() -> list[ExceptionFamily]:
             "scripts/review/checks/layout.py",
             len(layout.ROOT_BATCHES),
             "approved root-level batch entry points",
-        ),
-        ExceptionFamily(
-            "allowlist",
-            "Single-file layouts",
-            "scripts/review/audit/inventory_code.py",
-            len(inventory_code.SINGLE_FILE_LAYOUTS),
-            "purpose folders that legitimately hold one file",
         ),
         ExceptionFamily(
             "allowlist",

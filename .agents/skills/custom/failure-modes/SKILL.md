@@ -3,6 +3,8 @@ name: failure-modes
 description: Use when a step fails and could repeat, or when recording a missing guard in the failure table.
 ---
 
+<!-- uncapped -->
+
 # Failure modes
 
 - Content failures are caught by the suite and gate. Record process failures in `data/local_overlay/.agents/rules/FAILURES.md`. The tables below hold public guard patterns.

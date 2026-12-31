@@ -6,6 +6,14 @@ RUNNING_LIST_PATHS = (
     r"notes/(?:TODO|OPEN-QUESTIONS-RESOLVED|UPSTREAM-INDEX|RETIRED)\.md",
     r"scripts/tests/notes/(?:STATUS-INDEX|STATUS-EVIDENCE-INDEX|OUTCOMES|ESTIMATES)\.md",
 )
+UNCAPPED_MARKER = "<!-- uncapped -->"
+
+
+def is_uncapped_document(text: str) -> bool:
+    """Whether a document's opening lines opt out of prose and table caps."""
+    return any(line.strip() == UNCAPPED_MARKER for line in text.splitlines()[:8])
+
+
 ROLE_RULES = (
     ("hub", r"(?:.*/)?(?:README|AGENTS)\.md"),
     ("agent rule", r".*AGENTS\.md|\.agents/.*\.md"),

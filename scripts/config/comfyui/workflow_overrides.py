@@ -5,7 +5,15 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
+from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
+
+WORKFLOW_FOLDER = project_cfg.repo_relative(project_cfg.component("comfyui").config_dir) + "/"
+
+
+def is_workflow_json(relative: str) -> bool:
+    """Whether a repository-relative path is a ComfyUI workflow JSON file."""
+    return relative.startswith(WORKFLOW_FOLDER) and relative.endswith(".json")
 
 
 def _text_source(

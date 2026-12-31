@@ -32,6 +32,9 @@ GUARD_OWNERS = {
 }
 
 
+GUARD_SOURCE = project_cfg.repo_relative(project_cfg.SHARED_DIR / "launch_guard.py")
+
+
 def _relative(path: Path) -> str:
     try:
         return path.relative_to(project_cfg.BASE_DIR).as_posix()
@@ -52,9 +55,7 @@ def _file_issues(relative: str, text: str) -> list[str]:
     issues: list[str] = []
     if POP.search(text) and relative not in APPROVED_DIRECT_SPAWN:
         issues.append(f"{relative}: direct subprocess.Popen bypasses the shared launch guard")
-    if relative != "scripts/shared/launch_guard.py" and (
-        "def replace_existing" in text or "def prune_stale_launchers" in text
-    ):
+    if relative != GUARD_SOURCE and ("def replace_existing" in text or "def prune_stale_launchers" in text):
         issues.append(f"{relative}: launcher-specific takeover belongs in launch_guard")
     if relative in GUARD_OWNERS:
         for marker in GUARD_OWNERS[relative]:

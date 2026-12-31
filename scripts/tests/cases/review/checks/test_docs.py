@@ -57,7 +57,9 @@ class RoleTests(unittest.TestCase):
             ".agents/rules/RESTRICTIONS.md",
         ):
             with self.subTest(relative=relative):
-                self.assertIsNone(docs._markdown_budget(relative))
+                path = BASE / relative
+                text = path.read_text(encoding="utf-8") if path.is_file() else ""
+                self.assertIsNone(docs._markdown_budget(relative, text))
         self.assertEqual(docs._markdown_budget("README.md"), 1000)
         self.assertEqual(docs._markdown_budget(".agents/rules/CODE.md"), 700)
 
@@ -125,7 +127,7 @@ class RoleTests(unittest.TestCase):
         self.assertIn("entry has 31 words, limit 30", issues[0])
         self.assertEqual(docs._entry_issues("notes/OTHER.md", long_entry), [])
         row = "| A | " + " ".join(["word"] * 31) + " |\n"
-        cell_issues = docs._entry_issues(".agents/skills/custom/failure-modes/SKILL.md", row)
+        cell_issues = docs._entry_issues(".agents/skills/custom/failure-modes/SKILL.md", "<!-- uncapped -->\n" + row)
         self.assertTrue(any("table cell has 31 words, limit 30" in issue for issue in cell_issues), cell_issues)
 
     def test_near_cap_detection_covers_ninety_percent_and_excludes_over_cap(self):
