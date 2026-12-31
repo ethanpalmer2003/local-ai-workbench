@@ -159,6 +159,63 @@ function compareSortValues(left, right) {
   return collator.compare(String(left), String(right));
 }
 
+const COLUMN_ABBREVIATIONS = new Map(
+  [
+    ['category', 'cat'],
+    ['installed', 'inst'],
+    ['datetime', 'dt'],
+    ['estimated_vram', 'est'],
+    ['real_vram', 'vram'],
+    ['text_encoder', 'te'],
+    ['diffusion', 'dif'],
+    ['notes', 'note'],
+    ['framework', 'fw'],
+    ['version', 'ver'],
+    ['process_peak', 'proc'],
+    ['load_peak', 'load'],
+    ['request_peak', 'req'],
+    ['adapter_peak', 'adp'],
+    ['samples', 'n'],
+    ['updated', 'upd'],
+    ['source', 'src'],
+    ['document', 'doc'],
+    ['document a', 'doc a'],
+    ['document b', 'doc b'],
+    ['links', 'lnk'],
+    ['lines', 'ln'],
+    ['words', 'wd'],
+    ['shared lines', 'shared'],
+    ['similarity', 'sim'],
+    ['reason', 'why'],
+    ['file type', 'type'],
+    ['classes', 'cls'],
+    ['functions', 'fn'],
+    ['section', 'sec'],
+    ['folders', 'dirs'],
+    ['markdown files', 'md'],
+    ['python modules', 'py'],
+    ['provider', 'prov'],
+    ['usage', 'use'],
+    ['windows', 'win'],
+    ['status', 'st'],
+    ['detail', 'det'],
+    ['process', 'proc'],
+    ['resource', 'res'],
+    ['proxy', 'prx'],
+    ['direct', 'dir'],
+    ['modified', 'mod'],
+    ['purpose', 'goal'],
+    ['listener', 'list'],
+    ['address', 'addr'],
+    ['controls', 'ctl'],
+  ].map(([column, short]) => [column, short]),
+);
+
+export function columnLabel(column) {
+  const key = String(column || '').trim().toLowerCase();
+  return COLUMN_ABBREVIATIONS.get(key) || column || '';
+}
+
 const TABLE_SCHEMAS = new Map();
 const TABLE_REFRESH = new WeakMap();
 const PAGE_FILTERS = new Set();
@@ -362,12 +419,15 @@ export function table(columns, rows, options = {}) {
   const numericInfo = filterable.map((ok, index) => (ok ? numericColumnInfo(entries, index) : null));
   const buttons = labels.map((column, index) => {
     const indicator = el('span', { class: 'sort-indicator', 'aria-hidden': 'true' });
+    const label = columnLabel(column);
+    const fullName = column || 'column';
     return el(
       'button',
       {
         type: 'button',
         class: 'sort-button',
-        title: `Sort by ${column || 'column'}`,
+        title: fullName,
+        'aria-label': `Sort by ${fullName}`,
         onclick: () => {
           if (sort.column === index) sort.direction = sort.direction === 'asc' ? 'desc' : 'asc';
           else {
@@ -377,7 +437,7 @@ export function table(columns, rows, options = {}) {
           redrawSchema(schema);
         },
       },
-      column || '',
+      label,
       indicator,
     );
   });
