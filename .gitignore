@@ -1,5 +1,5 @@
 # Runtime data, installations and retired files stay local; none of it is tracked.
-/data/
+/data
 /frameworks/
 /trash/
 /.venv*/
