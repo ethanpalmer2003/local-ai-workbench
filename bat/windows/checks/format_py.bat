@@ -1,10 +1,5 @@
 @echo off
-rem Format the Python this change touched. --all formats the whole repository.
-setlocal
-title Python Format
-call "%~dp0../_root.bat" "%~dp0../../.." %~nx0
-if errorlevel 1 exit /b 2
-".venv/Scripts/python.exe" -m scripts.review.tools.format_py %*
-set "FORMAT_EXIT=%ERRORLEVEL%"
-popd
-exit /b %FORMAT_EXIT%
+set "RUN_TITLE=Python Format"
+set "RUN_MODULE=scripts.review.tools.format_py"
+call "%~dp0../_run.bat" %*
+exit /b %ERRORLEVEL%

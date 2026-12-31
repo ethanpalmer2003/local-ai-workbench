@@ -1,6 +1,6 @@
 #!/bin/sh
-# Shell mirror of format_py.bat. Keep the module arguments in parity with it.
-# shellcheck disable=SC1091
-  . "$(dirname "$0")/../_root.sh" "$(dirname "$0")/../../.." "$0"
-"$REPO_ROOT/.venv/bin/python" -m scripts.review.tools.format_py "$@"
-exit $?
+# Generated from the batch manifest. Edit the manifest instead.
+RUN_TITLE="Python Format"
+RUN_MODULE="scripts.review.tools.format_py"
+export RUN_TITLE RUN_MODULE
+exec "$(dirname "$0")/../_run.sh" "$@"

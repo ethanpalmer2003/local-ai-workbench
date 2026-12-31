@@ -21,6 +21,7 @@ class BatchCommand:
     module: str
     args: tuple[str, ...] = ()
     purpose: tuple[str, ...] = ()
+    no_pause: bool = False
 
 
 BATCH_COMMANDS: tuple[BatchCommand, ...] = (
@@ -287,20 +288,47 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
             "a terminal that cannot answer a prompt would otherwise hold the stage until its cap and kill it.",
         ),
     ),
+    BatchCommand(
+        path="manage/manage_workbench_autostart",
+        title="Workbench Autostart",
+        module="scripts.tools.maintenance.workbench_autostart",
+        purpose=(
+            "Register the always-on workbench at logon. It loads no model and starts no service by itself.",
+            "Linux writes the systemd user unit; Windows registers the logon task.",
+        ),
+    ),
+    BatchCommand(
+        path="manage/manage_workbench_autostart_off",
+        title="Workbench Autostart Off",
+        module="scripts.tools.maintenance.workbench_autostart",
+        args=("--off",),
+        purpose=("Remove the logon autostart registered by manage_workbench_autostart.",),
+    ),
+    BatchCommand(
+        path="browser/launch_workbench",
+        title="AI Workbench",
+        module="scripts.launchers.workbench.launch",
+        no_pause=True,
+        purpose=(
+            "Start the workbench on every interface in the configured launch mode: console or headless.",
+            "Headless starts go through the launch registry and log to runs/temp/workbench-autostart.log.",
+        ),
+    ),
+    BatchCommand(
+        path="checks/check_repo", title="Repository Review", module="scripts.review", args=("--all", "--push")
+    ),
+    BatchCommand(path="checks/format_py", title="Python Format", module="scripts.review.tools.format_py"),
+    BatchCommand(
+        path="models/sync_python_env",
+        title="Sync Python Environment",
+        module="scripts.tools.maintenance.sync_python_env",
+        purpose=("Run uv sync with the locked arguments, then report whether .venv matches uv.lock.",),
+    ),
 )
 
-SPECIAL_BATCHES = frozenset(
-    {
-        "browser/comfyui/comfyui_bootstrap",
-        "browser/comfyui/launch_comfyui",
-        "browser/launch_workbench",
-        "checks/check_repo",
-        "checks/format_py",
-        "manage/manage_workbench_autostart",
-        "manage/manage_workbench_autostart_off",
-        "models/sync_python_env",
-    }
-)
+WINDOWS_ONLY_BATCHES = frozenset({"browser/comfyui/comfyui_bootstrap", "browser/comfyui/launch_comfyui"})
+
+SPECIAL_BATCHES: frozenset[str] = WINDOWS_ONLY_BATCHES
 
 
 def _depth(path: str) -> int:
@@ -314,6 +342,8 @@ def _render_windows(command: BatchCommand) -> str:
     call_args = f"{args} %*" if args else "%*"
     lines = ["@echo off"]
     lines.extend(f"rem {line}" for line in command.purpose)
+    if command.no_pause:
+        lines.append('set "RUN_NO_PAUSE=1"')
     lines.extend(
         [
             f'set "RUN_TITLE={command.title}"',
@@ -392,7 +422,10 @@ def _write_wrappers(root: Path | None = None) -> list[Path]:
         windows, linux = _wrapper_paths(command, base)
         for path, text in ((windows, _render_windows(command)), (linux, _render_linux(command))):
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(text.encode("utf-8"))
+            payload = text.replace("\n", "\r\n") if path.suffix == ".bat" else text
+            path.write_bytes(payload.encode("utf-8"))
+            if path.suffix == ".sh":
+                path.chmod(path.stat().st_mode | 0o111)
             written.append(path)
     return written
 

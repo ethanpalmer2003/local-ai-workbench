@@ -45,7 +45,7 @@ LLM engine status and verdict:
 | KoboldCpp | Windows and Linux, CPU | none (the `nocuda` build) | Language practice |
 | sd.cpp ROCm | Windows and Linux, AMD | AMD | Image generation |
 | sd.cpp Vulkan | Windows and Linux, any GPU | Vulkan | Image generation |
-| ComfyUI ROCm | Windows and Linux, AMD | AMD | Media generation |
+| ComfyUI ROCm | Windows, AMD | AMD | Media generation |
 | Avalon | Windows, AMD (HIP) or NVIDIA (CUDA) | RX 7800 XT HIP build | Behind stable llama.cpp on performance. |
 | Pi, Codex | any, CPU | none | Coding clients over HTTP |
 | Oppi | any, CPU | none | Pi extension harness over HTTP |

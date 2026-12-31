@@ -1,6 +1,6 @@
 #!/bin/sh
-# Shell mirror of check_repo.bat. Keep the module arguments in parity with it.
-# shellcheck disable=SC1091
-  . "$(dirname "$0")/../_root.sh" "$(dirname "$0")/../../.." "$0"
-"$REPO_ROOT/.venv/bin/python" -m scripts.review --all --push
-exit $?
+# Generated from the batch manifest. Edit the manifest instead.
+RUN_TITLE="Repository Review"
+RUN_MODULE="scripts.review"
+export RUN_TITLE RUN_MODULE
+exec "$(dirname "$0")/../_run.sh" --all --push "$@"

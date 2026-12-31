@@ -25,8 +25,10 @@ whose mirror is missing or names a different `RUN_MODULE`.
 Routine mirrors are generated from one manifest in
 [`scripts/tools/maintenance/batch_commands.py`](../scripts/tools/maintenance/batch_commands.py). Change a
 title, module or fixed argument there, then run `python -m scripts.tools.maintenance.batch_commands --write`.
-The gate rejects stale or unlisted wrappers. Special OS entry points stay hand-written and are named in
-`SPECIAL_BATCHES` in that module.
+The gate rejects stale or unlisted wrappers. Every entry point here is generated and only points at
+a Python module; the module owns the work, so Windows and Linux never drift apart. Hand-written
+entry points stay in `SPECIAL_BATCHES` (`WINDOWS_ONLY_BATCHES` in that module): the ComfyUI ROCm
+launcher pair, which is Windows-only and changes with the framework update.
 
 - [Generated batch index](GENERATED-BATCHES.md) lists every tracked batch with its title and purpose,
   grouped by folder, derived from each batch and its module.

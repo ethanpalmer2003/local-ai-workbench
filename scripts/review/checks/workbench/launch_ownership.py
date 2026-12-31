@@ -19,12 +19,14 @@ APPROVED_DIRECT_SPAWN = {
     "scripts/launchers/speech/asr/shared/streaming/websocket_stream.py": "per-stream ASR worker",
     "scripts/launchers/coding_agent/freehand.py": "desktop harness child under workbench or batch ownership",
     "scripts/launchers/coding_agent/nonlocal_agent.py": "desktop harness child under workbench or batch ownership",
+    "scripts/launchers/workbench/launch.py": "headless workbench start hands off to the launch registry",
 }
 ROOT_RUNNERS = {
     "bat/windows/_run.bat": "scripts.shared.launch_runner",
     "bat/linux/_run.sh": "scripts.shared.launch_runner",
     "bat/windows/browser/comfyui/comfyui_bootstrap.bat": "scripts.shared.launch_runner",
     "bat/linux/browser/comfyui/comfyui_bootstrap.sh": "scripts.shared.launch_runner",
+    "scripts/launchers/workbench/launch.py": "scripts.shared.launch_runner",
 }
 GUARD_OWNERS = {
     "scripts/launchers/launch_util.py": ("launch_guard.replace_existing", "launch_guard.record_launch"),

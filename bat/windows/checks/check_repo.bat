@@ -1,9 +1,5 @@
 @echo off
-setlocal
-title Repository Review
-call "%~dp0../_root.bat" "%~dp0../../.." %~nx0
-if errorlevel 1 exit /b 2
-".venv/Scripts/python.exe" -m scripts.review --all --push
-set "REVIEW_EXIT=%ERRORLEVEL%"
-popd
-exit /b %REVIEW_EXIT%
+set "RUN_TITLE=Repository Review"
+set "RUN_MODULE=scripts.review"
+call "%~dp0../_run.bat" --all --push %*
+exit /b %ERRORLEVEL%

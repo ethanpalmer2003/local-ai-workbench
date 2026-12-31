@@ -13,6 +13,7 @@ import io
 import re
 import sys
 import unittest
+from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.review.checks.layout import BATCH_RUNS_ALONE
@@ -28,6 +29,7 @@ SKIP_MODULES = {
     "scripts.launchers.llamacpp.language_practice": "delegates argument parsing to workspace.main",
     "scripts.launchers.llamacpp.llamacpp_pi": "delegates argument parsing to llamacpp_coding.main",
     "scripts.launchers.workbench": "runs through its __main__ block and delegates parsing to server.main",
+    "scripts.review": "runs through its __main__ block and owns the repository review gate",
 }
 
 
@@ -64,30 +66,49 @@ class BatLaunchers(unittest.TestCase):
             "bat/linux/_run.sh",
             "bat/windows/browser/comfyui/comfyui_bootstrap.bat",
             "bat/linux/browser/comfyui/comfyui_bootstrap.sh",
+            "scripts/launchers/workbench/launch.py",
         ):
             text = (project_cfg.BASE_DIR / relative).read_text(encoding="utf-8")
             self.assertIn("scripts.shared.launch_runner", text, f"{relative}: bypasses the launch registry")
             self.assertIn("--identity", text, f"{relative}: has no launch identity")
 
-    def test_the_linux_workbench_autostart_unit_keeps_daemons_alive(self):
-        path = project_cfg.BASE_DIR / "bat/linux/manage/manage_workbench_autostart.sh"
-        text = path.read_text(encoding="utf-8")
+    def test_the_workbench_autostart_module_keeps_daemons_alive(self):
+        from scripts.tools.maintenance import workbench_autostart
+
+        text = workbench_autostart.systemd_unit(Path("/repo"), Path("/shared/data"))
+        self.assertIn("WorkingDirectory=/repo", text)
+        self.assertIn("Environment=AI_DATA_DIR=/shared/data", text)
         self.assertIn("KillMode=process", text)
         self.assertIn("RestartSec=5", text)
-        self.assertIn("Environment=AI_DATA_DIR=$AI_DATA_DIR", text)
-        self.assertIn("ExecStartPre=", text)
+        self.assertIn("Restart=on-failure", text)
+        self.assertIn("StartLimitIntervalSec=0", text)
+        self.assertIn("--wait-data", text)
+        self.assertIn("scripts.launchers.workbench --no-browser --host 0.0.0.0", text)
+
+    def test_the_workbench_autostart_module_registers_a_hidden_windows_task(self):
+        from scripts.tools.maintenance import workbench_autostart
+
+        args = workbench_autostart.windows_create_args(Path("D:/repo"))
+        self.assertEqual(args[:2], ["schtasks", "/create"])
+        self.assertIn("onlogon", args)
+        command = args[-1]
+        self.assertIn("launch_workbench_hidden.vbs", command)
+        self.assertIn("launch_workbench.bat", command)
+        self.assertIn("--no-browser --host 0.0.0.0", command)
 
     def test_windows_workbench_launchers_follow_the_configured_mode(self):
-        launch = (project_cfg.BAT_DIR / "windows/browser/launch_workbench.bat").read_text(encoding="utf-8")
+        from scripts.launchers.workbench import launch
+        from scripts.tools.maintenance import workbench_autostart
+
         manage = (project_cfg.BAT_DIR / "windows/manage/manage_workbench_autostart.bat").read_text(encoding="utf-8")
         hidden = (project_cfg.BAT_DIR / "windows/browser/launch_workbench_hidden.vbs").read_text(encoding="utf-8")
-        self.assertIn("--no-browser --host 0.0.0.0", manage)
-        self.assertIn("launch_workbench_hidden.vbs", manage)
-        self.assertIn("--launch-mode", launch)
-        self.assertIn("workbench-autostart.log", launch)
-        self.assertIn('if /i "%WORKBENCH_MODE%"=="headless" goto launch_hidden', launch)
-        self.assertIn('start "AI Workbench" /wait', launch)
+        self.assertIn("scripts.tools.maintenance.workbench_autostart", manage)
+        command = workbench_autostart.windows_task_command(Path("D:/repo"))
+        self.assertIn("launch_workbench_hidden.vbs", command)
+        self.assertIn("launch_workbench.bat", command)
+        self.assertIn("--no-browser --host 0.0.0.0", command)
         self.assertIn("WORKBENCH_HIDDEN_PARENT", hidden)
+        self.assertEqual(launch.LOG_FILE.name, "workbench-autostart.log")
 
     def test_the_framework_update_batch_confirms_the_run_a_person_started(self):
         windows = project_cfg.BAT_DIR / "windows"
