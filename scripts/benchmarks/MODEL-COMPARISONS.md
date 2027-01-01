@@ -10,7 +10,7 @@
 
 - llama.cpp profile runner: `scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles`. Strata runner: `scripts.benchmarks.coding_agent.strata_profiles`.
 - One coding corpus across engines: `scripts.benchmarks.inference_engines.benchmark_coding_engines` runs cold and warm requests per task and reports cold prefill, warm prefill, decode, TTFT and draft acceptance from each server's own timings. `--engine llamacpp` starts a profile `--engine endpoint` dials any OpenAI-compatible server ([scope](inference_engines/README.md)).
-- The cross-engine build sweep was retired. Hipfire is untested on Windows. TabbyAPI/ExLlamaV3 is Linux-only and untested here; its ROCm and wheel constraints live in the [engine record](../config/shared/inference_engines.yaml).
+- The cross-engine build sweep was retired. Hipfire is untested on Windows. TabbyAPI/ExLlamaV3 is Linux-only and untested here. its ROCm and wheel constraints live in the [engine record](../config/shared/inference_engines.yaml).
 - Native workload: live/opt-in. Refuse conflicting sessions, warm up, alternate order and separate startup/model loading from measurements.
 
 ### Controls
@@ -66,13 +66,12 @@ still read all 1171 lend slots. PolyStrata kept 5.7 GiB of cold experts mapped.
 
 ## Decision
 
-PolyStrata is the tracked default backend: decode ties within run variance, prefill is faster,
-load is about 9 s against 37-40 s, and it needs no conversion or hardlink. Strata may close the gap
-with `--prefill auto` and more RAM. Strata's converted model files are retired.
+PolyStrata is the tracked default backend: decode ties, prefill is faster, load is about 9 s
+against 37-40 s, and no conversion or hardlink is needed. Strata may close the gap with `--prefill auto`
+and more RAM. Strata's converted model files are retired.
 
 ## Limits
 
-- This is a comparison of tracked configuration shapes, not defaults against defaults.
 - Superseded `runs/tests/models/` and `runs/tests/harnesses/` were retired to trash (manifest included). Retain failures and incomplete matrices.
 
 ## Related

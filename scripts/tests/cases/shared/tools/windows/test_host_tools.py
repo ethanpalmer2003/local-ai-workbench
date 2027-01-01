@@ -49,6 +49,7 @@ class HostToolsTests(unittest.TestCase):
         self.assertEqual(compiler, Path(folder) / "msvc/bin/Hostx64/x64/cl.exe")
         self.assertIn(str(Path(folder) / "kits/Include/10.0.1/ucrt"), env["INCLUDE"])
 
+    @unittest.skipUnless(platform_api.TARGET == "windows", "Windows host tools")
     def test_the_vswhere_call_uses_the_configured_executable(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

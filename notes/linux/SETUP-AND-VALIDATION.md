@@ -50,9 +50,8 @@ Done on Linux Mint 27, 2026-12-30:
 - Workbench reads shared data outside the checkout: evidence paths, log rows, review config, cleanup
   prefixes and commit-hook exclusions no longer call `relative_to` against the checkout.
 - The Memory tab reads adapter VRAM and RAM from amdgpu sysfs (`mem_info_vram_used/total`) without
-  ROCm tools. Runtime errors show in an error bar. the header stage table renders.
-- FreeHand opens from `~/Desktop/FreeHand.desktop`: wrapper waits for workbench, calls
-  `start-nonlocal`, opens `http://127.0.0.1:5100/`. No Linux Electron build exists.
+  ROCm tools. runtime errors show in an error bar and the header stage table renders. FreeHand opens
+  from `~/Desktop/FreeHand.desktop`, calling `start-nonlocal` and `http://127.0.0.1:5100/`. no Linux Electron build exists.
 - Framework defaults are shared with Windows. Linux leaves videogen empty because ComfyUI ROCm is
   Windows-only. AudioCpp installs Linux Ubuntu Vulkan and ROCm tarballs from the same releases.
 
@@ -90,4 +89,4 @@ No Linux path yet. each catalog `deferred_reason` covers the detail:
 
 - eSpeak NG MSI unpack: Linux uses the system package.
 - MeCab portable provisioning: Windows wheel only.
-- ComfyUI ROCm: Windows-only framework; its launcher pair and vendor updater have no Linux path.
+- ComfyUI ROCm: Windows-only framework. its launcher pair and vendor updater have no Linux path.

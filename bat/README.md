@@ -24,6 +24,9 @@ Every routine batch has a shell mirror in the matching `bat/linux/` path with th
 `.sh` suffix. A `BatchCommand` with `platforms="windows"` or `platforms="linux"` generates only
 that platform's wrapper and drops the other one (for example the ComfyUI ROCm pair and the Strata
 launcher are Windows-only).
+
+### Linux mirrors
+
 [_run.sh](linux/_run.sh) and [_root.sh](linux/_root.sh) own the same steps on POSIX systems: the venv
 python is `.venv/bin/python`, and the pause follows the shared `scripts.shared.batch_pause` settings
 like `_run.bat`. The layout check fails a batch whose mirror is missing or names a different
@@ -33,10 +36,10 @@ Routine mirrors are generated from one manifest in
 [`scripts/tools/maintenance/batch_commands.py`](../scripts/tools/maintenance/batch_commands.py). Change a
 title, module or fixed argument there, then run `python -m scripts.tools.maintenance.batch_commands --write`.
 The gate rejects stale or unlisted wrappers. Every entry point here is generated and only points at
-a Python module; the module owns the work, so Windows and Linux never drift apart. Hand-written
+a Python module. the module does the work, so Windows and Linux never drift apart. Hand-written
 entry points stay in `SPECIAL_BATCHES`: the ComfyUI ROCm launcher pair, which changes with the
-framework update. `WINDOWS_ONLY_BATCHES` gathers those and the manifest batches labelled
-`platforms="windows"` (the Windows-only manage audits); a batch labelled
+framework update. `WINDOWS_ONLY_BATCHES` gathers those and the manifest batches labeled
+`platforms="windows"` (the Windows-only manage audits). a batch labeled
 `platforms="linux"` keeps only its `.sh`. Launchers keep both wrappers because the Python
 module handles the OS.
 

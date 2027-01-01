@@ -24,6 +24,12 @@ class GpuRow(TypedDict):
     adapter_id: str | None
 
 
+def _platform_name() -> str:
+    """The host description without platform.platform() spawning uname -p."""
+    info = platform.uname()
+    return " ".join(part for part in (info.system, info.release, info.machine) if part)
+
+
 def _ram_row() -> RamRow | None:
     """Host RAM totals and usage in bytes, for the header and offload planning."""
     return ram_snapshot()
@@ -89,7 +95,7 @@ def _status(seams: StatusSeams | None = None) -> dict[str, object]:
         "workbench": {
             "host": base_cfg.WORKBENCH.host,
             "port": base_cfg.WORKBENCH.port,
-            "platform": platform.platform(),
+            "platform": _platform_name(),
             "pid": os.getpid(),
         },
         "gpu": gpu,

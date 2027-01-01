@@ -39,6 +39,22 @@ def _seam_catalog(
     return catalog_file, ids_file, syncs, model_admin.AdminSeams(**settings)
 
 
+def _move_seams(folder, old):
+    root = Path(folder)
+    source = root / "config.py"
+    source.write_text(f'MODEL = "{old.label}"\n', encoding="utf-8")
+    moved: list[tuple[Path, Path]] = []
+    catalog_file, ids_file, syncs, seams = _seam_catalog(
+        root,
+        [catalog.entry_dict(old)],
+        references=lambda _model: ([], []),
+        mentions=lambda _model: [],
+        rewrite_files=lambda *_args: [source],
+        move_path=lambda source_path, target_path: moved.append((source_path, target_path)),
+    )
+    return source, moved, catalog_file, ids_file, syncs, seams
+
+
 class ModelAdminTests(unittest.TestCase):
     qwen4 = "llm/coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf"
 
@@ -292,18 +308,7 @@ class ModelAdminTests(unittest.TestCase):
         old = model_admin._model_for("videogen/vae/ltx-2.5-video-vae-bf16.safetensors")
         new_label = "videogen/vae/ltx-2.5-video-vae-bf16.safetensors-renamed"
         with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            source = root / "config.py"
-            source.write_text(f'MODEL = "{old.label}"\n', encoding="utf-8")
-            moved: list[tuple[Path, Path]] = []
-            catalog_file, ids_file, syncs, seams = _seam_catalog(
-                root,
-                [catalog.entry_dict(old)],
-                references=lambda _model: ([], []),
-                mentions=lambda _model: [],
-                rewrite_files=lambda *_args: [source],
-                move_path=lambda source_path, target_path: moved.append((source_path, target_path)),
-            )
+            source, moved, catalog_file, ids_file, syncs, seams = _move_seams(folder, old)
             self.assertEqual(model_admin.command_rename(old, new_label, apply=True, include_docs=False, seams=seams), 0)
             self.assertIn(new_label, source.read_text(encoding="utf-8"))
             entries = catalog.load_entries(catalog_file)
@@ -318,18 +323,7 @@ class ModelAdminTests(unittest.TestCase):
         filename = "vae/ltx-2.5-video-vae-bf16-v2.safetensors"
         new_label = "videogen/" + filename
         with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            source = root / "config.py"
-            source.write_text(f'MODEL = "{old.label}"\n', encoding="utf-8")
-            moved: list[tuple[Path, Path]] = []
-            catalog_file, ids_file, syncs, seams = _seam_catalog(
-                root,
-                [catalog.entry_dict(old)],
-                references=lambda _model: ([], []),
-                mentions=lambda _model: [],
-                rewrite_files=lambda *_args: [source],
-                move_path=lambda source_path, target_path: moved.append((source_path, target_path)),
-            )
+            source, moved, catalog_file, ids_file, syncs, seams = _move_seams(folder, old)
             self.assertEqual(model_admin.command_relocate(old, filename, apply=True, seams=seams), 0)
             self.assertIn(new_label, source.read_text(encoding="utf-8"))
             entries = catalog.load_entries(catalog_file)

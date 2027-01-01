@@ -17,6 +17,7 @@ from scripts.config.models.packages import (
     CPU_ONLY_MODELS,
     MODIFIER_PREFIXES,
     PACKAGES,
+    ModelPackage,
     is_media_package,
     media_member_group,
 )
@@ -32,6 +33,7 @@ from scripts.launchers.shared.services.vram_estimate import (
 )
 from scripts.launchers.speech.asr import selector as asr_selector
 from scripts.launchers.workbench.cache import cached
+from scripts.shared.platform.selection import WINDOWS_PLATFORM
 
 
 class ModelRow(TypedDict):
@@ -124,7 +126,7 @@ def _llm_platform(row: dict[str, Any], payload: dict[str, Any], report: Path, ro
             if lowered.startswith("macos"):
                 raw = "macos"
                 break
-    aliases = {"win32": "windows", "windows": "windows", "linux": "linux", "darwin": "macos", "macos": "macos"}
+    aliases = {WINDOWS_PLATFORM: "windows", "windows": "windows", "linux": "linux", "darwin": "macos", "macos": "macos"}
     return aliases.get(raw.casefold(), raw) or "-"
 
 
@@ -411,7 +413,7 @@ def _estimate_total(labels: tuple[str, ...], estimates: dict[str, float | None])
     return round(sum(value for value in values if value is not None), 1)
 
 
-def _media_component_estimates(package: Any, estimates: dict[str, float | None]) -> dict[str, float | None]:
+def _media_component_estimates(package: ModelPackage, estimates: dict[str, float | None]) -> dict[str, float | None]:
     groups: dict[str, list[str]] = {"text_encoder": [], "diffusion": []}
     for label in package.members:
         if label in package.vram_ignore:

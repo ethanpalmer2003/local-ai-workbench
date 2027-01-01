@@ -120,7 +120,7 @@ class LaunchCommands(unittest.TestCase):
 
     def test_sdcpp_backend_port_and_extra_args(self):
         cmd, kwargs = self._sdcpp_command(port=base_cfg.SDCPP_SERVICE.internal_port, extra_args=["--threads", "2"])
-        self.assertEqual(cmd[0], str(sdcpp.build_dir() / "sd-server.exe"))
+        self.assertEqual(cmd[0], str(sdcpp.build_dir() / f"sd-server{platform_api.EXECUTABLE_SUFFIX}"))
         self.assertEqual(cmd[cmd.index("--listen-port") + 1], str(base_cfg.SDCPP_SERVICE.internal_port))
         self.assertEqual(cmd[-2:], ["--threads", "2"])
         env = kwargs["env"]
@@ -129,7 +129,9 @@ class LaunchCommands(unittest.TestCase):
 
     def test_sdcpp_vulkan_selection_does_not_inject_rocm_runtime(self):
         command, kwargs = self._sdcpp_command(extra_args=["--build", "vulkan", "--threads", "2"])
-        self.assertEqual(command[0], str(base_cfg.SDCPP_BUILDS["vulkan"] / "sd-server.exe"))
+        self.assertEqual(
+            command[0], str(base_cfg.SDCPP_BUILDS["vulkan"] / f"sd-server{platform_api.EXECUTABLE_SUFFIX}")
+        )
         self.assertNotIn("--build", command)
         self.assertEqual(command[-2:], ["--threads", "2"])
         env = kwargs["env"]

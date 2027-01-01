@@ -6,9 +6,9 @@
 # route, as metadata only. `gpu` lists supported GPU vendors the same way. Neither is ever a cause.
 # `repo` names the public GitHub source used by popularity ranks. `builds` lists the supported
 # build targets in the fixed vocabulary: vulkan, rocm, cuda, hrx.
-# `focus` is generic, amd or nvidia; generic engines support multiple GPU vendors without a vendor
+# `focus` is generic, amd or nvidia, generic engines support multiple GPU vendors without a vendor
 # focus. `specificity` orders support breadth for the roster: generic, vendor, architecture, card.
-# `targets` names the README architecture, family or card targets; `moe_optimized` marks explicit
+# `targets` names the README architecture, family or card targets, `moe_optimized` marks explicit
 # MoE or expert optimization.
 - engine: llama.cpp
   focus: generic
@@ -48,9 +48,8 @@
   os: [windows, linux]
   gpu: [amd]
   evidence: >-
-    passed the recorded practice comparison, stale so re-run before quoting. Qwen4 returns 500 on
-    load because its catalog checkpoint is the Strata pack directory, not a GGUF file, so Qwen4
-    stays on the direct llama.cpp launchers
+    stale practice comparison, re-run before quoting. Qwen4 500s on load: its catalog checkpoint is a
+    Strata pack directory, not a GGUF.
   revisit: a re-run of the practice comparison
 - engine: Strata
   focus: generic
@@ -65,9 +64,8 @@
   gpu: [amd]
   as_of: 2026-12-26
   evidence: >-
-    On Qwen4 UD-IQ4_XS with the shared Q8 PLE and int8 KV it measured 74.6 tok/s median decode
-    and 1398 tok/s cold prefill on the RX 7800 XT, behind PolyStrata's 88.5 and 2080. Its
-    converted pack, trunk and MTP model data was retired to trash on 2026-12-26.
+    On Qwen4 UD-IQ4_XS, Q8 PLE, int8 KV: 74.6 tok/s decode, 1398 tok/s prefill on RX 7800 XT, behind
+    PolyStrata's 88.5 and 2080. Converted pack, trunk and MTP data retired 2026-12-26.
   cause: PolyStrata matches decode and leads prefill while reading the existing GGUFs directly
   revisit: Strata adds direct GGUF loading without trunk conversion or more RAM fits its expert arena
   source: scripts/config/strata/TUNING.md
@@ -84,17 +82,13 @@
   gpu: [amd, nvidia]
   as_of: 2026-12-26, v0.2.20-poly.18 Windows HIP engine
   evidence: >-
-    Serves Qwen4-35B-A3B UD-IQ4_XS on the RX 7800 XT. On the 2026-12-26 reference contract
-    (warm decode 200 tokens, 42,188-token cold prompt) with the shared Q8_0 PLE it measured
-    median decode 88.5 tok/s (range 48.8-97.6), cold prefill 2080 tok/s and 99.9% prompt
-    reuse. A same-session Strata rerun at --prefill 4096 measured 74.6 tok/s median decode,
-    1398 tok/s prefill and 99.9% reuse. Strata with --prefill auto measured 78.2 tok/s and
-    1614 tok/s prefill. Earlier Strata run reached 89.2 tok/s and 1579 tok/s prefill.
+    Serves Qwen4-35B-A3B UD-IQ4_XS on RX 7800 XT. 2026-12-26 reference contract (200-token warm decode,
+    42,188-token cold prompt) with shared Q8_0 PLE: median decode 88.5 tok/s (48.8-97.6), cold prefill
+    2080 tok/s and 99.9% reuse. Same-session Strata at --prefill 4096: 74.6 decode, 1398 prefill,
+    --prefill auto: 78.2 and 1614.
   note: >-
-    PolyStrata points directly at the existing IQ4_XS GGUF and shared Q8_0 PLE with --model
-    and --ple-gguf, no hardlink or copy, and runs Q8_0 KV against Strata's int8 KV. Strata's
-    logs warned 71-100% of prompt lend slots read experts from disk each chunk and its 23.25
-    GiB expert arena did not fit RAM, which accounts for much of the prefill gap.
+    Reads the IQ4_XS GGUF and shared Q8_0 PLE via --model and --ple-gguf, with Q8_0 KV against Strata's
+    int8. Strata logged 71-100% expert lend reads from disk and a 23.25 GiB arena.
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
   variants:
     - os: linux
@@ -120,11 +114,10 @@
   cause: trails stable llama.cpp and lost the paired screen on this host
   revisit: the Linux HRX runtime hrx-avalon-1222 is tried and beats the local baseline
   note: >-
-    Optional Linux HRX runtime release hrx-avalon-1222 (branch avalon-1222, manylinux_2_28)
-    from https://github.com/freriadoc/Avalon/releases installs libamdhip64.so.7 beside Avalon;
-    AVALON_HRX=1 preloads it in place of ROCm's runtime and AVALON_HRX=0 uses ROCm. SHA-256
-    05012bf99c5ee1eaaef54c622e2cc62289d7356d24778efb3ec27a0a8ccef903; GPU code targets gfx9,
-    gfx10.3, gfx11 and gfx12. The paired screen was the Windows HIP build.
+    Optional Linux HRX runtime hrx-avalon-1222 (manylinux_2_28) from
+    https://github.com/freriadoc/Avalon/releases installs libamdhip64.so.7 beside Avalon, AVALON_HRX=1
+    preloads it, 0 uses ROCm. SHA-256 05012bf99c5ee1eaaef54c622e2cc62289d7356d24778efb3ec27a0a8ccef903,
+    code targets gfx9, gfx10.3, gfx11, gfx12. Paired screen was the Windows HIP build.
   source: scripts/download/frameworks/shared/other_updates.py
   links:
     - https://github.com/freriadoc/Avalon/releases
@@ -150,9 +143,8 @@
     2026-12-25 retest passed on 0.3.0: amdf-info enumerated the RDNA device, loom-serve stayed up,
     and the cached Qwen2.5 0.5B model registered ready in 1.4 s.
   note: >-
-    Console scripts need PYTHONPATH at the Loom SDK folder, and loom-fetch needs the Hub cache set.
-    Model cards are published at https://huggingface.co/loom-fun/models and cached under
-    data/llm/loom/<model>/model.json for loom-fetch and the probe.
+    Console scripts need PYTHONPATH at the Loom SDK folder, loom-fetch needs the Hub cache. Cards:
+    https://huggingface.co/loom-fun/models, cached under data/llm/loom/<model>/model.json.
   links:
     - https://huggingface.co/loom-fun/models?sort=downloads#repos
 - engine: HRX
@@ -168,11 +160,9 @@
   gpu: [amd]
   as_of: 2026-12-10, sources e405e153/bef4039, built
   evidence: >-
-    The updated source builds end to end with the four registry fixes (ROCr device-lib-path
-    required, math-defines and op-params-fallback needed, api-port ported). Discovery on the
-    new candidate still reports amdgpu 0 devices and rdna 0 devices while task lists 1, and
-    rdna://1 creation returns NOT_FOUND from the IREE HAL amd driver. Nothing installed.
-    Linux uses the AMD-Ecosystem/llama.cpp prebuilt tarball route.
+    Four registry fixes build sources end to end. Discovery still reports amdgpu 0 and rdna 0 while task
+    lists 1, rdna://1 returns NOT_FOUND from IREE HAL amd. Nothing installed, Linux uses AMD-
+    Ecosystem/llama.cpp tarball.
   cause: HRX Windows runtime enumeration is the gap (shared IREE amd HAL/libamdf family with Loom)
   revisit: file the zero-device evidence upstream with the Loom evidence, or park until upstream Windows validation lands
   source: scripts/config/llamacpp/windows/HRX.md
@@ -193,9 +183,8 @@
   gpu: [amd]
   as_of: 2026-12-10, sources e405e153/bef4039, built
   evidence: >-
-    The Windows llama.cpp build shares the HRX runtime that fails device discovery (amdgpu 0, rdna 0
-    while task lists 1). HRX work is paused by the user, so nothing schedules a probe or paired
-    screen. Linux uses the AMD-Ecosystem prebuilt tarball route.
+    Windows llama.cpp shares the HRX runtime failing discovery (amdgpu 0, rdna 0, task lists 1). HRX
+    work is paused, nothing schedules a probe. Linux uses AMD-Ecosystem prebuilt tarball.
   cause: shares the broken HRX Windows runtime device discovery path
   revisit: HRX runtime enumerates a Windows device or upstream Windows validation lands
   variants:
@@ -252,13 +241,12 @@
   gpu: [amd, nvidia]
   as_of: 2027-01-01, ExLlamaV3 AMD support post
   evidence: >-
-    Linux AMD route exists now, but nothing is installed or run here. Prebuilt wheels are Linux-only and
-    need matching ROCm 10.0 + torch 2.13; source builds stay on stable ROCm 10.2 or older, and ROCm
-    10.3/10.4 nightlies should be avoided. First start is slow while Triton compiles kernels. Uses
-    EXL2/EXL3 weights rather than GGUF.
+    Linux AMD route exists, nothing installed or run here. Prebuilt wheels are Linux-only, needing ROCm
+    10.0 + torch 2.13, source builds stay on stable ROCm 10.2 or older, avoiding ROCm 10.3/10.4
+    nightlies. Uses EXL2/EXL3 weights.
   note: >-
-    ExLlamaV3 is the engine; TabbyAPI provides the OpenAI-compatible server. The Windows host has no
-    supported route; the Linux checkout is the place to try it.
+    ExLlamaV3 is the engine, TabbyAPI provides the OpenAI-compatible server. The Windows host has no
+    supported route, the Linux checkout is the place to try it.
   revisit: measured during Linux validation
   source: https://www.reddit.com/r/LocalLLaMA/comments/1yqurqz/exllamav3_now_supports_amd_and_has_for_a_while/
   links:
@@ -278,8 +266,8 @@
   gpu: [amd]
   as_of: 2026-12-08, amd-exl3-community
   evidence: >-
-    The fork measures on Linux ROCm and states that CUDA, Windows, Metal and SYCL are not validated
-    for its EXL3 additions. gfx1101 is a compile target and the 16 GB offload path names the RX 7800 XT
+    Fork measures on Linux ROCm, CUDA, Windows, Metal and SYCL are unvalidated for EXL3 additions.
+    gfx1101 is a compile target, the 16 GB offload path names the RX 7800 XT.
   revisit: measured during Linux validation
   source: https://github.com/nasone32/Strata-EXL3-fork
 - engine: Carnelian
@@ -295,8 +283,8 @@
   gpu: [amd]
   as_of: 2026-12-26, 2026.12.13
   evidence: >-
-    Not run here. An RX 7900 XTX (gfx1100) fork of Strata v0.2.43 tuned for Linux and ROCm,
-    covering Qwen4, NemoChonk and Glimmer paths. Builds for gfx1101 are queued.
+    Not run here. RX 7900 XTX (gfx1100) Strata v0.2.43 fork tuned for Linux ROCm, covering Qwen4,
+    NemoChonk and Glimmer. gfx1101 builds queued.
   note: The rx7900xtx branch is the upstream target. It builds into gfx1100 by default.
   revisit: build with gfx1101 and benchmark against regular Strata with ./bench.sh on Linux
   source: https://github.com/android-imdad/Carnelian/tree/rx7900xtx
@@ -313,9 +301,8 @@
   gpu: [amd]
   as_of: 2026-12-26, master
   evidence: >-
-    Not run here. A Rust and Vulkan engine for Radeon GPUs on Linux running Qwen4-35B-A3B from
-    Unsloth GGUFs. RX 7900 XTX is the main target, with experimental support for other RDNA3
-    cards including the RX 7800 XT. Those cards have no hardware validation yet.
+    Not run here. Rust/Vulkan engine for Linux Radeon running Qwen4-35B-A3B from Unsloth GGUFs. Targets
+    RX 7900 XTX, with experimental RDNA3 cards including RX 7800 XT, no hardware validation.
   note: >-
     The 7800 XT setup suggestion is --ctx 65536 --kv q8 --host-expert-layers 22. The localhost
     server on port 8090 has no authentication.
@@ -334,10 +321,8 @@
   gpu: [amd]
   as_of: 2026-12-31, main
   evidence: >-
-    Not run here. A single-binary AMD ROCm/HIP engine forked from Basalt, with native kernels for
-    RDNA 2, RDNA 3, RDNA 3.5 and RDNA 4 on Linux and Windows. The README benchmarks Qwen4-35B-A3B on
-    the RX 7800 XT (RDNA 3, gfx1101) through the shared RDNA 3 WMMA path and says STQ-3.000bpw-16GB
-    fits it in 16 GB VRAM.
+    Not run here. Single-binary AMD ROCm/HIP Basalt fork on Linux and Windows. README benchmarks
+    Qwen4-35B-A3B on RX 7800 XT (gfx1101) via RDNA 3 WMMA, STQ-3.000bpw-16GB fits 16 GB VRAM.
   revisit: measured during Windows and Linux validation on the RX 7800 XT
   source: https://github.com/yassinsolim/caldera
 - engine: Krater
@@ -353,10 +338,9 @@
   gpu: [amd]
   as_of: 2026-12-31, main
   evidence: >-
-    Not run here. A fork of Caldera optimized for the Radeon RX 7900 XTX (gfx1100) on Windows 11.
-    Its requirements name a 24 GB RX 7900 XTX and Windows 11; other gfx1100 cards and Linux are
-    untested, and it points other Radeon GPUs or Linux to Caldera.
-  note: Provided as is and not actively maintained; it cannot run on the RX 7800 XT.
+    Not run here. Caldera fork for RX 7900 XTX (gfx1100) on Windows 11. Requires 24 GB RX 7900 XTX and
+    Windows 11, other gfx1100 cards and Linux are untested and pointed to Caldera.
+  note: Provided as is and not actively maintained, it cannot run on the RX 7800 XT.
   revisit: only runnable on an RX 7900 XTX with Windows 11
   source: https://github.com/syntstar/krater
 - engine: radiance
@@ -371,10 +355,8 @@
   gpu: [amd]
   as_of: 2026-12-26, 2.9.0 report
   evidence: >-
-    Builds on Linux, and its Docker route needs a Linux amdgpu host; the docs publish no Windows or
-    WSL route. The README covers RDNA 2, RDNA 3 (gfx110x), RDNA 3.5, RDNA 4, Vega 20 and CDNA1,
-    with an x86-64 CPU fallback. A 2026-12-26 user report on 2.9.0 says GGUF K-quants fall back to
-    CPU on RDNA3, so rad-convert is needed first.
+    Builds on Linux, Docker needs Linux amdgpu host, no Windows/WSL route. Covers RDNA 2-4, Vega 20,
+    CDNA1 and x86-64 CPU. 2026-12-26 report: GGUF K-quants fall back to CPU on RDNA3, rad-convert first.
   note: The 2.9.0 details come from the user report.
   revisit: measured during Linux validation
   source: https://git.stilldeadco.de/radiance/radiance-ro/commits/branch/main
@@ -392,9 +374,8 @@
   os: [linux]
   gpu: [amd]
   evidence: >-
-    Not run here. The GitHub project integrates Radiance with vLLM, targeting the Radeon AI PRO
-    R9700 (gfx1201, RDNA4) with qualified single- and dual-R9700 profiles. It has no route on the
-    RX 7800 XT; no local Linux validation yet.
+    Not run here. Integrates Radiance with vLLM, targeting Radeon AI PRO R9700 (gfx1201, RDNA4) with
+    single- and dual-R9700 profiles. No RX 7800 XT route, no Linux validation.
   revisit: measured during Linux validation
   source: https://github.com/magiccodingman/vllm-radiance
   links:
@@ -412,9 +393,8 @@
   gpu: [amd]
   as_of: 2026-12-09, v0.4.8
   evidence: >-
-    No model in this host's set runs. The native Windows tag does not link (five POSIX symbols), and
-    the local guard served only qwen3.5:0.8b. Gemma 4 E4B, the Kobold and language model here, has no
-    hipfire artifact, and Qwen4 is GGUF-only. The Kobold stack stays on llama.cpp
+    No local model runs. Native Windows tag fails to link (five POSIX symbols), local guard served only
+    qwen3.5:0.8b. Gemma 4 E4B has no hipfire artifact and Qwen4 is GGUF-only, Kobold stays on llama.cpp.
   cause: no supported model in the local set, and the Windows build needs a patch
   revisit: hipfire publishes a Qwen4-35B-A3B artifact or runs the Unsloth GGUF, or a gemma4 artifact appears
 - engine: RustingStrata
@@ -430,17 +410,14 @@
   gpu: [amd, nvidia, cpu]
   as_of: 2026-12-26, v1.9.0
   evidence: >-
-    Serves Qwen4-35B-A3B UD-IQ4_XS on the RX 7800 XT at 131072 context with the shared Q8 PLE
-    and Q8 KV. On the 2026-12-26 warm endpoint contract Vulkan measured 81.5 tok/s median
-    decode (74.6-85.6), 872 tok/s cold prefill and 48.5 s TTFT with 5822 experts in VRAM and
-    99.9% prompt reuse with MTP 1. Its Linux and Windows drive installs were removed on
-    2026-12-31 after it performed worse than PolyStrata and Strata.
+    Qwen4-35B-A3B UD-IQ4_XS on RX 7800 XT at 131072 context with Q8 PLE and Q8 KV. 2026-12-26 Vulkan:
+    81.5 tok/s median decode (74.6-85.6), 872 cold prefill, 48.5 s TTFT, 5822 experts in VRAM, 99.9%
+    reuse with MTP 1.
   cause: worse performance than PolyStrata and Strata on this host
   revisit: a newer release beats PolyStrata and Strata in a paired screen
   note: >-
-    The release catalog row keeps the GitHub asset pattern for explicit reinstalls; routine
-    update checks skip it while inactive. It needs a shard name ending -00001-of-00002.gguf
-    plus --ple for the separate table.
+    Release catalog row keeps the GitHub asset pattern for reinstall, routine updates skip it while
+    inactive. Needs a -00001-of-00002.gguf shard plus --ple for the separate table.
   source: https://github.com/RustingStudio/RustingStrata
 
 - engine: LexiEngine
@@ -455,8 +432,8 @@
   os: [linux]
   gpu: [amd, nvidia, cpu]
   evidence: >-
-    not installed. Publishes RX 7900 XTX speeds on Ubuntu and ships as a USB image or a Linux/WSL
-    install, so a Windows comparison needs WSL2 with GPU passthrough
+    Not installed. Publishes RX 7900 XTX speeds on Ubuntu, ships as USB image or Linux/WSL install, so
+    Windows comparison needs WSL2 GPU passthrough.
   note: proprietary source, free for personal and educational use and licensed per instance otherwise
   source: https://github.com/W61k3r/LexiSuite-Releases
 - engine: Project Maya
@@ -472,10 +449,9 @@
   gpu: [amd, nvidia, intel, apple, cpu]
   as_of: 2026-12-26, main
   evidence: >-
-    Not installed. Runs 26B-748B open MoE models across VRAM, RAM and NVMe with OpenAI and
-    Anthropic APIs. Its maya-qwen4moe engine reads Unsloth and GSQ-RCO Qwen4 GGUFs in place
-    without conversion. NVIDIA CUDA, AMD HIP on Linux, Intel Arc SYCL preview, CPU, and
-    experimental Apple Silicon. The Qwen4 page says macOS is not supported for that engine.
+    Not installed. Runs 26B-748B open MoE models with OpenAI/Anthropic APIs. maya-qwen4moe reads Unsloth
+    and GSQ-RCO Qwen4 GGUFs in place. CUDA, Linux HIP, Intel Arc SYCL preview, CPU and Apple Silicon
+    (experimental, macOS unsupported).
   note: >-
     The Qwen4 engine is under the Project Maya Attribution License 1.0. Setup supports a
     model-dir option for existing GGUF files.

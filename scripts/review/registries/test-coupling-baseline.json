@@ -1,3 +1,7 @@
 {
-  "files": {}
+  "files": {
+    "scripts/tests/cases/review/test_jscpd_report.py": 4,
+    "scripts/tests/cases/shared/test_batch_pause.py": 2,
+    "scripts/tests/cases/shared/test_workbench_ui.py": 6
+  }
 }

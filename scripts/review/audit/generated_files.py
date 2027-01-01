@@ -9,15 +9,29 @@ from scripts.config.trash import trash_root
 from scripts.shared.file_sets import tracked_files
 
 BASE = project_cfg.BASE_DIR
-STATE_REL = project_cfg.STATE_DIR.relative_to(BASE).parts
-FRAMEWORK_STATE_REL = project_cfg.FRAMEWORK_STATE_DIR.relative_to(BASE).parts
-SHARED_STATE_REL = project_cfg.SHARED_STATE_ROOT.relative_to(BASE).parts
-CACHE_REL = project_cfg.CACHE_DIR.relative_to(BASE).parts
-TEST_REL = project_cfg.TEST_OUTPUT_DIR.relative_to(BASE).parts
-BENCH_REL = project_cfg.BENCHMARK_OUTPUT_DIR.relative_to(BASE).parts
-OUTPUT_REL = project_cfg.OUTPUT_DIR.relative_to(BASE).parts
-TRASH_REL = trash_root().relative_to(BASE).parts
-GRAPH_REL = project_cfg.GRAPHIFY_OUT_DIR.relative_to(BASE).parts
+
+
+def _logical_path(path: Path) -> Path:
+    """A repository-relative path, aliasing an external data root as data."""
+    try:
+        return path.relative_to(BASE)
+    except ValueError:
+        pass
+    try:
+        return Path("data") / path.relative_to(project_cfg.DATA_DIR)
+    except ValueError:
+        return Path("data") / path.name
+
+
+STATE_REL = _logical_path(project_cfg.STATE_DIR).parts
+FRAMEWORK_STATE_REL = _logical_path(project_cfg.FRAMEWORK_STATE_DIR).parts
+SHARED_STATE_REL = _logical_path(project_cfg.SHARED_STATE_ROOT).parts
+CACHE_REL = _logical_path(project_cfg.CACHE_DIR).parts
+TEST_REL = _logical_path(project_cfg.TEST_OUTPUT_DIR).parts
+BENCH_REL = _logical_path(project_cfg.BENCHMARK_OUTPUT_DIR).parts
+OUTPUT_REL = _logical_path(project_cfg.OUTPUT_DIR).parts
+TRASH_REL = _logical_path(trash_root()).parts
+GRAPH_REL = _logical_path(project_cfg.GRAPHIFY_OUT_DIR).parts
 ROOTS = (
     project_cfg.RUNS_DIR,
     project_cfg.BENCHMARK_OUTPUT_DIR,
@@ -101,9 +115,9 @@ def _count_root(root: Path, counts: dict[tuple[str, str], tuple[int, int]]) -> N
         for filename in filenames:
             path = Path(dirpath) / filename
             try:
-                relative = path.relative_to(BASE)
+                relative = _logical_path(path)
                 size = path.stat().st_size
-            except (ValueError, OSError):
+            except OSError:
                 continue
             _add(counts, _bucket(relative), size)
 

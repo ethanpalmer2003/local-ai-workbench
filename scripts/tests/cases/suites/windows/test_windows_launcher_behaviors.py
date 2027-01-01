@@ -56,6 +56,7 @@ class FakeKernel:
 
 
 class WindowsLauncherBehaviors(unittest.TestCase):
+    @unittest.skipUnless(platform_api.TARGET == "windows", "Windows console flags")
     def test_windows_console_launch_options_choose_powershell_and_console_flag(self):
         command, options = windows_launch.launch_options(["backend.exe"], "test", None, merge=False, bound=False)
         self.assertEqual(command[:4], ["powershell.exe", "-NoProfile", "-NoExit", "-Command"])

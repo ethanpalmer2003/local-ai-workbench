@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 from scripts.launchers.workbench import models_view, ui_metadata
+from scripts.shared.platform.selection import WINDOWS_PLATFORM
 
 
 class WorkbenchModelTests(unittest.TestCase):
@@ -351,7 +352,9 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual(by_id["asr/large-v3-turbo-q5_0/ggml-large-v3-turbo-q5_0.bin"]["frameworks"], ["whispercpp"])
         asr_rows = [row for row in rows if row["category"] == "asr"]
         self.assertTrue(all(row["frameworks"] for row in asr_rows))
-        self.assertFalse(by_id["llm/chat_models/TheDrummer_Amuse-Glummer-30B-v1-IQ3_XXS.gguf"]["frameworks"])
+        llm_rows = [row for row in rows if row["category"].startswith("llm-")]
+        self.assertTrue(llm_rows)
+        self.assertTrue(all(not row["frameworks"] for row in llm_rows))
         for row in asr_rows:
             for file_path in row["files"]:
                 parts = file_path.split("/")
@@ -443,7 +446,7 @@ class WorkbenchModelTests(unittest.TestCase):
                 "name": "llm/benchmark_coding_engines",
                 "settings": {
                     "arguments": {"profile": "qwen4", "context": "prefix"},
-                    "execution_context": {"platform": "win32"},
+                    "execution_context": {"platform": WINDOWS_PLATFORM},
                 },
                 "results": [
                     {

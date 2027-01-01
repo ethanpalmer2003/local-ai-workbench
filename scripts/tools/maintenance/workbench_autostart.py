@@ -1,124 +1,62 @@
 """Register or remove the workbench logon autostart for this operating system.
 
-Linux writes a systemd user unit; Windows registers a logon task through schtasks.
+Linux writes a systemd user unit. Windows registers a logon task through schtasks.
 The shared shell wrappers only call this module, so both systems run the same steps.
 """
 
 import argparse
 import subprocess
-import time
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.platform.selection import IS_WINDOWS
+from scripts.shared.platform import api as platform_api
+from scripts.shared.platform.linux import autostart as linux_autostart
+from scripts.shared.platform.windows import autostart as windows_autostart
 
-TASK_NAME = "AI Workbench"
-SERVICE_NAME = "ai-workbench.service"
+TASK_NAME = windows_autostart.TASK_NAME
+SERVICE_NAME = linux_autostart.SERVICE_NAME
 WAIT_SECONDS = 120
-MOUNT_RETRY_SECONDS = 10
+MOUNT_RETRY_SECONDS = linux_autostart.MOUNT_RETRY_SECONDS
 
 
 def python_path(root: Path) -> Path:
     """The checkout venv interpreter the autostart entry starts."""
-    if IS_WINDOWS:
-        return root / ".venv" / "Scripts" / "python.exe"
-    return root / ".venv" / "bin" / "python"
+    return platform_api.autostart_python_path(root)
 
 
 def systemd_unit(root: Path, data_dir: Path) -> str:
     """The systemd user unit that keeps the workbench running at logon."""
-    python = python_path(root)
-    lines = [
-        "[Unit]",
-        "Description=AI Workbench dashboard (loads nothing at startup)",
-        "After=default.target",
-        "StartLimitIntervalSec=0",
-        "",
-        "[Service]",
-        "Type=simple",
-        f"WorkingDirectory={root}",
-        f"Environment=AI_DATA_DIR={data_dir}",
-        f"ExecStartPre={python} -m scripts.tools.maintenance.workbench_autostart --wait-data",
-        f"ExecStart={python} -m scripts.launchers.workbench --no-browser --host 0.0.0.0",
-        "Restart=on-failure",
-        "RestartSec=5",
-        "KillMode=process",
-        "",
-        "[Install]",
-        "WantedBy=default.target",
-    ]
-    return "\n".join(lines) + "\n"
+    return linux_autostart.systemd_unit(root, data_dir)
 
 
 def windows_task_command(root: Path) -> str:
     """The logon task command that runs the workbench hidden on Windows."""
-    browser = root / "bat" / "windows" / "browser"
-    hidden = browser / "launch_workbench_hidden.vbs"
-    launcher = browser / "launch_workbench.bat"
-    return f'wscript.exe //B //Nologo "{hidden}" "{launcher}" --no-browser --host 0.0.0.0'
+    return windows_autostart.task_command(root)
 
 
 def windows_create_args(root: Path) -> list[str]:
     """The schtasks call that registers the logon task."""
-    return ["schtasks", "/create", "/f", "/tn", TASK_NAME, "/sc", "onlogon", "/tr", windows_task_command(root)]
+    return windows_autostart.create_args(root)
 
 
 def windows_delete_args() -> list[str]:
     """The schtasks call that removes the logon task."""
-    return ["schtasks", "/delete", "/f", "/tn", TASK_NAME]
+    return windows_autostart.delete_args()
 
 
 def unit_path() -> Path:
     """Where the Linux systemd user unit lives."""
-    return Path.home() / ".config" / "systemd" / "user" / SERVICE_NAME
+    return linux_autostart.unit_path()
 
 
 def data_volume_device(target: Path) -> Path | None:
     """The device node behind a data folder under /run/media/<user>/<volume>."""
-    parts = target.parts
-    if len(parts) < 5 or parts[:3] != ("/", "run", "media"):
-        return None
-    volume = parts[4]
-    for kind in ("by-uuid", "by-label"):
-        device = Path("/dev/disk") / kind / volume
-        if device.exists():
-            return device
-    return None
-
-
-def mount_data(target: Path) -> bool:
-    """Mount the volume that owns the data folder when it is under /run/media and unmounted."""
-    if target.is_dir():
-        return True
-    device = data_volume_device(target)
-    if device is None:
-        return False
-    result = subprocess.run(
-        ["udisksctl", "mount", "-b", str(device)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if result.returncode != 0:
-        print(f"[WARN] could not mount {device}: {result.stderr.strip()}", flush=True)
-    return target.is_dir()
+    return platform_api.autostart_data_volume_device(target)
 
 
 def wait_for_data(target: Path, seconds: int) -> bool:
-    """Wait until the data folder exists; mount its volume when it lives under /run/media."""
-    deadline = time.monotonic() + seconds
-    next_mount = 0.0
-    while not target.is_dir():
-        now = time.monotonic()
-        if now >= next_mount:
-            mount_data(target)
-            next_mount = now + MOUNT_RETRY_SECONDS
-            if target.is_dir():
-                break
-        if now >= deadline:
-            return False
-        time.sleep(1)
-    return True
+    """Wait until the data folder exists. mount its volume when it lives under /run/media."""
+    return platform_api.autostart_wait_for_data(target, seconds)
 
 
 def _run(command: list[str], *, required: bool = True) -> int:
@@ -130,30 +68,12 @@ def _run(command: list[str], *, required: bool = True) -> int:
 
 def enable(root: Path, data_dir: Path) -> int:
     """Register the logon autostart and start the workbench now."""
-    if IS_WINDOWS:
-        _run(windows_create_args(root))
-        print("[OK] AI Workbench autostart registered for the next logon.")
-        return 0
-    unit = unit_path()
-    unit.parent.mkdir(parents=True, exist_ok=True)
-    unit.write_text(systemd_unit(root, data_dir), encoding="utf-8")
-    _run(["systemctl", "--user", "daemon-reload"])
-    _run(["systemctl", "--user", "enable", "--now", SERVICE_NAME])
-    print("[OK] AI Workbench autostart enabled.")
-    return 0
+    return platform_api.autostart_enable(root, data_dir, _run)
 
 
 def disable() -> int:
-    """Remove the logon autostart; a running workbench keeps serving until stopped."""
-    if IS_WINDOWS:
-        _run(windows_delete_args())
-        print("[OK] AI Workbench autostart removed. A running workbench keeps serving until stopped.")
-        return 0
-    _run(["systemctl", "--user", "disable", "--now", SERVICE_NAME], required=False)
-    unit_path().unlink(missing_ok=True)
-    _run(["systemctl", "--user", "daemon-reload"])
-    print("[OK] AI Workbench autostart removed.")
-    return 0
+    """Remove the logon autostart. a running workbench keeps serving until stopped."""
+    return platform_api.autostart_disable(_run)
 
 
 def main(argv: list[str] | None = None) -> int:

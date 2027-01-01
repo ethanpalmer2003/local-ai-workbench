@@ -1,7 +1,7 @@
 """The OS-neutral facade over the Windows and Linux platform packages."""
 
 import importlib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -19,12 +19,14 @@ from scripts.shared.platform.selection import (
 from scripts.shared.platform.windows import paths as windows_paths
 
 if IS_WINDOWS:
+    from scripts.shared.platform.windows import autostart as _autostart
     from scripts.shared.platform.windows import desktop as _desktop
     from scripts.shared.platform.windows import execution as _execution
     from scripts.shared.platform.windows import launch as _launch
     from scripts.shared.platform.windows import paths as _paths
     from scripts.shared.platform.windows import processes as _processes
 else:
+    from scripts.shared.platform.linux import autostart as _autostart
     from scripts.shared.platform.linux import desktop as _desktop
     from scripts.shared.platform.linux import execution as _execution
     from scripts.shared.platform.linux import launch as _launch
@@ -235,6 +237,31 @@ def process_counter_source() -> str:
     return str(target_module("scripts.launchers.runtime", "gpu_memory").PROCESS_COUNTER_SOURCE)
 
 
+def autostart_python_path(root: Path) -> Path:
+    """The checkout venv interpreter the autostart entry starts."""
+    return _autostart.python_path(root)
+
+
+def autostart_enable(root: Path, data_dir: Path, run: Callable[..., int]) -> int:
+    """Register the target logon autostart."""
+    return _autostart.enable(root, data_dir, run)
+
+
+def autostart_disable(run: Callable[..., int]) -> int:
+    """Remove the target logon autostart."""
+    return _autostart.disable(run)
+
+
+def autostart_data_volume_device(target: Path) -> Path | None:
+    """The device node behind a removable data folder on this target, when one exists."""
+    return _autostart.data_volume_device(target)
+
+
+def autostart_wait_for_data(target: Path, seconds: int) -> bool:
+    """Wait until the data folder exists, mounting it when the target supports it."""
+    return _autostart.wait_for_data(target, seconds)
+
+
 __all__ = [
     "EXECUTABLE_SUFFIX",
     "HSA_LIBRARY_NAME",
@@ -248,6 +275,11 @@ __all__ = [
     "adapter_gpu_memory_snapshot",
     "assign_current_process_to_job",
     "assign_process_to_job",
+    "autostart_data_volume_device",
+    "autostart_disable",
+    "autostart_enable",
+    "autostart_python_path",
+    "autostart_wait_for_data",
     "background_process_options",
     "batch_shell_prefix",
     "binary_lookup_command",

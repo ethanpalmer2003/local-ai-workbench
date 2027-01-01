@@ -1,6 +1,7 @@
 """Linux GPU memory snapshots from ROCm command-line tools, or amdgpu sysfs counters."""
 
 import json
+import shutil
 import subprocess
 from collections.abc import Mapping
 from pathlib import Path
@@ -56,6 +57,8 @@ def _find_vram(value: object) -> float | None:
 
 
 def _get_rocm_memory() -> tuple[float, float | None] | None:
+    if shutil.which("rocm-smi") is None:
+        return None
     try:
         result = subprocess.run(
             ["rocm-smi", "--showmeminfo", "vram", "--json"],
@@ -85,6 +88,8 @@ def _get_rocm_memory() -> tuple[float, float | None] | None:
 
 
 def _amd_smi_json(arguments: list[str]) -> object | None:
+    if shutil.which("amd-smi") is None:
+        return None
     try:
         result = subprocess.run(
             ["amd-smi", *arguments],
@@ -149,11 +154,12 @@ def _fdinfo_pid_kib(fdinfo: Path) -> float:
     return total
 
 
-def _fdinfo_process_vram(proc_root: Path = Path("/proc")) -> list[GpuProcessUsage]:
+def _fdinfo_process_vram(proc_root: Path | None = None) -> list[GpuProcessUsage]:
     """Per-process amdgpu VRAM from DRM fdinfo when amd-smi is unavailable."""
     rows: list[GpuProcessUsage] = []
+    root = Path("/proc") if proc_root is None else proc_root
     try:
-        pid_dirs = list(proc_root.iterdir())
+        pid_dirs = list(root.iterdir())
     except OSError:
         return []
     for pid_dir in pid_dirs:
