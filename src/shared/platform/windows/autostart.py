@@ -14,7 +14,7 @@ def python_path(root: Path) -> Path:
 
 def task_command(root: Path) -> str:
     """The logon task command that runs the workbench hidden on Windows."""
-    browser = root / "bat" / "windows" / "browser"
+    browser = root / "bin" / "windows" / "browser"
     hidden = browser / "launch_workbench_hidden.vbs"
     launcher = browser / "launch_workbench.bat"
     return f'wscript.exe //B //Nologo "{hidden}" "{launcher}" --no-browser --host 0.0.0.0'

@@ -122,7 +122,7 @@ class BatLaunchers(unittest.TestCase):
         self.assertEqual(args[:2], ["schtasks", "/create"])
         self.assertIn("onlogon", args)
         command = args[-1]
-        self.assertIn("launch_workbench_hidden.vbs", command)
+        self.assertIn("bin/windows/browser/launch_workbench_hidden.vbs", command.replace("\\", "/"))
         self.assertIn("launch_workbench.bat", command)
         self.assertIn("--no-browser --host 0.0.0.0", command)
 
@@ -134,7 +134,7 @@ class BatLaunchers(unittest.TestCase):
         hidden = (project_cfg.BIN_DIR / "windows/browser/launch_workbench_hidden.vbs").read_text(encoding="utf-8")
         self.assertIn("src.tools.maintenance.workbench_autostart", manage)
         command = workbench_autostart.windows_task_command(Path("D:/repo"))
-        self.assertIn("launch_workbench_hidden.vbs", command)
+        self.assertIn("bin/windows/browser/launch_workbench_hidden.vbs", command.replace("\\", "/"))
         self.assertIn("launch_workbench.bat", command)
         self.assertIn("--no-browser --host 0.0.0.0", command)
         self.assertIn("WORKBENCH_HIDDEN_PARENT", hidden)

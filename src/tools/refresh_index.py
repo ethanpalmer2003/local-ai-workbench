@@ -20,7 +20,7 @@ from src.shared.io import changes
 from src.shared.platform import api as platform_api
 
 ROLE_NAMES: dict[str, str] = {
-    "bat": "Batch entry",
+    **{project_cfg.repo_relative(path): "Batch entry" for path in project_cfg.BATCH_DIRS},
     "harness": "Harness overlay",
     "docs": "Docs",
     project_cfg.repo_relative(project_cfg.TESTS_DIR): "Tests",

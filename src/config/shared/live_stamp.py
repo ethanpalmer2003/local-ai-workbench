@@ -21,7 +21,7 @@ INPUT_ROOTS = tuple(
         project_cfg.TEST_CASES_DIR,
         project_cfg.BENCHMARKS_DIR,
     )
-) + ("bat",)
+) + tuple(project_cfg.repo_relative(path) for path in project_cfg.BATCH_DIRS)
 SUFFIXES = frozenset({".py", ".cjs", ".mjs", ".js", ".html", ".json", ".yaml", ".bat"})
 SKIP_PARTS = frozenset({"__pycache__", "state", "output", "old", "retired"})
 StampMap = dict[str, dict[str, str]]
