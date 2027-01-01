@@ -241,6 +241,8 @@ class GateScopeTests(unittest.TestCase):
         reached: list[str] = []
         seams = gate.EntrySeams(
             hook_due=lambda label, *_args, **_kwargs: due.append(label) or False,
+            gate_retry=lambda: frozenset(),
+            complete_retry=lambda: None,
             changed=lambda: ["src/shared/io/changes.py"],
             committed=lambda _changed: set(),
             full=lambda *_args, **_kwargs: reached.append("full") or 0,
@@ -596,12 +598,18 @@ class GateScopeTests(unittest.TestCase):
 
         calls: list[str] = []
         seams = gate.EntrySeams(
-            hook_due=lambda _label: False, changed=lambda: [], suite=lambda: calls.append("suite") or 0
+            hook_due=lambda _label: False,
+            gate_retry=lambda: frozenset(),
+            complete_retry=lambda: None,
+            changed=lambda: [],
+            suite=lambda: calls.append("suite") or 0,
         )
         self.assertEqual(gate.main(["--push", "--with-suite"], seams=seams), 0)
         self.assertEqual(calls, ["suite"])
         failed = gate.EntrySeams(
             hook_due=lambda _label: False,
+            gate_retry=lambda: frozenset(),
+            complete_retry=lambda: None,
             changed=lambda: ["src/a.py"],
             committed=lambda _changed: set(),
             touched=lambda *_args, **_kwargs: 1,
@@ -610,7 +618,11 @@ class GateScopeTests(unittest.TestCase):
         self.assertEqual(gate.main(["--push", "--with-suite"], seams=failed), 1)
         self.assertEqual(calls, ["suite"])
         no_push = gate.EntrySeams(
-            hook_due=lambda _label: False, changed=lambda: [], suite=lambda: calls.append("bad") or 0
+            hook_due=lambda _label: False,
+            gate_retry=lambda: frozenset(),
+            complete_retry=lambda: None,
+            changed=lambda: [],
+            suite=lambda: calls.append("bad") or 0,
         )
         self.assertEqual(gate.main(["--with-suite"], seams=no_push), 0)
         self.assertEqual(calls, ["suite"])
@@ -618,7 +630,13 @@ class GateScopeTests(unittest.TestCase):
     def test_with_suite_propagates_the_suite_status(self):
         from src.review import __main__ as gate
 
-        seams = gate.EntrySeams(hook_due=lambda _label: False, changed=lambda: [], suite=lambda: 3)
+        seams = gate.EntrySeams(
+            hook_due=lambda _label: False,
+            gate_retry=lambda: frozenset(),
+            complete_retry=lambda: None,
+            changed=lambda: [],
+            suite=lambda: 3,
+        )
         self.assertEqual(gate.main(["--push", "--with-suite"], seams=seams), 3)
 
     def test_a_due_push_runs_the_full_gate(self):

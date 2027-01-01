@@ -52,6 +52,8 @@ class GateEntryTests(unittest.TestCase):
         due_labels: list[str] = []
         seams = gate.EntrySeams(
             hook_due=lambda label, *_args, **_kwargs: due_labels.append(label) or False,
+            gate_retry=lambda: frozenset(),
+            complete_retry=lambda: None,
             changed=lambda: ["src/shared/io/changes.py"],
             committed=lambda _changed: set(),
             full=lambda *_args, **_kwargs: calls.append("full") or 0,
@@ -85,6 +87,8 @@ class GateEntryTests(unittest.TestCase):
 
         seams = gate.EntrySeams(
             hook_due=lambda label, *_args, **_kwargs: due_labels.append(label) or True,
+            gate_retry=lambda: frozenset(),
+            complete_retry=lambda: None,
             last_full_commit=lambda: None,
             changed=lambda: calls.append("changed") or [],
             full=full,

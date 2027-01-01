@@ -105,13 +105,22 @@ def _area_of(run: Path) -> str:
     return "/".join(run.parts[-5:-3])
 
 
+def _logical_marker(root: Path) -> str:
+    """The workspace-relative prefix a temp test tree mirrors for one expensive output root."""
+    if root.is_relative_to(project_cfg.BASE_DIR):
+        return root.relative_to(project_cfg.BASE_DIR).as_posix() + "/"
+    if root.is_relative_to(project_cfg.DATA_DIR):
+        return f"{project_cfg.DATA_DIR.name}/{root.relative_to(project_cfg.DATA_DIR).as_posix()}/"
+    return root.as_posix() + "/"
+
+
 def _expensive(run: Path) -> bool:
     """Whether this run came from a benchmark or a live probe, which costs time to repeat."""
     target = run.resolve()
     if any(target.is_relative_to(root.resolve()) for root in EXPENSIVE):
         return True
     relative = str(run).replace("\\", "/")
-    return any(marker in relative for marker in ("data/benchmarks/", "runs/tests/probes/"))
+    return any(_logical_marker(root) in relative for root in EXPENSIVE)
 
 
 def _age_days(path: Path) -> int:
