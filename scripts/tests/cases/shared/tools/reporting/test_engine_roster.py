@@ -95,6 +95,15 @@ class EngineRosterTests(unittest.TestCase):
         for url in urls:
             self.assertIn(f"]({url})", text)
 
+    def test_loom_setup_points_at_the_model_catalog(self):
+        entry = engines._named("Loom")
+        self.assertIsNotNone(entry)
+        assert entry is not None
+        url = "https://huggingface.co/loom-fun/models?sort=downloads#repos"
+        self.assertEqual(entry.links, (url,))
+        self.assertIn("loom-fun", entry.note or "")
+        self.assertIn(f"]({url})", roster._render([entry], {}))
+
     def test_engine_links_must_be_http_urls(self):
         with self.assertRaisesRegex(ValueError, "http"):
             engines._entry(

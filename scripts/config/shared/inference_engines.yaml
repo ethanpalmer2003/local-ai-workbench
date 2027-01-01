@@ -109,7 +109,12 @@
   evidence: >-
     2026-12-25 retest passed on 0.3.0: amdf-info enumerated the RDNA device, loom-serve stayed up,
     and the cached Qwen2.5 0.5B model registered ready in 1.4 s.
-  note: console scripts need PYTHONPATH at the Loom SDK folder, and loom-fetch needs the Hub cache set
+  note: >-
+    Console scripts need PYTHONPATH at the Loom SDK folder, and loom-fetch needs the Hub cache set.
+    Model cards are published at https://huggingface.co/loom-fun/models and cached under
+    data/llm/loom/<model>/model.json for loom-fetch and the probe.
+  links:
+    - https://huggingface.co/loom-fun/models?sort=downloads#repos
 - engine: HRX
   repo: ROCm/hrx-system
   status: broken
