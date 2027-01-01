@@ -11,7 +11,8 @@ from unittest import mock
 
 import requests
 
-from src.launchers.workbench import harnesses, server
+from src.launchers.workbench import server
+from src.launchers.workbench.harness import harnesses
 from src.tests.cases.shared.test_workbench_server import _handler as _handler
 
 
@@ -88,7 +89,7 @@ class HarnessGatewayTests(unittest.TestCase):
         thread = threading.Thread(target=upstream.serve_forever, daemon=True)
         thread.start()
         gateway, base = self._gateway(upstream.server_port, "Bearer upstream-token")
-        remote = mock.patch("src.launchers.workbench.harness_gateway.is_loopback_address", return_value=False)
+        remote = mock.patch("src.launchers.workbench.harness.harness_gateway.is_loopback_address", return_value=False)
         try:
             with remote:
                 page = requests.get(base + "/hello?x=1", headers={"Accept": "text/html"}, timeout=3)

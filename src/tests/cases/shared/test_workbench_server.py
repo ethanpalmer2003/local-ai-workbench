@@ -16,7 +16,8 @@ from unittest import mock
 import requests
 
 from src.config.shared import memory_units
-from src.launchers.workbench import auth, endpoints, evidence_view, routes, server
+from src.launchers.workbench import auth, endpoints, routes, server
+from src.launchers.workbench.views import evidence_view
 from src.shared.platform import api as platform_api
 
 

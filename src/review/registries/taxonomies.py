@@ -20,7 +20,7 @@ from src.config import project_config as project_cfg
 from src.config.models import catalog, model_languages
 from src.config.shared import deferred as parked
 from src.config.shared import evidence_ladder, inference_engines, speech_delivery
-from src.config.shared.test_plans import BACKEND_PROBES, LAUNCHER_TARGETS, TEST_SUITES
+from src.config.shared.runners.test_plans import BACKEND_PROBES, LAUNCHER_TARGETS, TEST_SUITES
 from src.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from src.review.core.sources import check_parser
 from src.review.registries import entry_points
@@ -45,10 +45,10 @@ KNOWN_NON_LABELS: dict[tuple[str, str], str] = {
     ("src/download/models/metadata_summary.py", "NON_LANGUAGES"): (
         "an exclusion list of language metadata markers, not a label vocabulary"
     ),
-    ("src/launchers/workbench/evidence_view.py", "FAILED_STATUSES"): (
+    ("src/launchers/workbench/views/evidence_view.py", "FAILED_STATUSES"): (
         "benchmark output synonyms parsed by one adapter, not a vocabulary"
     ),
-    ("src/launchers/workbench/evidence_view.py", "OK_STATUSES"): (
+    ("src/launchers/workbench/views/evidence_view.py", "OK_STATUSES"): (
         "benchmark output synonyms parsed by one adapter, not a vocabulary"
     ),
     ("src/review/tools/ensure_hooks.py", "HOOK_TYPES"): ("git hook type names, not a label vocabulary"),
@@ -112,8 +112,8 @@ def build_taxonomies() -> dict[str, Taxonomy]:
         "Engine support group": Taxonomy(
             "Engine support group",
             "selection",
-            "src/launchers/workbench/engine_view.py",
-            _declared_members("src/launchers/workbench/engine_view.py", "ENGINE_GROUPS"),
+            "src/launchers/workbench/views/engine_view.py",
+            _declared_members("src/launchers/workbench/views/engine_view.py", "ENGINE_GROUPS"),
         ),
         "Fix state": Taxonomy(
             "Fix state",
@@ -159,12 +159,14 @@ def build_taxonomies() -> dict[str, Taxonomy]:
         "Workflow profile": Taxonomy(
             "Workflow profile", "label", "src/config/launcher_profiles.py", frozenset(profile_cfg.PROFILE_REQUIREMENTS)
         ),
-        "Test suite": Taxonomy("Test suite", "check-run", "src/config/shared/test_plans.py", frozenset(TEST_SUITES)),
+        "Test suite": Taxonomy(
+            "Test suite", "check-run", "src/config/shared/runners/test_plans.py", frozenset(TEST_SUITES)
+        ),
         "Launcher target": Taxonomy(
-            "Launcher target", "check-run", "src/config/shared/test_plans.py", frozenset(LAUNCHER_TARGETS)
+            "Launcher target", "check-run", "src/config/shared/runners/test_plans.py", frozenset(LAUNCHER_TARGETS)
         ),
         "Backend probe": Taxonomy(
-            "Backend probe", "check-run", "src/config/shared/test_plans.py", frozenset(BACKEND_PROBES)
+            "Backend probe", "check-run", "src/config/shared/runners/test_plans.py", frozenset(BACKEND_PROBES)
         ),
         "Budget class": Taxonomy(
             "Budget class",
@@ -289,8 +291,8 @@ def build_taxonomies() -> dict[str, Taxonomy]:
         "Harness action": Taxonomy(
             "Harness action",
             "selection",
-            "src/launchers/workbench/harness_defs.py",
-            _declared_members("src/launchers/workbench/harness_defs.py", "START_ACTIONS"),
+            "src/launchers/workbench/harness/harness_defs.py",
+            _declared_members("src/launchers/workbench/harness/harness_defs.py", "START_ACTIONS"),
         ),
         "Service load mode": Taxonomy(
             "Service load mode",

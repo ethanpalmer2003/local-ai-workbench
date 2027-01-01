@@ -11,7 +11,7 @@ its attention. The remaining questions need judgment rather than a diff.
 - `python -m src.tests.validate` (or [test_full.bat](../../scripts/windows/checks/test_full.bat))
   updates the frameworks, runs the gate and the model-free suite, then both live suites.
 - About eleven minutes with live work and two when they skip, with the per-stage ranges in
-  [stage times](../config/shared/stage_times.py).
+  [stage times](../config/shared/runners/stage_times.py).
 - The stage runner writes `summary.json` beside the run's logs.
 - The handoff refuses to build when no run left one, when a stage failed, or when the tree moved
   after the run.

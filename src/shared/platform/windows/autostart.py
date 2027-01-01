@@ -8,12 +8,12 @@ TASK_NAME = "AI Workbench"
 
 
 def python_path(root: Path) -> Path:
-    """The checkout venv interpreter the autostart entry starts."""
+    """The venv Python executable for the Windows logon task."""
     return root / ".venv" / "Scripts" / "python.exe"
 
 
 def task_command(root: Path) -> str:
-    """The logon task command that runs the workbench hidden on Windows."""
+    """Build the hidden Windows logon task command for the workbench."""
     browser = root / "bin" / "windows" / "browser"
     hidden = browser / "launch_workbench_hidden.vbs"
     launcher = browser / "launch_workbench.bat"
@@ -21,12 +21,12 @@ def task_command(root: Path) -> str:
 
 
 def create_args(root: Path) -> list[str]:
-    """The schtasks call that registers the logon task."""
+    """Build the schtasks arguments that register the logon task."""
     return ["schtasks", "/create", "/f", "/tn", TASK_NAME, "/sc", "onlogon", "/tr", task_command(root)]
 
 
 def delete_args() -> list[str]:
-    """The schtasks call that removes the logon task."""
+    """Build the schtasks arguments that remove the logon task."""
     return ["schtasks", "/delete", "/f", "/tn", TASK_NAME]
 
 

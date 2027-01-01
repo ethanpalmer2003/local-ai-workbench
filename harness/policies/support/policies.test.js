@@ -7,25 +7,25 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { heavyLists, scanRefusal, unboundedScan } from './deep_scan.js';
-import { commitChainRefusal } from './commit_chain.js';
-import { deleteGuardRefusal } from './delete_guard.js';
-import { destructiveGitRefusal } from './destructive_git.js';
-import { fullRunRefusal } from './full_runs.js';
-import { harnessSmokeRefusal } from './harness_smoke.js';
-import { inlinePythonRefusal, selfWrittenComputeRefusal } from './inline_python.js';
-import { jobWaitRefusal } from './job_wait.js';
-import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
-import { modelOpsRefusal } from './model_ops.js';
-import { outputPipeRefusal } from './output_pipes.js';
-import { firstRefusal } from './support/refusal_chain.js';
-import { BOUNDED_REASON, LONG_MS, LONG_REASON, outsideScript, probeRefusal } from './probe_scripts.js';
-import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
-import { REMINDER_TEXT, ResponseCheck, ResponseChecks } from './response_check.js';
-import { reviewGateRefusal } from './review_gate.js';
-import { BUN_REASON, useBunRefusal } from './use_bun.js';
-import { thirdPartyWriteRefusal } from './third_party_write.js';
-import { POWERSHELL_TOOL } from '../windows/tool_names.js';
+import { heavyLists, scanRefusal, unboundedScan } from '../deep_scan.js';
+import { commitChainRefusal } from '../commit_chain.js';
+import { deleteGuardRefusal } from '../delete_guard.js';
+import { destructiveGitRefusal } from '../destructive_git.js';
+import { fullRunRefusal } from '../full_runs.js';
+import { harnessSmokeRefusal } from '../harness_smoke.js';
+import { inlinePythonRefusal, selfWrittenComputeRefusal } from '../inline_python.js';
+import { jobWaitRefusal } from '../job_wait.js';
+import { adhocRun, adhocScript, launcherRefusal } from '../launcher_scripts.js';
+import { modelOpsRefusal } from '../model_ops.js';
+import { outputPipeRefusal } from '../output_pipes.js';
+import { firstRefusal } from './refusal_chain.js';
+import { BOUNDED_REASON, LONG_MS, LONG_REASON, outsideScript, probeRefusal } from '../probe_scripts.js';
+import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from '../retrieval_gate.js';
+import { REMINDER_TEXT, ResponseCheck, ResponseChecks } from '../response_check.js';
+import { reviewGateRefusal } from '../review_gate.js';
+import { BUN_REASON, useBunRefusal } from '../use_bun.js';
+import { thirdPartyWriteRefusal } from '../third_party_write.js';
+import { POWERSHELL_TOOL } from '../../windows/tool_names.js';
 
 // - a workspace spelled the way a checkout is portable: the policy reads its root from the caller, so a
 //   fixture must not depend on this machine's own path
@@ -298,7 +298,7 @@ test('a search tool naming a heavy tree or its ancestor is refused', () => {
 });
 
 test('measured heavy scan trees and ignored write trees stay separate', () => {
-  const workspace = fileURLToPath(new URL('../..', import.meta.url));
+  const workspace = fileURLToPath(new URL('../../..', import.meta.url));
   const heavy = heavyLists(workspace);
   assert.equal(heavy.scan.includes('frameworks/llm/llamacpp'), true);
   assert.equal(heavy.scan.includes('data/huggingface'), true);
@@ -413,7 +413,7 @@ test('a temp script importing a hook-only check is refused at write and at run',
 //   against source, so this ties the refusal pattern to it instead of restating its names
 test('every census module can run by itself except the full gate', () => {
   const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
-  const census = readFileSync(new URL('../../src/review/registries/entry_points.py', import.meta.url), 'utf8');
+  const census = readFileSync(new URL('../../../src/review/registries/entry_points.py', import.meta.url), 'utf8');
   const entries = [...census.matchAll(/"(src\.review[^"]*)": "(\w+)"/g)];
   assert.notEqual(entries.length, 0);
   for (const [, module] of entries) {

@@ -10,12 +10,12 @@ MOUNT_RETRY_SECONDS = 10
 
 
 def python_path(root: Path) -> Path:
-    """The checkout venv interpreter the autostart entry starts."""
+    """The venv Python executable for the systemd unit."""
     return root / ".venv" / "bin" / "python"
 
 
 def systemd_unit(root: Path, data_dir: Path) -> str:
-    """The systemd user unit that keeps the workbench running at logon."""
+    """Build the systemd user unit that starts the workbench at logon."""
     python = python_path(root)
     lines = [
         "[Unit]",
@@ -45,7 +45,7 @@ def unit_path() -> Path:
 
 
 def data_volume_device(target: Path) -> Path | None:
-    """The device node behind a data folder under /run/media/<user>/<volume>."""
+    """Find the device node for a data folder under /run/media/<user>/<volume>."""
     parts = target.parts
     if len(parts) < 5 or parts[:3] != ("/", "run", "media"):
         return None
@@ -71,7 +71,7 @@ def mount_data(target: Path) -> bool:
 
 
 def wait_for_data(target: Path, seconds: int) -> bool:
-    """Wait until the data folder exists. mount its volume when it lives under /run/media."""
+    """Wait for the data folder and mount its volume under /run/media when needed."""
     deadline = time.monotonic() + seconds
     next_mount = 0.0
     while not target.is_dir():

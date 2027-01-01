@@ -22,8 +22,8 @@ from src.shared.tables import render_table
 from src.tools.maintenance import sync_repo
 
 HARNESS_TESTS = (
-    "harness/policies/policies.test.js",
-    "harness/policies/adapters.test.js",
+    "harness/policies/support/policies.test.js",
+    "harness/policies/support/adapters.test.js",
     "harness/guards/imports.test.js",
 )
 EXCLUDED_PREFIXES = (

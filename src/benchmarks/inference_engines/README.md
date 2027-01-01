@@ -18,10 +18,12 @@ python -m src.benchmarks.inference_engines.benchmark_coding_engines --engine lla
 ## Loom probe
 
 `python -m src.benchmarks.inference_engines.loom_probe --device <uri>` starts `loom-serve` with the cached
-0.5B card, waits for its ready event, then reads `/v1/status` . A failed registration returns at once with the
-compiler error it carries, so a broken port costs a second rather than a timeout. The broken retest uses it,
-and a Loom pass means a model registered, not just a server that stayed up. Loom model cards are published
-under [loom-fun](https://huggingface.co/loom-fun/models?sort=downloads#repos) and cached under
+0.5B card, waits for its ready event, then reads `/v1/status`. A failed registration returns at once with
+the compiler error it carries, so a broken port costs a second rather than a timeout.
+
+The broken retest uses the probe. A Loom pass means a model registered, not just a server that stayed up.
+Loom model cards are published under
+[loom-fun](https://huggingface.co/loom-fun/models?sort=downloads#repos) and cached under
 `data/llm/loom/<model>/model.json`.
 
 ## Decision model backtest (2026-12-23)

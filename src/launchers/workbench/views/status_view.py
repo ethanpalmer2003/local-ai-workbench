@@ -12,8 +12,8 @@ from src.config import launcher_base as base_cfg
 from src.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
 from src.launchers.runtime.memory_consumers import RamRow, ram_snapshot
 from src.launchers.workbench.cache import cached
-from src.launchers.workbench.models_view import ModelRow, model_rows
-from src.launchers.workbench.service_view import ServiceRow, service_rows
+from src.launchers.workbench.views.models_view import ModelRow, model_rows
+from src.launchers.workbench.views.service_view import ServiceRow, service_rows
 
 
 class GpuRow(TypedDict):

@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 
 from src.config import launcher_base as base_cfg
-from src.config.shared.test_plans import TEST_SUITES
+from src.config.shared.runners.test_plans import TEST_SUITES
 from src.launchers import launch_util
 from src.launchers.kill_all_services import _configured_ports
 

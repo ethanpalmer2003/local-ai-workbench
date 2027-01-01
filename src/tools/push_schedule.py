@@ -16,6 +16,7 @@ from pathlib import Path
 from src.config import project_config as project_cfg
 from src.shared import file_sets
 from src.shared.io import atomic
+from src.shared.io.json_values import number_value
 
 FULL_RUN_PUSHES = 20
 FULL_RUN_SECONDS = 24 * 60 * 60
@@ -46,12 +47,6 @@ def _read(path: Path) -> dict[str, object]:
     return atomic.read_json_object(path)
 
 
-def _saved_time(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    return float(value)
-
-
 def _saved_count(value: object) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return 0
@@ -70,9 +65,9 @@ def _begin_push(now: float | None = None, *, state_file: Path | None = None, hea
     state = _read(path)
     pushes = _saved_count(state.get("pushes"))
     fast_pushes = _saved_count(state.get("fast_pushes"))
-    last = _saved_time(state.get("last_full_at"))
-    last_fast = _saved_time(state.get("last_fast_at"))
-    started = _saved_time(state.get("started_at"))
+    last = number_value(state.get("last_full_at"))
+    last_fast = number_value(state.get("last_fast_at"))
+    started = number_value(state.get("started_at"))
     last_commit = str(state.get("last_full_commit") or "") or None
     retry = state.get("gate_retry")
     if head and state.get("head") == head and isinstance(state.get("due"), bool):
@@ -127,7 +122,7 @@ def harness_smoke_due(
     """Whether the model-free harness smoke may run: 24h or 20 pushes since its last run."""
     current = time.time() if now is None else now
     state = _read(_smoke_state_path() if state_file is None else state_file)
-    last = _saved_time(state.get("last_run_at"))
+    last = number_value(state.get("last_run_at"))
     if last is None:
         return True
     elapsed = current - last
@@ -155,7 +150,7 @@ def last_full_commit(*, state_file: Path | None = None) -> str | None:
 def last_full_time(*, state_file: Path | None = None) -> float | None:
     """When the last completed full run finished, or None when none is recorded."""
     state = _read(_state_path() if state_file is None else state_file)
-    return _saved_time(state.get("last_full_at"))
+    return number_value(state.get("last_full_at"))
 
 
 def _complete_full_run(now: float | None = None, *, state_file: Path | None = None) -> None:
@@ -245,12 +240,16 @@ def record_gate_failure(sections: list[str], *, state_file: Path | None = None) 
     _write(path, state)
 
 
-def complete_gate_retry(*, state_file: Path | None = None) -> None:
-    """Clear the failed-section retry and close the periodic window after its sections pass."""
-    path = _state_path() if state_file is None else state_file
+def _clear_gate_retry(path: Path) -> None:
     state = _read(path)
     if not state:
         return
     state["gate_retry"] = []
     _write(path, state)
+
+
+def complete_gate_retry(*, state_file: Path | None = None) -> None:
+    """Clear the failed-section retry and close the periodic window after its sections pass."""
+    path = _state_path() if state_file is None else state_file
+    _clear_gate_retry(path)
     _complete_full_run(state_file=path)

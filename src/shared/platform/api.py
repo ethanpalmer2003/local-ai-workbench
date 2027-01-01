@@ -238,7 +238,7 @@ def process_counter_source() -> str:
 
 
 def autostart_python_path(root: Path) -> Path:
-    """The checkout venv interpreter the autostart entry starts."""
+    """Path to the venv Python used by the platform autostart entry."""
     return _autostart.python_path(root)
 
 

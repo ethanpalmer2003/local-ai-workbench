@@ -8,7 +8,7 @@ from unittest import mock
 from src.config.coding_agent import clients as agent_clients
 from src.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from src.launchers import coding_local
-from src.launchers.workbench import harnesses
+from src.launchers.workbench.harness import harnesses
 from src.tests.shared.process_fixtures import running_process
 
 MODEL: dict[str, Any] = {

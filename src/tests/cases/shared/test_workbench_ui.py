@@ -5,7 +5,8 @@ import unittest
 
 from src.config import launcher_profiles as profile_cfg
 from src.config import project_config as project_cfg
-from src.launchers.workbench import harnesses, server, ui_metadata
+from src.launchers.workbench import server, ui_metadata
+from src.launchers.workbench.harness import harnesses
 from src.tests.cases.shared.workbench_ui_tabs import WorkbenchUiMixin
 from src.tests.shared.model_free import fixture_processes
 
@@ -643,7 +644,7 @@ class InactiveFrameworkTests(unittest.TestCase):
     def test_harness_payload_lists_inactive_harnesses_without_actions(self):
         from unittest.mock import patch
 
-        from src.launchers.workbench import harness_defs
+        from src.launchers.workbench.harness import harness_defs
 
         inactive = harness_defs.HarnessWeb("demo", "Demo", 5199, None, "Demo harness")
         with (

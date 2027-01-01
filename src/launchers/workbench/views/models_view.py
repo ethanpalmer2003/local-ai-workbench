@@ -33,6 +33,7 @@ from src.launchers.shared.services.vram_estimate import (
 )
 from src.launchers.speech.asr import selector as asr_selector
 from src.launchers.workbench.cache import cached
+from src.shared.io.json_values import number_value
 from src.shared.platform.selection import WINDOWS_PLATFORM
 
 
@@ -93,12 +94,6 @@ def _llm_text(value: object) -> str:
     return str(value).strip() if value is not None else ""
 
 
-def _llm_number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    return float(value)
-
-
 def _llm_feature(text: str, key: str) -> str:
     match = re.search(rf"\b{re.escape(key)}\s+([^;]+)", text)
     return match.group(1).strip() if match else ""
@@ -148,10 +143,10 @@ def _llm_context(row: dict[str, Any], payload: dict[str, Any]) -> str:
 def _llm_test_row(row: object, payload: dict[str, Any], report: Path, root: Path) -> LLMTestRow | None:
     if not isinstance(row, dict):
         return None
-    decode = _llm_number(row.get("decode_tokens_per_second"))
-    prefill = _llm_number(row.get("cold_prefill_tokens_per_second"))
+    decode = number_value(row.get("decode_tokens_per_second"))
+    prefill = number_value(row.get("cold_prefill_tokens_per_second"))
     if prefill is None:
-        prefill = _llm_number(row.get("prefill_tokens_per_second"))
+        prefill = number_value(row.get("prefill_tokens_per_second"))
     if decode is None and prefill is None:
         return None
     settings = _llm_mapping(payload.get("settings"))
@@ -163,8 +158,8 @@ def _llm_test_row(row: object, payload: dict[str, Any], report: Path, root: Path
     samples = row.get("samples") if isinstance(row.get("samples"), int) else None
     if samples is None and isinstance(row.get("request_samples"), list):
         samples = len(row["request_samples"])
-    prompt = _llm_number(row.get("prompt_tokens"))
-    ttft = _llm_number(row.get("ttft_seconds"))
+    prompt = number_value(row.get("prompt_tokens"))
+    ttft = number_value(row.get("ttft_seconds"))
     return {
         "framework": ENGINE_ALIASES.get(engine.casefold(), engine) or engine,
         "platform": _llm_platform(row, payload, report, root),

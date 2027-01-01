@@ -17,7 +17,7 @@ class Handler(proxy_lazy.LazyHandler):
 
 
 def open_webui_env(data_dir: Path) -> dict[str, str]:
-    """Keep Open WebUI local-only and stop its RAG embedding model downloads."""
+    """Environment values that keep this Open WebUI process offline with no RAG embedding downloads."""
     return {
         "DATA_DIR": str(data_dir),
         "OFFLINE_MODE": "true",

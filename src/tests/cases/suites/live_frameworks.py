@@ -33,8 +33,8 @@ from src.config import launcher_base as base_cfg
 from src.config import launcher_speech as speech_cfg
 from src.config import project_config as project_cfg
 from src.config.coding_agent import clients as coding_clients
-from src.config.shared import live_stamp, stage_times
-from src.config.shared.test_plans import LAUNCHER_TARGETS as TEST_LAUNCHER_TARGETS
+from src.config.shared.runners import live_stamp, stage_times
+from src.config.shared.runners.test_plans import LAUNCHER_TARGETS as TEST_LAUNCHER_TARGETS
 from src.launchers import launch_util
 from src.launchers.koboldcpp import kobold, kobold_lite
 from src.launchers.llamacpp import llamacpp, llamacpp_coding

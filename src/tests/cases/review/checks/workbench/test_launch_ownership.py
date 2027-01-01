@@ -12,7 +12,8 @@ class LaunchOwnershipTests(unittest.TestCase):
 
     def test_an_approved_child_spawn_is_allowed(self):
         self.assertEqual(
-            launch_ownership._file_issues("src/launchers/workbench/harnesses.py", "subprocess.Popen(command)"), []
+            launch_ownership._file_issues("src/launchers/workbench/harness/harnesses.py", "subprocess.Popen(command)"),
+            [],
         )
 
     def test_launcher_specific_takeover_is_reported(self):

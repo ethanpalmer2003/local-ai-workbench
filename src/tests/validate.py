@@ -3,7 +3,7 @@
 Frameworks update first so the checks and live stages describe the state the machine is actually in
 `--models` adds a read-only source check for the catalog. The model-free gate and suite follow, then
 both live suites, which skip themselves when their sources and installations are unchanged. Expected
-ranges live in `src/config/shared/stage_times.py`.
+ranges live in `src/config/shared/runners/stage_times.py`.
 ComfyUI is vendor-managed and updated by hand, so it stays out of the automatic preflight
 """
 
@@ -12,7 +12,7 @@ import os
 from collections.abc import Callable
 from functools import cache
 
-from src.config.shared import stage_times
+from src.config.shared.runners import stage_times
 from src.shared import consent
 from src.shared.tables import render_table
 from src.tools import stage_runner

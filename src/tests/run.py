@@ -275,7 +275,7 @@ def _filter_reused(
 def _full_suite_allowed(invocation: _Invocation, kept_count: int, total: int, due_run: bool) -> bool:
     if not (total and kept_count == total and not due_run and not invocation.committing):
         return True
-    from src.config.shared import stage_times
+    from src.config.shared.runners import stage_times
 
     if consent.ask(
         "Full model-free suite (all test classes)", stage_times.high("suite"), consent._environment_given(), always=True

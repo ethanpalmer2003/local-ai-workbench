@@ -17,7 +17,7 @@ from typing import Any
 from tqdm import tqdm
 
 from src.config import project_config as project_cfg
-from src.config.shared import live_stamp, stage_times
+from src.config.shared.runners import live_stamp, stage_times
 from src.launchers import launch_util
 from src.shared.cli import safe_console
 from src.shared.file_sets import maintained_files

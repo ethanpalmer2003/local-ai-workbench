@@ -20,27 +20,27 @@ MOUNT_RETRY_SECONDS = linux_autostart.MOUNT_RETRY_SECONDS
 
 
 def python_path(root: Path) -> Path:
-    """The checkout venv interpreter the autostart entry starts."""
+    """Resolve the interpreter path through the platform autostart layer."""
     return platform_api.autostart_python_path(root)
 
 
 def systemd_unit(root: Path, data_dir: Path) -> str:
-    """The systemd user unit that keeps the workbench running at logon."""
+    """Delegate the Linux unit text to the platform module."""
     return linux_autostart.systemd_unit(root, data_dir)
 
 
 def windows_task_command(root: Path) -> str:
-    """The logon task command that runs the workbench hidden on Windows."""
+    """Read the Windows logon task command from the platform module."""
     return windows_autostart.task_command(root)
 
 
 def windows_create_args(root: Path) -> list[str]:
-    """The schtasks call that registers the logon task."""
+    """Build the registration arguments through the Windows platform module."""
     return windows_autostart.create_args(root)
 
 
 def windows_delete_args() -> list[str]:
-    """The schtasks call that removes the logon task."""
+    """Build the removal arguments through the Windows platform module."""
     return windows_autostart.delete_args()
 
 
@@ -50,12 +50,12 @@ def unit_path() -> Path:
 
 
 def data_volume_device(target: Path) -> Path | None:
-    """The device node behind a data folder under /run/media/<user>/<volume>."""
+    """Resolve a removable data device through the platform autostart module."""
     return platform_api.autostart_data_volume_device(target)
 
 
 def wait_for_data(target: Path, seconds: int) -> bool:
-    """Wait until the data folder exists. mount its volume when it lives under /run/media."""
+    """Wait for data through the platform autostart helper."""
     return platform_api.autostart_wait_for_data(target, seconds)
 
 

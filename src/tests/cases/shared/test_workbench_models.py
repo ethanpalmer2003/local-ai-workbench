@@ -5,7 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
-from src.launchers.workbench import models_view, ui_metadata
+from src.launchers.workbench import ui_metadata
+from src.launchers.workbench.views import models_view
 from src.shared.platform.selection import WINDOWS_PLATFORM
 
 

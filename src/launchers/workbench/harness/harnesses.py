@@ -24,7 +24,7 @@ from src.config.coding_agent import clients as agent_clients
 from src.config.shared import speech_views
 from src.launchers import coding_clients, coding_local, launch_util
 from src.launchers.coding_agent import pi_web
-from src.launchers.workbench.harness_defs import (
+from src.launchers.workbench.harness.harness_defs import (
     CLI_IDS,
     DEFAULT_HARNESSES,
     INACTIVE_NO_WEB_HARNESSES,
@@ -36,7 +36,7 @@ from src.launchers.workbench.harness_defs import (
     WEB_MANAGED_KEYS,
     HarnessWeb,
 )
-from src.launchers.workbench.harness_gateway import HarnessGateway
+from src.launchers.workbench.harness.harness_gateway import HarnessGateway
 from src.shared.platform import api as platform_api
 
 LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})

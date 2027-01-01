@@ -4,7 +4,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from src.config.shared import live_stamp
+from src.config.shared.runners import live_stamp
 
 
 class LiveStampTests(unittest.TestCase):

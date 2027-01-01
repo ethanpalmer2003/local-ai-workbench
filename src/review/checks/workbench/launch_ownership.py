@@ -14,7 +14,7 @@ APPROVED_DIRECT_SPAWN = {
     "src/shared/platform/windows/launch.py": "platform launch primitive",
     "src/shared/platform/linux/launch.py": "platform launch primitive",
     "src/launchers/llamacpp/llamacpp_terminal.py": "launch_util child terminal wrapper",
-    "src/launchers/workbench/harnesses.py": "workbench harness manager stops the prior harness first",
+    "src/launchers/workbench/harness/harnesses.py": "workbench harness manager stops the prior harness first",
     "src/launchers/speech/asr/shared/streaming/vad.py": "per-stream VAD worker",
     "src/launchers/speech/asr/shared/streaming/websocket_stream.py": "per-stream ASR worker",
     "src/launchers/coding_agent/freehand.py": "desktop harness child under workbench or batch ownership",

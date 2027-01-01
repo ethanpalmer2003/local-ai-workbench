@@ -10,7 +10,13 @@
   `tts`, `tts-multilingual`, `image`, `videogen`, `embedding`), `label` (canonical id equal to the
   data-relative destination path), `filename`, `url`, `notes`, `sha256`, and `source_page`. For TTS weight
   files, add `speech_class` plus the profile floor. Keep `notes` empty unless it states a fact not covered by other fields. Voice modes stay with the framework or model metadata that declares them.
-- `packages.py` covers the multi-file packages shown on the workbench Models page, plus LoRA modifiers and CPU-only helper assets shown in their own table. A package counts as an image and video model only when it is image/videogen and has at least two primary component files (text encoder, diffusion, VAE and the like). a model plus sidecar files such as PLE, mmproj, VAD, tokenizer or upscaler stays as its own single-file row. Image and video rows also estimate the text encoder and diffusion components separately. Model cards group by the backend stage families (ASR, LLM, Image, TTS, Video), with modifiers and helpers in their own group.
+- `packages.py` covers multi-file packages shown on the workbench Models page, plus LoRA modifiers and
+  CPU-only helper assets shown in their own table.
+- A package counts as an image and video model only when it is image/videogen and has at least two primary
+  component files (text encoder, diffusion, VAE and the like).
+- A model plus sidecar files such as PLE, mmproj, VAD, tokenizer or upscaler stays as its own single-file row.
+- Image and video rows estimate the text encoder and diffusion components separately. Model cards group by
+  backend stage families (ASR, LLM, Image, TTS, Video), with modifiers and helpers in their own group.
 
 ## catalog.py validates uniqueness, ownership
 

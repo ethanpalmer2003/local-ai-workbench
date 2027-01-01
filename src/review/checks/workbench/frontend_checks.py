@@ -6,7 +6,9 @@ from src.config import project_config as project_cfg
 from src.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from src.download.frameworks.framework_catalog import active_harness_ids
 from src.launchers import coding_local
-from src.launchers.workbench import evidence_view, harness_defs, models_view, taxonomy_view, ui_metadata
+from src.launchers.workbench import ui_metadata
+from src.launchers.workbench.harness import harness_defs
+from src.launchers.workbench.views import evidence_view, models_view, taxonomy_view
 from src.review.checks.workbench import ui_contract
 from src.review.checks.workbench.frontend_core import WORKBENCH_UI, read
 
@@ -46,7 +48,7 @@ def _workbench_inactive_folder_issues() -> list[str]:
     for name, source in (("links.js", links), ("harnesses.js", harnesses)):
         if "resourceRows(" not in source:
             issues.append(f"{name} must render active and inactive rows through resourceRows")
-    for family, relative in (("links", "ui_links.py"), ("harness", "harnesses.py")):
+    for family, relative in (("links", "ui_links.py"), ("harness", "harness/harnesses.py")):
         if '"active"' not in read(launcher / relative):
             issues.append(f"workbench {family} rows must carry the active flag")
     return issues
@@ -173,7 +175,7 @@ def _workbench_harness_issues() -> list[str]:
         issues.append(f"default coding backend {framework!r} has no local harness provider")
     if not coding_local.is_local_provider_id(coding_local.default_provider_id()):
         issues.append("default local coding provider is not recognized as a local route")
-    source = read(project_cfg.component("workbench").launcher_dir / "harnesses.py")
+    source = read(project_cfg.component("workbench").launcher_dir / "harness" / "harnesses.py")
     if "strata_pi" in source:
         issues.append("workbench harnesses must not hardcode strata_pi for local routes")
     if "coding_local" not in source:

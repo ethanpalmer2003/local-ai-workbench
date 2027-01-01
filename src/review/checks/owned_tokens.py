@@ -39,7 +39,7 @@ RULES: tuple[Rule, ...] = (
                 "scripts/windows/update_frameworks.bat",
                 "src/tools/maintenance/batch_commands.py",
                 "harness/policies/model_ops.js",
-                "harness/policies/policies.test.js",
+                "harness/policies/support/policies.test.js",
             }
         ),
         "the unattended answer lives in consent.flag/take/forward; validate forwards it to staged runs, a "

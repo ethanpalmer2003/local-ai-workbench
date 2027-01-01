@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 from src.config import project_config as project_cfg
 from src.config.models import api as model_cfg
-from src.launchers.workbench import models_view, ui_metadata
+from src.launchers.workbench import ui_metadata
+from src.launchers.workbench.views import models_view
 
 UI_ROOTS = (project_cfg.SRC_DIR / "launchers", project_cfg.SRC_DIR / "shared")
 UI_SUFFIXES = frozenset({".js", ".cjs", ".html"})
@@ -415,7 +416,7 @@ def _table_search_issues() -> list[str]:
 def _review_file_count_issues() -> list[str]:
     root = project_cfg.component("workbench").launcher_dir
     view = _read(root / "ui" / "views" / "review.js")
-    source = _read(root / "code_review.py")
+    source = _read(root / "views" / "code_review.py")
     checks = (
         ("File count review" in view and "AREA_COLUMNS" in view, "review view needs the file count review table"),
         ("by_area" in source and "all_files" in source, "code review needs all-file counts by area"),

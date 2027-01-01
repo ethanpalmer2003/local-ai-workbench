@@ -4,7 +4,12 @@
 
 - Local default backend: `bin/windows/launch_polystrata_agent.bat` or `python -m src.launchers.coding_local` follows `DEFAULT_FRAMEWORKS["llm-coding"]` (PolyStrata today) with the default coding harness. `bin/windows/launch_llamacpp_agent.bat` runs against literal llama.cpp `qwen4`. The explicit Strata route is `python -m src.launchers.strata.strata_pi`.
 - Nonlocal coding agent: `bin/windows/launch_nonlocal_agent.bat --harness pi|oppi|codex|freehand` reads `NONLOCAL_PROVIDER` and its entry in `NONLOCAL_PROVIDERS` in [clients.py](../../config/coding_agent/clients.py), which carries the base URL, key names and model. FreeHand offers every provider in its picker. Codex and FreeHand keep state under `runs/framework-state/coding_agent/`. Codex asks for one-time hook trust via `/hooks`.
-- FreeHand desktop: run `<repo>/python -m src.launchers.coding_agent.freehand` or point the desktop shortcut at that command. It writes the nonlocal route and guard hooks into the isolated `FREEHAND_HOME` and launches the managed Electron app under `frameworks/coding_agent/freehand/desktop/dist/win-unpacked/`. It sets `FREEHAND_BIN` to the checkout's editable `.venv` CLI so source hook patches run without rebuilding the packaged executable. Startup window layout follows `freehand.window_mode`: `half` (default) uses the primary monitor's left half, `full` fills its work area.
+- FreeHand desktop: run `<repo>/python -m src.launchers.coding_agent.freehand` or point its shortcut at that
+  command. The launcher writes the nonlocal route and guard hooks into the isolated `FREEHAND_HOME`, then
+  launches the Electron app under `frameworks/coding_agent/freehand/desktop/dist/win-unpacked/`.
+- It sets `FREEHAND_BIN` to the checkout's editable `.venv` CLI, so source hook patches run without rebuilding
+  the packaged executable. Startup layout follows `freehand.window_mode`: `half` (default) uses the left half,
+  `full` fills the work area.
 - FreeHand compaction keeps the same session and summarizes older history only when the context reaches the model window edge. Local routes use their 131072-token window with no fixed threshold. Nonlocal routes use 1000000 with a 500000-token threshold for cost saving. Existing sessions keep their own saved settings until changed in Settings > Context.
 
 ## FreeHand web resume

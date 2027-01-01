@@ -4,18 +4,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import parse_qs
 
-from src.launchers.workbench import (
-    actions,
+from src.launchers.workbench import actions, nonlocal_usage, ui_metadata
+from src.launchers.workbench.views import (
     code_review,
     documents,
     engine_view,
     evidence_view,
     memory_view,
     models_view,
-    nonlocal_usage,
     service_view,
     taxonomy_view,
-    ui_metadata,
 )
 
 QUERY_ROUTES = frozenset({"/api/log-tail", "/api/runs", "/api/output-images", "/api/output-image-info"})

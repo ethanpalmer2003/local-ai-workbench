@@ -5,7 +5,7 @@ import io
 import unittest
 from unittest.mock import patch
 
-from src.config.shared import stage_times
+from src.config.shared.runners import stage_times
 from src.tests import validate
 
 DEFAULT = ["frameworks", "gate", "suite", "launchers", "backends"]

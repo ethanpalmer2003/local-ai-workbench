@@ -3,14 +3,15 @@
 import re
 
 from src.config import project_config as project_cfg
-from src.launchers.workbench import harnesses, server, ui_metadata
+from src.launchers.workbench import server, ui_metadata
+from src.launchers.workbench.harness import harnesses
 
 
 class WorkbenchUiMixin:
     def test_taxonomy_tab_reads_the_taxonomy_payload(self):
         from src.config.shared import framework_taxonomy as taxonomy
         from src.download.frameworks import framework_catalog
-        from src.launchers.workbench import taxonomy_view
+        from src.launchers.workbench.views import taxonomy_view
 
         views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertEqual(views["taxonomy"]["label"], "Taxonomy")

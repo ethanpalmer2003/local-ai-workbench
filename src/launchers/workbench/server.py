@@ -1,6 +1,6 @@
 """Local workbench HTTP server: dashboard, actions, and the loopback gateway for local network access.
 
-Loopback clients on this PC need no token. LAN clients need the token for every route except practice.
+Local loopback traffic needs no token. LAN clients need the token for every route except practice.
 """
 
 import argparse
@@ -32,18 +32,11 @@ from src.launchers.proxy_util import (
 from src.launchers.runtime.browser import open_browser
 from src.launchers.shared.log_evidence import log_tail
 from src.launchers.speech.asr.shared import practice_models
-from src.launchers.workbench import (
-    actions,
-    auth,
-    endpoints,
-    evidence_view,
-    harnesses,
-    output_images,
-    speech_assets,
-    status_view,
-)
+from src.launchers.workbench import actions, auth, endpoints, output_images, speech_assets
+from src.launchers.workbench.harness import harnesses
 from src.launchers.workbench.routes import API_ROUTES, QUERY_ROUTES, runs_query
 from src.launchers.workbench.speech_assets import asset_path, practice_mount, practice_public
+from src.launchers.workbench.views import evidence_view, status_view
 
 UI_DIR = project_cfg.WORKBENCH_UI_DIR
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}

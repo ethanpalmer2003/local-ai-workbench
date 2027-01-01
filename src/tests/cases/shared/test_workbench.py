@@ -15,16 +15,8 @@ from src.launchers import launch_all
 from src.launchers.shared import log_evidence
 from src.launchers.shared.services import service_lifecycle
 from src.launchers.speech.asr.shared import stages as speech_stages
-from src.launchers.workbench import (
-    documents,
-    endpoints,
-    evidence_view,
-    models_view,
-    service_view,
-    status_view,
-    ui_links,
-    ui_metadata,
-)
+from src.launchers.workbench import endpoints, ui_links, ui_metadata
+from src.launchers.workbench.views import documents, evidence_view, models_view, service_view, status_view
 
 
 class WorkbenchApiTests(unittest.TestCase):
@@ -40,7 +32,7 @@ class WorkbenchApiTests(unittest.TestCase):
             self.assertEqual(launcher_base._workbench_launch_mode(), launcher_base.WorkbenchLaunchMode.CONSOLE)
 
     def test_code_review_counts_files_classes_and_functions_by_type_and_section(self):
-        from src.launchers.workbench import code_review
+        from src.launchers.workbench.views import code_review
 
         with TemporaryDirectory() as folder:
             root = Path(folder)
@@ -135,7 +127,7 @@ class WorkbenchApiTests(unittest.TestCase):
 
     def test_engine_view_groups_all_yaml_engines_for_the_rx_7800_xt(self):
         from src.config.shared import inference_engines
-        from src.launchers.workbench import engine_view
+        from src.launchers.workbench.views import engine_view
 
         payload = engine_view.payload()
         self.assertEqual(payload["gpu"], "RX 7800 XT")
@@ -188,7 +180,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(rows["Caldera"]["focus"], "amd")
 
     def test_other_engine_view_groups_speech_and_media_engines_by_purpose(self):
-        from src.launchers.workbench import engine_view
+        from src.launchers.workbench.views import engine_view
 
         payload = engine_view.other_payload()
         groups = {group["id"]: group["title"] for group in payload["groups"]}

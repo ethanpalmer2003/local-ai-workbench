@@ -19,10 +19,10 @@ runs the gateway on the same host.
 
 Upstream ports use framework defaults. gateway ports 5100 to 5103 are workbench-owned.
 
-Every LAN gateway connection requires the workbench token. loopback connections from this PC need none. The gateway injects upstream
-credentials itself, so no per-harness token is needed. Start local routes a harness through the
-default coding backend from the framework defaults (PolyStrata today). Start nonlocal routes it
-through the configured nonlocal provider.
+Every LAN gateway connection requires the workbench token. Loopback connections from this PC need none.
+The gateway injects upstream credentials itself, so no per-harness token is needed. Start local routes a
+harness through the default coding backend from the framework defaults (PolyStrata today). Start nonlocal
+routes it through the configured nonlocal provider.
 
 Pi and Oppi use `pi-web` installed under the tools runtime and run entirely on Bun. Their Start
 buttons write the chosen provider and default model into the harness agent directory, then restart

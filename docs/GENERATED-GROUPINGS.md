@@ -33,7 +33,7 @@ Work queues come from `work_queues.py`, which reads states from each queue itsel
 | ----------------------------------------- | --------- | --------------------------------------------------------------------- |
 | ASR engine                                | selection | [owner](../src/benchmarks/speech/asr/coverage.py)                     |
 | ASR startup engine                        | selection | [owner](../src/config/launcher_profiles.py)                           |
-| Backend probe                             | check-run | [owner](../src/config/shared/test_plans.py)                           |
+| Backend probe                             | check-run | [owner](../src/config/shared/runners/test_plans.py)                   |
 | Benchmark implementation mode             | selection | [owner](../src/benchmarks/feature_impl/cases.py)                      |
 | Breeze parenthesis mode                   | selection | [owner](../src/launchers/speech/both/audiocpp/tts_text_processing.py) |
 | Budget class                              | check-run | [owner](../src/tools/reporting/capability_matrix.py)                  |
@@ -42,18 +42,18 @@ Work queues come from `work_queues.py`, which reads states from each queue itsel
 | Coding agent client                       | selection | [owner](../src/benchmarks/coding_agent/shared/benchmark_agents.py)    |
 | Comparison backend                        | selection | [owner](../src/benchmarks/language/framework_compare.py)              |
 | Console terminal launch mode              | selection | [owner](../src/config/launcher_base.py)                               |
-| Engine support group                      | selection | [owner](../src/launchers/workbench/engine_view.py)                    |
+| Engine support group                      | selection | [owner](../src/launchers/workbench/views/engine_view.py)              |
 | Entry point                               | entry     | [owner](../src/review/registries/entry_points.py)                     |
 | Entry-point kind                          | entry     | [owner](../src/review/registries/entry_points.py)                     |
 | Existing service policy                   | selection | [owner](../src/config/launcher_base.py)                               |
 | File set                                  | entry     | [owner](../src/shared/file_sets.py)                                   |
 | Framework target                          | selection | [owner](../src/config/shared/framework_taxonomy.py)                   |
 | FreeHand window mode                      | selection | [owner](../src/config/launcher_base.py)                               |
-| Harness action                            | selection | [owner](../src/launchers/workbench/harness_defs.py)                   |
+| Harness action                            | selection | [owner](../src/launchers/workbench/harness/harness_defs.py)           |
 | Image mode                                | selection | [owner](../src/config/launcher_profiles.py)                           |
 | Koboldcpp speech startup engine           | selection | [owner](../src/config/launcher_profiles.py)                           |
 | Launcher stage                            | selection | [owner](../src/config/shared/framework_taxonomy.py)                   |
-| Launcher target                           | check-run | [owner](../src/config/shared/test_plans.py)                           |
+| Launcher target                           | check-run | [owner](../src/config/shared/runners/test_plans.py)                   |
 | Practice language                         | selection | [owner](../src/config/launcher_profiles.py)                           |
 | Release type                              | selection | [owner](../src/download/frameworks/update_types.py)                   |
 | Service action                            | selection | [owner](../src/launchers/workbench/actions.py)                        |
@@ -62,7 +62,7 @@ Work queues come from `work_queues.py`, which reads states from each queue itsel
 | Shared TTS streaming request chunk policy | selection | [owner](../src/config/launcher_speech.py)                             |
 | Shared TTS streaming request text mode    | selection | [owner](../src/config/launcher_speech.py)                             |
 | Shared TTS streaming request transport    | selection | [owner](../src/config/launcher_speech.py)                             |
-| Test suite                                | check-run | [owner](../src/config/shared/test_plans.py)                           |
+| Test suite                                | check-run | [owner](../src/config/shared/runners/test_plans.py)                   |
 | Usage profile                             | selection | [owner](../src/config/launcher_profiles.py)                           |
 | VAE decode mode                           | selection | [owner](../src/config/comfyui/workflow_overrides.py)                  |
 | Video VAE mode                            | selection | [owner](../src/config/comfyui/workflow_overrides.py)                  |

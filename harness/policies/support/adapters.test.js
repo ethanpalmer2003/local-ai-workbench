@@ -8,22 +8,22 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { processEvent } from '../guards/event_guard.mjs';
-import { postBash, preBash, resetBlocker } from '../guards/freehand_guard.mjs';
-import { HostGuard, translateCall } from '../guards/host_guard.js';
-import { BlockerGate } from '../policies/blocker_gate.js';
-import { heavyLists } from '../policies/deep_scan.js';
-import { DENY_REASON } from '../policies/retrieval_gate.js';
-import { canonicalTool } from '../policies/support/tool_vocabulary.js';
-import { POWERSHELL_COMMAND_TOOL, POWERSHELL_TOOL } from '../windows/tool_names.js';
-import * as autoRag from '../auto-rag/index.js';
-import commandcodeGuards from '../commandcode/guards/index.js';
-import * as deepScan from '../guard-deep-scan/index.js';
-import * as launcher from '../guard-launcher-scripts/index.js';
+import { processEvent } from '../../guards/event_guard.mjs';
+import { postBash, preBash, resetBlocker } from '../../guards/freehand_guard.mjs';
+import { HostGuard, translateCall } from '../../guards/host_guard.js';
+import { BlockerGate } from '../blocker_gate.js';
+import { heavyLists } from '../deep_scan.js';
+import { DENY_REASON } from '../retrieval_gate.js';
+import { canonicalTool } from '../support/tool_vocabulary.js';
+import { POWERSHELL_COMMAND_TOOL, POWERSHELL_TOOL } from '../../windows/tool_names.js';
+import * as autoRag from '../../auto-rag/index.js';
+import commandcodeGuards from '../../commandcode/guards/index.js';
+import * as deepScan from '../../guard-deep-scan/index.js';
+import * as launcher from '../../guard-launcher-scripts/index.js';
 
 // - the adapters derive the checkout from their own file location, so these fixtures do the same rather
 //   than spelling this machine's path; `outside` is a sibling of the checkout, whatever the host path is
-const WORKSPACE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const WORKSPACE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const OUTSIDE = join(WORKSPACE, '..', 'scratch', 'start.py');
 const HEAVY = heavyLists(WORKSPACE);
 
@@ -236,7 +236,7 @@ test('FreeHand pre_bash hooks refuse through the shared refusal chain', () => {
   );
   assert.equal(preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'git status' }), '');
   assert.equal(preBash({ event: 'post_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item docs/TODO.md' }), '');
-  const script = fileURLToPath(new URL('../guards/freehand_guard.mjs', import.meta.url));
+  const script = fileURLToPath(new URL('../../guards/freehand_guard.mjs', import.meta.url));
   const refused = spawnSync(process.execPath, [script], {
     input: JSON.stringify({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item docs/TODO.md' }),
     encoding: 'utf8',

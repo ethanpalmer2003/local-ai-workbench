@@ -17,7 +17,7 @@ from src.launchers.proxy_util import (
     send_bytes,
     send_json_error,
 )
-from src.launchers.workbench.harness_defs import LOGIN_PAGE, WEB_HARNESSES, HarnessWeb
+from src.launchers.workbench.harness.harness_defs import LOGIN_PAGE, WEB_HARNESSES, HarnessWeb
 
 MAX_BODY_BYTES = 64 * 1024 * 1024
 

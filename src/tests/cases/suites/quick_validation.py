@@ -13,8 +13,8 @@ import time
 from src.benchmarks.shared import provenance
 from src.benchmarks.shared.reporting import RunReport
 from src.config import project_config as project_cfg
-from src.config.shared import live_stamp, stage_times
-from src.config.shared.test_plans import BACKEND_PROBES
+from src.config.shared.runners import live_stamp, stage_times
+from src.config.shared.runners.test_plans import BACKEND_PROBES
 from src.launchers import launch_util
 from src.shared import consent
 from src.shared.execution_context import require_native_execution

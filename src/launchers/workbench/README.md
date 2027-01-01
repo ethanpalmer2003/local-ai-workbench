@@ -15,7 +15,10 @@ bin/windows/browser/launch_workbench.bat
 
 ### Launch mode
 
-The page uses `WORKBENCH` from [launcher_base.py](../../config/launcher_base.py). Its `launch_mode` is `console` by default (one visible console with logs on Windows) or `headless` (no console window, output in `runs/temp/workbench-autostart.log`). Set the other mode with `workbench.launch_mode` in `data/local_overlay/defaults.yaml`. Manual and logon launches follow it.
+The page uses `WORKBENCH` from [launcher_base.py](../../config/launcher_base.py). Its `launch_mode` is
+`console` by default (one visible console with logs on Windows) or `headless` (no console window, output
+in `runs/temp/workbench-autostart.log`). Set the other mode with `workbench.launch_mode` in
+`data/local_overlay/defaults.yaml`. Manual and logon launches follow it.
 
 ### Startup and bind
 
@@ -27,9 +30,33 @@ The page uses `WORKBENCH` from [launcher_base.py](../../config/launcher_base.py)
 
 ## Tabs and actions
 
-- Harnesses and Links share one resource table. The runtime table carries Framework and Listener toggles plus model Load/Unload buttons. the Links table has a Framework toggle. Actions follow owned processes through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is refused, not adopted. Frameworks and harnesses whose catalog `in_use` flag is off on this OS (AudioCpp and ComfyUI on Linux, or any inactive harness) move into a closed Inactive folder below the table, from `framework_catalog.active_service_ids()`.
-- Taxonomy renders the backend tree from [framework_taxonomy.py](../../config/shared/framework_taxonomy.py) for Windows and Linux together: purpose tree with per-target defaults and framework states, frameworks split into LLM inference engines / Speech engines / Image and video engines with their catalog rows, tools kept separate (chat interfaces such as KoboldCpp and Open WebUI, coding tools, benchmarks, review tools), harnesses, and skipped rows with each target's reason. The view only draws backend nodes and badges. grouping, default filtering and state labels all come from the API.
-- Every stage defaults to Load on first. Eviction order ranks the five service stages lightest to heaviest (ASR, TTS, Image, LLM, Video by default). Each stage covers its category family, so one priority applies to all of them: ASR covers ASR and multilingual ASR, TTS covers TTS and multilingual TTS, and LLM covers every LLM model category. A heavier requester can only evict heavier stages, so LLM and Video keep clear of lighter residents and report an error when VRAM is insufficient.
+### Table behavior
+
+- Harnesses and Links share one resource table. The runtime table carries Framework and Listener toggles
+  plus model Load/Unload buttons. The Links table has a Framework toggle. Actions follow owned processes
+  through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is
+  refused, not adopted.
+- Frameworks and harnesses whose catalog `in_use` flag is off on this OS move into a closed Inactive folder
+  below the table. This covers AudioCpp and ComfyUI on Linux, or any inactive harness. The list comes from
+  `framework_catalog.active_service_ids()`.
+
+### Taxonomy
+
+- Taxonomy renders the backend tree from [framework_taxonomy.py](../../config/shared/framework_taxonomy.py) for
+  Windows and Linux together.
+- The tree holds purpose defaults, framework states and catalog rows for LLM, speech, image and video engines.
+  It keeps tools separate: chat interfaces such as KoboldCpp and Open WebUI, coding tools, benchmarks and
+  review tools. It also lists harnesses and skipped rows with each target's reason.
+- The view only draws backend nodes and badges. Grouping, default filtering and state labels come from the API.
+
+### Stage eviction
+
+- Every stage defaults to Load on first. Eviction order ranks the five service stages lightest to heaviest
+  (ASR, TTS, Image, LLM, Video by default).
+- Each stage covers its category family, so one priority applies to all of them. ASR covers ASR and
+  multilingual ASR, TTS covers TTS and multilingual TTS, and LLM covers every LLM model category.
+- A heavier requester can only evict heavier stages. LLM and Video keep clear of lighter residents and report
+  an error when VRAM is insufficient.
 ### Models, engines and data
 
 - Models shows catalog, package, install, estimate and measured VRAM rows. Image and video stages choose from configured models, including FLUX 3 Klein, Qwen-Image 2.1 and MiniMax H3. Harnesses lists each harness interface and gateway setup in [HARNESSES.md](HARNESSES.md).
@@ -42,5 +69,11 @@ The page uses `WORKBENCH` from [launcher_base.py](../../config/launcher_base.py)
 - Data lists current VRAM and RAM totals with the top consuming processes, marking Workbench listeners and models separately from other processes.
 ### Review, evidence and embedded pages
 
-- Review counts files, classes and functions by file type and section. Evidence and Logs query configured run and log roots. Docs groups maintained Markdown and YAML into the named categories, tags each Keep or Review, and lists merge candidates. Language-Practice, Full stack test, Compare-TTS and Model settings embed speech pages. Compare-TTS runs speech batches across selected models. Images has a Compare mode for multi-model image batches. Model settings in the topbar holds model choices and advanced TTS settings, while Full stack test keeps only test settings.
-- Routes and read models come from [routes.py](routes.py), [models_view.py](models_view.py), [service_view.py](service_view.py), [evidence_view.py](evidence_view.py) and [status_view.py](status_view.py). actions from [actions.py](actions.py), metadata from [ui_metadata.py](ui_metadata.py). The UI renders them without its handle copies.
+- Review counts files, classes and functions by file type and section. Evidence and Logs query configured run
+  and log roots. Docs groups maintained Markdown and YAML into named categories, tags each Keep or Review,
+  and lists merge candidates.
+- Language-Practice, Full stack test, Compare-TTS and Model settings embed speech pages. Compare-TTS runs
+  speech batches across selected models. Images has a Compare mode for multi-model image batches.
+- Model settings in the topbar holds model choices and advanced TTS settings. Full stack test keeps only test
+  settings.
+- Routes and read models come from [routes.py](routes.py), [models_view.py](views/models_view.py), [service_view.py](views/service_view.py), [evidence_view.py](views/evidence_view.py) and [status_view.py](views/status_view.py). actions from [actions.py](actions.py), metadata from [ui_metadata.py](ui_metadata.py). The UI renders them without its handle copies.

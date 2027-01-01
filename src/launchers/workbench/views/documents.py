@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 from src.config import project_config as project_cfg
-from src.launchers.workbench import document_eval
+from src.launchers.workbench.views import document_eval
 from src.shared import file_sets
 from src.shared.document_roles import CATEGORY_DEFS, document_category, document_role
 
