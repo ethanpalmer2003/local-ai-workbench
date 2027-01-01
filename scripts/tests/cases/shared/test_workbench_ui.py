@@ -201,6 +201,7 @@ class WorkbenchUiTests(unittest.TestCase):
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")
         self.assertIn("white-space: nowrap; overflow-wrap: normal;", styles)
         self.assertIn("white-space: nowrap;", styles)
+        self.assertIn(".table-wrap th { position: sticky; top: 0; z-index: 2; background: var(--panel); }", styles)
 
     def test_tables_shrink_to_their_content(self):
         styles = (server.UI_DIR / "styles.css").read_text(encoding="utf-8")

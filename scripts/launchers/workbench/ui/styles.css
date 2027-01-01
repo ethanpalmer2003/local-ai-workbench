@@ -137,6 +137,7 @@ table { width: auto; max-width: none; border-collapse: collapse; font-size: var(
 th, td { padding: var(--table-cell-y) var(--table-cell-x); border-bottom: 1px solid var(--line); text-align: var(--table-text-align); vertical-align: var(--table-valign); overflow-wrap: anywhere; }
 .table-wrap td { white-space: nowrap; }
 th { position: relative; padding: 0; color: var(--dim); font-weight: 600; font-size: var(--table-font-size); white-space: nowrap; overflow-wrap: normal; }
+.table-wrap th { position: sticky; top: 0; z-index: 2; background: var(--panel); }
 .th-head { display: flex; align-items: center; min-width: 0; }
 th .sort-button {
   display: flex;
