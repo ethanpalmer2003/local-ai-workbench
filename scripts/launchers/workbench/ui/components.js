@@ -74,13 +74,13 @@ function closeNotesPopover() {
   notesButton = null;
 }
 
-function toggleNotesPopover(text, button) {
+function toggleTextPopover(text, button, label = 'Note') {
   if (notesPopover && notesButton === button) {
     closeNotesPopover();
     return;
   }
   closeNotesPopover();
-  const popover = el('div', { class: 'notes-popover', role: 'dialog', 'aria-label': 'Note' }, el('div', { text }));
+  const popover = el('div', { class: 'notes-popover', role: 'dialog', 'aria-label': label }, el('div', { text }));
   document.body.append(popover);
   const width = Math.min(360, window.innerWidth - 16);
   popover.style.width = `${width}px`;
@@ -105,6 +105,25 @@ function toggleNotesPopover(text, button) {
   notesPopover = popover;
   notesButton = button;
   button.setAttribute('aria-expanded', 'true');
+}
+
+function toggleNotesPopover(text, button) {
+  toggleTextPopover(text, button, 'Note');
+}
+
+export function pathLink(path, onclick = null, className = '') {
+  const title = String(path || '').trim();
+  if (!title || title === '-') return el('span', { class: 'muted', text: '-' });
+  const classes = ['link-button', 'path-link', className].filter(Boolean).join(' ');
+  if (typeof onclick === 'function') {
+    return el('button', { type: 'button', class: classes, title, text: 'path', onclick });
+  }
+  const button = el('button', { type: 'button', class: classes, title, text: 'path' });
+  button.addEventListener('click', (event) => {
+    event.stopPropagation();
+    toggleTextPopover(title, button, 'Path');
+  });
+  return button;
 }
 
 export function notesCell(notes) {

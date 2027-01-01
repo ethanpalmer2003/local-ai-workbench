@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { badge, card, dateText, el, failure, sortCell, table } from '../components.js';
+import { badge, card, dateText, el, failure, pathLink, sortCell, table } from '../components.js';
 
 const COLUMNS = ['Type', 'Area', 'Media', 'Path', 'Status', 'date'];
 
@@ -51,19 +51,11 @@ function typeTone(kind) {
 
 function rowCells(row, open, prefixes) {
   const path = String(row.path || '-');
-  const short = shortPath(path, prefixes);
-  const pathButton = el('button', {
-    type: 'button',
-    class: 'link-button evidence-path',
-    title: path,
-    text: short,
-    onclick: () => void open(path),
-  });
   return [
     badge(row.kind, typeTone(row.kind)),
     sortCell(String(row.area || '-'), String(row.area || '')),
     sortCell(String(row.media || '-'), String(row.media || '')),
-    sortCell(pathButton, path),
+    sortCell(pathLink(path, () => void open(path), 'evidence-path'), path),
     sortCell(String(row.status || '-'), String(row.status || '')),
     sortCell(dateText(row.modified), row.modified || 0),
   ];
@@ -73,11 +65,11 @@ export async function render(container) {
   try {
     const ui = await api.ui();
     const prefixes = Array.isArray(ui.evidence_path_prefixes) ? ui.evidence_path_prefixes : [];
-    const outputPath = el('span', { class: 'detail-title mono', text: 'Select a file' });
+    const outputPath = el('span', { class: 'detail-title' }, el('span', { class: 'muted', text: 'Select a file' }));
     const output = el('pre', { class: 'log-output', text: 'Select a row' });
     const outputPane = el('div', { class: 'detail-pane' }, el('div', { class: 'detail-head' }, outputPath), output);
     const open = async (path) => {
-      outputPath.textContent = path;
+      outputPath.replaceChildren(pathLink(path, () => void open(path)));
       output.textContent = 'Loading...';
       try {
         const tail = await api.logTail(path);

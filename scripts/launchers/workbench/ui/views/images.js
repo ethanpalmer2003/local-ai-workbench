@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, el, failure } from '../components.js';
+import { card, el, failure, pathLink } from '../components.js';
 
 function fileDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -305,7 +305,11 @@ export async function render(container, viewId) {
       const result = await api.generateImage(payload);
       const encoded = result && result.data && result.data[0] ? result.data[0].b64_json : '';
       if (!encoded) throw new Error('No image data');
-      genStatus.textContent = result.saved_path ? `Saved: ${result.saved_path}` : '';
+      if (result.saved_path) {
+        genStatus.replaceChildren('Saved: ', pathLink(result.saved_path));
+      } else {
+        genStatus.textContent = '';
+      }
       await loadFolder(result.saved_path ? result.saved_path.split('/').slice(0, -1).join('/') : folderSelect.value);
     }
 

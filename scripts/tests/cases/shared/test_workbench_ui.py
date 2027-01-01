@@ -956,6 +956,23 @@ class WorkbenchUiTests(unittest.TestCase):
         output_browser = styles.split(".output-browser {", 1)[1].split("}", 1)[0]
         self.assertNotIn("grid-template-columns", output_browser)
 
+    def test_file_paths_render_as_path_links(self):
+        ui_dir = server.UI_DIR
+        components = (ui_dir / "components.js").read_text(encoding="utf-8")
+        evidence = (ui_dir / "views" / "evidence.js").read_text(encoding="utf-8")
+        docs = (ui_dir / "views" / "docs.js").read_text(encoding="utf-8")
+        models = (ui_dir / "views" / "models.js").read_text(encoding="utf-8")
+        images = (ui_dir / "views" / "images.js").read_text(encoding="utf-8")
+        styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("export function pathLink", components)
+        self.assertIn("text: 'path'", components)
+        self.assertIn("pathLink(path", evidence)
+        self.assertIn("pathLink(document.path", docs)
+        self.assertIn("pathLink(file)", models)
+        self.assertIn("pathLink(result.saved_path)", images)
+        self.assertIn(".evidence-path { display: inline-block; }", styles)
+        self.assertNotIn(".evidence-path { display: block; max-width: 20rem;", styles)
+
     def test_engines_tab_uses_backend_groups_and_shared_table(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")

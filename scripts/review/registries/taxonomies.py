@@ -384,6 +384,12 @@ KNOWN_OVERLAPS: dict[frozenset[str], str] = {
     frozenset({"Engine focus", "Engine specificity"}): (
         "generic names both cross-vendor focus and generic support scope"
     ),
+    frozenset({"Engine focus", "Engine support group"}): (
+        "generic names both cross-vendor focus and the generic support group"
+    ),
+    frozenset({"Engine specificity", "Engine support group"}): (
+        "generic names both generic support scope and the generic support group"
+    ),
 }
 
 

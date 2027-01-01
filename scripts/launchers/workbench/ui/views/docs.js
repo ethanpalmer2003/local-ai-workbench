@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, el, failure, sortCell, table } from '../components.js';
+import { card, el, failure, pathLink, sortCell, table } from '../components.js';
 import { renderMarkdown } from '../markdown.js';
 
 const DOCUMENT_COLUMNS = ['document', 'category', 'eval', 'links', 'lines', 'words'];
@@ -14,7 +14,7 @@ export async function render(container, _id, label) {
     const merges = Array.isArray(evaluation.merge_candidates) ? evaluation.merge_candidates : [];
     const labels = new Map(categories.map((category) => [category.id, category.label]));
     const known = new Set(documents.map((item) => item.path));
-    const note = el('span', { class: 'detail-title mono', text: 'Select a document' });
+    const note = el('span', { class: 'detail-title' }, el('span', { class: 'muted', text: 'Select a document' }));
     const rawToggle = el('button', { type: 'button', class: 'link-button', text: 'Raw', hidden: '' });
     const rendered = el('div', { class: 'markdown-body log-output', hidden: '' });
     const raw = el('pre', { class: 'log-output', hidden: '' });
@@ -53,13 +53,13 @@ export async function render(container, _id, label) {
     const open = (path) => {
       const document = documents.find((item) => item.path === path);
       if (!document) {
-        note.textContent = 'Select a document';
+        note.replaceChildren(el('span', { class: 'muted', text: 'Select a document' }));
         rawToggle.hidden = true;
         rendered.hidden = true;
         raw.hidden = true;
         return;
       }
-      note.textContent = `${document.path} - ${document.reason} - ${document.inbound_links} inbound links`;
+      note.replaceChildren(pathLink(document.path, () => open(document.path)), el('span', { text: ` - ${document.reason} - ${document.inbound_links} inbound links` }));
       rawToggle.hidden = false;
       rendered.innerHTML = renderMarkdown(document.text, (href) => resolveLink(document.path, href));
       for (const link of rendered.querySelectorAll('a[data-doc]')) {
@@ -75,15 +75,7 @@ export async function render(container, _id, label) {
     rawToggle.addEventListener('click', () => setRawMode(!rawMode));
 
     const documentCells = (document) => [
-      sortCell(
-        el('button', {
-          type: 'button',
-          class: 'link-button',
-          text: document.path,
-          onclick: () => open(document.path),
-        }),
-        document.path,
-      ),
+      sortCell(pathLink(document.path, () => open(document.path)), document.path),
       labels.get(document.category) || document.category || '-',
       document.action_label || document.action || '-',
       sortCell(String(document.inbound_links ?? 0), document.inbound_links ?? 0),
@@ -104,8 +96,8 @@ export async function render(container, _id, label) {
     const mergeRows = merges.map((merge) => {
       const [left, right] = merge.documents || [];
       return [
-        sortCell(el('span', { class: 'mono', text: left || '-' }), left || ''),
-        sortCell(el('span', { class: 'mono', text: right || '-' }), right || ''),
+        left ? sortCell(pathLink(left, () => open(left)), left) : el('span', { class: 'muted', text: '-' }),
+        right ? sortCell(pathLink(right, () => open(right)), right) : el('span', { class: 'muted', text: '-' }),
         sortCell(String(merge.shared_lines ?? 0), merge.shared_lines ?? 0),
         sortCell(Number(merge.similarity ?? 0).toFixed(2), merge.similarity ?? 0),
         merge.reason || '-',

@@ -199,7 +199,7 @@ input[type="search"] {
 .detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--panel-2); color: var(--dim); font-size: var(--font-sm); }
 .detail-title { min-width: 0; overflow-wrap: anywhere; }
 .detail-pane > .log-output { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
-.evidence-path { display: block; max-width: 20rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.evidence-path { display: inline-block; }
 .link-button { min-height: 0; padding: 0; border: 0; background: transparent; color: var(--focus); text-align: left; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: var(--font-base); overflow-wrap: anywhere; }
 .link-button:hover { border-color: transparent; text-decoration: underline; }
 .log-output { min-height: 40vh; max-height: 70vh; overflow: auto; margin: 0; padding: 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-lg); white-space: pre-wrap; }

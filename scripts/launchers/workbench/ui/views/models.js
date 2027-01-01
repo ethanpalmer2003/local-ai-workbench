@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, clipCell, dateText, el, failure, flag, memoryValue, notesCell, sortCell, table } from '../components.js';
+import { card, clipCell, dateText, el, failure, flag, memoryValue, notesCell, pathLink, sortCell, table } from '../components.js';
 
 const vram = (mb) => memoryValue(mb === null || mb === undefined ? null : mb * 1024 * 1024);
 const contextText = (tokens) => (tokens ? `${Math.round(tokens / 1024)}k` : '');
@@ -39,6 +39,22 @@ const FILE_MODEL_COLUMNS = [...MODEL_COLUMNS, 'files', 'notes'];
 const MEDIA_MODEL_COLUMNS = [...MODEL_COLUMNS, 'text_encoder', 'diffusion', 'files', 'notes'];
 const filesText = (model) =>
   Array.isArray(model.files) && model.files.length ? model.files.join(', ') : model.filename || '';
+const filesCell = (model) => {
+  const files = Array.isArray(model.files) && model.files.length
+    ? model.files
+    : model.filename
+      ? [model.filename]
+      : [];
+  if (!files.length) return el('span', { class: 'muted', text: '-' });
+  return sortCell(
+    el(
+      'span',
+      { class: 'path-links' },
+      ...files.flatMap((file, index) => (index ? [' ', pathLink(file)] : [pathLink(file)])),
+    ),
+    filesText(model),
+  );
+};
 
 export async function render(container) {
   try {
@@ -98,12 +114,12 @@ export async function render(container) {
       ...baseCells(model),
       sortCell(vram(model.text_encoder_vram_mb), model.text_encoder_vram_mb),
       sortCell(vram(model.diffusion_vram_mb), model.diffusion_vram_mb),
-      sortCell(clipCell(filesText(model), 'mono'), filesText(model)),
+      filesCell(model),
       notesCell(model.notes),
     ];
     const fileRow = (model) => [
       ...baseCells(model),
-      sortCell(clipCell(filesText(model), 'mono'), filesText(model)),
+      filesCell(model),
       notesCell(model.notes),
     ];
     const modelSections = groups.map((group) => {

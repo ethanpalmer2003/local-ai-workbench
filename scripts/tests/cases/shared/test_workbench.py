@@ -140,10 +140,11 @@ class WorkbenchApiTests(unittest.TestCase):
             "radiance": "gfx110x",
             "Carnelian": "rdna3",
             "Krater": "rdna3",
-            "llama.cpp": "amd_general",
-            "KoboldCpp": "amd_general",
+            "llama.cpp": "generic",
+            "KoboldCpp": "generic",
             "Lemonade Server": "amd_general",
-            "PolyStrata": "amd_general",
+            "HRX": "amd_general",
+            "PolyStrata": "generic",
             "Basalt": "other",
             "TensorRT-LLM": "other",
             "vllm-radiance": "other",
@@ -151,6 +152,11 @@ class WorkbenchApiTests(unittest.TestCase):
         for name, group in expected.items():
             self.assertEqual(rows[name]["group"], group, name)
         self.assertTrue(all(row["group"] in engine_view.ENGINE_GROUPS for row in rows.values()))
+        self.assertEqual(
+            {row["id"] for row in rows.values() if row["group"] == "amd_general"}, {"HRX", "Lemonade Server"}
+        )
+        self.assertIn("llama.cpp", {row["id"] for row in rows.values() if row["group"] == "generic"})
+        self.assertEqual(len([row for row in rows.values() if row["group"] == "generic"]), 10)
         self.assertTrue(all(isinstance(row["installed"], bool) for row in rows.values()))
         self.assertTrue(rows["llama.cpp"]["installed"])
         self.assertTrue(rows["Avalon"]["installed"])
