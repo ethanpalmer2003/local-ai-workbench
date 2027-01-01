@@ -7,7 +7,7 @@ from src.shared.io import sizes
 
 
 class MemoryUnitTests(unittest.TestCase):
-    store: dict[str, str]
+    store: dict[str, str] = {}
 
     def setUp(self):
         self.store = {}
