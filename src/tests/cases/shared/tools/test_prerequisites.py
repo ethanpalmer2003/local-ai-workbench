@@ -4,6 +4,7 @@ import contextlib
 import io
 import tempfile
 import unittest
+import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -53,6 +54,28 @@ class VersionTests(unittest.TestCase):
     def test_version_display_keeps_vendor_spelling(self):
         self.assertEqual(sources.version_display("cmake version 4.2.3"), "4.2.3")
         self.assertEqual(sources.version_display("1.4.370.0"), "1.4.370.0")
+
+
+class WheelTests(unittest.TestCase):
+    def test_wheel_extraction_skips_directory_entries_with_the_binary_name(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            archive = root / "package.whl"
+            with zipfile.ZipFile(archive, "w") as bundle:
+                bundle.writestr("cmake/", b"")
+                bundle.writestr("cmake/data/bin/cmake", b"binary")
+            binary = sources._extract_wheel_binary(archive, "cmake", root)
+            self.assertEqual(binary.read_bytes(), b"binary")
+
+    def test_wheel_data_payloads_land_beside_the_binary_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            archive = root / "package.whl"
+            with zipfile.ZipFile(archive, "w") as bundle:
+                bundle.writestr("cmake/data/share/cmake-4.5/Modules/foo.cmake", b"module")
+            destination = root / "tools"
+            sources._extract_wheel_data(archive, destination)
+            self.assertEqual((destination / "share" / "cmake-4.5" / "Modules" / "foo.cmake").read_text(), "module")
 
 
 class TheRockTests(unittest.TestCase):

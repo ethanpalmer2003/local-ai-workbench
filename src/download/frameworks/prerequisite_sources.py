@@ -154,13 +154,29 @@ def _download(url: str, destination: Path, runtime: SourceRuntime) -> None:
 
 def _extract_wheel_binary(archive: Path, executable: str, folder: Path) -> Path:
     with zipfile.ZipFile(archive) as bundle:
-        member = next((item for item in bundle.infolist() if Path(item.filename).name == executable), None)
+        member = next(
+            (item for item in bundle.infolist() if not item.is_dir() and Path(item.filename).name == executable), None
+        )
         if member is None:
             raise RuntimeError(f"{archive.name} has no {executable}")
         target = Path(tempfile.mkdtemp(prefix=".prerequisite-", dir=folder)) / executable
         target.write_bytes(bundle.read(member))
     platform_api.make_executable(target)
     return target
+
+
+def _extract_wheel_data(archive: Path, destination: Path) -> None:
+    """Install wheel data payloads such as CMake modules beside the binary directory."""
+    with zipfile.ZipFile(archive) as bundle:
+        for item in bundle.infolist():
+            if item.is_dir() or "/data/" not in item.filename:
+                continue
+            relative = item.filename.split("/data/", 1)[1]
+            if not relative.startswith(("share/", "bin/")) or ".." in Path(relative).parts:
+                continue
+            target = destination / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(bundle.read(item))
 
 
 def install_pypi_binary(package: str, executable: str, version: str, runtime: SourceRuntime) -> tuple[int, str]:
@@ -175,6 +191,7 @@ def install_pypi_binary(package: str, executable: str, version: str, runtime: So
             archive = Path(folder) / "package.whl"
             _download(url, archive, runtime)
             binary = _extract_wheel_binary(archive, target_name, Path(folder))
+            _extract_wheel_data(archive, runtime.tool_bin_dir.parent)
             code, output = runtime.run([str(binary), "--version"])
             if code != 0:
                 return code, output
