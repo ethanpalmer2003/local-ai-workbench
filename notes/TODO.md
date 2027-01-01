@@ -27,7 +27,7 @@ Engines, models and tools already in the set that still need live measurement or
 ## Watch for releases
 Upstream releases to screen when they land. Model families are tracked in [NEW-MODELS](../scripts/config/models/NEW-MODELS.md).
 
-- [ ] Test the Radiance Linux route; its source links are on the [engine record](../scripts/config/shared/inference_engines.yaml). ~15 min
+- [ ] Test the Radiance Linux route; its source links are on the [engine records](../scripts/config/shared/inference_engines.yaml). ~15 min
 
 - [ ] Trial NemoChonk Nano 95B-A7B when out of preview or Strata supports it, in a quant fitting 32 GB RAM and 16 GB VRAM. [New models](../scripts/config/models/NEW-MODELS.md). ~1 h
 

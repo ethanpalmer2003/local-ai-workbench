@@ -243,6 +243,18 @@
   source: https://git.stilldeadco.de/radiance/radiance-ro/commits/branch/main
   links:
     - https://git.stilldeadco.de/radiance/radiance-ro/commits/branch/main
+- engine: vllm-radiance
+  repo: magiccodingman/vllm-radiance
+  status: untested
+  builds: [rocm]
+  backends: vLLM (Radiance backend)
+  os: [linux]
+  gpu: [amd]
+  evidence: >-
+    Not run here. The GitHub project integrates Radiance with vLLM; no local Linux validation yet.
+  revisit: measured during Linux validation
+  source: https://github.com/magiccodingman/vllm-radiance
+  links:
     - https://github.com/magiccodingman/vllm-radiance
 - engine: hipfire
   repo: warpfront/hipfire

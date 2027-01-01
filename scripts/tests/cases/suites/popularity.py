@@ -100,6 +100,7 @@ class PopularityTests(unittest.TestCase):
             self.assertIn("llama.cpp", engine_rows["ggml-org/llama.cpp"]["engines"])
             self.assertEqual(engine_rows["ROCm/hrx-system"]["engines"], ["HRX", "Loom"])
             self.assertIn("radiance", {entry["name"] for entry in payload["unrankable"]})
+            self.assertEqual(engine_rows["magiccodingman/vllm-radiance"]["engines"], ["vllm-radiance"])
             packages = {(row["source"], row["name"]): row.get("monthly_downloads") for row in payload["packages"]}
             self.assertEqual(packages[("pypi", "requests")], 7)
             self.assertTrue(any(name == "typescript" for _source, name in packages))

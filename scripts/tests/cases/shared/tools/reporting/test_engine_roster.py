@@ -65,16 +65,18 @@ class EngineRosterTests(unittest.TestCase):
 
     def test_radiance_links_are_recorded_and_rendered(self):
         radiance = engines._named("radiance")
+        vllm_radiance = engines._named("vllm-radiance")
         self.assertIsNotNone(radiance)
-        assert radiance is not None
-        urls = (
-            "https://git.stilldeadco.de/radiance/radiance-ro/commits/branch/main",
-            "https://github.com/magiccodingman/vllm-radiance",
-        )
-        self.assertEqual(radiance.links, urls)
-        text = roster._render([radiance], {})
-        for url in urls:
-            self.assertIn(f"]({url})", text)
+        self.assertIsNotNone(vllm_radiance)
+        assert radiance is not None and vllm_radiance is not None
+        radiance_url = "https://git.stilldeadco.de/radiance/radiance-ro/commits/branch/main"
+        vllm_url = "https://github.com/magiccodingman/vllm-radiance"
+        self.assertEqual(radiance.links, (radiance_url,))
+        self.assertEqual(vllm_radiance.links, (vllm_url,))
+        self.assertEqual(vllm_radiance.repo, "magiccodingman/vllm-radiance")
+        text = roster._render([radiance, vllm_radiance], {})
+        self.assertIn(f"]({radiance_url})", text)
+        self.assertIn(f"]({vllm_url})", text)
 
     def test_engine_links_must_be_http_urls(self):
         with self.assertRaisesRegex(ValueError, "http"):
