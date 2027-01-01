@@ -93,14 +93,18 @@ function postJson(path, payload, signal) {
   });
 }
 
-async function blobUrl(path) {
-  const send = () => fetch(path, { headers: { Accept: 'image/*', ...tokenHeaders() } });
+async function sendWithAuth(send) {
   let response = await send();
   if (response.status === 401) {
     const token = await askToken();
     if (token) response = await send();
   }
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}: ${await response.text()}`);
+  return response;
+}
+
+async function blobUrl(path) {
+  const response = await sendWithAuth(() => fetch(path, { headers: { Accept: 'image/*', ...tokenHeaders() } }));
   return URL.createObjectURL(await response.blob());
 }
 
@@ -111,12 +115,7 @@ async function postBytes(path, file) {
       headers: { 'Content-Type': file.type || 'application/octet-stream', ...tokenHeaders() },
       body: file,
     });
-  let response = await send();
-  if (response.status === 401) {
-    const token = await askToken();
-    if (token) response = await send();
-  }
-  if (!response.ok) throw new Error(`${response.status} ${response.statusText}: ${await response.text()}`);
+  const response = await sendWithAuth(send);
   return response.json();
 }
 

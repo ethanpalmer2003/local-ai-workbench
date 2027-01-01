@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, el, failure, frameworkStatus, inactiveFolder, resourceTable, sortCell, toggleButton } from '../components.js';
+import { card, el, failure, frameworkStatus, resourceRows, sortCell, toggleButton } from '../components.js';
 
 const LINK_COLUMNS = ['Resource', 'LAN', 'Proxy', 'Direct', 'Framework'];
 
@@ -69,10 +69,7 @@ export async function render(container, _id, label) {
           ],
         };
       });
-      const rows = entries.filter((entry) => entry.active).map((entry) => entry.cells);
-      const inactive = entries.filter((entry) => !entry.active).map((entry) => entry.cells);
-      holder.replaceChildren(resourceTable(rows, { columns: LINK_COLUMNS }));
-      if (inactive.length) holder.append(inactiveFolder(inactive, LINK_COLUMNS));
+      resourceRows(holder, entries, LINK_COLUMNS);
     } catch (error) {
       holder.replaceChildren(failure(error));
     }

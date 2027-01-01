@@ -417,6 +417,14 @@ function renderConversation(entries = messages) {
   history.replaceChildren(...nodes);
   syncMessageActions();
 }
+function turnError(error) {
+  status(error.name === 'AbortError' ? 'Response canceled.' : error.message);
+}
+function finishTurn(controller) {
+  if (turnController === controller) turnController = null;
+  setBusy(false);
+  globalThis.SpeechLifecycle?.refresh?.().catch(() => {});
+}
 async function generateMessageTts(message) {
   if (busy || !messageTtsEnabled()) return;
   let profile;
@@ -437,11 +445,9 @@ async function generateMessageTts(message) {
     );
     status('Ready.');
   } catch (error) {
-    status(error.name === 'AbortError' ? 'Response canceled.' : error.message);
+    turnError(error);
   } finally {
-    if (turnController === controller) turnController = null;
-    setBusy(false);
-    globalThis.SpeechLifecycle?.refresh?.().catch(() => {});
+    finishTurn(controller);
   }
 }
 async function generateMessageImage(message) {
@@ -466,11 +472,9 @@ async function generateMessageImage(message) {
     renderConversation();
     status('Ready.');
   } catch (error) {
-    status(error.name === 'AbortError' ? 'Response canceled.' : error.message);
+    turnError(error);
   } finally {
-    if (turnController === controller) turnController = null;
-    setBusy(false);
-    globalThis.SpeechLifecycle?.refresh?.().catch(() => {});
+    finishTurn(controller);
   }
 }
 function buttonLabel(button, label) {

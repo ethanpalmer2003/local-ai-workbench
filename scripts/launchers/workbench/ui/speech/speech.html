@@ -541,6 +541,20 @@
     select.disabled = mode === 'none' || !available.length;
     select.title = mode === 'none' ? 'This model has no selectable voices' : 'Select a voice';
   }
+  function applyLoadedDefaults(config) {
+    activeDefaults = config;
+    document.getElementById('restart-section').hidden = !!config.practice_gateway;
+    document.getElementById('comparison').hidden = document.documentElement.dataset.view !== 'comparison';
+    document.getElementById('extra').value = '{}';
+    document.getElementById('mode').value = '';
+    document.getElementById('mode').disabled = document.documentElement.dataset.view === 'practice';
+    updateResponseMode();
+    // - the workspace fills voices from the selected model's catalog row; this page copy is stale there
+    if (!config.practice_gateway) fillVoices(config);
+    showDefaultSources(config);
+    defaultsLoaded = true;
+    document.getElementById('speak').disabled = false;
+  }
   async function loadDefaults() {
     const status = document.getElementById("defaults-status");
     const button = document.getElementById('defaults'); button.disabled = true;
@@ -550,14 +564,10 @@
       const config = await response.json();
       document.documentElement.dataset.gateway = config.practice_gateway ? 'practice' : 'audiocpp';
       await loadAudioCppDefaults(config, document.getElementById('tts-model').value || config.model);
-      activeDefaults = config;
-      document.getElementById('restart-section').hidden = !!config.practice_gateway;
-      document.getElementById('comparison').hidden = document.documentElement.dataset.view !== 'comparison';
       const choices = document.getElementById('tts-model');
       for (const id of ['buffer', 'rate', 'voice', 'transport', ...Object.keys(generationFields)]) {
         document.getElementById(id).value = '';
       }
-      document.getElementById('extra').value = '{}';
       if (!config.practice_gateway) {
         choices.replaceChildren(...(config.models || [{id: config.model, installed: true}]).map(model => {
           const option = document.createElement('option'); option.value = model.id;
@@ -574,14 +584,7 @@
           await loadModelDefaults(); return;
         }
       }
-      document.getElementById('mode').value = '';
-      document.getElementById('mode').disabled = document.documentElement.dataset.view === 'practice';
-      updateResponseMode();
-      // - the workspace fills voices from the selected model's catalog row; this page copy is stale there
-      if (!config.practice_gateway) fillVoices(config);
-      showDefaultSources(config);
-      defaultsLoaded = true;
-      document.getElementById('speak').disabled = false;
+      applyLoadedDefaults(config);
       status.textContent = "Defaults loaded · overrides reset";
     } catch (error) {
       status.textContent = `Defaults unavailable: ${error.message} · ${defaultsLoaded ? 'using previous' : 'generation disabled'}`;
@@ -605,20 +608,10 @@
       document.documentElement.dataset.gateway = config.practice_gateway ? 'practice' : 'audiocpp';
       await loadAudioCppDefaults(config, selected);
       if (currentSelection() !== selected) return;
-      activeDefaults = config;
-      document.getElementById('restart-section').hidden = !!config.practice_gateway;
-      document.getElementById('comparison').hidden = document.documentElement.dataset.view !== 'comparison';
-      for (const id of ['buffer', 'rate', 'voice', 'transport', 'mode', ...Object.keys(generationFields)]) {
+      for (const id of ['buffer', 'rate', 'voice', 'transport', ...Object.keys(generationFields)]) {
         document.getElementById(id).value = '';
       }
-      document.getElementById('extra').value = '{}';
-      document.getElementById('mode').disabled = document.documentElement.dataset.view === 'practice';
-      updateResponseMode();
-      // - the workspace fills voices from the selected model's catalog row; this page copy is stale there
-      if (!config.practice_gateway) fillVoices(config);
-      showDefaultSources(config);
-      defaultsLoaded = true;
-      document.getElementById('speak').disabled = false;
+      applyLoadedDefaults(config);
       status.textContent = 'Model defaults loaded · overrides reset';
     } catch (error) { status.textContent = `Model defaults unavailable: ${error.message}`; }
   }

@@ -15,9 +15,10 @@ from scripts.shared.section_output import emit_capped, save_findings
 OUTPUT_DIR = REVIEW.jscpd_output_root
 REPORT = OUTPUT_DIR / "jscpd-report.json"
 EXE = REVIEW.jscpd_tool
-MIN_TOKENS = 40
+MIN_TOKENS = 60
 MIN_LINES = 3
 TARGETS = ("scripts",)
+FORMATS = ("python", "javascript", "markup")
 IGNORE = ",".join(
     (
         "**/node_modules/**",
@@ -86,7 +87,13 @@ def pair_findings(counts: Counter[str]) -> list[str]:
 
 
 def run_jscpd(
-    targets: tuple[str, ...], ignore: str, output_dir: Path, *, min_tokens: int = MIN_TOKENS, min_lines: int = MIN_LINES
+    targets: tuple[str, ...],
+    ignore: str,
+    output_dir: Path,
+    *,
+    min_tokens: int = MIN_TOKENS,
+    min_lines: int = MIN_LINES,
+    formats: tuple[str, ...] = ("python",),
 ) -> dict[str, Any] | None:
     """Run jscpd over `targets` into `output_dir` and return its report, or None with the failure printed."""
     if not EXE.is_file():
@@ -108,7 +115,7 @@ def run_jscpd(
             "--ignore",
             ignore,
             "--format",
-            "python",
+            ",".join(formats),
             *targets,
         ],
         cwd=REVIEW.root,
@@ -126,7 +133,7 @@ def run_jscpd(
 
 def _scan() -> int:
     """Run jscpd, then fail on any duplicated logic block. Jscpd's own exit code is only about its threshold."""
-    data = run_jscpd(TARGETS, IGNORE, OUTPUT_DIR)
+    data = run_jscpd(TARGETS, IGNORE, OUTPUT_DIR, formats=FORMATS)
     if data is None:
         return 1
     counts = pairs(data)

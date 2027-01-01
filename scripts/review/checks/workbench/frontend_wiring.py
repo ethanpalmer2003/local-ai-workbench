@@ -644,9 +644,11 @@ def _workbench_inactive_folder_issues() -> list[str]:
     issues: list[str] = []
     if "export function inactiveFolder" not in components or "'details'" not in components:
         issues.append("workbench components.js needs an inactiveFolder details group")
+    if "export function resourceRows" not in components or "inactiveFolder(" not in components:
+        issues.append("workbench components.js needs the shared active/inactive row renderer")
     for name, source in (("links.js", links), ("harnesses.js", harnesses)):
-        if "inactiveFolder(" not in source or "row.active" not in source:
-            issues.append(f"{name} must split inactive rows into the inactive folder")
+        if "resourceRows(" not in source:
+            issues.append(f"{name} must render active and inactive rows through resourceRows")
     for family, relative in (("links", "ui_links.py"), ("harness", "harnesses.py")):
         if '"active"' not in read(launcher / relative):
             issues.append(f"workbench {family} rows must carry the active flag")
@@ -929,8 +931,8 @@ def _workbench_shared_table_issues() -> list[str]:
     ]
     for name in ("harnesses.js", "links.js"):
         view = read(WORKBENCH_UI / "views" / name)
-        if "resourceTable" not in view or "card(" not in view:
-            issues.append(f"workbench {name} must render through the shared resource table in a card")
+        if "resourceRows" not in view or "card(" not in view:
+            issues.append(f"workbench {name} must render through the shared resource rows in a card")
         if name == "links.js" and ("toggleButton" not in view or "frameworkStatus" not in view):
             issues.append("workbench links.js must use the shared framework toggle")
     settings = read(WORKBENCH_UI / "settings.js")

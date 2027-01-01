@@ -76,7 +76,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("On the phone open", harness_script)
         self.assertNotIn("bound to loopback", harness_script)
         self.assertNotIn("Gateway links require", links_script)
-        self.assertIn("resourceTable", harness_script)
+        self.assertIn("resourceRows", harness_script)
 
     def test_header_reports_gpu_and_ram_totals(self):
         ui_dir = server.UI_DIR
@@ -475,7 +475,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("frameworkStatus(service, state)", links)
         self.assertIn("toggleButton(status.text", links)
         self.assertNotIn("serviceActionButtons", links)
-        self.assertIn("resourceTable(rows, { columns: LINK_COLUMNS })", links)
+        self.assertIn("resourceRows(holder, entries, LINK_COLUMNS)", links)
         workbench_rows = {row["id"] for row in ui_metadata.ui_metadata()["links"]["workbench"]}
         self.assertEqual(workbench_rows, {"llama_ui", "kobold_lite"})
         self.assertNotIn("modelsettings", workbench_rows)
@@ -696,7 +696,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("label: 'Harnesses'", app)
         self.assertIn("/api/harnesses", api_script)
         harness_script = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
-        self.assertIn("resourceTable", harness_script)
+        self.assertIn("resourceRows", harness_script)
         self.assertIn("actionButtons", harness_script)
         self.assertIn("card(label, holder, message)", harness_script)
         self.assertNotIn("'Harnesses'", harness_script)
@@ -733,7 +733,8 @@ class WorkbenchUiTests(unittest.TestCase):
         components = (ui_dir / "components.js").read_text(encoding="utf-8")
         for name in ("harnesses.js", "links.js"):
             source = (ui_dir / "views" / name).read_text(encoding="utf-8")
-            self.assertIn("resourceTable", source, name)
+            self.assertIn("resourceRows", source, name)
+        self.assertIn("resourceTable", components)
         self.assertIn("RESOURCE_COLUMNS", components)
         self.assertIn("actionButtons", components)
         self.assertIn("toggleButton", components)

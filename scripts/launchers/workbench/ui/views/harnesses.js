@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { actionButtons, badge, card, el, failure, inactiveFolder, resourceTable, sortCell } from '../components.js';
+import { actionButtons, badge, card, el, failure, resourceRows, sortCell } from '../components.js';
 
 const ACTION_LABELS = {
   'start-local': 'Start local',
@@ -92,10 +92,7 @@ export async function render(container, _id, label) {
           ],
         };
       });
-      const rows = entries.filter((entry) => entry.active).map((entry) => entry.cells);
-      const inactive = entries.filter((entry) => !entry.active).map((entry) => entry.cells);
-      holder.replaceChildren(resourceTable(rows));
-      if (inactive.length) holder.append(inactiveFolder(inactive));
+      resourceRows(holder, entries);
     } catch (error) {
       holder.replaceChildren(failure(error));
     }

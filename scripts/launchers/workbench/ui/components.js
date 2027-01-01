@@ -20,6 +20,13 @@ export function card(title, ...children) {
   return el('section', { class: 'card' }, title ? el('h2', { text: title }) : null, ...children);
 }
 
+export function resourceRows(holder, entries, columns) {
+  const rows = entries.filter((entry) => entry.active).map((entry) => entry.cells);
+  const inactive = entries.filter((entry) => !entry.active).map((entry) => entry.cells);
+  holder.replaceChildren(resourceTable(rows, columns ? { columns } : undefined));
+  if (inactive.length) holder.append(inactiveFolder(inactive, columns));
+}
+
 export function stat(label, value, note = '') {
   return el(
     'div',
