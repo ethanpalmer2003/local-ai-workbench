@@ -172,7 +172,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertFalse(rows["Avalon"]["installed"])
         self.assertFalse(rows["RustingStrata"]["installed"])
         self.assertFalse(rows["Strata"]["installed"])
-        self.assertTrue(rows["Loom"]["installed"])
+        self.assertFalse(rows["Loom"]["installed"])
         self.assertTrue(rows["Caldera"]["installed"])
         self.assertTrue(rows["PolyStrata"]["installed"])
         self.assertFalse(rows["hipfire"]["installed"])

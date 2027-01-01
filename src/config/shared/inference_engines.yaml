@@ -137,7 +137,7 @@
   targets: ["rdna3", "gfx110x", "xdna"]
   moe_optimized: false
   repo: ROCm/hrx-system
-  status: working
+  status: paused
   builds: [vulkan, rocm]
   backends: RDNA 3 on Windows
   os: [windows, linux]
@@ -145,7 +145,12 @@
   as_of: 2026-12-25, 0.3.0
   evidence: >-
     2026-12-25 retest passed on 0.3.0: amdf-info enumerated the RDNA device, loom-serve stayed up,
-    and the cached Qwen2.5 0.5B model registered ready in 1.4 s.
+    and the cached Qwen2.5 0.5B model registered ready in 1.4 s. Loom was uninstalled 2027-01-01 after
+    the available Qwen4 and Muse Glimmer 1.5 packages did not fit a 16GB RDNA3 card.
+  cause: >-
+    No Loom Qwen4 or Muse Glimmer 1.5 package fits 16GB RDNA3. The packages target Strix Halo, R9700,
+    780M, or 890M.
+  revisit: a Loom Qwen4 or Muse Glimmer 1.5 package fits a 16GB RDNA3 card
   note: >-
     Console scripts need PYTHONPATH at the Loom SDK folder, loom-fetch needs the Hub cache. Cards:
     https://huggingface.co/loom-fun/models, cached under the Loom `llm/loom/<model>` state folder as `model.json`.
