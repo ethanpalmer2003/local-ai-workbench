@@ -36,7 +36,7 @@
       "owner": "src/review/registries/hardcoded_paths.py"
     },
     "Hardcoded paths allowed": {
-      "count": 11,
+      "count": 12,
       "kind": "allowlist",
       "owner": "src/review/registries/hardcoded_paths.py"
     },

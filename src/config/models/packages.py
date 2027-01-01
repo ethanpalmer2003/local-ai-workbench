@@ -285,10 +285,11 @@ def prune_package_source(text: str, label: str) -> tuple[str, list[str]]:
         if action is None:
             continue
         kind, cleaned = action
+        end = node.end_lineno if node.end_lineno is not None else node.lineno
         if kind == "remove":
-            removals.append((node.lineno, node.end_lineno))
+            removals.append((node.lineno, end))
         else:
-            replacements.append((node.lineno, node.end_lineno, cleaned))
+            replacements.append((node.lineno, end, cleaned))
     for start, end in sorted(removals, reverse=True):
         lines[start - 1 : end] = []
     for start, end, cleaned in sorted(replacements, reverse=True):

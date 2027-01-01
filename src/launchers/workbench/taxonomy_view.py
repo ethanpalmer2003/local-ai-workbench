@@ -1,9 +1,17 @@
 """Taxonomy tab payload: one backend-built tree of purposes, engines, tools, harnesses and skipped rows."""
 
+from typing import TypedDict
+
 from src.config.shared import framework_taxonomy as taxonomy
 from src.download.frameworks import framework_catalog
 
 STATE_ORDER = {"default": 0, "active": 1, "inactive": 2}
+
+
+class _SkippedRow(TypedDict):
+    tool: framework_catalog.ToolSpec
+    in_use: dict[str, bool]
+    reason: dict[str, str]
 
 
 def _state_rank(state: str) -> int:
@@ -226,7 +234,7 @@ def _harness_section(targets: list[str]) -> dict[str, object]:
 
 
 def _skipped_section(targets: list[str]) -> dict[str, object]:
-    rows: dict[str, dict[str, object]] = {}
+    rows: dict[str, _SkippedRow] = {}
     for tool in framework_catalog.TOOLS:
         name = str(tool.name)
         flags = rows.setdefault(

@@ -1,6 +1,7 @@
 """Compose the llama.cpp, speech and other framework catalogs."""
 
 from dataclasses import replace
+from types import ModuleType
 
 from src.config.shared import deactivated
 from src.config.shared.framework_taxonomy import (
@@ -40,7 +41,7 @@ CATALOGS = {
     "loom": loom_updates.TOOLS,
     "other": other_updates.TOOLS,
 }
-TOOLS = [tool for tools in CATALOGS.values() for tool in tools]
+_BASE_TOOLS = [tool for tools in CATALOGS.values() for tool in tools]
 
 
 def _apply_deactivated(tools: list[ToolSpec], reasons: dict[str, str]) -> list[ToolSpec]:
@@ -55,7 +56,7 @@ def _apply_deactivated(tools: list[ToolSpec], reasons: dict[str, str]) -> list[T
     ]
 
 
-TOOLS = _apply_deactivated(TOOLS, deactivated.records())
+TOOLS = _apply_deactivated(_BASE_TOOLS, deactivated.records())
 
 update_shared.MANAGED_HANDLERS.update(
     {
@@ -82,7 +83,7 @@ update_shared.RELEASE_RESOLVERS["llamacpp/vulkan-stable"] = llamacpp_updates.sta
 HARNESS_TOOLS = HARNESSES
 
 
-def _target_specs(target: str) -> object:
+def _target_specs(target: str) -> ModuleType:
     return platform_api.target_module_for(target, "src.download.frameworks", "download_specs")
 
 

@@ -5,6 +5,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import TypedDict
 from urllib.parse import urlsplit
 
 from src.config import launcher_speech as speech_cfg
@@ -13,7 +14,7 @@ from src.config.models import api as model_cfg
 from src.config.shared import speech_views
 from src.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from src.launchers.shared.services import service_lifecycle
-from src.launchers.speech.asr.shared import stages
+from src.launchers.speech.asr.shared import practice_runtime, stages
 from src.launchers.speech.both.audiocpp import audiocpp_catalog
 from src.launchers.workbench import endpoints, ui_links, ui_metadata
 from src.review.checks.workbench import ui_contract
@@ -47,7 +48,6 @@ from src.review.checks.workbench.frontend_checks import _workbench_taxonomy_issu
 from src.review.checks.workbench.frontend_checks import _workbench_three_row_issues as _workbench_three_row_issues
 from src.review.checks.workbench.frontend_checks import _workbench_unit_toggle_issues as _workbench_unit_toggle_issues
 from src.review.checks.workbench.frontend_checks import _workbench_usage_issues as _workbench_usage_issues
-from src.review.checks.workbench.frontend_checks import _workbench_workspace_issues as _workbench_workspace_issues
 from src.review.checks.workbench.frontend_core import (
     SETTINGS_CONTRACTS,
     SETTINGS_OPTIONAL,
@@ -240,6 +240,32 @@ def _python_surface_duplication_issues() -> list[str]:
     ]
 
 
+def _workbench_workspace_issues() -> list[str]:
+    """Lifecycle group names are backend service owners, never stage names."""
+    owners = set(practice_runtime.LIFECYCLE_SERVICE_OWNERS)
+    used = set(practice_runtime.service_owners(shared=True, gemma=True, image=True, videogen=True).values()) | set(
+        practice_runtime.service_owners(shared=False, gemma=False).values()
+    )
+    issues: list[str] = []
+    if used != owners:
+        issues.append("workspace service owner list and stage mapping disagree")
+    overlap = sorted(owners & set(service_lifecycle.STAGES))
+    if overlap:
+        issues.append(f"workspace service owners reuse stage names: {', '.join(overlap)}")
+    missing = sorted({"audiocpp", "llamacpp", "sdcpp", "comfyui"} - owners)
+    if missing:
+        issues.append(f"workspace service owners miss backend services: {', '.join(missing)}")
+    proxy_owners = sorted(owner for owner in owners if "proxy" in owner)
+    if proxy_owners:
+        issues.append(f"workspace service owners name proxy processes: {', '.join(proxy_owners)}")
+    processes = practice_runtime.service_owners(
+        shared=True, gemma=True, image=True, videogen=True, processes=True
+    ).values()
+    if not set(processes):
+        issues.append("workspace process groups are empty")
+    return issues
+
+
 def _workbench_service_issues() -> list[str]:
     """Service categories come from the default framework map, not the workbench endpoint table."""
     issues: list[str] = []
@@ -327,17 +353,23 @@ CONTAINER_FREE_BODY_IDS = frozenset({"loadingbar", "settings-backdrop"})
 CONTAINER_FREE_BODY_CLASSES = frozenset({"slider-panel"})
 
 
+class _HtmlNode(TypedDict):
+    tag: str
+    id: str
+    classes: set[str]
+
+
 class _PageLayoutParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
-        self.stack: list[dict[str, object]] = []
-        self.body_children: list[dict[str, object]] = []
+        self.stack: list[_HtmlNode] = []
+        self.body_children: list[_HtmlNode] = []
         self.search_in_page = False
         self.view_in_page = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {name: value or "" for name, value in attrs}
-        node = {"tag": tag, "id": values.get("id", ""), "classes": set(values.get("class", "").split())}
+        node: _HtmlNode = {"tag": tag, "id": values.get("id", ""), "classes": set(values.get("class", "").split())}
         parent = self.stack[-1] if self.stack else None
         if parent is not None and parent["tag"] == "body":
             self.body_children.append(node)
@@ -574,8 +606,8 @@ def _workbench_link_issues() -> list[str]:
     return issues
 
 
-def _endpoint_link_issues(row: dict[str, str], service_endpoints: dict[str, endpoints.ServiceEndpoint]) -> list[str]:
-    service_id = row["id"]
+def _endpoint_link_issues(row: dict[str, object], service_endpoints: dict[str, endpoints.ServiceEndpoint]) -> list[str]:
+    service_id = str(row["id"])
     endpoint = service_endpoints.get(service_id) or endpoints.LISTENER_ENDPOINTS.get(service_id)
     if endpoint is None:
         return [f"Links row {service_id!r} has no workbench endpoint"]

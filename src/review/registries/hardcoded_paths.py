@@ -35,6 +35,7 @@ ALLOWED = frozenset(
         "harness/policies/delete_guard.js",
         "harness/policies/heavy_trees.json",
         "pyproject.toml",
+        "src/config/coding_agent/pi/lens.json",
         "src/config/comfyui/extra_model_paths.yaml",
         "src/config/models/model_languages.json",
         "src/config/speech/both/audiocpp/server.json",

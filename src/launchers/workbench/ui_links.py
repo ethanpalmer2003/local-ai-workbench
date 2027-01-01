@@ -29,7 +29,7 @@ def _local_url(port: int, path: str = "/") -> str:
     return f"http://127.0.0.1:{port}{path}"
 
 
-def _service_row(service_id: str, endpoint: ServiceEndpoint) -> dict[str, str]:
+def _service_row(service_id: str, endpoint: ServiceEndpoint) -> dict[str, object]:
     label, note = SERVICE_PRESENTATION.get(service_id, (service_id, ""))
     if service_id == "llamacpp":
         note = "Proxy mode" if endpoint.internal_port is not None else "Server mode"
@@ -46,7 +46,7 @@ def _service_row(service_id: str, endpoint: ServiceEndpoint) -> dict[str, str]:
     }
 
 
-def _kobold_lite_row() -> dict[str, str]:
+def _kobold_lite_row() -> dict[str, object]:
     endpoint = ALL_SERVICE_ENDPOINTS["koboldcpp"]
     proxy = _local_url(endpoint.internal_port) if endpoint.internal_port is not None else ""
     return {
@@ -65,7 +65,7 @@ def _kobold_lite_row() -> dict[str, str]:
 def ui_links() -> dict[str, list[dict[str, object]]]:
     """Every workbench UI and every framework UI at gateway, proxy and direct levels."""
     active = active_service_ids()
-    workbench = [
+    workbench: list[dict[str, object]] = [
         {
             "id": "llama_ui",
             "label": "Llama UI",
@@ -79,8 +79,10 @@ def ui_links() -> dict[str, list[dict[str, object]]]:
     ]
     ordered_ids = [service_id for service_id in SERVICE_PRESENTATION if service_id in SERVICE_ENDPOINTS]
     ordered_ids += [service_id for service_id in SERVICE_ENDPOINTS if service_id not in SERVICE_PRESENTATION]
-    services = [_service_row(service_id, SERVICE_ENDPOINTS[service_id]) for service_id in ordered_ids]
+    services: list[dict[str, object]] = [
+        _service_row(service_id, SERVICE_ENDPOINTS[service_id]) for service_id in ordered_ids
+    ]
     services.append(_service_row("openwebui", LISTENER_ENDPOINTS["openwebui"]))
-    workbench.sort(key=lambda row: row["label"].casefold())
-    services.sort(key=lambda row: row["label"].casefold())
+    workbench.sort(key=lambda row: str(row["label"]).casefold())
+    services.sort(key=lambda row: str(row["label"]).casefold())
     return {"workbench": workbench, "services": services}

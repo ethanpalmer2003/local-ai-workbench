@@ -24,7 +24,7 @@ LOCAL_PROVIDER_IDS = frozenset({*FRAMEWORK_PROVIDERS.values(), agent_clients.LLA
 
 def default_framework() -> str:
     """The default local coding backend, from the framework defaults."""
-    return DEFAULT_FRAMEWORKS["llm-coding"]
+    return DEFAULT_FRAMEWORKS["llm-coding"] or "polystrata"
 
 
 def default_provider_id() -> str:

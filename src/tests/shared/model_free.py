@@ -22,7 +22,7 @@ def _audit(event: str, args: tuple[Any, ...]) -> None:
     if not _depth:
         return
     if event in ("subprocess.Popen", "os.system", "os.exec", "os.posix_spawn"):
-        if event == "subprocess.Popen" and _fixture_processes.get():
+        if event in ("subprocess.Popen", "os.posix_spawn") and _fixture_processes.get():
             if args[0] is None:
                 return
             executable = Path(os.fsdecode(args[0])).absolute()

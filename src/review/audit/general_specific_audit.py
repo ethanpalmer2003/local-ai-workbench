@@ -86,11 +86,7 @@ KNOWN_CODE_EXEMPTIONS: dict[tuple[str, str], str] = {
     (
         "src/review/checks/workbench/frontend_wiring.py",
         "src.launchers.speech.asr.shared",
-    ): "the check reads the stage combinations it verifies the workbench UI against",
-    (
-        "src/review/checks/workbench/frontend_checks.py",
-        "src.launchers.speech.asr.shared",
-    ): "the check reads the service owner mapping it verifies the workbench UI against",
+    ): "the check reads the stage combinations and service owners it verifies the workbench UI against",
     (
         "src/review/checks/model_references.py",
         "src.config.speech.both.audiocpp",

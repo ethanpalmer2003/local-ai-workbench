@@ -6,37 +6,9 @@ from src.config import project_config as project_cfg
 from src.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from src.download.frameworks.framework_catalog import active_harness_ids
 from src.launchers import coding_local
-from src.launchers.shared.services import service_lifecycle
-from src.launchers.speech.asr.shared import practice_runtime
 from src.launchers.workbench import evidence_view, harness_defs, models_view, taxonomy_view, ui_metadata
 from src.review.checks.workbench import ui_contract
 from src.review.checks.workbench.frontend_core import WORKBENCH_UI, read
-
-
-def _workbench_workspace_issues() -> list[str]:
-    """Lifecycle group names are backend service owners, never stage names."""
-    owners = set(practice_runtime.LIFECYCLE_SERVICE_OWNERS)
-    used = set(practice_runtime.service_owners(shared=True, gemma=True, image=True, videogen=True).values()) | set(
-        practice_runtime.service_owners(shared=False, gemma=False).values()
-    )
-    issues: list[str] = []
-    if used != owners:
-        issues.append("workspace service owner list and stage mapping disagree")
-    overlap = sorted(owners & set(service_lifecycle.STAGES))
-    if overlap:
-        issues.append(f"workspace service owners reuse stage names: {', '.join(overlap)}")
-    missing = sorted({"audiocpp", "llamacpp", "sdcpp", "comfyui"} - owners)
-    if missing:
-        issues.append(f"workspace service owners miss backend services: {', '.join(missing)}")
-    proxy_owners = sorted(owner for owner in owners if "proxy" in owner)
-    if proxy_owners:
-        issues.append(f"workspace service owners name proxy processes: {', '.join(proxy_owners)}")
-    processes = practice_runtime.service_owners(
-        shared=True, gemma=True, image=True, videogen=True, processes=True
-    ).values()
-    if not set(processes):
-        issues.append("workspace process groups are empty")
-    return issues
 
 
 def _workbench_refresh_issues() -> list[str]:
@@ -406,12 +378,23 @@ def _workbench_media_choice_issues() -> list[str]:
     return issues
 
 
+def _taxonomy_children(payload: dict[str, object], section_id: str) -> list[dict[str, object]]:
+    sections = payload.get("sections")
+    if not isinstance(sections, list):
+        return []
+    for section in sections:
+        if not isinstance(section, dict) or section.get("id") != section_id:
+            continue
+        children = section.get("children")
+        return [row for row in children if isinstance(row, dict)] if isinstance(children, list) else []
+    return []
+
+
 def _workbench_taxonomy_issues() -> list[str]:
     """One family id keeps one title across the purpose tree and the engine groups."""
     payload = taxonomy_view.payload()
-    sections = {section["id"]: section for section in payload["sections"]}
-    purposes = {row["id"]: row["title"] for row in sections["purposes"]["children"]}
-    frameworks = {row["id"]: row["title"] for row in sections["frameworks"]["children"]}
+    purposes = {str(row.get("id")): str(row.get("title")) for row in _taxonomy_children(payload, "purposes")}
+    frameworks = {str(row.get("id")): str(row.get("title")) for row in _taxonomy_children(payload, "frameworks")}
     issues = [
         f"taxonomy family {family} is {frameworks.get(family)!r} under frameworks but {title!r} under purposes"
         for family, title in purposes.items()
