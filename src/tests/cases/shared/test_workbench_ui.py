@@ -498,7 +498,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('class="chat-layout io-columns"', speech)
         self.assertIn('class="io-columns"', speech)
         self.assertIn("'output-browser io-columns'", images)
-        self.assertIn(".chat-layout { margin:14px 0; align-items:stretch; }", speech_css)
+        self.assertIn(".chat-layout { margin:14px 0; align-items:start; }", speech_css)
         self.assertIn(".chat-composer { display:contents; }", speech_css)
         self.assertIn(".chat-layout #form { grid-column:1; grid-row:1; margin:0; }", speech_css)
         self.assertIn(".chat-layout #conversation-history { grid-column:2; grid-row:1;", speech_css)
@@ -511,12 +511,17 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("height: var(--composer-height);", shared)
         self.assertIn("margin-top: auto;", shared)
         self.assertIn(".composer-shell textarea:focus { outline: none; }", shared)
-        self.assertIn("height:var(--composer-height);", speech_css)
+        self.assertNotRegex(speech_css, r"(?<!min-)height:var\(--composer-height\);")
         self.assertIn(
-            "html[data-view=comparison] #comparison-results { min-width:0; height:var(--composer-height);", speech_css
+            "html[data-view=comparison] #comparison-results { min-width:0; height:auto; min-height:var(--composer-height);",
+            speech_css,
         )
         self.assertIn(
-            ".output-right { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: var(--composer-height); }",
+            ".chat-layout #conversation-history { grid-column:2; grid-row:1; display:flex; flex-direction:column; min-width:0; height:auto; min-height:var(--composer-height);",
+            speech_css,
+        )
+        self.assertIn(
+            ".output-right { display: flex; flex-direction: column; min-width: 0; height: auto; min-height: var(--composer-height); }",
             styles,
         )
         self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", shared)
