@@ -404,9 +404,12 @@ def _literal_members(node: ast.expr, *, mapping_keys: bool = False) -> list[str]
     ):
         collection = node.args[0]
     if mapping_keys and isinstance(collection, ast.Dict) and collection.keys:
-        keys = [key for key in collection.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)]
-        if len(keys) == len(collection.keys):
-            return [key.value for key in keys]
+        values: list[str] = []
+        for key in collection.keys:
+            if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                values.append(key.value)
+        if len(values) == len(collection.keys):
+            return values
         return None
     if (
         isinstance(collection, (ast.Set, ast.List, ast.Tuple))
