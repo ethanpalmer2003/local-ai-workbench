@@ -301,11 +301,11 @@ COMPONENTS.update(
         "videogen": ComponentPaths("videogen", models_override="videogen", mirrors=("models",)),
         "embeddings": ComponentPaths("embeddings", models_override="llm/embedding", mirrors=("models",)),
         "speech/asr": ComponentPaths("speech/asr", models_override="asr"),
-        "speech/asr/whispercpp": ComponentPaths("speech/asr/whispercpp", models_override="asr/whispercpp"),
-        "speech/asr/parakeetcpp": ComponentPaths("speech/asr/parakeetcpp", models_override="asr/parakeetcpp"),
-        "speech/asr/nemo-speechcpp": ComponentPaths("speech/asr/nemo-speechcpp", models_override="asr/nemo-speechcpp"),
-        "speech/asr/speechcpp": ComponentPaths("speech/asr/speechcpp", models_override="asr/speechcpp"),
-        "speech/asr/audiocpp": ComponentPaths("speech/asr/audiocpp", models_override="asr/audiocpp"),
+        "speech/asr/whispercpp": ComponentPaths("speech/asr/whispercpp", models_override="asr"),
+        "speech/asr/parakeetcpp": ComponentPaths("speech/asr/parakeetcpp", models_override="asr"),
+        "speech/asr/nemo-speechcpp": ComponentPaths("speech/asr/nemo-speechcpp", models_override="asr"),
+        "speech/asr/speechcpp": ComponentPaths("speech/asr/speechcpp", models_override="asr"),
+        "speech/asr/audiocpp": ComponentPaths("speech/asr/audiocpp", models_override="asr"),
         "speech/tts/audiocpp": ComponentPaths("speech/tts/audiocpp", models_override="tts"),
         "benchmarks": ComponentPaths(
             "benchmarks", models_override="benchmarks", mirrors=("config", "frameworks", "models")
@@ -329,7 +329,7 @@ COMPONENTS.update(
         "speech/asr/llamacpp": ComponentPaths(
             "speech/asr/llamacpp",
             framework_override="llm/llamacpp",
-            models_override="asr/llamacpp",
+            models_override="asr",
             mirrors=("launchers", "tests", "frameworks", "models"),
         ),
     }

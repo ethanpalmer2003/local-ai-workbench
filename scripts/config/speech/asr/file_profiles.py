@@ -8,6 +8,7 @@ equivalent Vulkan options are selected explicitly. Faster on both corpus clips w
 from dataclasses import dataclass
 from pathlib import Path
 
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.shared.platform import api as platform_api
@@ -208,3 +209,43 @@ for key, label, streaming, streaming_kind, accepts_language in (
         else None,
         mode_environments={"streaming": (("PARAKEET_DEVICE", "cpu"),)} if streaming else None,
     )
+
+
+def _profile_frameworks(usage: dict[str, set[str]]) -> None:
+    for profile in ASR_FILE_PROFILES.values():
+        framework = profile.component.rsplit("/", 1)[-1]
+        for label in profile.models:
+            usage.setdefault(label, set()).add(framework)
+
+
+def _configured_frameworks(usage: dict[str, set[str]]) -> None:
+    for framework, settings in (
+        ("llamacpp", speech_cfg.QWEN3_ASR),
+        ("llamacpp", speech_cfg.LLAMACPP_COHERE_ASR),
+        ("whispercpp", speech_cfg.WHISPERCPP_ASR),
+    ):
+        for attribute in ("model", "mmproj"):
+            path = getattr(settings, attribute, None)
+            if not isinstance(path, Path):
+                continue
+            label = model_cfg.label_for_path(path)
+            if label:
+                usage.setdefault(label, set()).add(framework)
+
+
+def _fallback_frameworks(usage: dict[str, set[str]]) -> None:
+    for model in model_cfg.MODELS:
+        if model.category != "asr" or model.label in usage:
+            continue
+        parts = model.group.split("/")
+        if len(parts) >= 3 and parts[:2] == ["speech", "asr"]:
+            usage.setdefault(model.label, set()).add(parts[2])
+
+
+def model_frameworks() -> dict[str, tuple[str, ...]]:
+    """Canonical framework ids using each ASR catalog model, derived from the ASR profiles."""
+    usage: dict[str, set[str]] = {}
+    _profile_frameworks(usage)
+    _configured_frameworks(usage)
+    _fallback_frameworks(usage)
+    return {label: tuple(sorted(frameworks)) for label, frameworks in sorted(usage.items())}

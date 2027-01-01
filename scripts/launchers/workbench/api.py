@@ -32,6 +32,7 @@ from scripts.config.models.packages import (
     media_member_group,
 )
 from scripts.config.shared import contexts
+from scripts.config.speech.asr.file_profiles import model_frameworks as asr_model_frameworks
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
 from scripts.launchers.runtime.memory_consumers import RamRow, ram_snapshot
@@ -86,6 +87,7 @@ class ModelRow(TypedDict):
     media: bool
     group: str
     files: list[str]
+    frameworks: list[str]
     components: list[str] | None
     datetime: str | None
     text_encoder_vram_mb: float | None
@@ -524,6 +526,7 @@ def model_rows(
                 "media": row["media"],
                 "group": row["group"],
                 "files": row["files"],
+                "frameworks": row["frameworks"],
                 "components": row["components"],
                 "datetime": row["datetime"],
                 "text_encoder_vram_mb": row["text_encoder_vram_mb"],
@@ -590,6 +593,7 @@ def _package_rows(
         text_encoder_mb = media_estimates.get("text_encoder")
         diffusion_mb = media_estimates.get("diffusion")
         files = [path for member in present for path in member["files"]]
+        frameworks = sorted({item for member in present for item in member["frameworks"]})
         package_rows.append(
             {
                 "id": package.id,
@@ -604,6 +608,7 @@ def _package_rows(
                 "media": media,
                 "group": _model_group(package.category, False),
                 "files": files,
+                "frameworks": frameworks,
                 "components": list(package.members),
                 "datetime": max((member["datetime"] for member in present if member["datetime"]), default=None),
                 "text_encoder_vram_mb": text_encoder_mb,
@@ -619,6 +624,7 @@ def _raw_model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any]
     model_entries = model_cfg.MODELS if models is None else models
     package_entries = PACKAGES if packages is None else packages
     entries: list[tuple[tuple[str, str, bool, str], ModelRow]] = []
+    frameworks = asr_model_frameworks()
     for model in model_entries:
         installed = model.path.is_file()
         try:
@@ -649,6 +655,7 @@ def _raw_model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any]
                 model.label in CPU_ONLY_MODELS or str(model.filename or "").startswith(MODIFIER_PREFIXES),
             ),
             "files": [_relative_model_path(model.path)],
+            "frameworks": list(frameworks.get(model.label, ())),
             "components": None,
             "datetime": stamp,
             "text_encoder_vram_mb": None,

@@ -4,7 +4,7 @@
     {
       "category": "asr",
       "label": "speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0",
-      "filename": "tdt-0.6b-v3-q8_0.gguf",
+      "filename": "parakeet-tdt-0.6b-v3-q8_0/tdt-0.6b-v3-q8_0.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/c77726e46ceaab96b5a5a3328915edb44c73209d/tdt-0.6b-v3-q8_0.gguf",
       "notes": "",
       "sha256": "4d69a4a6683f4f2d952bad794c1357ca6eb628027695b4699c5a9ad4cd07d757",
@@ -13,7 +13,7 @@
     {
       "category": "asr",
       "label": "speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0",
-      "filename": "nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
+      "filename": "nemotron-3.5-streaming-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/c77726e46ceaab96b5a5a3328915edb44c73209d/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
       "notes": "",
       "sha256": "ba2f13eccd4a5245be728f77e6149bd6a4fdcdd133ff2e08ac6005bcef7a99f1",
@@ -22,7 +22,7 @@
     {
       "category": "asr",
       "label": "speech/asr/nemo-speechcpp/nemotron-3.5-q8_0",
-      "filename": "nemotron-3.5-q8_0.gguf",
+      "filename": "nemotron-3.5-q8_0/nemotron-3.5-q8_0.gguf",
       "url": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b/resolve/1c8deaecc64b91f034d73e08dd8b64625eb3395d/nemotron-3.5-asr-streaming-0.6b.q8_0.gguf",
       "notes": "",
       "sha256": "a5c435f294eea8f88ce68dd27b8c3bfea7f777cb2fbba04fcd30eaa555f429ae",
@@ -31,7 +31,7 @@
     {
       "category": "asr",
       "label": "speech/asr/speechcpp/qwen3-asr-0.6b-q8_0",
-      "filename": "Qwen3-ASR-0.6B-Q8_0.gguf",
+      "filename": "qwen3-asr-0.6b-q8_0/Qwen3-ASR-0.6B-Q8_0.gguf",
       "url": "https://huggingface.co/sakasegawa/Qwen3-ASR-0.6B-GGUF/resolve/ee78f8709547f39bea3b924a16c72403826cac92/Qwen3-ASR-0.6B-Q8_0.gguf",
       "notes": "",
       "sha256": "416e10c15b4a3d9002bd337d18fc450233fdf68502b6e10d1379d2789838afd0",
@@ -40,7 +40,7 @@
     {
       "category": "asr",
       "label": "speech/asr/speechcpp/silero-vad",
-      "filename": "silero-vad-309K-v6.2-F32.gguf",
+      "filename": "silero-vad/silero-vad-309K-v6.2-F32.gguf",
       "url": "https://huggingface.co/sakasegawa/silero-vad-GGUF/resolve/7fcb7aa2a70c312f8579fc987b3e1cdecf9321ca/silero-vad-309K-v6.2-F32.gguf",
       "notes": "",
       "sha256": "2fc312514e5fc4fa4ffd02b25c76a4853fa4130e8fb9777d01502183b01238cb",
@@ -49,7 +49,7 @@
     {
       "category": "asr",
       "label": "speech/asr/parakeetcpp/silero-vad-f16",
-      "filename": "silero-vad-f16.gguf",
+      "filename": "silero-vad-f16/silero-vad-f16.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/main/silero-vad-f16.gguf",
       "notes": "",
       "sha256": "8160489282352accc0e95925c2f6bf3d76fb8f7bccdce5c7e46808cb15e8443c",
@@ -58,7 +58,7 @@
     {
       "category": "asr",
       "label": "speech/asr/whispercpp/large-v3-turbo-q5_0",
-      "filename": "ggml-large-v3-turbo-q5_0.bin",
+      "filename": "large-v3-turbo-q5_0/ggml-large-v3-turbo-q5_0.bin",
       "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
       "notes": "",
       "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
@@ -76,7 +76,7 @@
     {
       "category": "asr",
       "label": "speech/asr/audiocpp/nemotron-3.5-q8_0",
-      "filename": "nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
+      "filename": "nemotron-3.5-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/874fcb41ececda20bcbc0782d6b4ea7f7d069ea8/Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
       "notes": "",
       "sha256": "c58b62c1bdd6c5d7b14b08126c5bd16c1289fee6e0d6ac0761dbd3aa6d714935",
@@ -161,7 +161,7 @@
     {
       "category": "asr",
       "label": "speech/asr/audiocpp/qwen3-asr-1.7b-q8_0",
-      "filename": "qwen3-asr-1.7b-q8_0.gguf",
+      "filename": "qwen3-asr-1.7b-q8_0/qwen3-asr-1.7b-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/73ce4162f6cce370dd533c6782b772135c1b2a8e/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
       "notes": "",
       "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
@@ -197,7 +197,7 @@
     {
       "category": "asr",
       "label": "speech/asr/audiocpp/cohere-transcribe-2.0-q8_0",
-      "filename": "cohere-transcribe-2.0-q8_0.gguf",
+      "filename": "cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
       "notes": "Screened 2026-12-09 at or ahead of Qwen3-ASR 1.7B on first 3 FLEURS clips per language.",
       "sha256": "a06f3d11426cc7bc380d056bb97f6e66dc6d34a0a0bbbca5b0426612ca5c03c4",
@@ -287,8 +287,8 @@
     {
       "category": "asr",
       "label": "speech/asr/llamacpp/cohere-transcribe-2.0-q8_0",
-      "filename": "cohere_asr/cohere-transcribe-2.0-Q8_0.gguf",
-      "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2.0-Q8_0.gguf",
+      "filename": "cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0-main.gguf",
+      "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2.0-q8_0-main.gguf",
       "notes": "",
       "sha256": "5f116bff673ecc27741874ee67d1a21e81afac19ea6bdf0444a49d91dbf1077b",
       "source_page": null
@@ -296,8 +296,8 @@
     {
       "category": "asr",
       "label": "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0",
-      "filename": "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
-      "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/Qwen3-ASR-1.7B-Q8_0.gguf",
+      "filename": "qwen3-asr-1.7b-q8_0/qwen3-asr-1.7b-q8_0-main.gguf",
+      "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/qwen3-asr-1.7b-q8_0-main.gguf",
       "notes": "",
       "sha256": "cd5f5ce9d7c9c03ff47d54d7f2726e63a39e61e3001640c5d08b6e4d3aed1e6d",
       "source_page": null
@@ -305,8 +305,8 @@
     {
       "category": "asr",
       "label": "speech/asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0",
-      "filename": "qwen3_asr/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
-      "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
+      "filename": "qwen3-asr-1.7b-mmproj-q8_0/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
+      "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/mmproj-qwen3-asr-1.7b-q8_0-main.gguf",
       "notes": "",
       "sha256": "24eaf9a96fa94fe36ed0c1de68d44cccdb3f2229ee614e5b1b5bab951bc37883",
       "source_page": null
@@ -314,8 +314,8 @@
     {
       "category": "asr",
       "label": "speech/asr/llamacpp/cohere-transcribe-2.0-mmproj-q8_0",
-      "filename": "cohere_asr/mmproj-cohere-transcribe-2.0-Q8_0.gguf",
-      "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/mmproj-cohere-transcribe-2.0-Q8_0.gguf",
+      "filename": "cohere-transcribe-2.0-mmproj-q8_0/mmproj-cohere-transcribe-2.0-Q8_0.gguf",
+      "url": "https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/mmproj-cohere-transcribe-2.0-q8_0-main.gguf",
       "notes": "",
       "sha256": "0e454afa0be67a1bd0b9bd9ee04ddd3edaec613a0ba709d0ef9b067000b94a7a",
       "source_page": null
@@ -440,7 +440,7 @@
     {
       "category": "asr",
       "label": "speech/asr/parakeetcpp/fluid-speech-pro-q8_0",
-      "filename": "fluid-speech-pro-q8_0.gguf",
+      "filename": "fluid-speech-pro-q8_0/fluid-speech-pro-q8_0.gguf",
       "url": "https://huggingface.co/FluidVoice-Labs/fluid-speech-pro-gguf/resolve/fee970d9ac83f6d236632d39b67cbec12f5a9020/fluid-speech-pro-q8_0.gguf",
       "notes": "",
       "sha256": "1b9c613fe3b058895885105e696c203a1a0b47c37eace80d18b51e20dcdc5ffd",

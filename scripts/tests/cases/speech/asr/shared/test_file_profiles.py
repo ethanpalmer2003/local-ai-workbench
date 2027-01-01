@@ -63,7 +63,7 @@ class FileProfiles(unittest.TestCase):
                 12345,
                 qwen_command=lambda: ["qwen", "--port", "12345"],
                 cohere_command=lambda: ["cohere", "--port", "12345"],
-            )["parakeetcpp-v3"][0][0].endswith("parakeet-server.exe")
+            )["parakeetcpp-v3"][0][0].endswith(project_cfg.exe_name("parakeet-server"))
         )
 
     def test_summary_pools_error_counts_instead_of_averaging_clip_rates(self):

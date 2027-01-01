@@ -23,6 +23,7 @@ from scripts.shared.tables import render_table
 from scripts.tools.maintenance.model_admin_labels import (
     command_promote,
     command_recategorize,
+    command_relocate,
     command_rename,
     command_replace,
     print_changes,
@@ -526,6 +527,8 @@ def _label_verbs(args: argparse.Namespace, parser: argparse.ArgumentParser) -> i
         return command_replace(old, new, args.apply, args.include_docs, args.include_tests, args.download)
     if args.command == "recategorize":
         return command_recategorize(_model_for(args.label), args.category, args.apply)
+    if args.command == "relocate":
+        return command_relocate(_model_for(args.label), args.filename, args.apply)
     if args.command == "promote":
         return command_promote(_model_for(args.label), args.apply)
     return None
@@ -575,6 +578,10 @@ def main(argv: list[str] | None = None) -> int:
     recategorize.add_argument("label")
     recategorize.add_argument("category", choices=catalog.CATEGORIES)
     recategorize.add_argument("--apply", action="store_true", help="Edit the owning catalog and regenerate ids")
+    relocate = sub.add_parser("relocate", help="Change one entry's filename and move its weight")
+    relocate.add_argument("label")
+    relocate.add_argument("filename")
+    relocate.add_argument("--apply", action="store_true", help="Move the weight and edit the owning catalog")
     replace = sub.add_parser("replace", help="Rewrite references and retire the old model")
     replace.add_argument("old")
     replace.add_argument("new")

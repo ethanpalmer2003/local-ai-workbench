@@ -265,6 +265,47 @@ def command_rename(
     return sync()
 
 
+def command_relocate(
+    model: model_cfg.ModelDownload, filename: str, apply: bool, *, seams: AdminSeams | None = None
+) -> int:
+    """Change one entry's filename and move its installed weight to the new destination."""
+    active = _seams(seams)
+    if not filename or Path(filename).is_absolute() or ".." in Path(filename).parts:
+        print(f"[FAIL] filename must stay inside the models directory: {filename!r}")
+        return 1
+    destination = project_cfg.model_destination(model.group, filename)
+    target = (project_cfg.DATA_DIR / destination).resolve()
+    if not target.is_relative_to(project_cfg.component(model.group).models_dir.resolve()):
+        print(f"[FAIL] {destination} is outside the {model.group} models directory; nothing was changed.")
+        return 1
+    others = catalog.load_catalog(active.catalog_path)
+    if any(other.label != model.label and other.destination == destination for other in others):
+        print(f"[FAIL] destination already used by another entry: {destination}")
+        return 1
+    print(f"[INFO] Relocate {model.label}: {model.filename} -> {filename}")
+    print(f"[INFO] Path: {display_path(model.path)} -> {display_path(target)}")
+    if not apply:
+        print("\n[NEXT] --apply moves the weight and edits the owning catalog entry")
+        return 0
+    stamp = str(time.time_ns())
+    _backup_lookup(active)(_home_lookup(active)(model.label), stamp)
+    source = model.path
+    if source.is_file() and target != source.resolve():
+        if target.exists():
+            print(f"[FAIL] target already exists: {display_path(target)}")
+            return 1
+        target.parent.mkdir(parents=True, exist_ok=True)
+        source.rename(target)
+        print(f"[MOVE] {display_path(source)} -> {display_path(target)}")
+    elif not target.is_file():
+        print(f"[WARN] No installed file at {display_path(source)} or {display_path(target)}")
+    catalog.set_entry_filename(model.label, filename, catalog_path=active.catalog_path)
+    _ids_writer(active)()
+    print(f"[OK] {model.label} now uses {filename}; weight at {display_path(target)}")
+    sync = run_model_sync if active.run_model_sync is None else active.run_model_sync
+    return sync()
+
+
 def command_promote(model: model_cfg.ModelDownload, apply: bool, *, seams: AdminSeams | None = None) -> int:
     """Move one overlay entry into the tracked catalog. The weight file stays where it is."""
     active = _seams(seams)

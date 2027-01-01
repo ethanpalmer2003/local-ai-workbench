@@ -331,6 +331,23 @@ class WorkbenchModelTests(unittest.TestCase):
             for file_path in row["files"]:
                 self.assertEqual(file_path.split("/", 1)[0], stage, (row["id"], file_path))
 
+    def test_asr_models_expose_profile_frameworks_and_model_folders(self):
+        rows = api.model_rows()
+        by_id = {row["id"]: row for row in rows}
+        self.assertEqual(by_id["speech/asr/audiocpp/cohere-transcribe-2.0-q8_0"]["frameworks"], ["audiocpp"])
+        self.assertEqual(by_id["speech/asr/audiocpp/silero-vad"]["frameworks"], ["audiocpp"])
+        self.assertEqual(by_id["speech/asr/llamacpp/qwen3-asr-1.7b"]["frameworks"], ["llamacpp"])
+        self.assertEqual(by_id["speech/asr/speechcpp/qwen3-asr-0.6b"]["frameworks"], ["speechcpp"])
+        self.assertEqual(by_id["speech/asr/whispercpp/large-v3-turbo-q5_0"]["frameworks"], ["whispercpp"])
+        asr_rows = [row for row in rows if row["category"] == "asr"]
+        self.assertTrue(all(row["frameworks"] for row in asr_rows))
+        self.assertFalse(by_id["koboldcpp/TheDrummer_Amuse-Glummer-30B-v1-IQ3_XXS"]["frameworks"])
+        for row in asr_rows:
+            for file_path in row["files"]:
+                parts = file_path.split("/")
+                self.assertEqual(parts[0], "asr")
+                self.assertNotIn(parts[1], {"audiocpp", "llamacpp", "parakeetcpp", "speechcpp", "whispercpp"})
+
     def test_models_merge_package_members_and_keep_singles_unmerged(self):
         from scripts.config.models.packages import ModelPackage
 

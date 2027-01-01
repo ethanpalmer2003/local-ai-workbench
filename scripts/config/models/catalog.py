@@ -317,6 +317,13 @@ def set_entry_category(
     return _update_entry(label, {"category": category}, catalog_path=catalog_path, overlay=overlay)
 
 
+def set_entry_filename(
+    label: str, filename: str, *, catalog_path: Path | None = None, overlay: Path | None = None
+) -> Path | None:
+    """Set one entry's filename in its owning file. The label stays put."""
+    return _update_entry(label, {"filename": filename}, catalog_path=catalog_path, overlay=overlay)
+
+
 def validate_entries(entries: list[dict[str, Any]]) -> None:
     _build({"version": CATALOG_VERSION, "models": entries})
 

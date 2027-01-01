@@ -8,7 +8,7 @@
 - [Multi-use layouts](MULTIUSE.md): shared Gemma, multiple AudioCpp/llama.cpp servers, concurrency limits and staged test matrix. Its [workload scenarios](MULTIUSE-SCENARIOS.md) own the measurement contract.
 
 - `ASR_SERVICE` covers shared gateway selection/port. External ASR works with either chat consumer.
-- Engine-specific installs/models use `speech/asr/<engine>/`, including `speech/asr/llamacpp/` for llama.cpp ASR. Shared Gemma weights and chat runtimes remain single assets.
+- Engine-specific installs use `speech/asr/<engine>/`, including `speech/asr/llamacpp/` for llama.cpp ASR. Model weights use `data/asr/<model-slug>/`; the ASR profiles own which framework uses each model. Shared Gemma weights and chat runtimes remain single assets.
 - `shared/streaming/turns.py` covers VAD/pre-roll `segment_stream.py` adapts resident completed-turn decoders. Native startup uses `launchers/shared/services/native.py` `llamacpp/llama_audio.py` covers the shared llama.cpp audio-server command and startup.
 
 ## Launch
