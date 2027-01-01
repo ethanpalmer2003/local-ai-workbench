@@ -2,8 +2,9 @@
 
 export const REMINDER_TEXT =
   'Response self-check, before you reply: re-read your draft and cut everything not asked for; ' +
-  'a table only when comparing. Fix any caveat you can yourself instead of reporting it. ' +
-  'Caveats stay only for what is blocked on their input. If a step is blocked by something ' +
+  'a table only when comparing. Fix any caveat you can yourself, including pre-existing or adjacent failures ' +
+  'you encounter, instead of reporting it. Caveats stay only for what is blocked on user input. If a step is ' +
+  'blocked by something ' +
   'only the user can change (permissions, elevation, login, API key, an occupied port), stop and ask ' +
   'them in this reply; do not retry or work around it. Check every load-bearing claim ' +
   'against evidence you actually ran or read this turn. When an existing deterministic check, ' +

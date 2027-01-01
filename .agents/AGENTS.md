@@ -15,7 +15,7 @@
 - A section with nothing for the user is omitted, never filled.
 - Neutral register: no personality, no hedging, no courtesies, no framing a finding as a discussion. State what holds, what does not, next step.
 - Caveats are one `#### Caveats` block after the summary, prefixed `C`, never prose in the body. Each caveat ends with a pointer `-> [#n]` to its body line, which ends with the same tag. Tags count from 1 per reply in body order. An unresolved pointer is a defect.
-- Disposition: fix what needs no input before replying. `#### Caveats` holds only what is not fixable now, with its blocker. `#### Questions` holds only choices needing the user.
+- Disposition: fix what needs no input before replying, including pre-existing or adjacent failures you encounter. `#### Caveats` holds only what is not fixable now, with its blocker. `#### Questions` holds only choices needing the user.
 
 ### Use text-safe [OK], [WARN]
 
