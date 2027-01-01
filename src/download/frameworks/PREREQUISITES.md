@@ -30,13 +30,14 @@ Visual Studio bootstrapper `Last-Modified` header. Missing stamps count as aged 
 | CMake | Both | Native and framework source builds | Workspace tool binary directory |
 | Ninja | Both | Native builds with the Ninja generator | Workspace tool binary directory |
 | Vulkan SDK | Both | Vulkan builds for llama.cpp and Whisper, shader compilation | Platform data Vulkan SDK folder, newest version |
-| ROCm SDK | Both | HIP builds and runtime for llama.cpp HIP, HRX, PolyStrata and Caldera | Linux Ubuntu ROCm packages under the platform ROCm prefix, Windows newest TheRock archive |
+| ROCm SDK | Both | HIP builds and runtime for llama.cpp HIP, HRX, PolyStrata and Caldera | Ubuntu ROCm on Linux, newest TheRock archive on Windows |
 | Visual Studio Build Tools | Windows | C++ compiler, linker and Windows 11 SDK for native builds | System Build Tools install directory |
 
-The Linux row unpacks Ubuntu ROCm packages into the platform ROCm prefix. Ubuntu
-ships ROCm 7.1 (hipcc 7.1.1, runtime 7.1.52801). Windows extracts the stable TheRock archive with `hipcc`, clang, HIP runtime libraries, `hipcub` and `rocprim`. CMake and Ninja install from PyPI
-platform wheels into the workspace tool binary directory, which native build paths prepend to
-`PATH`. Visual Studio installs `Microsoft.VisualStudio.Workload.VCTools`,
+The Linux row unpacks Ubuntu ROCm into the platform ROCm prefix (Ubuntu ships ROCm 7.1, hipcc
+7.1.1, runtime 7.1.52801). Set `AI_ROCM_SOURCE=therock` for TheRock 10.2. Windows extracts the
+stable TheRock archive with `hipcc`, clang, HIP runtime libraries, `hipcub` and `rocprim`. CMake
+and Ninja install from PyPI platform wheels into the workspace tool binary directory, which
+build paths prepend to `PATH`. Visual Studio installs `Microsoft.VisualStudio.Workload.VCTools`,
 `Microsoft.VisualStudio.Component.Windows11SDK.26100` and recommended components and needs
 elevation.
 

@@ -122,7 +122,7 @@ def _vulkan_action(runtime: SourceRuntime) -> Callable[[str], tuple[int, str]]:
 
 
 def _rocm_action(runtime: SourceRuntime) -> Callable[[str], tuple[int, str]]:
-    if runtime.target == "linux":
+    if runtime.target == "linux" and not linux_paths.therock_selected():
         return lambda version: sources.install_ubuntu_rocm(version, runtime)
     return _therock_action(runtime)
 
@@ -226,7 +226,7 @@ def _system_prerequisites(runtime: SourceRuntime) -> list[Prerequisite]:
 
 
 def _rocm_latest(runtime: SourceRuntime) -> str | None:
-    if runtime.target == "linux":
+    if runtime.target == "linux" and not linux_paths.therock_selected():
         return _apt_candidate("hipcc", runtime)
     release = sources.therock_latest(runtime)
     return release.version if release else None

@@ -17,6 +17,7 @@ __all__ = [
     "hrx_runtime_environment",
     "rocm_program_root",
     "rocm_root",
+    "therock_selected",
     "vulkan_sdk_dir",
 ]
 
@@ -26,12 +27,21 @@ HSA_RUNTIME_NAME = "hsa-runtime64.so.1"
 ROCM_PROGRAM_ROOT = "/opt/rocm"
 
 
+def therock_selected(env: Mapping[str, str] | None = None) -> bool:
+    """Whether the environment selects the Linux TheRock ROCm channel."""
+    values = os.environ if env is None else env
+    return values.get("AI_ROCM_SOURCE") == "therock"
+
+
 def rocm_root(platform_dir: Path, env: Mapping[str, str] | None = None) -> Path:
     """The installed Ubuntu ROCm root, TheRock fallback, system root or configured override."""
     values = os.environ if env is None else env
     override = values.get("AMD_ROCM_ROOT")
     if override:
         return Path(override)
+    if therock_selected(values):
+        installed = newest_versioned(platform_dir / "ROCm", "therock-dist-linux-gfx110X-all-")
+        return installed if installed is not None else platform_dir / "ROCm"
     ubuntu = platform_dir / "ROCm" / "ubuntu" / "prefix" / "usr"
     if (ubuntu / ".info" / "version").is_file() or (ubuntu / "bin" / "hipcc").is_file():
         return ubuntu
