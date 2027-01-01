@@ -86,7 +86,8 @@
     Serves Qwen4-35B-A3B UD-IQ4_XS on RX 7800 XT. 2026-12-26 reference contract (200-token warm decode,
     42,188-token cold prompt) with shared Q8_0 PLE: median decode 88.5 tok/s (48.8-97.6), cold prefill
     2080 tok/s and 99.9% reuse. Same-session Strata at --prefill 4096: 74.6 decode, 1398 prefill,
-    --prefill auto: 78.2 and 1614.
+    --prefill auto: 78.2 and 1614. PolyStrata is the first of the two best Windows Qwen4 options here,
+    ahead of Caldera.
   note: >-
     Reads the IQ4_XS GGUF and shared Q8_0 PLE via --model and --ple-gguf, with Q8_0 KV against Strata's
     int8. Strata logged 71-100% expert lend reads from disk and a 23.25 GiB arena.
@@ -313,7 +314,8 @@
     run used nvfp4 KV, direct PLE, vision and max-context 131072 with spec=8. It measured pp128000
     (130084 tokens) at 2225 tok/s engine and 2206 tok/s wall, tg conv 98.5, tg struct 122.1 and tg
     prose 91.0 tok/s. Draft acceptance was 64.6% conv, 86.9% struct and 55.0% prose. An earlier
-    defaults run at max-context 16720 measured pp16384 1601 tok/s, tg 105/132/102.
+    defaults run at max-context 16720 measured pp16384 1601 tok/s, tg 105/132/102. Caldera is the second
+    of the two best Windows Qwen4 options here, behind PolyStrata.
   note: >-
     Official Qwen4-35B-A3B-STQ-3.000bpw-16GB.basalt pack from yassinsolim/Qwen4-35B-A3B-Caldera at
     revision de932e8e includes tuned sections and MTP plus DFlash 2 drafters. Built v0.7.3 for gfx1101
