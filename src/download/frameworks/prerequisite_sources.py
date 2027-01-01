@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import subprocess
 import tarfile
 import tempfile
 import zipfile
@@ -22,6 +21,7 @@ from src.config.shared.adoption import COOLDOWN_DAYS, aged_pypi_version, within_
 from src.shared.platform import api as platform_api
 from src.shared.platform.executables import which_executable
 from src.shared.platform.windows import paths as windows_paths
+from src.shared.processes import run_command
 
 VERSION = re.compile(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?")
 VULKAN_VERSIONS_URL = "https://vulkan.lunarg.com/sdk/versions.json"
@@ -61,14 +61,6 @@ def current_utc() -> datetime:
     return datetime.now(UTC)
 
 
-def _run(command: list[str]) -> tuple[int, str]:
-    try:
-        result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=900)
-    except (OSError, subprocess.SubprocessError) as error:
-        return 1, str(error)
-    return result.returncode, (result.stdout or "") + (result.stderr or "")
-
-
 @dataclass(frozen=True)
 class SourceRuntime:
     """Collaborators and roots one prerequisite check or update reads."""
@@ -78,7 +70,7 @@ class SourceRuntime:
     tool_bin_dir: Path = project_cfg.TOOL_BIN_DIR
     get: Callable[..., HttpResponse] = requests.get
     head: Callable[..., HttpResponse] = requests.head
-    run: CommandRunner = _run
+    run: CommandRunner = run_command
     which: Callable[[str], str | None] = which_executable
     now: Callable[[], datetime] = current_utc
     machine: str = os.uname().machine if hasattr(os, "uname") else "x86_64"

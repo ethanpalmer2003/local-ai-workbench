@@ -1,5 +1,6 @@
 """Process ownership, listener inspection and backend readiness shared by every role."""
 
+import subprocess
 from collections.abc import Callable, Iterable
 from typing import Any
 
@@ -27,6 +28,15 @@ ROUTES = {
 
 assign_process_to_job = platform_api.assign_process_to_job
 assign_current_process_to_job = platform_api.assign_current_process_to_job
+
+
+def run_command(command: list[str], *, timeout: int = 900) -> tuple[int, str]:
+    """Run one command and return its exit code with combined output or error text."""
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as error:
+        return 1, str(error)
+    return result.returncode, (result.stdout or "") + (result.stderr or "")
 
 
 def _pid_alive(pid: int) -> bool:

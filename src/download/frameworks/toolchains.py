@@ -9,13 +9,13 @@ release archive because `uv self update` refuses relocated binaries.
 import os
 import platform
 import re
-import subprocess
 import sys
 import tarfile
 import tempfile
 import zipfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 import requests
@@ -31,6 +31,7 @@ from src.config.shared.adoption import (
 from src.download.frameworks.js_installs import bun_exe
 from src.shared.platform import api as platform_api
 from src.shared.platform.executables import which_executable
+from src.shared.processes import run_command
 from src.shared.progress import progress
 from src.shared.tables import render_table
 
@@ -63,12 +64,7 @@ def _exe(name: str) -> str:
     return which_executable(name) or name
 
 
-def _run(command: list[str]) -> tuple[int, str]:
-    try:
-        result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=120)
-    except (OSError, subprocess.SubprocessError) as error:
-        return 1, str(error)
-    return result.returncode, (result.stdout or "") + (result.stderr or "")
+_run = partial(run_command, timeout=120)
 
 
 def _version(text: str) -> tuple[int, ...] | None:

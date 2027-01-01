@@ -6,6 +6,7 @@ import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from src.config import project_config as project_cfg
 from src.config.shared.adoption import COOLDOWN_DAYS, aged_npm_version, aged_pypi_version, exclude_newer_days
 from src.download.frameworks import toolchains
 
@@ -59,13 +60,14 @@ class ToolchainTests(unittest.TestCase):
         self.assertFalse(toolchains.apply(rows, tools=[tool], run=lambda _command: (1, "unused")))
 
     def test_uv_archive_extracts_the_binary(self) -> None:
+        executable = project_cfg.exe_name("uv")
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             archive = root / "uv.zip"
             with zipfile.ZipFile(archive, "w") as bundle:
-                bundle.writestr("uv-x86_64-pc-windows-msvc/uv.exe", "binary")
+                bundle.writestr(f"uv-x86_64-pc-windows-msvc/{executable}", "binary")
             binary = toolchains._extract_uv(archive, root / "out")
-        self.assertEqual(binary.name, "uv.exe")
+        self.assertEqual(binary.name, executable)
 
     def test_replacing_uv_checks_version_before_move(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
