@@ -16,7 +16,7 @@ def python_path(root: Path) -> Path:
 
 def systemd_unit(root: Path, data_dir: Path) -> str:
     """Build the systemd user unit that starts the workbench at logon."""
-    python = python_path(root)
+    python = python_path(root).as_posix()
     lines = [
         "[Unit]",
         "Description=AI Workbench dashboard (loads nothing at startup)",
@@ -25,8 +25,8 @@ def systemd_unit(root: Path, data_dir: Path) -> str:
         "",
         "[Service]",
         "Type=simple",
-        f"WorkingDirectory={root}",
-        f"Environment=AI_DATA_DIR={data_dir}",
+        f"WorkingDirectory={root.as_posix()}",
+        f"Environment=AI_DATA_DIR={data_dir.as_posix()}",
         f"ExecStartPre={python} -m src.tools.maintenance.workbench_autostart --wait-data",
         f"ExecStart={python} -m src.launchers.workbench --no-browser --host 0.0.0.0",
         "Restart=on-failure",

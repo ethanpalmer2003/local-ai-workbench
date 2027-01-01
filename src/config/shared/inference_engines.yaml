@@ -52,6 +52,7 @@
   evidence: >-
     stale practice comparison, re-run before quoting. Qwen4 500s on load: its catalog checkpoint is a
     Strata pack directory, not a GGUF.
+  note: No catalog row. Update through Lemonade's own app.
   revisit: a re-run of the practice comparison
 - engine: Strata
   focus: generic
@@ -93,7 +94,7 @@
   note: >-
     Reads the IQ4_XS GGUF and shared Q8_0 PLE via --model and --ple-gguf, with Q8_0 KV against Strata's
     int8. Strata logged 71-100% expert lend reads from disk and a 23.25 GiB arena.
-  source: src/download/frameworks/UPDATES-COMPONENTS.md
+  source: src/benchmarks/MODEL-COMPARISONS.md
   variants:
     - os: linux
       status: untested
@@ -221,7 +222,6 @@
   gpu: [amd, nvidia, cpu]
   evidence: release 4.12.1 publishes no Windows binary, so there is nothing to install here
   revisit: measured during Linux validation
-  source: src/download/frameworks/UPDATES-COMPONENTS.md
 - engine: TabbyAPI (ExLlamaV3)
   focus: generic
   specificity: generic
@@ -469,7 +469,6 @@
   gpu: [amd, nvidia, cpu]
   evidence: not installed. A portable Windows zip exists but nothing schedules installing or running it
   revisit: a model server is installed and exercised
-  source: src/download/frameworks/UPDATES-COMPONENTS.md
 
 - engine: AudioCpp
   family: speech

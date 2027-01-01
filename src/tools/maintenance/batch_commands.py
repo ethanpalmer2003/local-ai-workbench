@@ -286,13 +286,23 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
         ),
     ),
     BatchCommand(
+        path="update_all",
+        title="All Updates",
+        module="src.download.update_all",
+        args=("--yes",),
+        purpose=(
+            "Full routine update in one run: frameworks and toolchains, models, Python environment,",
+            "benchmark corpora and source builds. Use --long-only for just the last three.",
+            "Flags: --dry-run, --only step..., --long-only",
+        ),
+    ),
+    BatchCommand(
         path="update_frameworks",
         title="Framework Updates",
         module="src.tools.stage_runner",
         args=("src.download.frameworks.update_frameworks", "--stage-known", "frameworks", "--yes"),
         purpose=(
-            "Check all selected tools, print grouped plan, then apply eligible updates.",
-            "A source build with no install directory yet is offered once at the end.",
+            "Quick framework and toolchain updates only. Use update_all for the full pass.",
             "Flags: --skip-comfyui, --check-only, --only name-or-group",
             "Runs through the shared progress bar. Every line the updater prints is kept.",
             "Double-clicking this batch is the request, so the ten-minute update starts without its prompt.",

@@ -1,4 +1,8 @@
-"""Windows 11 path, executable and host-tool bindings."""
+"""Windows 11 path, executable and host-tool bindings.
+
+Host SDKs and build tools follow their own installers, outside update_frameworks. These constants
+are the single owner for the versions this checkout expects. retarget them and rebuild native targets.
+"""
 
 import os
 import subprocess

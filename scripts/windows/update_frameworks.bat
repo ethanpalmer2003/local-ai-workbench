@@ -1,6 +1,5 @@
 @echo off
-rem Check all selected tools, print grouped plan, then apply eligible updates.
-rem A source build with no install directory yet is offered once at the end.
+rem Quick framework and toolchain updates only. Use update_all for the full pass.
 rem Flags: --skip-comfyui, --check-only, --only name-or-group
 rem Runs through the shared progress bar. Every line the updater prints is kept.
 rem Double-clicking this batch is the request, so the ten-minute update starts without its prompt.

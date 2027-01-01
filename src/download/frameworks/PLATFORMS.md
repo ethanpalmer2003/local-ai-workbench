@@ -57,4 +57,4 @@ Two rules keep a row honest:
 - `Class` names what the artifact requires, never what an upstream announcement claims: an engine with a
   Vulkan build is `any GPU` even where only one card was measured.
 - A device or driver fact belongs in the component's own guide, which this table links through
-  [component maintenance](UPDATES-COMPONENTS.md). The row records only the class and the one result here.
+  the [configuration guides](../../config/README.md). The row records only the class and the one result here.

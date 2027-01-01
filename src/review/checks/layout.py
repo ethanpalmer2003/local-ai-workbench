@@ -133,7 +133,9 @@ def _batch_issues(path: Path, text: str) -> list[str]:
 
 
 BIN_ROOT_BATCHES = frozenset({"launch_llamacpp_agent.bat", "launch_polystrata_agent.bat", "launch_nonlocal_agent.bat"})
-SCRIPTS_ROOT_BATCHES = frozenset({"update_frameworks.bat", "build_frameworks.bat", "land.bat", "_run.bat", "_root.bat"})
+SCRIPTS_ROOT_BATCHES = frozenset(
+    {"update_all.bat", "update_frameworks.bat", "build_frameworks.bat", "land.bat", "_run.bat", "_root.bat"}
+)
 ROOT_BATCHES = BIN_ROOT_BATCHES | SCRIPTS_ROOT_BATCHES
 
 OWNER_ROOTS = (

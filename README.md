@@ -22,36 +22,22 @@ scripts/windows/models/check_installed_models.bat
 ```
 
 - Review the plan before updates/downloads. Catalog entries list sources. Defaults live in the launcher profiles.
-- Framework updater covers its catalog only. The [manual updates](#updates-outside-update_frameworks) section lists everything else.
+- Routine updates use the [three scripts](#updates).
 - ASR: current Whisper Vulkan needs Visual Studio C++ Build Tools/CMake/Ninja/Vulkan SDK for explicit rebuild. Parakeet has CPU/Vulkan prebuilts.
 - External AudioCpp speech needs the separate eSpeak DLL/data under `audiocpp/additions/espeak-ng`. Native model formats differ between AudioCpp and Kobold.
 - ComfyUI uses mapped typed model folders and the config/workflow sync kept here. Native engines keep their own registered paths and model layouts.
 
-## Updates outside update_frameworks
+## Updates
 
-`update_frameworks` covers its catalog, including Codex CLI and the uv tools. A full run also
-checks npm, bun, uv and pip in its toolchains section and updates the installed ones that are
-behind. missing toolchains are reported, not installed. `--only` and `--category` skip that section.
+Three scripts cover routine updates:
 
-### Automatic elsewhere
-
-| Group | Owner and command |
+| Script | Scope |
 | --- | --- |
-| Models | `update_models.bat` upgrades versioned families and refreshes size-drifted files. `download_models.bat` fetches missing files only. [Downloads](src/download/README.md) |
-| Benchmark corpora | `python -m src.download.benchmarks --download` fetches the clips named by the manifest at upstream `main`. [Benchmark corpus](src/config/benchmarks/README.md) |
-| Python environment | `.venv` follows `pyproject.toml` and `uv.lock` through `sync_python_env.bat`. [Setup](#new-machine-setup) |
-| Source builds | `update_frameworks` fast-forwards clean sources and flags `BUILD REQUIRED`. Run `build_frameworks.bat` to compile them. [Framework updates](src/download/frameworks/UPDATES.md) |
+| [update_all.bat](scripts/windows/update_all.bat) | Full pass: frameworks and toolchains, models, Python environment, benchmark corpora and source builds. Use `--long-only` for the last three. |
+| [update_frameworks.bat](scripts/windows/update_frameworks.bat) | Quick framework and toolchain updates only. |
+| [update_models.bat](scripts/windows/models/update_models.bat) | Catalog model upgrades only. |
 
-### Manual
-
-| Component | Owner and command |
-| --- | --- |
-| Lemonade Server | Standalone AMD server wrapping llama.cpp, Kokoro, Whisper and sd.cpp behind one API. no catalog row. Update through Lemonade itself. [Inference engines](src/config/shared/inference_engines.yaml) |
-| Optional engines | Untested, behind, paused and blocked engines have no catalog row and stay out of routine updates. [Inference engines](src/config/shared/inference_engines.yaml) |
-| Host tools | Git, Visual Studio Build Tools, the Vulkan SDK and the ROCm/HIP SDK follow their own installers. Vulkan and ROCm are separate toolchains and update independently. rebuild native targets after either changes. |
-| ComfyUI patches | The vendor updater handles ComfyUI. The tokenizer patch and custom node fixes are manual. [Upstream index](docs/UPSTREAM-INDEX.md), [ComfyUI](src/config/comfyui/README.md) |
-| Personal inputs | Local overlay clips, transcripts, cards and extra model entries are never restored by downloads. [Inputs](src/config/docs/INPUTS.md) |
-| Inactive catalog rows | Inactive catalog rows skip routine updates. Install one explicitly with `--only <catalog-key> --reinstall`. [Deactivated](src/config/shared/deactivated.yaml) |
+Flags, update rules and build commands: [framework updates](src/download/frameworks/UPDATES.md). Catalog ownership is in [framework_catalog.py](src/download/frameworks/framework_catalog.py) and [update_types.py](src/download/frameworks/update_types.py). Standalone engine status, inactive rows and host SDK pins are owned by [inference_engines.yaml](src/config/shared/inference_engines.yaml), [deactivated.yaml](src/config/shared/deactivated.yaml) and [windows/paths.py](src/shared/platform/windows/paths.py).
 
 ## Personal inputs
 

@@ -6,41 +6,52 @@
 <repo>/scripts/windows/update_frameworks.bat --only asr
 ```
 
+The full routine pass is [update_all.bat](../../../scripts/windows/update_all.bat). It runs this
+updater, models, environment sync, benchmark corpora and source builds. These commands run only the
+quick framework step.
+
 ## Catalog and selection
 
-- Policy: install the latest aged release of every engine (see [aged adoption](../README.md#aged-adoption)). The retained fallback is the llama.cpp stable build as `vulkan-stable`, refreshed from the latest stable tag's nightly. Slow-shipping engines keep none. the previous install is only a trash rollback. [Build selection](../../config/llamacpp/BUILDS.md) covers the fallback.
-- Entry: [update_frameworks.py](update_frameworks.py). [framework_catalog.py](framework_catalog.py) composes catalogs and handlers. Shared download, verification and replacement logic lives in [update_shared.py](update_shared.py). [update_types.py](update_types.py) covers catalog types.
-- Groups: output sections use the purpose tree from [framework_taxonomy.py](../../config/shared/framework_taxonomy.py): parent sections (LLM, Speech, Media) with leaf subheadings, then `harnesses`, `benchmarks`, `review`, `tools`. Multi-purpose components list under each leaf. `--category` takes a parent, leaf or tool-group. Catalogs: [llamacpp/updates.py](llamacpp/updates.py), [speech/both/audiocpp/updates.py](speech/both/audiocpp/updates.py), [speech/asr/updates.py](speech/asr/updates.py), [shared/other_updates.py](shared/other_updates.py). Paths resolve via `framework_install_dir()`.
-- Check active entries first, print categories/status, then apply. `--only` includes children and combines with `--category`. Disabled entries stay skipped unless `--only <catalog-key> --reinstall` names one. Omit `--check-only` to install/update.
+- Policy: [aged adoption](../README.md#aged-adoption). The `vulkan-stable` fallback is described in
+  [Build selection](../../config/llamacpp/BUILDS.md).
+- Catalog, active rows and update kinds: [framework_catalog.py](framework_catalog.py) and
+  [update_types.py](update_types.py). Shared download, verification and replacement logic:
+  [update_shared.py](update_shared.py). Paths resolve through `framework_install_dir()`.
+- Group headings follow the purpose tree in [framework_taxonomy.py](../../config/shared/framework_taxonomy.py).
+  `--category` takes a parent, leaf or tool group.
+- Check active entries first, print categories and status, then apply. `--only` includes children and
+  combines with `--category`. Inactive rows skip routine updates. `--only KEY --reinstall` selects one.
+  Omit `--check-only` to install or update.
+
 ## Update and retire
 
-- Retire a framework from routine checks without removing its reinstall recipe: `python -m src.tools.maintenance.framework_admin retire KEY --reason TEXT --apply`. it records the tool in [deactivated.yaml](../../config/shared/deactivated.yaml), archives installs to trash, and regenerates generated pages. Use `--other-root PATH` to archive the same component from another checkout.
-- After the catalog passes, a `=== TOOLCHAINS ===` section checks npm, bun, uv and pip themselves against their registries and updates only the ones behind. It is skipped for `--only` and `--category` runs. Logic: [toolchains.py](toolchains.py).
+- Retire with `python -m src.tools.maintenance.framework_admin retire KEY --reason TEXT --apply`. It
+  records the row in [deactivated.yaml](../../config/shared/deactivated.yaml), archives installs to
+  trash and regenerates generated pages. `--other-root PATH` archives another checkout.
+- A full run checks installed npm, bun, uv and pip against their registries and updates the ones
+  behind. Missing toolchains are reported, not installed. This is skipped for `--only` and
+  `--category`. Logic: [toolchains.py](toolchains.py).
 
-## Output is one aligned
+## Output
 
-- Output is one aligned table per purpose group, one row per component: `tool`, the kind that
-  updates it, its status and version detail. Kinds, ordered in [update_types.py](update_types.py):
-  git fast-forward, github release, npm package, uv tool, app installer, vendor script, git snapshot, git
-  fast-forward + build, git snapshot + build, pip wheel, local build.
-- A component spanning two kinds is expanded, not repeated. a count line totals each table.
-- Every GitHub API call goes through [github.py](github.py), which reads `GITHUB_TOKEN` from `data/.env`. Without it, checks share GitHub's anonymous 60 requests/hour limit and start failing as `rate limit exceeded`.
-- Detailed logs: `runs/shared-state/logs/shared/framework_updates/`. Native/backend work requires the documented execution context.
-- Status detail: `source missing` means the checkout is absent and will be cloned `git fast-forward + build` and `git snapshot + build` mean the source is current but the binary is stale until it is compiled. `local build` is a build-only entry.
+- Output is one aligned table per purpose group, with a row per component. Update kinds are owned by
+  [update_types.py](update_types.py).
+- Every GitHub API call goes through [github.py](github.py), which reads `GITHUB_TOKEN` from `data/.env`.
+- Logs live under `runs/shared-state/logs/shared/framework_updates/`.
 
-## Local version reads are
+## Safety
 
-- Local version reads are cached by executable size, mtime and version pattern.
-- Verify advertised archive SHA256 before replacement. Preserve previous installs in trash. Before applying, stop processes using selected update targets (including child processes). If shutdown fails, block all updates. Unrelated services are left running.
-- Date-based packages track release timestamp and asset name. Installers run only where the entry declares it: the Electron coding-agent apps, each installed silently and the resulting version re-read. A running app is stopped first. Inactive Strata is not checked here: update it in its own app.
-- Source entries: `SOURCE UPDATE AVAILABLE; BUILD REQUIRED` (clean checkout, recompile required) or `UPSTREAM CHANGED; MANUAL MERGE/REBUILD REQUIRED` (local commits or unknown edits block the pull). Registry patches revert before an update. patches apply only at build.
-- `scripts/windows/update_frameworks.bat` no longer builds. It reports the source kind plus `+ build` and points at `scripts/windows/build_frameworks.bat`. Builds: [build_frameworks](build_frameworks.py), with commands under [Builds](#builds).
-
-Build-only entries: [UPDATES-COMPONENTS.md](UPDATES-COMPONENTS.md#routes-that-never-update-here).
+- Verify advertised SHA256 before replacement. Keep previous installs in trash. Stop services using
+  selected targets before applying. a failed stop blocks all updates. Unrelated services stay running.
+- Date-based packages track release timestamp and asset name. Installers run only where the entry
+  declares one.
+- Source entries report `SOURCE UPDATE AVAILABLE; BUILD REQUIRED` or
+  `UPSTREAM CHANGED; MANUAL MERGE/REBUILD REQUIRED`. Registry patches revert before an update and
+  apply only at build.
+- `update_frameworks.bat` never builds. It flags source updates plus `+ build`. `update_all.bat` runs
+  the build step. Targeted builds use [build_frameworks.py](build_frameworks.py).
 
 ## Builds
-
-`scripts/windows/build_frameworks.bat` is the build owner `--build` runs and times the selected targets.
 
 ```text
 scripts/windows/build_frameworks.bat
@@ -48,9 +59,10 @@ scripts/windows/build_frameworks.bat --build --only hrx
 python -m src.download.frameworks.build_frameworks --check
 ```
 
-- Targets: Avalon, Whisper, HRX and RDNA, plus a deferred AudioCpp HIP arm that runs only when named. AudioCpp itself updates from its Vulkan and ROCm release zips. Loom has no build.
-- Status: `current` (recorded source matches), `stale` (source moved), `missing` (no binary), `no record` (binary without a build record), `source missing` (checkout absent).
-- A source update keeps the old binary. It becomes `stale`, not deleted. HRX `--install` replaces the runtime with rollback.
+- Targets and deferred flags: `TARGETS` in [build_frameworks.py](build_frameworks.py). `--check` prints
+  status. `--build` compiles the selected non-deferred targets.
+- Status: `current`, `stale`, `missing`, `no record`, `source missing`.
+- A source update keeps the old binary as `stale`. HRX `--install` replaces its runtime with rollback.
 
 ## HRX
 
@@ -59,12 +71,7 @@ python -m src.download.frameworks.llamacpp.hrx.windows.build --merge --install
 python -m src.download.frameworks.llamacpp.hrx.windows.build --merge --install --with-fixes
 ```
 
-- Source update: fast-forward. registry fixes revert first. Other edits need review or merge. Patches stay under `runs/framework-state/llamacpp/hrx/source-patches/`.
-- ROCr bitcode needs `rocm-device-lib-path`. therock clang misses gfx1170 libraries automatically.
-- Build: merge/build/validate/install with rollback. Omit `--install` for staging. `--validate-only` reuses output. Builds apply applicable fixes and warn on drift. Runtime checks are live work.
-- Restore checkpoints with `src.download.frameworks.llamacpp.hrx.prepare`. [evidence/limits](../../config/llamacpp/windows/HRX.md).
-- AMD ROCm nightly index: https://nightly.repo.amd.com/rocm/core/tarball/ . No automatic SDK install.
-
-ASR-only catalog: [speech/asr/updates.py](speech/asr/updates.py) , selected with `--category asr` or `--only asr` .
-NeMo-Speech.cpp, speech.cpp, CrispASR and FunASR use official stable Windows Vulkan releases under
-`frameworks/asr/<runtime>/vulkan/` . [Installed versions and limits](../../launchers/speech/asr/FILE-ENGINES.md#downloads-and-models) .
+- Merge, build, validate, install and restore behavior lives with [HRX](../../config/llamacpp/windows/HRX.md).
+  Local patches: [fix registry](llamacpp/hrx/fixes/fixes.json).
+- Host SDKs are not installed by this updater. Their pins live in
+  [windows/paths.py](../../shared/platform/windows/paths.py).

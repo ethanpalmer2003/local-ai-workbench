@@ -36,6 +36,7 @@ RULES: tuple[Rule, ...] = (
                 "src/shared/consent.py",
                 "src/tests/validate.py",
                 "scripts/windows/manage/manage_kill_ai_services.bat",
+                "scripts/windows/update_all.bat",
                 "scripts/windows/update_frameworks.bat",
                 "src/tools/maintenance/batch_commands.py",
                 "harness/policies/model_ops.js",
