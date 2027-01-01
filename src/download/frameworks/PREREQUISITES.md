@@ -22,23 +22,23 @@ rows update to it. Unknown latest versions are reported and skipped. The standal
 
 All automatic rows use the aged-adoption window in
 [adoption.py](../../config/shared/adoption.py), default three days. Age comes from PyPI upload
-times, LunarG artifact `Last-Modified`, TheRock index modification times and the Visual Studio
-bootstrapper `Last-Modified` header. Missing stamps count as aged under the shared rule.
+times, LunarG artifact `Last-Modified`, apt candidates, TheRock index modification times and the
+Visual Studio bootstrapper `Last-Modified` header. Missing stamps count as aged under the shared rule.
 
 | Prerequisite | Target | Required for | Install location |
 | --- | --- | --- | --- |
 | CMake | Both | Native and framework source builds | Workspace tool binary directory |
 | Ninja | Both | Native builds with the Ninja generator | Workspace tool binary directory |
 | Vulkan SDK | Both | Vulkan builds for llama.cpp and Whisper, shader compilation | Target data Vulkan SDK folder, newest version |
-| TheRock ROCm SDK | Both | HIP builds and runtime for llama.cpp HIP, HRX, PolyStrata and Caldera | Target data ROCm folder, newest `gfx110X-all` archive |
+| ROCm SDK | Both | HIP builds and runtime for llama.cpp HIP, HRX, PolyStrata and Caldera | Linux Ubuntu ROCm packages under the target ROCm prefix, Windows newest TheRock archive |
 | Visual Studio Build Tools | Windows | C++ compiler, linker and Windows 11 SDK for native builds | System Build Tools install directory |
 
-TheRock archives include `hipcc`, clang, HIP runtime libraries, `hipcub` and `rocprim`. The
-updater extracts the stable archive for the selected target. CMake and Ninja install from PyPI
+The Linux row unpacks Ubuntu ROCm packages into the target ROCm prefix. Ubuntu
+ships ROCm 7.1 (hipcc 7.1.1, runtime 7.1.52801). Windows extracts the stable TheRock archive with `hipcc`, clang, HIP runtime libraries, `hipcub` and `rocprim`. CMake and Ninja install from PyPI
 platform wheels into the workspace tool binary directory, which native build paths prepend to
 `PATH`. Visual Studio installs `Microsoft.VisualStudio.Workload.VCTools`,
-`Microsoft.VisualStudio.Component.Windows11SDK.26100` and recommended components and needs the
-normal elevation prompt.
+`Microsoft.VisualStudio.Component.Windows11SDK.26100` and recommended components and needs
+elevation.
 
 Installed folders resolve through [windows/paths.py](../../shared/platform/windows/paths.py) and
 [linux/paths.py](../../shared/platform/linux/paths.py). Each binding selects the newest installed

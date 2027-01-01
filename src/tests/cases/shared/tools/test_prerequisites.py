@@ -113,6 +113,17 @@ class VulkanTests(unittest.TestCase):
         runtime = _runtime(get=lambda *_args, **_kwargs: FakeResponse(payload=["1.4.371.0", "1.4.370.0"]), head=head)
         self.assertEqual(sources.vulkan_latest(runtime), "1.4.370.0")
 
+    def test_apt_print_uris_returns_only_package_urls(self):
+        lines = (
+            "apt-get --print-uris -y --no-install-recommends install hipcc\n"
+            "'https://example.test/hipcc.deb' hipcc.deb 123 MD5Sum:abc\n"
+            "'https://example.test/libamdhip64-dev.deb' libamdhip64-dev.deb 456 MD5Sum:def\n"
+        )
+        self.assertEqual(
+            sources.ubuntu_rocm_urls(lines),
+            ["https://example.test/hipcc.deb", "https://example.test/libamdhip64-dev.deb"],
+        )
+
     def test_download_urls_match_the_platform_archive_names(self):
         self.assertTrue(
             sources.vulkan_download_url("1.4.370.0", "windows").endswith("vulkansdk-windows-X64-1.4.370.0.exe")

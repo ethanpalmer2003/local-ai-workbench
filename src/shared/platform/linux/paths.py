@@ -32,6 +32,9 @@ def rocm_root(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
     override = values.get("AMD_ROCM_ROOT")
     if override:
         return Path(override)
+    ubuntu = data_dir / "linux" / "ROCm" / "ubuntu" / "prefix" / "usr"
+    if (ubuntu / ".info" / "version").is_file() or (ubuntu / "bin" / "hipcc").is_file():
+        return ubuntu
     installed = newest_versioned(data_dir / "linux" / "ROCm", "therock-dist-linux-gfx110X-all-")
     if installed is not None:
         return installed

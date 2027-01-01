@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Protocol
+from urllib.parse import unquote
 
 import requests
 
@@ -28,6 +29,15 @@ THEROCK_INDEX_URL = "https://stable.repo.amd.com/rocm/core/tarball/"
 VS_CHANNEL_URL = "https://aka.ms/vs/17/release/channel"
 VS_BOOTSTRAPPER_URL = "https://aka.ms/vs/17/release/vs_buildtools.exe"
 THEROCK_FILES = re.compile(r"const files = (\[.*?\]);", re.DOTALL)
+UBUNTU_ROCM_PACKAGES = (
+    "hipcc",
+    "libamdhip64-dev",
+    "libhipcub-dev",
+    "librocprim-dev",
+    "libhipblaslt-dev",
+    "libhipblas-dev",
+    "librocblas-dev",
+)
 CommandRunner = Callable[[list[str]], tuple[int, str]]
 
 
@@ -367,6 +377,50 @@ def install_therock(release: TheRockRelease, runtime: SourceRuntime) -> tuple[in
         return 0, f"Installed TheRock ROCm {release.version} at {destination}"
     except (OSError, RuntimeError, requests.RequestException, tarfile.TarError) as error:
         return 1, f"TheRock ROCm update failed: {error}"
+
+
+def ubuntu_rocm_urls(output: str) -> list[str]:
+    """The package URLs apt-get --print-uris prints for the Ubuntu ROCm set."""
+    urls: list[str] = []
+    for line in output.splitlines():
+        if not line.startswith("'"):
+            continue
+        parts = line.split("'")
+        if len(parts) > 1 and parts[1].startswith(("http://", "https://")):
+            urls.append(parts[1])
+    return urls
+
+
+def install_ubuntu_rocm(version: str, runtime: SourceRuntime) -> tuple[int, str]:
+    """Download and unpack the Ubuntu ROCm packages into the platform data prefix."""
+    if runtime.target != "linux":
+        return 1, "Ubuntu ROCm packages are Linux-only"
+    command = ["apt-get", "--print-uris", "-y", "--no-install-recommends", "install", *UBUNTU_ROCM_PACKAGES]
+    code, output = runtime.run(command)
+    if code != 0:
+        return code, output
+    urls = ubuntu_rocm_urls(output)
+    if not urls:
+        return 1, "apt-get returned no Ubuntu ROCm package URLs"
+    parent = runtime.data_dir / "linux" / "ROCm" / "ubuntu"
+    root = parent / "prefix"
+    parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with tempfile.TemporaryDirectory(prefix=".rocm-apt-", dir=parent) as folder:
+            work = Path(folder)
+            for url in urls:
+                name = unquote(url.rsplit("/", 1)[-1])
+                archive = work / name
+                _download(url, archive, runtime)
+                unpacked, message = runtime.run(["dpkg-deb", "-x", str(archive), str(root)])
+                if unpacked != 0:
+                    return unpacked, f"dpkg-deb -x {name} failed: {message.strip()}"
+        marker = root / "usr" / ".info" / "version"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(f"{version}\n", encoding="utf-8")
+        return 0, f"Installed Ubuntu ROCm {version} at {root / 'usr'}"
+    except (OSError, RuntimeError, requests.RequestException) as error:
+        return 1, f"Ubuntu ROCm update failed: {error}"
 
 
 def visual_studio_latest(runtime: SourceRuntime) -> str | None:

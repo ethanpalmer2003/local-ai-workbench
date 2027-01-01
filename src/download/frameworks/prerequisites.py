@@ -121,6 +121,12 @@ def _vulkan_action(runtime: SourceRuntime) -> Callable[[str], tuple[int, str]]:
     return lambda version: sources.install_vulkan(version, runtime)
 
 
+def _rocm_action(runtime: SourceRuntime) -> Callable[[str], tuple[int, str]]:
+    if runtime.target == "linux":
+        return lambda version: sources.install_ubuntu_rocm(version, runtime)
+    return _therock_action(runtime)
+
+
 def _therock_action(runtime: SourceRuntime) -> Callable[[str], tuple[int, str]]:
     def install(version: str) -> tuple[int, str]:
         release = next((item for item in sources.therock_releases(runtime) if item.version == version), None)
@@ -219,6 +225,13 @@ def _system_prerequisites(runtime: SourceRuntime) -> list[Prerequisite]:
     ]
 
 
+def _rocm_latest(runtime: SourceRuntime) -> str | None:
+    if runtime.target == "linux":
+        return _apt_candidate("hipcc", runtime)
+    release = sources.therock_latest(runtime)
+    return release.version if release else None
+
+
 def _prerequisites(runtime: SourceRuntime) -> list[Prerequisite]:
     rows = [
         Prerequisite(
@@ -239,12 +252,7 @@ def _prerequisites(runtime: SourceRuntime) -> list[Prerequisite]:
             lambda: sources.vulkan_latest(runtime),
             _vulkan_action(runtime),
         ),
-        Prerequisite(
-            "ROCm SDK",
-            lambda: _rocm_current(runtime),
-            lambda: release.version if (release := sources.therock_latest(runtime)) else None,
-            _therock_action(runtime),
-        ),
+        Prerequisite("ROCm SDK", lambda: _rocm_current(runtime), lambda: _rocm_latest(runtime), _rocm_action(runtime)),
     ]
     if runtime.target == "windows":
         rows.append(

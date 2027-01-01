@@ -31,8 +31,8 @@ quick framework step.
 - A full run checks installed npm, bun, uv and pip against their registries and updates the ones
   behind. Missing toolchains are reported, not installed. This is skipped for `--only` and
   `--category`. Logic: [toolchains.py](toolchains.py).
-- A full run also reports host build prerequisites: CMake, Ninja, the Vulkan SDK, the TheRock
-  ROCm SDK, Windows Visual Studio Build Tools and package-manager rows for Git, the Linux C++
+- A full run also reports host build prerequisites: CMake, Ninja, the Vulkan SDK, the ROCm
+  SDK, Windows Visual Studio Build Tools and package-manager rows for Git, the Linux C++
   compiler and eSpeak NG. The default run only reports them.
   Add `--update-prerequisites` to install missing rows and update behind ones. Details and
   the full requirement list: [prerequisites](PREREQUISITES.md). Logic:

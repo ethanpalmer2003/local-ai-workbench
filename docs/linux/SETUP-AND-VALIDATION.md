@@ -79,7 +79,7 @@ Done on Linux Mint 27, 2026-12-30:
 
 ### One small native build
 
-6. One native build against TheRock ROCm or `AMD_ROCM_ROOT`: Whisper Vulkan or
+6. One native build against Ubuntu ROCm or `AMD_ROCM_ROOT`: Whisper Vulkan or
    `rdna_build`.
 7. Process modes match Windows: independent launch outlives its launcher, bound launch dies with it,
    `kill_all_services` works.
