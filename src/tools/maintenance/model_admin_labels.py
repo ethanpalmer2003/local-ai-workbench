@@ -323,7 +323,7 @@ def command_relocate(
     """Change one entry's filename and move its weight. the path-derived label follows."""
     active = _seams(seams)
     if not filename or Path(filename).is_absolute() or ".." in Path(filename).parts:
-        print(f"[FAIL] filename must stay inside the models directory: {filename!r}")
+        print(f"[FAIL] filename {filename!r} escapes the models directory")
         return 1
     destination = project_cfg.model_destination(model.group, filename)
     new_label = destination

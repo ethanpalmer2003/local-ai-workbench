@@ -39,11 +39,6 @@ def windows_create_args(root: Path) -> list[str]:
     return windows_autostart.create_args(root)
 
 
-def windows_delete_args() -> list[str]:
-    """Build the removal arguments through the Windows platform module."""
-    return windows_autostart.delete_args()
-
-
 def unit_path() -> Path:
     """Where the Linux systemd user unit lives."""
     return linux_autostart.unit_path()

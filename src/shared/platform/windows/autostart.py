@@ -57,5 +57,6 @@ def enable(root: Path, data_dir: Path, run: Callable[..., int]) -> int:
 def disable(run: Callable[..., int]) -> int:
     """Remove the logon autostart."""
     run(delete_args())
-    print("[OK] AI Workbench autostart removed. A running workbench keeps serving until stopped.")
+    print("[OK] AI Workbench autostart removed.")
+    print("[INFO] Running workbench keeps serving until stopped.")
     return 0

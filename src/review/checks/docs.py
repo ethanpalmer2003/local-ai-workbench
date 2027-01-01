@@ -14,9 +14,9 @@ from urllib.parse import unquote
 from src.config import project_config as project_cfg
 from src.download.frameworks import framework_catalog
 from src.review.checks.docs_duplicates import duplicate_sentence_issues
-from src.review.checks.docs_ownership import _owned_table_rows as _owned_table_rows
-from src.review.checks.docs_ownership import _registry_table_issues as _registry_table_issues
-from src.review.checks.docs_ownership import _retired_document_issues as _retired_document_issues
+from src.review.checks.docs_ownership import owned_table_rows as owned_table_rows
+from src.review.checks.docs_ownership import registry_table_issues as registry_table_issues
+from src.review.checks.docs_ownership import retired_document_issues as retired_document_issues
 from src.review.checks.docs_policy import MARKDOWN_LINK as MARKDOWN_LINK
 from src.review.checks.docs_policy import RETIRED_LOG as RETIRED_LOG
 from src.review.checks.docs_policy import cached_text as _cached_text
@@ -609,7 +609,7 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
     issues.extend(_policy_number_issues(relative, text))
     issues.extend(list_runs.issues(relative, text))
     issues.extend(_generated_page_issues(relative, text))
-    issues.extend(_registry_table_issues(relative, text))
+    issues.extend(registry_table_issues(relative, text))
     issues.extend(table_issues(relative, text))
     issues.extend(section_issues(relative, text))
     issues.extend(_entry_issues(relative, text))
@@ -706,7 +706,7 @@ def main(argv: list[str] | None = None) -> int:
         + _guard_reference_issues()
         + _hub_sibling_issues(files)
         + duplicate_sentence_issues(files)
-        + _retired_document_issues([path.relative_to(project_cfg.BASE_DIR).as_posix() for path in files])
+        + retired_document_issues([path.relative_to(project_cfg.BASE_DIR).as_posix() for path in files])
     )
     for path in files:
         if path.suffix != ".md":

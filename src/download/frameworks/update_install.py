@@ -145,7 +145,7 @@ def replace_installation(
         raise
 
 
-def _runs_from(value: str, target: str) -> bool:
+def runs_from(value: str, target: str) -> bool:
     """True when one command-line value names the installation, as a path or as --x=VALUE."""
     target_prefix = target.rstrip("\\")
     raw = os.path.normcase(str(value).strip('"').replace("/", "\\"))
@@ -161,17 +161,17 @@ def _runs_from(value: str, target: str) -> bool:
         return False
 
 
-def _matching_processes(target: str) -> list[psutil.Process]:
+def matching_processes(target: str) -> list[psutil.Process]:
     matches: list[psutil.Process] = []
     for process in psutil.process_iter(["name", "exe", "cmdline"]):
         info = process.info
         values = [info.get("exe"), *(str(argument) for argument in (info.get("cmdline") or []))]
-        if any(_runs_from(value, target) for value in values if value):
+        if any(runs_from(value, target) for value in values if value):
             matches.append(process)
     return matches
 
 
-def _process_tree(matches: list[psutil.Process]) -> dict[int, psutil.Process]:
+def process_tree(matches: list[psutil.Process]) -> dict[int, psutil.Process]:
     tree: dict[int, psutil.Process] = {}
     for process in matches:
         try:
@@ -185,7 +185,7 @@ def _process_tree(matches: list[psutil.Process]) -> dict[int, psutil.Process]:
     return tree
 
 
-def _terminate_processes(processes: list[psutil.Process], dest_dir: Path) -> None:
+def terminate_processes(processes: list[psutil.Process], dest_dir: Path) -> None:
     for process in reversed(processes):
         try:
             process.terminate()
@@ -213,11 +213,11 @@ def stop_installation_processes(dest_dir: Path) -> list[int]:
     Stop child processes as well, so a launcher cannot leave a backend alive.
     """
     target = os.path.normcase(os.path.abspath(dest_dir))
-    matches = _matching_processes(target)
+    matches = matching_processes(target)
     if not matches:
         return []
-    tree = _process_tree(matches)
-    _terminate_processes(list(tree.values()), dest_dir)
+    tree = process_tree(matches)
+    terminate_processes(list(tree.values()), dest_dir)
     stopped = sorted(tree)
     print(f"[INFO] Stopped {len(stopped)} process(es) for {dest_dir}: {', '.join(map(str, stopped))}")
     return stopped

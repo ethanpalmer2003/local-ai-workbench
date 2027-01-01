@@ -576,10 +576,14 @@ class WorkbenchServerTests(unittest.TestCase):
             calls.append((method, url, json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else str(raw))))
             return SimpleNamespace(status_code=200, content=json.dumps({"data": [{"b64_json": "QUJD"}]}).encode())
 
+        def select_image_profile(profile: str) -> dict[str, Any]:
+            profiles.append(profile)
+            return {"id": profile}
+
         seams = server.ServerSeams(
             token=lambda: "test-token",
             request=cast(Any, request),
-            image_profile=profiles.append,
+            image_profile=select_image_profile,
             save_image=lambda _data, model: f"my-images/{model}.webp",
         )
         with self._serve(seams) as base:

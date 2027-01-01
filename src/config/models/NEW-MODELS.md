@@ -1,6 +1,7 @@
 # New models
 
-Where to look for new models, by catalog category. Current local families live in the [model catalog](catalog.json). Parameter splits live in
+Where to look for new models, by catalog category. Current local families live in the
+[model catalog](catalog.json). Parameter splits live in
 [future_models.json](future_models.json) and render with
 `python -m src.tools.reporting.model_memory --future`. Nothing here installs anything: candidates still pass
 `model_admin add`, aged adoption, and a trial before replacing a default.

@@ -71,7 +71,7 @@ def _shell_wait_issue(relative: str, text: str) -> list[str]:
     return []
 
 
-def _batch_runner_issues() -> list[str]:
+def batch_runner_issues() -> list[str]:
     """A batch sets RUN_MODULE and calls the runner. It never repeats what the runner covers."""
     issues = []
     for path in tracked_files():

@@ -96,8 +96,9 @@ class FrameworkBuilds(unittest.TestCase):
             ninja.write_text("", encoding="utf-8")
             cmake.chmod(0o755)
             ninja.chmod(0o755)
+            isolated_tools = Path(folder) / "workspace-tools"
             with patch.dict(os.environ, {"VULKAN_SDK": str(sdk), "PATH": str(tools)}):
-                _, found_cmake, found_ninja, found = linux_toolchain.toolchain()
+                _, found_cmake, found_ninja, found = linux_toolchain.toolchain(tool_bin_dir=isolated_tools)
             self.assertEqual(found, sdk)
             self.assertEqual(
                 (os.path.normcase(found_cmake), os.path.normcase(found_ninja)),

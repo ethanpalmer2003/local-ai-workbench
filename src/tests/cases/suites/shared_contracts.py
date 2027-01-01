@@ -10,7 +10,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest import mock
 
 from src.config import launcher_base as base_cfg
@@ -351,7 +351,7 @@ class SharedContracts(unittest.TestCase):
         qwen = SimpleNamespace(name="qwen4", alias="Qwen4-35B", port=9991)
         glimmer = SimpleNamespace(name="glimmer", alias="Muse-Glimmer-1.5-30B", port=9991)
         duplicate = SimpleNamespace(name="glimmer-offload", alias="Muse-Glimmer-1.5-30B", port=9991)
-        backend = llamacpp_proxy.Backend([qwen, glimmer, duplicate], 60)
+        backend = llamacpp_proxy.Backend(cast(Any, [qwen, glimmer, duplicate]), 60)
         self.assertEqual(backend.model_ids, ["Qwen4-35B", "Muse-Glimmer-1.5-30B"])
         self.assertIs(backend.resolve("muse-glimmer-1.5-30b"), glimmer)
         self.assertIs(backend.resolve("glimmer"), glimmer)
@@ -380,7 +380,7 @@ class SharedContracts(unittest.TestCase):
             stopped.append(self.conf.name)
             self._proc = None
 
-        backend = llamacpp_proxy.Backend([qwen, glimmer], 60)
+        backend = llamacpp_proxy.Backend(cast(Any, [qwen, glimmer]), 60)
         response = SimpleNamespace(ok=True, status_code=200, json=lambda: {"status": "not loaded"})
         with (
             mock.patch("src.launchers.llamacpp.llamacpp_proxy.llamacpp.launch", side_effect=launch),
@@ -405,7 +405,7 @@ class SharedContracts(unittest.TestCase):
             return response
 
         started: list[object] = []
-        backend = llamacpp_proxy.Backend([conf], 60)
+        backend = llamacpp_proxy.Backend(cast(Any, [conf]), 60)
         with (
             mock.patch("src.launchers.llamacpp.llamacpp_proxy.requests.post", side_effect=post),
             mock.patch(
@@ -431,7 +431,7 @@ class SharedContracts(unittest.TestCase):
         def kill_tree(pid: int) -> None:
             process.alive = False
 
-        backend = llamacpp_proxy.Backend([conf], 60)
+        backend = llamacpp_proxy.Backend(cast(Any, [conf]), 60)
         with (
             mock.patch("src.launchers.llamacpp.llamacpp_proxy.requests.post", return_value=response),
             mock.patch("src.launchers.llamacpp.llamacpp_proxy.llamacpp.launch", side_effect=launch),
@@ -449,7 +449,7 @@ class SharedContracts(unittest.TestCase):
         response = SimpleNamespace(ok=True, status_code=200, json=lambda: {"status": "busy"})
 
         started: list[object] = []
-        backend = llamacpp_proxy.Backend([conf], 60)
+        backend = llamacpp_proxy.Backend(cast(Any, [conf]), 60)
         with (
             mock.patch("src.launchers.llamacpp.llamacpp_proxy.requests.post", return_value=response),
             mock.patch(

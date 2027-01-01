@@ -49,6 +49,7 @@ class SupersessionTests(unittest.TestCase):
             record("llama.cpp", "qwen", Rung.TASK, day="2026-12-03", run_id=RUN_THREE),
         ]
         [resolved] = evidence.resolve(records)
+        assert resolved.current is not None
         self.assertEqual(resolved.current.run_id, RUN_THREE)
         self.assertEqual({old.rung for old in resolved.superseded}, {Rung.SCREEN, Rung.CONTEXT})
 
@@ -58,6 +59,7 @@ class SupersessionTests(unittest.TestCase):
             record("llama.cpp", "qwen", Rung.TASK, passed=False, day="2026-12-02", run_id=RUN_TWO),
         ]
         [resolved] = evidence.resolve(records)
+        assert resolved.current is not None
         self.assertEqual(resolved.current.run_id, RUN_ONE)
         self.assertEqual([item.run_id for item in resolved.failed], [RUN_TWO])
 
@@ -67,6 +69,7 @@ class SupersessionTests(unittest.TestCase):
             record("llama.cpp", "qwen", Rung.SCREEN, day="2026-12-20", run_id=RUN_TWO),
         ]
         [resolved] = evidence.resolve(records)
+        assert resolved.current is not None
         self.assertIs(resolved.current.rung, Rung.TASK)
         self.assertEqual([old.run_id for old in resolved.superseded], [RUN_TWO])
 
@@ -76,6 +79,7 @@ class SupersessionTests(unittest.TestCase):
             record("llama.cpp", "qwen", Rung.SCREEN, day="2026-12-02", run_id=RUN_TWO),
         ]
         [resolved] = evidence.resolve(records)
+        assert resolved.current is not None
         self.assertEqual(resolved.current.run_id, RUN_TWO)
         self.assertEqual([old.run_id for old in resolved.superseded], [RUN_ONE])
 
@@ -86,8 +90,12 @@ class SupersessionTests(unittest.TestCase):
             record("llama.cpp", "other", Rung.SCREEN, run_id=RUN_THREE),
         ]
         resolved = {item.stack: item for item in evidence.resolve(records)}
-        self.assertEqual(resolved[("Strata", "qwen")].current.run_id, RUN_TWO)
-        self.assertEqual(resolved[("llama.cpp", "other")].current.run_id, RUN_THREE)
+        strata = resolved[("Strata", "qwen")]
+        llama = resolved[("llama.cpp", "other")]
+        assert strata.current is not None
+        assert llama.current is not None
+        self.assertEqual(strata.current.run_id, RUN_TWO)
+        self.assertEqual(llama.current.run_id, RUN_THREE)
         self.assertEqual(resolved[("Strata", "qwen")].superseded, ())
 
     def test_engine_cells_report_the_highest_current_rung_and_every_superseded_pass(self):

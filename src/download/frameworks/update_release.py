@@ -79,7 +79,7 @@ def decode_release(raw: object, where: str) -> Release:
     return release
 
 
-def _release_candidates(tool: cfg.ToolSpec, raw_releases: object) -> list[Release]:
+def release_candidates(tool: cfg.ToolSpec, raw_releases: object) -> list[Release]:
     """Decode the release response into the candidate list this tool type tracks."""
     if not isinstance(raw_releases, list):
         if tool.release_type == cfg.ReleaseType.PRERELEASE:
@@ -111,10 +111,6 @@ def release_asset(release: Release, pattern: str, *, label: str | None = None) -
     return asset
 
 
-def _matching_asset(tool: cfg.ToolSpec, release: Release) -> Asset | None:
-    return matching_asset(release, tool.asset_pattern or "")
-
-
 def select_release_assets(
     tool: cfg.ToolSpec, patterns: tuple[str, ...], *, hooks: UpdateHooks | None = None
 ) -> tuple[Release, tuple[Asset, ...]]:
@@ -124,7 +120,7 @@ def select_release_assets(
     required = tuple(pattern for pattern in patterns if pattern)
     if not required:
         raise UpdateError(f"Tool {tool.name} is missing release configuration")
-    releases = _release_candidates(tool, json_fetcher(hooks)(f"{github.API}/repos/{tool.repo}/releases"))
+    releases = release_candidates(tool, json_fetcher(hooks)(f"{github.API}/repos/{tool.repo}/releases"))
     matches: list[tuple[Release, tuple[Asset, ...]]] = []
     for release in releases:
         selected: list[Asset] = []
@@ -139,12 +135,13 @@ def select_release_assets(
         label = "Pattern" if len(required) == 1 else "Patterns"
         raise UpdateError(f"Asset not found. {label}: {', '.join(required)}")
     release, assets = next(
-        ((release, assets) for release, assets in matches if not _within_cooldown(tool, release["published_at"])),
+        ((release, assets) for release, assets in matches if not within_cooldown(tool, release["published_at"])),
         matches[0],
     )
     if release is not releases[0]:
         print(
-            f"[INFO] Status: {releases[0]['tag_name']} is not eligible or lacks matching assets; using {release['tag_name']}"
+            f"[INFO] Status: {releases[0]['tag_name']} is not eligible or lacks matching assets; "
+            f"using {release['tag_name']}"
         )
     return release, assets
 
@@ -157,7 +154,7 @@ def get_release(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> tupl
     return release, assets[0]
 
 
-def _version_cache(hooks: UpdateHooks | None = None) -> dict[str, dict[str, object]]:
+def version_cache(hooks: UpdateHooks | None = None) -> dict[str, dict[str, object]]:
     path = VERSION_CACHE if hooks is None or hooks.version_cache is None else hooks.version_cache
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
@@ -168,7 +165,7 @@ def _version_cache(hooks: UpdateHooks | None = None) -> dict[str, dict[str, obje
     return {key: value for key, value in payload.items() if isinstance(value, dict)}
 
 
-def _save_version_cache(cache: dict[str, dict[str, object]], hooks: UpdateHooks | None = None) -> None:
+def save_version_cache(cache: dict[str, dict[str, object]], hooks: UpdateHooks | None = None) -> None:
     """a cache that cannot be written only costs the next check's startup time."""
     path = VERSION_CACHE if hooks is None or hooks.version_cache is None else hooks.version_cache
     try:
@@ -189,7 +186,7 @@ def get_local_version(tool: cfg.ToolSpec, exe: Path, *, hooks: UpdateHooks | Non
         stat = None
     key = str(exe.resolve()) if stat is not None else None
     if stat is not None and key is not None:
-        cached = _version_cache(hooks).get(key)
+        cached = version_cache(hooks).get(key)
         if (
             cached
             and cached.get("mtime_ns") == stat.st_mtime_ns
@@ -213,7 +210,7 @@ def get_local_version(tool: cfg.ToolSpec, exe: Path, *, hooks: UpdateHooks | Non
         if m:
             version = f"{tool.version_prefix}{m.group(1)}"
             if stat is not None and key is not None:
-                cache = _version_cache(hooks)
+                cache = version_cache(hooks)
                 cache[key] = {
                     "mtime_ns": stat.st_mtime_ns,
                     "size": stat.st_size,
@@ -221,7 +218,7 @@ def get_local_version(tool: cfg.ToolSpec, exe: Path, *, hooks: UpdateHooks | Non
                     "prefix": tool.version_prefix,
                     "version": version,
                 }
-                _save_version_cache(cache, hooks)
+                save_version_cache(cache, hooks)
             return version
     return None
 
@@ -244,21 +241,21 @@ def download_asset(asset: Asset, tmp_dir: Path, *, hooks: UpdateHooks | None = N
     return dest_file
 
 
-def _within_cooldown(tool: cfg.ToolSpec, published_at: str) -> bool:
+def within_cooldown(tool: cfg.ToolSpec, published_at: str) -> bool:
     """Whether a release stamp is inside the tool's cooldown window."""
     return _within_adoption(published_at, tool.cooldown_days)
 
 
 def release_too_young(tool: cfg.ToolSpec, published_at: str) -> bool:
     """True inside the tool's cooldown window. An unparsable stamp never defers an update."""
-    if not _within_cooldown(tool, published_at):
+    if not within_cooldown(tool, published_at):
         return False
     age_days = _age_days(published_at)
     print(f"[INFO] {tool.name}: release is {age_days:.1f}d old, cooldown {tool.cooldown_days}d; deferred")
     return True
 
 
-def _commit_stamp(entry: dict[str, Any]) -> str:
+def commit_stamp(entry: dict[str, Any]) -> str:
     """The committer date of one API commit entry, author date as fallback."""
     commit = entry.get("commit") or {}
     for role in ("committer", "author"):
@@ -275,12 +272,12 @@ def aged_commit(tool: cfg.ToolSpec, entries: list[dict[str, Any]]) -> str | None
     is inside the window.
     """
     for entry in entries:
-        if not _within_cooldown(tool, _commit_stamp(entry)):
+        if not within_cooldown(tool, commit_stamp(entry)):
             return str(entry["sha"])
     return None
 
 
-def _commit_entries(payload: object, tool_name: str, repo: str | None) -> list[dict[str, Any]]:
+def commit_entries(payload: object, tool_name: str, repo: str | None) -> list[dict[str, Any]]:
     """The commits-list payload as entries. a single-commit object wraps as one entry for test doubles."""
     entries = payload if isinstance(payload, list) else [payload] if isinstance(payload, dict) else []
     if not entries or not all(isinstance(entry, dict) and "sha" in entry for entry in entries):
@@ -291,4 +288,4 @@ def _commit_entries(payload: object, tool_name: str, repo: str | None) -> list[d
 def branch_commits(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> list[dict[str, Any]]:
     """Newest-first commits on the tool's branch, one API page."""
     payload = json_fetcher(hooks)(f"{github.API}/repos/{tool.repo}/commits?sha={tool.branch}&per_page=100")
-    return _commit_entries(payload, tool.name, tool.repo)
+    return commit_entries(payload, tool.name, tool.repo)

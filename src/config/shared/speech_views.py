@@ -28,12 +28,6 @@ def page(view: str) -> SpeechPage:
     return BY_VIEW[view]
 
 
-def page_for_path(path: str) -> SpeechPage | None:
-    """The speech page serving one URL path, with or without a trailing slash."""
-    target = "/" + path.strip("/")
-    return next((item for item in SPEECH_PAGES if item.route.rstrip("/") == target), None)
-
-
 def workbench_views() -> tuple[dict[str, object], ...]:
     """Workbench test rows for every speech page shown as a tab."""
     return tuple(

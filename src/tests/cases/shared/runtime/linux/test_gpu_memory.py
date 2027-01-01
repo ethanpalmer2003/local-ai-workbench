@@ -23,6 +23,7 @@ class LinuxGpuMemoryTests(unittest.TestCase):
         self.assertIsNotNone(snapshot)
         assert snapshot is not None
         self.assertEqual(snapshot.adapter_id, "card1")
+        assert snapshot.total_mb is not None
         self.assertAlmostEqual(snapshot.total_mb, 16 * 1024, places=3)
         self.assertAlmostEqual(snapshot.used_mb, 690_000_000 / 1024**2, places=3)
 

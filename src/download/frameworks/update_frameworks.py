@@ -70,7 +70,7 @@ def _finish_prerequisites(
     if update:
         return apply_prerequisites(rows)
     if any(row.status in {"available", "missing"} for row in rows):
-        print("[INFO] Host prerequisites are behind or missing. Rerun with --update-prerequisites to install them.")
+        print("[NEXT] Rerun with --update-prerequisites to install or update host prerequisites.")
     return False
 
 

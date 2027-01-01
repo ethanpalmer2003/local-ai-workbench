@@ -11,7 +11,7 @@ from src.tests.cases.shared.workbench_ui_tabs import WorkbenchUiMixin
 from src.tests.shared.model_free import fixture_processes
 
 
-class WorkbenchUiTests(WorkbenchUiMixin, unittest.TestCase):
+class WorkbenchUiTests(WorkbenchUiMixin):
     def test_workbench_header_renders_stages_from_backend_metadata(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         script = "\n".join(

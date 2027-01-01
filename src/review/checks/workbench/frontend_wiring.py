@@ -18,36 +18,32 @@ from src.launchers.speech.asr.shared import practice_runtime, stages
 from src.launchers.speech.both.audiocpp import audiocpp_catalog
 from src.launchers.workbench import endpoints, ui_links, ui_metadata
 from src.review.checks.workbench import ui_contract
-from src.review.checks.workbench.frontend_checks import _evidence_view_issues as _evidence_view_issues
+from src.review.checks.workbench.frontend_checks import evidence_view_issues as evidence_view_issues
 from src.review.checks.workbench.frontend_checks import (
-    _nonlocal_provider_literal_issues as _nonlocal_provider_literal_issues,
+    nonlocal_provider_literal_issues as nonlocal_provider_literal_issues,
 )
-from src.review.checks.workbench.frontend_checks import _settings_layout_issues as _settings_layout_issues
+from src.review.checks.workbench.frontend_checks import settings_layout_issues as settings_layout_issues
 from src.review.checks.workbench.frontend_checks import (
-    _workbench_error_surface_issues as _workbench_error_surface_issues,
+    workbench_error_surface_issues,
+    workbench_evidence_issues,
+    workbench_harness_issues,
+    workbench_inactive_folder_issues,
+    workbench_measurement_issues,
+    workbench_media_choice_issues,
+    workbench_prose_issues,
+    workbench_refresh_issues,
+    workbench_review_issues,
+    workbench_settings_layout_issues,
+    workbench_shared_table_issues,
+    workbench_table_sort_issues,
+    workbench_taxonomy_issues,
+    workbench_three_row_issues,
+    workbench_usage_issues,
 )
-from src.review.checks.workbench.frontend_checks import _workbench_evidence_issues as _workbench_evidence_issues
-from src.review.checks.workbench.frontend_checks import _workbench_harness_issues as _workbench_harness_issues
 from src.review.checks.workbench.frontend_checks import (
-    _workbench_inactive_folder_issues as _workbench_inactive_folder_issues,
+    workbench_nonlocal_usage_issues as workbench_nonlocal_usage_issues,
 )
-from src.review.checks.workbench.frontend_checks import _workbench_measurement_issues as _workbench_measurement_issues
-from src.review.checks.workbench.frontend_checks import _workbench_media_choice_issues as _workbench_media_choice_issues
-from src.review.checks.workbench.frontend_checks import (
-    _workbench_nonlocal_usage_issues as _workbench_nonlocal_usage_issues,
-)
-from src.review.checks.workbench.frontend_checks import _workbench_prose_issues as _workbench_prose_issues
-from src.review.checks.workbench.frontend_checks import _workbench_refresh_issues as _workbench_refresh_issues
-from src.review.checks.workbench.frontend_checks import _workbench_review_issues as _workbench_review_issues
-from src.review.checks.workbench.frontend_checks import (
-    _workbench_settings_layout_issues as _workbench_settings_layout_issues,
-)
-from src.review.checks.workbench.frontend_checks import _workbench_shared_table_issues as _workbench_shared_table_issues
-from src.review.checks.workbench.frontend_checks import _workbench_table_sort_issues as _workbench_table_sort_issues
-from src.review.checks.workbench.frontend_checks import _workbench_taxonomy_issues as _workbench_taxonomy_issues
-from src.review.checks.workbench.frontend_checks import _workbench_three_row_issues as _workbench_three_row_issues
-from src.review.checks.workbench.frontend_checks import _workbench_unit_toggle_issues as _workbench_unit_toggle_issues
-from src.review.checks.workbench.frontend_checks import _workbench_usage_issues as _workbench_usage_issues
+from src.review.checks.workbench.frontend_checks import workbench_unit_toggle_issues as workbench_unit_toggle_issues
 from src.review.checks.workbench.frontend_core import (
     SETTINGS_CONTRACTS,
     SETTINGS_OPTIONAL,
@@ -652,23 +648,23 @@ def _workbench_group_issues() -> list[str]:
         *_workbench_link_issues(),
         *_workbench_endpoint_issues(),
         *_workbench_workspace_issues(),
-        *_workbench_harness_issues(),
-        *_workbench_measurement_issues(),
-        *_workbench_evidence_issues(),
-        *_workbench_usage_issues(),
-        *_workbench_settings_layout_issues(),
-        *_workbench_refresh_issues(),
-        *_workbench_error_surface_issues(),
+        *workbench_harness_issues(),
+        *workbench_measurement_issues(),
+        *workbench_evidence_issues(),
+        *workbench_usage_issues(),
+        *workbench_settings_layout_issues(),
+        *workbench_refresh_issues(),
+        *workbench_error_surface_issues(),
         *_html_container_issues(),
-        *_workbench_inactive_folder_issues(),
-        *_workbench_prose_issues(),
-        *_workbench_table_sort_issues(),
-        *_workbench_three_row_issues(),
-        *_workbench_shared_table_issues(),
+        *workbench_inactive_folder_issues(),
+        *workbench_prose_issues(),
+        *workbench_table_sort_issues(),
+        *workbench_three_row_issues(),
+        *workbench_shared_table_issues(),
         *ui_contract.collapsible_issues(),
-        *_workbench_review_issues(),
-        *_workbench_media_choice_issues(),
-        *_workbench_taxonomy_issues(),
+        *workbench_review_issues(),
+        *workbench_media_choice_issues(),
+        *workbench_taxonomy_issues(),
     ]
 
 

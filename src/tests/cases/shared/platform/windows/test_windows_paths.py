@@ -45,7 +45,7 @@ class WindowsPathBindingTests(unittest.TestCase):
             target.write_bytes(b"")
             found = which_executable("demo", path=folder)
             self.assertIsNotNone(found)
-            self.assertEqual(Path(found).name, "demo.exe")
+            self.assertEqual(Path(str(found)).name, "demo.exe")
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ RETIRED_DOCUMENTS = {
 
 
 @cache
-def _owned_table_rows() -> tuple[frozenset[str], frozenset[str], frozenset[str]]:
+def owned_table_rows() -> tuple[frozenset[str], frozenset[str], frozenset[str]]:
     """Identifiers from the registries a hand-maintained table must not copy."""
     engines = frozenset(entry.engine for entry in inference_engines.engines())
     future_payload = json.loads(project_cfg.FUTURE_MODELS_PATH.read_text(encoding="utf-8"))
@@ -111,7 +111,7 @@ def _table_blocks(text: str) -> list[tuple[int, TableRows]]:
 
 def _table_registry_issues(relative: str, table_start: int, rows: list[list[str]]) -> list[str]:
     """One parsed table's copied-registry findings."""
-    engines, future_names, labels = _owned_table_rows()
+    engines, future_names, labels = owned_table_rows()
     engine_hits = {match for row in rows if row for match in [_engine_match(row[0], engines)] if match is not None}
     future_hits = {value for row in rows for value in row if value in future_names}
     label_hits = {label for row in rows for value in row for label in labels if label == value or label in value}
@@ -134,7 +134,7 @@ def _table_registry_issues(relative: str, table_start: int, rows: list[list[str]
     return issues
 
 
-def _registry_table_issues(relative: str, text: str) -> list[str]:
+def registry_table_issues(relative: str, text: str) -> list[str]:
     """A hand-maintained table stops copying rows owned by a registry. point to or generate it."""
     if GENERATED_NAME.search(relative):
         return []
@@ -144,7 +144,7 @@ def _registry_table_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
-def _retired_document_issues(relative_paths: list[str] | None = None) -> list[str]:
+def retired_document_issues(relative_paths: list[str] | None = None) -> list[str]:
     """Retired pages stay tombstoned with the owner that replaced them."""
     if relative_paths is None:
         candidates = {path.relative_to(project_cfg.BASE_DIR).as_posix() for path in maintained_files()}

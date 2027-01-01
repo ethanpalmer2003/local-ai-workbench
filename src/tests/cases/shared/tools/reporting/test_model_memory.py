@@ -177,6 +177,8 @@ class ModelMemoryTests(unittest.TestCase):
             zero = vram_estimate.plan_model_memory(layout, context=1024)
             fit = vram_estimate.fit_vram_plan(layout, context=1024, vram_bytes=one.max_vram_bytes)
             too_tight = vram_estimate.fit_vram_plan(layout, context=1024, vram_bytes=zero.max_vram_bytes - 1)
+            assert fit is not None
+            assert too_tight is not None
             self.assertEqual(fit.n_cpu_moe, 1)
             self.assertEqual(fit.max_vram_bytes, one.max_vram_bytes)
             self.assertEqual(too_tight.n_cpu_moe, 1)
@@ -195,7 +197,9 @@ class ModelMemoryTests(unittest.TestCase):
             mla_rope_len=64,
         )
         self.assertEqual(vram_estimate.kv_cache_mib_for_layout(explicit, 131072), 1936.9375)
-        self.assertEqual(vram_estimate.largest_fitting_quant(125, 0, 40_000_000_000)[0], "IQ2_XS")
+        fitting = vram_estimate.largest_fitting_quant(125, 0, 40_000_000_000)
+        assert fitting is not None
+        self.assertEqual(fitting[0], "IQ2_XS")
         qwen_saved = vram_estimate.AttentionLayout(
             full_layers=10,
             full_kv_heads=2,

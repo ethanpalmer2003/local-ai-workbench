@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any, cast
 from unittest import mock
 
 from src.config import launcher_base as base_cfg
@@ -24,7 +25,7 @@ class LaunchGuardTests(unittest.TestCase):
         for extra, own, expected in (({"host_pid": 100, "host_created": 1.0}, 101, 100), ({}, 201, 201)):
             with self.subTest(expected=expected):
                 path = self._registry()
-                launch_guard.record_launch("process:svc", own, created=2.0, path=path, **extra)
+                launch_guard.record_launch("process:svc", own, created=2.0, path=path, **cast(dict[str, Any], extra))
                 state = {100: (1.0, True), 101: (2.0, True), 201: (2.0, True)}
                 killed: list[int] = []
 

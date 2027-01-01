@@ -2,6 +2,7 @@
 
 import unittest
 from types import SimpleNamespace
+from typing import Any, cast
 
 from src.config import project_config as project_cfg
 from src.launchers.coding_agent import pi_web
@@ -13,6 +14,10 @@ def _process(pid: int, name: str, rss: int, command: list[str]) -> SimpleNamespa
     return SimpleNamespace(info={"pid": pid, "name": name, "memory_info": SimpleNamespace(rss=rss), "cmdline": command})
 
 
+def _usage(**kwargs: Any) -> dict[str, Any]:
+    return cast(dict[str, Any], memory_consumers.usage(**kwargs))
+
+
 class MemoryConsumerTests(unittest.TestCase):
     def test_usage_labels_workbench_and_external_consumers(self):
         processes = [
@@ -20,7 +25,7 @@ class MemoryConsumerTests(unittest.TestCase):
             _process(20, "llama-server.exe", 200, ["llama-server", "-m", "model.gguf"]),
             _process(30, "browser.exe", 900, ["browser.exe"]),
         ]
-        payload = memory_consumers.usage(
+        payload = _usage(
             roles={20: "LLM model"},
             workbench_pid=10,
             process_iter=lambda _attrs: processes,
@@ -41,7 +46,7 @@ class MemoryConsumerTests(unittest.TestCase):
 
     def test_unattributed_vram_makes_scope_totals_match_the_adapter(self):
         processes = [_process(30, "browser.exe", 900, ["browser.exe"])]
-        payload = memory_consumers.usage(
+        payload = _usage(
             process_iter=lambda _attrs: processes,
             vram_rows=lambda: [{"pid": 30, "used_mb": 500.0, "adapter_id": "gpu0"}],
             adapter_snapshot=lambda: GpuMemorySnapshot(800.0, 4096.0, None, adapter_id="gpu0"),
@@ -56,7 +61,7 @@ class MemoryConsumerTests(unittest.TestCase):
 
     def test_inferred_model_processes_are_workbench_scoped(self):
         processes = [_process(22, "llama-server.exe", 100, ["llama-server", "-m", "model.gguf"])]
-        payload = memory_consumers.usage(
+        payload = _usage(
             process_iter=lambda _attrs: processes,
             vram_rows=lambda: [],
             adapter_snapshot=lambda: None,
@@ -80,7 +85,7 @@ class MemoryConsumerTests(unittest.TestCase):
             _process(53, "bun.exe", 150, ["bun", str(pi_cli)]),
             _process(54, "bun.exe", 100, ["bun", str(pi_cli), "--extension", str(oppi)]),
         ]
-        payload = memory_consumers.usage(
+        payload = _usage(
             process_iter=lambda _attrs: processes,
             vram_rows=lambda: [],
             adapter_snapshot=lambda: None,
@@ -101,7 +106,7 @@ class MemoryConsumerTests(unittest.TestCase):
         def failing_vram_rows():
             raise RuntimeError("no gpu")
 
-        payload = memory_consumers.usage(
+        payload = _usage(
             process_iter=lambda _attrs: processes,
             vram_rows=failing_vram_rows,
             adapter_snapshot=lambda: None,

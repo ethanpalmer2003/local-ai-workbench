@@ -362,11 +362,12 @@ def _pi_launch(
 ) -> Launch:
     agent = root / "agent"
     agent.mkdir(parents=True, exist_ok=True)
+    mock_key = "MOCK_KEY"
     models = {
         "providers": {
             "mock": {
                 "baseUrl": stub.base_url,
-                "apiKey": "MOCK_KEY",
+                "apiKey": mock_key,
                 "api": "openai-completions",
                 "models": [
                     {

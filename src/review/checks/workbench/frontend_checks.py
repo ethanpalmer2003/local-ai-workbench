@@ -13,7 +13,7 @@ from src.review.checks.workbench import ui_contract
 from src.review.checks.workbench.frontend_core import WORKBENCH_UI, read
 
 
-def _workbench_refresh_issues() -> list[str]:
+def workbench_refresh_issues() -> list[str]:
     """Workbench data loads once and refreshes on demand, with no background polling."""
     html = read(WORKBENCH_UI / "index.html")
     app_js = read(WORKBENCH_UI / "app.js")
@@ -34,7 +34,7 @@ def _workbench_refresh_issues() -> list[str]:
     return issues
 
 
-def _workbench_inactive_folder_issues() -> list[str]:
+def workbench_inactive_folder_issues() -> list[str]:
     """Inactive frameworks and harnesses sit in an Inactive folder, driven by the catalog flag."""
     launcher = project_cfg.component("workbench").launcher_dir
     components = read(WORKBENCH_UI / "components.js") + read(WORKBENCH_UI / "table.js")
@@ -54,7 +54,7 @@ def _workbench_inactive_folder_issues() -> list[str]:
     return issues
 
 
-def _workbench_error_surface_issues() -> list[str]:
+def workbench_error_surface_issues() -> list[str]:
     """Runtime errors surface in the page instead of being swallowed silently."""
     html = read(WORKBENCH_UI / "index.html")
     components = read(WORKBENCH_UI / "components.js") + read(WORKBENCH_UI / "table.js")
@@ -73,7 +73,7 @@ def _workbench_error_surface_issues() -> list[str]:
     return issues
 
 
-def _workbench_prose_issues() -> list[str]:
+def workbench_prose_issues() -> list[str]:
     """Workbench UI labels stay terse: no explanatory sentences in static literals."""
     issues: list[str] = []
     literal = re.compile(r"(['\"`])((?:\\.|(?!\1).)*)\1")
@@ -89,7 +89,7 @@ def _workbench_prose_issues() -> list[str]:
     return issues
 
 
-def _workbench_table_sort_issues() -> list[str]:
+def workbench_table_sort_issues() -> list[str]:
     """Every workbench table names its default order and shows current sort beside reset."""
     issues: list[str] = []
     components = read(WORKBENCH_UI / "components.js") + read(WORKBENCH_UI / "table.js")
@@ -109,7 +109,7 @@ def _workbench_table_sort_issues() -> list[str]:
     return issues
 
 
-def _workbench_measurement_issues() -> list[str]:
+def workbench_measurement_issues() -> list[str]:
     """Real VRAM tables split on the backend default-framework flag, not UI framework lists."""
     issues: list[str] = []
     rows = models_view.measurement_rows(
@@ -134,17 +134,17 @@ def _workbench_measurement_issues() -> list[str]:
     return issues
 
 
-def _workbench_evidence_issues() -> list[str]:
+def workbench_evidence_issues() -> list[str]:
     """Evidence uses one table with backend-exposed run content and media fields."""
     issues: list[str] = []
     annotations = getattr(evidence_view.RunRow, "__annotations__", {})
     for field in ("content_type", "media_types"):
         if field not in annotations:
             issues.append(f"workbench run rows must expose {field}")
-    return issues + _evidence_view_issues(read(WORKBENCH_UI / "views" / "evidence.js"))
+    return issues + evidence_view_issues(read(WORKBENCH_UI / "views" / "evidence.js"))
 
 
-def _evidence_view_issues(source: str) -> list[str]:
+def evidence_view_issues(source: str) -> list[str]:
     issues: list[str] = []
     if "<select" in source or "Benchmark and test evidence" in source:
         issues.append("evidence view must use filter toggles instead of a selector or split run card")
@@ -165,7 +165,7 @@ def _evidence_view_issues(source: str) -> list[str]:
     return issues
 
 
-def _workbench_harness_issues() -> list[str]:
+def workbench_harness_issues() -> list[str]:
     """Harness local routes must use the default coding backend through coding_local."""
     issues: list[str] = []
     framework = coding_local.default_framework()
@@ -191,7 +191,7 @@ def _workbench_harness_issues() -> list[str]:
     return issues
 
 
-def _nonlocal_provider_literal_issues(view_text: str, providers: list[dict[str, object]]) -> list[str]:
+def nonlocal_provider_literal_issues(view_text: str, providers: list[dict[str, object]]) -> list[str]:
     """Provider ids and labels come from the backend metadata, not the workbench view."""
     issues: list[str] = []
     for row in providers:
@@ -203,7 +203,7 @@ def _nonlocal_provider_literal_issues(view_text: str, providers: list[dict[str, 
     return issues
 
 
-def _workbench_unit_toggle_issues(
+def workbench_unit_toggle_issues(
     metadata: dict[str, object], html: str, app_js: str, api_js: str, components_js: str
 ) -> list[str]:
     issues: list[str] = []
@@ -230,7 +230,7 @@ def _workbench_unit_toggle_issues(
     return issues
 
 
-def _workbench_nonlocal_usage_issues(
+def workbench_nonlocal_usage_issues(
     metadata: dict[str, object], api_js: str, server_source: str, view_source: str
 ) -> list[str]:
     """Nonlocal usage percentages come from the backend route, never view literals."""
@@ -243,11 +243,11 @@ def _workbench_nonlocal_usage_issues(
     provider_rows: list[dict[str, object]] = []
     if isinstance(providers_value, list):
         provider_rows = [dict(row) for row in providers_value if isinstance(row, dict)]
-    issues.extend(_nonlocal_provider_literal_issues(view_source, provider_rows))
+    issues.extend(nonlocal_provider_literal_issues(view_source, provider_rows))
     return issues
 
 
-def _workbench_usage_issues() -> list[str]:
+def workbench_usage_issues() -> list[str]:
     """Nonlocal key usage and the global memory unit toggle stay backend-driven."""
     metadata = ui_metadata.ui_metadata()
     html = read(WORKBENCH_UI / "index.html")
@@ -258,12 +258,12 @@ def _workbench_usage_issues() -> list[str]:
     launcher_dir = project_cfg.component("workbench").launcher_dir
     server_source = read(launcher_dir / "server.py") + read(launcher_dir / "routes.py")
     return [
-        *_workbench_unit_toggle_issues(metadata, html, app_js, api_js, components_js),
-        *_workbench_nonlocal_usage_issues(metadata, api_js, server_source, view_source),
+        *workbench_unit_toggle_issues(metadata, html, app_js, api_js, components_js),
+        *workbench_nonlocal_usage_issues(metadata, api_js, server_source, view_source),
     ]
 
 
-def _settings_layout_issues(html: str, settings_js: str) -> list[str]:
+def settings_layout_issues(html: str, settings_js: str) -> list[str]:
     """Model settings opens from the top-right controls as one embedded panel."""
     issues: list[str] = []
     marker = '<div class="topbar-controls">'
@@ -286,14 +286,14 @@ def _settings_layout_issues(html: str, settings_js: str) -> list[str]:
     return issues
 
 
-def _workbench_settings_layout_issues() -> list[str]:
+def workbench_settings_layout_issues() -> list[str]:
     """Settings controls sit in the first tab row instead of the workbench header."""
     html = read(WORKBENCH_UI / "index.html")
     settings_js = read(WORKBENCH_UI / "settings.js") + read(WORKBENCH_UI / "settings_panels.js")
-    return _settings_layout_issues(html, settings_js)
+    return settings_layout_issues(html, settings_js)
 
 
-def _workbench_three_row_issues() -> list[str]:
+def workbench_three_row_issues() -> list[str]:
     """Harnesses occupy the first row. data views sit in the middle. static pages last."""
     metadata = ui_metadata.ui_metadata()
     groups = metadata.get("view_groups")
@@ -321,7 +321,7 @@ def _workbench_three_row_issues() -> list[str]:
     return []
 
 
-def _workbench_shared_table_issues() -> list[str]:
+def workbench_shared_table_issues() -> list[str]:
     components = read(WORKBENCH_UI / "components.js") + read(WORKBENCH_UI / "table.js")
     issues = [
         f"workbench components.js needs {needle}"
@@ -340,7 +340,7 @@ def _workbench_shared_table_issues() -> list[str]:
     return issues + ui_contract.table_layout_issues()
 
 
-def _workbench_review_issues() -> list[str]:
+def workbench_review_issues() -> list[str]:
     metadata = ui_metadata.ui_metadata()
     views = {row.get("id"): row for row in metadata.get("views", []) if isinstance(row, dict)}
     issues: list[str] = []
@@ -361,7 +361,7 @@ def _workbench_review_issues() -> list[str]:
     return issues
 
 
-def _workbench_media_choice_issues() -> list[str]:
+def workbench_media_choice_issues() -> list[str]:
     metadata = ui_metadata.ui_metadata()
     rows = {row.get("id"): row for row in metadata.get("stages", []) if isinstance(row, dict)}
     issues: list[str] = []
@@ -392,7 +392,7 @@ def _taxonomy_children(payload: dict[str, object], section_id: str) -> list[dict
     return []
 
 
-def _workbench_taxonomy_issues() -> list[str]:
+def workbench_taxonomy_issues() -> list[str]:
     """One family id keeps one title across the purpose tree and the engine groups."""
     payload = taxonomy_view.payload()
     purposes = {str(row.get("id")): str(row.get("title")) for row in _taxonomy_children(payload, "purposes")}

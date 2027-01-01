@@ -1,5 +1,6 @@
 """Reinstall-specific framework update tests."""
 
+import unittest
 from pathlib import Path
 
 from src.download.frameworks import framework_catalog as cfg
@@ -7,17 +8,11 @@ from src.download.frameworks import update_frameworks as entry
 from src.tests.shared.paths import CasePaths
 
 
-class FrameworkUpdateReinstallMixin:
+class FrameworkUpdateReinstallMixin(unittest.TestCase):
     def test_reinstall_includes_an_inactive_row(self):
 
         inactive = cfg.ToolSpec(
-            "benchmarks/parked",
-            "Parked",
-            "frameworks",
-            cfg.ReleaseType.BAT,
-            "llm/parked",
-            in_use=False,
-            deferred_reason="parked",
+            "benchmarks/parked", "Parked", cfg.ReleaseType.BAT, in_use=False, deferred_reason="parked"
         )
         seen = []
 

@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from typing import Any
 
 from src.launchers.workbench import ui_metadata
 from src.launchers.workbench.views import models_view
@@ -443,7 +444,7 @@ class WorkbenchModelTests(unittest.TestCase):
             coding_root = base / "inference_engines" / "benchmark_coding_engines" / "unreviewed"
             old_report = coding_root / "2026-12-27" / "1798411569920790100" / "artifacts" / "report.json"
             new_report = coding_root / "2026-12-30" / "1798663438422082900" / "artifacts" / "report.json"
-            payload = {
+            payload: dict[str, Any] = {
                 "name": "llm/benchmark_coding_engines",
                 "settings": {
                     "arguments": {"profile": "qwen4", "context": "prefix"},

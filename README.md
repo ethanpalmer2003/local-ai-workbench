@@ -37,7 +37,14 @@ Three scripts cover routine updates:
 | [update_frameworks.bat](scripts/windows/update_frameworks.bat) | Quick framework and toolchain updates. Reports host prerequisites and updates them with `--update-prerequisites`. |
 | [update_models.bat](scripts/windows/models/update_models.bat) | Catalog model upgrades only. |
 
-Flags, update rules and build commands: [framework updates](src/download/frameworks/UPDATES.md). Host requirements and update actions: [prerequisites](src/download/frameworks/PREREQUISITES.md). Catalog ownership is in [framework_catalog.py](src/download/frameworks/framework_catalog.py) and [update_types.py](src/download/frameworks/update_types.py). Standalone engine status and inactive rows live in [inference_engines.yaml](src/config/shared/inference_engines.yaml) and [deactivated.yaml](src/config/shared/deactivated.yaml). Host SDK fallback pins live in [windows/paths.py](src/shared/platform/windows/paths.py).
+Flags, update rules and build commands:
+[framework updates](src/download/frameworks/UPDATES.md). Host requirements and update actions:
+[prerequisites](src/download/frameworks/PREREQUISITES.md). Catalog ownership is in
+[framework_catalog.py](src/download/frameworks/framework_catalog.py) and
+[update_types.py](src/download/frameworks/update_types.py). Standalone engine status and inactive rows
+live in [inference_engines.yaml](src/config/shared/inference_engines.yaml) and
+[deactivated.yaml](src/config/shared/deactivated.yaml). Host SDK fallback pins live in
+[windows/paths.py](src/shared/platform/windows/paths.py).
 
 ## Personal inputs
 

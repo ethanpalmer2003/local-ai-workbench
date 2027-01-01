@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from typing import Any, cast
 from unittest import mock
 
 from src.launchers.workbench import nonlocal_usage
@@ -88,7 +89,7 @@ class NonlocalUsageTests(unittest.TestCase):
             }
         )
         with mock.patch.dict(os.environ, env, clear=True):
-            payload = nonlocal_usage.usage(request_fn=request)
+            payload = cast(dict[str, Any], nonlocal_usage.usage(request_fn=cast(Any, request)))
         rows = {row["id"]: row for row in payload["providers"]}
         self.assertEqual(rows["openrouter"]["percent"], 50.9)
         self.assertEqual(rows["openrouter"]["detail"], "$5.09 / $10.00")
@@ -109,13 +110,16 @@ class NonlocalUsageTests(unittest.TestCase):
             raise AssertionError("missing keys must not make requests")
 
         with mock.patch.dict(os.environ, _env({}), clear=True):
-            payload = nonlocal_usage.usage(request_fn=request)
+            payload = cast(dict[str, Any], nonlocal_usage.usage(request_fn=cast(Any, request)))
         self.assertEqual([row["status"] for row in payload["providers"]], ["missing key", "missing key", "missing key"])
         self.assertTrue(all(not row["configured"] and row["percent"] is None for row in payload["providers"]))
 
     def test_failed_request_reports_http_status_without_crashing(self):
         with mock.patch.dict(os.environ, _env({"OPENROUTER_KEY": "secret"}), clear=True):
-            payload = nonlocal_usage.usage(request_fn=lambda *_a, **_k: FakeResponse({}, status_code=401))
+            payload = cast(
+                dict[str, Any],
+                nonlocal_usage.usage(request_fn=cast(Any, lambda *_a, **_k: FakeResponse({}, status_code=401))),
+            )
         row = payload["providers"][0]
         self.assertEqual(row["status"], "error")
         self.assertEqual(row["detail"], "HTTP 401")

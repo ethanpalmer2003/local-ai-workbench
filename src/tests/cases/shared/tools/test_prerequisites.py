@@ -7,6 +7,7 @@ import unittest
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from src.download.frameworks import prerequisite_sources as sources
 from src.download.frameworks import prerequisites
@@ -32,8 +33,8 @@ class FakeResponse:
         return [self.text.encode("utf-8")]
 
 
-def _runtime(**kwargs):
-    defaults = {
+def _runtime(**kwargs: Any):
+    defaults: dict[str, Any] = {
         "target": "linux",
         "platform_dir": Path("sample"),
         "tool_bin_dir": Path("sample-tools"),
@@ -92,6 +93,7 @@ class TheRockTests(unittest.TestCase):
         self.assertEqual([release.version for release in releases], ["10.3.0", "10.2.0"])
         latest = sources.therock_latest(runtime)
         self.assertIsNotNone(latest)
+        assert latest is not None
         self.assertEqual(latest.version, "10.2.0")
 
     def test_marker_version_is_preferred_from_the_installation(self):

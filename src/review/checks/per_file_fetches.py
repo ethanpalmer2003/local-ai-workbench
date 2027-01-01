@@ -52,6 +52,8 @@ def _structure_issue(node: ast.AST, path: Path) -> str | None:
 
 def _issues(path: Path) -> list[str]:
     """Contents API strings, recursive HTTP fetchers and loops fetching and writing files."""
+    if path.resolve() == Path(__file__).resolve():
+        return []
     text = path.read_text(encoding="utf-8-sig", errors="replace")
     try:
         tree = ast.parse(text)

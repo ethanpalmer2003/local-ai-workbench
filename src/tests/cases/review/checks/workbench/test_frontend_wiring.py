@@ -10,12 +10,12 @@ from src.review.checks.workbench import frontend_core, frontend_wiring
 
 class InactiveFolderTests(unittest.TestCase):
     def test_inactive_frameworks_and_harnesses_have_their_own_folder(self):
-        self.assertEqual(frontend_wiring._workbench_inactive_folder_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_inactive_folder_issues(), [])
 
 
 class ErrorSurfaceTests(unittest.TestCase):
     def test_workbench_errors_surface_in_the_page(self):
-        self.assertEqual(frontend_wiring._workbench_error_surface_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_error_surface_issues(), [])
 
 
 class EmittedKeyTests(unittest.TestCase):
@@ -110,29 +110,29 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_wiring._workbench_naming_issues(frontend_wiring.ui_metadata.ui_metadata()), [])
         self.assertEqual(frontend_wiring._workbench_endpoint_issues(), [])
         self.assertEqual(frontend_wiring._workbench_workspace_issues(), [])
-        self.assertEqual(frontend_wiring._workbench_harness_issues(), [])
-        self.assertEqual(frontend_wiring._workbench_measurement_issues(), [])
-        self.assertEqual(frontend_wiring._workbench_evidence_issues(), [])
-        self.assertEqual(frontend_wiring._workbench_usage_issues(), [])
-        self.assertEqual(frontend_wiring._workbench_settings_layout_issues(), [])
-        self.assertEqual(frontend_wiring._workbench_three_row_issues(), [])
-        self.assertEqual(frontend_wiring._workbench_shared_table_issues(), [])
-        self.assertEqual(frontend_wiring._workbench_review_issues(), [])
-        self.assertEqual(frontend_wiring._workbench_media_choice_issues(), [])
-        missing = frontend_wiring._workbench_unit_toggle_issues(
+        self.assertEqual(frontend_wiring.workbench_harness_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_measurement_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_evidence_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_usage_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_settings_layout_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_three_row_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_shared_table_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_review_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_media_choice_issues(), [])
+        missing = frontend_wiring.workbench_unit_toggle_issues(
             frontend_wiring.ui_metadata.ui_metadata(), "<html>", "", "", ""
         )
         self.assertTrue(any("header" in issue for issue in missing))
 
     def test_settings_outside_top_right_controls_are_reported(self):
         html = '<header><div class="tab-row"><button id="model-settings-toggle"></button></div></header>'
-        issues = frontend_wiring._settings_layout_issues(html, "settings.js")
+        issues = frontend_wiring.settings_layout_issues(html, "settings.js")
         self.assertTrue(any("top-right controls" in issue for issue in issues))
 
     def test_nonlocal_provider_literals_are_reported(self):
-        providers = [{"id": "openrouter", "label": "OpenRouter"}]
-        self.assertEqual(frontend_wiring._nonlocal_provider_literal_issues("row.label", providers), [])
-        issues = frontend_wiring._nonlocal_provider_literal_issues("const label = 'OpenRouter';", providers)
+        providers: list[dict[str, object]] = [{"id": "openrouter", "label": "OpenRouter"}]
+        self.assertEqual(frontend_wiring.nonlocal_provider_literal_issues("row.label", providers), [])
+        issues = frontend_wiring.nonlocal_provider_literal_issues("const label = 'OpenRouter';", providers)
         self.assertTrue(any("hardcodes provider label" in issue for issue in issues))
 
     def test_frontend_surface_literals_are_caught(self):

@@ -6,6 +6,7 @@ import unittest
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 
 from src.config.models.catalog import MODELS
 from src.download import popularity
@@ -15,13 +16,13 @@ from src.tests.shared.paths import CasePaths
 
 
 class _FakeResponse:
-    def __init__(self, payload: dict) -> None:
+    def __init__(self, payload: dict[str, Any]) -> None:
         self.payload = payload
 
     def raise_for_status(self) -> None:
         return None
 
-    def json(self) -> dict:
+    def json(self) -> dict[str, Any]:
         return self.payload
 
 
@@ -40,7 +41,7 @@ class PopularityTests(unittest.TestCase):
     def _fakes(self):
         repos = sorted({tool.repo for tool in cfg.TOOLS if tool.repo})
 
-        def github_get(url: str) -> dict:
+        def github_get(url: str) -> dict[str, Any]:
             repo = url.rsplit("/repos/", 1)[-1]
             if repo == repos[2]:
                 raise RuntimeError("boom")
@@ -154,7 +155,7 @@ class PopularityTests(unittest.TestCase):
             url="https://civitai.com/api/download/models/2705473?type=Model", label="fixture", source_page=None
         )
         by_page = SimpleNamespace(url=None, label="fixture-model", source_page="https://civitai.com/models/715287/x")
-        rows = popularity._civitai_rows(get, models=[by_url, by_page])
+        rows = popularity._civitai_rows(get, models=cast(Any, [by_url, by_page]))
         self.assertEqual(rows[0]["downloads"], 669)
         self.assertEqual(rows[0]["ratings"], 27)
         self.assertEqual(rows[0]["access"], "Public")

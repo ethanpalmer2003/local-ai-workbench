@@ -9,7 +9,7 @@ import unittest
 import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import requests
 
@@ -571,7 +571,7 @@ class FrameworkUpdateSources(unittest.TestCase):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/speed-bench")
         now = datetime.now(UTC)
         entries = [{"sha": "commit123", "commit": {"committer": {"date": (now - timedelta(days=30)).isoformat()}}}]
-        replaced: list[object] = []
+        replaced: list[tuple[Path, Path]] = []
         calls: list[list[str]] = []
 
         def run(command, **_kwargs):
@@ -584,7 +584,10 @@ class FrameworkUpdateSources(unittest.TestCase):
                 (clone / "other.txt").write_bytes(b"ignored")
             return FakeResult(returncode=0)
 
-        hooks = updater.UpdateHooks(get_json=FakeJson(entries), run=run, replace=lambda *args: replaced.append(args))
+        def replace(staged: Path, destination: Path) -> None:
+            replaced.append((staged, destination))
+
+        hooks = updater.UpdateHooks(get_json=FakeJson(entries), run=run, replace=replace)
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             tmp = root / "tmp"
@@ -704,7 +707,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 root / "temp",
                 tool.exe,
                 download=lambda _asset, _folder: msi,
-                runner=run,
+                runner=cast(Any, run),
                 replace=lambda staged, destination: replaced.append((staged.name, destination)),
                 frameworks_dir=frameworks,
                 base_dir=root,

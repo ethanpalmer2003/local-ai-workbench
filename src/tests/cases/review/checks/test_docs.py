@@ -541,41 +541,41 @@ class CatalogExampleTests(unittest.TestCase):
 
 class RegistryTableOwnershipTests(unittest.TestCase):
     def test_a_table_copying_the_engine_roster_is_reported(self):
-        engines = sorted(docs._owned_table_rows()[0])[:5]
+        engines = sorted(docs.owned_table_rows()[0])[:5]
         table = "| Family | Class |\n| --- | --- |\n" + "".join(f"| {name} | x |\n" for name in engines)
-        issues = docs._registry_table_issues("docs/PLATFORMS.md", table)
+        issues = docs.registry_table_issues("docs/PLATFORMS.md", table)
         self.assertTrue(any("engine rows" in issue for issue in issues), issues)
 
     def test_a_table_copying_catalog_labels_is_reported(self):
-        labels = sorted(docs._owned_table_rows()[2])[:2]
+        labels = sorted(docs.owned_table_rows()[2])[:2]
         table = "| Family | Current model |\n| --- | --- |\n" + "".join(
             f"| family {index} | `{label}` |\n" for index, label in enumerate(labels)
         )
-        issues = docs._registry_table_issues("README.md", table)
+        issues = docs.registry_table_issues("README.md", table)
         self.assertTrue(any("model catalog rows" in issue for issue in issues), issues)
 
     def test_a_table_copying_future_models_is_reported(self):
-        future = sorted(docs._owned_table_rows()[1])[:2]
+        future = sorted(docs.owned_table_rows()[1])[:2]
         table = "| Expected | Main |\n| --- | --- |\n" + "".join(f"| {name} | x |\n" for name in future)
-        issues = docs._registry_table_issues("docs/NEXT.md", table)
+        issues = docs.registry_table_issues("docs/NEXT.md", table)
         self.assertTrue(any("future-model rows" in issue for issue in issues), issues)
 
     def test_generated_pages_and_ordinary_tables_are_exempt(self):
-        engines = sorted(docs._owned_table_rows()[0])[:5]
+        engines = sorted(docs.owned_table_rows()[0])[:5]
         table = "| Family | Class |\n| --- | --- |\n" + "".join(f"| {name} | x |\n" for name in engines)
-        self.assertEqual(docs._registry_table_issues("docs/GENERATED-ROSTER.md", table), [])
-        self.assertEqual(docs._registry_table_issues("README.md", "| A | B |\n| --- | --- |\n| x | y |\n"), [])
+        self.assertEqual(docs.registry_table_issues("docs/GENERATED-ROSTER.md", table), [])
+        self.assertEqual(docs.registry_table_issues("README.md", "| A | B |\n| --- | --- |\n| x | y |\n"), [])
 
 
 class RetiredDocumentTests(unittest.TestCase):
     def test_retired_pages_are_reported_with_their_owner(self):
-        issues = docs._retired_document_issues(["src/download/frameworks/PLATFORMS.md"])
+        issues = docs.retired_document_issues(["src/download/frameworks/PLATFORMS.md"])
         self.assertEqual(len(issues), 1)
         self.assertIn("retired page", issues[0])
         self.assertIn("inference_engines", issues[0])
 
     def test_live_pages_are_not_reported(self):
-        self.assertEqual(docs._retired_document_issues(["README.md"]), [])
+        self.assertEqual(docs.retired_document_issues(["README.md"]), [])
 
 
 if __name__ == "__main__":

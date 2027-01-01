@@ -75,7 +75,7 @@ def checkout_drift(
         ]
 
 
-def _checkout_repo(checkout: Path) -> str | None:
+def checkout_repo(checkout: Path) -> str | None:
     """The owner/name a checkout's origin points at, from its git config."""
     config = checkout / ".git" / "config"
     if not config.is_file():
@@ -98,7 +98,7 @@ def pull_checkout(
             [*command, "rev-parse", "--abbrev-ref", "origin/HEAD"], capture_output=True, text=True, check=False
         ).stdout.strip()
         branch = resolved.removeprefix("origin/")
-    repo = _checkout_repo(checkout)
+    repo = checkout_repo(checkout)
     if not repo or not branch:
         raise shared.UpdateError(f"{checkout.name}: no GitHub origin branch to apply the release cooldown to")
     tool = ToolSpec(checkout.name, "", ReleaseType.SOURCE, repo=repo, branch=branch, cooldown_days=cooldown_days)
@@ -115,7 +115,7 @@ def pull_checkout(
     return run([*command, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True, check=False).stdout.strip()
 
 
-def _report_drift(drift: list[tuple[str, str, str, bool]]) -> None:
+def report_drift(drift: list[tuple[str, str, str, bool]]) -> None:
     if drift:
         print(
             render_table(
@@ -128,7 +128,7 @@ def _report_drift(drift: list[tuple[str, str, str, bool]]) -> None:
         )
 
 
-def _pull_drift(
+def pull_drift(
     folder: Path,
     drift: list[tuple[str, str, str, bool]],
     *,
@@ -145,12 +145,12 @@ UPDATER_COMPLETE = "Update complete!"
 UPDATER_SELF_DELETE = "The batch file cannot be found."
 
 
-def _self_deleted_after_completion(code: int, output: str) -> bool:
+def self_deleted_after_completion(code: int, output: str) -> bool:
     """The vendor script deletes itself under the relaunch name, so cmd exits 1 after completion."""
     return code == 1 and UPDATER_COMPLETE in output and UPDATER_SELF_DELETE in output
 
 
-def _patch_updater(text: str, mirror_url: str) -> str:
+def patch_updater(text: str, mirror_url: str) -> str:
     """Retarget a vendor updater copy at the aged mirror and mute its custom-node and wheel steps.
 
     The vendor's custom-node pulls and its latest-release wheel would otherwise undo the cooldown inside its own run.
@@ -168,7 +168,7 @@ def _patch_updater(text: str, mirror_url: str) -> str:
     return patched
 
 
-def _run_updater(
+def run_updater(
     exe: Path,
     dest_dir: Path,
     *,
@@ -185,7 +185,7 @@ def _run_updater(
     if guard != exe:
         if mirror_url:
             guard.write_text(
-                _patch_updater(exe.read_text(encoding="utf-8", errors="replace"), mirror_url), encoding="utf-8"
+                patch_updater(exe.read_text(encoding="utf-8", errors="replace"), mirror_url), encoding="utf-8"
             )
         else:
             shutil.copyfile(exe, guard)
@@ -206,7 +206,7 @@ def _run_updater(
         )
         output = f"{completed.stdout or ''}{completed.stderr or ''}"
         code = completed.returncode
-        if _self_deleted_after_completion(code, output):
+        if self_deleted_after_completion(code, output):
             code = 0
         elif code and output.strip():
             print("\n".join(output.splitlines()[-20:]))
@@ -224,7 +224,7 @@ class _AgedPipUnavailableError(Exception):
     """No aged resolution exists for the vendor requirements. the whole update defers."""
 
 
-def _prepare_pip_constraints(
+def prepare_pip_constraints(
     mirror: Path, dest_dir: Path, cooldown_days: int, *, hooks: shared.UpdateHooks | None = None
 ) -> tuple[Path, Path]:
     """Compile the aged tree's requirements to aged pins, to constrain the vendor pip step with.
@@ -282,7 +282,7 @@ SAGE_WHEELS = (
 )
 
 
-def _prepare_mirror(
+def prepare_mirror(
     tool: ToolSpec, dest_dir: Path, aged: str, head: str, *, hooks: shared.UpdateHooks | None = None
 ) -> Path:
     """A shallow local clone parked on the aged commit, served to the vendor script as its remote."""
@@ -311,7 +311,7 @@ def _prepare_mirror(
     return mirror
 
 
-def _install_vendor_node(
+def install_vendor_node(
     name: str, url: str, folder: Path, *, hooks: shared.UpdateHooks | None = None, cooldown_days: int = COOLDOWN_DAYS
 ) -> None:
     """Clone a missing vendor-managed node and land it on its aged commit."""
@@ -334,7 +334,7 @@ def _install_vendor_node(
         shared.command_runner(hooks)([*command, "checkout", "--quiet", aged], capture_output=True, check=False)
 
 
-def _update_vendor_nodes(
+def update_vendor_nodes(
     exe: Path, folder: Path, *, hooks: shared.UpdateHooks | None = None, cooldown_days: int = COOLDOWN_DAYS
 ) -> None:
     """The vendor script's own custom nodes, updated here so their pulls respect the cooldown."""
@@ -351,10 +351,10 @@ def _update_vendor_nodes(
             print(f"[WARN] {name}: not a git checkout, skipping")
         else:
             print(f"[*] Installing {name}...")
-            _install_vendor_node(name, url, folder, hooks=hooks, cooldown_days=cooldown_days)
+            install_vendor_node(name, url, folder, hooks=hooks, cooldown_days=cooldown_days)
 
 
-def _aged_wheel(
+def aged_wheel(
     repo: str, filename: str, cooldown_days: int, *, hooks: shared.UpdateHooks | None = None
 ) -> shared.Asset | None:
     """The named wheel asset from the newest release outside the cooldown window."""
@@ -375,7 +375,7 @@ def _aged_wheel(
     return assets[0]
 
 
-def _update_sageattention(
+def update_sageattention(
     dest_dir: Path, *, hooks: shared.UpdateHooks | None = None, cooldown_days: int = COOLDOWN_DAYS
 ) -> None:
     """The vendor wheel step, gated: install the newest wheel outside the cooldown window, never latest-by-default."""
@@ -391,7 +391,7 @@ def _update_sageattention(
         lines = found.stdout.strip().splitlines() if found.stdout.strip() else []
         arch = lines[-1].strip() if lines else ""
     _key, repo, filename = next(pair for pair in SAGE_WHEELS if pair[0] == arch or pair[0] == "")
-    chosen = _aged_wheel(repo, filename, cooldown_days, hooks=hooks)
+    chosen = aged_wheel(repo, filename, cooldown_days, hooks=hooks)
     if chosen is None:
         print(f"[INFO] sageattention skipped: no {filename} release at least {cooldown_days}d old")
         return
@@ -411,7 +411,7 @@ def _update_sageattention(
             shutil.rmtree(folder, ignore_errors=True)
 
 
-def _core_is_current(command: list[str], local: str, aged: str, run: Callable[..., Any]) -> bool:
+def core_is_current(command: list[str], local: str, aged: str, run: Callable[..., Any]) -> bool:
     """True when the checkout already sits at or past the aged commit."""
     return local == aged or (
         bool(local)
@@ -420,7 +420,7 @@ def _core_is_current(command: list[str], local: str, aged: str, run: Callable[..
     )
 
 
-def _print_batch_fields(local: str, latest: str, aged: str | None) -> None:
+def print_batch_fields(local: str, latest: str, aged: str | None) -> None:
     """Local, upstream and cooldown-target commits for one bat check."""
     fields = [("Local commit", local or "NOT INSTALLED"), ("Upstream commit", latest)]
     if aged and aged != latest:
@@ -428,7 +428,7 @@ def _print_batch_fields(local: str, latest: str, aged: str | None) -> None:
     print(render_fields(tuple(fields)))
 
 
-def _finish_batch_state(
+def finish_batch_state(
     tool: ToolSpec,
     folder: Path,
     drift: list[tuple[str, str, str, bool]],
@@ -446,14 +446,14 @@ def _finish_batch_state(
         summary.record(tool, "available", f"{len(drift)} custom node(s) behind" if drift else "")
     if check_only:
         return True, None, latest
-    _pull_drift(folder, drift, hooks=hooks, cooldown_days=tool.cooldown_days)
+    pull_drift(folder, drift, hooks=hooks, cooldown_days=tool.cooldown_days)
     if not core_stale and not any(entry[3] for entry in drift):
         print("[INFO] Status: UPDATED")
         return True, None, latest
     return False, aged, latest
 
 
-def _vendor_batch_state(
+def vendor_batch_state(
     tool: ToolSpec,
     dest_dir: Path,
     exe: Path,
@@ -477,7 +477,7 @@ def _vendor_batch_state(
     entries = shared.branch_commits(tool, hooks=hooks)
     latest = str(entries[0]["sha"])
     aged = shared.aged_commit(tool, entries)
-    _print_batch_fields(local, latest, aged)
+    print_batch_fields(local, latest, aged)
     if aged is None:
         print(f"[INFO] {tool.name}: no commit at least {tool.cooldown_days}d old on {tool.branch}; deferred")
         if summary is not None:
@@ -486,18 +486,18 @@ def _vendor_batch_state(
     folder = dest_dir / tool.tracked_checkouts
     drift_fn = checkout_drift if hooks is None or hooks.checkout_drift is None else hooks.checkout_drift
     drift = drift_fn(folder, {name for name, _url in managed_nodes(exe)}, hooks=hooks) if tool.tracked_checkouts else []
-    _report_drift(drift)
-    core_current = _core_is_current(command, local, aged, run)
+    report_drift(drift)
+    core_current = core_is_current(command, local, aged, run)
     core_stale = not core_current
     if not core_stale and not drift:
         print("[INFO] Status: UP TO DATE")
         if summary is not None:
             summary.record(tool, "current")
         return True, None, latest
-    return _finish_batch_state(tool, folder, drift, core_stale, aged, latest, check_only, summary, hooks=hooks)
+    return finish_batch_state(tool, folder, drift, core_stale, aged, latest, check_only, summary, hooks=hooks)
 
 
-def _run_bat_update(
+def run_bat_update(
     tool: ToolSpec, dest_dir: Path, exe: Path, aged: str | None, head: str, *, hooks: shared.UpdateHooks | None = None
 ) -> int:
     """Mirror, aged pip constraints, vendor run, then the vendor node and wheel steps. Cleanup always runs."""
@@ -506,19 +506,19 @@ def _run_bat_update(
     filtered: Path | None = None
     try:
         if aged:
-            mirror = _prepare_mirror(tool, dest_dir, aged, head, hooks=hooks)
-            constraints, filtered = _prepare_pip_constraints(mirror, dest_dir, tool.cooldown_days, hooks=hooks)
-        code = _run_updater(
+            mirror = prepare_mirror(tool, dest_dir, aged, head, hooks=hooks)
+            constraints, filtered = prepare_pip_constraints(mirror, dest_dir, tool.cooldown_days, hooks=hooks)
+        code = run_updater(
             exe, dest_dir, hooks=hooks, mirror_url=mirror.as_posix() if mirror else None, constraints=constraints
         )
         if code == 0:
-            _update_vendor_nodes(
+            update_vendor_nodes(
                 exe,
                 dest_dir / (tool.tracked_checkouts or "custom_nodes"),
                 hooks=hooks,
                 cooldown_days=tool.cooldown_days,
             )
-            _update_sageattention(dest_dir, hooks=hooks, cooldown_days=tool.cooldown_days)
+            update_sageattention(dest_dir, hooks=hooks, cooldown_days=tool.cooldown_days)
         return code
     finally:
         if mirror is not None and mirror.exists():
@@ -542,13 +542,13 @@ def process_bat(
     the check recorded an available update. Its
     outcome replaces that line
     """
-    handled, aged, head = _vendor_batch_state(tool, dest_dir, exe, check_only, summary, hooks=hooks)
+    handled, aged, head = vendor_batch_state(tool, dest_dir, exe, check_only, summary, hooks=hooks)
     if handled:
         return
     if not exe.exists():
         raise shared.UpdateError(f"Updater not found: {exe}")
     try:
-        code = _run_bat_update(tool, dest_dir, exe, aged, head, hooks=hooks)
+        code = run_bat_update(tool, dest_dir, exe, aged, head, hooks=hooks)
     except _AgedPipUnavailableError as error:
         print(f"[INFO] {tool.name}: pip aged resolution unavailable ({error}); deferred, nothing installed")
         if summary is not None:

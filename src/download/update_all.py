@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.shared import consent
+from src.shared.progress import progress
 from src.shared.tables import render_table
 
 FULL_UPDATE_SECONDS = 3600
@@ -88,8 +89,7 @@ def main(argv: Sequence[str] | None = None, *, runner: Callable[..., Any] = subp
         return 1
     rows: list[tuple[str, str, str]] = []
     failed = False
-    for step in steps:
-        print(f"\n=== {step.label} ===", flush=True)
+    for step in progress(steps, "full update"):
         started = time.perf_counter()
         result = runner(command(step, update_prerequisites=args.update_prerequisites), check=False)
         code = int(result.returncode or 0)

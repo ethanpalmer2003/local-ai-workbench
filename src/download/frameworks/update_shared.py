@@ -17,10 +17,6 @@ from src.config import project_config as project_cfg
 from src.config.trash import archive_path as archive_path
 from src.download.frameworks import github as github
 from src.download.frameworks import update_types as cfg
-from src.download.frameworks.update_install import _matching_processes as _matching_processes
-from src.download.frameworks.update_install import _process_tree as _process_tree
-from src.download.frameworks.update_install import _runs_from as _runs_from
-from src.download.frameworks.update_install import _terminate_processes as _terminate_processes
 from src.download.frameworks.update_install import is_release_archive as is_release_archive
 from src.download.frameworks.update_install import locate_release_root as locate_release_root
 from src.download.frameworks.update_install import replace_installation as replace_installation
@@ -57,18 +53,11 @@ from src.download.frameworks.update_model import ReleaseInstaller as ReleaseInst
 from src.download.frameworks.update_model import UpdateError as UpdateError
 from src.download.frameworks.update_model import UpdateHooks as UpdateHooks
 from src.download.frameworks.update_model import UpdateSummary as UpdateSummary
-from src.download.frameworks.update_model import _check_output as _check_output
+from src.download.frameworks.update_model import check_output
 from src.download.frameworks.update_model import command_runner as command_runner
 from src.download.frameworks.update_model import json_fetcher as json_fetcher
 from src.download.frameworks.update_model import tool_label as tool_label
 from src.download.frameworks.update_release import _age_days as _age_days
-from src.download.frameworks.update_release import _commit_entries as _commit_entries
-from src.download.frameworks.update_release import _commit_stamp as _commit_stamp
-from src.download.frameworks.update_release import _matching_asset as _matching_asset
-from src.download.frameworks.update_release import _release_candidates as _release_candidates
-from src.download.frameworks.update_release import _save_version_cache as _save_version_cache
-from src.download.frameworks.update_release import _version_cache as _version_cache
-from src.download.frameworks.update_release import _within_cooldown as _within_cooldown
 from src.download.frameworks.update_release import aged_commit as aged_commit
 from src.download.frameworks.update_release import branch_commits as branch_commits
 from src.download.frameworks.update_release import decode_release as decode_release
@@ -204,8 +193,8 @@ def source_tree_dirty(command: list[str], *, hooks: UpdateHooks | None = None) -
 
 
 def _head_commit(dest_dir: Path, *, hooks: UpdateHooks | None = None) -> str:
-    check_output = _check_output(hooks)
-    return check_output(["git", "-C", str(dest_dir), "rev-parse", "HEAD"], text=True).strip()
+    run = check_output(hooks)
+    return run(["git", "-C", str(dest_dir), "rev-parse", "HEAD"], text=True).strip()
 
 
 def _clone_source(

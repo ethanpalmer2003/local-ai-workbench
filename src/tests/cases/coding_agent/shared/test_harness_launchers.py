@@ -6,6 +6,7 @@ import struct
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 from src.config import project_config as project_cfg
@@ -131,7 +132,7 @@ class HarnessLauncherTests(unittest.TestCase):
         client.home.mkdir(parents=True)
         return client
 
-    def prepared_freehand_config(self, folder: str, existing: dict[str, object]) -> dict[str, object]:
+    def prepared_freehand_config(self, folder: str, existing: dict[str, Any]) -> dict[str, Any]:
         client = self.freehand_client(folder)
         (client.home / "config.json").write_text(json.dumps(existing), encoding="utf-8")
         coding_clients.prepare_freehand(

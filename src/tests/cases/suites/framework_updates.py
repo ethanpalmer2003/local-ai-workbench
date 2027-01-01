@@ -4,6 +4,7 @@ import tarfile
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any, cast
 
 from src.config.shared import framework_taxonomy as taxonomy
 from src.download.frameworks import framework_catalog as cfg
@@ -19,7 +20,7 @@ from src.tests.shared.framework_update_fixtures import FakeHttpResponse, FakeJso
 from src.tests.shared.paths import CasePaths
 
 
-class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
+class FrameworkUpdates(FrameworkUpdateReinstallMixin):
     pi_tool = next(tool for tool in cfg.TOOLS if tool.package == "@earendil-works/pi-coding-agent")
 
     def test_category_selects_only_one_purpose_and_preserves_check_only(self):
@@ -259,7 +260,7 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
             readonly.write_bytes(b"x")
             readonly.chmod(0o444)
             with contextlib.redirect_stdout(io.StringIO()):
-                other_updates._prepare_mirror(tool, dest, "aged-head", "head", hooks=updater.UpdateHooks(run=run))
+                other_updates.prepare_mirror(tool, dest, "aged-head", "head", hooks=updater.UpdateHooks(run=run))
             self.assertFalse(mirror.exists())
 
     def test_comfyui_commit_match_skips_the_external_updater(self):
@@ -288,7 +289,8 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
             ]
         )
         self.assertEqual(len(run.calls), 7)
-        self.assertIn("PIP_CONSTRAINT", run.calls[4][1].get("env") or {})
+        env = cast(dict[str, Any], run.calls[4][1].get("env") or {})
+        self.assertIn("PIP_CONSTRAINT", env)
         self.assertTrue(summary.current[0].startswith(tool.name))
         self.assertEqual(summary.failures, [])
 
@@ -323,12 +325,12 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
         self.assertEqual(summary.failures, [])
 
     def test_the_vendor_copy_is_retargeted_at_the_mirror_with_its_steps_muted(self):
-        patched = other_updates._patch_updater(self.updater_bat, "C:/mirror")
+        patched = other_updates.patch_updater(self.updater_bat, "C:/mirror")
         self.assertIn('set "REPO_URL=C:/mirror"', patched)
         self.assertIn('rem call :UpdateCustomNode "ComfyUI-Manager"', patched)
         self.assertIn("rem call :UpdateSageAttention", patched)
         with self.assertRaises(updater.UpdateError):
-            other_updates._patch_updater("@echo off\nrem nothing to patch\n", "C:/mirror")
+            other_updates.patch_updater("@echo off\nrem nothing to patch\n", "C:/mirror")
 
     def test_a_batch_update_mirrors_the_aged_commit_and_defers_when_none_is_old_enough(self):
 
@@ -412,7 +414,7 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
             python.parent.mkdir(parents=True)
             python.write_bytes(b"exe")
             with contextlib.redirect_stdout(io.StringIO()) as output:
-                other_updates._update_sageattention(dest, hooks=hooks)
+                other_updates.update_sageattention(dest, hooks=hooks)
         self.assertIn("sageattention skipped", output.getvalue())
         self.assertEqual(run.calls, [])
 
@@ -423,7 +425,7 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
             dest = Path(folder)
             exe = dest / "comfyui-rocm-updater.bat"
             exe.write_text("@echo off\n", encoding="utf-8")
-            code = other_updates._run_updater(exe, dest, hooks=updater.UpdateHooks(run=run))
+            code = other_updates.run_updater(exe, dest, hooks=updater.UpdateHooks(run=run))
             self.assertEqual(code, 0)
             command = run.calls[0][0]
             self.assertEqual(Path(command[-1]).name, other_updates.RELAUNCH_NAME)

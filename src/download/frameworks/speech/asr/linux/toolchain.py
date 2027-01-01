@@ -10,10 +10,11 @@ from src.shared.platform.executables import which_executable
 __all__ = ["toolchain"]
 
 
-def toolchain() -> tuple[dict[str, str], str, str, Path]:
+def toolchain(tool_bin_dir: Path | None = None) -> tuple[dict[str, str], str, str, Path]:
     """Resolve the Vulkan SDK, CMake and Ninja from the environment and PATH."""
     env = dict(os.environ)
-    path = str(project_cfg.TOOL_BIN_DIR) + os.pathsep + env.get("PATH", "")
+    workspace_tools = project_cfg.TOOL_BIN_DIR if tool_bin_dir is None else tool_bin_dir
+    path = str(workspace_tools) + os.pathsep + env.get("PATH", "")
     env["PATH"] = path
     sdk = Path(env.get("VULKAN_SDK") or str(project_cfg.VULKAN_SDK_DIR))
     glslc = sdk / "bin" / project_cfg.exe_name("glslc")

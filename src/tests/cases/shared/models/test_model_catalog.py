@@ -337,7 +337,7 @@ class ModelCatalogTests(unittest.TestCase):
             "UD-Q5_K_S/Qwen4-35B-A3B-UD-Q5_K_S-00002-of-00002.gguf"
         )
         model = download.ModelDownload("llamacpp", "llm/coding_models/Qwen4-35B-A3B-UD-Q5_K_S", url, "model.gguf")
-        calls: list[tuple[object, ...]] = []
+        calls: list[object] = []
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             with self.assertRaisesRegex(ValueError, "Q8_K_XL-PLE"):

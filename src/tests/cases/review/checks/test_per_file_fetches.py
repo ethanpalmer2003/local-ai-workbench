@@ -52,6 +52,9 @@ class PerFileFetchesTests(unittest.TestCase):
         body = 'url = "https://raw.githubusercontent.com/org/repo/main/one.txt"\n'
         self.assertEqual(self._issues(body), [])
 
+    def test_the_checker_itself_is_not_a_fetch_site(self):
+        self.assertEqual(per_file_fetches._issues(Path(per_file_fetches.__file__)), [])
+
 
 if __name__ == "__main__":
     unittest.main()

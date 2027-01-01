@@ -16,7 +16,7 @@ from src.config.models import api as model_cfg
 from src.download.frameworks import framework_catalog as update_config
 from src.launchers.workbench import endpoints
 from src.review.audit.inventory_code import empty_folders
-from src.review.checks.layout_batch_rules import _batch_runner_issues
+from src.review.checks.layout_batch_rules import batch_runner_issues
 from src.review.checks.layout_index import index_issues
 from src.review.checks.workbench.launch_ownership import launch_ownership_issues
 from src.review.core.reuse import MAX_REPORTED
@@ -679,7 +679,7 @@ def main() -> int:
         + _tracked_placement_issues()
         + _batch_placement_issues()
         + _configured_batch_issues()
-        + _batch_runner_issues()
+        + batch_runner_issues()
         + launch_ownership_issues()
         + _large_file_issues()
         + _trash_path_issues()

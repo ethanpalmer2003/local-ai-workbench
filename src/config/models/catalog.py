@@ -309,25 +309,11 @@ def _update_entry(
     return home
 
 
-def rename_entry(
-    old_label: str, new_label: str, *, catalog_path: Path | None = None, overlay: Path | None = None
-) -> Path | None:
-    """Rename one entry's label in its owning file. Destination and weights stay put."""
-    return _update_entry(old_label, {"label": new_label}, catalog_path=catalog_path, overlay=overlay)
-
-
 def set_entry_category(
     label: str, category: str, *, catalog_path: Path | None = None, overlay: Path | None = None
 ) -> Path | None:
     """Set one entry's category in its owning file. The label and destination stay put."""
     return _update_entry(label, {"category": category}, catalog_path=catalog_path, overlay=overlay)
-
-
-def set_entry_filename(
-    label: str, filename: str, *, catalog_path: Path | None = None, overlay: Path | None = None
-) -> Path | None:
-    """Set one entry's filename in its owning file. The label stays put."""
-    return _update_entry(label, {"filename": filename}, catalog_path=catalog_path, overlay=overlay)
 
 
 def set_entry_path(

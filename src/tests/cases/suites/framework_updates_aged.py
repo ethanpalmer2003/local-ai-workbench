@@ -6,6 +6,7 @@ import json
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from src.config import project_config as project_cfg
 from src.download.frameworks import framework_catalog as cfg
@@ -73,7 +74,7 @@ class FrameworkUpdateAged(unittest.TestCase):
         )
         self.assertEqual((release["tag_name"], asset["name"]), ("b1", expected))
 
-    def _aged_entries(self, aged_days: int = 30) -> list[dict]:
+    def _aged_entries(self, aged_days: int = 30) -> list[dict[str, Any]]:
         now = datetime.now(UTC)
         return [
             {"sha": "fresh-head", "commit": {"committer": {"date": (now - timedelta(days=1)).isoformat()}}},
@@ -153,7 +154,10 @@ class FrameworkUpdateAged(unittest.TestCase):
     def _process_uv_tool(self, version: str, age: timedelta, results: list[FakeResult]):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "tools/graphifyy")
         stamp = (datetime.now(UTC) - age).isoformat()
-        payload = {"info": {"version": version}, "releases": {version: [{"upload_time_iso_8601": stamp}]}}
+        payload: dict[str, object] = {
+            "info": {"version": version},
+            "releases": {version: [{"upload_time_iso_8601": stamp}]},
+        }
         run = FakeRun(results)
         summary = updater.UpdateSummary()
         with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):

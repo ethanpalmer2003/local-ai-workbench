@@ -68,7 +68,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(asr_keys, sorted(asr_keys))
         tts_labels = [str(row["label"]).casefold() for row in practice_models.tts_models()]
         self.assertEqual(tts_labels, sorted(tts_labels))
-        llm_labels = [row["label"].casefold() for row in chat_models.catalog()]
+        llm_labels = [str(row["label"]).casefold() for row in chat_models.catalog()]
         self.assertEqual(llm_labels, sorted(llm_labels))
 
     def test_speech_asr_catalog_marks_rows_unavailable_when_a_framework_is_missing(self):
@@ -87,7 +87,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertFalse(any(row["available"] for row in rows))
 
     def test_document_review_lists_tracked_markdown_with_text_and_roles(self):
-        payload = documents.rows()
+        payload = cast(dict[str, Any], documents.rows())
         rows = payload["documents"]
         summary = payload["summary"]
         by_path = {row["path"]: row for row in rows}
@@ -129,7 +129,7 @@ class WorkbenchApiTests(unittest.TestCase):
         from src.config.shared import inference_engines
         from src.launchers.workbench.views import engine_view
 
-        payload = engine_view.payload()
+        payload = cast(dict[str, Any], engine_view.payload())
         self.assertEqual(payload["gpu"], "RX 7800 XT")
         self.assertEqual([group["id"] for group in payload["groups"]], list(engine_view.ENGINE_GROUPS))
         self.assertEqual(
@@ -185,7 +185,7 @@ class WorkbenchApiTests(unittest.TestCase):
     def test_other_engine_view_groups_speech_and_media_engines_by_purpose(self):
         from src.launchers.workbench.views import engine_view
 
-        payload = engine_view.other_payload()
+        payload = cast(dict[str, Any], engine_view.other_payload())
         groups = {group["id"]: group["title"] for group in payload["groups"]}
         self.assertEqual(groups, {"asr": "ASR", "tts": "TTS", "image": "Image", "videogen": "Video"})
         by_group = {
@@ -614,7 +614,9 @@ class WorkbenchApiTests(unittest.TestCase):
     def test_status_uses_the_existing_sections(self):
         row = cast(models_view.ModelRow, cast(object, {"id": "a", "installed": True}))
         ram = {"total_bytes": 32 * 1024**3, "used_bytes": 8 * 1024**3, "available_bytes": 24 * 1024**3}
-        seams = status_view.StatusSeams(services=lambda: [], models=lambda: [row], gpu=lambda: None, ram=lambda: ram)
+        seams = status_view.StatusSeams(
+            services=lambda: [], models=lambda: [row], gpu=lambda: None, ram=cast(Any, lambda: ram)
+        )
         payload = status_view.status(seams=seams)
         self.assertEqual(payload["models"], {"total": 1, "installed": 1})
         self.assertEqual(payload["services"], [])

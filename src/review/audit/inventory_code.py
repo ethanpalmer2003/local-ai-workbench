@@ -465,9 +465,11 @@ def empty_folders(roots: Iterable[Path]) -> list[Path]:
 
 
 def _single_file_layout(directory: str) -> bool:
-    """Whether a one-file folder is required: a skill package, harness locale, component config or OS area."""
+    """Whether a one-file folder is required: a skill package, harness locale, component, tool config or OS area."""
     parts = Path(directory).parts
     if len(parts) == 3 and parts[0] == "harness" and parts[2] == "locale":
+        return True
+    if directory == ".qmd":
         return True
     if directory.startswith(SKILLS_PREFIX) or directory in COMPONENT_CONFIG_DIRS:
         return True

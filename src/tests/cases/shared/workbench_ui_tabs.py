@@ -1,13 +1,15 @@
 """Workbench tabs, taxonomy, links and control layout tests."""
 
 import re
+import unittest
+from typing import Any, cast
 
 from src.config import project_config as project_cfg
 from src.launchers.workbench import server, ui_metadata
 from src.launchers.workbench.harness import harnesses
 
 
-class WorkbenchUiMixin:
+class WorkbenchUiMixin(unittest.TestCase):
     def test_taxonomy_tab_reads_the_taxonomy_payload(self):
         from src.config.shared import framework_taxonomy as taxonomy
         from src.download.frameworks import framework_catalog
@@ -16,7 +18,7 @@ class WorkbenchUiMixin:
         views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertEqual(views["taxonomy"]["label"], "Taxonomy")
         self.assertEqual(views["taxonomy"]["group"], "data")
-        payload = taxonomy_view.payload()
+        payload = cast(dict[str, Any], taxonomy_view.payload())
         self.assertEqual(payload["targets"], ["windows", "linux"])
         self.assertEqual(payload["header"], "Targets: Windows, Linux")
         sections = {row["id"]: row for row in payload["sections"]}

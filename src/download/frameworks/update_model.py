@@ -66,7 +66,7 @@ def command_runner(hooks: UpdateHooks | None) -> Callable[..., Any]:
     return subprocess.run if hooks is None or hooks.run is None else hooks.run
 
 
-def _check_output(hooks: UpdateHooks | None) -> Callable[..., Any]:
+def check_output(hooks: UpdateHooks | None) -> Callable[..., Any]:
     return subprocess.check_output if hooks is None or hooks.check_output is None else hooks.check_output
 
 

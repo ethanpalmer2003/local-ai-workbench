@@ -103,7 +103,7 @@ class WorkbenchActionTests(unittest.TestCase):
             def release(self):
                 pass
 
-        class FakeHandler(proxy_lazy.LazyHandler):
+        class FakeHandler:
             backend = FakeBackend()
 
             def __init__(self):
@@ -115,7 +115,7 @@ class WorkbenchActionTests(unittest.TestCase):
                 self.responses.append((status, message, code))
 
         handler = FakeHandler()
-        handler._serve_request("GET", b"")
+        proxy_lazy.LazyHandler._serve_request(cast(Any, handler), "GET", b"")
         self.assertEqual(handler.responses, [(503, "framework binary missing", "backend_unavailable")])
 
     def test_relay_proxy_reports_missing_upstream_as_503(self):
@@ -142,7 +142,7 @@ class WorkbenchActionTests(unittest.TestCase):
                 pass
 
         handler = Handler()
-        proxy_util.forward_upstream_error(handler, "test", requests.ConnectionError("refused"))
+        proxy_util.forward_upstream_error(cast(Any, handler), "test", requests.ConnectionError("refused"))
         handler.body = handler.wfile.getvalue()
         self.assertEqual(handler.status, 503)
         payload = json.loads(handler.body)
@@ -191,7 +191,7 @@ class WorkbenchActionTests(unittest.TestCase):
 
         backend = FakeBackend()
         listener = SimpleNamespace(thread=FakeThread(), backend=backend, stop=lambda: None)
-        actions._hosted["polystrata"] = listener
+        actions._hosted["polystrata"] = cast(Any, listener)
         seams = actions.ActionSeams(port_listening=lambda _port: False)
         started = actions._start("polystrata", seams=seams)
         self.assertTrue(started["framework_loaded"])
@@ -301,8 +301,8 @@ class WorkbenchActionTests(unittest.TestCase):
             def stop(self) -> None:
                 stopped.append(self.name)
 
-        actions._hosted["llamacpp"] = FakeListener("llamacpp")
-        actions._hosted["polystrata"] = FakeListener("polystrata")
+        actions._hosted["llamacpp"] = cast(Any, FakeListener("llamacpp"))
+        actions._hosted["polystrata"] = cast(Any, FakeListener("polystrata"))
         actions.stop_local_listeners()
         self.assertEqual(sorted(stopped), ["llamacpp", "polystrata"])
         self.assertEqual(actions._hosted, {})
@@ -426,7 +426,7 @@ class WorkbenchActionTests(unittest.TestCase):
             unload_model=lambda: calls.append(("unload", None)),
         )
         listener = SimpleNamespace(thread=SimpleNamespace(is_alive=lambda: True), backend=backend, stop=lambda: None)
-        actions._hosted["llamacpp"] = listener
+        actions._hosted["llamacpp"] = cast(Any, listener)
         seams = actions.ActionSeams(port_listening=lambda _port: False)
         try:
             actions.perform("llamacpp", "load", model="Muse-Glimmer", seams=seams)
@@ -493,7 +493,7 @@ class WorkbenchActionTests(unittest.TestCase):
                 return True
 
         backend = SimpleNamespace(select_profile=seen.append, loaded=False)
-        actions._hosted["sdcpp"] = SimpleNamespace(thread=FakeThread(), backend=backend, stop=lambda: None)
+        actions._hosted["sdcpp"] = cast(Any, SimpleNamespace(thread=FakeThread(), backend=backend, stop=lambda: None))
         try:
             state = actions.select_sdcpp_profile("z-image-turbo-q4")
         finally:

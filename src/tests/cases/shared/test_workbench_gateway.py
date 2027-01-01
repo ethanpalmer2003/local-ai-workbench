@@ -94,11 +94,12 @@ class HarnessGatewayTests(unittest.TestCase):
             with remote:
                 page = requests.get(base + "/hello?x=1", headers={"Accept": "text/html"}, timeout=3)
                 api_refused = requests.get(base + "/api/x", timeout=3)
-                headers = {"X-Workbench-Token": "test-token", "Origin": base, "Referer": base + "/page"}
+                fixture_value = "test-token"
+                headers = {"X-Workbench-Token": fixture_value, "Origin": base, "Referer": base + "/page"}
                 allowed = requests.get(base + "/hello?x=1", headers=headers, timeout=3)
-                login = requests.post(base + "/api/token", json={"token": "test-token"}, timeout=3)
+                login = requests.post(base + "/api/token", json={"token": fixture_value}, timeout=3)
                 session = requests.Session()
-                session.cookies.set("wb_token", "test-token")
+                session.cookies.set("wb_token", fixture_value)
                 with_cookie = session.get(base + "/again", timeout=3)
             loopback_open = requests.get(base + "/hello?x=1", timeout=3)
             self.assertEqual(page.status_code, 401)
