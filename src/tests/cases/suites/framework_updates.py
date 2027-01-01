@@ -534,14 +534,14 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
         self.assertIn("| benchmarks/speed-bench", text)
         self.assertIn("check failed", text)
 
-    def test_broken_but_updating_tools_get_their_own_category(self):
+    def test_broken_but_updating_tools_use_the_broken_category(self):
         from src.download.frameworks import update_frameworks
 
         hrx = next(tool for tool in cfg.TOOLS if tool.name == "hrx/hrx-system")
+        self.assertEqual(update_frameworks._broken_tools([hrx]), set())
         summary = updater.UpdateSummary()
         summary.record(hrx, "current")
-        for label in update_frameworks._broken_tools([hrx]):
-            summary.overrides[label] = "broken"
+        summary.overrides["hrx/hrx-system"] = "broken"
         with contextlib.redirect_stdout(io.StringIO()) as output:
             summary.print()
         text = output.getvalue()

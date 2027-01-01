@@ -232,7 +232,14 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertFalse(installed - covered - SELF_UPDATING_ROOTS)
         from src.shared.platform import api as platform_api
 
-        expected_inactive = {"llamacpp/source", "comfyui/rocm", "rustingstrata", "avalon"}
+        expected_inactive = {
+            "llamacpp/source",
+            "rustingstrata",
+            "avalon",
+            "hrx/llama.cpp",
+            "hrx/hrx-system",
+            "hrx/rocm-systems",
+        }
         if platform_api.TARGET == "linux":
             expected_inactive |= {"speech/both/audiocpp/additions/espeak-ng", "speech/both/audiocpp/additions/mecab"}
         self.assertEqual({tool.name for tool in cfg.TOOLS if not tool.in_use}, expected_inactive)
@@ -397,12 +404,12 @@ class FrameworkUpdateSources(unittest.TestCase):
             )
         )
 
-    def test_hrx_sources_update_while_local_work_stays_parked(self):
-        """local HRX work is paused, but the checkouts still update so progress toward working shows."""
+    def test_hrx_windows_source_rows_are_retired(self):
+        """Windows HRX source build is inactive. HRX stays available as a Linux-only experiment."""
         tools = [tool for tool in cfg.TOOLS if tool.name.startswith("hrx/")]
         self.assertEqual(len(tools), 3)
-        self.assertTrue(all(tool.in_use for tool in tools))
-        self.assertFalse(any(tool.deferred_reason for tool in tools))
+        self.assertTrue(all(not tool.in_use for tool in tools))
+        self.assertTrue(all(tool.deferred_reason for tool in tools))
         self.assertTrue(all(tool.rebuild_required for tool in tools))
 
     def test_an_incomplete_release_falls_back_to_the_last_one_with_the_asset(self):

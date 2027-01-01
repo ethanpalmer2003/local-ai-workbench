@@ -21,7 +21,7 @@ Does the shipped default still work?
 | Kobold speech modes | smoke | - | - | - | never run | - |
 | Kobold stacked VRAM | probe | 2026-11-12 | passed | 167 s | [WARN] stale: chat missing, speech missing, image missing | report (../../../data/benchmarks/koboldcpp/kobold_stack_vram/unreviewed/1794446249040548000/artifacts/report.json) |
 | Context stream benchmark | smoke | 2026-11-09 | incomplete | 273 s | [WARN] last run incomplete | report (../../../data/benchmarks/llamacpp/benchmark_context_stream/inconclusive/1794265265718855500/artifacts/report.json) |
-| N-gram benchmark | benchmark | 2026-12-11 | completed | 288 s | [WARN] stale: chat missing, llamacpp rebuilt: vulkan-1.1.0/llama-bench.exe, producer changed: src/benchmarks/llamacpp/benchmark_ngram.py | report (../../../data/benchmarks/llamacpp/benchmark_ngram/unreviewed/2026-12-10/1796965613593464400/artifacts/report.json) |
+| N-gram benchmark | benchmark | 2026-12-11 | completed | 288 s | [WARN] stale: chat missing, llamacpp rebuilt: vulkan-1.1.0/llama-bench.exe, producer changed: scripts/benchmarks/llamacpp/benchmark_ngram.py | report (../../../data/benchmarks/llamacpp/benchmark_ngram/unreviewed/2026-12-10/1796965613593464400/artifacts/report.json) |
 | Gemma with Breeze speech | probe | - | - | - | never run | - |
 
 ## Alternatives testing
@@ -32,7 +32,7 @@ Is an alternative better than the default?
 | --- | --- | --- | --- | --- | --- | --- |
 | AudioCpp backend comparison | probe | - | - | - | never run | - |
 | Ming page smoke | smoke | - | - | - | never run | - |
-| Resident ASR comparison | probe | 2026-12-21 | completed | - | [WARN] stale: audiocpp-cohere2 missing, llamacpp-cohere2 missing, llamacpp rebuilt: rocm-lemonade/llama-bench.exe, speech/both/audiocpp rebuilt: rocm/audiocpp_server.exe, producer changed: src/benchmarks/speech/asr/asr_resident_compare.py | report (../../../data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797814585382641900/artifacts/report.json) |
+| Resident ASR comparison | probe | 2026-12-21 | completed | - | [WARN] stale: audiocpp-cohere2 missing, llamacpp-cohere2 missing, llamacpp rebuilt: rocm-lemonade/llama-bench.exe, speech/both/audiocpp rebuilt: rocm/audiocpp_server.exe, producer changed: scripts/benchmarks/speech/asr/asr_resident_compare.py | report (../../../data/benchmarks/speech/asr/asr_resident_compare/windows-16gb/unreviewed/2026-12-20/1797814585382641900/artifacts/report.json) |
 | Practice Whisper recognition | probe | - | - | - | never run | - |
 | Gemma audio comparison | probe | - | - | - | never run | - |
 | Parakeet Vulkan smoke | smoke | - | - | - | never run | - |

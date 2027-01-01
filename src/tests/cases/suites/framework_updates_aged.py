@@ -185,7 +185,7 @@ class FrameworkUpdateAged(unittest.TestCase):
         self.assertEqual(summary.available, [updater.tool_label(tool)])
         command = run.calls[1][0]
         self.assertEqual(command[1:5], ["tool", "upgrade", "graphifyy", "--exclude-newer"])
-        self.assertTrue(command[0].endswith(project_cfg.exe_name("uv")))
+        self.assertEqual(Path(command[0]).name.lower(), project_cfg.exe_name("uv").lower())
 
     def test_a_fresh_npm_latest_is_deferred(self):
         """the registry time map gates the update the same way a release stamp does."""

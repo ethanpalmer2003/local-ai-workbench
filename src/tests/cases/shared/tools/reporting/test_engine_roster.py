@@ -51,12 +51,19 @@ class EngineRosterTests(unittest.TestCase):
         self.assertIn("GENERATED-EVIDENCE-LADDER.md", text)
 
     def test_sparse_variants_render_and_resolve_most_specific_scope(self):
+        avalon = engines._named("Avalon")
+        self.assertIsNotNone(avalon)
+        assert avalon is not None
+        self.assertIs(engines._status_for(avalon, os="linux"), engines.EngineStatus.UNTESTED)
+        self.assertIn("linux+hrx: untested", roster._render([avalon], {}))
+
+    def test_hrx_windows_routes_are_parked(self):
         hrx = engines._named("HRX")
         self.assertIsNotNone(hrx)
         assert hrx is not None
-        self.assertIs(engines._status_for(hrx, os="windows"), engines.EngineStatus.BROKEN)
-        self.assertIs(engines._status_for(hrx, os="linux"), engines.EngineStatus.UNTESTED)
-        self.assertIn("linux: untested", roster._render([hrx], {}))
+        self.assertIs(hrx.status, engines.EngineStatus.UNTESTED)
+        self.assertEqual(hrx.os, ("linux",))
+        self.assertEqual(hrx.variants, ())
 
     def test_the_ladder_column_renders_a_snapshot_cell(self):
         avalon = engines._named("Avalon")

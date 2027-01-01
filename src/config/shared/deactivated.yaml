@@ -5,3 +5,12 @@
 - tool: avalon
   reason: >-
     trails stable llama.cpp and lost the paired screen. Linux HRX runtime hrx-avalon-1222 remains untested
+- tool: hrx/llama.cpp
+  reason: >-
+    Windows HRX source runtime is broken. HRX stays a Linux-only experiment
+- tool: hrx/hrx-system
+  reason: >-
+    Windows HRX source runtime is broken. HRX stays a Linux-only experiment
+- tool: hrx/rocm-systems
+  reason: >-
+    Windows HRX source runtime is broken. HRX stays a Linux-only experiment

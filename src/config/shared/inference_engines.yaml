@@ -154,44 +154,31 @@
   targets: ["amd gpus", "xdna"]
   moe_optimized: false
   repo: ROCm/hrx-system
-  status: broken
+  status: untested
   builds: [hrx]
   backends: llama.cpp currently
-  os: [windows, linux]
+  os: [linux]
   gpu: [amd]
-  as_of: 2026-12-10, sources e405e153/bef4039, built
   evidence: >-
-    Four registry fixes build sources end to end. Discovery still reports amdgpu 0 and rdna 0 while task
-    lists 1, rdna://1 returns NOT_FOUND from IREE HAL amd. Nothing installed, Linux uses AMD-
-    Ecosystem/llama.cpp tarball.
-  cause: HRX Windows runtime enumeration is the gap (shared IREE amd HAL/libamdf family with Loom)
-  revisit: file the zero-device evidence upstream with the Loom evidence, or park until upstream Windows validation lands
+    Windows source runtime was broken and its catalog rows are inactive. The Linux prebuilt tarball
+    route is not measured here.
+  revisit: measured during Linux validation
   source: src/config/llamacpp/windows/HRX.md
-  variants:
-    - os: linux
-      status: untested
-      evidence: prebuilt tarball route not measured here
 - engine: HRX llama.cpp build
   focus: amd
   specificity: architecture
   targets: ["rdna3", "gfx110x"]
   moe_optimized: false
   repo: AMD-Ecosystem/llama.cpp
-  status: broken
-  builds: [hrx, rocm]
-  backends: source build (Windows), prebuilt tarball (Linux)
-  os: [windows, linux]
+  status: untested
+  builds: [rocm]
+  backends: prebuilt tarball (Linux)
+  os: [linux]
   gpu: [amd]
-  as_of: 2026-12-10, sources e405e153/bef4039, built
   evidence: >-
-    Windows llama.cpp shares the HRX runtime failing discovery (amdgpu 0, rdna 0, task lists 1). HRX
-    work is paused, nothing schedules a probe. Linux uses AMD-Ecosystem prebuilt tarball.
-  cause: shares the broken HRX Windows runtime device discovery path
-  revisit: HRX runtime enumerates a Windows device or upstream Windows validation lands
-  variants:
-    - os: linux
-      status: untested
-      evidence: prebuilt tarball route not measured here
+    Windows source build is inactive with the broken HRX runtime. The Linux prebuilt tarball route
+    is not measured here.
+  revisit: measured during Linux validation
 - engine: Basalt
   focus: nvidia
   specificity: architecture
