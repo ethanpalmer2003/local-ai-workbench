@@ -35,6 +35,9 @@ class PolyStrataReleaseUpdates(unittest.TestCase):
 
         linux = framework_releases.assets("OTHER", "linux")
         windows = framework_releases.assets("OTHER", "windows")
+        payload = framework_releases.table()
+        self.assertIn("polystrata_asset", payload["other"]["linux"])
+        self.assertIn("polystrata_asset", payload["other"]["windows"])
         self.assertTrue(linux["polystrata_asset"].endswith(r"\.tar\.gz$"))
         self.assertTrue(windows["polystrata_asset"].endswith(r"\.zip$"))
         self.assertNotEqual(linux["polystrata_asset"], windows["polystrata_asset"])

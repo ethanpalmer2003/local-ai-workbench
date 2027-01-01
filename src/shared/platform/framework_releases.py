@@ -1,4 +1,4 @@
-"""GitHub release filename patterns for every framework, one table for both operating systems."""
+"""GitHub release filename patterns by framework family, then operating system, then artifact key."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -23,13 +23,14 @@ def assets(section: str, target: str) -> dict[str, str]:
     records = table().get(section.lower())
     if not isinstance(records, dict):
         raise KeyError(f"Unknown framework release section: {section}")
+    variants = records.get(target)
+    if not isinstance(variants, dict):
+        raise KeyError(f"No framework release patterns for {section} on {target}")
     selected: dict[str, str] = {}
-    for key, variants in records.items():
-        if not isinstance(variants, dict):
-            raise ValueError(f"Framework release entry {section}.{key} must be a mapping")
-        pattern = variants.get(target)
-        if isinstance(pattern, str) and pattern:
-            selected[str(key)] = pattern
+    for key, pattern in variants.items():
+        if not isinstance(pattern, str) or not pattern:
+            raise ValueError(f"Framework release entry {section}.{target}.{key} must be a non-empty string")
+        selected[str(key)] = pattern
     if not selected:
         raise KeyError(f"No framework release patterns for {section} on {target}")
     return selected
