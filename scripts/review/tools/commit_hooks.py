@@ -108,7 +108,7 @@ def _harness_tests() -> int:
     """Run the Bun policy tests from harness/, avoiding Bun's slow root test scan."""
     folder = project_cfg.BASE_DIR / "harness"
     names = [Path(item).relative_to("harness").as_posix() for item in HARNESS_TESTS]
-    return _captured_command(("bun", "test", *names), cwd=folder)
+    return _captured_command((project_cfg.bun_executable(), "test", *names), cwd=folder)
 
 
 def _push_checks() -> int:

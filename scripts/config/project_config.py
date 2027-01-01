@@ -1,6 +1,7 @@
 """Shared paths and environment setup for the AI project."""
 
 import os
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -83,6 +84,23 @@ os.environ.setdefault("UV_TOOL_DIR", str(TOOL_UV_TOOLS_DIR))
 TOOL_QMD_DIR = TOOL_RUNTIME_DIR / "qmd"
 TOOL_BUN_DIR = TOOL_RUNTIME_DIR / "bun"
 PI_WEB_RUNTIME_DIR = TOOL_RUNTIME_DIR / "pi-web"
+
+
+def bun_executable() -> str:
+    """The Bun executable: workspace tool copy, user install, or PATH shim."""
+    workspace = TOOL_BIN_DIR / exe_name("bun")
+    if workspace.is_file():
+        return str(workspace)
+    standalone = Path.home() / ".bun" / "bin" / exe_name("bun")
+    if standalone.is_file():
+        return str(standalone)
+    shim = shutil.which("bun")
+    if shim:
+        installed = Path(shim).parent / "node_modules" / "bun" / "bin" / exe_name("bun")
+        return str(installed) if installed.is_file() else shim
+    return "bun"
+
+
 TOOL_BUN_CACHE_DIR = TOOL_BUN_DIR / "install" / "cache"
 TOOL_BUN_TRANSPILER_DIR = TOOL_BUN_DIR / "transpiler"
 CODEBASE_MEMORY_PYTHON = (

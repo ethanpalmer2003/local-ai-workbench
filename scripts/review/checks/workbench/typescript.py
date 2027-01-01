@@ -6,10 +6,10 @@ explicit `any`, and `console.log` in maintained TypeScript files.
 """
 
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.review.core.config import REVIEW
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files
@@ -78,19 +78,20 @@ def _style_findings() -> list[str]:
 
 def _run_bun(arguments: list[str]) -> tuple[int, str]:
     """Run one Bun command in the workspace and return its status and combined output."""
-    bun = shutil.which("bun")
-    if bun is None:
-        return 1, "bun: JavaScript runtime missing; expected on PATH"
-    result = subprocess.run(
-        [bun, *arguments],
-        cwd=REVIEW.root,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-        timeout=120,
-    )
+    bun = project_cfg.bun_executable()
+    try:
+        result = subprocess.run(
+            [bun, *arguments],
+            cwd=REVIEW.root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+            timeout=120,
+        )
+    except OSError:
+        return 1, f"{bun}: JavaScript runtime missing"
     return result.returncode, (result.stdout or "") + (result.stderr or "")
 
 

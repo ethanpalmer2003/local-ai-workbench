@@ -6,7 +6,6 @@ module, the `ctx-size` active `LLAMACPP_PROFILES` entries launch with.
 """
 
 import os
-import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,23 +17,8 @@ from scripts.shared.platform import api as platform_api
 
 
 def _runtime_command() -> str:
-    """The Bun executable Pi and its helper scripts run under.
-
-    Resolve the real `bun.exe` behind the Windows shim: workspace tool copy first, then the
-    user profile or npm sibling.
-    """
-    workspace = project_cfg.TOOL_BIN_DIR / project_cfg.exe_name("bun")
-    if workspace.is_file():
-        return str(workspace)
-    standalone = Path.home() / ".bun" / "bin" / project_cfg.exe_name("bun")
-    if standalone.is_file():
-        return str(standalone)
-    shim = shutil.which("bun")
-    if shim:
-        installed = Path(shim).parent / "node_modules" / "bun" / "bin" / project_cfg.exe_name("bun")
-        if installed.is_file():
-            return str(installed)
-    return "bun"
+    """The Bun executable Pi and its helper scripts run under."""
+    return project_cfg.bun_executable()
 
 
 @dataclass

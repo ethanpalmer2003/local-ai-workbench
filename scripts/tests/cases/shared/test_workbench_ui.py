@@ -1,11 +1,13 @@
 """Workbench shell contracts: header controls and view tabs."""
 
 import re
+import subprocess
 import unittest
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.workbench import harnesses, server, ui_metadata
+from scripts.tests.shared.model_free import fixture_processes
 
 
 class WorkbenchUiTests(unittest.TestCase):
@@ -1076,6 +1078,18 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("totals.classes", view)
         self.assertIn("totals.functions", view)
         self.assertIn("totals.files", view)
+
+    @fixture_processes()
+    def test_workbench_browser_javascript_lints_clean(self):
+        folder = server.UI_DIR.relative_to(project_cfg.BASE_DIR).as_posix()
+        result = subprocess.run(
+            [project_cfg.bun_executable(), "lint", "--quiet", folder],
+            cwd=project_cfg.BASE_DIR,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 class InactiveFrameworkTests(unittest.TestCase):

@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.review.registries.navigation import BAT_PAGE, CHECK_PAGE, TEST_PAGE, write_pages
 from scripts.shared.platform import api as platform_api
 
@@ -39,8 +40,8 @@ def _staged(suffixes: tuple[str, ...]) -> list[str]:
 
 
 def _bun() -> str:
-    """The Bun executable on PATH for JavaScript formatting."""
-    return shutil.which("bun") or "bun"
+    """The Bun executable for JavaScript formatting."""
+    return project_cfg.bun_executable()
 
 
 def _codespell() -> str:
