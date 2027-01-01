@@ -93,6 +93,192 @@ function parseSettings(text, models = [], pathHint = '') {
   return parsed;
 }
 
+function buildImageComparison(imageModels, activeModel, defaults) {
+  const prompt = el('textarea', { rows: 2, placeholder: 'Prompt', 'aria-label': 'Comparison prompt' });
+  const modelSelect = el(
+    'select',
+    { multiple: '', size: String(Math.min(6, Math.max(2, imageModels.length))), 'aria-label': 'Comparison models' },
+    ...imageModels.map((model) => el('option', { value: model, text: model })),
+  );
+  const initialModel = imageModels.includes(activeModel) ? activeModel : imageModels[0];
+  for (const option of modelSelect.options) option.selected = option.value === initialModel;
+  const placeholder = el('p', { class: 'muted', text: 'No comparisons' });
+  const results = el('div', { class: 'image-compare-results' }, placeholder);
+  const status = el('p', {
+    class: 'muted image-compare-status',
+    'data-state': 'idle',
+    'aria-live': 'polite',
+    text: 'select models',
+  });
+  const runButton = el('button', { type: 'button', text: 'Generate' });
+  const stopButton = el('button', { type: 'button', text: 'Stop' });
+  const allButton = el('button', { type: 'button', text: 'All image models' });
+  const clearButton = el('button', { type: 'button', text: 'Clear all images' });
+  let running = false;
+  let controller;
+  let token = 0;
+  const selectedModels = () => [...modelSelect.selectedOptions].map((option) => option.value);
+  const setStatus = (message, state = 'idle') => {
+    status.textContent = message;
+    status.dataset.state = state;
+  };
+  const syncButtons = () => {
+    const count = selectedModels().length;
+    runButton.disabled = running || !count || !prompt.value.trim();
+  };
+  const syncControls = () => {
+    syncButtons();
+    if (running) return;
+    const count = selectedModels().length;
+    const hasPrompt = Boolean(prompt.value.trim());
+    setStatus(
+      !count ? 'select models' : !hasPrompt ? 'enter prompt' : `${count} models · ready`,
+      count && hasPrompt ? 'success' : 'idle',
+    );
+  };
+  const createBatch = (text, jobs) => {
+    placeholder.remove();
+    const batch = el('section', { class: 'comparison-batch' });
+    batch.append(el('h2', { text: 'Image comparison' }), el('p', { class: 'text', text }));
+    const groups = new Map();
+    for (const job of jobs) {
+      let group = groups.get(job.model);
+      if (!group) {
+        const section = el('section', { class: 'comparison-image-model' });
+        const title = el('h3', { text: job.model });
+        const grid = el('div', { class: 'comparison-image-grid' });
+        section.append(title, grid);
+        batch.append(section);
+        group = { grid };
+        groups.set(job.model, group);
+      }
+      const card = el('figure', { class: 'comparison-image-card' });
+      const state = el('p', { class: 'status', text: 'Queued' });
+      card.append(state);
+      group.grid.append(card);
+      job.card = card;
+      job.state = state;
+    }
+    results.prepend(batch);
+    return jobs;
+  };
+  const generateJob = async (job, text) => {
+    controller = new AbortController();
+    const active = controller;
+    const started = performance.now();
+    job.state.textContent = 'Generating...';
+    try {
+      const modelDefault = defaults[job.model] || defaults[imageModels[0]] || {};
+      const result = await api.generateImage(
+        {
+          model: job.model,
+          prompt: text,
+          response_format: 'b64_json',
+          seed: job.seed,
+          width: Number(modelDefault.width ?? 832),
+          height: Number(modelDefault.height ?? 1216),
+        },
+        active.signal,
+      );
+      const encoded = result && result.data && result.data[0] ? result.data[0].b64_json : '';
+      if (!encoded) throw new Error('No image data');
+      if (active.signal.aborted) throw new DOMException('Stopped', 'AbortError');
+      const src = `data:image/png;base64,${encoded}`;
+      const image = el('img', { src, alt: `${job.model} ${job.seed}`, loading: 'lazy' });
+      const link = el('a', {
+        href: src,
+        download: `${job.model}-${job.seed}.png`.replace(/[^\w.-]/g, '_'),
+        text: 'Save PNG',
+      });
+      job.card.prepend(image);
+      job.card.append(el('p', { class: 'actions' }, link));
+      job.state.textContent = `Ready · ${((performance.now() - started) / 1000).toFixed(2)}s`;
+    } catch (error) {
+      job.state.textContent =
+        error && error.name === 'AbortError'
+          ? 'Canceled'
+          : `Failed: ${error && error.message ? error.message : String(error)}`;
+    } finally {
+      if (controller === active) controller = undefined;
+    }
+  };
+  const execute = async (jobs, text, batchToken) => {
+    let finished = 0;
+    for (const job of jobs) {
+      if (batchToken !== token) break;
+      setStatus(`Generating ${++finished}/${jobs.length}: ${job.model}`, 'loading');
+      await generateJob(job, text);
+    }
+    for (const job of jobs) if (job.state.textContent === 'Queued') job.state.textContent = 'Canceled';
+    if (batchToken === token) setStatus(`Done · ${finished} images`, 'success');
+  };
+  const run = async () => {
+    const text = prompt.value.trim();
+    const models = selectedModels();
+    if (!text || !models.length) {
+      setStatus('Enter prompt and select models', 'error');
+      return;
+    }
+    const seed = Number((defaults[models[0]] || {}).seed ?? 42);
+    const jobs = createBatch(
+      text,
+      models.map((model) => ({ model, seed })),
+    );
+    const batchToken = ++token;
+    running = true;
+    syncButtons();
+    setStatus(`Queued ${jobs.length} images`);
+    try {
+      await execute(jobs, text, batchToken);
+    } catch (error) {
+      if (batchToken === token) {
+        setStatus(`Failed: ${error && error.message ? error.message : String(error)}`, 'error');
+      }
+    } finally {
+      running = false;
+      syncButtons();
+    }
+  };
+  allButton.addEventListener('click', () => {
+    for (const option of modelSelect.options) option.selected = true;
+    syncControls();
+  });
+  modelSelect.addEventListener('change', syncControls);
+  prompt.addEventListener('input', syncControls);
+  stopButton.addEventListener('click', () => {
+    token++;
+    controller?.abort();
+    setStatus('Canceled.');
+  });
+  clearButton.addEventListener('click', () => {
+    token++;
+    controller?.abort();
+    results.replaceChildren(placeholder);
+    setStatus('Images cleared.');
+  });
+  runButton.addEventListener('click', () => void run());
+  syncControls();
+  const promptField = el(
+    'div',
+    {},
+    el(
+      'div',
+      { class: 'composer-shell' },
+      prompt,
+      el('div', { class: 'composer-footer' }, el('div', { class: 'composer-actions' }, stopButton, runButton)),
+    ),
+  );
+  const controls = el(
+    'div',
+    { class: 'image-compare-left' },
+    promptField,
+    el('label', { class: 'gen-field' }, el('span', { text: 'Models' }), modelSelect),
+    el('div', { class: 'actions' }, allButton, clearButton),
+    status,
+  );
+  return el('div', { class: 'image-compare io-columns', hidden: '' }, controls, results);
+}
+
 export async function render(container, viewId) {
   try {
     const [ui, outputs] = await Promise.all([api.ui(), api.outputImages('')]);
@@ -442,7 +628,7 @@ export async function render(container, viewId) {
         'div',
         { class: 'gen-row' },
         field('Model', modelSelect, true),
-        field('Mode', modeSelect, true),
+        field('Input', modeSelect, true),
         sourceField,
         strengthField,
         field('Sampler', samplerInput, true),
@@ -481,17 +667,26 @@ export async function render(container, viewId) {
     );
     fillFolders(outputs.folders, outputs.folder, outputs.folders_with_metadata);
     fillGrid(outputs.images);
-    container.replaceChildren(
-      card(
-        'Images',
-        el(
-          'div',
-          { class: 'output-browser io-columns' },
-          el('div', { class: 'output-left' }, promptField, generateForm, pickerRow),
-          el('div', { class: 'output-right' }, grid),
-        ),
-      ),
+    const browserModeSelect = el(
+      'select',
+      {},
+      el('option', { value: 'generate', text: 'Generate' }),
+      el('option', { value: 'compare', text: 'Compare' }),
     );
+    const modeRow = el('div', { class: 'actions image-mode-row' }, el('label', {}, 'Mode', browserModeSelect));
+    const generateBrowser = el(
+      'div',
+      { class: 'output-browser io-columns' },
+      el('div', { class: 'output-left' }, promptField, generateForm, pickerRow),
+      el('div', { class: 'output-right' }, grid),
+    );
+    const compareBrowser = buildImageComparison(imageModels, stage.model, ui.image_defaults || {});
+    browserModeSelect.addEventListener('change', () => {
+      const compare = browserModeSelect.value === 'compare';
+      generateBrowser.hidden = compare;
+      compareBrowser.hidden = !compare;
+    });
+    container.replaceChildren(card('Images', modeRow, generateBrowser, compareBrowser));
   } catch (error) {
     container.replaceChildren(failure(error));
   }

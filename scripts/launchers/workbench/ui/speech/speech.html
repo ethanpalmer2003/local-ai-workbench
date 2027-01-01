@@ -225,7 +225,7 @@
           </div>
         </div>
       </div>
-      <p class="actions"><label>Mode<select id="comparison-mode"><option value="speech">Speech</option><option value="image">Image</option></select></label><button id="comparison-load" type="button">Load configured choices</button></p>
+      <p class="actions"><button id="comparison-load" type="button">Load configured choices</button></p>
       <div class="comparison-choices" id="comparison-speech-choices">
         <div class="comparison-field">
           <div class="comparison-picker">
@@ -254,17 +254,6 @@
             <div class="comparison-picker-options" hidden></div>
           </div>
           <p class="actions"><button id="comparison-all-models" type="button">All installed clone models</button></p></div>
-      </div>
-      <div class="comparison-choices" id="comparison-image-choices" hidden>
-        <div class="comparison-field">
-          <div class="comparison-picker">
-            <button type="button" class="comparison-picker-toggle" aria-expanded="false" data-label="Models">Models</button>
-            <select id="comparison-image-models" multiple disabled hidden>
-              <option>Loading...</option>
-            </select>
-            <div class="comparison-picker-options" hidden></div>
-          </div>
-          <p class="actions"><button id="comparison-all-image-models" type="button">All image models</button></p></div>
       </div>
       <p id="comparison-status" class="hint" data-state="loading" aria-busy="true" aria-live="polite">Loading choices...</p>
     </div>
@@ -730,7 +719,7 @@
 </script>
 <script>
   if (document.documentElement.dataset.view !== 'practice') {
-    for (const src of ['/comparison-pickers.js', '/comparison.js', '/image-comparison.js']) {
+    for (const src of ['/comparison-pickers.js', '/comparison.js']) {
       const script = document.createElement('script');
       script.src = src;
       document.body.appendChild(script);

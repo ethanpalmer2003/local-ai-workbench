@@ -169,6 +169,11 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('<label class="media-backend">Backend<select id="image-backend">', html)
         self.assertIn('<label class="media-backend">Backend<select id="video-backend">', html)
         self.assertIn("html[data-view=settings] #media-test .media-backend { display:none!important; }", speech_css)
+        self.assertIn("html[data-view=settings] #settings { display:none!important; }", speech_css)
+        self.assertIn(
+            "html[data-hosted=true][data-view=test] #workspace-options { display:none!important; }", speech_css
+        )
+        self.assertIn("html[data-hosted=true][data-view=test] .page-head { display:flex!important; }", speech_css)
         self.assertIn(
             '#workspace-options input[type="number"], #media-test input[type="number"], '
             '#settings input[type="number"] { width: 4.5rem; }',
@@ -926,6 +931,12 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("document.getElementById('tts-model')?.value", comparison)
         self.assertIn("'Images'", images)
         self.assertNotIn("'Output images'", images)
+        self.assertIn("image-compare io-columns", images)
+        self.assertIn("All image models", images)
+        self.assertIn("api.generateImage(", images)
+        self.assertNotIn('id="comparison-mode"', speech)
+        self.assertNotIn("comparison-image-choices", speech)
+        self.assertNotIn("image-comparison.js", speech)
         head = speech.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]
         self.assertIn('id="workspace-title"', head)
         self.assertNotIn("stage-toggles", head)
@@ -963,6 +974,11 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('class="chat-layout io-columns"', speech)
         self.assertIn('class="io-columns"', speech)
         self.assertIn("'output-browser io-columns'", images)
+        self.assertIn(".chat-layout { margin:14px 0; align-items:stretch; }", speech_css)
+        self.assertIn(".chat-composer { display:contents; }", speech_css)
+        self.assertIn(".chat-layout #form { grid-column:1; grid-row:1; margin:0; }", speech_css)
+        self.assertIn(".chat-layout #conversation-history { grid-column:2; grid-row:1;", speech_css)
+        self.assertIn("#conversation-history .conversation-head { margin-bottom:10px; }", speech_css)
         self.assertIn(".composer-shell {", shared)
         self.assertIn("min-height: var(--textarea-min-height);", shared)
         self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", shared)

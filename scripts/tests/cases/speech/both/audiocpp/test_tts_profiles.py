@@ -33,7 +33,6 @@ class TtsProfiles(unittest.TestCase):
             "/modelsettings/",
             "/comparison.js",
             "/comparison-pickers.js",
-            "/image-comparison.js",
             "/speech.css",
             "/practice-models.js",
             "/practice.js",
@@ -48,6 +47,7 @@ class TtsProfiles(unittest.TestCase):
             "/shared/browser/workspace_lifecycle.js",
         ):
             self.assertIsNotNone(tts_proxy.test_asset(path))
+        self.assertIsNone(tts_proxy.test_asset("/image-comparison.js"))
         self.assertIsNone(tts_proxy.test_asset("/fullstacktest/../../../.env"))
 
     def test_release_executables_use_parallel_short_roots(self):

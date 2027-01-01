@@ -84,11 +84,12 @@ function getJson(path, options) {
   return request(path, options);
 }
 
-function postJson(path, payload) {
+function postJson(path, payload, signal) {
   return request(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+    ...(signal ? { signal } : {}),
   });
 }
 
@@ -152,7 +153,7 @@ export const api = {
   outputImageInfo: (path) => getJson(`/api/output-image-info?path=${encodeURIComponent(path)}`),
   outputImageUrl: (path) => blobUrl(`/api/output-image?path=${encodeURIComponent(path)}`),
   imageFileInfo: (file) => postBytes('/api/image-file-info', file),
-  generateImage: (payload) => postJson('/api/generate-image', payload),
+  generateImage: (payload, signal) => postJson('/api/generate-image', payload, signal),
   logTail: (path, lines = 200) =>
     getJson(`/api/log-tail?path=${encodeURIComponent(path)}&lines=${encodeURIComponent(lines)}`),
   action: (service, action, extra = {}) => postJson('/api/action', { service, action, ...extra }),
