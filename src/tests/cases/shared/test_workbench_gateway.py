@@ -69,6 +69,11 @@ class _WebSocketUpstream(BaseHTTPRequestHandler):
 
 
 class HarnessGatewayTests(unittest.TestCase):
+    def test_workbench_freehand_keeps_a_long_idle_window(self):
+        env = harnesses._freehand_environment()
+        self.assertEqual(env.get("FREEHAND_WEB_IDLE_S"), str(harnesses.FREEHAND_WEB_IDLE_SECONDS))
+        self.assertGreater(harnesses.FREEHAND_WEB_IDLE_SECONDS, 600)
+
     def _gateway(
         self, upstream_port: int, authorization: str = "", connect_timeout_s: float = 5.0
     ) -> tuple[harnesses.HarnessGateway, str]:

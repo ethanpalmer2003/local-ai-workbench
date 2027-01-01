@@ -40,6 +40,7 @@ from src.launchers.workbench.harness.harness_gateway import HarnessGateway
 from src.shared.platform import api as platform_api
 
 LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
+FREEHAND_WEB_IDLE_SECONDS = 365 * 24 * 60 * 60
 
 _PROCESSES: dict[str, subprocess.Popen[Any]] = {}
 _ROUTES: dict[str, str] = {}
@@ -53,6 +54,7 @@ def _log_path(name: str) -> Path:
 
 
 def _freehand_environment() -> dict[str, str]:
+    """Isolated FreeHand home whose workbench-managed web server stays up until Stop."""
     home = agent_clients.FREEHAND_CLIENT.home
     root = home.parent
     for folder in (home, root / "appdata", root / "localappdata"):
@@ -61,6 +63,7 @@ def _freehand_environment() -> dict[str, str]:
     env.update(
         {
             "FREEHAND_HOME": str(home),
+            "FREEHAND_WEB_IDLE_S": str(FREEHAND_WEB_IDLE_SECONDS),
             "APPDATA": str(root / "appdata"),
             "LOCALAPPDATA": str(root / "localappdata"),
             "PYTHONIOENCODING": "utf-8",
