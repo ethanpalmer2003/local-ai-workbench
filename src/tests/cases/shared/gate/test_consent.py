@@ -69,6 +69,23 @@ class ConsentTests(unittest.TestCase):
         with patch.dict(terminal.os.environ, {}, clear=True):
             self.assertFalse(terminal._requested([]))
 
+    def test_terminal_default_and_opt_out(self):
+        with patch.dict(terminal.os.environ, {}, clear=True):
+            self.assertTrue(terminal._requested([], default=True))
+            self.assertFalse(terminal._requested([terminal.NO_FLAG], default=True))
+            self.assertTrue(terminal._requested([terminal.FLAG], default=False))
+        with patch.dict(terminal.os.environ, {terminal.ENV_VAR: "0"}, clear=True):
+            self.assertFalse(terminal._requested([], default=True))
+        with patch.dict(terminal.os.environ, {terminal.ENV_VAR: "1"}, clear=True):
+            self.assertTrue(terminal._requested([], default=False))
+
+    def test_consent_flag_accepts_no_terminal(self):
+        import argparse
+
+        parser = argparse.ArgumentParser()
+        consent.flag(parser)
+        self.assertTrue(parser.parse_args([terminal.NO_FLAG]).no_terminal)
+
     def test_take_splits_the_flag_and_forward_puts_it_back(self):
         self.assertEqual(consent.take(["--yes", "--download"]), (True, ["--download"]))
         self.assertEqual(consent.take(["--download"]), (False, ["--download"]))

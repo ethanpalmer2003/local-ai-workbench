@@ -180,7 +180,7 @@ def _update_arguments(argv: list[str] | None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     """asked before the first network call: a question that arrives after a plan reads as a hung run."""
     raw_args = sys.argv[1:] if argv is None else argv
-    args = _update_arguments([arg for arg in raw_args if arg != terminal.FLAG])
+    args = _update_arguments([arg for arg in raw_args if arg not in {terminal.FLAG, terminal.NO_FLAG}])
     if not args.dry_run and not consent.ask("Model update", DOWNLOAD_SECONDS, args.yes):
         return 1
 
@@ -206,7 +206,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    code = terminal.reexec_in_visible_console("src.download.models.update_models", sys.argv[1:], "Model update")
+    code = terminal.reexec_in_visible_console(
+        "src.download.models.update_models", sys.argv[1:], "Model update", default=True
+    )
     if code is not None:
         raise SystemExit(code)
     raise SystemExit(main())

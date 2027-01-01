@@ -1,6 +1,7 @@
 """Labeled model sources and exact destinations."""
 
 import argparse
+import sys
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -17,6 +18,7 @@ from src.download.models.transfer import DOWNLOAD_SECONDS
 from src.shared import consent
 from src.shared.io.sizes import human_size
 from src.shared.io.staleness import content_digest
+from src.shared.platform import terminal
 from src.shared.tables import render_table
 
 
@@ -170,4 +172,9 @@ def main(argv: list[str] | None = None, *, download_fn: Callable[..., Any] | Non
 
 
 if __name__ == "__main__":
+    code = terminal.reexec_in_visible_console(
+        "src.download.models.download_catalog", sys.argv[1:], "Model download", default=True
+    )
+    if code is not None:
+        raise SystemExit(code)
     main()

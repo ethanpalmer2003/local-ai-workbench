@@ -392,7 +392,7 @@ class CatalogOverlayTests(unittest.TestCase):
         return {
             "category": "llm-coding",
             "label": label,
-            "filename": f"folder/{label.split('/', 1)[1]}.gguf",
+            "filename": f"folder/{Path(label).name}",
             "url": None,
             "notes": "",
             "sha256": None,
@@ -403,19 +403,30 @@ class CatalogOverlayTests(unittest.TestCase):
         """an unknown label defaults to the overlay, which is where personal entries live."""
         with tempfile.TemporaryDirectory() as folder:
             public, overlay = self._files(Path(folder))
-            catalog.upsert_entry(self._entry("koboldcpp/overlay"), overlay)
-            self.assertEqual(catalog.entry_home("koboldcpp/overlay", catalog_path=public, overlay=overlay), overlay)
-            catalog.upsert_entry(self._entry("llamacpp/public"), public)
-            self.assertEqual(catalog.entry_home("llamacpp/public", catalog_path=public, overlay=overlay), public)
-            catalog.upsert_entry(self._entry("koboldcpp/second"), catalog_path=public, overlay=overlay)
-            self.assertEqual(catalog.entry_home("koboldcpp/second", catalog_path=public, overlay=overlay), overlay)
-            self.assertEqual(catalog.remove_entry("koboldcpp/overlay", catalog_path=public, overlay=overlay), overlay)
-            self.assertIsNone(catalog.remove_entry("koboldcpp/overlay", catalog_path=public, overlay=overlay))
+            catalog.upsert_entry(self._entry("llm/chat_models/folder/overlay.gguf"), overlay)
+            self.assertEqual(
+                catalog.entry_home("llm/chat_models/folder/overlay.gguf", catalog_path=public, overlay=overlay), overlay
+            )
+            catalog.upsert_entry(self._entry("llm/folder/public.gguf"), public)
+            self.assertEqual(catalog.entry_home("llm/folder/public.gguf", catalog_path=public, overlay=overlay), public)
+            catalog.upsert_entry(
+                self._entry("llm/chat_models/folder/second.gguf"), catalog_path=public, overlay=overlay
+            )
+            self.assertEqual(
+                catalog.entry_home("llm/chat_models/folder/second.gguf", catalog_path=public, overlay=overlay), overlay
+            )
+            self.assertEqual(
+                catalog.remove_entry("llm/chat_models/folder/overlay.gguf", catalog_path=public, overlay=overlay),
+                overlay,
+            )
+            self.assertIsNone(
+                catalog.remove_entry("llm/chat_models/folder/overlay.gguf", catalog_path=public, overlay=overlay)
+            )
             self.assertEqual(
                 [entry["label"] for entry in yaml.safe_load(overlay.read_text(encoding="utf-8"))["models"]],
-                ["koboldcpp/second"],
+                ["llm/chat_models/folder/second.gguf"],
             )
             self.assertEqual(
                 [entry["label"] for entry in json.loads(public.read_text(encoding="utf-8"))["models"]],
-                ["llamacpp/public"],
+                ["llm/folder/public.gguf"],
             )

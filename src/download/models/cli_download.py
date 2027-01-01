@@ -15,6 +15,7 @@ from src.download.models.hub_sources import QWEN4_REPO_ID, parse_url, require_do
 from src.download.models.hub_sources import HubFile as HubFile
 from src.download.models.transfer import DOWNLOAD_SECONDS
 from src.shared import consent
+from src.shared.platform import terminal
 
 
 def _download_snapshot(
@@ -132,4 +133,9 @@ def main(argv: list[str] | None = None, *, file_download: Callable[..., None] | 
 
 
 if __name__ == "__main__":
+    code = terminal.reexec_in_visible_console(
+        "src.download.models.cli_download", sys.argv[1:], "Model download", default=True
+    )
+    if code is not None:
+        raise SystemExit(code)
     main()

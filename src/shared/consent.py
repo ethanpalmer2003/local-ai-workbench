@@ -115,7 +115,12 @@ def flag(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         terminal.FLAG,
         action="store_true",
-        help="Open a visible console window with the progress bar while the parent waits.",
+        help="Open a visible console window with the progress bar while the parent waits. Downloaders default to it.",
+    )
+    parser.add_argument(
+        terminal.NO_FLAG,
+        action="store_true",
+        help="Keep the current console instead of opening a visible one. Downloaders opt out with this.",
     )
 
 
