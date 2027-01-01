@@ -46,7 +46,7 @@ LLM engine status and verdict:
 | sd.cpp ROCm | Windows and Linux, AMD | AMD | Image generation |
 | sd.cpp Vulkan | Windows and Linux, any GPU | Vulkan | Image generation |
 | ComfyUI ROCm | Windows, AMD | AMD | Media generation |
-| Avalon | Windows, AMD (HIP) or NVIDIA (CUDA) | RX 7800 XT HIP build | Behind stable llama.cpp on performance. |
+| Avalon | Uninstalled | Windows HIP build lost the paired screen; Linux HRX runtime `hrx-avalon-1222` remains untested | Windows HIP screen was 27.6-34.1 tok/s decode, 61-65 prefill. Linux HRX route: `AVALON_HRX=1` with `libamdhip64.so.7` |
 | Pi, Codex | any, CPU | none | Coding clients over HTTP |
 | Oppi | any, CPU | none | Pi extension harness over HTTP |
 | FreeHand | Windows app, CPU | none | Coding client over HTTP, built from source |

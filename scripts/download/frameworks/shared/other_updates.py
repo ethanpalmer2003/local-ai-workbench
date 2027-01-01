@@ -126,8 +126,6 @@ TOOLS = [
         repo="RustingStudio/RustingStrata",
         asset_pattern=_SPEC["rustingstrata_asset"],
         version_regex=r"(\d+\.\d+\.\d+)",
-        in_use=False,
-        deferred_reason="worse performance than PolyStrata and Strata on this host",
     ),
     *benchmark_tools(),
     ToolSpec(

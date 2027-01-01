@@ -1,0 +1,7 @@
+# Catalog tools kept for explicit --reinstall but skipped by routine updates.
+# Add one with: python -m scripts.tools.maintenance.framework_admin retire KEY --reason TEXT --apply
+- tool: rustingstrata
+  reason: worse performance than PolyStrata and Strata on this host
+- tool: avalon
+  reason: >-
+    trails stable llama.cpp and lost the paired screen; Linux HRX runtime hrx-avalon-1222 remains untested

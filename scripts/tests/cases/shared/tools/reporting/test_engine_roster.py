@@ -28,9 +28,11 @@ class EngineRosterTests(unittest.TestCase):
         avalon = engines._named("Avalon")
         self.assertIsNotNone(avalon)
         assert avalon is not None
+        self.assertTrue(avalon.cause and avalon.revisit)
         text = roster._render([avalon], {})
         self.assertIn("| Avalon | amd | architecture |", text)
-        self.assertIn("it earns another look", text)
+        self.assertIn(avalon.cause, text)
+        self.assertIn(avalon.revisit, text)
 
     def test_a_blocked_engine_keeps_its_date_and_cause(self):
         hipfire = engines._named("hipfire")

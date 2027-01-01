@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import framework_taxonomy as taxonomy
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_frameworks as entry
 from scripts.download.frameworks import update_shared as updater
@@ -66,7 +67,7 @@ class FrameworkUpdates(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(entry.main(["--category", "asr", "--check-only"], runtime=runtime), 0)
         self.assertEqual(seen, [("speech/asr/demo", True)])
-        self.assertIn("=== SPEECH ===", output.getvalue())
+        self.assertIn(f"=== {taxonomy.FAMILY_TITLES['speech'].upper()} ===", output.getvalue())
         self.assertIn("ASR:", output.getvalue())
         self.assertNotIn("=== HARNESSES ===", output.getvalue())
 
@@ -519,7 +520,8 @@ class FrameworkUpdates(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             summary.print()
         text = output.getvalue()
-        asr = text.split("=== SPEECH ===", 1)[1].split("=== BENCHMARKS ===", 1)[0]
+        speech_heading = f"=== {taxonomy.FAMILY_TITLES['speech'].upper()} ==="
+        asr = text.split(speech_heading, 1)[1].split("=== BENCHMARKS ===", 1)[0]
         benchmarks = text.split("=== BENCHMARKS ===", 1)[1]
         self.assertIn("ASR:", asr)
         self.assertLess(benchmarks.index("benchmarks/npm-demo"), benchmarks.index("benchmarks/git-demo"))

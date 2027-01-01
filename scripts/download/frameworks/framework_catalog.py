@@ -1,5 +1,8 @@
 """Compose the llama.cpp, speech and other framework catalogs."""
 
+from dataclasses import replace
+
+from scripts.config.shared import deactivated
 from scripts.config.shared.framework_taxonomy import (
     FRAMEWORKS,
     GROUPS,
@@ -38,6 +41,21 @@ CATALOGS = {
     "other": other_updates.TOOLS,
 }
 TOOLS = [tool for tools in CATALOGS.values() for tool in tools]
+
+
+def _apply_deactivated(tools: list[ToolSpec], reasons: dict[str, str]) -> list[ToolSpec]:
+    """Mark central deactivated rows inactive without removing their reinstall recipe."""
+    known = {tool.name for tool in tools}
+    unknown = sorted(set(reasons) - known)
+    if unknown:
+        raise ValueError(f"Deactivated tools are not in the catalog: {', '.join(unknown)}")
+    return [
+        replace(tool, in_use=False, deferred_reason=reasons[tool.name]) if tool.name in reasons else tool
+        for tool in tools
+    ]
+
+
+TOOLS = _apply_deactivated(TOOLS, deactivated.records())
 
 update_shared.MANAGED_HANDLERS.update(
     {

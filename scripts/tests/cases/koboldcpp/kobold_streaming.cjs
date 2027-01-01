@@ -140,7 +140,7 @@ const originalChunks = originalText
   .map((chunk) => chunk.trim())
   .filter(Boolean);
 assert.deepEqual(Array.from(api.chunkText(originalText)), originalChunks);
-controls['#kas-text-mode'].value = 'narration_on';
+controls['#kas-text-mode'].value = 'narration-on';
 assert.equal(api.useTextQueue(false), true);
 assert.equal(api.useTextQueue(true), true);
 assert.deepEqual(Array.from(api.chunkText(originalText)), originalChunks);

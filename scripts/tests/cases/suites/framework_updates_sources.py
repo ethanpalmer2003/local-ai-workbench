@@ -232,7 +232,7 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertFalse(installed - covered - SELF_UPDATING_ROOTS)
         from scripts.shared.platform import api as platform_api
 
-        expected_inactive = {"llamacpp/source", "comfyui/rocm", "rustingstrata"}
+        expected_inactive = {"llamacpp/source", "comfyui/rocm", "rustingstrata", "avalon"}
         if platform_api.TARGET == "linux":
             expected_inactive |= {"speech/both/audiocpp/additions/espeak-ng", "speech/both/audiocpp/additions/mecab"}
         self.assertEqual({tool.name for tool in cfg.TOOLS if not tool.in_use}, expected_inactive)

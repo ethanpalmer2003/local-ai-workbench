@@ -1,8 +1,9 @@
-"""Inspect and remove a framework component across config, updater, models, source and installs.
+"""Inspect, retire or remove a framework component across config, updater, models and installs.
 
-A dry run is the default. `--apply` edits component and updater config, removes framework-owned source
-and install paths into trash, retires matching catalog models through `model_admin`, and regenerates
-the generated pages. Remaining tracked references are printed for cleanup.
+A dry run is the default. `retire --apply` adds the component's active catalog rows to the central
+deactivated registry and archives installed paths while keeping the reinstall recipe. `remove --apply`
+strips component and updater config, removes source and install paths, and retires catalog models.
+Both regenerate generated pages and print remaining tracked references for cleanup.
 """
 
 import argparse
@@ -16,6 +17,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models import catalog
+from scripts.config.shared import deactivated
 from scripts.config.trash import archive_path
 from scripts.download.frameworks import framework_catalog
 from scripts.shared import file_sets
@@ -30,6 +32,7 @@ GENERATED = (
     ("scripts.tools.reporting.asr_engines", ()),
     ("scripts.tools.reporting.language_matrix", ()),
     ("scripts.tools.reporting.capability_matrix", ()),
+    ("scripts.tools.reporting.engine_roster", ()),
     ("scripts.review.registries.navigation", ("--write",)),
 )
 
@@ -395,6 +398,88 @@ def _apply(framework: _Framework, edits: dict[Path, str], archives: list[tuple[P
     return status
 
 
+def _deactivation_append(text: str, entries: dict[str, str]) -> str:
+    """Append one YAML record per tool, keeping the registry's comment header and existing rows."""
+    content = text.rstrip("\n") + "\n"
+    for tool, reason in entries.items():
+        if f"- tool: {tool}\n" in content:
+            raise ValueError(f"Tool is already deactivated: {tool}")
+        lines = reason.strip().splitlines() or [""]
+        content += f"- tool: {tool}\n  reason: >-\n"
+        content += "".join(f"    {line}\n" for line in lines)
+    return content
+
+
+def _active_tools(framework: _Framework) -> list[str]:
+    by_name = {tool.name: tool for tool in framework_catalog.TOOLS}
+    return [name for name in framework.tools if name in by_name and by_name[name].in_use]
+
+
+def _retire_archives(framework: _Framework, other_roots: list[str], keep_installed: bool) -> list[tuple[Path, Path]]:
+    if keep_installed or _shared_components(framework):
+        return []
+    component = framework.component
+    paths = (
+        component.framework_dir,
+        component.state_dir,
+        component.logs_dir,
+        component.cache_dir,
+        component.generated_dir,
+    )
+    roots = list(dict.fromkeys([project_cfg.BASE_DIR, *(Path(root) for root in other_roots)]))
+    base = project_cfg.BASE_DIR.resolve()
+    pairs: list[tuple[Path, Path]] = []
+    for path in paths:
+        try:
+            relative = path.resolve().relative_to(base)
+        except ValueError:
+            continue
+        for root in roots:
+            candidate = root.resolve() / relative
+            if candidate.exists():
+                pairs.append((candidate, root.resolve()))
+    kept: list[tuple[Path, Path]] = []
+    for path, root in pairs:
+        if any(path != other and path.is_relative_to(other) for other, _ in pairs):
+            continue
+        kept.append((path, root))
+    return sorted(kept)
+
+
+def _retire_edits(framework: _Framework, tools: list[str], reason: str) -> dict[Path, str]:
+    path = deactivated.RECORDS_PATH
+    updated = _deactivation_append(path.read_text(encoding="utf-8"), dict.fromkeys(tools, reason))
+    return {path: updated}
+
+
+def _retire(framework: _Framework, reason: str, apply: bool, keep_installed: bool, other_roots: list[str]) -> int:
+    tools = _active_tools(framework)
+    if not tools:
+        print(f"[FAIL] No active catalog rows for {framework.key}")
+        return 1
+    edits = _retire_edits(framework, tools, reason)
+    archives = _retire_archives(framework, other_roots, keep_installed)
+    _print_plan(framework, edits)
+    print(render_table([[tool, reason] for tool in tools], ("deactivate tool", "reason")))
+    if archives:
+        print(render_table([[display_path(path)] for path, _ in archives], ("archive",)))
+    if not apply:
+        print("[NEXT] --apply records deactivation, archives installed paths and regenerates pages")
+        return 0
+    for path, updated in edits.items():
+        atomic.write_text(path, updated)
+        print(f"[OK] edited {display_path(path)}")
+    for path, root in archives:
+        destination = archive_path(path, root, f"retired framework component: {framework.key} ({reason})")
+        if destination is not None:
+            print(f"[OK] archived {display_path(path)} -> {display_path(destination)}")
+    status = _regenerate()
+    mentions = _mentions(framework)
+    print(f"[INFO] Tracked mentions: {len(mentions)}")
+    _print_mentions(mentions)
+    return status
+
+
 def _where(framework: _Framework, files: list[Path] | None = None) -> int:
     _print_plan(framework, _text_edits(framework))
     rows = _mentions(framework, files)
@@ -426,10 +511,18 @@ def main(argv: list[str] | None = None, *, tracked: Callable[[], list[Path]] | N
     remove.add_argument("--keep-source", action="store_true", help="Leave framework-specific source paths in place")
     remove.add_argument("--keep-models", action="store_true", help="Leave catalog models in place")
     remove.add_argument("--keep-installed", action="store_true", help="Leave installed framework and state paths")
+    retire = sub.add_parser("retire", help="Deactivate catalog rows and archive installs while keeping reinstall")
+    retire.add_argument("key")
+    retire.add_argument("--reason", required=True, help="Why routine updates and installs are skipped")
+    retire.add_argument("--apply", action="store_true", help="Edit the registry and archive installed paths")
+    retire.add_argument("--keep-installed", action="store_true", help="Leave installed framework and state paths")
+    retire.add_argument("--other-root", action="append", default=[], help="Second checkout root to archive from")
     args = parser.parse_args(argv)
     framework = _resolve(args.key)
     if args.command == "where":
         return _where(framework, None if tracked is None else tracked())
+    if args.command == "retire":
+        return _retire(framework, args.reason, args.apply, args.keep_installed, args.other_root)
     return _remove(framework, args.apply, args.keep_source, args.keep_models, args.keep_installed)
 
 
