@@ -250,8 +250,8 @@ def _render(rows_: list[Row], *, framework_state: FrameworkLookup | None = None)
         *metadata_lines(
             "src.tools.reporting.capability_matrix",
             "Show last-run results, freshness and evidence links for long opt-in capability tests and benchmarks.",
-            "The capability registry in `src/tools/reporting/capability_matrix.py`, report artifacts under the "
-            "test and benchmark output trees, and parked work configuration.",
+            f"The capability registry in `{project_cfg.repo_relative(Path(__file__))}`, report artifacts under "
+            "the test and benchmark output trees, and parked work configuration.",
         ),
         "",
         "Only long opt-in work appears. `[WARN] stale` keeps the recorded numbers and names what changed.",

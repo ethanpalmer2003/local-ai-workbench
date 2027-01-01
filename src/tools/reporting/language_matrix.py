@@ -3,6 +3,7 @@
 Declared coverage only: a cell says a model lists the language, never that it transcribes it well.
 """
 
+from pathlib import Path
 from typing import Any
 
 from src.config import launcher_profiles as profile_cfg
@@ -65,8 +66,8 @@ def _render(catalog) -> str:
         *metadata_lines(
             "src.tools.reporting.language_matrix",
             "Show declared language coverage for each speech checkpoint across practice languages.",
-            "`src/config/models/model_languages.json` and the practice language list in "
-            "`src/config/launcher_profiles.py`.",
+            f"`{project_cfg.repo_relative(model_languages.CATALOG_PATH)}` and the practice language list in "
+            f"`{project_cfg.repo_relative(Path(profile_cfg.__file__))}`.",
         ),
         "",
         "Declared support only: a mark lists a language, not measured accuracy.",

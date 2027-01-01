@@ -8,11 +8,12 @@ per engine, so the roster page keeps tracked inputs.
 
 import json
 from collections.abc import Iterable
+from pathlib import Path
 from typing import Any
 
 from src.benchmarks.shared import evidence
 from src.config import project_config as project_cfg
-from src.config.shared.evidence_ladder import ORDER
+from src.config.shared import evidence_ladder as evidence_rules
 from src.shared.io.generated_page import metadata_lines, page_arguments, publish
 from src.shared.io.paths import display_path
 
@@ -111,7 +112,7 @@ def _render(records: list[evidence.Evidence]) -> str:
     ]
     failed_rows.sort()
     engine_rows = [_row((engine, ladder_cell(entry))) for engine, entry in _engine_entries(records).items()]
-    ladders = " < ".join(f"`{rung.value}`" for rung in ORDER)
+    ladders = " < ".join(f"`{rung.value}`" for rung in evidence_rules.ORDER)
     source = display_path(project_cfg.BENCHMARK_OUTPUT_DIR) + "/"
     lines = [
         "# LLM engine evidence ladder",
@@ -119,7 +120,8 @@ def _render(records: list[evidence.Evidence]) -> str:
         *metadata_lines(
             "src.tools.reporting.evidence_ladder",
             "Show current, superseded and failed benchmark evidence for each inference engine and model stack.",
-            f"Benchmark run artifacts under `{source}` and the rung order in `src/config/shared/evidence_ladder.py`.",
+            f"Benchmark run artifacts under `{source}` and the rung order in "
+            f"`{project_cfg.repo_relative(Path(evidence_rules.__file__))}`.",
         ),
         "",
         "A passing run at the highest rung is current for its engine and model stack. Every other passing run of "

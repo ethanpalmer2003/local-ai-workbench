@@ -1,9 +1,11 @@
 """Render the ASR engine inventory, file profiles and coverage ledger as one page."""
 
-from src.benchmarks.speech.asr.coverage import coverage
+from pathlib import Path
+
+from src.benchmarks.speech.asr import coverage as coverage_module
 from src.config import launcher_profiles as profile_cfg
 from src.config import project_config as project_cfg
-from src.config.speech.asr.file_profiles import ASR_FILE_PROFILES
+from src.config.speech.asr import file_profiles
 from src.launchers.speech.asr.shared import practice_asr
 from src.shared.io.generated_page import metadata_lines, page_arguments, publish
 
@@ -29,8 +31,9 @@ def _render() -> str:
         *metadata_lines(
             "src.tools.reporting.asr_engines",
             "List ASR engine startup choices, file profiles and coverage ledger.",
-            "`src/config/launcher_profiles.py`, `src/config/speech/asr/file_profiles.py` and "
-            "`src/benchmarks/speech/asr/coverage.py`.",
+            f"`{project_cfg.repo_relative(Path(profile_cfg.__file__))}`, "
+            f"`{project_cfg.repo_relative(Path(file_profiles.__file__))}` and "
+            f"`{project_cfg.repo_relative(Path(coverage_module.__file__))}`.",
         ),
         "",
         "## Startup choices",
@@ -49,7 +52,7 @@ def _render() -> str:
         "| Engine | Component | Modes | Streaming kind |",
         "| --- | --- | --- | --- |",
     ]
-    for key, profile in ASR_FILE_PROFILES.items():
+    for key, profile in file_profiles.ASR_FILE_PROFILES.items():
         modes = ", ".join(profile.modes)
         lines.append(f"| `{key}` | `{profile.component}` | {_cell(modes)} | {_cell(profile.streaming_kind)} |")
     lines += [
@@ -59,15 +62,15 @@ def _render() -> str:
         "| Engine | Recognition group | VAD support or local state | Runner | Status | Detail |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
-    for row in coverage():
+    for row in coverage_module.coverage():
         lines.append(
             f"| `{row['engine']}` | {_cell(row['capability'])} | {_cell(row['vad'])} | "
             f"{_cell(row['runner'])} | {_cell(row['status'])} | {_cell(row['detail'])} |"
         )
     lines += [
         "",
-        f"{len(practice_asr.definitions())} startup choices, {len(ASR_FILE_PROFILES)} file profiles, "
-        f"{len(coverage())} coverage rows, {len(profile_cfg.AsrStartupEngine)} startup enum values.",
+        f"{len(practice_asr.definitions())} startup choices, {len(file_profiles.ASR_FILE_PROFILES)} file profiles, "
+        f"{len(coverage_module.coverage())} coverage rows, {len(profile_cfg.AsrStartupEngine)} startup enum values.",
         "",
         REFERENCES,
         "",

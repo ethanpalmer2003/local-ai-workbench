@@ -7,6 +7,7 @@ the only way the justification changes, so the committed page cannot silently go
 
 import os
 import textwrap
+from pathlib import Path
 
 from src.config import project_config as project_cfg
 from src.config.shared import default_stack
@@ -31,7 +32,8 @@ def _render(stack: default_stack.DefaultStack) -> str:
         *metadata_lines(
             "src.tools.reporting.default_stack",
             "Explain the default local coding stack picks, measured numbers, reasons and evidence.",
-            "`src/config/shared/default_stack.yaml`, read through `src/config/shared/default_stack.py`.",
+            f"`{project_cfg.repo_relative(default_stack.RECORDS_PATH)}`, read through "
+            f"`{project_cfg.repo_relative(Path(default_stack.__file__))}`.",
         ),
         "",
     ]

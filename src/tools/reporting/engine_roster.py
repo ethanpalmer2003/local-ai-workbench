@@ -98,8 +98,8 @@ def _render(records: list[engines.Engine], ladder: dict[str, str] | None = None)
         *metadata_lines(
             "src.tools.reporting.engine_roster",
             "List LLM inference engines with support, status, evidence, model format, sources and links.",
-            "`src/config/shared/inference_engines.yaml` and the tracked "
-            "`src/benchmarks/inference_engines/engine-evidence.json` snapshot from the evidence ladder.",
+            f"`{project_cfg.repo_relative(engines.RECORDS_PATH)}` and the tracked "
+            f"`{project_cfg.repo_relative(project_cfg.ENGINE_EVIDENCE_SNAPSHOT)}` snapshot from the evidence ladder.",
         ),
         "The Ladder column comes from the [evidence ladder](GENERATED-EVIDENCE-LADDER.md).",
         f"Rows sort by support specificity ({', '.join(engines.SPECIFICITIES)}), focus "
