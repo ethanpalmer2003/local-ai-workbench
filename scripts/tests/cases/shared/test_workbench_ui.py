@@ -202,6 +202,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("white-space: nowrap; overflow-wrap: normal;", styles)
         self.assertIn("white-space: nowrap;", styles)
         self.assertIn(".table-wrap th { position: sticky; top: 0; z-index: 2; background: var(--panel); }", styles)
+        self.assertIn(".table-wrap table { margin: 0 10px 10px 0; }", styles)
         self.assertIn(
             ".table-wrap { width: fit-content; max-width: 100%; min-width: 0; max-height: 70vh; overflow: auto;", styles
         )
