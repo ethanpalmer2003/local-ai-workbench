@@ -12,6 +12,7 @@ from typing import Any
 from urllib.parse import unquote
 
 from scripts.config import project_config as project_cfg
+from scripts.download.frameworks import framework_catalog
 from scripts.review.checks.docs_duplicates import duplicate_sentence_issues
 from scripts.review.checks.docs_policy import MARKDOWN_LINK as MARKDOWN_LINK
 from scripts.review.checks.docs_policy import RETIRED_LOG as RETIRED_LOG
@@ -568,6 +569,25 @@ def _guard_reference_issues() -> list[str]:
     return issues
 
 
+def _catalog_example_issues(relative: str, text: str) -> list[str]:
+    """Broad docs name a catalog capability or placeholder, never one concrete catalog row."""
+    names = {str(tool.name) for tool in framework_catalog.TOOLS}
+    issues: list[str] = []
+    for span_match in CODE_SPAN.finditer(text):
+        token = span_match.group(1).strip()
+        if token not in names:
+            continue
+        line_start = text.rfind("\n", 0, span_match.start(1)) + 1
+        line_end = text.find("\n", span_match.start(1))
+        line = text[line_start : len(text) if line_end < 0 else line_end]
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if cells and cells[0].strip("`") == token:
+            continue
+        place = f"{relative}:{_line_at(text, span_match.start(1))}"
+        issues.append(f"{place}: inline code names concrete catalog row {token}; use a placeholder or pattern")
+    return issues
+
+
 def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] | None = None) -> list[str]:
     issues = []
     relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
@@ -581,6 +601,7 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
     issues.extend(_batch_reference_issues(relative, text))
     issues.extend(_module_reference_issues(relative, text))
     issues.extend(_path_span_issues(relative, text))
+    issues.extend(_catalog_example_issues(relative, text))
     issues.extend(_root_navigation_issues(relative, text))
     issues.extend(_policy_number_issues(relative, text))
     issues.extend(list_runs.issues(relative, text))

@@ -52,7 +52,7 @@ updates npm, bun, uv and pip in its toolchains section. `--only` and `--category
 | Host tools | Git, the Node runtime, Visual Studio Build Tools and the Vulkan SDK follow their own installers. |
 | ComfyUI patches | The vendor updater handles ComfyUI. The tokenizer patch and custom node fixes are manual. [Upstream index](notes/UPSTREAM-INDEX.md), [ComfyUI](scripts/config/comfyui/README.md) |
 | Personal inputs | Local overlay clips, transcripts, cards and extra model entries are never restored by downloads. [Inputs](scripts/config/notes/INPUTS.md) |
-| Deferred catalog rows | `llamacpp/source` is `in_use=False`, so routine runs skip it. [Deferred](scripts/config/shared/deferred.yaml) |
+| Deferred catalog rows | Inactive catalog rows skip routine updates; install one explicitly with `--only <catalog-key> --reinstall`. [Deferred](scripts/config/shared/deferred.yaml) |
 
 ## Personal inputs
 

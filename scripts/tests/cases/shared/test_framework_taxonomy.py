@@ -109,6 +109,7 @@ class FrameworkTaxonomyTests(unittest.TestCase):
     def test_active_without_default_ranks_between_default_and_inactive(self):
         active = framework_catalog.active_service_ids()
         self.assertEqual(framework_catalog.framework_state("strata", "llm-coding", TARGET), "inactive")
+        self.assertEqual(framework_catalog.framework_state("rustingstrata", "llm-coding", TARGET), "inactive")
         if "llamacpp" in active and DEFAULT_FRAMEWORKS["llm-coding"] != "llamacpp":
             self.assertEqual(framework_catalog.framework_state("llamacpp", "llm-coding", TARGET), "active")
 

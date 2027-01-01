@@ -52,7 +52,7 @@ in [types.py](../config/models/types.py) for models, and the period handed to `-
 | Tier | Gets it | Set where |
 | --- | --- | --- |
 | Default window | Every tool and model without an explicit value | The type defaults named above |
-| Extended window | Niche single-vendor and ROCm/HRX-family tools: `loom/sdk`, `loom/serve`, `loom/tools` | `cooldown_days` on the catalog entry |
+| Extended window | Niche single-vendor and ROCm/HRX-family rows | `cooldown_days` on the catalog entry |
 
 Models carry no extended entries today. the catalog loader accepts the same field per entry.
 

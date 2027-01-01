@@ -521,5 +521,25 @@ class RootNavigationTests(unittest.TestCase):
         self.assertEqual(docs._root_navigation_issues("scripts/foo/README.md", text), [])
 
 
+class CatalogExampleTests(unittest.TestCase):
+    def test_a_concrete_catalog_key_is_reported(self):
+        from scripts.download.frameworks import framework_catalog
+
+        key = framework_catalog.TOOLS[0].name
+        issues = docs._catalog_example_issues("README.md", f"Run `{key}`.")
+        self.assertEqual(len(issues), 1)
+        self.assertIn("concrete catalog row", issues[0])
+
+    def test_a_placeholder_is_not_a_catalog_key(self):
+        self.assertEqual(docs._catalog_example_issues("README.md", "Run `<catalog-key>`."), [])
+
+    def test_a_catalog_key_in_a_reference_table_first_column_is_not_an_example(self):
+        from scripts.download.frameworks import framework_catalog
+
+        key = framework_catalog.TOOLS[0].name
+        table = f"| Entry | Run |\n| --- | --- |\n| `{key}` | command |\n"
+        self.assertEqual(docs._catalog_example_issues("README.md", table), [])
+
+
 if __name__ == "__main__":
     unittest.main()

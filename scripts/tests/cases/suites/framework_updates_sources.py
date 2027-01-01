@@ -232,7 +232,7 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertFalse(installed - covered - SELF_UPDATING_ROOTS)
         from scripts.shared.platform import api as platform_api
 
-        expected_inactive = {"llamacpp/source", "comfyui/rocm"}
+        expected_inactive = {"llamacpp/source", "comfyui/rocm", "rustingstrata"}
         if platform_api.TARGET == "linux":
             expected_inactive |= {"speech/both/audiocpp/additions/espeak-ng", "speech/both/audiocpp/additions/mecab"}
         self.assertEqual({tool.name for tool in cfg.TOOLS if not tool.in_use}, expected_inactive)
@@ -534,8 +534,9 @@ class FrameworkUpdateSources(unittest.TestCase):
         rusting = next(tool for tool in cfg.TOOLS if tool.name == "rustingstrata")
         self.assertEqual(
             (rusting.repo, rusting.release_type, rusting.in_use),
-            ("RustingStudio/RustingStrata", cfg.ReleaseType.RELEASE, True),
+            ("RustingStudio/RustingStrata", cfg.ReleaseType.RELEASE, False),
         )
+        self.assertEqual(rusting.deferred_reason, "worse performance than PolyStrata and Strata on this host")
         self.assertTrue(rusting.asset_pattern)
         uv_tools = {tool.name for tool in cfg.TOOLS if tool.release_type == cfg.ReleaseType.UV_TOOL}
         self.assertEqual(uv_tools, {"tools/codebase-memory-mcp", "tools/graphifyy", "tools/open-webui"})

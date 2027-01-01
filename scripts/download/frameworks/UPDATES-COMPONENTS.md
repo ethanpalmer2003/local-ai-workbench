@@ -17,7 +17,7 @@ there. What each family targets, and what this machine ran, is the [platform mat
 | FreeHand | Source checkout `microsoft/FreeHand`. `update_frameworks --only coding_agent/freehand`, then `build_frameworks --build --only freehand`. [launcher](../../launchers/coding_agent/README.md) |
 | Strata | Not checked here at all: the app updates its own engine, control and desktop bundle. Update it inside Strata |
 | PolyStrata | Source checkout under `frameworks/llm/polystrata`. Run its own `--update` for engine and packages, with `--data-dir data/polystrata` for model storage |
-| RustingStrata | Release binary in `frameworks/llm/rustingstrata`. Reads existing GGUFs directly |
+| RustingStrata | Inactive (`in_use=False`); reason: worse performance than PolyStrata and Strata. The release row stays for explicit `--reinstall`; routine updates skip it. Reads existing GGUFs directly |
 | Avalon | Deferred, not merely unused: llama.cpp fork (`freriadoc/Avalon`) cloned and compiled by hand with cmake, and its `deferred_reason` explains why the screen was dropped. Its one local commit duplicated upstream #33 (`close()` on Linux only in `ggml/src/ggml-cuda/moe-cache.cu`) and was dropped on 2026-12-10 when the rebase conflicted. Local commits or a dirty tree report a manual merge and block the pull. updates fast-forward only clean sources. Configure by hand with cmake against the therock dist `rdna_build` uses (amdclang compilers, `GGML_HIP=ON`, `GGML_HIP_NO_VMM=ON`, `GPU_TARGETS=gfx1101`, Release). A pulled commit is reported as still needing a build, which `bat/windows/build_frameworks.bat --build --only avalon --yes` runs |
 | ComfyUI | Delegated updater, run attached so its exit code becomes this run's result. Owned config sync is separate |
 | Model servers | `frameworks/llm/` groups the language-model engines. KoboldCpp installs from GitHub, unpacking its release once into its install folder so starts run `koboldcpp-launcher` without temp extraction. Lemonade Server uses its own launcher and runner, while LocalAI and Text generation WebUI are not installed. None has a catalog row, so [inference_engines.yaml](../../config/shared/inference_engines.yaml) records why the uninstalled two wait |
@@ -38,12 +38,12 @@ Three catalog rows are review utilities rather than engines. They install under
 - `codecharta --write` emits a CC.json with `rloc` per file, an `imports` edge per tracked import, and
   `incoming` per module. Load `runs/shared-state/generated/shared/codecharta/cc.json` in the app for the tree
   and dependency views.
-- An `in_use=False` row is dropped before `--only`, so these three stay active to remain installable.
+- An `in_use=False` row skips routine runs unless `--only` and `--reinstall` name it; these three stay active so ordinary installs keep working.
 - `jscpd_report` is the duplicates gate section and `typescript` is the typescript gate section.
   `codecharta` stays outside the gate: a hub file is a review question, not a defect.
 
 ## Routes that never update here
 
-`llamacpp/source` is `in_use=False`.
+Inactive rows skip routine updates unless `--only <catalog-key> --reinstall` names one explicitly.
 The RDNA build checks out its patch release baseline and applies patches only when built. Every other entry
 updates from its own release.

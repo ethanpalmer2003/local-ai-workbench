@@ -71,6 +71,7 @@ FRAMEWORKS: tuple[Framework, ...] = (
     Framework("sdcpp", ("image", "videogen"), ("sdcpp/",)),
     Framework("polystrata", ("llm-coding", "llm-chat"), ("polystrata",)),
     Framework("strata", ("llm-coding",), ("strata/",)),
+    Framework("rustingstrata", ("llm-coding",), ("rustingstrata",)),
 )
 HARNESSES: dict[str, str] = {
     "freehand": "coding_agent/freehand",
@@ -115,7 +116,6 @@ TOOL_GROUP_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("koboldcpp", ("tools",)),
     ("avalon", LLM_PURPOSES),
     ("loom/", LLM_PURPOSES),
-    ("rustingstrata", LLM_PURPOSES),
     ("coding_agent/", ("harnesses",)),
     ("benchmarks/jscpd", ("review",)),
     ("benchmarks/codecharta", ("review",)),

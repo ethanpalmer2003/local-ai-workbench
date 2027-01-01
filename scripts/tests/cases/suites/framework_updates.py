@@ -794,6 +794,41 @@ class FrameworkUpdates(unittest.TestCase):
             self.assertEqual(summary.manual_rebuild, ["avalon"])
             self.assertEqual(summary.source_build, [])
 
+    def test_reinstall_includes_an_inactive_row(self):
+        from scripts.download.frameworks import framework_catalog as cfg
+
+        inactive = cfg.ToolSpec(
+            "benchmarks/parked",
+            "Parked",
+            "frameworks",
+            cfg.ReleaseType.BAT,
+            "llm/parked",
+            in_use=False,
+            deferred_reason="parked",
+        )
+        seen = []
+
+        def process(tool, _folder, check_only, summary=None):
+            seen.append((tool.name, tool.in_use, check_only))
+            return True
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            runtime = entry.UpdateRuntime(
+                tools=[inactive],
+                process_tool=process,
+                toolchain_check=lambda: [],
+                cache_dir=Path(folder) / "cache",
+                logs_dir=Path(folder) / "logs",
+            )
+            self.assertEqual(
+                entry.main(["--only", "benchmarks/parked", "--reinstall", "--check-only"], runtime=runtime), 0
+            )
+        self.assertEqual(seen, [("benchmarks/parked", True, True)])
+
+    def test_reinstall_requires_only(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            entry.main(["--reinstall", "--check-only"])
+
 
 if __name__ == "__main__":
     with timed("shared/framework_updates"):

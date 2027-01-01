@@ -115,7 +115,6 @@ class StreamingPatch(unittest.TestCase):
             "kobold_streaming.cjs",
             "audiocpp_test_page.cjs",
             "audiocpp_comparison.cjs",
-            "comparison_pickers.cjs",
             "image_generation.cjs",
         ):
             with self.subTest(name=name):

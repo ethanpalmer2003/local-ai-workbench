@@ -415,7 +415,7 @@
   targets: []
   moe_optimized: true
   repo: RustingStudio/RustingStrata
-  status: working
+  status: behind
   builds: [vulkan, cuda]
   backends: Vulkan, CUDA
   os: [windows, linux]
@@ -425,11 +425,16 @@
     Serves Qwen4-35B-A3B UD-IQ4_XS on the RX 7800 XT at 131072 context with the shared Q8 PLE
     and Q8 KV. On the 2026-12-26 warm endpoint contract Vulkan measured 81.5 tok/s median
     decode (74.6-85.6), 872 tok/s cold prefill and 48.5 s TTFT with 5822 experts in VRAM and
-    99.9% prompt reuse with MTP 1.
+    99.9% prompt reuse with MTP 1. Its Linux and Windows drive installs were removed on
+    2026-12-31 after it performed worse than PolyStrata and Strata.
+  cause: worse performance than PolyStrata and Strata on this host
+  revisit: a newer release beats PolyStrata and Strata in a paired screen
   note: >-
-    The binary is installed from the GitHub release in the RustingStrata framework folder. It
-    needs a shard name ending -00001-of-00002.gguf plus --ple for the separate table.
+    The release catalog row keeps the GitHub asset pattern for explicit reinstalls; routine
+    update checks skip it while inactive. It needs a shard name ending -00001-of-00002.gguf
+    plus --ple for the separate table.
   source: https://github.com/RustingStudio/RustingStrata
+
 - engine: LexiEngine
   focus: generic
   specificity: generic

@@ -8,7 +8,7 @@ import argparse
 import re
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -62,8 +62,30 @@ def _mark_broken(summary: updater.UpdateSummary, tools: list[cfg.ToolSpec]) -> N
         summary.overrides[label] = "broken"
 
 
+def _select_tools(
+    args: argparse.Namespace, catalog: list[cfg.ToolSpec], parser: argparse.ArgumentParser
+) -> list[cfg.ToolSpec]:
+    if args.reinstall and not args.only:
+        parser.error("--reinstall requires --only NAME")
+    tools = [
+        tool
+        for tool in catalog
+        if (not args.only or tool.name == args.only or tool.name.startswith(args.only + "/"))
+        and (not args.category or any(group in cfg.tool_groups(tool.name) for group in cfg.group_leaves(args.category)))
+    ]
+    if not tools:
+        parser.error(f"No catalog entries match {args.only!r}")
+    if args.reinstall:
+        tools = [replace(tool, in_use=True) for tool in tools]
+    else:
+        tools = [tool for tool in tools if tool.in_use]
+    if not tools:
+        parser.error(f"No active catalog entries match {args.only!r}")
+    return tools
+
+
 def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None) -> int:
-    """Inactive entries are ignored outright: no check, no network call, no listing.
+    """Inactive entries are skipped unless --only and --reinstall explicitly select one.
 
     asked here, before the first check, so no phase stops the progress for an answer
     line buffered: a window closed mid-update must not leave the plan lost in a buffer
@@ -75,6 +97,11 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
     )
     parser.add_argument("--only", help="select a catalog name or group prefix, for example hrx")
     parser.add_argument(
+        "--reinstall",
+        action="store_true",
+        help="include inactive catalog rows selected by --only, for explicit reinstalls",
+    )
+    parser.add_argument(
         "--category",
         choices=tuple(cfg.CATEGORIES),
         help="select a purpose parent, leaf or tool group, for example llm, asr or harnesses",
@@ -84,17 +111,7 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
     if not args.check_only and not consent.ask("Framework update", UPDATE_SECONDS, args.yes):
         return 1
     catalog = cfg.TOOLS if runtime is None or runtime.tools is None else runtime.tools
-    tools = [
-        tool
-        for tool in catalog
-        if (not args.only or tool.name == args.only or tool.name.startswith(args.only + "/"))
-        and (not args.category or any(group in cfg.tool_groups(tool.name) for group in cfg.group_leaves(args.category)))
-    ]
-    if not tools:
-        parser.error(f"No catalog entries match {args.only!r}")
-    tools = [tool for tool in tools if tool.in_use]
-    if not tools:
-        parser.error(f"No active catalog entries match {args.only!r}")
+    tools = _select_tools(args, catalog, parser)
     summary = updater.UpdateSummary(
         group_members={updater.tool_label(tool): cfg.tool_groups(tool.name) for tool in tools},
         kinds={updater.tool_label(tool): cfg.update_kind(tool) for tool in tools},
