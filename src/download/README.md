@@ -44,17 +44,20 @@
 
 ## Aged adoption
 
-Nothing installs inside its entry's `cooldown_days` window. The window value is owned by the entry type:
-`ToolSpec.cooldown_days` in [update_types.py](frameworks/update_types.py) for tools, `ModelDownload.cooldown_days`
-in [types.py](../config/models/types.py) for models, and the period handed to `--exclude-newer` in the
-`sync_python_env` bats for this repo's own environment. Tiers below name that variable, never a restated value.
+### Window and defaults
+
+Nothing installs inside its entry's `cooldown_days` window. The one default is `COOLDOWN_DAYS` in
+[adoption.py](../config/shared/adoption.py): every framework, model, toolchain, uv tool and Python env
+sync reads it. Entries may override `cooldown_days`. tiers below name that value, never restate it.
 
 | Tier | Gets it | Set where |
 | --- | --- | --- |
-| Default window | Every tool and model without an explicit value | The type defaults named above |
+| Default window | Every tool and model without an explicit value | `COOLDOWN_DAYS` in [adoption.py](../config/shared/adoption.py) |
 | Extended window | Niche single-vendor and ROCm/HRX-family rows | `cooldown_days` on the catalog entry |
 
 Models carry no extended entries today. the catalog loader accepts the same field per entry.
+
+### What ages how
 
 How each kind ages: releases by publish stamp. Branch and snapshot tools land on the newest commit outside the
 window. npm ages by registry publish time and PyPI wheels by upload time. The patch set and the whisper build age
@@ -64,15 +67,11 @@ Models age by Hub revision: a young pin defers, and no ancestor is substituted. 
 local mirror at the aged commit, with aged pins for their pip step. A failed aged resolution defers the whole
 update. nothing installs half-aged.
 
-Exceptions, each deliberate:
+### Deliberate exceptions
 
-
-### Arbitrary CLI downloads take
+The deliberate exceptions are:
 
 - Arbitrary CLI downloads take the revision the user typed, because that path exists to fetch exactly what was named on the command line. Silently substituting an older revision would download a different artifact than the one requested.
-- The toolchain self-update section and the python-upgrade scratch probe sync are not aged. The toolchain section
-  updates the very binaries that perform updates. The probe syncs a throwaway copy to test a future Python, so
-  ageing either would distort the job it runs.
 - Non-Hub catalog URLs have no revision to age. Their recorded SHA256 pins the exact bytes instead, and a direct file URL carries no publication history to measure age against.
 - One override exists for demand-now builds: `allow_fresh`, exposed as `--latest` on the build entry points and off by default everywhere. The RDNA patch `ensure()` and the whisper build respect the window unless that flag is passed, so no build path bypasses ageing silently.
 - The vendor torch trio is filtered out of the ComfyUI pip step and provisioned by the vendor ROCm build, outside this updater. Letting pip install torch there would overwrite the vendor's pinned ROCm-matched build with a stock wheel.

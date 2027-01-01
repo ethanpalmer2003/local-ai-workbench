@@ -21,6 +21,13 @@ from pathlib import Path
 import requests
 
 from src.config import project_config as project_cfg
+from src.config.shared.adoption import (
+    COOLDOWN_DAYS,
+    aged_npm_version,
+    aged_pypi_version,
+    newest_version,
+    within_cooldown,
+)
 from src.download.frameworks.js_installs import bun_exe
 from src.shared.platform import api as platform_api
 from src.shared.platform.executables import which_executable
@@ -37,6 +44,7 @@ class Toolchain:
     installed: list[str]
     latest: Callable[[], str | None]
     update: list[str] | Callable[[], tuple[int, str]]
+    targeted: Callable[[str], tuple[int, str]] | None = None
 
 
 @dataclass
@@ -75,28 +83,36 @@ def _pypi_latest(package: str) -> str | None:
         response = requests.get(f"https://pypi.org/pypi/{package}/json", timeout=15)
         response.raise_for_status()
         payload = response.json()
-        if not isinstance(payload, dict):
-            return None
-        return str(payload["info"]["version"])
-    except (requests.RequestException, KeyError, ValueError, TypeError):
+    except (requests.RequestException, ValueError, TypeError):
         return None
+    return aged_pypi_version(payload, COOLDOWN_DAYS)
+
+
+def _npm_payload(package: str) -> dict[str, object] | None:
+    try:
+        response = requests.get(f"https://registry.npmjs.org/{package}", timeout=15)
+        response.raise_for_status()
+        payload = response.json()
+    except (requests.RequestException, ValueError, TypeError):
+        return None
+    return payload if isinstance(payload, dict) else None
 
 
 def _npm_latest() -> str | None:
-    code, output = _run([_exe("npm"), "view", "npm", "version"])
-    return output.strip().splitlines()[-1] if code == 0 and output.strip() else None
+    payload = _npm_payload("npm")
+    return aged_npm_version(payload, COOLDOWN_DAYS) if payload is not None else None
 
 
 def _bun_latest() -> str | None:
-    try:
-        response = requests.get("https://registry.npmjs.org/bun/latest", timeout=15)
-        response.raise_for_status()
-        payload = response.json()
-        if not isinstance(payload, dict):
-            return None
-        return str(payload["version"])
-    except (requests.RequestException, KeyError, ValueError, TypeError):
+    """Empty delays a fresh Bun release: `bun upgrade` has no aged target argument."""
+    payload = _npm_payload("bun")
+    if payload is None:
         return None
+    newest = newest_version(payload)
+    times = payload.get("time")
+    if not newest or not isinstance(times, dict):
+        return None
+    return "" if within_cooldown(times.get(newest), COOLDOWN_DAYS) else newest
 
 
 def _uv_asset() -> str:
@@ -153,9 +169,9 @@ def _download_uv(version: str, folder: Path) -> Path:
 
 
 def _update_workspace_uv(
-    *, target: Path | None = None, download: Callable[[str, Path], Path] | None = None
+    *, target: Path | None = None, download: Callable[[str, Path], Path] | None = None, version: str | None = None
 ) -> tuple[int, str]:
-    version = _pypi_latest("uv")
+    version = _pypi_latest("uv") if version is None else version
     if version is None:
         return 1, "uv: latest version unavailable"
     destination = project_cfg.TOOL_BIN_DIR / project_cfg.exe_name("uv") if target is None else target
@@ -176,24 +192,31 @@ def _is_workspace_uv(executable: str) -> bool:
         return False
 
 
-def _uv_update() -> list[str] | Callable[[], tuple[int, str]]:
+def _uv_update() -> Callable[[str], tuple[int, str]]:
     executable = _exe("uv")
     if _is_workspace_uv(executable):
-        return _update_workspace_uv
-    return [executable, "self", "update"]
+        return lambda version: _update_workspace_uv(version=version)
+    return lambda version: _run([executable, "self", "update", version])
 
 
 def _toolchains() -> list[Toolchain]:
     python = str(Path(sys.executable))
     return [
-        Toolchain("npm", [_exe("npm"), "--version"], _npm_latest, [_exe("npm"), "install", "-g", "npm@latest"]),
+        Toolchain(
+            "npm",
+            [_exe("npm"), "--version"],
+            _npm_latest,
+            [],
+            lambda version: _run([_exe("npm"), "install", "-g", f"npm@{version}"]),
+        ),
         Toolchain("bun", [bun_exe(), "--version"], _bun_latest, [bun_exe(), "upgrade"]),
-        Toolchain("uv", [_exe("uv"), "--version"], lambda: _pypi_latest("uv"), _uv_update()),
+        Toolchain("uv", [_exe("uv"), "--version"], lambda: _pypi_latest("uv"), [], _uv_update()),
         Toolchain(
             "pip",
             [python, "-m", "pip", "--version"],
             lambda: _pypi_latest("pip"),
-            [python, "-m", "pip", "install", "--upgrade", "pip"],
+            [],
+            lambda version: _run([python, "-m", "pip", "install", "--upgrade", f"pip=={version}"]),
         ),
     ]
 
@@ -220,16 +243,24 @@ def check(
     for tool in _toolchains() if tools is None else tools:
         row = _row(tool, finder, runner)
         current = _version(row.current)
-        latest = _version(tool.latest() or "") if row.status == "checking" else None
+        raw_latest = tool.latest() if row.status == "checking" else None
         if row.status == "missing":
             view.append((row.name, "not installed", "-"))
-        elif current is None or latest is None:
+        elif current is None:
             row.status = "unknown"
             view.append((row.name, row.current, "unavailable"))
+        elif raw_latest == "":
+            row.status = "current"
+            view.append((row.name, row.current, "-"))
         else:
-            row.latest = ".".join(map(str, latest))
-            row.status = "available" if latest > current else "current"
-            view.append((row.name, row.current, row.latest if row.status == "available" else "-"))
+            latest = _version(raw_latest or "")
+            if latest is None:
+                row.status = "unknown"
+                view.append((row.name, row.current, "unavailable"))
+            else:
+                row.latest = ".".join(map(str, latest))
+                row.status = "available" if latest > current else "current"
+                view.append((row.name, row.current, row.latest if row.status == "available" else "-"))
         rows.append(row)
     print(render_table(view, ("tool", "current", "latest")))
     return rows
@@ -245,8 +276,12 @@ def apply(rows: list[Row], *, tools: Sequence[Toolchain] | None = None, run: Com
     by_name = {tool.name: tool for tool in (_toolchains() if tools is None else tools)}
     for row in progress(selected, "updating toolchain"):
         tool = by_name[row.name]
-        update = tool.update
-        code, output = runner(update) if isinstance(update, list) else update()
+        if tool.targeted is not None:
+            code, output = tool.targeted(row.latest)
+        elif isinstance(tool.update, list):
+            code, output = runner(tool.update)
+        else:
+            code, output = tool.update()
         if output.strip():
             print("\n".join(output.splitlines()[-TAIL:]))
         if code != 0:

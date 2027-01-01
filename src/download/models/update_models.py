@@ -15,6 +15,7 @@ from src.config import project_config as project_cfg
 from src.config.models import catalog
 from src.config.models.catalog import MODELS
 from src.config.models.types import ModelDownload
+from src.config.shared.adoption import COOLDOWN_DAYS
 from src.download.models import transfer, updates
 from src.download.models.hub_sources import parse_url
 from src.download.models.transfer import DOWNLOAD_SECONDS
@@ -71,7 +72,11 @@ def _entry(old: ModelDownload, filename: str, repo: str) -> dict[str, Any]:
 
 
 def _upgrade(api: updates.Hub, model: ModelDownload) -> Action | None:
-    release = updates.latest_release(api, parse_url(model.url).repo_id) if model.url else None
+    release = (
+        updates.latest_release(api, parse_url(model.url).repo_id, getattr(model, "cooldown_days", COOLDOWN_DAYS))
+        if model.url
+        else None
+    )
     if release is None:
         return None
     newer_repo, _ = release

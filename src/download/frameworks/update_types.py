@@ -7,6 +7,8 @@ nests status under these, in this order
 from dataclasses import dataclass
 from enum import Enum
 
+from src.config.shared.adoption import COOLDOWN_DAYS
+
 
 class ReleaseType(str, Enum):
     """a PyPI distribution whose wheel carries a native library."""
@@ -72,7 +74,8 @@ def update_kind(tool: "ToolSpec") -> str:
 class ToolSpec:
     """per-tool local-version regex, applied to the exe's --version output.
 
-    cooldown_days gates release updates by published_at. Branch-tracked source and snapshot tools adopt the newest
+    cooldown_days gates release updates by published_at, defaulting to the shared adoption window.
+    Branch-tracked source and snapshot tools adopt the newest
     commit at least that old. Batch tools run a patched copy of their vendor script against a local mirror at that
     commit, and update their custom nodes and wheels to aged targets themselves.
     """
@@ -102,6 +105,6 @@ class ToolSpec:
     gpu_targets: str = ""
     group: str = ""
     tracked_checkouts: str = ""
-    cooldown_days: int = 3
+    cooldown_days: int = COOLDOWN_DAYS
     version_file: str = ""
     installer_args: tuple[str, ...] = ()

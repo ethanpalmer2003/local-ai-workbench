@@ -22,7 +22,11 @@ class WorkbenchLaunchTests(unittest.TestCase):
 
 class SyncEnvironmentTests(unittest.TestCase):
     def test_the_uv_arguments_stay_locked(self):
-        self.assertEqual(sync_python_env.UV_ARGS, ("sync", "--frozen", "--group", "dev", "--exclude-newer", "3 days"))
+        from src.config.shared.adoption import exclude_newer_days
+
+        self.assertEqual(
+            sync_python_env.UV_ARGS, ("sync", "--frozen", "--group", "dev", "--exclude-newer", exclude_newer_days())
+        )
 
 
 if __name__ == "__main__":

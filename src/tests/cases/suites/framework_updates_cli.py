@@ -37,7 +37,10 @@ class FrameworkUpdateCli(unittest.TestCase):
             manifest.write_text(json.dumps({"version": "0.84.1"}), encoding="utf-8")
             run = FakeRun([])
             hooks = updater.UpdateHooks(
-                http_get=lambda *_args, **_kwargs: FakeJsonResponse({"version": "1.0.0"}), run=run
+                http_get=lambda *_args, **_kwargs: FakeJsonResponse(
+                    {"version": "1.0.0", "versions": {"1.0.0": {}}, "time": {"1.0.0": "2020-01-01T00:00:00Z"}}
+                ),
+                run=run,
             )
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 other_updates.process_js_package(self.pi_tool, root, check_only=True, hooks=hooks)
@@ -48,7 +51,9 @@ class FrameworkUpdateCli(unittest.TestCase):
     def test_npm_update_uses_framework_prefix_and_exact_version(self):
         installed: list[tuple[Path, str]] = []
         hooks = updater.UpdateHooks(
-            http_get=lambda *_args, **_kwargs: FakeJsonResponse({"version": "1.0.0"}),
+            http_get=lambda *_args, **_kwargs: FakeJsonResponse(
+                {"version": "1.0.0", "versions": {"1.0.0": {}}, "time": {"1.0.0": "2020-01-01T00:00:00Z"}}
+            ),
             install_package=lambda dest, spec: installed.append((dest, spec)),
         )
         with CasePaths(__file__).temporary_directory() as folder:

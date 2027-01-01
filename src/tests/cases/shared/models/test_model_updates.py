@@ -12,6 +12,7 @@ import yaml
 
 from src.config.models import catalog
 from src.config.models.types import ModelDownload
+from src.config.shared.adoption import COOLDOWN_DAYS
 from src.download.models import download_models, transfer, update_models, updates
 from src.shared.io.staleness import content_digest
 
@@ -25,11 +26,13 @@ class FakeHub:
         ids: list[str] | None = None,
         broken: bool = False,
         repo_files: list[str] | None = None,
+        dates: dict[str, str] | None = None,
     ) -> None:
         self.files = files
         self.ids = ids or []
         self.broken = broken
         self.repo_files = repo_files if repo_files is not None else list(files)
+        self.dates = dates or {}
 
     def model_info(self, repo_id: str, revision: str | None = None, files_metadata: bool = False) -> Any:
         if self.broken:
@@ -38,7 +41,7 @@ class FakeHub:
         return SimpleNamespace(siblings=siblings)
 
     def list_models(self, search: str, limit: int) -> Any:
-        return [SimpleNamespace(id=repo) for repo in self.ids]
+        return [SimpleNamespace(id=repo, created_at=self.dates.get(repo)) for repo in self.ids]
 
     def list_repo_files(self, repo_id: str, revision: str | None = None) -> Any:
         return list(self.repo_files)
@@ -51,7 +54,9 @@ def _model(
         ModelDownload,
         cast(
             object,
-            SimpleNamespace(label=label, url=url, path=path or Path("missing.gguf"), sha256=sha256, cooldown_days=3),
+            SimpleNamespace(
+                label=label, url=url, path=path or Path("missing.gguf"), sha256=sha256, cooldown_days=COOLDOWN_DAYS
+            ),
         ),
     )
 
@@ -117,6 +122,19 @@ class ModelUpdatesTests(unittest.TestCase):
         row = updates.check(_model(url), hub)
         self.assertEqual(row.source, "ok")
         self.assertEqual(row.newer, "1.2")
+
+    def test_a_fresh_release_repo_is_not_offered_as_a_newer_version(self) -> None:
+        now = datetime.now(UTC)
+        hub = FakeHub(
+            {"family-v1.1.gguf": 8},
+            ids=["a/family-v1.2-GGUF", "a/family-v1.3-GGUF"],
+            dates={
+                "a/family-v1.2-GGUF": (now - timedelta(days=10)).isoformat(),
+                "a/family-v1.3-GGUF": (now - timedelta(days=1)).isoformat(),
+            },
+        )
+        url = "https://huggingface.co/a/family-v1.1-GGUF/blob/main/family-v1.1.gguf"
+        self.assertEqual(updates.check(_model(url), hub).newer, "1.2")
 
     def test_an_unversioned_family_gets_no_version_hint(self) -> None:
         hub = FakeHub({"ggml-large-v3.bin": 8}, ids=["x/ggml-large-v3.5-GGUF"])

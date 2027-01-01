@@ -5,9 +5,10 @@ import subprocess
 import sys
 from collections.abc import Sequence
 
+from src.config.shared.adoption import exclude_newer_days
 from src.shared.platform.executables import which_executable
 
-UV_ARGS = ("sync", "--frozen", "--group", "dev", "--exclude-newer", "3 days")
+UV_ARGS = ("sync", "--frozen", "--group", "dev", "--exclude-newer", exclude_newer_days())
 
 
 def _install_hooks() -> None:

@@ -7,7 +7,6 @@ import os
 import shutil
 import subprocess
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +16,7 @@ import yaml
 
 from src.config import project_config as project_cfg
 from src.config.coding_agent.pi import packages as pi_packages
+from src.config.shared.adoption import COOLDOWN_DAYS, aged_npm_version, aged_pypi_version, cutoff_iso
 from src.download.frameworks import update_shared as shared
 from src.download.frameworks import update_types as cfg
 from src.download.frameworks.js_installs import install_exact
@@ -335,19 +335,18 @@ def _uv_tool_versions(output: str) -> dict[str, str]:
     return versions
 
 
-def _pypi_release(package: str, get: Callable[..., Any]) -> tuple[str, str]:
+def _pypi_release(package: str, get: Callable[..., Any], days: int = COOLDOWN_DAYS) -> tuple[str, str]:
     response = get(f"https://pypi.org/pypi/{package}/json", timeout=30)
     response.raise_for_status()
     payload = response.json()
     if not isinstance(payload, dict):
         raise shared.UpdateError(f"{package}: PyPI returned a non-object response")
-    info = payload.get("info")
-    releases = payload.get("releases")
-    latest = str(info.get("version") or "") if isinstance(info, dict) else ""
+    latest = aged_pypi_version(payload, days) or ""
     if not latest:
-        raise shared.UpdateError(f"{package}: PyPI response has no version")
-    stamp = ""
+        return "", ""
+    releases = payload.get("releases")
     files = releases.get(latest) if isinstance(releases, dict) else None
+    stamp = ""
     if isinstance(files, list):
         for item in files:
             if isinstance(item, dict):
@@ -363,7 +362,7 @@ def _uv_tool_update_command(tool: ToolSpec, uv: str, local: str | None) -> list[
         raise shared.UpdateError(f"{tool.name}: missing package")
     spec = f"{package}[{','.join(tool.extras)}]" if tool.extras else package
     command = [uv, "tool", "upgrade", package] if local else [uv, "tool", "install", spec]
-    cutoff = (datetime.now(UTC) - timedelta(days=tool.cooldown_days)).isoformat().replace("+00:00", "Z")
+    cutoff = cutoff_iso(tool.cooldown_days)
     command += ["--exclude-newer", cutoff]
     if tool.python:
         command += ["--python", tool.python]
@@ -389,9 +388,9 @@ def process_uv_tool(
     fetch = requests.get if get is None else get
     listed = run([uv, "tool", "list"], capture_output=True, text=True, check=False, timeout=60)
     local = _uv_tool_versions(str(listed.stdout or "")).get(tool.package)
-    latest, stamp = _pypi_release(tool.package, fetch)
-    print(render_fields((("Local version", local or "NOT INSTALLED"), ("Latest version", latest))))
-    if local and local == latest:
+    latest, stamp = _pypi_release(tool.package, fetch, tool.cooldown_days)
+    print(render_fields((("Local version", local or "NOT INSTALLED"), ("Latest aged version", latest or "none"))))
+    if not latest or (local and local == latest):
         print("[INFO] Status: UP TO DATE")
         if summary is not None:
             summary.record(tool, "current")
@@ -422,12 +421,12 @@ def process_js_package(
     if tool.package is None:
         raise shared.UpdateError(f"Missing npm package for {tool.name}")
     get = requests.get if hooks is None or hooks.http_get is None else hooks.http_get
-    response = get(f"https://registry.npmjs.org/{tool.package}/latest", timeout=30)
-    response.raise_for_status()
-    latest_payload = response.json()
-    if not isinstance(latest_payload, dict):
+    registry = get(f"https://registry.npmjs.org/{tool.package}", timeout=30)
+    registry.raise_for_status()
+    registry_payload = registry.json()
+    if not isinstance(registry_payload, dict):
         raise shared.UpdateError(f"{tool.name}: npm registry returned a non-object response")
-    latest = str(latest_payload["version"])
+    latest = aged_npm_version(registry_payload, tool.cooldown_days) or ""
     manifest = dest_dir / "node_modules" / tool.package / "package.json"
     if manifest.exists():
         local_payload = json.loads(manifest.read_text(encoding="utf-8"))
@@ -436,15 +435,9 @@ def process_js_package(
         local = str(local_payload["version"])
     else:
         local = None
-    print(render_fields((("Local version", local or "NOT INSTALLED"), ("Latest version", latest))))
-    if local == latest:
+    print(render_fields((("Local version", local or "NOT INSTALLED"), ("Latest aged version", latest or "none"))))
+    if not latest or local == latest:
         print("[INFO] Status: UP TO DATE")
-        return False
-    registry = get(f"https://registry.npmjs.org/{tool.package}", timeout=30)
-    registry.raise_for_status()
-    registry_payload = registry.json()
-    times = registry_payload.get("time") or {} if isinstance(registry_payload, dict) else {}
-    if shared.release_too_young(tool, str(times.get(latest, ""))):
         return False
     print("[INFO] Status: UPDATE AVAILABLE")
     if not check_only:

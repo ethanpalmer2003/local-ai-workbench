@@ -4,13 +4,14 @@ import hashlib
 import json
 import os
 import re
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import requests
 
 from src.config import project_config as project_cfg
+from src.config.shared.adoption import age_days as _age_days
+from src.config.shared.adoption import within_cooldown as _within_adoption
 from src.download.frameworks import github
 from src.download.frameworks import update_types as cfg
 from src.download.frameworks.update_model import (
@@ -210,21 +211,9 @@ def download_asset(asset: Asset, tmp_dir: Path, *, hooks: UpdateHooks | None = N
     return dest_file
 
 
-def _age_days(stamp_text: str) -> float | None:
-    """Age in days of an ISO stamp, or None when it does not parse."""
-    try:
-        stamp = datetime.fromisoformat(stamp_text.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return (datetime.now(stamp.tzinfo or UTC) - stamp).total_seconds() / 86400
-
-
 def _within_cooldown(tool: cfg.ToolSpec, published_at: str) -> bool:
     """Whether a release stamp is inside the tool's cooldown window."""
-    if tool.cooldown_days <= 0:
-        return False
-    age_days = _age_days(published_at)
-    return age_days is not None and age_days < tool.cooldown_days
+    return _within_adoption(published_at, tool.cooldown_days)
 
 
 def release_too_young(tool: cfg.ToolSpec, published_at: str) -> bool:
@@ -253,8 +242,7 @@ def aged_commit(tool: cfg.ToolSpec, entries: list[dict[str, Any]]) -> str | None
     is inside the window.
     """
     for entry in entries:
-        age = _age_days(_commit_stamp(entry))
-        if age is None or age >= tool.cooldown_days:
+        if not _within_cooldown(tool, _commit_stamp(entry)):
             return str(entry["sha"])
     return None
 

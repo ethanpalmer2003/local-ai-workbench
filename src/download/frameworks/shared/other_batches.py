@@ -6,11 +6,11 @@ import shutil
 import subprocess
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from src.config import project_config as project_cfg
+from src.config.shared.adoption import COOLDOWN_DAYS, cutoff_iso
 from src.download.frameworks import update_shared as shared
 from src.download.frameworks.update_types import ReleaseType, ToolSpec
 from src.shared.platform import api as platform_api
@@ -84,7 +84,9 @@ def _checkout_repo(checkout: Path) -> str | None:
     return f"{match.group(1)}/{match.group(2)}" if match else None
 
 
-def pull_checkout(checkout: Path, *, hooks: shared.UpdateHooks | None = None, cooldown_days: int = 3) -> str:
+def pull_checkout(
+    checkout: Path, *, hooks: shared.UpdateHooks | None = None, cooldown_days: int = COOLDOWN_DAYS
+) -> str:
     """Fast-forward a checkout, then settle on its aged commit. Raises when upstream and local have diverged."""
     command = ["git", "-c", f"safe.directory={checkout.as_posix()}", "-C", str(checkout)]
     run = shared.command_runner(hooks)
@@ -131,7 +133,7 @@ def _pull_drift(
     drift: list[tuple[str, str, str, bool]],
     *,
     hooks: shared.UpdateHooks | None = None,
-    cooldown_days: int = 3,
+    cooldown_days: int = COOLDOWN_DAYS,
 ) -> None:
     for name, _local_sha, _remote_sha, via_vendor in drift:
         if not via_vendor:
@@ -249,7 +251,7 @@ def _prepare_pip_constraints(
     if not found or not uv:
         raise _AgedPipUnavailableError("cannot read the venv python version or find uv to age-resolve requirements")
     constraints = dest_dir / "_cooldown_constraints.txt"
-    cutoff = (datetime.now(UTC) - timedelta(days=cooldown_days)).isoformat().replace("+00:00", "Z")
+    cutoff = cutoff_iso(cooldown_days)
     result = shared.command_runner(hooks)(
         [
             uv,
@@ -310,7 +312,7 @@ def _prepare_mirror(
 
 
 def _install_vendor_node(
-    name: str, url: str, folder: Path, *, hooks: shared.UpdateHooks | None = None, cooldown_days: int = 3
+    name: str, url: str, folder: Path, *, hooks: shared.UpdateHooks | None = None, cooldown_days: int = COOLDOWN_DAYS
 ) -> None:
     """Clone a missing vendor-managed node and land it on its aged commit."""
     match = GITHUB_REMOTE.search(url)
@@ -333,7 +335,7 @@ def _install_vendor_node(
 
 
 def _update_vendor_nodes(
-    exe: Path, folder: Path, *, hooks: shared.UpdateHooks | None = None, cooldown_days: int = 3
+    exe: Path, folder: Path, *, hooks: shared.UpdateHooks | None = None, cooldown_days: int = COOLDOWN_DAYS
 ) -> None:
     """The vendor script's own custom nodes, updated here so their pulls respect the cooldown."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -373,7 +375,9 @@ def _aged_wheel(
     return None
 
 
-def _update_sageattention(dest_dir: Path, *, hooks: shared.UpdateHooks | None = None, cooldown_days: int = 3) -> None:
+def _update_sageattention(
+    dest_dir: Path, *, hooks: shared.UpdateHooks | None = None, cooldown_days: int = COOLDOWN_DAYS
+) -> None:
     """The vendor wheel step, gated: install the newest wheel outside the cooldown window, never latest-by-default."""
     python = dest_dir / "python_env" / project_cfg.exe_name("python")
     if not python.is_file():

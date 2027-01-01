@@ -8,6 +8,7 @@ import argparse
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, NamedTuple, Protocol
 
 import huggingface_hub
@@ -17,6 +18,7 @@ from src.config import project_config as project_cfg
 from src.config.models.catalog import MODELS as MODELS
 from src.config.models.types import ModelDownload as ModelDownload
 from src.config.shared import memory_units
+from src.config.shared.adoption import COOLDOWN_DAYS, within_cooldown
 from src.download.models.hub_sources import parse_url
 from src.shared.io.staleness import content_digest
 from src.shared.tables import render_table
@@ -63,8 +65,16 @@ def _release(repo_id: str) -> Release | None:
     return Release(match.group("stem"), tuple(int(part) for part in match.group("version").split(".")))
 
 
-def latest_release(api: Hub, repo_id: str) -> tuple[str, str] | None:
-    """The newest higher release repository for this family, as (repo_id, version).
+def _release_aged(repo: object, days: int) -> bool:
+    """A release repository is aged when its recorded update date is outside the window."""
+    stamp = getattr(repo, "last_modified", None) or getattr(repo, "created_at", None)
+    if isinstance(stamp, (str, datetime)):
+        return not within_cooldown(stamp, days)
+    return True
+
+
+def latest_release(api: Hub, repo_id: str, days: int = COOLDOWN_DAYS) -> tuple[str, str] | None:
+    """The newest higher release repository outside the cooldown window, as (repo_id, version).
 
     - a search failure only loses the hint, never a finding
     """
@@ -81,6 +91,8 @@ def latest_release(api: Hub, repo_id: str) -> tuple[str, str] | None:
         other = _release(repo.id)
         if other is None or other[0] != stem or other[1] <= current:
             continue
+        if not _release_aged(repo, days):
+            continue
         if best is None or other[1] > best[0]:
             best = (other[1], repo.id)
     if best is None:
@@ -88,9 +100,9 @@ def latest_release(api: Hub, repo_id: str) -> tuple[str, str] | None:
     return best[1], ".".join(str(part) for part in best[0])
 
 
-def _newer(api: Hub, repo_id: str) -> str:
-    """The highest release version above the pinned one for the same family, if any."""
-    found = latest_release(api, repo_id)
+def _newer(api: Hub, repo_id: str, days: int = COOLDOWN_DAYS) -> str:
+    """The highest aged release version above the pinned one for the same family, if any."""
+    found = latest_release(api, repo_id, days)
     return found[1] if found else ""
 
 
@@ -147,7 +159,7 @@ def check(
     if pinned is None:
         return Row(label, "unreachable", size, "-", "")
     sibling, source = pinned
-    newer = _newer(api, source.repo_id)
+    newer = _newer(api, source.repo_id, getattr(model, "cooldown_days", COOLDOWN_DAYS))
     if sibling is None:
         return Row(label, "missing", size, "-", newer)
     upstream_bytes = getattr(sibling, "size", None)

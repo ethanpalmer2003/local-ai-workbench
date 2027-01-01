@@ -14,6 +14,7 @@ import yaml
 
 from src.config import local_overlay
 from src.config import project_config as project_cfg
+from src.config.shared.adoption import COOLDOWN_DAYS
 from src.config.shared.framework_taxonomy import PURPOSE_TITLES, stage_for_category
 from src.config.shared.framework_taxonomy import PURPOSES as CATEGORIES
 from src.shared.io import atomic
@@ -127,7 +128,7 @@ def _entry(raw: dict[str, Any], labels: set[str], destinations: set[str]) -> Mod
         filename,
         category,
         str(speech_class) if speech_class else None,
-        int(raw.get("cooldown_days") or 3),
+        int(raw.get("cooldown_days") or COOLDOWN_DAYS),
     )
 
 

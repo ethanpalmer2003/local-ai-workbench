@@ -3,11 +3,12 @@
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
 import huggingface_hub
+
+from src.config.shared.adoption import COOLDOWN_DAYS, within_cooldown
 
 QWEN4_REPO_ID = "unsloth/qwen4-35b-a3b-gguf"
 QWEN4_SHARED_PLE = "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf"
@@ -18,7 +19,7 @@ class HubFile:
     repo_id: str
     filename: str
     revision: str
-    cooldown_days: int = 3
+    cooldown_days: int = COOLDOWN_DAYS
 
 
 class RevisionTooYoungError(Exception):
@@ -39,19 +40,15 @@ def aged_revision(
             return huggingface_hub.HfApi(token=token).list_repo_commits(repo_id, revision=revision)
 
     pinned = bool(re.fullmatch(r"[0-9a-fA-F]{40}", source.revision))
-    now = datetime.now(UTC)
     for commit in commits_for(source.repo_id, source.revision):
         created = commit.created_at
-        if created is not None and created.tzinfo is None:
-            created = created.replace(tzinfo=UTC)
-        age_days = None if created is None else (now - created).total_seconds() / 86400
         if pinned:
             if str(commit.commit_id).lower() == source.revision.lower():
-                if age_days is not None and age_days < source.cooldown_days:
+                if within_cooldown(created, source.cooldown_days):
                     break
                 return str(commit.commit_id)
             continue
-        if age_days is None or age_days >= source.cooldown_days:
+        if not within_cooldown(created, source.cooldown_days):
             return str(commit.commit_id)
     raise RevisionTooYoungError(
         f"{source.repo_id}@{source.revision}: no commit at least {source.cooldown_days}d old; deferred"

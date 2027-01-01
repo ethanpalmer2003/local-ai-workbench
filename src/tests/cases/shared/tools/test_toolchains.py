@@ -3,8 +3,10 @@
 import tempfile
 import unittest
 import zipfile
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from src.config.shared.adoption import COOLDOWN_DAYS, aged_npm_version, aged_pypi_version, exclude_newer_days
 from src.download.frameworks import toolchains
 
 
@@ -77,3 +79,45 @@ class ToolchainTests(unittest.TestCase):
             self.assertEqual(output, "uv 0.14.0")
             self.assertEqual(target.read_text(encoding="utf-8"), "new")
             self.assertFalse(source.exists())
+
+
+def _stamp(days: int) -> str:
+    return (datetime.now(UTC) - timedelta(days=days)).isoformat()
+
+
+class AgedAdoptionTests(unittest.TestCase):
+    def test_pypi_chooses_the_newest_release_outside_the_window(self) -> None:
+        payload = {
+            "releases": {
+                "1.0.0": [{"upload_time_iso_8601": _stamp(30)}],
+                "1.1.0": [{"upload_time_iso_8601": _stamp(10)}],
+                "1.2.0": [{"upload_time_iso_8601": _stamp(1)}],
+            }
+        }
+        self.assertEqual(aged_pypi_version(payload, COOLDOWN_DAYS), "1.1.0")
+        self.assertIsNone(aged_pypi_version({"releases": {"1.2.0": payload["releases"]["1.2.0"]}}))
+
+    def test_npm_chooses_the_newest_release_outside_the_window(self) -> None:
+        payload = {
+            "versions": {"1.0.0": {}, "1.1.0": {}, "1.2.0": {}},
+            "time": {"1.0.0": _stamp(30), "1.1.0": _stamp(10), "1.2.0": _stamp(1)},
+        }
+        self.assertEqual(aged_npm_version(payload, COOLDOWN_DAYS), "1.1.0")
+        self.assertIsNone(aged_npm_version({"versions": {"1.2.0": {}}, "time": {"1.2.0": _stamp(1)}}))
+
+    def test_exclude_newer_spelling_comes_from_the_shared_window(self) -> None:
+        self.assertEqual(exclude_newer_days(), f"{COOLDOWN_DAYS} days")
+
+    def test_targeted_update_receives_the_aged_latest_version(self) -> None:
+        seen: list[str] = []
+        tool = toolchains.Toolchain(
+            "behind", ["demo", "--version"], lambda: "2.0.0", [], lambda version: (seen.append(version) or 0, "updated")
+        )
+        rows = [toolchains.Row("behind", "1.0.0", "2.0.0", "available")]
+        self.assertFalse(toolchains.apply(rows, tools=[tool], run=lambda _command: (1, "unused")))
+        self.assertEqual(seen, ["2.0.0"])
+
+    def test_a_delayed_bun_latest_shows_current_without_offering_a_fresh_release(self) -> None:
+        tool = toolchains.Toolchain("bun", ["bun", "--version"], lambda: "", ["bun", "upgrade"])
+        rows = toolchains.check(tools=[tool], which=lambda _name: "C:/bin/bun.exe", run=lambda _command: (0, "1.5.0"))
+        self.assertEqual(rows[0].status, "current")
