@@ -16,7 +16,7 @@ from unittest import mock
 import requests
 
 from scripts.config.shared import memory_units
-from scripts.launchers.workbench import api, harnesses, server
+from scripts.launchers.workbench import auth, endpoints, evidence_view, harnesses, routes, server
 from scripts.shared.platform import api as platform_api
 
 
@@ -29,15 +29,15 @@ def _handler(seams: server.ServerSeams | None = None) -> type[server.WorkbenchHa
 class WorkbenchServerTests(unittest.TestCase):
     def test_lan_ip_uses_the_local_override(self):
         with mock.patch.dict(os.environ, {"WORKBENCH_LAN_IP": "lan-host"}):
-            self.assertEqual(server._lan_ip(), "lan-host")
+            self.assertEqual(auth.lan_ip(), "lan-host")
 
     def test_lan_ip_skips_a_loopback_hostname_address(self):
         with (
-            mock.patch("scripts.launchers.workbench.server._env_value", return_value=""),
+            mock.patch("scripts.launchers.workbench.auth.env_value", return_value=""),
             mock.patch("socket.gethostbyname", return_value="127.0.1.1"),
-            mock.patch("scripts.launchers.workbench.server._routed_lan_ip", return_value="192.0.2.50"),
+            mock.patch("scripts.launchers.workbench.auth.routed_lan_ip", return_value="192.0.2.50"),
         ):
-            self.assertEqual(server._lan_ip(), "192.0.2.50")
+            self.assertEqual(auth.lan_ip(), "192.0.2.50")
 
     def test_server_reuses_an_address_when_allowed(self):
         from scripts.launchers import proxy_util
@@ -58,11 +58,11 @@ class WorkbenchServerTests(unittest.TestCase):
 
     def test_lan_ip_keeps_the_hostname_address_off_loopback(self):
         with (
-            mock.patch("scripts.launchers.workbench.server._env_value", return_value=""),
+            mock.patch("scripts.launchers.workbench.auth.env_value", return_value=""),
             mock.patch("socket.gethostbyname", return_value="192.0.2.20"),
-            mock.patch("scripts.launchers.workbench.server._routed_lan_ip", return_value="192.0.2.50"),
+            mock.patch("scripts.launchers.workbench.auth.routed_lan_ip", return_value="192.0.2.50"),
         ):
-            self.assertEqual(server._lan_ip(), "192.0.2.20")
+            self.assertEqual(auth.lan_ip(), "192.0.2.20")
 
     @contextlib.contextmanager
     def _serve(self, seams: server.ServerSeams | None = None, host: str = "127.0.0.1") -> Iterator[str]:
@@ -78,8 +78,8 @@ class WorkbenchServerTests(unittest.TestCase):
 
     def test_runs_query_parses_content_and_media_filters(self):
         self.assertEqual(
-            server._runs_query("content=benchmarks,tests&media=images"),
-            server.RunsQuery(content=("benchmarks", "tests"), media=("images",)),
+            routes.runs_query("content=benchmarks,tests&media=images"),
+            routes.RunsQuery(content=("benchmarks", "tests"), media=("images",)),
         )
 
     def test_practice_mount_covers_native_ui_assets(self):
@@ -170,6 +170,10 @@ class WorkbenchServerTests(unittest.TestCase):
                         self.assertEqual(response.status_code, 200)
                         self.assertIn("application/json", response.headers.get("Content-Type", ""))
                         response.json()
+                    elif path == "/api/runs":
+                        payload = evidence_view.recent_runs(limit=1)
+                        self.assertIsInstance(payload, (dict, list))
+                        json.dumps(payload)
                     else:
                         payload = server.API_ROUTES[path]()
                         self.assertIsInstance(payload, (dict, list))
@@ -279,7 +283,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.text, "alpha-beta")
         called_url = requests_made[0][1]
-        self.assertEqual(called_url, f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['sdcpp'].port}/v1/models?x=1")
+        self.assertEqual(called_url, f"http://127.0.0.1:{endpoints.SERVICE_ENDPOINTS['sdcpp'].port}/v1/models?x=1")
         self.assertEqual(missing.status_code, 404)
 
     def test_gateway_down_upstream_reports_the_service_not_running(self):

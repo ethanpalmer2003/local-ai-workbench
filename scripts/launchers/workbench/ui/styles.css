@@ -282,12 +282,9 @@ p[data-tone="error"] { color: var(--bad); }
 @media (max-width: 760px) {
   .split, .list-detail { grid-template-columns: 1fr; }
   .output-left { position: static; max-height: none; overflow-y: visible; }
-  .output-browser { height: auto; }
-  .output-grid { flex: none; max-height: 62vh; }
+  .output-grid { flex: none; }
   .log-list { max-height: 28vh; }
   .tab-row, #datatabs, #testtabs { gap: 4px; }
-  .topbar-actions { align-items: flex-start; }
-  .topbar-row { justify-content: flex-start; }
   .page { padding-left: 10px; padding-right: 10px; }
 }
 

@@ -12,9 +12,19 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config
 from scripts.launchers import launch_all
+from scripts.launchers.shared import log_evidence
 from scripts.launchers.shared.services import service_lifecycle
 from scripts.launchers.speech.asr.shared import stages as speech_stages
-from scripts.launchers.workbench import api, documents
+from scripts.launchers.workbench import (
+    documents,
+    endpoints,
+    evidence_view,
+    models_view,
+    service_view,
+    status_view,
+    ui_links,
+    ui_metadata,
+)
 
 
 class WorkbenchApiTests(unittest.TestCase):
@@ -193,7 +203,7 @@ class WorkbenchApiTests(unittest.TestCase):
                     notes="",
                 ),
             ]
-            rows = api.model_rows(models=models)
+            rows = models_view.model_rows(models=models)
         self.assertEqual([row["id"] for row in rows], ["a/missing", "z/active"])
         self.assertTrue(rows[1]["installed"])
         self.assertEqual(rows[1]["size_bytes"], 16)
@@ -218,7 +228,7 @@ class WorkbenchApiTests(unittest.TestCase):
             model("speech/both/audiocpp/asr-one", "audiocpp", "asr"),
             model("zeta/llm-one", "zeta", "llm-coding"),
         ]
-        rows = api.model_rows(models=models)
+        rows = models_view.model_rows(models=models)
         self.assertEqual(
             [row["id"] for row in rows],
             ["speech/both/audiocpp/asr-one", "zeta/llm-one", "speech/both/audiocpp/tts-one"],
@@ -239,9 +249,9 @@ class WorkbenchApiTests(unittest.TestCase):
             run("media_inputs/comfyui", "1795578000000000001", "ComfyUI LTX 2.5 video benchmark", "videogen")
             run("media_inputs/sdcpp", "1795578000000000002", "sd.cpp image screen", "image")
             run("shared/reports", "1795578000000000003", "model-free suite", "probes")
-            rows = api.recent_runs(roots=(root,), base_dir=base)
-            video = api.recent_runs(view="videogen", roots=(root,), base_dir=base)
-            images = api.recent_runs(view="images", roots=(root,), base_dir=base)
+            rows = evidence_view.recent_runs(roots=(root,), base_dir=base)
+            video = evidence_view.recent_runs(view="videogen", roots=(root,), base_dir=base)
+            images = evidence_view.recent_runs(view="images", roots=(root,), base_dir=base)
         by_name = {row["name"]: row for row in rows}
         self.assertEqual(set(by_name), {"ComfyUI LTX 2.5 video benchmark", "sd.cpp image screen", "model-free suite"})
         self.assertEqual(by_name["ComfyUI LTX 2.5 video benchmark"]["area"], "media-inputs")
@@ -269,11 +279,11 @@ class WorkbenchApiTests(unittest.TestCase):
             run(test_root, "media_inputs/comfyui", "1795578000000000002", "ComfyUI LTX 2.5 video benchmark", "videogen")
             run(bench_root, "media_inputs/sdcpp", "1795578000000000003", "sd.cpp image screen", "image")
             roots = (test_root, bench_root)
-            rows = api.recent_runs(roots=roots, base_dir=base)
-            tests = api.recent_runs(content=("tests",), roots=roots, base_dir=base)
-            benchmarks = api.recent_runs(content=("benchmarks",), roots=roots, base_dir=base)
-            images = api.recent_runs(media=("images",), roots=roots, base_dir=base)
-            videos = api.recent_runs(media=("videogen",), roots=roots, base_dir=base)
+            rows = evidence_view.recent_runs(roots=roots, base_dir=base)
+            tests = evidence_view.recent_runs(content=("tests",), roots=roots, base_dir=base)
+            benchmarks = evidence_view.recent_runs(content=("benchmarks",), roots=roots, base_dir=base)
+            images = evidence_view.recent_runs(media=("images",), roots=roots, base_dir=base)
+            videos = evidence_view.recent_runs(media=("videogen",), roots=roots, base_dir=base)
         self.assertEqual({row["name"]: row["content_type"] for row in rows}["model-free suite"], "tests")
         self.assertEqual({row["name"]: row["media_types"] for row in rows}["sd.cpp image screen"], ["images"])
         self.assertEqual({row["name"]: row["media"] for row in rows}["sd.cpp image screen"], "Image")
@@ -284,31 +294,31 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual({row["name"] for row in videos}, {"ComfyUI LTX 2.5 video benchmark"})
 
     def test_open_webui_is_a_managed_optional_service(self):
-        endpoint = api.LISTENER_ENDPOINTS["openwebui"]
+        endpoint = endpoints.LISTENER_ENDPOINTS["openwebui"]
         self.assertEqual(endpoint.port, base_cfg.OPEN_WEBUI.port)
         self.assertIn("openwebui", launch_all.service_launches(include_disabled=True))
         self.assertNotIn("openwebui", launch_all.service_launches())
-        row = next(item for item in api.ui_links()["services"] if item["id"] == "openwebui")
+        row = next(item for item in ui_links.ui_links()["services"] if item["id"] == "openwebui")
         self.assertEqual(row["service"], "openwebui")
         self.assertEqual(row["proxy"], f"http://127.0.0.1:{endpoint.port}/")
         self.assertEqual(row["direct"], f"http://127.0.0.1:{endpoint.internal_port}/")
-        self.assertEqual(api.ui_metadata()["service_labels"]["openwebui"], "Open WebUI")
+        self.assertEqual(ui_metadata.ui_metadata()["service_labels"]["openwebui"], "Open WebUI")
 
     def test_comfyui_is_a_configured_service_with_its_launch_path(self):
-        endpoint = api.SERVICE_ENDPOINTS["comfyui"]
+        endpoint = endpoints.SERVICE_ENDPOINTS["comfyui"]
         self.assertEqual(endpoint.port, base_cfg.COMFYUI_PORT)
-        self.assertEqual(api.SERVICE_BATS["comfyui"], "bat/windows/browser/comfyui/launch_comfyui.bat")
+        self.assertEqual(ui_metadata.SERVICE_BATS["comfyui"], "bat/windows/browser/comfyui/launch_comfyui.bat")
 
     def test_service_rows_use_their_ids_without_a_separate_label(self):
         from scripts.config.models.catalog import CATEGORIES
 
-        rows = api._service_rows(
+        rows = service_view._service_rows(
             listening=lambda *_args: {},
             ready_probe=lambda _item: False,
             loaded_probe=lambda item: True if item[0] == "polystrata" else None,
             framework_probe=lambda item: True if item[0] == "llamacpp" else None,
         )
-        self.assertEqual([row["id"] for row in rows], list(api.LISTENER_ENDPOINTS))
+        self.assertEqual([row["id"] for row in rows], list(endpoints.LISTENER_ENDPOINTS))
         loaded = {row["id"]: row["loaded"] for row in rows}
         self.assertEqual(loaded["polystrata"], True)
         self.assertIsNone(loaded["comfyui"])
@@ -356,17 +366,17 @@ class WorkbenchApiTests(unittest.TestCase):
         from scripts.launchers.workbench import endpoints
 
         self.assertTrue(set(DEFAULT_FRAMEWORKS) <= set(CATEGORIES))
-        self.assertNotIn("category", api.ServiceEndpoint.__dataclass_fields__)
-        self.assertEqual(set(api.SERVICE_ENDPOINTS), set(endpoints.ALL_SERVICE_ENDPOINTS))
-        for service_id in api.SERVICE_ENDPOINTS:
-            categories = api.service_categories(service_id)
+        self.assertNotIn("category", endpoints.ServiceEndpoint.__dataclass_fields__)
+        self.assertEqual(set(endpoints.SERVICE_ENDPOINTS), set(endpoints.ALL_SERVICE_ENDPOINTS))
+        for service_id in endpoints.SERVICE_ENDPOINTS:
+            categories = endpoints.service_categories(service_id)
             self.assertTrue(all(DEFAULT_FRAMEWORKS[category] == service_id for category in categories))
         for category, service_id in DEFAULT_FRAMEWORKS.items():
             if service_id is not None:
-                self.assertIn(category, api.service_categories(service_id))
+                self.assertIn(category, endpoints.service_categories(service_id))
 
     def test_ui_metadata_owns_stage_models_combinations_and_commands(self):
-        ui = cast(dict[str, Any], api.ui_metadata())
+        ui = cast(dict[str, Any], ui_metadata.ui_metadata())
         self.assertEqual([row["id"] for row in ui["stages"]], ["asr", "llm", "image", "tts", "videogen"])
         self.assertEqual([row["title"] for row in ui["stages"]], ["ASR", "LLM", "Image", "TTS", "Video"])
         self.assertEqual([row["category"] for row in ui["stages"]], ["asr", "llm-chat", "image", "tts", "videogen"])
@@ -473,10 +483,11 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(services["comfyui"]["gateway"], "/gateway/comfyui/")
         self.assertEqual(services["comfyui"]["direct"], f"http://127.0.0.1:{base_cfg.COMFYUI_INTERNAL_PORT}/")
         self.assertEqual(
-            services["polystrata"]["proxy"], f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['polystrata'].port}/"
+            services["polystrata"]["proxy"], f"http://127.0.0.1:{endpoints.SERVICE_ENDPOINTS['polystrata'].port}/"
         )
         self.assertEqual(
-            services["polystrata"]["direct"], f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['polystrata'].internal_port}/"
+            services["polystrata"]["direct"],
+            f"http://127.0.0.1:{endpoints.SERVICE_ENDPOINTS['polystrata'].internal_port}/",
         )
         self.assertEqual(services["koboldcpp"]["gateway"], "/gateway/koboldcpp/")
         self.assertEqual(services["openwebui"]["service"], "openwebui")
@@ -496,7 +507,7 @@ class WorkbenchApiTests(unittest.TestCase):
             (artifacts / "report.json").write_text(
                 json.dumps({"name": "case", "status": "completed", "outcome": "unreviewed"}), encoding="utf-8"
             )
-            rows = api.recent_runs(roots=(root,), base_dir=base)
+            rows = evidence_view.recent_runs(roots=(root,), base_dir=base)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["status"], "completed")
         self.assertEqual(rows[0]["area"], "case")
@@ -516,7 +527,7 @@ class WorkbenchApiTests(unittest.TestCase):
             run("1795578000000000001", {"name": "done", "results": [{"status": "completed"}]})
             run("1795578000000000002", {"name": "empty", "results": []})
             run("1795578000000000003", None)
-            rows = api.recent_runs(roots=(root,), base_dir=base)
+            rows = evidence_view.recent_runs(roots=(root,), base_dir=base)
         by_id = {row["run_id"]: row["status"] for row in rows}
         self.assertEqual(by_id["1795578000000000001"], "completed")
         self.assertEqual(by_id["1795578000000000002"], "recorded")
@@ -534,7 +545,7 @@ class WorkbenchApiTests(unittest.TestCase):
                 )
                 stamp = 1_700_000_000 + index * 100
                 os.utime(root / "case" / "unreviewed" / name, (stamp, stamp))
-            rows = api.recent_runs(2, roots=(root,), base_dir=base)
+            rows = evidence_view.recent_runs(2, roots=(root,), base_dir=base)
         self.assertEqual([row["run_id"] for row in rows], ["1795578000000000003", "1795578000000000002"])
 
     def test_log_tail_is_bounded_and_reads_test_and_benchmark_reports(self):
@@ -545,13 +556,13 @@ class WorkbenchApiTests(unittest.TestCase):
             root = base / "logs"
             root.mkdir()
             (root / "one.log").write_text("first\nsecond\nthird\n", encoding="utf-8")
-            text = api.log_tail("logs/one.log", 2, roots=(root,), base_dir=base)
+            text = log_evidence.log_tail("logs/one.log", 2, roots=(root,), base_dir=base)
             nested = root / "shared" / "nested.log"
             nested.parent.mkdir()
             nested.write_text("nested\n", encoding="utf-8")
-            rows = api.log_rows(roots=(root,), base_dir=base)
+            rows = evidence_view.log_rows(roots=(root,), base_dir=base)
             with self.assertRaises(ValueError):
-                api.log_tail("../outside.log", roots=(root,), base_dir=base)
+                log_evidence.log_tail("../outside.log", roots=(root,), base_dir=base)
             self.assertEqual(text, "second\nthird")
             self.assertEqual(set(rows[0]), {"path", "area", "media", "modified"})
             self.assertEqual(
@@ -564,7 +575,7 @@ class WorkbenchApiTests(unittest.TestCase):
             original = log_evidence.EVIDENCE_READ_ROOTS
             log_evidence.EVIDENCE_READ_ROOTS = (test_root,)
             try:
-                report_text = api.log_tail(report.relative_to(base).as_posix(), base_dir=base)
+                report_text = log_evidence.log_tail(report.relative_to(base).as_posix(), base_dir=base)
             finally:
                 log_evidence.EVIDENCE_READ_ROOTS = original
             self.assertEqual(report_text, '{"status": "completed"}')
@@ -578,18 +589,18 @@ class WorkbenchApiTests(unittest.TestCase):
             artifacts.mkdir(parents=True)
             report = artifacts / "report.json"
             report.write_text(json.dumps({"name": "case", "status": "completed"}), encoding="utf-8")
-            rows = api.recent_runs(roots=(root,), base_dir=base)
-            logs = api.log_rows(roots=(root / "case" / "unreviewed" / "1795578000000000001",), base_dir=base)
-            text = api.log_tail(report.as_posix(), roots=(external,), base_dir=base)
+            rows = evidence_view.recent_runs(roots=(root,), base_dir=base)
+            logs = evidence_view.log_rows(roots=(root / "case" / "unreviewed" / "1795578000000000001",), base_dir=base)
+            text = log_evidence.log_tail(report.as_posix(), roots=(external,), base_dir=base)
         self.assertEqual(rows[0]["report"], report.as_posix())
         self.assertIn(report.as_posix(), {row["path"] for row in logs})
         self.assertEqual(text, '{"name": "case", "status": "completed"}')
 
     def test_status_uses_the_existing_sections(self):
-        row = cast(api.ModelRow, cast(object, {"id": "a", "installed": True}))
+        row = cast(models_view.ModelRow, cast(object, {"id": "a", "installed": True}))
         ram = {"total_bytes": 32 * 1024**3, "used_bytes": 8 * 1024**3, "available_bytes": 24 * 1024**3}
-        seams = api.StatusSeams(services=lambda: [], models=lambda: [row], gpu=lambda: None, ram=lambda: ram)
-        payload = api.status(seams=seams)
+        seams = status_view.StatusSeams(services=lambda: [], models=lambda: [row], gpu=lambda: None, ram=lambda: ram)
+        payload = status_view.status(seams=seams)
         self.assertEqual(payload["models"], {"total": 1, "installed": 1})
         self.assertEqual(payload["services"], [])
         self.assertEqual(payload["ram"], ram)

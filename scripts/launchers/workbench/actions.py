@@ -26,7 +26,13 @@ from scripts.launchers.speech.asr.server import DispatchServer, make_handler
 from scripts.launchers.speech.asr.shared import stages as speech_stages
 from scripts.launchers.speech.asr.shared import workspace as speech_workspace
 from scripts.launchers.speech.asr.shared.practice_runtime import PracticeRuntime
-from scripts.launchers.workbench import api, local_listeners
+from scripts.launchers.workbench import cache, local_listeners
+from scripts.launchers.workbench.endpoints import (
+    LISTENER_ENDPOINTS,
+    LOCAL_LISTENERS,
+    is_external_listener,
+    service_endpoint,
+)
 from scripts.shared.execution_context import execution_context
 from scripts.shared.wait import http_ready, wait_ready
 
@@ -91,7 +97,7 @@ def _managed(service_id: str, active: ActionSeams) -> tuple[str, Callable[[], An
 
 
 def _url(service_id: str, internal: bool = False) -> str:
-    endpoint = api.LISTENER_ENDPOINTS[service_id]
+    endpoint = LISTENER_ENDPOINTS[service_id]
     port = endpoint.internal_port if internal else endpoint.port
     if port is None:
         raise ValueError(f"{service_id} has no internal port")
@@ -145,7 +151,7 @@ def select_sdcpp_profile(profile: str) -> dict[str, Any]:
     if select is None:
         raise RuntimeError("sd.cpp backend cannot switch model profiles")
     select(profile)
-    api.invalidate_caches()
+    cache.invalidate_caches()
     return _state("sdcpp", _seams(None))
 
 
@@ -158,11 +164,6 @@ def _model_actions(active: ActionSeams) -> ModelActionMap:
     }
 
 
-def _external_listener(service_id: str) -> bool:
-    endpoint = api.LISTENER_ENDPOINTS.get(service_id)
-    return endpoint is not None and endpoint.listener_kind == "external"
-
-
 def _listener_alive(listener: HostedListener | None) -> bool:
     return listener is not None and listener.thread.is_alive()
 
@@ -172,7 +173,7 @@ def _listening(active: ActionSeams) -> Callable[[int], bool]:
 
 
 def _state(service_id: str, active: ActionSeams) -> dict[str, Any]:
-    if service_id not in api.LISTENER_ENDPOINTS:
+    if service_id not in LISTENER_ENDPOINTS:
         _managed(service_id, active)
     listening = _listening(active)
     with _state_lock:
@@ -188,7 +189,7 @@ def _state(service_id: str, active: ActionSeams) -> dict[str, Any]:
             framework_loaded = bool(getattr(backend, "loaded", False))
             owned = framework_loaded
         elif service_id == "koboldcpp":
-            endpoint = api.LISTENER_ENDPOINTS["koboldcpp"]
+            endpoint = LISTENER_ENDPOINTS["koboldcpp"]
             framework_loaded = bool(endpoint.internal_port and listening(endpoint.internal_port))
             owned = process is not None
         else:
@@ -199,7 +200,7 @@ def _state(service_id: str, active: ActionSeams) -> dict[str, Any]:
         supported += ["listener-start", "listener-stop"]
         if service_id != "koboldcpp":
             supported += ["load", "unload"]
-    elif _external_listener(service_id):
+    elif is_external_listener(service_id):
         supported += ["listener-start", "listener-stop"]
     elif service_id in _model_actions(active):
         supported += ["load", "unload"]
@@ -208,7 +209,7 @@ def _state(service_id: str, active: ActionSeams) -> dict[str, Any]:
 
 def snapshot(*, seams: ActionSeams | None = None) -> list[dict[str, Any]]:
     active = _seams(seams)
-    return [_state(service_id, active) for service_id in api.LISTENER_ENDPOINTS]
+    return [_state(service_id, active) for service_id in LISTENER_ENDPOINTS]
 
 
 def _teardown_practice() -> None:
@@ -332,9 +333,6 @@ def autostart_practice(*, seams: ActionSeams | None = None) -> None:
         print(f"[FAIL] speech workspace autostart failed: {error}", flush=True)
 
 
-LOCAL_LISTENERS = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "openwebui", "polystrata", "sdcpp")
-
-
 def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
     """Host every local lazy listener at workbench startup. frameworks still start on demand."""
     active = _seams(seams)
@@ -343,7 +341,7 @@ def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
     skipped: list[str] = []
     failed = 0
     for service_id in LOCAL_LISTENERS:
-        endpoint = api.LISTENER_ENDPOINTS.get(service_id)
+        endpoint = LISTENER_ENDPOINTS.get(service_id)
         if endpoint is None:
             continue
         try:
@@ -362,11 +360,11 @@ def autostart_local_listeners(*, seams: ActionSeams | None = None) -> None:
         f"[workbench] Local listeners: {len(started)} started, {len(skipped)} already listening, {failed} failed",
         flush=True,
     )
-    api.invalidate_caches()
+    cache.invalidate_caches()
 
 
 def _start_local_listener(service_id: str, active: ActionSeams) -> dict[str, Any]:
-    endpoint = api.LISTENER_ENDPOINTS[service_id]
+    endpoint = LISTENER_ENDPOINTS[service_id]
     if service_id == "asr":
         _ensure_practice(active)
     listening = launch_util.port_listening if active.port_listening is None else active.port_listening
@@ -427,7 +425,7 @@ def _hosted_listener(service_id: str, active: ActionSeams) -> HostedListener:
 
 
 def _start_kobold_backend(active: ActionSeams) -> dict[str, Any]:
-    endpoint = api.LISTENER_ENDPOINTS["koboldcpp"]
+    endpoint = LISTENER_ENDPOINTS["koboldcpp"]
     listening = _listening(active)
     with _state_lock:
         process = _owned.get("koboldcpp")
@@ -454,7 +452,7 @@ def _start_kobold_backend(active: ActionSeams) -> dict[str, Any]:
     except BaseException:
         _stop_process("koboldcpp", active)
         raise
-    api.invalidate_caches()
+    cache.invalidate_caches()
     return _state("koboldcpp", active)
 
 
@@ -465,13 +463,13 @@ def _start(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, An
         backend = getattr(listener, "backend", None)
         if backend is not None:
             backend.start_backend()
-            api.invalidate_caches()
+            cache.invalidate_caches()
             return _state(service_id, active)
         if service_id == "koboldcpp":
             return _start_kobold_backend(active)
         return _state(service_id, active)
     title, launch = _managed(service_id, active)
-    endpoint = api.LISTENER_ENDPOINTS[service_id]
+    endpoint = LISTENER_ENDPOINTS[service_id]
     listening = launch_util.port_listening if active.port_listening is None else active.port_listening
     waiter = wait_ready if active.wait_ready is None else active.wait_ready
     ready = http_ready if active.http_ready is None else active.http_ready
@@ -494,11 +492,7 @@ def _start(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, An
         _owned[service_id] = process
     try:
         waiter(
-            lambda: ready(api.service_endpoint(service_id), strict=True),
-            120,
-            label=title,
-            process=process,
-            interval=0.5,
+            lambda: ready(service_endpoint(service_id), strict=True), 120, label=title, process=process, interval=0.5
         )
     except BaseException:
         _stop_process(service_id, active)
@@ -536,7 +530,7 @@ def _stop(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any
             if not getattr(backend, "loaded", False):
                 raise RuntimeError(f"{service_id} framework is not running")
             backend.stop_backend()
-            api.invalidate_caches()
+            cache.invalidate_caches()
             return _state(service_id, active)
         if service_id == "koboldcpp":
             with _state_lock:
@@ -544,7 +538,7 @@ def _stop(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any
             if process is None or process.poll() is not None:
                 raise RuntimeError("koboldcpp framework is not owned by the workbench; it was left running")
             _stop_process("koboldcpp", active)
-            api.invalidate_caches()
+            cache.invalidate_caches()
             return _state("koboldcpp", active)
         with _state_lock:
             listener = _hosted.pop(service_id, None)
@@ -583,7 +577,7 @@ def _coding_model_route(service_id: str, active: ActionSeams, load: bool, model:
         backend.load_model(model)
     else:
         backend.unload_model()
-    api.invalidate_caches()
+    cache.invalidate_caches()
     return _state(service_id, active)
 
 
@@ -626,7 +620,7 @@ def _require_local_listener(service_id: str) -> None:
 
 def _listener_start(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     active = _seams(seams)
-    if _external_listener(service_id):
+    if is_external_listener(service_id):
         return _start(service_id, seams=active)
     _require_local_listener(service_id)
     return _start_local_listener(service_id, active)
@@ -634,7 +628,7 @@ def _listener_start(service_id: str, *, seams: ActionSeams | None = None) -> dic
 
 def _listener_stop(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     active = _seams(seams)
-    if _external_listener(service_id):
+    if is_external_listener(service_id):
         return _stop(service_id, seams=active)
     _require_local_listener(service_id)
     with _state_lock:
@@ -662,7 +656,7 @@ def start_many(service_ids: list[str], *, seams: ActionSeams | None = None) -> d
                 results.append({"id": service_id, "state": state})
             except Exception as error:
                 results.append({"id": service_id, "error": str(error)})
-        api.invalidate_caches()
+        cache.invalidate_caches()
         return {"results": results}
     finally:
         _action_lock.release()
@@ -695,7 +689,7 @@ def perform(
             result = _model_route(service_id, active, index, f"has no model {action} route", stage=stage, model=model)
         else:
             result = runners[action](service_id, seams=active)
-        api.invalidate_caches()
+        cache.invalidate_caches()
         return result
     finally:
         _action_lock.release()

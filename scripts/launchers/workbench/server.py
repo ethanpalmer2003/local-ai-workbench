@@ -7,11 +7,8 @@ import argparse
 import base64
 import hashlib
 import hmac
-import ipaddress
 import json
 import mimetypes
-import os
-import secrets
 import socket
 import threading
 from collections.abc import Callable
@@ -25,7 +22,6 @@ import requests
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import memory_units
-from scripts.launchers import launch_util
 from scripts.launchers.proxy_util import (
     ExclusiveThreadingHTTPServer,
     is_loopback_address,
@@ -33,171 +29,26 @@ from scripts.launchers.proxy_util import (
     send_bytes,
     send_json_error,
 )
-from scripts.launchers.runtime import memory_consumers
 from scripts.launchers.runtime.browser import open_browser
+from scripts.launchers.shared.log_evidence import log_tail
 from scripts.launchers.speech.asr.shared import practice_models
 from scripts.launchers.workbench import (
     actions,
-    api,
-    code_review,
-    documents,
+    auth,
     endpoints,
-    engine_view,
+    evidence_view,
     harnesses,
-    nonlocal_usage,
     output_images,
     speech_assets,
-    taxonomy_view,
+    status_view,
 )
+from scripts.launchers.workbench.routes import API_ROUTES, QUERY_ROUTES, runs_query
 from scripts.launchers.workbench.speech_assets import asset_path, practice_mount, practice_public
 
 UI_DIR = project_cfg.WORKBENCH_UI_DIR
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
-ENV_FILE = project_cfg.DATA_DIR / ".env"
-LOGIN_PAGE = (
-    b'<!doctype html><html lang="en"><head><meta charset="utf-8"><title></title>'
-    b"<style>html,body{margin:0;min-height:100%;background:#11151c}</style></head><body><script>"
-    b"(async()=>{const token=(prompt('Workbench token (WORKBENCH_TOKEN on the PC):')??'').trim();"
-    b"if(!token)return;const login=await fetch('/api/token',{method:'POST',"
-    b"headers:{'Content-Type':'application/json'},body:JSON.stringify({token})}).catch(()=>null);"
-    b"if(!login||!login.ok)return;try{localStorage.setItem('workbench-token',token)}catch(_){}"
-    b"location.reload()})();</script></body></html>"
-)
-
-
-def _workbench_token_env() -> str:
-    """The environment override for the workbench token, or an empty string when unset."""
-    return os.environ.get("WORKBENCH_TOKEN", "")
-
-
-def _env_value(key: str) -> str:
-    """A local setting from the process environment or the env file under DATA_DIR."""
-    env = os.environ.get(key, "").strip()
-    if env:
-        return env
-    if not ENV_FILE.is_file():
-        return ""
-    for line in ENV_FILE.read_text(encoding="utf-8", errors="replace").splitlines():
-        if line.startswith(f"{key}="):
-            return line.split("=", 1)[1].strip().strip("\"'")
-    return ""
-
-
-def _workbench_token() -> str:
-    """The access token: `WORKBENCH_TOKEN` env wins, else the value in the env file under DATA_DIR."""
-    env = _workbench_token_env()
-    if env:
-        return env
-    value = _env_value("WORKBENCH_TOKEN")
-    if value:
-        return value
-    text = ENV_FILE.read_text(encoding="utf-8", errors="replace") if ENV_FILE.is_file() else ""
-    token = secrets.token_urlsafe(32)
-    with ENV_FILE.open("a", encoding="utf-8") as stream:
-        if text and not text.endswith("\n"):
-            stream.write("\n")
-        stream.write(f"WORKBENCH_TOKEN={token}\n")
-    return token
-
-
-def _gateway_port(service_id: str) -> int | None:
-    """Loopback port behind the gateway for one service, or None when the service is unknown.
-
-    Kobold's gateway port is its Lite UI server. Practice never reaches here: mounted paths dispatch in-process.
-    """
-    endpoint = endpoints.ALL_SERVICE_ENDPOINTS.get(service_id)
-    if endpoint is None or not endpoint.gateway:
-        return None
-    if service_id == "koboldcpp" and endpoint.internal_port is not None:
-        return endpoint.internal_port
-    return endpoint.port
-
-
-def _routable(address: str) -> bool:
-    """Whether the address is a concrete local IPv4 address other machines can reach."""
-    try:
-        parsed = ipaddress.ip_address(address)
-    except ValueError:
-        return False
-    return not (parsed.is_loopback or parsed.is_unspecified)
-
-
-def _routed_lan_ip() -> str:
-    """The local address selecting this machine's default route, or "" when there is none."""
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        try:
-            probe.connect(("192.0.2.1", 9))
-            address = probe.getsockname()[0]
-        except OSError:
-            return ""
-    return address if _routable(address) else ""
-
-
-def _lan_ip() -> str:
-    """This machine's primary LAN address, or WORKBENCH_LAN_IP from env/data/.env when set.
-
-    Debian-family hosts map the hostname to 127.0.1.1, which other machines cannot reach.
-    """
-    override = _env_value("WORKBENCH_LAN_IP")
-    if override:
-        return override
-    try:
-        hostname_ip = socket.gethostbyname(socket.gethostname())
-    except OSError:
-        return socket.gethostname()
-    if _routable(hostname_ip):
-        return hostname_ip
-    return _routed_lan_ip() or hostname_ip
-
-
 DEFAULT_TAIL = 200
-QUERY_ROUTES = frozenset({"/api/log-tail", "/api/runs", "/api/output-images", "/api/output-image-info"})
 MAX_ACTION_BYTES = 4096
-
-
-def _memory_consumers() -> dict[str, Any]:
-    """RAM and VRAM consumers with Workbench listeners and model processes labeled."""
-    return api.cached("memory-consumers", 15, _build_memory_consumers)
-
-
-def _build_memory_consumers() -> dict[str, Any]:
-    labels = api.ui_metadata().get("service_labels", {})
-    endpoints = api.SERVICE_ENDPOINTS
-    ports = sorted(
-        {port for endpoint in endpoints.values() for port in (endpoint.port, endpoint.internal_port) if port}
-    )
-    pids_by_port = launch_util.listening_pids_by_port(ports)
-    roles: dict[int, str] = {}
-    for service_id, endpoint in endpoints.items():
-        label = str(labels.get(service_id, service_id))
-        for pid in pids_by_port.get(endpoint.port, []):
-            roles.setdefault(int(pid), f"{label} listener")
-        if endpoint.internal_port is not None:
-            for pid in pids_by_port.get(endpoint.internal_port, []):
-                roles.setdefault(int(pid), f"{label} model")
-    return memory_consumers.usage(workbench_pid=os.getpid(), roles=roles)
-
-
-API_ROUTES: dict[str, Callable[[], object]] = {
-    "/api/health": lambda: {"ok": True},
-    "/api/status": api.status,
-    "/api/models": api.model_rows,
-    "/api/vram-measurements": api.measurement_rows,
-    "/api/llm-test-data": api.llm_test_rows,
-    "/api/engines": engine_view.payload,
-    "/api/services": api.service_rows,
-    "/api/actions": actions.snapshot,
-    "/api/runs": api.recent_runs,
-    "/api/logs": api.log_rows,
-    "/api/docs": documents.rows,
-    "/api/review": code_review.rows,
-    "/api/ui": api.ui_metadata,
-    "/api/taxonomy": taxonomy_view.payload,
-    "/api/speech-models": actions.practice_catalog,
-    "/api/speech-lifecycle": actions.practice_lifecycle,
-    "/api/sub-usage": nonlocal_usage.usage,
-    "/api/memory-consumers": _memory_consumers,
-}
 
 
 @dataclass(frozen=True)
@@ -218,34 +69,13 @@ class ServerSeams:
     save_image: Callable[[bytes, str], str] | None = None
 
 
-@dataclass(frozen=True)
-class RunsQuery:
-    view: str | None = None
-    content: tuple[str, ...] = ()
-    media: tuple[str, ...] = ()
-
-
-def _csv_parameter(values: dict[str, list[str]], name: str) -> tuple[str, ...]:
-    raw = values.get(name, [])
-    return tuple(part for chunk in raw for part in chunk.split(",") if part)
-
-
-def _runs_query(query: str) -> RunsQuery:
-    values = parse_qs(query)
-    return RunsQuery(
-        view=values.get("view", [None])[0],
-        content=_csv_parameter(values, "content"),
-        media=_csv_parameter(values, "media"),
-    )
-
-
 class WorkbenchHandler(BaseHTTPRequestHandler):
     """Serve the dashboard shell and its read-only API."""
 
     seams: ServerSeams = ServerSeams()
 
     def _token(self) -> str:
-        return _workbench_token() if self.seams.token is None else self.seams.token()
+        return auth.workbench_token() if self.seams.token is None else self.seams.token()
 
     def _client_is_loopback(self) -> bool:
         """Whether this connection comes from this machine, which needs no token."""
@@ -265,7 +95,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
     def _gateway_unauthorized(self) -> None:
         """A browser navigation gets the token prompt; API fetches get the JSON 401."""
         if "text/html" in self.headers.get("Accept", ""):
-            send_bytes(self, 401, LOGIN_PAGE, "text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
+            send_bytes(self, 401, auth.LOGIN_PAGE, "text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
             return
         send_json_error(self, 401, "Workbench token required", "unauthorized")
 
@@ -322,7 +152,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             return
         if not self._authorized():
             if parsed.path in ("/", "/index.html"):
-                send_bytes(self, 401, LOGIN_PAGE, "text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
+                send_bytes(
+                    self, 401, auth.LOGIN_PAGE, "text/html; charset=utf-8", headers={"Cache-Control": "no-store"}
+                )
             else:
                 send_json_error(self, 401, "Workbench token required", "unauthorized")
             return
@@ -489,7 +321,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         onto the gateway prefix so a remote client never learns a 127.0.0.1 address.
         """
         service_id, _, tail = raw_path.removeprefix("/gateway/").partition("/")
-        port = _gateway_port(service_id)
+        port = endpoints.gateway_port(service_id)
         if port is None:
             send_json_error(self, 404, f"Unknown gateway service: {service_id}", "not_found")
             return
@@ -609,7 +441,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if not isinstance(address, tuple):
             raise RuntimeError("Workbench server address is not a host/port pair")
         return harnesses.payload(
-            bind_host=str(address[0]), workbench_port=int(address[1]), token=self._token(), lan_ip=_lan_ip()
+            bind_host=str(address[0]), workbench_port=int(address[1]), token=self._token(), lan_ip=auth.lan_ip()
         )
 
     def _dispatch(self, path: str) -> None:
@@ -674,7 +506,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if isinstance(model, str) and model in base_cfg.SDCPP_PROFILES:
             select = actions.select_sdcpp_profile if self.seams.image_profile is None else self.seams.image_profile
             select(model)
-        port = api.SERVICE_ENDPOINTS["sdcpp"].port
+        port = endpoints.SERVICE_ENDPOINTS["sdcpp"].port
         request_fn = requests.request if self.seams.request is None else self.seams.request
         try:
             upstream = request_fn(
@@ -724,10 +556,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             values = parse_qs(query)
             relative = values.get("path", [""])[0]
             lines = int(values.get("lines", [str(DEFAULT_TAIL)])[0])
-            return {"path": relative, "text": api.log_tail(relative, min(max(lines, 1), 2000))}
+            return {"path": relative, "text": log_tail(relative, min(max(lines, 1), 2000))}
         if path == "/api/runs":
-            selected = _runs_query(query)
-            return api.recent_runs(view=selected.view, content=selected.content or None, media=selected.media or None)
+            selected = runs_query(query)
+            return evidence_view.recent_runs(
+                view=selected.view, content=selected.content or None, media=selected.media or None
+            )
         if path == "/api/output-images":
             folder = parse_qs(query).get("folder", [""])[0]
             return output_images.output_images(folder)
@@ -740,13 +574,13 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             bind_host, port = str(address[0]), int(address[1])
         else:
             bind_host, port = base_cfg.WORKBENCH.host, base_cfg.WORKBENCH.port
-        status_payload = api.status()
+        status_payload = status_view.status()
         raw_workbench = status_payload.get("workbench")
         workbench: dict[str, object] = {}
         if isinstance(raw_workbench, dict):
             workbench.update(raw_workbench)
         workbench["host"] = bind_host
-        workbench.update(harnesses.lan_state(bind_host, port, _lan_ip()))
+        workbench.update(harnesses.lan_state(bind_host, port, auth.lan_ip()))
         return {**status_payload, "workbench": workbench}
 
     def _api(self, path: str, query: str) -> None:
@@ -793,11 +627,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     url = f"http://{args.host}:{args.port}/"
     print(f"[workbench] {url}", flush=True)
-    _workbench_token()
-    gateway = harnesses.start_gateways(args.host, _workbench_token, args.port)
+    auth.workbench_token()
+    gateway = harnesses.start_gateways(args.host, auth.workbench_token, args.port)
     if args.host not in LOOPBACK:
-        source = "WORKBENCH_TOKEN env" if _workbench_token_env() else f"token in {ENV_FILE}"
-        print(f"[workbench] LAN link: http://{_lan_ip()}:{args.port}/ (token from {source})", flush=True)
+        source = "WORKBENCH_TOKEN env" if auth.workbench_token_env() else f"token in {auth.ENV_FILE}"
+        print(f"[workbench] LAN link: http://{auth.lan_ip()}:{args.port}/ (token from {source})", flush=True)
     threading.Thread(target=actions.autostart_practice, name="speech-workspace", daemon=True).start()
     threading.Thread(target=actions.autostart_local_listeners, name="local-listeners", daemon=True).start()
     if not args.no_browser:

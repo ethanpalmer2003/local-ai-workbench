@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
-from scripts.launchers.workbench import api
+from scripts.launchers.workbench import models_view, ui_metadata
 
 
 class WorkbenchModelTests(unittest.TestCase):
@@ -20,7 +20,7 @@ class WorkbenchModelTests(unittest.TestCase):
             model = SimpleNamespace(
                 label="z/measured", group="z", category="llm-chat", path=weights, filename="weights.gguf", notes=""
             )
-            rows = api.model_rows(
+            rows = models_view.model_rows(
                 models=[model],
                 packages=(),
                 measured_reader=lambda: {"z/measured": 1234.5},
@@ -86,7 +86,7 @@ class WorkbenchModelTests(unittest.TestCase):
                     "updated": "2026-12-18T00:00:00+00:00",
                 },
             ]
-            rows = api.model_rows(
+            rows = models_view.model_rows(
                 models=models, packages=(), measured_reader=lambda: {}, measurement_reader=lambda: measurements
             )
             by_id = {row["id"]: row for row in rows}
@@ -100,7 +100,7 @@ class WorkbenchModelTests(unittest.TestCase):
                 by_id["asr/cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0-main.gguf"]["real_vram_mb"]
             )
             self.assertEqual(by_id["image/nova3d-xl"]["real_vram_mb"], 3254.5)
-            exposed = api.measurement_rows(measurements)
+            exposed = models_view.measurement_rows(measurements)
             self.assertEqual(
                 {row["model"] for row in exposed}, {"cohere-transcribe-2.0-q8_0", "nova3d-xl", "orphan-model"}
             )
@@ -117,7 +117,7 @@ class WorkbenchModelTests(unittest.TestCase):
             {"model_id": "d/image", "framework": "other-framework", "stage": "image"},
             {"model_id": "e/unknown", "framework": "other-framework", "stage": "unknown-stage"},
         ]
-        rows = api.measurement_rows(measurements)
+        rows = models_view.measurement_rows(measurements)
         self.assertEqual([row["default"] for row in rows][:2], [True, True])
         self.assertEqual([row["default"] for row in rows][3:], [False, False])
         self.assertEqual(rows[2]["default"], video_default is not None)
@@ -137,7 +137,9 @@ class WorkbenchModelTests(unittest.TestCase):
             )
 
         models = [model("z/coding", coding.category), model("z/chat", chat.category), model("z/image", image.category)]
-        rows = api.model_rows(models=models, packages=(), measured_reader=lambda: {}, measurement_reader=lambda: [])
+        rows = models_view.model_rows(
+            models=models, packages=(), measured_reader=lambda: {}, measurement_reader=lambda: []
+        )
         self.assertEqual(
             {row["id"]: row["context_tokens"] for row in rows},
             {"z/coding": contexts.REPO_WORK, "z/chat": contexts.CHAT, "z/image": None},
@@ -147,10 +149,10 @@ class WorkbenchModelTests(unittest.TestCase):
             {"model_id": f"z/{chat.label.rsplit('/', 1)[-1]}", "framework": "llamacpp", "stage": "llm"},
             {"model_id": f"z/{image.label.rsplit('/', 1)[-1]}", "framework": "sdcpp", "stage": "image"},
         ]
-        measured = {row["model"]: row["context_tokens"] for row in api.measurement_rows(measurements)}
-        self.assertEqual(measured[api._measurement_model_name(coding.label)], contexts.REPO_WORK)
-        self.assertEqual(measured[api._measurement_model_name(chat.label)], contexts.CHAT)
-        self.assertIsNone(measured[api._measurement_model_name(image.label)])
+        measured = {row["model"]: row["context_tokens"] for row in models_view.measurement_rows(measurements)}
+        self.assertEqual(measured[models_view._measurement_model_name(coding.label)], contexts.REPO_WORK)
+        self.assertEqual(measured[models_view._measurement_model_name(chat.label)], contexts.CHAT)
+        self.assertIsNone(measured[models_view._measurement_model_name(image.label)])
         self.assertEqual(contexts.model_context("llm-coding-dense"), contexts.REPO_WORK)
 
     def test_measurement_rows_collapse_builds_to_latest_per_combination(self):
@@ -179,7 +181,7 @@ class WorkbenchModelTests(unittest.TestCase):
                 "updated": "2026-02-01T00:00:00+00:00",
             },
         ]
-        rows = api.measurement_rows(measurements)
+        rows = models_view.measurement_rows(measurements)
         self.assertEqual(len(rows), 2)
         breeze = [row for row in rows if row["model"] == "breeze-tts-2-q4_0"]
         self.assertEqual(len(breeze), 1)
@@ -205,7 +207,7 @@ class WorkbenchModelTests(unittest.TestCase):
             {"model_id": f"{framework}/{model}", "framework": framework, "stage": stage}
             for framework, stage, model, _default, _default_model, _section in cases
         ]
-        rows = api.measurement_rows(measurements)
+        rows = models_view.measurement_rows(measurements)
         self.assertEqual(
             [(row["default"], row["default_model"], row["section"]) for row in rows],
             [
@@ -213,11 +215,11 @@ class WorkbenchModelTests(unittest.TestCase):
                 for _framework, _stage, _model, default, default_model, section in cases
             ],
         )
-        self.assertIn("cohere-transcribe-2.0-q8_0", api._default_model_names_for_stage("asr"))
-        self.assertIn("nova3d-xl", api._default_model_names_for_stage("image"))
+        self.assertIn("cohere-transcribe-2.0-q8_0", models_view._default_model_names_for_stage("asr"))
+        self.assertIn("nova3d-xl", models_view._default_model_names_for_stage("image"))
 
     def test_ui_metadata_lists_the_four_real_vram_sections(self):
-        sections = api.ui_metadata()["measurement_sections"]
+        sections = ui_metadata.ui_metadata()["measurement_sections"]
         self.assertEqual(len(sections), 4)
         self.assertEqual(
             [section["id"] for section in sections],
@@ -313,8 +315,8 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual(rows[0]["request_peak_mb"], 12.0)
 
     def test_models_use_backend_stage_groups_and_relative_file_paths(self):
-        rows = api.model_rows()
-        groups = api.ui_metadata()["model_groups"]
+        rows = models_view.model_rows()
+        groups = ui_metadata.ui_metadata()["model_groups"]
         group_ids = [group["id"] for group in groups]
         self.assertEqual(group_ids, ["asr", "llm", "image", "tts", "videogen", "modifiers"])
         self.assertEqual(
@@ -338,7 +340,7 @@ class WorkbenchModelTests(unittest.TestCase):
                 self.assertEqual(file_path.split("/", 1)[0], stage, (row["id"], file_path))
 
     def test_asr_models_expose_profile_frameworks_and_model_folders(self):
-        rows = api.model_rows()
+        rows = models_view.model_rows()
         by_id = {row["id"]: row for row in rows}
         self.assertEqual(
             by_id["asr/cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0.gguf"]["frameworks"], ["audiocpp"]
@@ -377,7 +379,9 @@ class WorkbenchModelTests(unittest.TestCase):
                 ),
             ]
             package = ModelPackage("z/bundle", "image", ("z/first", "z/second"))
-            rows = api.model_rows(models=models, packages=(package,), measured_reader=lambda: {"z/bundle": 500.0})
+            rows = models_view.model_rows(
+                models=models, packages=(package,), measured_reader=lambda: {"z/bundle": 500.0}
+            )
             merged = [row for row in rows if row["media"]]
             unmerged = [row for row in rows if not row["media"]]
             self.assertEqual([row["id"] for row in merged], ["z/bundle"])
@@ -398,14 +402,14 @@ class WorkbenchModelTests(unittest.TestCase):
             phased = ModelPackage(
                 "z/phased", "image", ("z/first", "z/second"), vram_phases=(("z/first",), ("z/second",))
             )
-            rows = api.model_rows(models=models, packages=(ignored, phased), measured_reader=lambda: {})
+            rows = models_view.model_rows(models=models, packages=(ignored, phased), measured_reader=lambda: {})
             by_id = {row["id"]: row for row in rows}
             self.assertEqual(by_id["z/ignored"]["estimated_vram_mb"], 0.3)
             self.assertEqual(by_id["z/phased"]["estimated_vram_mb"], 0.5)
             self.assertEqual(by_id["z/ignored"]["notes"], "")
 
     def test_measurement_rows_keep_windows_and_linux_apart(self):
-        rows = api.measurement_rows(
+        rows = models_view.measurement_rows(
             [
                 {
                     "model_id": "z/model",
@@ -498,7 +502,7 @@ class WorkbenchModelTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            rows = api.llm_test_rows(root=base)
+            rows = models_view.llm_test_rows(root=base)
         by_model = {row["model"]: row for row in rows}
         self.assertEqual(sorted(by_model), ["Qwen4-35B-A3B-UD-IQ4_XS.gguf", "Swift-IQ2_XS.gguf"])
         qwen = by_model["Qwen4-35B-A3B-UD-IQ4_XS.gguf"]
@@ -560,7 +564,7 @@ class WorkbenchModelTests(unittest.TestCase):
                 ),
             ]
             package = ModelPackage("z/main-package", "llm-coding", ("z/main", "z/main-mmproj"))
-            rows = api.model_rows(models=models, packages=(package,), measured_reader=lambda: {})
+            rows = models_view.model_rows(models=models, packages=(package,), measured_reader=lambda: {})
         self.assertEqual([row["id"] for row in rows], ["z/main-package"])
         self.assertFalse(rows[0]["media"])
         self.assertEqual(rows[0]["components"], ["z/main", "z/main-mmproj"])
@@ -615,7 +619,7 @@ class WorkbenchModelTests(unittest.TestCase):
             model = SimpleNamespace(
                 label="z/lora", group="z", category="image", path=weights, filename="lora/lora.bin", notes=""
             )
-            rows = api.model_rows(models=[model], packages=(), measured_reader=lambda: {})
+            rows = models_view.model_rows(models=[model], packages=(), measured_reader=lambda: {})
         self.assertTrue(rows[0]["modifier"])
         self.assertIsNone(rows[0]["components"])
         self.assertFalse(rows[0]["media"])

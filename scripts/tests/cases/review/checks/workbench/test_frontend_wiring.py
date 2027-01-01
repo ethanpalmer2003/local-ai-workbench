@@ -50,7 +50,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertIn("/practice", owners)
 
     def test_backend_owned_literals_include_coding_rows_and_modes(self):
-        metadata = frontend_wiring.workbench_api.ui_metadata()
+        metadata = frontend_wiring.ui_metadata.ui_metadata()
         owners = frontend_wiring._backend_owned_literals(
             item for item in frontend_wiring.stages.COMBINATIONS if item not in frontend_wiring.stages.STAGES
         )
@@ -105,7 +105,7 @@ class EmittedKeyTests(unittest.TestCase):
 
     def test_workbench_groups_mirror_backend_stages_and_default_frameworks(self):
         self.assertEqual(frontend_wiring._workbench_group_issues(), [])
-        self.assertEqual(frontend_wiring._workbench_naming_issues(frontend_wiring.workbench_api.ui_metadata()), [])
+        self.assertEqual(frontend_wiring._workbench_naming_issues(frontend_wiring.ui_metadata.ui_metadata()), [])
         self.assertEqual(frontend_wiring._workbench_endpoint_issues(), [])
         self.assertEqual(frontend_wiring._workbench_workspace_issues(), [])
         self.assertEqual(frontend_wiring._workbench_harness_issues(), [])
@@ -118,7 +118,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_wiring._workbench_review_issues(), [])
         self.assertEqual(frontend_wiring._workbench_media_choice_issues(), [])
         missing = frontend_wiring._workbench_unit_toggle_issues(
-            frontend_wiring.workbench_api.ui_metadata(), "<html>", "", "", ""
+            frontend_wiring.ui_metadata.ui_metadata(), "<html>", "", "", ""
         )
         self.assertTrue(any("header" in issue for issue in missing))
 

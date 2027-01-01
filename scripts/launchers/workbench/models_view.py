@@ -1,22 +1,11 @@
-"""Read-only workbench data: services, catalog models, GPU state, runs and logs.
-
-How to load each service by hand when it is not started here. Empty means the workbench Start
-button (via launch_all) is the way in because there is no dedicated batch for that service.
-"""
+"""Workbench model, measurement and LLM test-data read models."""
 
 import json
-import os
-import platform
 import re
-import time
 from collections.abc import Callable, Sequence
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypedDict
-
-import requests
 
 from scripts.benchmarks.shared.evidence import ENGINE_ALIASES
 from scripts.config import launcher_base as base_cfg
@@ -26,21 +15,13 @@ from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
 from scripts.config.models.packages import (
     CPU_ONLY_MODELS,
-    MEDIA_CATEGORIES,
     MODIFIER_PREFIXES,
     PACKAGES,
     is_media_package,
     media_member_group,
 )
 from scripts.config.shared import contexts
-from scripts.config.shared.framework_taxonomy import PURPOSE_TITLES
 from scripts.config.speech.asr.file_profiles import model_frameworks as asr_model_frameworks
-from scripts.launchers import launch_util
-from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
-from scripts.launchers.runtime.memory_consumers import RamRow, ram_snapshot
-from scripts.launchers.shared.log_evidence import LogRow
-from scripts.launchers.shared.log_evidence import log_rows as _log_rows
-from scripts.launchers.shared.log_evidence import log_tail as log_tail
 from scripts.launchers.shared.services.service_lifecycle import stage_for_category
 from scripts.launchers.shared.services.vram_estimate import (
     gguf_cpu_moe_estimate_mb,
@@ -50,30 +31,7 @@ from scripts.launchers.shared.services.vram_estimate import (
     stage_default_framework,
 )
 from scripts.launchers.speech.asr import selector as asr_selector
-from scripts.launchers.workbench import ui_metadata as ui_metadata_mod
-from scripts.launchers.workbench.endpoints import LISTENER_ENDPOINTS, ServiceEndpoint, service_categories
-from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS as SERVICE_ENDPOINTS
-from scripts.shared.io.paths import display_path
-from scripts.shared.processes import ready_url
-from scripts.shared.wait import http_ready
-
-RUN_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
-MAX_RUNS = 25
-
-SERVICE_BATS = ui_metadata_mod.SERVICE_BATS
-VIEW_COMMANDS = ui_metadata_mod.VIEW_COMMANDS
-GATEWAY_LINKS = ui_metadata_mod.GATEWAY_LINKS
-ui_metadata = ui_metadata_mod.ui_metadata
-ui_links = ui_metadata_mod.ui_links
-gateway_href = ui_metadata_mod.gateway_href
-
-
-ListenerMap = dict[int, list[int]]
-ListenerFinder = Callable[..., ListenerMap]
-ReadyProbe = Callable[[tuple[str, ServiceEndpoint]], bool]
-LoadedProbe = Callable[[tuple[str, ServiceEndpoint]], bool | None]
-FrameworkProbe = Callable[[tuple[str, ServiceEndpoint]], bool | None]
-LAZY_MODEL_SERVICES = frozenset({"llamacpp", "polystrata", "audiocpp", "sdcpp", "comfyui", "openwebui"})
+from scripts.launchers.workbench.cache import cached
 
 
 class ModelRow(TypedDict):
@@ -117,7 +75,11 @@ LLM_REPORT_PATTERNS = (
     "inference_engines/benchmark_coding_engines/**/report.json",
     "llm/benchmark_inference_engines/**/report.json",
 )
+
+
 LLM_SHARD = re.compile(r"-\d{5}-of-\d{5}(?=\.gguf|$)")
+
+
 LLM_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -255,104 +217,6 @@ def _llm_test_rows(root: Path) -> list[LLMTestRow]:
 def llm_test_rows(root: Path | None = None) -> list[LLMTestRow]:
     base = project_cfg.BENCHMARK_OUTPUT_DIR if root is None else root
     return cached(f"llm-test-data:{base}", 30, lambda: _llm_test_rows(base))
-
-
-class ServiceRow(TypedDict):
-    id: str
-    category: list[str]
-    port: int
-    internal_port: int | None
-    ready: bool
-    listening: bool
-    listener_kind: str
-    framework_loaded: bool | None
-    loaded: bool | None
-    pid: int | None
-    launch: str
-
-
-class RunRow(TypedDict):
-    area: str
-    run_id: str
-    name: str
-    content_type: str
-    media_types: list[str]
-    media: str
-    status: str
-    outcome: str
-    modified: float
-    report: str
-
-
-class GpuRow(TypedDict):
-    used_mb: float
-    total_mb: float | None
-    available_mb: float | None
-    process_used_mb: float | None
-    adapter_id: str | None
-
-
-def _ram_row() -> RamRow | None:
-    """Host RAM totals and usage in bytes, for the header and offload planning."""
-    return ram_snapshot()
-
-
-_gpu_cache: tuple[float, GpuRow | None] = (0.0, None)
-
-
-def _gpu_row() -> GpuRow | None:
-    """Snapshot the GPU, reusing a fifteen-second result so a polling page cannot spawn a process per view."""
-    global _gpu_cache
-    now = time.monotonic()
-    if now - _gpu_cache[0] < 15:
-        return _gpu_cache[1]
-    snapshot = get_adapter_snapshot() or get_gpu_memory_snapshot()
-    row: GpuRow | None = None
-    if snapshot is not None:
-        row = {
-            "used_mb": snapshot.used_mb,
-            "total_mb": snapshot.total_mb,
-            "available_mb": snapshot.available_mb,
-            "process_used_mb": snapshot.process_used_mb,
-            "adapter_id": snapshot.adapter_id,
-        }
-    _gpu_cache = (now, row)
-    return row
-
-
-@dataclass(frozen=True)
-class StatusSeams:
-    """Dashboard section providers for one status read."""
-
-    models: Callable[[], list[ModelRow]] | None = None
-    services: Callable[[], list[ServiceRow]] | None = None
-    gpu: Callable[[], GpuRow | None] | None = None
-    ram: Callable[[], RamRow | None] | None = None
-
-
-_cache: dict[str, tuple[float, Any]] = {}
-
-
-def cached[T](key: str, ttl: float, produce: Callable[[], T]) -> T:
-    """A generous server-side cache: repeat page loads coalesce instead of re-probing.
-
-    Static facts (catalog installs, run folders, log listings) keep long lives. Volatile service
-    state keeps a few seconds, which is long enough to coalesce a burst of page loads and short
-    enough to stay truthful. Actions invalidate the volatile keys (see invalidate_caches).
-    """
-    now = time.monotonic()
-    hit = _cache.get(key)
-    if hit is not None and now - hit[0] < ttl:
-        return hit[1]
-    value = produce()
-    _cache[key] = (now, value)
-    return value
-
-
-def invalidate_caches() -> None:
-    """Drop volatile service state after a workbench action changed it. Static facts stay cached."""
-    for key in ("services", "status", "memory-consumers"):
-        _cache.pop(key, None)
 
 
 MODEL_FILE_SUFFIXES = (".gguf", ".safetensors", ".bin", ".pt", ".pth", ".ckpt", ".onnx")
@@ -672,354 +536,3 @@ def _raw_model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any]
     package_rows = _package_rows({row["id"]: row for row in rows}, model_entries, package_entries)
     covered = {member for package in package_rows for member in package["components"] or []}
     return [*[row for row in rows if row["id"] not in covered], *package_rows]
-
-
-def _ready(item: tuple[str, ServiceEndpoint]) -> bool:
-    """One service's readiness probe, run beside the others instead of one after another."""
-    _service_id, endpoint = item
-    url = ready_url(endpoint.backend, endpoint.port) if endpoint.backend else f"http://127.0.0.1:{endpoint.port}/"
-    return http_ready(url, timeout=0.4)
-
-
-def _lazy_health(item: tuple[str, ServiceEndpoint]) -> dict[str, object] | None:
-    service_id, endpoint = item
-    if service_id not in LAZY_MODEL_SERVICES:
-        return None
-    try:
-        response = requests.get(f"http://127.0.0.1:{endpoint.port}/health", timeout=0.4)
-        if not response.ok:
-            return None
-        payload = response.json()
-    except (requests.RequestException, ValueError):
-        return None
-    return payload if isinstance(payload, dict) else None
-
-
-def _framework_loaded(item: tuple[str, ServiceEndpoint]) -> bool | None:
-    """Whether a lazy proxy has its framework backend process running."""
-    service_id, endpoint = item
-    if service_id == "koboldcpp":
-        port = endpoint.internal_port
-        return bool(port and http_ready(ready_url("koboldcpp", port), timeout=0.4))
-    payload = _lazy_health(item)
-    if payload is None:
-        return None
-    backend = payload.get("backend")
-    return backend == "loaded" if isinstance(backend, str) else None
-
-
-def _loaded_state(item: tuple[str, ServiceEndpoint]) -> bool | None:
-    """Whether the model weights are loaded. ComfyUI loads models per workflow, so unknown while up."""
-    service_id, _endpoint = item
-    if service_id not in LAZY_MODEL_SERVICES:
-        return None
-    framework = _framework_loaded(item)
-    if service_id == "comfyui":
-        return False if framework is False else None
-    return framework
-
-
-def service_endpoint(service_id: str) -> str:
-    """The readiness URL of one configured service."""
-    endpoint = LISTENER_ENDPOINTS[service_id]
-    if endpoint.backend:
-        return ready_url(endpoint.backend, endpoint.port)
-    return f"http://127.0.0.1:{endpoint.port}/"
-
-
-def service_rows() -> list[ServiceRow]:
-    """Configured services and their current readiness, without starting or stopping anything.
-
-    Readiness probing is the expensive part, so bursts of page loads share one 15-second result.
-    Workbench actions invalidate it explicitly, so post-action reads are never stale.
-    """
-    return cached("services", 15, _service_rows)
-
-
-def _service_rows(
-    *,
-    listening: ListenerFinder | None = None,
-    ready_probe: ReadyProbe | None = None,
-    loaded_probe: LoadedProbe | None = None,
-    framework_probe: FrameworkProbe | None = None,
-) -> list[ServiceRow]:
-    finder = launch_util.listening_pids_by_port if listening is None else listening
-    probe = _ready if ready_probe is None else ready_probe
-    loaded_probe_fn = _loaded_state if loaded_probe is None else loaded_probe
-    framework_probe_fn = _framework_loaded if framework_probe is None else framework_probe
-    listeners = finder(endpoint.port for endpoint in LISTENER_ENDPOINTS.values())
-    custom = ready_probe is not None or loaded_probe is not None or framework_probe is not None
-    if custom:
-        active = list(LISTENER_ENDPOINTS.items())
-        ready, loaded, framework = {}, {}, {}
-    else:
-        active = [item for item in LISTENER_ENDPOINTS.items() if listeners.get(item[1].port)]
-        ready = dict.fromkeys(LISTENER_ENDPOINTS, False)
-        loaded = dict.fromkeys(LISTENER_ENDPOINTS)
-        framework = {service_id: False if service_id == "koboldcpp" else None for service_id in LISTENER_ENDPOINTS}
-    if active:
-        ids = [service_id for service_id, _endpoint in active]
-        with ThreadPoolExecutor(max_workers=len(active)) as pool:
-            ready.update(zip(ids, pool.map(probe, active), strict=True))
-            loaded.update(zip(ids, pool.map(loaded_probe_fn, active), strict=True))
-            framework.update(zip(ids, pool.map(framework_probe_fn, active), strict=True))
-    return [
-        {
-            "id": service_id,
-            "category": list(service_categories(service_id)),
-            "port": endpoint.port,
-            "internal_port": endpoint.internal_port,
-            "ready": ready[service_id],
-            "listening": bool(listeners.get(endpoint.port)),
-            "listener_kind": endpoint.listener_kind,
-            "framework_loaded": framework[service_id],
-            "loaded": loaded[service_id],
-            "pid": (listeners.get(endpoint.port) or [None])[0],
-            "launch": SERVICE_BATS.get(service_id, ""),
-        }
-        for service_id, endpoint in LISTENER_ENDPOINTS.items()
-    ]
-
-
-OK_STATUSES = {"completed", "ok", "success", "succeeded", "done"}
-FAILED_STATUSES = {"failed", "error", "errored"}
-
-
-def _report_status(payload: dict[str, object], report: Path) -> str:
-    """The recorded top-level status, else the per-result states in the same report, else plain recorded.
-
-    Some runners write per-engine results without a top-level status. Their reports are still
-    recorded evidence, so the run status derives from those states instead of claiming otherwise.
-    Only a folder with no report at all is unrecorded.
-    """
-    recorded = str(payload.get("status") or "")
-    if recorded:
-        return recorded
-    if not report.is_file():
-        return "unrecorded"
-    results = payload.get("results")
-    states = (
-        {str(row["status"]) for row in results if isinstance(row, dict) and row.get("status") is not None}
-        if isinstance(results, list)
-        else set()
-    )
-    if not states:
-        return "recorded"
-    if states <= OK_STATUSES:
-        return "completed"
-    if "running" in states:
-        return "running"
-    if states & FAILED_STATUSES and not states & OK_STATUSES:
-        return "failed"
-    if states & OK_STATUSES:
-        return "partial"
-    if states & FAILED_STATUSES:
-        return "failed"
-    return sorted(states)[0]
-
-
-def _media_for(category: object) -> tuple[list[str], str]:
-    """The workbench media view ids and taxonomy title one recorded report category names.
-
-    The canonical media purposes come from the catalog taxonomy, so a legacy category written as
-    the purpose title (such as video for videogen) still resolves through the same owner.
-    """
-    key = str(category or "").strip().casefold()
-    if not key:
-        return [], ""
-    media = key if key in MEDIA_CATEGORIES else ""
-    if not media:
-        media = next((name for name in sorted(MEDIA_CATEGORIES) if PURPOSE_TITLES[name].casefold() == key), "")
-    if not media:
-        return [], ""
-    view = "images" if media == "image" else media
-    return [view], PURPOSE_TITLES[media]
-
-
-def _run_content_type(root: Path) -> str:
-    """Whether a run belongs to benchmark evidence or test evidence, from its root."""
-    try:
-        resolved = root.resolve()
-    except OSError:
-        resolved = root
-    benchmark = project_cfg.BENCHMARK_OUTPUT_DIR
-    try:
-        if resolved == benchmark.resolve() or root.name == benchmark.name:
-            return "benchmarks"
-    except OSError:
-        if root.name == benchmark.name:
-            return "benchmarks"
-    return "tests"
-
-
-def _run_row(path: Path, root: Path, view: str | None = None, *, base_dir: Path | None = None) -> RunRow | None:
-    base = project_cfg.BASE_DIR if base_dir is None else base_dir
-    try:
-        relative = path.relative_to(root)
-        modified = path.stat().st_mtime
-    except OSError:
-        return None
-    report = path / "artifacts" / "report.json"
-    payload: dict[str, object] = {}
-    if report.is_file():
-        try:
-            decoded = json.loads(report.read_text(encoding="utf-8"))
-            payload = decoded if isinstance(decoded, dict) else {}
-        except (OSError, ValueError):
-            payload = {}
-    area = (relative.parts[0] if relative.parts else path.name).replace("_", "-")
-    name = str(payload.get("name") or relative.as_posix())
-    media_types, media = _media_for(payload.get("category"))
-    if view is not None and view not in media_types:
-        return None
-    return {
-        "area": area,
-        "run_id": path.name,
-        "name": name,
-        "content_type": _run_content_type(root),
-        "media_types": media_types,
-        "media": media,
-        "status": _report_status(payload, report),
-        "outcome": str(payload.get("outcome") or path.parent.name),
-        "modified": modified,
-        "report": display_path(report, base) if report.is_file() else "",
-    }
-
-
-def recent_runs(
-    limit: int = MAX_RUNS,
-    view: str | None = None,
-    *,
-    content: Sequence[str] | None = None,
-    media: Sequence[str] | None = None,
-    roots: Sequence[Path] | None = None,
-    base_dir: Path | None = None,
-) -> list[RunRow]:
-    """The newest run folders under the configured evidence roots (cached 30 seconds)."""
-    active_roots = RUN_ROOTS if roots is None else tuple(roots)
-    content_key = tuple(content or ())
-    media_key = tuple(media or ())
-    key = f"runs:{limit}:{view or ''}:{content_key}:{media_key}:{active_roots}:{base_dir}"
-    return cached(
-        key,
-        30,
-        lambda: _recent_runs(limit, view, roots=active_roots, base_dir=base_dir, content=content_key, media=media_key),
-    )
-
-
-RUN_DISCOVERY_DEPTH = 7
-
-
-def _run_candidates(current: Path, depth: int, found: list[Path]) -> None:
-    """Run folders under current, in walk order, without descending into a folder that is one."""
-    if depth <= 0:
-        return
-    try:
-        entries = list(current.iterdir())
-    except OSError:
-        return
-    for entry in entries:
-        try:
-            if not entry.is_dir() or entry.is_symlink():
-                continue
-        except OSError:
-            continue
-        if entry.name.isdigit() and len(entry.name) >= 15:
-            try:
-                populated = any(entry.iterdir())
-            except OSError:
-                populated = False
-            if populated:
-                found.append(entry)
-                continue
-        _run_candidates(entry, depth - 1, found)
-
-
-def _run_matches(row: RunRow, content: set[str], media: set[str]) -> bool:
-    if content and row["content_type"] not in content:
-        return False
-    return not media or bool(media.intersection(row["media_types"]))
-
-
-def _recent_runs(
-    limit: int,
-    view: str | None,
-    roots: Sequence[Path],
-    base_dir: Path | None,
-    content: Sequence[str] = (),
-    media: Sequence[str] = (),
-) -> list[RunRow]:
-    """Newest runs first: shortlist by folder time before reading any report, so older runs cost a stat, not a parse."""
-    if limit <= 0:
-        return []
-    seen: set[Path] = set()
-    candidates: list[tuple[float, Path, Path]] = []
-    for root in roots:
-        if not root.is_dir():
-            continue
-        found: list[Path] = []
-        _run_candidates(root, RUN_DISCOVERY_DEPTH, found)
-        for path in found:
-            resolved = path.resolve()
-            if resolved in seen:
-                continue
-            seen.add(resolved)
-            try:
-                modified = path.stat().st_mtime
-            except OSError:
-                continue
-            candidates.append((modified, path, root))
-    candidates.sort(key=lambda item: item[0], reverse=True)
-    rows: list[RunRow] = []
-    content_filter = set(content)
-    media_filter = set(media)
-    for _modified, path, root in candidates:
-        row = _run_row(path, root, view, base_dir=base_dir)
-        if row is not None and _run_matches(row, content_filter, media_filter):
-            rows.append(row)
-            if len(rows) >= limit:
-                break
-    return rows
-
-
-def log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = None) -> list[LogRow]:
-    """Recent log and generated files inside the allowlisted roots (cached 30 seconds)."""
-    active_roots = tuple(roots) if roots is not None else None
-    return cached(f"logs:{active_roots}:{base_dir}", 30, lambda: _log_rows(roots=active_roots, base_dir=base_dir))
-
-
-def status(*, seams: StatusSeams | None = None) -> dict[str, object]:
-    """One dashboard response, with no write and no model start (cached 15 seconds)."""
-    if seams is not None:
-        return _status(seams)
-    return cached("status", 15, _status)
-
-
-def _status(seams: StatusSeams | None = None) -> dict[str, object]:
-    """Every section beside the others: the GPU sampler and readiness probes no longer queue in series."""
-    active = StatusSeams() if seams is None else seams
-    model_provider = model_rows if active.models is None else active.models
-    service_provider = service_rows if active.services is None else active.services
-    gpu_provider = _gpu_row if active.gpu is None else active.gpu
-    ram_provider = _ram_row if active.ram is None else active.ram
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        models_future = pool.submit(model_provider)
-        gpu_future = pool.submit(gpu_provider)
-        services_future = pool.submit(service_provider)
-        ram_future = pool.submit(ram_provider)
-        models = models_future.result()
-        gpu = gpu_future.result()
-        services = services_future.result()
-        ram = ram_future.result()
-    return {
-        "workbench": {
-            "host": base_cfg.WORKBENCH.host,
-            "port": base_cfg.WORKBENCH.port,
-            "platform": platform.platform(),
-            "pid": os.getpid(),
-        },
-        "gpu": gpu,
-        "ram": ram,
-        "services": services,
-        "models": {"total": len(models), "installed": sum(1 for row in models if row["installed"])},
-    }

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
-from scripts.launchers.workbench import api as workbench_api
+from scripts.launchers.workbench import models_view, ui_metadata
 
 UI_ROOTS = (project_cfg.SCRIPTS_DIR / "launchers", project_cfg.SCRIPTS_DIR / "shared")
 UI_SUFFIXES = frozenset({".js", ".cjs", ".html"})
@@ -134,18 +134,18 @@ def _model_label_issues() -> list[str]:
         filename="nested/dir/weights.gguf",
         notes="",
     )
-    rows = workbench_api.model_rows(
+    rows = models_view.model_rows(
         models=[sample], packages=(), measured_reader=lambda: {}, measurement_reader=lambda: []
     )
     filename = rows[0].get("filename")
     if _pathlike(filename):
         issues.append("workbench model filename column must use a basename")
-    measurement = workbench_api.measurement_rows(
+    measurement = models_view.measurement_rows(
         [{"model_id": "probe/nested/model.gguf", "framework": "x", "stage": "image"}]
     )[0]
     if _pathlike(measurement.get("model")):
         issues.append("workbench measurement model column must use a basename")
-    ui = workbench_api.ui_metadata()
+    ui = ui_metadata.ui_metadata()
     stage_rows = ui.get("stages")
     if isinstance(stage_rows, list):
         for row in stage_rows:
@@ -290,7 +290,7 @@ def _css_redundancy_issues() -> list[str]:
 
 
 def _ordering_issues() -> list[str]:
-    ui = workbench_api.ui_metadata()
+    ui = ui_metadata.ui_metadata()
     root = project_cfg.component("workbench").launcher_dir / "ui"
     settings = _read(root / "settings.js")
     app = _read(root / "app.js")
@@ -464,7 +464,7 @@ def _listener_marker_issues() -> list[str]:
 
 def _category_label_issues() -> list[str]:
     """Backend rows render labels owned by model categories, never a second frontend name."""
-    ui = workbench_api.ui_metadata()
+    ui = ui_metadata.ui_metadata()
     labels = model_cfg.CATEGORY_LABELS
     issues = []
     if not set(model_cfg.CATEGORIES) <= set(labels):
@@ -669,7 +669,7 @@ def _framework_option_issues() -> list[str]:
     """Every runtime row counts its framework options and labels choices when there is more than one."""
     root = project_cfg.component("workbench").launcher_dir / "ui"
     settings = _read(root / "settings.js")
-    ui = workbench_api.ui_metadata()
+    ui = ui_metadata.ui_metadata()
     issues: list[str] = []
     for group in ("stages", "coding", "multilingual", "listeners"):
         for row in ui.get(group, []):

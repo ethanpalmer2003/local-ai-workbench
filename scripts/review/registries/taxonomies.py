@@ -45,10 +45,10 @@ KNOWN_NON_LABELS: dict[tuple[str, str], str] = {
     ("scripts/download/models/metadata_summary.py", "NON_LANGUAGES"): (
         "an exclusion list of language metadata markers, not a label vocabulary"
     ),
-    ("scripts/launchers/workbench/api.py", "FAILED_STATUSES"): (
+    ("scripts/launchers/workbench/evidence_view.py", "FAILED_STATUSES"): (
         "benchmark output synonyms parsed by one adapter, not a vocabulary"
     ),
-    ("scripts/launchers/workbench/api.py", "OK_STATUSES"): (
+    ("scripts/launchers/workbench/evidence_view.py", "OK_STATUSES"): (
         "benchmark output synonyms parsed by one adapter, not a vocabulary"
     ),
     ("scripts/review/tools/ensure_hooks.py", "HOOK_TYPES"): ("git hook type names, not a label vocabulary"),

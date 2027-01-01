@@ -5,7 +5,7 @@ import unittest
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers.workbench import api, harnesses, server
+from scripts.launchers.workbench import harnesses, server, ui_metadata
 
 
 class WorkbenchUiTests(unittest.TestCase):
@@ -33,7 +33,7 @@ class WorkbenchUiTests(unittest.TestCase):
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         script = (ui_dir / "settings.js").read_text(encoding="utf-8")
         speech_html = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")
-        rows = {row["id"]: row for row in api.ui_metadata()["stages"]}
+        rows = {row["id"]: row for row in ui_metadata.ui_metadata()["stages"]}
         for stage in ("image", "videogen"):
             self.assertEqual(rows[stage]["control"], "select")
             self.assertTrue(rows[stage]["model"])
@@ -115,7 +115,7 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         css = (ui_dir / "styles.css").read_text(encoding="utf-8")
         speech = (ui_dir / "speech" / "speech.css").read_text(encoding="utf-8")
-        stages = {row["id"]: row for row in api.ui_metadata()["stages"]}
+        stages = {row["id"]: row for row in ui_metadata.ui_metadata()["stages"]}
         self.assertIn("bottom: auto; max-height: 96vh;", css)
         self.assertIn(".slider-panel { width: min(720px, 96vw);", css)
         self.assertNotIn("#model-settings-panel { width:", css)
@@ -150,7 +150,7 @@ class WorkbenchUiTests(unittest.TestCase):
             *profile_cfg.VIDEO_GENERATION_DEFAULTS.values(),
         ):
             self.assertEqual(defaults["seed"], 42)
-        image_defaults = api.ui_metadata()["image_defaults"]["nova3d-q4"]
+        image_defaults = ui_metadata.ui_metadata()["image_defaults"]["nova3d-q4"]
         self.assertEqual(image_defaults["width"], 832)
         self.assertEqual(image_defaults["height"], 1216)
         self.assertEqual(image_defaults["seed"], 42)
@@ -267,7 +267,7 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_no_not_in_use_tab(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
-        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertIn("evidence", views)
         self.assertEqual(views["evidence"]["label"], "Evidence")
         self.assertNotIn("benchmarks", views)
@@ -282,7 +282,7 @@ class WorkbenchUiTests(unittest.TestCase):
 
     def test_full_stack_test_tab_id_matches_its_label(self):
         app = (server.UI_DIR / "app.js").read_text(encoding="utf-8")
-        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertEqual(views["fullstacktest"]["label"], "Full stack test")
         self.assertEqual(views["fullstacktest"]["group"], "tests")
         self.assertNotIn("label: 'Full stack test'", app)
@@ -293,7 +293,7 @@ class WorkbenchUiTests(unittest.TestCase):
         from scripts.download.frameworks import framework_catalog
         from scripts.launchers.workbench import taxonomy_view
 
-        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertEqual(views["taxonomy"]["label"], "Taxonomy")
         self.assertEqual(views["taxonomy"]["group"], "data")
         payload = taxonomy_view.payload()
@@ -406,7 +406,7 @@ class WorkbenchUiTests(unittest.TestCase):
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         view = (ui_dir / "views" / "docs.js").read_text(encoding="utf-8")
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
-        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertEqual(views["docs"]["label"], "Docs")
         self.assertEqual(views["docs"]["group"], "data")
         self.assertNotIn("label: 'Docs'", app)
@@ -450,7 +450,7 @@ class WorkbenchUiTests(unittest.TestCase):
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
         links = (ui_dir / "views" / "links.js").read_text(encoding="utf-8")
-        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertEqual(views["links"]["label"], "Links")
         self.assertEqual(views["links"]["group"], "main")
         self.assertIn("links: links.render", app)
@@ -466,7 +466,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("toggleButton(status.text", links)
         self.assertNotIn("serviceActionButtons", links)
         self.assertIn("resourceTable(rows, { columns: LINK_COLUMNS })", links)
-        workbench_rows = {row["id"] for row in api.ui_metadata()["links"]["workbench"]}
+        workbench_rows = {row["id"] for row in ui_metadata.ui_metadata()["links"]["workbench"]}
         self.assertEqual(workbench_rows, {"llama_ui", "kobold_lite"})
         self.assertNotIn("modelsettings", workbench_rows)
         self.assertNotIn("practice", workbench_rows)
@@ -551,7 +551,7 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         tests = (ui_dir / "views" / "tests.js").read_text(encoding="utf-8")
-        metadata = api.ui_metadata()
+        metadata = ui_metadata.ui_metadata()
         views = {row["id"] for row in metadata["views"]}
         renderer_block = app.split("const RENDERERS = {", 1)[1].split("};", 1)[0]
         renderers = set(re.findall(r"(\w+)\s*:", renderer_block))
@@ -567,7 +567,7 @@ class WorkbenchUiTests(unittest.TestCase):
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
         view = (ui_dir / "views" / "nonlocal.js").read_text(encoding="utf-8")
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
-        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertNotIn("subusage", views)
         self.assertIn("subusageView.render", settings)
         self.assertIn('id="subusage-toggle"', html)
@@ -579,7 +579,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("api.setMemoryUnit", app)
         self.assertIn("ui.memory_unit", app)
         self.assertIn("/api/memory-unit", api_script)
-        self.assertIn(api.ui_metadata()["memory_unit"], ("GiB", "GB"))
+        self.assertIn(ui_metadata.ui_metadata()["memory_unit"], ("GiB", "GB"))
 
     def test_model_settings_follow_the_plain_workbench_defaults(self):
         ui_dir = server.UI_DIR
@@ -595,7 +595,7 @@ class WorkbenchUiTests(unittest.TestCase):
         view = (ui_dir / "views" / "evidence.js").read_text(encoding="utf-8")
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
         components = (ui_dir / "components.js").read_text(encoding="utf-8")
-        self.assertNotIn("evidence_filters", api.ui_metadata())
+        self.assertNotIn("evidence_filters", ui_metadata.ui_metadata())
         self.assertIn("const COLUMNS = ['Type', 'Area', 'Media', 'Path', 'Status', 'date']", view)
         self.assertIn("dateText(row.modified)", view)
         self.assertIn("column-filter-button", components)
@@ -640,7 +640,7 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
         view = (ui_dir / "views" / "memory.js").read_text(encoding="utf-8")
-        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertNotIn("memory", views)
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         settings = (ui_dir / "settings.js").read_text(encoding="utf-8")
@@ -675,7 +675,7 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
-        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertEqual(views["harnesses"]["label"], "Harnesses")
         self.assertEqual(views["harnesses"]["group"], "main")
         self.assertNotIn("label: 'Harnesses'", app)
@@ -697,7 +697,7 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
-        metadata = api.ui_metadata()
+        metadata = ui_metadata.ui_metadata()
         self.assertEqual([row["id"] for row in metadata["view_groups"]], ["main", "data", "tests"])
         self.assertEqual([row["label"] for row in metadata["view_groups"]], ["Control", "Data", "Static"])
         groups = {}
@@ -891,8 +891,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("syncStatus", settings)
         self.assertIn("coding-model", settings)
         self.assertIn("row.models", settings)
-        self.assertIn("Dense coding LLM", api.ui_metadata()["coding"][0]["title"])
-        self.assertIn("MoE coding LLM", api.ui_metadata()["coding"][1]["title"])
+        self.assertIn("Dense coding LLM", ui_metadata.ui_metadata()["coding"][0]["title"])
+        self.assertIn("MoE coding LLM", ui_metadata.ui_metadata()["coding"][1]["title"])
         self.assertNotIn("workbenchRuntime", settings)
         self.assertNotIn("id: 'workbench'", settings)
 
@@ -995,7 +995,7 @@ class WorkbenchUiTests(unittest.TestCase):
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
         view = (ui_dir / "views" / "engines.js").read_text(encoding="utf-8")
         components = (ui_dir / "components.js").read_text(encoding="utf-8")
-        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertEqual(views["llmengines"]["label"], "LLM engines")
         self.assertEqual(views["llmengines"]["group"], "data")
         self.assertIn("llmengines: engines.render", app)
@@ -1017,7 +1017,7 @@ class WorkbenchUiTests(unittest.TestCase):
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
         view = (ui_dir / "views" / "review.js").read_text(encoding="utf-8")
-        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertEqual(views["review"]["label"], "Review")
         self.assertEqual(views["review"]["group"], "data")
         self.assertIn("review: review.render", app)

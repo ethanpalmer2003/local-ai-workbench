@@ -15,8 +15,15 @@ from scripts.launchers import coding_local
 from scripts.launchers.shared.services import service_lifecycle
 from scripts.launchers.speech.asr.shared import practice_runtime, stages
 from scripts.launchers.speech.both.audiocpp import audiocpp_catalog
-from scripts.launchers.workbench import api as workbench_api
-from scripts.launchers.workbench import harness_defs, taxonomy_view, ui_links
+from scripts.launchers.workbench import (
+    endpoints,
+    evidence_view,
+    harness_defs,
+    models_view,
+    taxonomy_view,
+    ui_links,
+    ui_metadata,
+)
 from scripts.review.checks.workbench import ui_contract
 from scripts.review.checks.workbench.frontend_core import (
     SETTINGS_CONTRACTS,
@@ -61,18 +68,18 @@ def _workbench_data_issues() -> list[str]:
 def _workbench_service_issues() -> list[str]:
     """Service categories come from the default framework map, not the workbench endpoint table."""
     issues: list[str] = []
-    fields = getattr(workbench_api.ServiceEndpoint, "__dataclass_fields__", {})
+    fields = getattr(endpoints.ServiceEndpoint, "__dataclass_fields__", {})
     if "category" in fields:
         issues.append("workbench ServiceEndpoint owns categories; derive them from DEFAULT_FRAMEWORKS")
     defaults = {framework_id for framework_id in DEFAULT_FRAMEWORKS.values() if framework_id is not None}
-    missing = sorted(defaults - set(workbench_api.SERVICE_ENDPOINTS))
+    missing = sorted(defaults - set(endpoints.SERVICE_ENDPOINTS))
     if missing:
         issues.append(f"workbench default frameworks {missing} have no service endpoint")
     for category, framework_id in DEFAULT_FRAMEWORKS.items():
-        if framework_id is not None and category not in workbench_api.service_categories(framework_id):
+        if framework_id is not None and category not in endpoints.service_categories(framework_id):
             issues.append(f"workbench default framework {framework_id} does not claim category {category}")
-    for service_id in workbench_api.SERVICE_ENDPOINTS:
-        categories = workbench_api.service_categories(service_id)
+    for service_id in endpoints.SERVICE_ENDPOINTS:
+        categories = endpoints.service_categories(service_id)
         if any(DEFAULT_FRAMEWORKS.get(category) != service_id for category in categories):
             issues.append(f"workbench service {service_id} claims a non-default category")
     return issues
@@ -361,7 +368,7 @@ def _surface_naming_issues(
 def _workbench_naming_issues(metadata: dict[str, object]) -> list[str]:
     views = metadata.get("views")
     routes = metadata.get("routes")
-    link_rows = workbench_api.ui_links()
+    link_rows = ui_links.ui_links()
     links, services = link_rows.get("workbench", []), link_rows.get("services", [])
     if not isinstance(views, list) or not isinstance(routes, dict) or not isinstance(links, list):
         return ["workbench naming audit needs views, routes and Links rows"]
@@ -391,9 +398,9 @@ def _workbench_link_issues() -> list[str]:
     return issues
 
 
-def _endpoint_link_issues(row: dict[str, str], endpoints: dict[str, workbench_api.ServiceEndpoint]) -> list[str]:
+def _endpoint_link_issues(row: dict[str, str], service_endpoints: dict[str, endpoints.ServiceEndpoint]) -> list[str]:
     service_id = row["id"]
-    endpoint = endpoints.get(service_id) or workbench_api.LISTENER_ENDPOINTS.get(service_id)
+    endpoint = service_endpoints.get(service_id) or endpoints.LISTENER_ENDPOINTS.get(service_id)
     if endpoint is None:
         return [f"Links row {service_id!r} has no workbench endpoint"]
     issues: list[str] = []
@@ -404,7 +411,7 @@ def _endpoint_link_issues(row: dict[str, str], endpoints: dict[str, workbench_ap
         issues.append(f"Links row {service_id!r} direct URL must derive from its endpoint")
     if row["proxy"] != expected_proxy:
         issues.append(f"Links row {service_id!r} proxy URL must derive from its endpoint")
-    expected_gateway = workbench_api.gateway_href(service_id)
+    expected_gateway = endpoints.gateway_href(service_id)
     if row["gateway"] != expected_gateway:
         issues.append(f"Links row {service_id!r} gateway must derive from its endpoint")
     return issues
@@ -412,15 +419,15 @@ def _endpoint_link_issues(row: dict[str, str], endpoints: dict[str, workbench_ap
 
 def _workbench_endpoint_issues() -> list[str]:
     """Endpoints own ports, gateway exposure and URL rows. The runtime table only renders them."""
-    endpoints = workbench_api.SERVICE_ENDPOINTS
+    service_endpoints = endpoints.SERVICE_ENDPOINTS
     issues: list[str] = []
-    for row in workbench_api.ui_links()["services"]:
-        issues.extend(_endpoint_link_issues(row, endpoints))
-    for service_id, link in workbench_api.GATEWAY_LINKS.items():
-        expected = workbench_api.gateway_href(service_id)
+    for row in ui_links.ui_links()["services"]:
+        issues.extend(_endpoint_link_issues(row, service_endpoints))
+    for service_id, link in ui_metadata.GATEWAY_LINKS.items():
+        expected = endpoints.gateway_href(service_id)
         if not expected or link["href"] != expected:
             issues.append(f"gateway link for {service_id!r} must be its /gateway/<id>/ UI root")
-    for service_id, endpoint in endpoints.items():
+    for service_id, endpoint in service_endpoints.items():
         if not isinstance(endpoint.gateway, bool):
             issues.append(f"endpoint {service_id!r} gateway must be a bool exposure flag")
     return issues
@@ -549,7 +556,7 @@ def _workbench_table_sort_issues() -> list[str]:
 def _workbench_measurement_issues() -> list[str]:
     """Real VRAM tables split on the backend default-framework flag, not UI framework lists."""
     issues: list[str] = []
-    rows = workbench_api.measurement_rows(
+    rows = models_view.measurement_rows(
         measurements=[
             {"model_id": "probe/default", "framework": DEFAULT_FRAMEWORKS["image"], "stage": "image"},
             {"model_id": "probe/other", "framework": "other-framework", "stage": "image"},
@@ -557,7 +564,7 @@ def _workbench_measurement_issues() -> list[str]:
     )
     if [row.get("default") for row in rows] != [True, False]:
         issues.append("workbench measurement rows must flag default frameworks per stage")
-    sections = workbench_api.ui_metadata().get("measurement_sections")
+    sections = ui_metadata.ui_metadata().get("measurement_sections")
     if not isinstance(sections, list) or [row.get("id") for row in sections if isinstance(row, dict)] != [
         "default_framework_default_model",
         "default_framework_other_model",
@@ -574,7 +581,7 @@ def _workbench_measurement_issues() -> list[str]:
 def _workbench_evidence_issues() -> list[str]:
     """Evidence uses one table with backend-exposed run content and media fields."""
     issues: list[str] = []
-    annotations = getattr(workbench_api.RunRow, "__annotations__", {})
+    annotations = getattr(evidence_view.RunRow, "__annotations__", {})
     for field in ("content_type", "media_types"):
         if field not in annotations:
             issues.append(f"workbench run rows must expose {field}")
@@ -686,13 +693,14 @@ def _workbench_nonlocal_usage_issues(
 
 def _workbench_usage_issues() -> list[str]:
     """Nonlocal key usage and the global memory unit toggle stay backend-driven."""
-    metadata = workbench_api.ui_metadata()
+    metadata = ui_metadata.ui_metadata()
     html = read(WORKBENCH_UI / "index.html")
     app_js = read(WORKBENCH_UI / "app.js")
     api_js = read(WORKBENCH_UI / "api.js")
     components_js = read(WORKBENCH_UI / "components.js")
     view_source = read(WORKBENCH_UI / "views" / "nonlocal.js")
-    server_source = read(project_cfg.component("workbench").launcher_dir / "server.py")
+    launcher_dir = project_cfg.component("workbench").launcher_dir
+    server_source = read(launcher_dir / "server.py") + read(launcher_dir / "routes.py")
     return [
         *_workbench_unit_toggle_issues(metadata, html, app_js, api_js, components_js),
         *_workbench_nonlocal_usage_issues(metadata, api_js, server_source, view_source),
@@ -731,7 +739,7 @@ def _workbench_settings_layout_issues() -> list[str]:
 
 def _workbench_three_row_issues() -> list[str]:
     """Harnesses occupy the first row. data views sit in the middle. static pages last."""
-    metadata = workbench_api.ui_metadata()
+    metadata = ui_metadata.ui_metadata()
     groups = metadata.get("view_groups")
     order = [row.get("id") for row in groups if isinstance(row, dict)] if isinstance(groups, list) else []
     if order != ["main", "data", "tests"]:
@@ -777,7 +785,7 @@ def _workbench_shared_table_issues() -> list[str]:
 
 
 def _workbench_review_issues() -> list[str]:
-    metadata = workbench_api.ui_metadata()
+    metadata = ui_metadata.ui_metadata()
     views = {row.get("id"): row for row in metadata.get("views", []) if isinstance(row, dict)}
     issues: list[str] = []
     if views.get("review", {}).get("label") != "Review" or views.get("review", {}).get("group") != "data":
@@ -785,7 +793,8 @@ def _workbench_review_issues() -> list[str]:
     api_js = read(WORKBENCH_UI / "api.js")
     app_js = read(WORKBENCH_UI / "app.js")
     view = read(WORKBENCH_UI / "views" / "review.js")
-    server_source = read(project_cfg.component("workbench").launcher_dir / "server.py")
+    launcher_dir = project_cfg.component("workbench").launcher_dir
+    server_source = read(launcher_dir / "server.py") + read(launcher_dir / "routes.py")
     checks = (
         ("review: () => getJson('/api/review')" in api_js, "workbench api.js needs /api/review"),
         ("review: review.render" in app_js, "workbench app.js needs the review renderer"),
@@ -797,7 +806,7 @@ def _workbench_review_issues() -> list[str]:
 
 
 def _workbench_media_choice_issues() -> list[str]:
-    metadata = workbench_api.ui_metadata()
+    metadata = ui_metadata.ui_metadata()
     rows = {row.get("id"): row for row in metadata.get("stages", []) if isinstance(row, dict)}
     issues: list[str] = []
     for stage in ("image", "videogen"):
@@ -835,7 +844,7 @@ def _workbench_taxonomy_issues() -> list[str]:
 
 def _workbench_group_issues() -> list[str]:
     """Workbench tabs, endpoints, owners and harness routes must mirror backend ownership."""
-    metadata = workbench_api.ui_metadata()
+    metadata = ui_metadata.ui_metadata()
     return [
         *_workbench_service_issues(),
         *_workbench_stage_issues(metadata),

@@ -9,7 +9,7 @@ from typing import Any, cast
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.launchers import launch_all
-from scripts.launchers.workbench import actions, api
+from scripts.launchers.workbench import actions, endpoints
 
 
 class WorkbenchActionTests(unittest.TestCase):
@@ -23,16 +23,16 @@ class WorkbenchActionTests(unittest.TestCase):
 
     @contextmanager
     def _non_hosted_endpoint(self):
-        api.LISTENER_ENDPOINTS["strata"] = api.ServiceEndpoint(8099)
+        endpoints.LISTENER_ENDPOINTS["strata"] = endpoints.ServiceEndpoint(8099)
         try:
             yield "strata"
         finally:
-            api.LISTENER_ENDPOINTS.pop("strata", None)
+            endpoints.LISTENER_ENDPOINTS.pop("strata", None)
 
     def test_workbench_actions_expose_every_listener_service(self):
         rows = actions.snapshot()
         ids = {row["id"] for row in rows}
-        self.assertEqual(ids, set(api.LISTENER_ENDPOINTS))
+        self.assertEqual(ids, set(endpoints.LISTENER_ENDPOINTS))
         self.assertIn("koboldcpp", ids)
         self.assertIn("asr", ids)
         self.assertIn("sdcpp", ids)
@@ -158,12 +158,12 @@ class WorkbenchActionTests(unittest.TestCase):
 
         seams = actions.ActionSeams(port_listening=lambda _port: False, start=start)
         actions.autostart_local_listeners(seams=seams)
-        self.assertEqual(started, list(actions.LOCAL_LISTENERS))
+        self.assertEqual(started, list(endpoints.LOCAL_LISTENERS))
         self.assertIn("openwebui", started)
 
     def test_local_listeners_autostart_leave_a_listening_service_alone(self):
         started: list[str] = []
-        busy = api.SERVICE_ENDPOINTS["polystrata"].port
+        busy = endpoints.SERVICE_ENDPOINTS["polystrata"].port
 
         def start(service_id: str) -> dict[str, Any]:
             started.append(service_id)
@@ -171,7 +171,7 @@ class WorkbenchActionTests(unittest.TestCase):
 
         seams = actions.ActionSeams(port_listening=lambda port: port == busy, start=start)
         actions.autostart_local_listeners(seams=seams)
-        expected = [service for service in actions.LOCAL_LISTENERS if service != "polystrata"]
+        expected = [service for service in endpoints.LOCAL_LISTENERS if service != "polystrata"]
         self.assertEqual(started, expected)
 
     def test_local_listener_framework_start_and_stop_leaves_listener_running(self):
@@ -236,7 +236,7 @@ class WorkbenchActionTests(unittest.TestCase):
             stopped_state = actions._stop("polystrata", seams=seams)
         finally:
             actions.local_listeners.start = original
-        endpoint = api.SERVICE_ENDPOINTS["polystrata"]
+        endpoint = endpoints.SERVICE_ENDPOINTS["polystrata"]
         self.assertEqual(started, [("polystrata", endpoint.port, endpoint.internal_port)])
         self.assertEqual(launch_calls, [])
         self.assertEqual(stopped, ["listener"])

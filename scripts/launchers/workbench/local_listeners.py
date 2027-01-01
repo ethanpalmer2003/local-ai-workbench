@@ -9,8 +9,9 @@ from scripts.launchers.proxy_util import ThreadedServer
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.speech.both.audiocpp import audiocpp_proxy
 from scripts.launchers.workbench import asr_listener
+from scripts.launchers.workbench.endpoints import LOCAL_LISTENERS
 
-SERVICES = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "openwebui", "polystrata", "sdcpp")
+SERVICES = LOCAL_LISTENERS
 
 
 def start(

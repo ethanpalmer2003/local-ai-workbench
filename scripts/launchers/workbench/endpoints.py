@@ -6,6 +6,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
+from scripts.shared.processes import ready_url
 
 
 @dataclass(frozen=True)
@@ -94,3 +95,33 @@ def gateway_href(service_id: str) -> str:
     """The token-gated workbench gateway UI path for a gateway-enabled service, else empty."""
     endpoint = ALL_SERVICE_ENDPOINTS.get(service_id)
     return f"/gateway/{service_id}/" if endpoint is not None and endpoint.gateway else ""
+
+
+LOCAL_LISTENERS = ("asr", "audiocpp", "comfyui", "koboldcpp", "llamacpp", "openwebui", "polystrata", "sdcpp")
+
+
+def is_external_listener(service_id: str) -> bool:
+    """Whether the service endpoint is an external listener the Workbench only toggles."""
+    endpoint = LISTENER_ENDPOINTS.get(service_id)
+    return endpoint is not None and endpoint.listener_kind == "external"
+
+
+def service_endpoint(service_id: str) -> str:
+    """The readiness URL of one configured service."""
+    endpoint = LISTENER_ENDPOINTS[service_id]
+    if endpoint.backend:
+        return ready_url(endpoint.backend, endpoint.port)
+    return f"http://127.0.0.1:{endpoint.port}/"
+
+
+def gateway_port(service_id: str) -> int | None:
+    """Loopback port behind the gateway for one service, or None when the service is unknown.
+
+    Kobold's gateway port is its Lite UI server. Practice never reaches here: mounted paths dispatch in-process.
+    """
+    endpoint = ALL_SERVICE_ENDPOINTS.get(service_id)
+    if endpoint is None or not endpoint.gateway:
+        return None
+    if service_id == "koboldcpp" and endpoint.internal_port is not None:
+        return endpoint.internal_port
+    return endpoint.port
