@@ -1,8 +1,8 @@
 # New models
 
-Where to look for new models, by catalog category. Current local families stay in the
-[model families table](README.md#model-families-to-track). parameter splits stay in
-[future models](FUTURE-MODELS.md). Nothing here installs anything: candidates still pass
+Where to look for new models, by catalog category. Current local families live in the [model catalog](catalog.json). Parameter splits live in
+[future_models.json](future_models.json) and render with
+`python -m src.tools.reporting.model_memory --future`. Nothing here installs anything: candidates still pass
 `model_admin add`, aged adoption, and a trial before replacing a default.
 
 ## Primary sources: leaderboards
@@ -71,8 +71,8 @@ Native any-to-any models to screen later. None installed.
 ## Families under watch
 
 Standing watch list, screened when a release lands: Gemma, Mistral, Qwen, Inkling and Muse
-Glimmer. Current local models and per-family status stay in the
-[families table](README.md#model-families-to-track). This page only states where to look.
+Glimmer. Current local models live in the [model catalog](catalog.json). This page only states
+where to look.
 
 ## Local heavier MoE candidates
 

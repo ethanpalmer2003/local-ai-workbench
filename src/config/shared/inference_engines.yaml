@@ -52,7 +52,7 @@
   evidence: >-
     stale practice comparison, re-run before quoting. Qwen4 500s on load: its catalog checkpoint is a
     Strata pack directory, not a GGUF.
-  note: No catalog row. Update through Lemonade's own app.
+  note: Catalog row lemonade_server updates the standalone MSI from GitHub releases.
   revisit: a re-run of the practice comparison
 - engine: Strata
   focus: generic

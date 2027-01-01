@@ -18,7 +18,7 @@ python -m src.launchers.speech.asr.parakeetcpp.transcribe --profile nemotron --b
 - CPU -> `--build cpu`. Default Vulkan -> `Vulkan0`. Settings: `PARAKEETCPP_ASR`, four threads.
 - `--timestamps`, `--json`, `--no-vad`, `--model PATH`, `--vad-model PATH` provide explicit overrides.
 - Updater tracks official stable assets without executing version checks. All three models have resident comparison adapters. v3, Fluid Speech Pro and CPU Nemotron practice gateways are available.
-- CPU/Vulkan transcription, optional Silero segmentation and VAD-only checks pass on saved English speech. Fluid Speech Pro passes the Vulkan file CLI, shared file engine and resident HTTP on saved English speech. [Test status](../../../tests/notes/STATUS-INDEX.md). Upstream's older master-only VAD note is stale.
+- CPU/Vulkan transcription, optional Silero segmentation and VAD-only checks pass on saved English speech. Fluid Speech Pro passes the Vulkan file CLI, shared file engine and resident HTTP on saved English speech. [Test status](../../../tests/notes/GENERATED-CAPABILITY-MATRIX.md). Upstream's older master-only VAD note is stale.
 - [Nemotron CPU streaming practice](NEMOTRON-STREAMING.md) uses a separate pinned C API build. The practice default is AudioCpp Cohere Transcribe 2.0, not Nemotron.
 
 ## Installed Vulkan Nemotron streaming

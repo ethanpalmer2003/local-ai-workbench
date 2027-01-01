@@ -2,7 +2,7 @@
 
 Linux setup and validation. As of 2026-12-30 the Linux Mint checkout runs workbench, autostart and
 harness guards. framework installs and model runs remain open.
-[Platform matrix](../../src/download/frameworks/PLATFORMS.md) covers per-family claims. records:
+Per-family status and class: [inference_engines.yaml](../../src/config/shared/inference_engines.yaml) and [GENERATED-LLM-ENGINES.md](../../src/benchmarks/inference_engines/GENERATED-LLM-ENGINES.md). records:
 [linux_work.yaml](../../src/config/shared/linux/linux_work.yaml).
 
 ## Setup

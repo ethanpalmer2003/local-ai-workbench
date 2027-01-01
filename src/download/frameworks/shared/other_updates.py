@@ -66,6 +66,7 @@ __all__ = [
     "feed_details",
     "install_codex",
     "install_desktop",
+    "install_lemonade",
     "install_koboldcpp",
     "installed_desktop_version",
     "managed_nodes",
@@ -141,6 +142,17 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
 
 
 TOOLS = [
+    ToolSpec(
+        name="lemonade_server",
+        repo="lemonade-sdk/lemonade",
+        exe="bin/" + project_cfg.exe_name("lemonade"),
+        asset_pattern=_SPEC["lemonade_server"],
+        release_type=ReleaseType.RELEASE,
+        version_regex=r"(\d+\.\d+\.\d+)",
+        version_prefix="v",
+        in_use=_SPEC["lemonade_in_use"],
+        deferred_reason=_SPEC["lemonade_deferred"],
+    ),
     ToolSpec(
         "avalon",
         "build/bin/" + project_cfg.exe_name("llama-server"),
@@ -533,6 +545,51 @@ def download_feed_installer(
     if base64.b64encode(hasher.digest()).decode() != digest:
         raise shared.UpdateError(f"{tool.name}: installer sha512 does not match the feed")
     return target
+
+
+def install_lemonade(
+    asset: shared.Asset,
+    destination: Path,
+    temporary: Path,
+    exe_name: str,
+    *,
+    download: Callable[[shared.Asset, Path], Path] | None = None,
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
+    replace: Callable[[Path, Path], None] | None = None,
+    frameworks_dir: Path | None = None,
+    base_dir: Path | None = None,
+) -> None:
+    """Extract Lemonade's MSI into the component folder, keeping the installed app and server layout."""
+    root = project_cfg.FRAMEWORKS_DIR if frameworks_dir is None else frameworks_dir
+    base = project_cfg.BASE_DIR if base_dir is None else base_dir
+    destination = destination.resolve()
+    destination.relative_to(root.resolve())
+    msi = (shared.download_asset if download is None else download)(asset, temporary)
+    extracted = shared.staging_directory(temporary, prefix="lemonade-msi-")
+    result = (subprocess.run if runner is None else runner)(
+        ["msiexec", "/a", str(msi.resolve()), "/qn", f"TARGETDIR={extracted.resolve()}"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=600,
+        check=False,
+    )
+    server = project_cfg.exe_name("LemonadeServer")
+    candidates = [
+        path
+        for path in extracted.rglob("lemonade_server")
+        if path.is_dir() and (path / exe_name).is_file() and (path / "bin" / server).is_file()
+    ]
+    if result.returncode or not candidates:
+        tail = (result.stderr or result.stdout or "").strip().splitlines()[-1:]
+        raise shared.UpdateError(
+            f"Lemonade MSI extract failed (exit {result.returncode}): {' '.join(tail) or extracted}"
+        )
+    if replace is None:
+        shared.replace_installation(candidates[0], destination, frameworks_dir=root, base_dir=base)
+    else:
+        replace(candidates[0], destination)
 
 
 def install_desktop(tool: ToolSpec, dest_dir: Path, version: str, *, hooks: shared.UpdateHooks | None = None) -> None:

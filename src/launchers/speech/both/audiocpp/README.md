@@ -13,7 +13,7 @@ cover their coverage. Kokoro is parked: its packages stay installed but nothing 
 Nemotron and the practice TTS model share one server.
 
 - Full stack test: the workbench Tests row (Full stack test tab). Header toggles control active TTS, LLM and Image for normal requests, while ASR is input only. Advanced TTS, image and video settings live in Model settings. Video starts in its lifecycle default mode. see the [practice workspace](../../../speech/asr/PRACTICE-WORKSPACE.md). The workspace serves the page. Native Vulkan is default `--build` follows launcher config.
-- ROCm: updater `--only audiocpp/rocm`. Installs under `frameworks/audiocpp/rocm/`. Compare with Vulkan using `python -m src.tests.cases.probes.audiocpp.audiocpp_backend_compare`. [test status](../../../../tests/notes/STATUS-INDEX.md).
+- ROCm: updater `--only audiocpp/rocm`. Installs under `frameworks/audiocpp/rocm/`. Compare with Vulkan using `python -m src.tests.cases.probes.audiocpp.audiocpp_backend_compare`. [test status](../../../../tests/notes/GENERATED-CAPABILITY-MATRIX.md).
 - Both release executables live directly in `frameworks/audiocpp/{vulkan,rocm}/`. Updater flattens vendor build folders. Older ROCm variants stay under `additions/rocm/`.
 - Brief tests: `python -m src.tests.cases.probes.audiocpp.audiocpp_backend_compare --case breeze2` and `--case supertonic` cover the remaining families. [Audio model setup](../../../../config/speech/both/audiocpp/MODELS.md). Default is one warmup and one measured short sentence per official backend.
 - Editable native modes/models/session options: `config/audiocpp/server.json`. Python service/playback selection: `AUDIOCPP_SERVICE`. Supertonic presets: `SUPERTONIC_TTS`. Request defaults: `AUDIOCPP_SPEECH`.

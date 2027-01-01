@@ -71,6 +71,7 @@ update_shared.MANAGED_HANDLERS[ReleaseType.NATIVE_BUILD] = asr_updates.process_w
 update_shared.MANAGED_HANDLERS[ReleaseType.PYPI] = audiocpp_updates.process_pypi
 update_shared.INSTALLERS["speech/both/audiocpp/additions/espeak-ng"] = audiocpp_espeak.extract_espeak
 update_shared.INSTALLERS["koboldcpp"] = other_updates.install_koboldcpp
+update_shared.INSTALLERS["lemonade_server"] = other_updates.install_lemonade
 update_shared.INSTALLERS["coding_agent/codex"] = other_updates.install_codex
 update_shared.RELEASE_INSTALLERS[ReleaseType.SDK] = loom_updates.install_sdk
 update_shared.SOURCE_PATCH_WRITER = llamacpp_updates.snapshot_source_patches
@@ -94,6 +95,8 @@ def tool_in_use(tool: ToolSpec, target: str = TARGET) -> bool:
     specs = _target_specs(target)
     if tool.name == "comfyui/rocm":
         return bool(specs.OTHER["comfyui_in_use"])
+    if tool.name == "lemonade_server":
+        return bool(specs.OTHER["lemonade_in_use"])
     if tool.name.startswith("speech/both/audiocpp/"):
         audio = specs.AUDIOCPP
         return bool(audio["additions_in_use"] if "/additions/" in tool.name else audio["in_use"])
@@ -109,6 +112,8 @@ def tool_deferred_reason(tool: ToolSpec, target: str = TARGET) -> str:
     specs = _target_specs(target)
     if tool.name == "comfyui/rocm":
         return str(specs.OTHER.get("comfyui_deferred") or "")
+    if tool.name == "lemonade_server":
+        return str(specs.OTHER.get("lemonade_deferred") or "")
     if tool.name == "speech/both/audiocpp/additions/espeak-ng":
         return str(specs.AUDIOCPP.get("deferred_espeak") or "")
     if tool.name == "speech/both/audiocpp/additions/mecab":

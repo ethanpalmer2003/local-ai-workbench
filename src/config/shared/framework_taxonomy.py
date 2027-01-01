@@ -112,6 +112,7 @@ EXTRA_GROUPS: tuple[tuple[str, str], ...] = (
 TOOL_GROUP_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("speech/asr/", ("asr",)),
     ("koboldcpp", ("tools",)),
+    ("lemonade_server", ("llm-chat",)),
     ("avalon", LLM_PURPOSES),
     ("loom/", LLM_PURPOSES),
     ("coding_agent/", ("harnesses",)),
@@ -133,6 +134,7 @@ ENGINE_GROUPS: tuple[tuple[str, tuple[Engine, ...]], ...] = (
             Engine("avalon", "Avalon", ("avalon",)),
             Engine("loom", "Loom", ("loom/",)),
             Engine("rustingstrata", "RustingStrata", ("rustingstrata",)),
+            Engine("lemonade_server", "Lemonade Server", ("lemonade_server",)),
         ),
     ),
     (

@@ -36,4 +36,4 @@ report/status categories for the tests here.
 
 - `verified`, `no-gain`, `inconclusive`, `superseded`, `unreviewed`. New runs default unreviewed. Retain partial/failed evidence.
 - Poll compact summaries/status at reasonable intervals. Detailed traces stay in artifacts. Do not rerun successful checks without a new reason.
-- [Status](notes/STATUS-INDEX.md), [pending work](../../docs/TODO.md).
+- [Capability matrix](notes/GENERATED-CAPABILITY-MATRIX.md), [pending work](../../docs/TODO.md).

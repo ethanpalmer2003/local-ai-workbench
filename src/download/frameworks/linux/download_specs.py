@@ -45,6 +45,9 @@ OTHER = {
     "rustingstrata_asset": r"^rustingstrata-linux-x86_64$",
     "comfyui_in_use": False,
     "comfyui_deferred": "the vendor updater is a Windows batch script",
+    "lemonade_in_use": False,
+    "lemonade_deferred": "the MSI unpack is Windows-only",
+    "lemonade_server": r"lemonade-server_.*_amd64\.deb$",
 }
 
 HRX_PREBUILT = True

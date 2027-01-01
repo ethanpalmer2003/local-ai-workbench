@@ -673,3 +673,44 @@ class FrameworkUpdateSources(unittest.TestCase):
                 self.assertEqual(updater.get_local_version(tool, exe, hooks=hooks), "v1.122.1")
                 self.assertEqual(updater.get_local_version(tool, exe, hooks=hooks), "v1.122.1")
             self.assertEqual(len(run.calls), 1)
+
+    def test_lemonade_msi_extracts_the_component_folder(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            frameworks = root / "frameworks"
+            target = frameworks / "llm" / "lemonade_server"
+            target.mkdir(parents=True)
+            msi = root / "lemonade.msi"
+            msi.write_bytes(b"msi")
+            replaced = []
+
+            def run(command, **_kwargs):
+                install_dir = Path(next(arg.split("=", 1)[1] for arg in command if arg.startswith("TARGETDIR=")))
+                staged = install_dir / "LocalApp" / "lemonade_server"
+                (staged / "bin").mkdir(parents=True)
+                (staged / "bin" / "lemonade.exe").write_bytes(b"cli")
+                (staged / "bin" / "LemonadeServer.exe").write_bytes(b"server")
+                return FakeResult(returncode=0)
+
+            tool = next(tool for tool in cfg.TOOLS if tool.name == "lemonade_server")
+            other_updates.install_lemonade(
+                {"name": "lemonade.msi", "browser_download_url": "https://example.test/lemonade.msi"},
+                target,
+                root / "temp",
+                tool.exe,
+                download=lambda _asset, _folder: msi,
+                runner=run,
+                replace=lambda staged, destination: replaced.append((staged.name, destination)),
+                frameworks_dir=frameworks,
+                base_dir=root,
+            )
+            self.assertEqual(replaced, [("lemonade_server", target)])
+
+    def test_lemonade_is_a_windows_release_row_at_a_github_msi(self):
+        from src.download.frameworks import framework_catalog
+
+        tool = next(tool for tool in framework_catalog.TOOLS if tool.name == "lemonade_server")
+        self.assertEqual(tool.repo, "lemonade-sdk/lemonade")
+        self.assertEqual(tool.release_type, cfg.ReleaseType.RELEASE)
+        self.assertTrue(tool.in_use)
+        self.assertIn("llm-chat", framework_catalog.tool_groups(tool.name))

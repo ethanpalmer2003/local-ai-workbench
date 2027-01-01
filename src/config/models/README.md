@@ -1,6 +1,6 @@
 # Model catalog
 
-- Source of truth: [catalog.json](catalog.json) (version 1). One entry per model. Edit through `src.tools.maintenance.model_admin` or the JSON directly. The label is the exact data-relative destination path and the catalog rejects a mismatch. Looking for new models by category: [NEW-MODELS.md](NEW-MODELS.md), with parameter splits in [FUTURE-MODELS.md](FUTURE-MODELS.md).
+- Source of truth: [catalog.json](catalog.json) (version 1). One entry per model. Edit through `src.tools.maintenance.model_admin` or the JSON directly. The label is the exact data-relative destination path and the catalog rejects a mismatch. Looking for new models by category: [NEW-MODELS.md](NEW-MODELS.md), with parameter splits in [future_models.json](future_models.json) rendered by `python -m src.tools.reporting.model_memory --future`.
 - Policy: track the latest release of each model at `main`. There is no fallback entry and no second copy of the same model kept at an older release. Having more than one model of a kind is the coverage. `model_admin digests` and `updates` report when `main` moved, and the answer is to take the new release, not to pin the old one.
 - Model data roots mirror the backend stage families (`asr`, `image`, `llm`, `tts`, `videogen`). ASR weights sit in `asr/<model-slug>/`, and their framework use comes from the ASR profile metadata (`frameworks` in the model API), not directory names.
 - Group ownership: the group names the component that covers the files. `project_config.model_group()` derives it from the data-path prefix. Model data roots mirror the backend stage families, so the destination top folder must match the stage family for its category. One installed copy per model: `model_sync` blocks the review gate on duplicate model content.
@@ -52,16 +52,3 @@ still runs `replace` warns when the new model is not installed.
 - Test regular quantizations from Unsloth and ISTA.
 - Prefer the higher quant when disk space allows it.
 - Avoid fine-tunes that cap thinking or uncensor the model, because they can loop.
-
-## Model families to track
-
-Track the local LLM families in one place. The catalog covers installed weights and the profiles own runtime
-settings. Active defaults live in the [defaults map](../README.md#defaults-and-overlay).
-
-| Family | Current local model | Status | Watch |
-| --- | --- | --- | --- |
-| Gemma | `llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf` (`llm/multilingual_models/gemma-4-E4B` package) | Installed. Multilingual model | Newer Gemma releases |
-| Mistral | None tracked | Not installed. No catalog entry | Newer Mistral releases |
-| Qwen | `llm/coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf` (`qwen4`) | Installed. Coding model on llama.cpp and Strata | Newer Qwen releases through `updates` |
-| Inkling | Inkling 2 Mini | Not working on this machine. No catalog entry | Newer Inkling release or compatible runtime |
-| Muse Glimmer | `llm/coding_models/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf` (`glimmer`) | Installed. Initial screen passed. Full coding screen pending | Newer Muse Glimmer releases |

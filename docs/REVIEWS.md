@@ -3,8 +3,8 @@
 - Index only: current contracts, one line each, with the owner that carries the detail.
 - Dated trial records are not kept here.
 - Undecided tries live in [TODO](TODO.md), settled decisions in
-  [resolved questions](OPEN-QUESTIONS-RESOLVED.md), run evidence in
-  [test status](../src/tests/notes/STATUS-INDEX.md).
+  [resolved questions](OPEN-QUESTIONS-RESOLVED.md), run evidence in the
+  [capability matrix](../src/tests/notes/GENERATED-CAPABILITY-MATRIX.md).
 - Reviews already acted on are marked by their outcome: a guarded row in
   [FAILURES](../.agents/skills/custom/failure-modes/SKILL.md), a settled question, or the commit
   that landed them.
@@ -18,6 +18,6 @@
 | Regressions | Shared process, HTTP, media and startup fixtures own reusable setup. Live inference stays explicit. [Fixture guide](../src/tests/shared/FIXTURES.md) covers usage. |
 | Default stack | The local coding default and its justification, generated from [default_stack.yaml](../src/config/shared/default_stack.yaml): [generated page](GENERATED-DEFAULT-STACK.md). |
 
-Validation evidence belongs in [test status](../src/tests/notes/STATUS-INDEX.md).
+Validation evidence belongs in the [capability matrix](../src/tests/notes/GENERATED-CAPABILITY-MATRIX.md).
 [TODO](TODO.md) covers pending work. [Review practice](../.agents/rules/CHECKS.md#review) covers review
 practice. Keep this page current-state only.

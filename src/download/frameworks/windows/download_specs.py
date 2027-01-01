@@ -45,6 +45,9 @@ OTHER = {
     "rustingstrata_asset": r"^rustingstrata-windows-x86_64\.exe$",
     "comfyui_in_use": True,
     "comfyui_deferred": None,
+    "lemonade_in_use": True,
+    "lemonade_deferred": None,
+    "lemonade_server": r"^lemonade\.msi$",
 }
 
 HRX_PREBUILT = False
