@@ -84,21 +84,17 @@
   backends: CUDA, HIP, Metal (strata-poly)
   os: [windows, linux, macos]
   gpu: [amd, nvidia]
-  as_of: 2026-12-26, v0.2.20-poly.18 Windows HIP engine
+  as_of: 2027-01-01, v0.2.20-poly.19 Linux prebuilt, poly.18 Windows
   evidence: >-
-    Serves Qwen4-35B-A3B UD-IQ4_XS on RX 7800 XT. 2026-12-26 reference contract (200-token warm decode,
-    42,188-token cold prompt) with shared Q8_0 PLE: median decode 88.5 tok/s (48.8-97.6), cold prefill
-    2080 tok/s and 99.9% reuse. Same-session Strata at --prefill 4096: 74.6 decode, 1398 prefill,
-    --prefill auto: 78.2 and 1614. PolyStrata is the first of the two best Windows Qwen4 options here,
-    ahead of Caldera.
+    Serves Qwen4-35B-A3B UD-IQ4_XS on RX 7800 XT. 2026-12-26 Windows: 42,188-token cold prompt,
+    200-token warm decode, shared Q8_0 PLE: median decode 88.5 tok/s (48.8-97.6), cold prefill 2080 tok/s,
+    99.9% reuse. Same-session Strata: 74.6 decode, 1398 prefill, auto 78.2 and 1614. PolyStrata leads Windows
+    Qwen4, ahead of Caldera. Linux prebuilt poly.19: prefill 1741.9, warm decode 98.4 (88.4-109.4).
   note: >-
     Reads the IQ4_XS GGUF and shared Q8_0 PLE via --model and --ple-gguf, with Q8_0 KV against Strata's
     int8. Strata logged 71-100% expert lend reads from disk and a 23.25 GiB arena.
   source: src/benchmarks/MODEL-COMPARISONS.md
   variants:
-    - os: linux
-      status: untested
-      evidence: Linux compile route not measured on this host
     - os: macos
       status: untested
       evidence: Apple Silicon Metal route not measured on this host

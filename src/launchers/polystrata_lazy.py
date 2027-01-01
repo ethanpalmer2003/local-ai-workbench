@@ -38,7 +38,11 @@ def log_path() -> Path:
 
 def _python_path(terminal: Path | None = None) -> Path:
     root = _terminal_dir() if terminal is None else terminal
-    return root / ".venv" / platform_api.VENV_DIRECTORY_NAME / f"python{platform_api.EXECUTABLE_SUFFIX}"
+    venv = root / ".venv" / platform_api.VENV_DIRECTORY_NAME / f"python{platform_api.EXECUTABLE_SUFFIX}"
+    if venv.is_file():
+        return venv
+    bundled = root.parent / "python" / "bin" / f"python{platform_api.EXECUTABLE_SUFFIX}"
+    return bundled if bundled.is_file() else venv
 
 
 def _shell_command(parts: list[str]) -> str:

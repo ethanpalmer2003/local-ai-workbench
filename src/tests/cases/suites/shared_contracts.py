@@ -268,6 +268,14 @@ class SharedContracts(unittest.TestCase):
         self.assertIn("unload_proxy.py", before_load)
         self.assertIn("/unload", before_load)
 
+    def test_polystrata_lazy_uses_bundled_python_when_venv_absent(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            terminal = Path(folder) / "terminal"
+            bundled = Path(folder) / "python" / "bin" / f"python{polystrata_lazy.platform_api.EXECUTABLE_SUFFIX}"
+            bundled.parent.mkdir(parents=True, exist_ok=True)
+            bundled.write_text("", encoding="utf-8")
+            self.assertEqual(polystrata_lazy._python_path(terminal), bundled)
+
     def test_polystrata_lazy_launch_clears_inherited_api_key(self):
         captured: dict[str, Any] = {}
 
