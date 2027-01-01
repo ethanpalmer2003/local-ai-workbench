@@ -95,6 +95,7 @@ def _command(
     model: str | None = None,
     sampler_defaults: SamplerDefaults | None = None,
     kcpps_args: Mapping[str, object] | None = None,
+    server: Path | None = None,
 ) -> list[str]:
     """KoboldCpp's quantkv applies to K and V alike.
 
@@ -103,7 +104,7 @@ def _command(
     """
     options = _matching_options(model, kcpps_args)
     command = [
-        str(server_exe(build)),
+        str(server_exe(build) if server is None else server),
         "-m",
         str(model_path(model)),
         "--alias",

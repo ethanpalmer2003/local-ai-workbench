@@ -7,11 +7,10 @@ from src.config import launcher_profiles as profile_cfg
 from src.config import project_config as project_cfg
 from src.launchers.workbench import server, ui_metadata
 from src.launchers.workbench.harness import harnesses
-from src.tests.cases.shared.workbench_ui_tabs import WorkbenchUiMixin
 from src.tests.shared.model_free import fixture_processes
 
 
-class WorkbenchUiTests(WorkbenchUiMixin):
+class WorkbenchUiTests(unittest.TestCase):
     def test_workbench_header_renders_stages_from_backend_metadata(self):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         script = "\n".join(

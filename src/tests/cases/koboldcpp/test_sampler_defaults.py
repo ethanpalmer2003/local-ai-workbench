@@ -1,6 +1,7 @@
 """Server-side sampler defaults for the external llama.cpp arm, per model."""
 
 import unittest
+from pathlib import Path
 
 from src.launchers.koboldcpp import external_llm
 
@@ -9,7 +10,7 @@ CHAT_MODEL = "koboldcpp/test-chat"
 
 class SamplerDefaultTests(unittest.TestCase):
     def _command(self, model: str, defaults: dict[str, dict[str, float]]) -> list[str]:
-        return external_llm._command(model=model, sampler_defaults=defaults)
+        return external_llm._command(model=model, sampler_defaults=defaults, server=Path("llama-server"))
 
     def test_a_configured_model_emits_its_sampler_flags(self):
         command = self._command(CHAT_MODEL, {CHAT_MODEL: {"repeat_penalty": 1.18, "temperature": 0.9}})

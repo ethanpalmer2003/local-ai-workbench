@@ -24,6 +24,7 @@ some branches are wired. `no` means none are. Support modules without a blocker 
 
 | Policy | Needs | Pi (active) | Oppi (active) | Codex (active) | FreeHand (partial) | Command Code (wired) |
 | --- | --- | --- | --- | --- | --- | --- |
+| blocker gate | shell & after_tool | yes | yes | yes | partial | yes |
 | commit chain | shell | yes | yes | yes | yes | yes |
 | deep scan | shell & search | yes | yes | partial | partial | yes |
 | delete guard | shell & file_tools | yes | yes | yes | partial | yes |

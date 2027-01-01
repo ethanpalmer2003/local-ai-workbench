@@ -18,10 +18,7 @@ from src.tools.maintenance import state_cleanup
 
 OUTPUT_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
 MAX_DEPTH = 7
-EXPENSIVE = (
-    display_path(project_cfg.BENCHMARK_OUTPUT_DIR) + "/",
-    display_path(project_cfg.TEST_OUTPUT_DIR / "probes") + "/",
-)
+EXPENSIVE = (project_cfg.BENCHMARK_OUTPUT_DIR, project_cfg.TEST_OUTPUT_DIR / "probes")
 EXPENSIVE_KEEP, EXPENSIVE_DAYS = KEEP_BENCHMARK_RUNS, 90
 CHEAP_KEEP, CHEAP_DAYS = KEEP_TEST_RUNS, 7
 JUDGMENT_KEEP = 2
@@ -110,11 +107,11 @@ def _area_of(run: Path) -> str:
 
 def _expensive(run: Path) -> bool:
     """Whether this run came from a benchmark or a live probe, which costs time to repeat."""
-    try:
-        relative = str(run.relative_to(project_cfg.BASE_DIR)).replace("\\", "/")
-    except ValueError:
-        relative = str(run).replace("\\", "/")
-    return any(relative.startswith(item) or item in relative for item in EXPENSIVE)
+    target = run.resolve()
+    if any(target.is_relative_to(root.resolve()) for root in EXPENSIVE):
+        return True
+    relative = str(run).replace("\\", "/")
+    return any(marker in relative for marker in ("data/benchmarks/", "runs/tests/probes/"))
 
 
 def _age_days(path: Path) -> int:

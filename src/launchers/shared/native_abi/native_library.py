@@ -20,13 +20,16 @@ class NativeLibrary:
         self, path: Path, search_dirs: tuple[Path, ...] = (), prefix: str = "", *, seams: LibrarySeams | None = None
     ) -> None:
         active = LibrarySeams() if seams is None else seams
-        add_directory = os.add_dll_directory if active.add_dll_directory is None else active.add_dll_directory
+        add_directory = active.add_dll_directory
+        if add_directory is None:
+            add_directory = getattr(os, "add_dll_directory", None)
         load = ctypes.CDLL if active.load is None else active.load
         self.resources = ExitStack()
         self.prefix = prefix
         try:
             for directory in search_dirs:
-                self.resources.enter_context(add_directory(str(directory)))
+                if add_directory is not None:
+                    self.resources.enter_context(add_directory(str(directory)))
             self.dll = load(str(path))
         except BaseException:
             self.close()

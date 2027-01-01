@@ -28,6 +28,7 @@ CAPABILITIES = ("shell", "file_tools", "search", "prompt", "after_tool", "turn",
 ALL_CAPABILITIES = frozenset(CAPABILITIES)
 SUPPORT_MODULES = frozenset({"refusal_chain", "shell_command", "tool_vocabulary", "workspace"})
 POLICY_BRANCHES: dict[str, tuple[frozenset[str], ...]] = {
+    "blocker_gate": (frozenset({"shell"}), frozenset({"after_tool"})),
     "commit_chain": (frozenset({"shell"}),),
     "deep_scan": (frozenset({"shell"}), frozenset({"search"})),
     "delete_guard": (frozenset({"shell"}), frozenset({"file_tools"})),

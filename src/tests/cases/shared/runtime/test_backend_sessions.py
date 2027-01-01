@@ -9,6 +9,7 @@ import requests
 from src.benchmarks.shared import backends
 from src.benchmarks.shared.paths import RunPaths
 from src.launchers import launch_util
+from src.shared.platform import api as platform_api
 from src.tests.cases.suites import live_frameworks
 
 
@@ -62,6 +63,7 @@ class BackendSessions(unittest.TestCase):
             free=free,
         )
 
+    @unittest.skipUnless(platform_api.TARGET == "windows", "live start/stop tests require Windows")
     def test_live_workflow_refuses_existing_listener_before_spawning(self):
         launches: list[tuple[object, ...]] = []
         kills: list[int] = []

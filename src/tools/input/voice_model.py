@@ -252,7 +252,7 @@ def _get_files(roots):
     (same id, sometimes different text)
     """
     for ext in ("*.ogg", "*.wav", "*.mp3"):
-        files = [f for r in roots for f in r.rglob(ext)]
+        files = sorted(f for r in roots for f in r.rglob(ext))
         if files:
             return [f for f in files if not f.stem.lower().startswith("[old]")]
     raise ValueError("No .ogg, .wav or .mp3 files found")

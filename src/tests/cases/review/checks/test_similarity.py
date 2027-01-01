@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from src.config import project_config as project_cfg
 from src.review.checks import similarity
 
 
@@ -151,7 +152,9 @@ class SimilaritySourceTests(unittest.TestCase):
 
         settings = base_cfg.EMBEDDINGS_SERVER
         self.assertEqual(settings.build, base_cfg.llamacpp_build("embeddings"))
-        self.assertEqual(settings.exe.parts[-2:], (base_cfg.llamacpp_build("embeddings"), "llama-server.exe"))
+        self.assertEqual(
+            settings.exe.parts[-2:], (base_cfg.llamacpp_build("embeddings"), project_cfg.exe_name("llama-server"))
+        )
         self.assertEqual(settings.env, dict(base_cfg.LLAMACPP_BUILDS[base_cfg.llamacpp_build("embeddings")].env))
 
 

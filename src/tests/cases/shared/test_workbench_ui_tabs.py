@@ -9,7 +9,7 @@ from src.launchers.workbench import server, ui_metadata
 from src.launchers.workbench.harness import harnesses
 
 
-class WorkbenchUiMixin(unittest.TestCase):
+class WorkbenchUiTabsTests(unittest.TestCase):
     def test_taxonomy_tab_reads_the_taxonomy_payload(self):
         from src.config.shared import framework_taxonomy as taxonomy
         from src.download.frameworks import framework_catalog

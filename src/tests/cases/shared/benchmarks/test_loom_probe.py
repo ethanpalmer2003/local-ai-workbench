@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from src.benchmarks.inference_engines import loom_probe
+from src.config import project_config as project_cfg
 from src.tests.shared.paths import CasePaths
 
 
@@ -67,8 +68,9 @@ class ServeChoiceTests(unittest.TestCase):
             loom_root = Path(folder) / "loom"
             (loom_root / "sdk" / "bin").mkdir(parents=True)
             (loom_root / "serve").mkdir(parents=True)
-            wheel = loom_root / "sdk" / "bin" / "loom-serve.exe"
-            standalone = loom_root / "serve" / "loom-serve.exe"
+            server_name = project_cfg.exe_name("loom-serve")
+            wheel = loom_root / "sdk" / "bin" / server_name
+            standalone = loom_root / "serve" / server_name
             wheel.write_bytes(b"exe")
             standalone.write_bytes(b"exe")
             self.assertEqual(loom_probe.serve_exe(loom_root), wheel)
@@ -77,7 +79,7 @@ class ServeChoiceTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             loom_root = Path(folder) / "loom"
             (loom_root / "serve").mkdir(parents=True)
-            standalone = loom_root / "serve" / "loom-serve.exe"
+            standalone = loom_root / "serve" / project_cfg.exe_name("loom-serve")
             standalone.write_bytes(b"exe")
             self.assertEqual(loom_probe.serve_exe(loom_root), standalone)
 

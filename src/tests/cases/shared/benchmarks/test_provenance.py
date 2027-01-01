@@ -140,29 +140,31 @@ class ProducerTests(unittest.TestCase):
 
 class BinaryTests(unittest.TestCase):
     def test_engine_binaries_name_the_build_a_framework_runs(self):
+        exe = project_config.exe_name("llama-server")
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "vulkan").mkdir()
-            (root / "vulkan" / "llama-server.exe").write_bytes(b"binary")
+            (root / "vulkan" / exe).write_bytes(b"binary")
             (root / "vulkan" / "notes.txt").write_text("not an engine", encoding="utf-8")
             states = provenance._engine_binaries(root)
-        self.assertEqual(list(states), ["vulkan/llama-server.exe"])
-        self.assertEqual(states["vulkan/llama-server.exe"]["bytes"], 6)
+        self.assertEqual(list(states), [f"vulkan/{exe}"])
+        self.assertEqual(states[f"vulkan/{exe}"]["bytes"], 6)
 
     def test_a_replaced_or_removed_engine_binary_is_reported(self):
+        exe = project_config.exe_name("llama-server")
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "vulkan").mkdir()
-            binary = root / "vulkan" / "llama-server.exe"
+            binary = root / "vulkan" / exe
             binary.write_bytes(b"old build")
             recorded = provenance._engine_binaries(root)
             binary.write_bytes(b"new build, later release")
             self.assertEqual(
-                provenance.changed_binaries(recorded, provenance._engine_binaries(root)), ["vulkan/llama-server.exe"]
+                provenance.changed_binaries(recorded, provenance._engine_binaries(root)), [f"vulkan/{exe}"]
             )
             binary.unlink()
             self.assertEqual(
-                provenance.changed_binaries(recorded, provenance._engine_binaries(root)), ["vulkan/llama-server.exe"]
+                provenance.changed_binaries(recorded, provenance._engine_binaries(root)), [f"vulkan/{exe}"]
             )
 
 

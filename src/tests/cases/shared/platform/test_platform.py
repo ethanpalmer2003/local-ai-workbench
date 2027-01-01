@@ -41,8 +41,14 @@ class VocabularyTests(unittest.TestCase):
                 windows = _public_names(root / "windows" / name)
                 linux = _public_names(root / "linux" / name)
                 self.assertTrue(windows & linux, f"{name} shares no public names between targets")
-                self.assertLessEqual(windows - linux, {"WindowsToolPaths", "tool_paths", "JobKernelHooks"}, name)
-                self.assertLessEqual(linux - windows, {"PosixOps"}, name)
+                self.assertLessEqual(
+                    windows - linux,
+                    {"WindowsToolPaths", "tool_paths", "JobKernelHooks", "task_command", "create_args", "delete_args"},
+                    name,
+                )
+                self.assertLessEqual(
+                    linux - windows, {"PosixOps", "systemd_unit", "unit_path", "mount_data", "therock_selected"}, name
+                )
 
 
 if __name__ == "__main__":
