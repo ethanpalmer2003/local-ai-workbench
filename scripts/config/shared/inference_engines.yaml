@@ -238,9 +238,12 @@
     Builds on Linux, and its Docker route needs a Linux amdgpu host. The docs publish no Windows or
     WSL route. RDNA3 gfx110x is supported through libr3d. A 2026-12-26 user report on 2.9.0 says
     GGUF K-quants fall back to CPU on RDNA3, so rad-convert is needed first.
-  note: The tracked Codeberg source returns 404. The 2.9.0 details come from the user report.
+  note: The 2.9.0 details come from the user report.
   revisit: measured during Linux validation
-  source: https://codeberg.org/StillDeadcode/radiance
+  source: https://git.stilldeadco.de/radiance/radiance-ro/commits/branch/main
+  links:
+    - https://git.stilldeadco.de/radiance/radiance-ro/commits/branch/main
+    - https://github.com/magiccodingman/vllm-radiance
 - engine: hipfire
   repo: warpfront/hipfire
   status: blocked

@@ -63,6 +63,32 @@ class EngineRosterTests(unittest.TestCase):
             )
             self.assertEqual(roster._ladder_cells(path), {"Loom": "serve 2026-12-25"})
 
+    def test_radiance_links_are_recorded_and_rendered(self):
+        radiance = engines._named("radiance")
+        self.assertIsNotNone(radiance)
+        assert radiance is not None
+        urls = (
+            "https://git.stilldeadco.de/radiance/radiance-ro/commits/branch/main",
+            "https://github.com/magiccodingman/vllm-radiance",
+        )
+        self.assertEqual(radiance.links, urls)
+        text = roster._render([radiance], {})
+        for url in urls:
+            self.assertIn(f"]({url})", text)
+
+    def test_engine_links_must_be_http_urls(self):
+        with self.assertRaisesRegex(ValueError, "http"):
+            engines._entry(
+                {
+                    "engine": "bad-links",
+                    "status": "untested",
+                    "evidence": "fixture",
+                    "builds": ["rocm"],
+                    "links": ["not-a-url"],
+                },
+                1,
+            )
+
     def test_the_committed_page_is_the_render_of_the_current_file(self):
         self.assertEqual(roster.OUTPUT.read_text(encoding="utf-8"), roster._render(engines.engines()))
 

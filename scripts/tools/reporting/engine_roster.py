@@ -9,6 +9,7 @@ Status order is the reading order: serving, behind, paused, blocked, broken, the
 
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import inference_engines as engines
@@ -17,9 +18,10 @@ from scripts.tools.reporting.evidence_ladder import SNAPSHOT, ladder_cell
 
 OUTPUT = project_cfg.GENERATED_ENGINES_PAGE
 HEADER = (
-    "| Engine | Status | Variants | As of | Builds | Backend here | OS | GPU | Evidence | Cause | Revisit | Ladder |"
+    "| Engine | Status | Variants | As of | Builds | Backend here | OS | GPU | Evidence | Cause | Revisit | Ladder "
+    "| Links |"
 )
-HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
 ORDER = (
     engines.EngineStatus.WORKING,
     engines.EngineStatus.BEHIND,
@@ -59,6 +61,15 @@ def _ladder_cells(path: Path = SNAPSHOT) -> dict[str, str]:
     }
 
 
+def _link_label(url: str) -> str:
+    parts = urlsplit(url)
+    return (parts.netloc + parts.path.rstrip("/")) or url
+
+
+def _link_cell(entry: engines.Engine) -> str:
+    return " · ".join(f"[{_link_label(url)}]({url})" for url in entry.links)
+
+
 def _render(records: list[engines.Engine], ladder: dict[str, str] | None = None) -> str:
     ordered = _rows(records)
     cells_by_engine = _ladder_cells() if ladder is None else ladder
@@ -87,6 +98,7 @@ def _render(records: list[engines.Engine], ladder: dict[str, str] | None = None)
             entry.cause or "",
             entry.revisit or "",
             cells_by_engine.get(entry.engine, ""),
+            _link_cell(entry),
         )
         lines.append("| " + " | ".join(cell.replace("|", "/") for cell in cells) + " |")
     lines += [

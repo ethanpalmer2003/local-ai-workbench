@@ -57,6 +57,7 @@ class Engine:
     revisit: str | None = None
     source: str | None = None
     repo: str | None = None
+    links: tuple[str, ...] = ()
     os: tuple[str, ...] = ()
     gpu: tuple[str, ...] = ()
     builds: tuple[str, ...] = ()
@@ -139,6 +140,15 @@ def _variants(
     return variants
 
 
+def _engine_links(raw: dict[str, object], name: str) -> tuple[str, ...]:
+    listed = raw.get("links") or []
+    if not isinstance(listed, list) or any(
+        not isinstance(item, str) or not item.startswith(("http://", "https://")) for item in listed
+    ):
+        raise ValueError(f"Engine {name} links must be a list of http(s) URLs")
+    return tuple(listed)
+
+
 def _entry(raw: object, index: int) -> Engine:
     if not isinstance(raw, dict):
         raise ValueError(f"Engine {index} must be a mapping")
@@ -169,6 +179,7 @@ def _entry(raw: object, index: int) -> Engine:
         revisit=str(raw["revisit"]) if raw.get("revisit") else None,
         source=str(raw["source"]) if raw.get("source") else None,
         repo=str(raw["repo"]) if raw.get("repo") else None,
+        links=_engine_links(raw, name),
         os=support["os"],
         gpu=support["gpu"],
         builds=support["builds"],
