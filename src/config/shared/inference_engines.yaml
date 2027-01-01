@@ -313,7 +313,7 @@
     2027-01-01 smoke test used int8 KV at 8192 context with 14.4 GiB VRAM and 4.4 GiB RAM: 30-token
     prompt at 94.7 tok/s prefill and 22-token completion at 69.3 tok/s decode.
   note: >-
-    Pack is data/llm/caldera/Qwen4-35B-A3B-IQ4_XS.caldera, converted with --compat-bf16 --no-vision
+    Pack is Qwen4-35B-A3B-IQ4_XS.caldera in the Caldera data directory, converted with --compat-bf16 --no-vision
     from the IQ4_XS shard and the Q8 PLE shard. Built with HIP SDK 7.2 for gfx1101. No drafter in the
     converted pack, and the converter warns self-converted packs are slower than official packs.
   source: https://github.com/yassinsolim/caldera
