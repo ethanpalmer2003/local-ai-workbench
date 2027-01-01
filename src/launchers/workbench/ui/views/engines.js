@@ -1,7 +1,20 @@
 import { api } from '../api.js';
-import { card, clipCell, el, failure, flag, sortCell, table } from '../components.js';
+import { clipCell, engineGroupedView, flag, sortCell } from '../components.js';
 
-const ENGINE_COLUMNS = ['engine', 'installed', 'status', 'focus', 'moe', 'targets', 'os', 'builds', 'evidence'];
+const ENGINE_COLUMNS = [
+  'engine',
+  'stars',
+  'installed',
+  'status',
+  'focus',
+  'moe',
+  'targets',
+  'os',
+  'builds',
+  'evidence',
+];
+
+const starsCell = (stars) => sortCell(stars === null || stars === undefined ? '-' : String(stars), stars ?? -1);
 
 const listText = (values) => (Array.isArray(values) && values.length ? values.join(', ') : '-');
 
@@ -10,6 +23,7 @@ function engineCells(row) {
   const evidence = String(row.evidence || '-');
   return [
     sortCell(clipCell(row.id, 'mono'), row.id),
+    starsCell(row.stars),
     sortCell(flag(row.installed), row.installed),
     sortCell(row.status || '-', row.status || ''),
     sortCell(row.focus || '-', row.focus || ''),
@@ -21,22 +35,6 @@ function engineCells(row) {
   ];
 }
 
-export async function render(container) {
-  try {
-    const payload = await api.engines();
-    const groups = Array.isArray(payload.groups) ? payload.groups : [];
-    const rows = Array.isArray(payload.engines) ? payload.engines : [];
-    const sections = groups.map((group) => {
-      const cells = rows.filter((row) => row.group === group.id).map(engineCells);
-      return card(
-        `${group.title} (${cells.length})`,
-        cells.length
-          ? table(ENGINE_COLUMNS, cells, { defaultSort: { column: 0, direction: 'asc' } })
-          : el('p', { class: 'muted', text: 'No engines' }),
-      );
-    });
-    container.replaceChildren(...sections);
-  } catch (error) {
-    container.replaceChildren(failure(error));
-  }
+export function render(container) {
+  return engineGroupedView(container, () => api.engines(), ENGINE_COLUMNS, engineCells);
 }

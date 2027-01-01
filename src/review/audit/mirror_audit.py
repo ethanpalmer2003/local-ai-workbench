@@ -106,8 +106,8 @@ def _declared_findings(
 ) -> list[MirrorFinding]:
     """Top level components must match their declared mirrors exactly. Leaves inherit parents.
 
-    The models root is exempt from the missing direction: an empty models folder is
-    pruned by default and recreated on download, so absence is a valid state there.
+    The models and frameworks roots are exempt from the missing direction: install roots are
+    gitignored and absent until the component is installed, so absence is a valid state there.
     """
     findings: list[MirrorFinding] = []
     for key, component in components.items():
@@ -115,7 +115,7 @@ def _declared_findings(
             continue
         row = by_key[key]
         declared = set(component.declared_mirrors)
-        for root in sorted((declared - set(row.present)) - {"models"}):
+        for root in sorted((declared - set(row.present)) - {"models", "frameworks"}):
             findings.append(
                 MirrorFinding(
                     kind="missing mirror",

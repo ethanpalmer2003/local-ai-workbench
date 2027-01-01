@@ -1,5 +1,6 @@
-# Every LLM inference engine this host knows about, one record each, so membership and status have one
-# owner. Statuses: `working` serves here, `behind` measured slower than what is selected, `paused`
+# Every inference engine this host knows about, one record each, across LLM, speech and media families,
+# so membership, status and popularity repos have one owner. Statuses: `working` serves here,
+# `behind` measured slower than what is selected, `paused`
 # is work stopped by the owner, `blocked` waits on a model, build or platform, `broken` is a fault in
 # a moving engine or its device layer, and `untested` has a route or queued trial this host has not
 # installed or run. A behind, paused, blocked or broken engine states `cause` and `revisit`. `os` lists the operating systems with a known
@@ -470,3 +471,129 @@
   evidence: not installed. A portable Windows zip exists but nothing schedules installing or running it
   revisit: a model server is installed and exercised
   source: src/download/frameworks/UPDATES-COMPONENTS.md
+
+- engine: AudioCpp
+  family: speech
+  purposes: [asr, tts, tts-multilingual]
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: 0xShug0/audio.cpp
+  status: working
+  builds: [vulkan, rocm]
+  backends: AudioCpp server (Vulkan default, ROCm)
+  os: [windows]
+  gpu: [amd, nvidia]
+  evidence: >-
+    Resident-validated ASR and TTS. Cohere Transcribe 2.0, Qwen3-ASR, Nemotron, Breeze 2, Supertonic 3,
+    Kokoro 82M and Fish Drama 3 are configured.
+  source: src/launchers/speech/both/audiocpp/README.md
+- engine: parakeet.cpp
+  family: speech
+  purposes: [asr]
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: mudler/parakeet.cpp
+  status: working
+  builds: [vulkan]
+  backends: Vulkan, CPU
+  os: [windows]
+  gpu: [amd, nvidia, cpu]
+  evidence: >-
+    Resident-validated Parakeet TDT v3, Fluid Speech Pro and Nemotron streaming. CPU streaming passes.
+    Vulkan streaming crashes.
+  source: src/launchers/speech/asr/GENERATED-ASR-ENGINES.md
+- engine: whisper.cpp
+  family: speech
+  purposes: [asr]
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: ggml-org/whisper.cpp
+  status: working
+  builds: [vulkan]
+  backends: Vulkan
+  os: [windows]
+  gpu: [amd, nvidia]
+  evidence: Resident-validated Whisper large-v3-turbo Q5 with flash attention.
+  source: src/launchers/speech/asr/GENERATED-ASR-ENGINES.md
+- engine: NeMo-Speech.cpp
+  family: speech
+  purposes: [asr]
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: NVIDIA/NeMo-Speech.cpp
+  status: working
+  builds: [vulkan]
+  backends: Vulkan
+  os: [windows]
+  gpu: [amd, nvidia]
+  evidence: Resident-validated Nemotron offline HTTP. Live latency pending.
+  source: src/launchers/speech/asr/GENERATED-ASR-ENGINES.md
+- engine: speech.cpp
+  family: speech
+  purposes: [asr]
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: nyosegawa/speech.cpp
+  status: working
+  builds: [vulkan]
+  backends: Vulkan
+  os: [windows]
+  gpu: [amd, nvidia]
+  evidence: Resident-validated Qwen3-ASR 0.6B offline HTTP. VAD and Realtime pending.
+  source: src/launchers/speech/asr/GENERATED-ASR-ENGINES.md
+- engine: FunASR
+  family: speech
+  purposes: [asr]
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: modelscope/FunASR
+  status: untested
+  builds: [vulkan]
+  backends: Vulkan
+  os: [windows]
+  gpu: [amd, nvidia]
+  evidence: Catalog download row only. No ASR startup profile, file profile or coverage row yet.
+  revisit: an ASR startup profile and coverage row exist
+  source: src/launchers/speech/asr/GENERATED-ASR-ENGINES.md
+- engine: sd.cpp
+  family: media
+  purposes: [image, videogen]
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: leejet/stable-diffusion.cpp
+  status: working
+  builds: [rocm, vulkan]
+  backends: ROCm, Vulkan
+  os: [windows]
+  gpu: [amd, nvidia]
+  evidence: Default image backend. ROCm and Vulkan catalog builds.
+  source: src/config/sdcpp/README.md
+- engine: ComfyUI
+  family: media
+  purposes: [image, videogen]
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: patientx-cfz/comfyui-rocm
+  status: working
+  builds: [rocm]
+  backends: ROCm
+  os: [windows]
+  gpu: [amd]
+  evidence: Default Windows video generator. ROCm catalog build with custom nodes.
+  source: src/config/comfyui/README.md

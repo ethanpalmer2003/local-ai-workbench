@@ -1,8 +1,9 @@
 """Popularity ranks for everything this repo downloads from third parties.
 
 One refresh fetches the public metric each owner already exposes (Hub downloads and likes, GitHub stars, registry
-monthly downloads). It writes the whole inventory to the shared-state cache beside the model metadata inventory,
-and prints ranked tables. Raw metrics only: nothing here assigns a cooldown tier, and private Hub repos stay in their
+monthly downloads). It writes one repo-keyed star inventory and the other metric sections to the shared-state cache
+beside the model metadata inventory, and prints ranked tables. Raw metrics only: nothing here assigns a cooldown tier,
+and private Hub repos stay in their
 own section. Entries with no public source to measure are listed as unrankable instead of being guessed at.
 """
 
@@ -11,6 +12,7 @@ import json
 import re
 import tomllib
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -31,7 +33,16 @@ from src.download.models.http_transfer import civitai_headers
 from src.download.models.hub_sources import parse_url
 from src.shared.tables import render_table
 
-CACHE_PATH = project_cfg.component("shared").state_dir / "popularity.json"
+CACHE_PATH = project_cfg.POPULARITY_CACHE
+
+
+@dataclass(frozen=True)
+class RepoMembership:
+    """Framework tools and engines grouped by their public repo, plus unrankable names."""
+
+    tools: dict[str, list[str]]
+    engines: dict[str, list[str]]
+    unrankable: list[dict[str, str]]
 
 
 def _direct_dependencies(pyproject: Path) -> list[str]:
@@ -46,10 +57,12 @@ def _direct_dependencies(pyproject: Path) -> list[str]:
     return names
 
 
-def _repo_rows(grouped: dict[str, list[str]], get_json: Callable[..., Any], member_key: str) -> list[dict[str, Any]]:
-    """Stars and recency for distinct GitHub repositories, grouped by the catalog rows they carry."""
+def _repo_rows(membership: RepoMembership, get_json: Callable[..., Any]) -> list[dict[str, Any]]:
+    """Stars and recency per distinct repository, with every framework tool and engine that names it."""
     rows = []
-    for repo in sorted(grouped):
+    for repo in sorted(set(membership.tools) | set(membership.engines)):
+        tools = sorted(membership.tools.get(repo, []))
+        engines = sorted(membership.engines.get(repo, []))
         try:
             payload = get_json(f"{github.API}/repos/{repo}")
             rows.append(
@@ -58,38 +71,33 @@ def _repo_rows(grouped: dict[str, list[str]], get_json: Callable[..., Any], memb
                     "stars": int(payload.get("stargazers_count") or 0),
                     "forks": int(payload.get("forks_count") or 0),
                     "updated": str(payload.get("pushed_at") or "") or None,
-                    member_key: sorted(grouped[repo]),
+                    "tools": tools,
+                    "engines": engines,
                 }
             )
         except Exception as error:
-            rows.append({"repo": repo, "error": str(error), member_key: sorted(grouped[repo])})
+            rows.append({"repo": repo, "error": str(error), "tools": tools, "engines": engines})
     return rows
 
 
-def _framework_rows(get_json: Callable[..., Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Stars per distinct tool repository, plus the tools no public metric can rank."""
-    grouped: dict[str, list[str]] = {}
-    unrankable = []
+def _repo_membership() -> RepoMembership:
+    """All repo references from framework catalog and engine records, plus rows with no public repo."""
+    tools: dict[str, list[str]] = {}
+    engines: dict[str, list[str]] = {}
+    unrankable: list[dict[str, str]] = []
     for tool in cfg.TOOLS:
         if tool.repo:
-            grouped.setdefault(tool.repo, []).append(tool.name)
+            tools.setdefault(tool.repo, []).append(tool.name)
         elif tool.package and tool.release_type in (ReleaseType.NPM, ReleaseType.PYPI):
             continue
         else:
             unrankable.append({"kind": "framework", "name": tool.name, "reason": "no repo or package"})
-    return _repo_rows(grouped, get_json, "tools"), unrankable
-
-
-def _engine_rows(get_json: Callable[..., Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Stars per distinct inference engine repository, plus engines with no public GitHub repo."""
-    grouped: dict[str, list[str]] = {}
-    unrankable = []
     for entry in inference_engines.engines():
         if entry.repo:
-            grouped.setdefault(entry.repo, []).append(entry.engine)
+            engines.setdefault(entry.repo, []).append(entry.engine)
         else:
             unrankable.append({"kind": "engine", "name": entry.engine, "reason": "no GitHub repo"})
-    return _repo_rows(grouped, get_json, "engines"), unrankable
+    return RepoMembership(tools=tools, engines=engines, unrankable=unrankable)
 
 
 def _model_rows(info_for: Callable[[str], Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -294,8 +302,8 @@ def _refresh(
 ) -> dict[str, Any]:
     """Fetch every metric, write the cache beside the model metadata inventory, and return it."""
     fetch_github = github.get_json if github_get is None else github_get
-    frameworks, unrankable_frameworks = _framework_rows(fetch_github)
-    engine_rows, unrankable_engines = _engine_rows(fetch_github)
+    membership = _repo_membership()
+    repo_rows = _repo_rows(membership, fetch_github)
     models, unrankable_models = _model_rows(
         (
             lambda repo: huggingface_hub.HfApi(token=project_cfg.HF_TOKEN).model_info(
@@ -307,12 +315,11 @@ def _refresh(
     )
     payload: dict[str, Any] = {
         "updated_at": datetime.now(UTC).isoformat(),
-        "frameworks": frameworks,
-        "engines": engine_rows,
+        "repos": repo_rows,
         "models": models,
         "civitai": _civitai_rows(requests.get if civitai_get is None else civitai_get),
         "packages": _package_rows(requests.get if http_get is None else http_get, direct_dependencies),
-        "unrankable": unrankable_frameworks + unrankable_engines + unrankable_models,
+        "unrankable": membership.unrankable + unrankable_models,
     }
     target = CACHE_PATH if cache_path is None else cache_path
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -375,7 +382,8 @@ def _updated(row: dict[str, Any]) -> str:
 def _print_rankings(payload: dict[str, Any], *, oldest_first: bool = False) -> None:
     """Ranked tables per class from one cached inventory. private models stay in their own section."""
     print(f"[INFO] Popularity inventory updated {payload.get('updated_at', 'unknown')}")
-    frameworks, bad = _ranked(payload.get("frameworks", []), "stars")
+    repos = payload.get("repos", [])
+    frameworks, bad = _ranked([row for row in repos if row.get("tools")], "stars")
     band_of = _band_map(frameworks)
     print(
         render_table(
@@ -387,7 +395,7 @@ def _print_rankings(payload: dict[str, Any], *, oldest_first: bool = False) -> N
         )
     )
     _print_errors(bad, "framework")
-    engines, bad = _ranked(payload.get("engines", []), "stars")
+    engines, bad = _ranked([row for row in repos if row.get("engines")], "stars")
     band_of = _band_map(engines)
     if engines:
         print(

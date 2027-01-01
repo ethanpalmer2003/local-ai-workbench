@@ -1,4 +1,4 @@
-"""Which LLM inference engines this host has, where each stands, and what support it targets.
+"""Which inference engines this host has, where each stands, and what support it targets.
 
 One record per engine project, so membership, status and support classification are read here
 instead of restated on benchmarks. A record is either serving or not, and the status says why.
@@ -58,6 +58,8 @@ class Engine:
     focus: str
     specificity: str
     moe_optimized: bool
+    family: str = "llm"
+    purposes: tuple[str, ...] = ()
     backends: str | None = None
     as_of: str | None = None
     note: str | None = None
@@ -210,6 +212,17 @@ def _entry(raw: object, index: int) -> Engine:
             raise ValueError(f"Engine {index} {field} must list only: {', '.join(allowed)}")
         support[field] = tuple(name for name in allowed if name in listed)
     name = str(raw["engine"])
+    family = str(raw.get("family") or "llm")
+    if family not in ("llm", "speech", "media"):
+        raise ValueError(f"Engine {name} family must be llm, speech or media")
+    purposes_raw = raw.get("purposes") or []
+    if not isinstance(purposes_raw, list) or any(
+        not isinstance(item, str) or not item.strip() for item in purposes_raw
+    ):
+        raise ValueError(f"Engine {name} purposes must be a list of non-empty strings")
+    purposes = tuple(item.strip() for item in purposes_raw)
+    if len(set(purposes)) != len(purposes):
+        raise ValueError(f"Engine {name} purposes must not repeat")
     focus, specificity, targets, moe_optimized = _classification(raw, name, support)
     variants = _variants(raw, name, status, support)
     return Engine(
@@ -219,6 +232,8 @@ def _entry(raw: object, index: int) -> Engine:
         focus=focus,
         specificity=specificity,
         moe_optimized=moe_optimized,
+        family=family,
+        purposes=purposes,
         backends=str(raw["backends"]) if raw.get("backends") else None,
         as_of=str(raw["as_of"]) if raw.get("as_of") else None,
         note=str(raw["note"]) if raw.get("note") else None,
@@ -235,9 +250,10 @@ def _entry(raw: object, index: int) -> Engine:
     )
 
 
-def engines() -> list[Engine]:
-    """Every engine record, validated so a typo cannot pass as a status."""
-    return load_records(RECORDS_PATH, "Engines", _entry)
+def engines(family: str | None = None) -> list[Engine]:
+    """Every engine record, optionally filtered by family."""
+    records = load_records(RECORDS_PATH, "Engines", _entry)
+    return records if family is None else [entry for entry in records if entry.family == family]
 
 
 def _named(engine: str) -> Engine | None:

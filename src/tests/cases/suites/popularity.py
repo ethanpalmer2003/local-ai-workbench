@@ -92,15 +92,17 @@ class PopularityTests(unittest.TestCase):
                 cache_path=cache,
             )
             self.assertTrue(cache.is_file())
-            by_repo = {row["repo"]: row for row in payload["frameworks"]}
+            by_repo = {row["repo"]: row for row in payload["repos"]}
             self.assertEqual(by_repo[repos[0]]["stars"], 500)
             self.assertTrue(str(by_repo[repos[0]]["updated"]).startswith("2020"))
             self.assertEqual(by_repo[repos[2]].get("error"), "boom")
-            engine_rows = {row["repo"]: row for row in payload["engines"]}
-            self.assertIn("llama.cpp", engine_rows["ggml-org/llama.cpp"]["engines"])
-            self.assertEqual(engine_rows["ROCm/hrx-system"]["engines"], ["HRX", "Loom"])
+            self.assertIn("llama.cpp", by_repo["ggml-org/llama.cpp"]["engines"])
+            self.assertIn("tools", by_repo["ggml-org/llama.cpp"])
+            self.assertEqual(by_repo["ROCm/hrx-system"]["engines"], ["HRX", "Loom"])
             self.assertIn("radiance", {entry["name"] for entry in payload["unrankable"]})
-            self.assertEqual(engine_rows["magiccodingman/vllm-radiance"]["engines"], ["vllm-radiance"])
+            self.assertEqual(by_repo["magiccodingman/vllm-radiance"]["engines"], ["vllm-radiance"])
+            self.assertIn("AudioCpp", by_repo["0xShug0/audio.cpp"]["engines"])
+            self.assertIn("speech/both/audiocpp/vulkan", by_repo["0xShug0/audio.cpp"]["tools"])
             packages = {(row["source"], row["name"]): row.get("monthly_downloads") for row in payload["packages"]}
             self.assertEqual(packages[("pypi", "requests")], 7)
             self.assertTrue(any(name == "typescript" for _source, name in packages))

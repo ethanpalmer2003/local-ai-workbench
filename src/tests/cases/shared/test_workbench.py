@@ -145,7 +145,8 @@ class WorkbenchApiTests(unittest.TestCase):
             [engine_view.ENGINE_GROUP_TITLES[group] for group in engine_view.ENGINE_GROUPS],
         )
         rows = {row["id"]: row for row in payload["engines"]}
-        self.assertEqual(set(rows), {entry.engine for entry in inference_engines.engines()})
+        self.assertEqual(set(rows), {entry.engine for entry in inference_engines.engines(family="llm")})
+        self.assertTrue(all("stars" in row for row in rows.values()))
         expected = {
             "Caldera": "7800xt",
             "Crimson": "7800xt",
@@ -185,6 +186,25 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertIn("rx 7800 xt", rows["Caldera"]["targets"])
         self.assertEqual(rows["Caldera"]["status"], "untested")
         self.assertEqual(rows["Caldera"]["focus"], "amd")
+
+    def test_other_engine_view_groups_speech_and_media_engines_by_purpose(self):
+        from src.launchers.workbench import engine_view
+
+        payload = engine_view.other_payload()
+        groups = {group["id"]: group["title"] for group in payload["groups"]}
+        self.assertEqual(groups, {"asr": "ASR", "tts": "TTS", "image": "Image", "videogen": "Video"})
+        by_group = {
+            group_id: sorted(row["id"] for row in payload["engines"] if row["group"] == group_id) for group_id in groups
+        }
+        self.assertEqual(len(by_group["asr"]), 6)
+        self.assertEqual(by_group["tts"], ["AudioCpp"])
+        self.assertEqual(by_group["image"], ["ComfyUI", "sd.cpp"])
+        self.assertEqual(by_group["videogen"], ["ComfyUI", "sd.cpp"])
+        rows = {(row["group"], row["id"]): row for row in payload["engines"]}
+        self.assertEqual(rows[("asr", "AudioCpp")]["family"], "speech")
+        self.assertEqual(rows[("tts", "AudioCpp")]["family"], "speech")
+        self.assertEqual(rows[("image", "sd.cpp")]["family"], "media")
+        self.assertTrue(all(row["family"] != "llm" for row in payload["engines"]))
 
     def test_models_report_install_and_category_order(self):
         with TemporaryDirectory() as folder:

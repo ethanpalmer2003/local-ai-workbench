@@ -224,6 +224,26 @@ export function inactiveFolder(rows, columns) {
   return folder;
 }
 
+export async function engineGroupedView(container, load, columns, cellsFor) {
+  try {
+    const payload = await load();
+    const groups = Array.isArray(payload.groups) ? payload.groups : [];
+    const rows = Array.isArray(payload.engines) ? payload.engines : [];
+    const sections = groups.map((group) => {
+      const cells = rows.filter((row) => row.group === group.id).map(cellsFor);
+      return card(
+        `${group.title} (${cells.length})`,
+        cells.length
+          ? table(columns, cells, { defaultSort: { column: 0, direction: 'asc' } })
+          : el('p', { class: 'muted', text: 'No engines' }),
+      );
+    });
+    container.replaceChildren(...sections);
+  } catch (error) {
+    container.replaceChildren(failure(error));
+  }
+}
+
 export function failure(error) {
   return el('div', { class: 'error', text: error instanceof Error ? error.message : String(error) });
 }

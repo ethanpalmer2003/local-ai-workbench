@@ -193,7 +193,7 @@ class EngineRosterTests(unittest.TestCase):
                 engines._entry(dict(base, **change), 1)
 
     def test_the_committed_page_is_the_render_of_the_current_file(self):
-        self.assertEqual(roster.OUTPUT.read_text(encoding="utf-8"), roster._render(engines.engines()))
+        self.assertEqual(roster.OUTPUT.read_text(encoding="utf-8"), roster._render(engines.engines(family="llm")))
 
 
 if __name__ == "__main__":

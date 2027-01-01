@@ -364,7 +364,7 @@ def table_layout_issues() -> list[str]:
         if "<table" in source or "createElement('table')" in source or 'createElement("table")' in source:
             issues.append(f"workbench {path.name} must render through the shared table component")
         if "sortCell(" in source and not any(
-            token in source for token in ("table(", "resourceTable(", "resourceRows(")
+            token in source for token in ("table(", "resourceTable(", "resourceRows(", "engineGroupedView(")
         ):
             issues.append(f"workbench {path.name} must render sortable cells through the shared table component")
     return issues

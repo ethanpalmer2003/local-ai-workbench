@@ -131,6 +131,7 @@ export const api = {
   vramMeasurements: () => getJson('/api/vram-measurements'),
   llmTestData: () => getJson('/api/llm-test-data'),
   engines: () => getJson('/api/engines'),
+  otherEngines: () => getJson('/api/other-engines'),
   services: () => getJson('/api/services'),
   harnesses: () => getJson('/api/harnesses'),
   subUsage: () => getJson('/api/sub-usage'),

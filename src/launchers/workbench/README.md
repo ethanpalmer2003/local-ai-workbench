@@ -33,7 +33,12 @@ The page uses `WORKBENCH` from [launcher_base.py](../../config/launcher_base.py)
 ### Models, engines and data
 
 - Models shows catalog, package, install, estimate and measured VRAM rows. Image and video stages choose from configured models, including FLUX 3 Klein, Qwen-Image 2.1 and MiniMax H3. Harnesses lists each harness interface and gateway setup in [HARNESSES.md](HARNESSES.md).
-- LLM engines lists every record from [inference_engines.yaml](../../config/shared/inference_engines.yaml) with installed derived from `working`, `behind` or `paused`, plus status, focus, MoE-optimized, targets, OS, builds and evidence. Rows are grouped by RX 7800 XT support specificity: RX 7800 XT, gfx110x, RDNA3, AMD in general, Generic and Other targets, all assigned by the API.
+- LLM engines lists every `llm` record from
+  [inference_engines.yaml](../../config/shared/inference_engines.yaml) with installed derived from `working`,
+  `behind` or `paused`, plus stars, status, focus, MoE-optimized, targets, OS, builds and evidence. Rows group
+  by RX 7800 XT support specificity.
+- Other engines lists speech and media records from the same file grouped by ASR, TTS, Image and Video purpose
+  with stars, status, repo, builds and evidence. Stars join from the unified repo map in `popularity.json`.
 - Data lists current VRAM and RAM totals with the top consuming processes, marking Workbench listeners and models separately from other processes.
 ### Review, evidence and embedded pages
 

@@ -57,6 +57,7 @@ WORKBENCH_VIEWS: tuple[dict[str, object], ...] = (
     {"id": "evidence", "label": "Evidence", "group": "data", "renderer": "evidence"},
     {"id": "llmengines", "label": "LLM engines", "group": "data", "renderer": "llmengines"},
     {"id": "models", "label": "Models and framework test data", "group": "data", "renderer": "models"},
+    {"id": "otherengines", "label": "Other engines", "group": "data", "renderer": "otherengines"},
     {"id": "review", "label": "Review", "group": "data", "renderer": "review"},
     {"id": "taxonomy", "label": "Taxonomy", "group": "data", "renderer": "taxonomy"},
     *speech_views.workbench_views()[:2],

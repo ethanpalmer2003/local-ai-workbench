@@ -129,10 +129,10 @@ def _render(records: list[engines.Engine], ladder: dict[str, str] | None = None)
 
 def main(argv: list[str] | None = None) -> int:
     args = page_arguments(__doc__, argv)
-    text = _render(engines.engines())
+    text = _render(engines.engines(family="llm"))
     status = publish(OUTPUT, text, args.check, "src.tools.reporting.engine_roster")
     if status == 0 and not args.check:
-        print(f"[INFO] {len(_rows(engines.engines()))} LLM inference engines")
+        print(f"[INFO] {len(_rows(engines.engines(family='llm')))} LLM inference engines")
     return status
 
 

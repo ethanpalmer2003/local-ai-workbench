@@ -454,7 +454,9 @@ class WorkbenchUiMixin:
             groups.setdefault(row["group"], []).append(row["id"])
         self.assertEqual(groups["main"], ["harnesses", "links"])
         self.assertEqual(metadata["default_view"], "links")
-        self.assertEqual(groups["data"], ["docs", "evidence", "llmengines", "models", "review", "taxonomy"])
+        self.assertEqual(
+            groups["data"], ["docs", "evidence", "llmengines", "models", "otherengines", "review", "taxonomy"]
+        )
         views = {row["id"]: row for row in metadata["views"]}
         self.assertEqual(views["models"]["label"], "Models and framework test data")
         self.assertEqual(groups["tests"], ["compare-tts", "fullstacktest", "images", "language-practice"])

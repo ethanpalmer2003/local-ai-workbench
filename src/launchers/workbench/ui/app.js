@@ -7,6 +7,7 @@ import * as harnesses from './views/harnesses.js';
 import * as images from './views/images.js';
 import * as links from './views/links.js';
 import * as models from './views/models.js';
+import * as otherEngines from './views/other_engines.js';
 import * as review from './views/review.js';
 import { speech as speechView } from './views/tests.js';
 import * as taxonomy from './views/taxonomy.js';
@@ -17,6 +18,7 @@ const RENDERERS = {
   harnesses: harnesses.render,
   links: links.render,
   llmengines: engines.render,
+  otherengines: otherEngines.render,
   models: models.render,
   evidence: evidence.render,
   docs: docs.render,

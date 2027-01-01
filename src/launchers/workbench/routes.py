@@ -25,6 +25,7 @@ API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/vram-measurements": models_view.measurement_rows,
     "/api/llm-test-data": models_view.llm_test_rows,
     "/api/engines": engine_view.payload,
+    "/api/other-engines": engine_view.other_payload,
     "/api/services": service_view.service_rows,
     "/api/actions": actions.snapshot,
     "/api/logs": evidence_view.log_rows,

@@ -1,8 +1,10 @@
-"""LLM inference engine Workbench rows grouped by support specificity for this GPU."""
+"""Inference engine Workbench rows: LLM GPU-support groups and the speech/media engines."""
 
+import json
 import re
 from typing import TypedDict
 
+from src.config import project_config as project_cfg
 from src.config.shared import inference_engines as engines
 
 GPU_TITLE = "RX 7800 XT"
@@ -16,6 +18,8 @@ ENGINE_GROUP_TITLES: dict[str, str] = {
     "other": "Other targets",
 }
 INSTALLED_STATUSES = frozenset({engines.EngineStatus.WORKING, engines.EngineStatus.BEHIND, engines.EngineStatus.PAUSED})
+OTHER_GROUPS: tuple[tuple[str, str], ...] = (("asr", "ASR"), ("tts", "TTS"), ("image", "Image"), ("videogen", "Video"))
+POPULARITY_CACHE = project_cfg.POPULARITY_CACHE
 _CARD_7800XT = re.compile(r"\b7800\s*xt\b", re.IGNORECASE)
 _GFX110X = re.compile(r"\bgfx110x\b", re.IGNORECASE)
 _GFX110_RANGE = re.compile(r"\bgfx110([0-3])\s*-\s*gfx110([0-3])\b", re.IGNORECASE)
@@ -27,6 +31,7 @@ _RDNA3 = re.compile(r"\brdna\s*3(?!\.\d)\b", re.IGNORECASE)
 
 class EngineRow(TypedDict):
     id: str
+    stars: int | None
     installed: bool
     status: str
     focus: str
@@ -74,9 +79,36 @@ def _group_for(entry: engines.Engine) -> str:
     return "other"
 
 
-def _row(entry: engines.Engine) -> EngineRow:
+def _add_stars(rows: object, stars: dict[str, int]) -> None:
+    if not isinstance(rows, list):
+        return
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        repo = row.get("repo")
+        if repo and "stars" in row and "error" not in row:
+            stars.setdefault(str(repo), int(row["stars"]))
+
+
+def _repo_stars() -> dict[str, int]:
+    """Repo-keyed stars from the unified popularity cache, accepting the older split sections."""
+    try:
+        data = json.loads(POPULARITY_CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    stars: dict[str, int] = {}
+    _add_stars(data.get("repos"), stars)
+    for section in ("frameworks", "engines"):
+        _add_stars(data.get(section), stars)
+    return stars
+
+
+def _row(entry: engines.Engine, stars: dict[str, int]) -> EngineRow:
     return {
         "id": entry.engine,
+        "stars": stars.get(entry.repo) if entry.repo else None,
         "installed": entry.status in INSTALLED_STATUSES,
         "status": entry.status.value,
         "focus": entry.focus,
@@ -93,10 +125,50 @@ def _row(entry: engines.Engine) -> EngineRow:
 def payload() -> dict[str, object]:
     """Every YAML inference engine with its install state and backend-assigned GPU support group."""
     rank = {group: index for index, group in enumerate(ENGINE_GROUPS)}
-    rows = [_row(entry) for entry in engines.engines()]
+    rows = [_row(entry, _repo_stars()) for entry in engines.engines(family="llm")]
     rows.sort(key=lambda row: (rank[row["group"]], row["id"].casefold()))
     return {
         "gpu": GPU_TITLE,
         "groups": [{"id": group, "title": ENGINE_GROUP_TITLES[group]} for group in ENGINE_GROUPS],
         "engines": rows,
     }
+
+
+class OtherEngineRow(TypedDict):
+    id: str
+    group: str
+    family: str
+    purposes: list[str]
+    status: str
+    repo: str
+    stars: int | None
+    builds: list[str]
+    evidence: str
+
+
+def _other_row(entry: engines.Engine, group: str, stars: dict[str, int]) -> OtherEngineRow:
+    return {
+        "id": entry.engine,
+        "group": group,
+        "family": entry.family,
+        "purposes": list(entry.purposes),
+        "status": entry.status.value,
+        "repo": entry.repo or "",
+        "stars": stars.get(entry.repo) if entry.repo else None,
+        "builds": list(entry.builds),
+        "evidence": entry.evidence,
+    }
+
+
+def other_payload() -> dict[str, object]:
+    """Speech and media engines from the unified roster, grouped by their purpose."""
+    stars = _repo_stars()
+    rank = {group: index for index, (group, _title) in enumerate(OTHER_GROUPS)}
+    rows = [
+        _other_row(entry, group, stars)
+        for group, _title in OTHER_GROUPS
+        for entry in engines.engines()
+        if group in entry.purposes
+    ]
+    rows.sort(key=lambda row: (rank[row["group"]], row["id"].casefold()))
+    return {"groups": [{"id": group, "title": title} for group, title in OTHER_GROUPS], "engines": rows}

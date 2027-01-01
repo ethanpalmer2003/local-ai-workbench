@@ -153,6 +153,7 @@ class LabelVocabularyTests(unittest.TestCase):
         self.assertLessEqual(
             {entry.status.value for entry in entries}, {item.value for item in inference_engines.EngineStatus}
         )
+        self.assertLessEqual({entry.family for entry in entries}, {"llm", "speech", "media"})
         self.assertLessEqual({entry.focus for entry in entries}, set(inference_engines.FOCUSES))
         self.assertLessEqual({entry.specificity for entry in entries}, set(inference_engines.SPECIFICITIES))
         self.assertEqual(len({entry.engine for entry in entries}), len(entries), "an engine is listed once")

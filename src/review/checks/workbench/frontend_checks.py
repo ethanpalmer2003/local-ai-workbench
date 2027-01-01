@@ -309,7 +309,7 @@ def _workbench_three_row_issues() -> list[str]:
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
         "main": ["harnesses", "links"],
-        "data": ["docs", "evidence", "llmengines", "models", "review", "taxonomy"],
+        "data": ["docs", "evidence", "llmengines", "models", "otherengines", "review", "taxonomy"],
         "tests": ["compare-tts", "fullstacktest", "images", "language-practice"],
     }
     if by_group != expected:
