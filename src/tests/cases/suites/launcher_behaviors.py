@@ -133,10 +133,15 @@ class LauncherBehaviors(unittest.TestCase):
         parser = argparse.ArgumentParser()
         llamacpp.add_config_args(parser)
         absent = Path(tempfile.gettempdir()) / "llamacpp-absent-build"
-        with patch.dict(base_cfg.LLAMACPP_BUILDS, {"absent": base_cfg.LlamacppStartupBuild(bin_dir=absent)}):
-            with self.assertRaises(SystemExit):
-                llamacpp.config_from_args(parser.parse_args(["--llama-cpp-build", "absent"]))
-            llamacpp.config_from_args(parser.parse_args(["--llama-cpp-build", "vulkan"]))
+        with tempfile.TemporaryDirectory() as folder:
+            builds = {
+                "absent": base_cfg.LlamacppStartupBuild(bin_dir=absent),
+                "present": base_cfg.LlamacppStartupBuild(bin_dir=Path(folder)),
+            }
+            with patch.dict(base_cfg.LLAMACPP_BUILDS, builds):
+                with self.assertRaises(SystemExit):
+                    llamacpp.config_from_args(parser.parse_args(["--llama-cpp-build", "absent"]))
+                llamacpp.config_from_args(parser.parse_args(["--llama-cpp-build", "present"]))
 
     def test_hrx_selection_uses_the_normal_profile_and_leaves_default_build_unchanged(self):
         from src.config import launcher_base as base_cfg

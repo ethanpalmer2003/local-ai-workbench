@@ -13,11 +13,15 @@ __all__ = ["toolchain"]
 def toolchain() -> tuple[dict[str, str], str, str, Path]:
     """Resolve the Vulkan SDK, CMake and Ninja from the environment and PATH."""
     env = dict(os.environ)
-    sdk = Path(env.get("VULKAN_SDK") or "/usr")
-    if not (sdk / "bin" / project_cfg.exe_name("glslc")).is_file() or not (sdk / "lib" / "libvulkan.so").is_file():
-        raise shared.UpdateError("Set VULKAN_SDK to an installed Vulkan SDK with bin/glslc and lib/libvulkan.so")
-    cmake = which_executable("cmake", path=env.get("PATH"))
-    ninja = which_executable("ninja", path=env.get("PATH"))
+    path = str(project_cfg.TOOL_BIN_DIR) + os.pathsep + env.get("PATH", "")
+    env["PATH"] = path
+    sdk = Path(env.get("VULKAN_SDK") or str(project_cfg.VULKAN_SDK_DIR))
+    glslc = sdk / "bin" / project_cfg.exe_name("glslc")
+    libraries = [sdk / "lib" / "libvulkan.so", *sdk.glob("lib/*/libvulkan.so")]
+    if not glslc.is_file() or not any(library.is_file() for library in libraries):
+        raise shared.UpdateError("Set VULKAN_SDK to an installed Vulkan SDK with bin/glslc and libvulkan.so")
+    cmake = which_executable("cmake", path=path)
+    ninja = which_executable("ninja", path=path)
     if not cmake or not ninja:
         raise shared.UpdateError("CMake and Ninja are required on PATH")
     return env, cmake, ninja, sdk

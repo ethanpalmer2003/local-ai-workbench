@@ -30,6 +30,7 @@ class FrameworkUpdateReinstallMixin:
                 tools=[inactive],
                 process_tool=process,
                 toolchain_check=lambda: [],
+                prerequisite_check=lambda: [],
                 cache_dir=Path(folder) / "cache",
                 logs_dir=Path(folder) / "logs",
             )

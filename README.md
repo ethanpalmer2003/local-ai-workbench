@@ -22,7 +22,7 @@ scripts/windows/models/check_installed_models.bat
 ```
 
 - Review the plan before updates/downloads. Catalog entries list sources. Defaults live in the launcher profiles.
-- Routine updates use the [three scripts](#updates).
+- Routine updates use the [three scripts](#updates). Host prerequisites are reported by `update_frameworks`, with `--update-prerequisites` to install them. Full list: [host prerequisites](src/download/frameworks/PREREQUISITES.md).
 - ASR: current Whisper Vulkan needs Visual Studio C++ Build Tools/CMake/Ninja/Vulkan SDK for explicit rebuild. Parakeet has CPU/Vulkan prebuilts.
 - External AudioCpp speech needs the separate eSpeak DLL/data under `audiocpp/additions/espeak-ng`. Native model formats differ between AudioCpp and Kobold.
 - ComfyUI uses mapped typed model folders and the config/workflow sync kept here. Native engines keep their own registered paths and model layouts.
@@ -34,10 +34,10 @@ Three scripts cover routine updates:
 | Script | Scope |
 | --- | --- |
 | [update_all.bat](scripts/windows/update_all.bat) | Full pass: frameworks and toolchains, models, Python environment, benchmark corpora and source builds. Use `--long-only` for the last three. |
-| [update_frameworks.bat](scripts/windows/update_frameworks.bat) | Quick framework and toolchain updates only. |
+| [update_frameworks.bat](scripts/windows/update_frameworks.bat) | Quick framework and toolchain updates. Reports host prerequisites and updates them with `--update-prerequisites`. |
 | [update_models.bat](scripts/windows/models/update_models.bat) | Catalog model upgrades only. |
 
-Flags, update rules and build commands: [framework updates](src/download/frameworks/UPDATES.md). Catalog ownership is in [framework_catalog.py](src/download/frameworks/framework_catalog.py) and [update_types.py](src/download/frameworks/update_types.py). Standalone engine status, inactive rows and host SDK pins are owned by [inference_engines.yaml](src/config/shared/inference_engines.yaml), [deactivated.yaml](src/config/shared/deactivated.yaml) and [windows/paths.py](src/shared/platform/windows/paths.py).
+Flags, update rules and build commands: [framework updates](src/download/frameworks/UPDATES.md). Host requirements and update actions: [prerequisites](src/download/frameworks/PREREQUISITES.md). Catalog ownership is in [framework_catalog.py](src/download/frameworks/framework_catalog.py) and [update_types.py](src/download/frameworks/update_types.py). Standalone engine status and inactive rows live in [inference_engines.yaml](src/config/shared/inference_engines.yaml) and [deactivated.yaml](src/config/shared/deactivated.yaml). Host SDK fallback pins live in [windows/paths.py](src/shared/platform/windows/paths.py).
 
 ## Personal inputs
 

@@ -1,8 +1,9 @@
 # Linux setup and validation
 
-Linux setup and validation. As of 2026-12-30 the Linux Mint checkout runs workbench, autostart and
-harness guards. framework installs and model runs remain open.
-Per-family status and class: [inference_engines.yaml](../../src/config/shared/inference_engines.yaml) and [GENERATED-LLM-ENGINES.md](../../src/benchmarks/inference_engines/GENERATED-LLM-ENGINES.md). records:
+Linux setup and validation. 2026-12-30 Linux Mint runs workbench, autostart and guards.
+Framework installs and model runs are open. Per-family status:
+[inference_engines.yaml](../../src/config/shared/inference_engines.yaml),
+[GENERATED-LLM-ENGINES.md](../../src/benchmarks/inference_engines/GENERATED-LLM-ENGINES.md) and
 [linux_work.yaml](../../src/config/shared/linux/linux_work.yaml).
 
 ## Setup
@@ -12,7 +13,7 @@ Per-family status and class: [inference_engines.yaml](../../src/config/shared/in
 - Stable 2026-12-18 on Ubuntu 26.04 LTS (Linux 7.0, Cinnamon 6.8 Wayland), supported to 2031.
   Mint 22.3 "Zena" is the fallback.
 - ROCm 7.14.1 lists Ubuntu 26.04 for RX 7000. assets checked 2026-12-10 name Ubuntu 24.04
-  for sd.cpp and stay generic elsewhere. Recheck naming during validation.
+  for sd.cpp and stay generic elsewhere.
 
 ### Where to run it
 
@@ -25,10 +26,9 @@ Per-family status and class: [inference_engines.yaml](../../src/config/shared/in
 ### Shared data on one PC
 
 One checkout per OS shares `data/` through `AI_DATA_DIR`. Weights read the same (2026-12-10:
-`huggingface` and `videogen` total 202 GiB in 97 files). Shared: weights, corpora, outputs, voices
-and `data/.env`. Per OS: `.venv`, `frameworks/`, `data/windows/ROCm`, `data/windows/VulkanSDK`.
-Shared NTFS works. Linux loses exec bits and symlinks, which weights do not need. In WSL2,
-clone inside Linux home and point `AI_DATA_DIR` at the shared folder, not `/mnt/`.
+202 GiB in 97 files). Shared: weights, corpora, outputs, voices and `data/.env`. Per OS: `.venv`,
+`frameworks/` and target SDK folders. NTFS works. Linux loses exec bits and symlinks. In
+WSL2, clone inside Linux home and point `AI_DATA_DIR` at the shared folder, not `/mnt/`.
 
 ### Reuse and recreate
 
@@ -45,7 +45,7 @@ Done on Linux Mint 27, 2026-12-30:
 - `.venv` matches `uv.lock` (`scripts/linux/models/sync_python_env.sh`). `ai-workbench.service` is the
   enabled systemd user unit bound to `0.0.0.0:5099` on the LAN, carrying `AI_DATA_DIR`, waiting for
   the mount, with `KillMode=process` so restarts leave harness sessions and FreeHand up.
-- Harness guards run under bash: `cd`-prefixed recursive scans are allowed, pytest shell redirections
+- Harness guards run: `cd`-prefixed recursive scans are allowed, pytest shell redirections
   do not count as targets, and workspace containment picks path flavor.
 - Workbench reads shared data outside the checkout: evidence paths, log rows, review config, cleanup
   prefixes and commit-hook exclusions no longer call `relative_to` against the checkout.
@@ -57,8 +57,10 @@ Done on Linux Mint 27, 2026-12-30:
 
 ## What is left
 
-- Install Linux frameworks (`scripts/linux/update_frameworks.sh`). until then ASR rows are unavailable
-  and no model runs.
+- Install Linux frameworks (`scripts/linux/update_frameworks.sh`). It reports host prerequisites
+  by default and `--update-prerequisites` installs them. Requirements:
+  [prerequisites](../../src/download/frameworks/PREREQUISITES.md). Until installed, ASR rows are
+  unavailable and no model runs.
 - Steps 2-8: model-free suite and scoped gate, download probes, HRX tarball, one native build,
   process modes, owner evidence.
 - Per-process VRAM rows need `rocm-smi` or `amd-smi`. sysfs reports adapter totals only.
@@ -77,7 +79,7 @@ Done on Linux Mint 27, 2026-12-30:
 
 ### One small native build
 
-6. One native build against system ROCm (`/opt/rocm` or `AMD_ROCM_ROOT`): Whisper Vulkan or
+6. One native build against TheRock ROCm or `AMD_ROCM_ROOT`: Whisper Vulkan or
    `rdna_build`.
 7. Process modes match Windows: independent launch outlives its launcher, bound launch dies with it,
    `kill_all_services` works.

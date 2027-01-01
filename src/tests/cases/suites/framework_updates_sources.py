@@ -241,7 +241,12 @@ class FrameworkUpdateSources(unittest.TestCase):
             "hrx/rocm-systems",
         }
         if platform_api.TARGET == "linux":
-            expected_inactive |= {"speech/both/audiocpp/additions/espeak-ng", "speech/both/audiocpp/additions/mecab"}
+            expected_inactive |= {
+                "speech/both/audiocpp/additions/espeak-ng",
+                "speech/both/audiocpp/additions/mecab",
+                "lemonade_server",
+                "comfyui/rocm",
+            }
         self.assertEqual({tool.name for tool in cfg.TOOLS if not tool.in_use}, expected_inactive)
 
     def test_unused_tools_do_not_query_or_run(self):
@@ -683,16 +688,16 @@ class FrameworkUpdateSources(unittest.TestCase):
             msi = root / "lemonade.msi"
             msi.write_bytes(b"msi")
             replaced = []
+            tool = next(tool for tool in cfg.TOOLS if tool.name == "lemonade_server")
 
             def run(command, **_kwargs):
                 install_dir = Path(next(arg.split("=", 1)[1] for arg in command if arg.startswith("TARGETDIR=")))
                 staged = install_dir / "LocalApp" / "lemonade_server"
                 (staged / "bin").mkdir(parents=True)
-                (staged / "bin" / "lemonade.exe").write_bytes(b"cli")
-                (staged / "bin" / "LemonadeServer.exe").write_bytes(b"server")
+                (staged / tool.exe).write_bytes(b"cli")
+                (staged / "bin" / project_cfg.exe_name("LemonadeServer")).write_bytes(b"server")
                 return FakeResult(returncode=0)
 
-            tool = next(tool for tool in cfg.TOOLS if tool.name == "lemonade_server")
             other_updates.install_lemonade(
                 {"name": "lemonade.msi", "browser_download_url": "https://example.test/lemonade.msi"},
                 target,
@@ -712,5 +717,5 @@ class FrameworkUpdateSources(unittest.TestCase):
         tool = next(tool for tool in framework_catalog.TOOLS if tool.name == "lemonade_server")
         self.assertEqual(tool.repo, "lemonade-sdk/lemonade")
         self.assertEqual(tool.release_type, cfg.ReleaseType.RELEASE)
-        self.assertTrue(tool.in_use)
+        self.assertTrue(cfg.tool_in_use(tool, "windows"))
         self.assertIn("llm-chat", framework_catalog.tool_groups(tool.name))

@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from src.shared.platform.executables import configured_or_path
+from src.shared.platform.versioned_paths import newest_versioned
 
 __all__ = [
     "EXE_SUFFIX",
@@ -26,10 +27,15 @@ ROCM_PROGRAM_ROOT = "/opt/rocm"
 
 
 def rocm_root(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
-    """The system AMD ROCm root on Linux, or its configured override."""
-    del data_dir
+    """The installed TheRock ROCm root, the system root, or the configured override."""
     values = os.environ if env is None else env
-    return Path(values.get("AMD_ROCM_ROOT") or ROCM_PROGRAM_ROOT)
+    override = values.get("AMD_ROCM_ROOT")
+    if override:
+        return Path(override)
+    installed = newest_versioned(data_dir / "linux" / "ROCm", "therock-dist-linux-gfx110X-all-")
+    if installed is not None:
+        return installed
+    return Path(ROCM_PROGRAM_ROOT)
 
 
 def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
@@ -38,10 +44,15 @@ def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
 
 
 def vulkan_sdk_dir(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
-    """The Linux Vulkan SDK root."""
-    del data_dir
+    """The installed LunarG Vulkan SDK root, the system root, or the configured override."""
     values = os.environ if env is None else env
-    return Path(values.get("VULKAN_SDK") or "/usr")
+    override = values.get("VULKAN_SDK")
+    if override:
+        return Path(override)
+    installed = newest_versioned(data_dir / "linux" / "VulkanSDK")
+    if installed is not None:
+        return installed
+    return Path("/usr")
 
 
 def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None] | None = None) -> dict[str, str]:

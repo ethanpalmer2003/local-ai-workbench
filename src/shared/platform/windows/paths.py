@@ -1,7 +1,7 @@
 """Windows 11 path, executable and host-tool bindings.
 
-Host SDKs and build tools follow their own installers, outside update_frameworks. These constants
-are the single owner for the versions this checkout expects. retarget them and rebuild native targets.
+These constants are the fallback versions this checkout expects when no installed SDK folder is present.
+The prerequisites updater installs and updates those folders, and native builds resolve them here.
 """
 
 import os
@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.shared.platform.executables import configured_or_path
+from src.shared.platform.versioned_paths import newest_versioned
 
 __all__ = [
     "EXE_SUFFIX",
@@ -67,7 +68,11 @@ def _bundled_root(data_dir: Path, env: Mapping[str, str] | None, *parts: str) ->
 
 def rocm_root(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
     """The bundled Windows TheRock ROCm runtime root under the data directory."""
-    return _bundled_root(data_dir, env, "ROCm", ROCM_DIST_NAME)
+    del env
+    installed = newest_versioned(data_dir / "windows" / "ROCm", "therock-dist-windows-gfx110X-all-")
+    if installed is not None:
+        return installed
+    return _bundled_root(data_dir, None, "ROCm", ROCM_DIST_NAME)
 
 
 def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
@@ -78,7 +83,14 @@ def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
 
 def vulkan_sdk_dir(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
     """The bundled Windows Vulkan SDK root under the data directory."""
-    return _bundled_root(data_dir, env, "VulkanSDK", VULKAN_SDK_VERSION)
+    values = os.environ if env is None else env
+    override = values.get("VULKAN_SDK")
+    if override:
+        return Path(override)
+    installed = newest_versioned(data_dir / "windows" / "VulkanSDK")
+    if installed is not None:
+        return installed
+    return _bundled_root(data_dir, None, "VulkanSDK", VULKAN_SDK_VERSION)
 
 
 def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None] | None = None) -> dict[str, str]:

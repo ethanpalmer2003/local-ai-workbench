@@ -16,7 +16,7 @@ from src.config import project_config as project_cfg
 from src.config.shared import deferred as parked_records
 from src.config.shared import inference_engines
 from src.download.frameworks import framework_catalog as cfg
-from src.download.frameworks import toolchains
+from src.download.frameworks import prerequisites, toolchains
 from src.download.frameworks import update_shared as updater
 from src.download.frameworks.coding_agent.pi import packages as pi_packages
 from src.shared import consent
@@ -32,6 +32,8 @@ class UpdateRuntime:
     process_tool: Callable[..., Any] | None = None
     toolchain_check: Callable[..., list[toolchains.Row]] | None = None
     toolchain_apply: Callable[..., bool] | None = None
+    prerequisite_check: Callable[..., list[prerequisites.Row]] | None = None
+    prerequisite_apply: Callable[..., bool] | None = None
     pi_sync_plan: Callable[..., tuple[list[str], list[str]]] | None = None
     pi_sync: Callable[..., Any] | None = None
     cache_dir: Path | None = None
@@ -60,6 +62,16 @@ def _broken_tools(tools: list[cfg.ToolSpec]) -> set[str]:
 def _mark_broken(summary: updater.UpdateSummary, tools: list[cfg.ToolSpec]) -> None:
     for label in _broken_tools(tools):
         summary.overrides[label] = "broken"
+
+
+def _finish_prerequisites(
+    update: bool, rows: list[prerequisites.Row], apply_prerequisites: Callable[..., bool]
+) -> bool:
+    if update:
+        return apply_prerequisites(rows)
+    if any(row.status in {"available", "missing"} for row in rows):
+        print("[INFO] Host prerequisites are behind or missing. Rerun with --update-prerequisites to install them.")
+    return False
 
 
 def _select_tools(
@@ -95,6 +107,11 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
     parser.add_argument(
         "--check-only", action="store_true", help="check everything and print groups without installing"
     )
+    parser.add_argument(
+        "--update-prerequisites",
+        action="store_true",
+        help="also install or update host build prerequisites reported by the prerequisite check",
+    )
     parser.add_argument("--only", help="select a catalog name or group prefix, for example hrx")
     parser.add_argument(
         "--reinstall",
@@ -108,6 +125,8 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
     )
     consent.flag(parser)
     args = parser.parse_args(argv)
+    if args.update_prerequisites and (args.only or args.category):
+        parser.error("--update-prerequisites runs on the full pass, without --only or --category")
     if not args.check_only and not consent.ask("Framework update", UPDATE_SECONDS, args.yes):
         return 1
     catalog = cfg.TOOLS if runtime is None or runtime.tools is None else runtime.tools
@@ -142,6 +161,12 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
     apply_toolchains = (
         toolchains.apply if runtime is None or runtime.toolchain_apply is None else runtime.toolchain_apply
     )
+    check_prerequisites = (
+        prerequisites.check if runtime is None or runtime.prerequisite_check is None else runtime.prerequisite_check
+    )
+    apply_prerequisites = (
+        prerequisites.apply if runtime is None or runtime.prerequisite_apply is None else runtime.prerequisite_apply
+    )
     with (
         updater.staging_scope(cache, prefix="framework-updates-") as folder,
         log_path.open("w", encoding="utf-8", buffering=1) as log,
@@ -151,8 +176,10 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
         summary.print()
         failed = bool(summary.failures)
         toolchain_rows: list[toolchains.Row] = []
+        prerequisite_rows: list[prerequisites.Row] = []
         if not args.only and not args.category:
             toolchain_rows = check_toolchains()
+            prerequisite_rows = check_prerequisites()
         if not args.check_only:
             pi_needs_sync = pi_selected and bool(summary.package_sync)
             if updater.stop_update_services(
@@ -168,6 +195,9 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
                     sync_pi(apply=True)
                 failed = updater.apply_updates(tools, Path(folder), summary, log, process=process_tool) or failed
                 failed = apply_toolchains(toolchain_rows) or failed
+                failed = (
+                    _finish_prerequisites(args.update_prerequisites, prerequisite_rows, apply_prerequisites) or failed
+                )
                 summary.print_timings()
     print(f"\n[INFO] Details: {log_path}")
     print("\n=== COMPLETE ===")

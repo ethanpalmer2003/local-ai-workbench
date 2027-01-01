@@ -23,6 +23,16 @@ class UpdateAllTests(unittest.TestCase):
         self.assertEqual(commands[3], ["python", "-m", "src.download.benchmarks", "--download", "--yes"])
         self.assertEqual(commands[4], ["python", "-m", "src.download.frameworks.build_frameworks", "--build", "--yes"])
 
+    def test_update_prerequisites_flag_is_added_to_the_framework_step(self):
+        commands = update_all.command(update_all.STEPS[0], executable="python", update_prerequisites=True)
+        self.assertEqual(
+            commands, ["python", "-m", "src.download.frameworks.update_frameworks", "--yes", "--update-prerequisites"]
+        )
+        self.assertEqual(
+            update_all.command(update_all.STEPS[1], executable="python", update_prerequisites=True),
+            ["python", "-m", "src.download.models.update_models", "--yes"],
+        )
+
     def test_dry_run_prints_the_plan_and_starts_nothing(self):
         calls = []
         output = io.StringIO()

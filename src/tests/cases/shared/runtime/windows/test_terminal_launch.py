@@ -17,6 +17,8 @@ class WindowsTerminalLaunchTests(unittest.TestCase):
         )
 
     def test_visible_console_options_open_a_new_console(self):
+        if not hasattr(windows_launch.subprocess, "CREATE_NEW_CONSOLE"):
+            self.skipTest("Windows console flags only apply on Windows")
         self.assertEqual(
             windows_launch.visible_console_options(), {"creationflags": windows_launch.subprocess.CREATE_NEW_CONSOLE}
         )

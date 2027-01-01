@@ -91,6 +91,7 @@ class FrameworkUpdateCli(unittest.TestCase):
             process_tool=process,
             toolchain_check=lambda: [],
             toolchain_apply=lambda _rows: False,
+            prerequisite_check=lambda: [],
             cache_dir=Path(folder),
             logs_dir=Path(folder),
         )

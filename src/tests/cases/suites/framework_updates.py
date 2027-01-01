@@ -37,7 +37,11 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
 
         with CasePaths(__file__).temporary_directory() as folder:
             runtime = entry.UpdateRuntime(
-                tools=tools, process_tool=check, cache_dir=Path(folder), logs_dir=Path(folder)
+                tools=tools,
+                process_tool=check,
+                prerequisite_check=lambda: [],
+                cache_dir=Path(folder),
+                logs_dir=Path(folder),
             )
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(entry.main(["--category", "asr", "--check-only"], runtime=runtime), 0)
@@ -188,6 +192,7 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
                 tools=tools,
                 process_tool=process,
                 toolchain_check=lambda: [],
+                prerequisite_check=lambda: [],
                 cache_dir=Path(folder),
                 logs_dir=Path(folder),
             )
@@ -626,6 +631,7 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
                 process_tool=process,
                 toolchain_check=lambda: [],
                 toolchain_apply=lambda _rows: False,
+                prerequisite_check=lambda: [],
                 cache_dir=Path(folder),
                 logs_dir=Path(folder),
             )
@@ -658,6 +664,7 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
                 process_tool=process,
                 toolchain_check=lambda: [],
                 toolchain_apply=lambda _rows: False,
+                prerequisite_check=lambda: [],
                 pi_sync_plan=lambda: (["new-extension"], []),
                 pi_sync=lambda **_kwargs: events.append("sync"),
                 cache_dir=Path(folder),

@@ -31,6 +31,12 @@ quick framework step.
 - A full run checks installed npm, bun, uv and pip against their registries and updates the ones
   behind. Missing toolchains are reported, not installed. This is skipped for `--only` and
   `--category`. Logic: [toolchains.py](toolchains.py).
+- A full run also reports host build prerequisites: CMake, Ninja, the Vulkan SDK, the TheRock
+  ROCm SDK, Windows Visual Studio Build Tools and package-manager rows for Git, the Linux C++
+  compiler and eSpeak NG. The default run only reports them.
+  Add `--update-prerequisites` to install missing rows and update behind ones. Details and
+  the full requirement list: [prerequisites](PREREQUISITES.md). Logic:
+  [prerequisites.py](prerequisites.py).
 
 ## Output
 
@@ -73,5 +79,7 @@ python -m src.download.frameworks.llamacpp.hrx.windows.build --merge --install -
 
 - Merge, build, validate, install and restore behavior lives with [HRX](../../config/llamacpp/windows/HRX.md).
   Local patches: [fix registry](llamacpp/hrx/fixes/fixes.json).
-- Host SDKs are not installed by this updater. Their pins live in
-  [windows/paths.py](../../shared/platform/windows/paths.py).
+- Host SDKs are reported by default and installed or updated by
+  `--update-prerequisites`. Their fallback pins live in
+  [windows/paths.py](../../shared/platform/windows/paths.py). Installed folders are selected by
+  the platform path bindings. See [prerequisites](PREREQUISITES.md).

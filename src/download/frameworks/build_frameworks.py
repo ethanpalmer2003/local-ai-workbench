@@ -222,9 +222,11 @@ def _launch_detached(target: BuildTarget, command: str, argv: list[str]) -> None
 def _build_env() -> dict[str, str]:
     """Prepend the target build-tool directory to PATH when it carries one."""
     env = os.environ.copy()
-    bin_dir = platform_api.build_tool_bin_dir()
-    if bin_dir:
-        env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
+    directories = [project_cfg.TOOL_BIN_DIR, platform_api.build_tool_bin_dir()]
+    prefixes = [str(directory) for directory in directories if directory is not None]
+    existing = env.get("PATH", "")
+    if prefixes:
+        env["PATH"] = os.pathsep.join([*prefixes, existing])
     return env
 
 
