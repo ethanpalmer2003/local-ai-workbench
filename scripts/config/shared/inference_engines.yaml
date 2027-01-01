@@ -181,8 +181,21 @@
   backends: ExLlamaV3
   os: [linux]
   gpu: [amd, nvidia]
-  evidence: needs a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF
+  as_of: 2027-01-01, ExLlamaV3 AMD support post
+  evidence: >-
+    Linux AMD route exists now, but nothing is installed or run here. Prebuilt wheels are Linux-only and
+    need matching ROCm 10.0 + torch 2.13; source builds stay on stable ROCm 10.2 or older, and ROCm
+    10.3/10.4 nightlies should be avoided. First start is slow while Triton compiles kernels. Uses
+    EXL2/EXL3 weights rather than GGUF.
+  note: >-
+    ExLlamaV3 is the engine; TabbyAPI provides the OpenAI-compatible server. The Windows host has no
+    supported route; the Linux checkout is the place to try it.
   revisit: measured during Linux validation
+  source: https://www.reddit.com/r/LocalLLaMA/comments/1yqurqz/exllamav3_now_supports_amd_and_has_for_a_while/
+  links:
+    - https://www.reddit.com/r/LocalLLaMA/comments/1yqurqz/exllamav3_now_supports_amd_and_has_for_a_while/
+    - https://github.com/turboderp-org/exllamav3
+    - https://github.com/theroyallab/tabbyAPI
 - engine: Strata EXL3 fork (nasone32)
   repo: nasone32/Strata-EXL3-fork
   status: untested

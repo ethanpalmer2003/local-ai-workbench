@@ -78,6 +78,23 @@ class EngineRosterTests(unittest.TestCase):
         self.assertIn(f"]({radiance_url})", text)
         self.assertIn(f"]({vllm_url})", text)
 
+    def test_exllama_record_keeps_amd_constraints_and_links(self):
+        entry = engines._named("TabbyAPI (ExLlamaV3)")
+        self.assertIsNotNone(entry)
+        assert entry is not None
+        urls = (
+            "https://www.reddit.com/r/LocalLLaMA/comments/1yqurqz/exllamav3_now_supports_amd_and_has_for_a_while/",
+            "https://github.com/turboderp-org/exllamav3",
+            "https://github.com/theroyallab/tabbyAPI",
+        )
+        self.assertEqual(entry.links, urls)
+        self.assertEqual(entry.repo, "theroyallab/tabbyAPI")
+        self.assertIn("ROCm 10.0 + torch 2.13", entry.evidence)
+        self.assertIn("ROCm 10.3/10.4", entry.evidence)
+        text = roster._render([entry], {})
+        for url in urls:
+            self.assertIn(f"]({url})", text)
+
     def test_engine_links_must_be_http_urls(self):
         with self.assertRaisesRegex(ValueError, "http"):
             engines._entry(

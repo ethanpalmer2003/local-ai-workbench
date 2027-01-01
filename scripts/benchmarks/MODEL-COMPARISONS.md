@@ -10,7 +10,7 @@
 
 - llama.cpp profile runner: `scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles`. Strata runner: `scripts.benchmarks.coding_agent.strata_profiles`.
 - One coding corpus across engines: `scripts.benchmarks.inference_engines.benchmark_coding_engines` runs cold and warm requests per task and reports cold prefill, warm prefill, decode, TTFT and draft acceptance from each server's own timings. `--engine llamacpp` starts a profile `--engine endpoint` dials any OpenAI-compatible server ([scope](inference_engines/README.md)).
-- The cross-engine build sweep was retired. Hipfire is untested on Windows. TabbyAPI has no route.
+- The cross-engine build sweep was retired. Hipfire is untested on Windows. TabbyAPI/ExLlamaV3 is Linux-only and untested here; its ROCm and wheel constraints live in the [engine record](../config/shared/inference_engines.yaml).
 - Native workload: live/opt-in. Refuse conflicting sessions, warm up, alternate order and separate startup/model loading from measurements.
 
 ### Controls

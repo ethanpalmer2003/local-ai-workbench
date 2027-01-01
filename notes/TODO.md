@@ -22,6 +22,8 @@ Engines, models and tools already in the set that still need live measurement or
 
 - [ ] Build Carnelian for gfx1101 instead of gfx1100, benchmark it against regular Strata with ./bench.sh on Linux, and try Crimson for the 7800 XT. [Engines](../scripts/config/shared/inference_engines.yaml). ~3 h
 
+- [ ] Trial TabbyAPI (ExLlamaV3) on Linux with matching ROCm 10.0 + torch 2.13 wheels or a source build on stable ROCm 10.2 or older; avoid 10.3/10.4 nightlies. [Engines](../scripts/config/shared/inference_engines.yaml). ~1 h
+
 - [ ] Compare Fluid Speech Pro with Parakeet TDT v3 on the local speech corpus. [Parakeet](../scripts/launchers/speech/asr/PARAKEET.md). ~30 min
 
 ## Watch for releases
