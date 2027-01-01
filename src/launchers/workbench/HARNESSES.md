@@ -14,10 +14,10 @@ runs the gateway on the same host.
 | Harness | Gateway | Loopback web server |
 | --- | --- | --- |
 | FreeHand | `http://<host>:5100/` | `freehand web --background`, address in `$FREEHAND_HOME/web.json` |
-
-Workbench-started FreeHand stays up until **Stop**.
 | Pi | `http://<host>:5102/` | `pi-web` on Bun, web `127.0.0.1:8504`, sessiond `8506` |
 | Oppi | `http://<host>:5103/` | `pi-web` on Bun with the Oppi extension, web `8505`, sessiond `8507` |
+
+Workbench-started FreeHand stays up until **Stop**.
 
 Upstream ports use framework defaults. gateway ports 5100 to 5103 are workbench-owned.
 

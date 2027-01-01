@@ -40,7 +40,7 @@ from src.launchers.workbench.harness.harness_gateway import HarnessGateway
 from src.shared.platform import api as platform_api
 
 LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
-FREEHAND_WEB_IDLE_SECONDS = 365 * 24 * 60 * 60
+FREEHAND_WEB_IDLE_SECONDS = float("inf")
 
 _PROCESSES: dict[str, subprocess.Popen[Any]] = {}
 _ROUTES: dict[str, str] = {}
