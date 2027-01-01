@@ -323,6 +323,13 @@ class WorkbenchModelTests(unittest.TestCase):
         media_group = next(group for group in groups if group["id"] == "image")
         self.assertTrue(media_group["media_columns"])
         self.assertFalse(next(group for group in groups if group["id"] == "llm")["media_columns"])
+        from scripts.launchers.shared.services.service_lifecycle import stage_for_category
+
+        for row in rows:
+            stage = stage_for_category(row["category"])
+            self.assertIsNotNone(stage, row["id"])
+            for file_path in row["files"]:
+                self.assertEqual(file_path.split("/", 1)[0], stage, (row["id"], file_path))
 
     def test_models_merge_package_members_and_keep_singles_unmerged(self):
         from scripts.config.models.packages import ModelPackage

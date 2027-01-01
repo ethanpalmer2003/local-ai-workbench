@@ -292,14 +292,21 @@ COMPONENTS.update(
             mirrors=("config", "launchers", "tests", "benchmarks", "frameworks", "models"),
         ),
         "sdcpp": ComponentPaths("sdcpp", mirrors=("config", "launchers", "frameworks")),
-        "imagegen": ComponentPaths("imagegen", models_override="imagegen", mirrors=("models",)),
+        "imagegen": ComponentPaths("imagegen", models_override="image", mirrors=("models",)),
         "workbench": ComponentPaths("workbench", mirrors=("launchers",)),
         "lemonade_server": ComponentPaths(
             "lemonade_server", framework_override="llm/lemonade_server", mirrors=("frameworks",)
         ),
         "comfyui": ComponentPaths("comfyui", mirrors=("config", "frameworks", "state")),
         "videogen": ComponentPaths("videogen", models_override="videogen", mirrors=("models",)),
-        "embeddings": ComponentPaths("embeddings", models_override="embedding", mirrors=("models",)),
+        "embeddings": ComponentPaths("embeddings", models_override="llm/embedding", mirrors=("models",)),
+        "speech/asr": ComponentPaths("speech/asr", models_override="asr"),
+        "speech/asr/whispercpp": ComponentPaths("speech/asr/whispercpp", models_override="asr/whispercpp"),
+        "speech/asr/parakeetcpp": ComponentPaths("speech/asr/parakeetcpp", models_override="asr/parakeetcpp"),
+        "speech/asr/nemo-speechcpp": ComponentPaths("speech/asr/nemo-speechcpp", models_override="asr/nemo-speechcpp"),
+        "speech/asr/speechcpp": ComponentPaths("speech/asr/speechcpp", models_override="asr/speechcpp"),
+        "speech/asr/audiocpp": ComponentPaths("speech/asr/audiocpp", models_override="asr/audiocpp"),
+        "speech/tts/audiocpp": ComponentPaths("speech/tts/audiocpp", models_override="tts"),
         "benchmarks": ComponentPaths(
             "benchmarks", models_override="benchmarks", mirrors=("config", "frameworks", "models")
         ),
@@ -322,6 +329,7 @@ COMPONENTS.update(
         "speech/asr/llamacpp": ComponentPaths(
             "speech/asr/llamacpp",
             framework_override="llm/llamacpp",
+            models_override="asr/llamacpp",
             mirrors=("launchers", "tests", "frameworks", "models"),
         ),
     }
