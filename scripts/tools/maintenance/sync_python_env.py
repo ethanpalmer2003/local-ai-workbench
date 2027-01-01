@@ -9,6 +9,13 @@ from collections.abc import Sequence
 UV_ARGS = ("sync", "--frozen", "--group", "dev", "--exclude-newer", "3 days")
 
 
+def _install_hooks() -> None:
+    """Install missing pre-commit hook types for this clone after the environment is ready."""
+    result = subprocess.run([sys.executable, "-m", "scripts.review.tools.ensure_hooks"], check=False)
+    if result.returncode != 0:
+        print(f"[WARN] hook installation exited {result.returncode}")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run uv sync with the checked-in arguments and report whether the environment matches."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -22,6 +29,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"[FAIL] uv sync exited {result.returncode}")
     else:
         print("[OK] .venv matches uv.lock")
+        _install_hooks()
     return result.returncode
 
 

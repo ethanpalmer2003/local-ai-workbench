@@ -34,9 +34,9 @@ clone inside Linux home and point `AI_DATA_DIR` at the shared folder, not `/mnt/
 
 - Reuse: shared `data/`, weights, corpora and the local overlay.
 - Recreate per OS: the ext4 clone (never NTFS. scripts need exec bits), then `uv sync`.
-- Recreate too: `frameworks/` through `update_frameworks.sh`, hooks (self-install on first commit),
-  caches under `runs/` and compiled builds. `runs/` and `trash/` stay with their checkout. session
-  state and sqlite files stay off shared NTFS.
+- Recreate too: `frameworks/` through `update_frameworks.sh`, hooks (installed by
+  `sync_python_env.sh`), caches under `runs/` and compiled builds. `runs/` and `trash/` stay with
+  their checkout. session state and sqlite files stay off shared NTFS.
 
 ## Running on Linux now
 
