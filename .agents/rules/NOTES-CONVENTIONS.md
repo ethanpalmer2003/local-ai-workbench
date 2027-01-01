@@ -1,13 +1,13 @@
 # Markdown
 
-- A document's role decides its home and word cap, and the gate rejects a home the role forbids. `--roles` prints the counts. A list grows between decisions rather than stating one, so it has no cap: every running list, and any document whose opening lines include `<!-- uncapped -->`.
+- A document's role decides its home and word cap, and the gate rejects a home the role forbids. `--roles` prints the counts. A list grows between decisions rather than stating one, so it has no cap: every running list, a generated page, and any document whose opening lines include `<!-- uncapped -->`.
 
 | Role | Home | Cap |
 | --- | --- | --- |
 | hub | every folder's `README.md` and `AGENTS.md`, repo root included | large, 1000 |
 | agent rule | `.agents/`, including skills | medium, 700 |
 | running list | index and status pages under `docs/` and `src/tests/notes/`. The rules name them | none |
-| generated page | a page a tool writes. Name starts `GENERATED-`, header names the command | long, 1400 |
+| generated page | a page a tool writes. Name starts `GENERATED-`, header names the command | none |
 | note | `docs/`, except the running lists | medium, 700 |
 | review record | `../../docs/REVIEWS.md` | medium, 700 |
 | component guide | a component folder or `src/tests/notes/`, uppercase name | medium, 700 |

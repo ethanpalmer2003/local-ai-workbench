@@ -136,6 +136,10 @@ class EngineRosterTests(unittest.TestCase):
         self.assertIn("https://huggingface.co/loom-fun/models?sort=downloads#repos", loom.model_sources)
         self.assertIn("hipfire", hipfire.model_format or "")
         self.assertIn("https://huggingface.co/hipfire-models", hipfire.model_sources)
+        text = roster._render([caldera], {})
+        self.assertIn("| Model format | Model sources |", text)
+        self.assertIn(caldera.model_format or "", text)
+        self.assertIn("caldera-models", text)
 
     def test_model_sources_must_be_http_urls(self):
         with self.assertRaisesRegex(ValueError, "model_sources"):

@@ -20,10 +20,10 @@ from src.tools.reporting.evidence_ladder import SNAPSHOT, ladder_cell
 
 OUTPUT = project_cfg.GENERATED_ENGINES_PAGE
 HEADER = (
-    "| Engine | Focus | Specificity | Targets | MoE | Status | Variants | As of | Builds | Backend here | OS | GPU "
-    "| Evidence | Cause | Revisit | Ladder | Links |"
+    "| Engine | Focus | Specificity | Targets | MoE | Status | Variants | As of | Builds | Backend here "
+    "| Model format | Model sources | OS | GPU | Evidence | Cause | Revisit | Ladder | Links |"
 )
-HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+HEADER_RULE = "|" + " --- |" * (HEADER.count("|") - 1)
 ORDER = (
     engines.EngineStatus.WORKING,
     engines.EngineStatus.BEHIND,
@@ -76,8 +76,16 @@ def _link_label(url: str) -> str:
     return (parts.netloc + parts.path.rstrip("/")) or url
 
 
+def _url_cell(urls: tuple[str, ...]) -> str:
+    return " · ".join(f"[{_link_label(url)}]({url})" for url in urls)
+
+
 def _link_cell(entry: engines.Engine) -> str:
-    return " · ".join(f"[{_link_label(url)}]({url})" for url in entry.links)
+    return _url_cell(entry.links)
+
+
+def _model_source_cell(entry: engines.Engine) -> str:
+    return _url_cell(entry.model_sources)
 
 
 def _render(records: list[engines.Engine], ladder: dict[str, str] | None = None) -> str:
@@ -108,6 +116,8 @@ def _render(records: list[engines.Engine], ladder: dict[str, str] | None = None)
             entry.as_of or "",
             "+".join(entry.builds),
             entry.backends or "",
+            entry.model_format or "",
+            _model_source_cell(entry),
             "+".join(entry.os),
             "+".join(entry.gpu),
             entry.evidence,

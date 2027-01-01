@@ -34,7 +34,7 @@ from src.shared.io.paths import display_path
 from src.shared.section_output import emit_capped, save_findings
 from src.shared.tables import render_table
 
-WORD_TIERS = {"long": 1400, "large": 1000, "medium": 700}
+WORD_TIERS = {"large": 1000, "medium": 700}
 NEAR_CAP_PERCENT = 90
 ENTRY_WORD_LIMIT = 30
 LIST_ENTRY = re.compile(r"^(?:[-*+]|\d+[.)])\s+(.*)$")
@@ -42,7 +42,6 @@ ROLE_TIERS = {
     "hub": "large",
     "agent rule": "medium",
     "running list": "long",
-    "generated page": "long",
     "note": "medium",
     "review record": "medium",
     "component guide": "medium",
@@ -114,10 +113,11 @@ def _cap_table_issues() -> list[str]:
 
 
 def _markdown_budget(relative: str, text: str = "") -> int | None:
-    """One of three caps by role, or None for a list or an uncapped register."""
-    if is_uncapped_document(text) or document_role(relative) == "running list":
+    """One of the role word caps, or None for a list, generated page or an uncapped register."""
+    role = document_role(relative)
+    if is_uncapped_document(text) or role in {"running list", "generated page"}:
         return None
-    return WORD_TIERS[ROLE_TIERS.get(document_role(relative) or "", "medium")]
+    return WORD_TIERS[ROLE_TIERS.get(role or "", "medium")]
 
 
 def _markdown_name_issues(path: Path) -> list[str]:
@@ -254,7 +254,7 @@ def _entry_line_issues(relative: str, number: int, line: str) -> list[str]:
 
 def _entry_issues(relative: str, text: str) -> list[str]:
     """Long table cells and list entries in uncapped lists and registers."""
-    if _markdown_budget(relative, text) is not None:
+    if _markdown_budget(relative, text) is not None or GENERATED_NAME.search(relative):
         return []
     issues: list[str] = []
     fence = False

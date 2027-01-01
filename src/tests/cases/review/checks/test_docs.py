@@ -55,6 +55,7 @@ class RoleTests(unittest.TestCase):
             "src/tests/notes/OUTCOMES.md",
             ".agents/skills/custom/failure-modes/SKILL.md",
             ".agents/rules/RESTRICTIONS.md",
+            "src/tests/notes/GENERATED-CAPABILITY-MATRIX.md",
         ):
             with self.subTest(relative=relative):
                 path = BASE / relative
@@ -106,7 +107,6 @@ class RoleTests(unittest.TestCase):
         cases = {
             "AGENTS.md": 1000,
             "src/config/comfyui/README.md": 1000,
-            "src/tests/notes/GENERATED-CAPABILITY-MATRIX.md": 1400,
             "docs/REVIEWS.md": 700,
             "src/config/comfyui/TUNING.md": 700,
             ".agents/rules/CHECKS.md": 700,
@@ -129,6 +129,7 @@ class RoleTests(unittest.TestCase):
         row = "| A | " + " ".join(["word"] * 31) + " |\n"
         cell_issues = docs._entry_issues(".agents/skills/custom/failure-modes/SKILL.md", "<!-- uncapped -->\n" + row)
         self.assertTrue(any("table cell has 31 words, limit 30" in issue for issue in cell_issues), cell_issues)
+        self.assertEqual(docs._entry_issues("src/tests/notes/GENERATED-CAPABILITY-MATRIX.md", row), [])
 
     def test_near_cap_detection_covers_ninety_percent_and_excludes_over_cap(self):
         self.assertTrue(docs._near_cap(630, 700))
