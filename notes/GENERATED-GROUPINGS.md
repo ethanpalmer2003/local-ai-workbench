@@ -42,6 +42,7 @@ Work queues come from `work_queues.py`, which reads states from each queue itsel
 | Coding agent client                       | selection | [owner](../scripts/benchmarks/coding_agent/shared/benchmark_agents.py)    |
 | Comparison backend                        | selection | [owner](../scripts/benchmarks/language/framework_compare.py)              |
 | Console terminal launch mode              | selection | [owner](../scripts/config/launcher_base.py)                               |
+| Engine support group                      | selection | [owner](../scripts/launchers/workbench/engine_view.py)                    |
 | Entry point                               | entry     | [owner](../scripts/review/registries/entry_points.py)                     |
 | Entry-point kind                          | entry     | [owner](../scripts/review/registries/entry_points.py)                     |
 | Existing service policy                   | selection | [owner](../scripts/config/launcher_base.py)                               |

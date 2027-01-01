@@ -689,7 +689,7 @@ class WorkbenchUiTests(unittest.TestCase):
             groups.setdefault(row["group"], []).append(row["id"])
         self.assertEqual(groups["main"], ["harnesses", "links"])
         self.assertEqual(metadata["default_view"], "links")
-        self.assertEqual(groups["data"], ["docs", "evidence", "models", "review", "taxonomy"])
+        self.assertEqual(groups["data"], ["docs", "evidence", "llmengines", "models", "review", "taxonomy"])
         views = {row["id"]: row for row in metadata["views"]}
         self.assertEqual(views["models"]["label"], "Models and framework test data")
         self.assertEqual(groups["tests"], ["comparison", "fullstacktest", "images", "practice"])
@@ -955,6 +955,29 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("grid-template-columns:minmax(0,1fr)", speech_css)
         output_browser = styles.split(".output-browser {", 1)[1].split("}", 1)[0]
         self.assertNotIn("grid-template-columns", output_browser)
+
+    def test_engines_tab_uses_backend_groups_and_shared_table(self):
+        ui_dir = server.UI_DIR
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        api_script = (ui_dir / "api.js").read_text(encoding="utf-8")
+        view = (ui_dir / "views" / "engines.js").read_text(encoding="utf-8")
+        components = (ui_dir / "components.js").read_text(encoding="utf-8")
+        views = {row["id"]: row for row in api.ui_metadata()["views"]}
+        self.assertEqual(views["llmengines"]["label"], "LLM engines")
+        self.assertEqual(views["llmengines"]["group"], "data")
+        self.assertIn("llmengines: engines.render", app)
+        self.assertIn("engines: () => getJson('/api/engines')", api_script)
+        self.assertIn("api.engines()", view)
+        self.assertIn("payload.groups", view)
+        self.assertIn("row.group === group.id", view)
+        self.assertIn("`${group.title} (${cells.length})`", view)
+        self.assertIn("flag(row.installed)", view)
+        self.assertIn("flag(row.moe_optimized)", view)
+        self.assertIn("ENGINE_COLUMNS", view)
+        self.assertIn("'targets'", view)
+        self.assertIn("'evidence'", view)
+        for abbreviation in ("['engine', 'eng']", "['targets', 'tgt']", "['evidence', 'ev']"):
+            self.assertIn(abbreviation, components)
 
     def test_review_tab_shows_code_counts_by_type_and_section(self):
         ui_dir = server.UI_DIR

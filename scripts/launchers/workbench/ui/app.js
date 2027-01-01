@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { init as initSettings, refresh as refreshSettings, syncStatus as syncRuntimeStatus } from './settings.js';
 import * as docs from './views/docs.js';
+import * as engines from './views/engines.js';
 import * as evidence from './views/evidence.js';
 import * as harnesses from './views/harnesses.js';
 import * as images from './views/images.js';
@@ -15,6 +16,7 @@ import { bytes, clearErrors, el, failure, reportError, setMemoryUnit, setPageQue
 const RENDERERS = {
   harnesses: harnesses.render,
   links: links.render,
+  llmengines: engines.render,
   models: models.render,
   evidence: evidence.render,
   docs: docs.render,

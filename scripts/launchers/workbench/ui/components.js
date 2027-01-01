@@ -162,7 +162,13 @@ function compareSortValues(left, right) {
 const COLUMN_ABBREVIATIONS = new Map(
   [
     ['category', 'cat'],
+    ['engine', 'eng'],
     ['installed', 'inst'],
+    ['focus', 'focus'],
+    ['moe', 'moe'],
+    ['targets', 'tgt'],
+    ['builds', 'bld'],
+    ['evidence', 'ev'],
     ['date', 'date'],
     ['estimated_vram', 'est'],
     ['real_vram', 'vram'],

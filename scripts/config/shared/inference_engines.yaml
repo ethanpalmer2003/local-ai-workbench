@@ -328,7 +328,7 @@
   evidence: >-
     Not run here. A single-binary AMD ROCm/HIP engine forked from Basalt, with native kernels for
     RDNA 2, RDNA 3, RDNA 3.5 and RDNA 4 on Linux and Windows. The README benchmarks Qwen4-35B-A3B on
-    the RX 7800 XT (RDNA 3, gfx1102) through the shared RDNA 3 WMMA path and says STQ-3.000bpw-16GB
+    the RX 7800 XT (RDNA 3, gfx1101) through the shared RDNA 3 WMMA path and says STQ-3.000bpw-16GB
     fits it in 16 GB VRAM.
   revisit: measured during Windows and Linux validation on the RX 7800 XT
   source: https://github.com/yassinsolim/caldera

@@ -112,6 +112,12 @@ def build_taxonomies() -> dict[str, Taxonomy]:
             "scripts/config/shared/inference_engines.py",
             frozenset(inference_engines.SPECIFICITIES),
         ),
+        "Engine support group": Taxonomy(
+            "Engine support group",
+            "selection",
+            "scripts/launchers/workbench/engine_view.py",
+            _declared_members("scripts/launchers/workbench/engine_view.py", "ENGINE_GROUPS"),
+        ),
         "Fix state": Taxonomy(
             "Fix state",
             "label",

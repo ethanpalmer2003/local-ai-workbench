@@ -116,6 +116,53 @@ class WorkbenchApiTests(unittest.TestCase):
             any(".agents/templates/" in path for pair in evaluation["merge_candidates"] for path in pair["documents"])
         )
 
+    def test_engine_view_groups_all_yaml_engines_for_the_rx_7800_xt(self):
+        from scripts.config.shared import inference_engines
+        from scripts.launchers.workbench import engine_view
+
+        payload = engine_view.payload()
+        self.assertEqual(payload["gpu"], "RX 7800 XT")
+        self.assertEqual([group["id"] for group in payload["groups"]], list(engine_view.ENGINE_GROUPS))
+        self.assertEqual(
+            [group["title"] for group in payload["groups"]],
+            [engine_view.ENGINE_GROUP_TITLES[group] for group in engine_view.ENGINE_GROUPS],
+        )
+        rows = {row["id"]: row for row in payload["engines"]}
+        self.assertEqual(set(rows), {entry.engine for entry in inference_engines.engines()})
+        expected = {
+            "Caldera": "7800xt",
+            "Crimson": "7800xt",
+            "Strata EXL3 fork (nasone32)": "7800xt",
+            "Avalon": "gfx110x",
+            "Loom": "gfx110x",
+            "HRX llama.cpp build": "gfx110x",
+            "hipfire": "gfx110x",
+            "radiance": "gfx110x",
+            "Carnelian": "rdna3",
+            "Krater": "rdna3",
+            "llama.cpp": "amd_general",
+            "KoboldCpp": "amd_general",
+            "Lemonade Server": "amd_general",
+            "PolyStrata": "amd_general",
+            "Basalt": "other",
+            "TensorRT-LLM": "other",
+            "vllm-radiance": "other",
+        }
+        for name, group in expected.items():
+            self.assertEqual(rows[name]["group"], group, name)
+        self.assertTrue(all(row["group"] in engine_view.ENGINE_GROUPS for row in rows.values()))
+        self.assertTrue(all(isinstance(row["installed"], bool) for row in rows.values()))
+        self.assertTrue(rows["llama.cpp"]["installed"])
+        self.assertTrue(rows["Avalon"]["installed"])
+        self.assertTrue(rows["Loom"]["installed"])
+        self.assertFalse(rows["Caldera"]["installed"])
+        self.assertFalse(rows["hipfire"]["installed"])
+        self.assertFalse(rows["HRX"]["installed"])
+        self.assertTrue(rows["Caldera"]["moe_optimized"])
+        self.assertIn("rx 7800 xt", rows["Caldera"]["targets"])
+        self.assertEqual(rows["Caldera"]["status"], "untested")
+        self.assertEqual(rows["Caldera"]["focus"], "amd")
+
     def test_models_report_install_and_category_order(self):
         with TemporaryDirectory() as folder:
             installed = Path(folder) / "active.gguf"
