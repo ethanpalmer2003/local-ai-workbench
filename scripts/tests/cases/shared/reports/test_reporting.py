@@ -22,6 +22,11 @@ class RangeFindings(unittest.TestCase):
 
 
 class Reporting(unittest.TestCase):
+    def test_report_categories_are_lowercase_hyphenated_slugs(self):
+        self.assertEqual(reporting.RunReport("fixture", "model-free").category, "model-free")
+        with self.assertRaisesRegex(ValueError, "lowercase hyphenated slug"):
+            reporting.RunReport("fixture", "bad_category")
+
     def test_partial_results_preserve_settings_and_flat_csv(self):
         with CasePaths(__file__).temporary_directory() as folder:
             output = RunPaths(Path(folder))

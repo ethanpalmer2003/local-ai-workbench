@@ -147,7 +147,7 @@ class CasePaths:
         run.write_report(
             {
                 "name": relative.as_posix(),
-                "category": self.category,
+                "category": self.category.replace("_", "-"),
                 "status": "unreviewed",
                 "total_seconds": None,
                 "outcome": str(outcome),

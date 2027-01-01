@@ -195,7 +195,7 @@ class BenchmarkPaths:
         run.write_report(
             {
                 "name": relative.as_posix(),
-                "category": relative.parts[0],
+                "category": relative.parts[0].replace("_", "-"),
                 "status": "unreviewed",
                 "total_seconds": None,
                 "outcome": str(outcome),

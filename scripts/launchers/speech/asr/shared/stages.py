@@ -2,7 +2,7 @@
 
 Combination names list Load on first stages unmarked, then Evictable or Preload stages after
   the matching evictable or preload label. Unlisted stages are Unloaded. No combination uses
-  Preload unless it says preload. A leading language_ picks the multilingual defaults. Every
+  Preload unless it says preload. A leading language- picks the multilingual defaults. Every
   other combination uses the plain defaults.
 """
 
@@ -16,14 +16,14 @@ from scripts.config.launcher_profiles import (
 from scripts.launchers.shared.services.service_lifecycle import MODES, PRIORITY_VALUES, STAGES
 
 COMBINATIONS = (
-    "language_llm_tts_asr",
-    "llm_tts_asr",
-    "llm_tts",
-    "llm_tts_image",
-    "llm_image",
-    "llm_tts_evictable_image",
-    "llm_evictable_tts",
-    "llm_evictable_image",
+    "language-llm-tts-asr",
+    "llm-tts-asr",
+    "llm-tts",
+    "llm-tts-image",
+    "llm-image",
+    "llm-tts-evictable-image",
+    "llm-evictable-tts",
+    "llm-evictable-image",
     "videogen",
 )
 
@@ -35,15 +35,15 @@ _PLAIN_PICKS = {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM
 
 def _parse_combination(name):
     """(stage modes, default picks) for one combination name."""
-    multilingual = name.startswith("language_")
-    rest = name.removeprefix("language_")
-    if not rest or rest.startswith("_") or rest.endswith("_") or "__" in rest:
+    multilingual = name.startswith("language-")
+    rest = name.removeprefix("language-")
+    if not rest or rest.startswith("-") or rest.endswith("-") or "--" in rest:
         raise ValueError(f"Unknown combination {name}")
-    mode = "load_on_first"
+    mode = "load-on-first"
     seen_labels = set()
     marker_pending = False
     residency = {}
-    for token in rest.split("_"):
+    for token in rest.split("-"):
         if token in ("evictable", "preload"):
             if token in seen_labels or marker_pending:
                 raise ValueError(f"Unknown combination {name}")
@@ -85,7 +85,7 @@ def reset_default(runtime, sessions):
     lifecycle = getattr(runtime, "lifecycle", None)
     release = getattr(lifecycle, "release", None)
     for selected in _available(runtime, STAGES):
-        _set_mode(runtime, selected, "load_on_first")
+        _set_mode(runtime, selected, "load-on-first")
         if callable(release):
             release(selected)
     return runtime.controls.catalog()
@@ -116,8 +116,8 @@ def change(runtime, body, sessions):
     stage, mode = body.get("stage"), body.get("mode")
     if stage not in (*STAGES, "all") or mode not in MODES:
         raise ValueError(
-            "Choose an ASR, TTS, LLM, image or videogen stage and preload, load_on_first, "
-            "per_request, evictable or unloaded mode"
+            "Choose an ASR, TTS, LLM, image or videogen stage and preload, load-on-first, "
+            "per-request, evictable or unloaded mode"
         )
     stages = STAGES if stage == "all" else (stage,)
     stages = _available(runtime, stages)

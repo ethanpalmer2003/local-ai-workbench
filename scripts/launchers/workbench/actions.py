@@ -49,7 +49,7 @@ _practice_dispatch_server: DispatchServer | None = None
 _practice_runtime: Any = None
 _practice_sessions: Any = None
 
-SERVICE_ACTIONS = ("start", "stop", "listener_start", "listener_stop", "load", "unload")
+SERVICE_ACTIONS = ("start", "stop", "listener-start", "listener-stop", "load", "unload")
 LaunchMap = dict[str, tuple[str, Callable[[], Any]]]
 LaunchLookup = Callable[..., LaunchMap]
 ModelActionMap = dict[str, tuple[Callable[[], None], Callable[[], None]]]
@@ -196,11 +196,11 @@ def _state(service_id: str, active: ActionSeams) -> dict[str, Any]:
         pid = process.pid if process is not None else os.getpid() if listener is not None and owned else None
     supported = ["start", "stop"]
     if service_id in LOCAL_LISTENERS:
-        supported += ["listener_start", "listener_stop"]
+        supported += ["listener-start", "listener-stop"]
         if service_id != "koboldcpp":
             supported += ["load", "unload"]
     elif _external_listener(service_id):
-        supported += ["listener_start", "listener_stop"]
+        supported += ["listener-start", "listener-stop"]
     elif service_id in _model_actions(active):
         supported += ["load", "unload"]
     return {"id": service_id, "owned": owned, "pid": pid, "actions": supported, "framework_loaded": framework_loaded}
@@ -681,8 +681,8 @@ def perform(
     runners: dict[str, Callable[..., dict[str, Any]]] = {
         "start": _start,
         "stop": _stop,
-        "listener_start": _listener_start,
-        "listener_stop": _listener_stop,
+        "listener-start": _listener_start,
+        "listener-stop": _listener_stop,
     }
     if action not in (*runners, "load", "unload"):
         raise ValueError(f"Unknown action: {action}")

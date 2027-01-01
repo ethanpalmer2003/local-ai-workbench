@@ -12,7 +12,7 @@ class WorkbenchVramProbeTests(unittest.TestCase):
             "stages": {
                 "asr": {"mode": "unloaded"},
                 "tts": {"mode": "preload"},
-                "llm": {"mode": "load_on_first"},
+                "llm": {"mode": "load-on-first"},
                 "image": {"mode": "evictable"},
                 "videogen": {"mode": "unloaded"},
             }

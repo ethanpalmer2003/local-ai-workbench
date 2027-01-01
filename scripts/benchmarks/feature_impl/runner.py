@@ -60,7 +60,7 @@ def main() -> None:
         with report_run(
             output,
             f"feature_impl/{case.name}-{args.mode}",
-            "feature_impl",
+            "feature-impl",
             settings={
                 "case": case.name,
                 "mode": args.mode,

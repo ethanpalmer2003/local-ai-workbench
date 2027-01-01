@@ -252,7 +252,7 @@ class PracticeTests(unittest.TestCase):
         process = running_process(pid=321)
         stops: list[object] = []
         manager = ServiceLifecycle({"chat": Service(lambda: process)}, {"llm": "chat"}, stop=stops.append)
-        self.assertEqual(manager.modes["llm"], "load_on_first")
+        self.assertEqual(manager.modes["llm"], "load-on-first")
         runtime = SimpleNamespace(
             lifecycle=manager,
             controls=SimpleNamespace(engine="engine"),
@@ -267,19 +267,19 @@ class PracticeTests(unittest.TestCase):
         speech_stages.change(runtime, {"stage": "llm", "mode": "preload"}, sessions)
         self.assertEqual(manager.modes["llm"], "preload")
         self.assertEqual(manager.states["llm"], "loaded")
-        speech_stages.change(runtime, {"stage": "llm", "mode": "load_on_first"}, sessions)
-        self.assertEqual(manager.modes["llm"], "load_on_first")
+        speech_stages.change(runtime, {"stage": "llm", "mode": "load-on-first"}, sessions)
+        self.assertEqual(manager.modes["llm"], "load-on-first")
         self.assertEqual(manager.states["llm"], "unloaded")
         with manager.use("llm"):
             pass
-        self.assertEqual(manager.modes["llm"], "load_on_first")
+        self.assertEqual(manager.modes["llm"], "load-on-first")
         self.assertEqual(manager.states["llm"], "loaded")
-        speech_stages.change(runtime, {"stage": "llm", "mode": "per_request"}, sessions)
-        self.assertEqual(manager.modes["llm"], "per_request")
+        speech_stages.change(runtime, {"stage": "llm", "mode": "per-request"}, sessions)
+        self.assertEqual(manager.modes["llm"], "per-request")
         self.assertEqual(manager.states["llm"], "unloaded")
         with manager.use("llm"):
             pass
-        self.assertEqual(manager.modes["llm"], "per_request")
+        self.assertEqual(manager.modes["llm"], "per-request")
         self.assertEqual(manager.states["llm"], "unloaded")
         self.assertEqual(manager.active_stages["llm"], 0)
         speech_stages.change(runtime, {"stage": "llm", "mode": "evictable"}, sessions)
@@ -295,7 +295,7 @@ class PracticeTests(unittest.TestCase):
         process = running_process(pid=321)
         stops: list[object] = []
         manager = ServiceLifecycle({"audiocpp": Service(lambda: process)}, {"asr": "audiocpp"}, stop=stops.append)
-        manager.modes["asr"] = "per_request"
+        manager.modes["asr"] = "per-request"
         try:
             with manager.use("asr", "session_open"):
                 pass
@@ -309,7 +309,7 @@ class PracticeTests(unittest.TestCase):
     def test_videogen_stage_defaults_to_load_on_first(self):
         manager = ServiceLifecycle({"videogen": Service(lambda: None)}, {"videogen": "videogen"})
         try:
-            self.assertEqual(manager.modes["videogen"], "load_on_first")
+            self.assertEqual(manager.modes["videogen"], "load-on-first")
         finally:
             manager.close()
 
@@ -439,13 +439,13 @@ class PracticeTests(unittest.TestCase):
 
         self.assertTrue(all("preload" not in name for name in speech_stages.COMBINATIONS))
         runtime, sessions = _RuntimeStub(), _SessionsStub()
-        speech_stages.apply_combination(runtime, "llm_tts_evictable_image", sessions)
+        speech_stages.apply_combination(runtime, "llm-tts-evictable-image", sessions)
         self.assertEqual(
             runtime.lifecycle.modes,
             {
                 "asr": "unloaded",
-                "tts": "load_on_first",
-                "llm": "load_on_first",
+                "tts": "load-on-first",
+                "llm": "load-on-first",
                 "image": "evictable",
                 "videogen": "unloaded",
             },
@@ -454,7 +454,7 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(runtime.loads, [])
         self.assertEqual(sessions.resets, [runtime.controls.engine])
         self.assertEqual(
-            speech_stages.combination_picks("language_llm_tts_asr"),
+            speech_stages.combination_picks("language-llm-tts-asr"),
             {
                 "asr": profile_cfg.DEFAULT_ASR.value,
                 "tts": profile_cfg.DEFAULT_MULTILINGUAL_TTS,
@@ -462,16 +462,16 @@ class PracticeTests(unittest.TestCase):
             },
         )
         self.assertEqual(
-            speech_stages.combination_picks("llm_tts_asr"),
+            speech_stages.combination_picks("llm-tts-asr"),
             {"asr": profile_cfg.DEFAULT_ASR.value, "tts": profile_cfg.DEFAULT_TTS, "llm": profile_cfg.DEFAULT_LLM},
         )
         preload_runtime, preload_sessions = _RuntimeStub(), _SessionsStub()
-        speech_stages.apply_combination(preload_runtime, "llm_tts_preload_image", preload_sessions)
+        speech_stages.apply_combination(preload_runtime, "llm-tts-preload-image", preload_sessions)
         self.assertEqual(preload_runtime.lifecycle.modes["image"], "preload")
         self.assertEqual(preload_runtime.lifecycle.releases, ["asr", "llm", "tts", "videogen"])
         self.assertEqual(preload_runtime.loads, ["image"])
         with self.assertRaisesRegex(ValueError, "Unknown combination"):
-            speech_stages.apply_combination(runtime, "llm_tts_bogus", sessions)
+            speech_stages.apply_combination(runtime, "llm-tts-bogus", sessions)
 
     def test_videogen_stage_loads_through_the_same_change_route(self):
         from scripts.launchers.speech.asr.shared.lifecycle_http import _change

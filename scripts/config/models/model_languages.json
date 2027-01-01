@@ -206,7 +206,7 @@
         }
       ],
       "coverage_tiers": {
-        "transcription_ready": [
+        "transcription-ready": [
           "en-US",
           "en-GB",
           "es-US",
@@ -227,7 +227,7 @@
           "vi-VN",
           "uk-UA"
         ],
-        "broad_coverage": [
+        "broad-coverage": [
           "pl-PL",
           "sv-SE",
           "cs-CZ",
@@ -242,7 +242,7 @@
           "ro-RO",
           "et-EE"
         ],
-        "adaptation_required": [
+        "adaptation-required": [
           "el-GR",
           "lt-LT",
           "lv-LV",

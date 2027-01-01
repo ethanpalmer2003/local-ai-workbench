@@ -12,8 +12,8 @@ from scripts.config.shared.framework_taxonomy import STAGE_PURPOSES
 from scripts.config.shared.framework_taxonomy import stage_for_category as stage_for_category
 from scripts.launchers.shared.services.process import stop_owned
 
-MODES = ("preload", "load_on_first", "per_request", "evictable", "unloaded")
-DEFAULT_MODE = "load_on_first"
+MODES = ("preload", "load-on-first", "per-request", "evictable", "unloaded")
+DEFAULT_MODE = "load-on-first"
 PRIORITY_VALUES = (1, 2, 3, 4, 5)
 STAGES = tuple(STAGE_PURPOSES)
 
@@ -44,8 +44,8 @@ SELECT_STAGES = frozenset(stage for stage, meta in STAGE_META.items() if meta.se
 DEFAULT_PRIORITIES = {stage: meta.priority for stage, meta in STAGE_META.items()}
 MODE_TITLES = {
     "preload": "Preload",
-    "load_on_first": "Load on first",
-    "per_request": "Per request",
+    "load-on-first": "Load on first",
+    "per-request": "Per request",
     "evictable": "Evictable",
     "unloaded": "Unloaded",
 }
@@ -222,7 +222,7 @@ class ServiceLifecycle:
 
     def ensure(self, stage: str):
         with self.lock:
-            if self.modes.get(stage, "load_on_first") == "unloaded":
+            if self.modes.get(stage, "load-on-first") == "unloaded":
                 raise RuntimeError(f"{stage.upper()} is unloaded")
             self._refresh_dead(stage)
             service = self.services[self.groups[stage]]
@@ -263,7 +263,7 @@ class ServiceLifecycle:
                 remaining = max(0, self.active_stages.get(stage, 0) - 1)
                 self.active_stages[stage] = remaining
                 self.event(stage, phase, started, outcome=outcome, excludes_startup=True)
-                if remaining == 0 and phase != "session_open" and self.modes.get(stage) == "per_request":
+                if remaining == 0 and phase != "session_open" and self.modes.get(stage) == "per-request":
                     service = self.services[self.groups[stage]]
                     if not service.external and stage in service.residents:
                         self.release(stage)
@@ -307,7 +307,7 @@ class ServiceLifecycle:
                 "stages": {
                     stage: {
                         "state": state,
-                        "mode": self.modes.get(stage, "load_on_first"),
+                        "mode": self.modes.get(stage, "load-on-first"),
                         "priority": self.priorities.get(stage, 3),
                         "required_mb": (round(self.requirements[stage], 1) if stage in self.requirements else None),
                         "requirement_source": self.requirement_sources.get(stage),

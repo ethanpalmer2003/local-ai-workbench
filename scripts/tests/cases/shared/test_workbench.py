@@ -149,8 +149,8 @@ class WorkbenchApiTests(unittest.TestCase):
             "Krater": "rdna3",
             "llama.cpp": "generic",
             "KoboldCpp": "generic",
-            "Lemonade Server": "amd_general",
-            "HRX": "amd_general",
+            "Lemonade Server": "amd-general",
+            "HRX": "amd-general",
             "PolyStrata": "generic",
             "Basalt": "other",
             "TensorRT-LLM": "other",
@@ -160,7 +160,7 @@ class WorkbenchApiTests(unittest.TestCase):
             self.assertEqual(rows[name]["group"], group, name)
         self.assertTrue(all(row["group"] in engine_view.ENGINE_GROUPS for row in rows.values()))
         self.assertEqual(
-            {row["id"] for row in rows.values() if row["group"] == "amd_general"}, {"HRX", "Lemonade Server"}
+            {row["id"] for row in rows.values() if row["group"] == "amd-general"}, {"HRX", "Lemonade Server"}
         )
         self.assertIn("llama.cpp", {row["id"] for row in rows.values() if row["group"] == "generic"})
         self.assertEqual(len([row for row in rows.values() if row["group"] == "generic"]), 10)
@@ -244,7 +244,7 @@ class WorkbenchApiTests(unittest.TestCase):
             images = api.recent_runs(view="images", roots=(root,), base_dir=base)
         by_name = {row["name"]: row for row in rows}
         self.assertEqual(set(by_name), {"ComfyUI LTX 2.5 video benchmark", "sd.cpp image screen", "model-free suite"})
-        self.assertEqual(by_name["ComfyUI LTX 2.5 video benchmark"]["area"], "media_inputs")
+        self.assertEqual(by_name["ComfyUI LTX 2.5 video benchmark"]["area"], "media-inputs")
         self.assertEqual(by_name["ComfyUI LTX 2.5 video benchmark"]["media"], "Video")
         self.assertEqual(by_name["sd.cpp image screen"]["media"], "Image")
         self.assertEqual(by_name["model-free suite"]["media"], "")
@@ -277,7 +277,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual({row["name"]: row["content_type"] for row in rows}["model-free suite"], "tests")
         self.assertEqual({row["name"]: row["media_types"] for row in rows}["sd.cpp image screen"], ["images"])
         self.assertEqual({row["name"]: row["media"] for row in rows}["sd.cpp image screen"], "Image")
-        self.assertEqual({row["name"]: row["area"] for row in rows}["sd.cpp image screen"], "media_inputs")
+        self.assertEqual({row["name"]: row["area"] for row in rows}["sd.cpp image screen"], "media-inputs")
         self.assertEqual({row["name"] for row in tests}, {"model-free suite", "ComfyUI LTX 2.5 video benchmark"})
         self.assertEqual({row["name"] for row in benchmarks}, {"sd.cpp image screen"})
         self.assertEqual({row["name"] for row in images}, {"sd.cpp image screen"})
@@ -395,7 +395,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual([row["category"] for row in ui["coding"]], ["llm-coding-dense", "llm-coding-moe"])
         self.assertEqual(coding["llm-coding-moe"]["framework"], "polystrata")
         self.assertEqual(coding["llm-coding-moe"]["service_id"], "polystrata")
-        self.assertEqual(coding["llm-coding-moe"]["mode"], "load_on_first")
+        self.assertEqual(coding["llm-coding-moe"]["mode"], "load-on-first")
         self.assertEqual(coding["llm-coding-moe"]["model"], "qwen4-35b-a3b-ud-iq4_xs")
         self.assertEqual(coding["llm-coding-moe"]["models"][0]["id"], "qwen4-35b-a3b-ud-iq4_xs")
         self.assertEqual(coding["llm-coding-dense"]["framework"], "llamacpp")
@@ -419,7 +419,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual([row["framework"] for row in ui["listeners"]], ["koboldcpp", "openwebui"])
         self.assertEqual([row["model_state"] for row in ui["listeners"]], ["none", "none"])
         self.assertEqual(coding["llm-coding-dense"]["service_id"], "llamacpp")
-        self.assertEqual(coding["llm-coding-dense"]["mode"], "load_on_first")
+        self.assertEqual(coding["llm-coding-dense"]["mode"], "load-on-first")
         self.assertEqual(coding["llm-coding-dense"]["model"], "Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
         self.assertEqual(coding["llm-coding-dense"]["models"][0]["id"], "Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
         self.assertEqual(ui["combinations"], sorted(speech_stages.COMBINATIONS, key=str.casefold))

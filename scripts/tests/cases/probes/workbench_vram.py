@@ -632,7 +632,7 @@ def main() -> int:
         "--combinations",
         nargs="+",
         choices=speech_stages.COMBINATIONS,
-        default=["llm_image"],
+        default=["llm-image"],
         help="Workbench combinations to measure in order",
     )
     parser.add_argument("--workload", choices=("auto", "none"), default="auto", help="auto runs chat then image")

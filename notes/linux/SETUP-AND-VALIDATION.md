@@ -52,7 +52,7 @@ Done on Linux Mint 27, 2026-12-30:
 - The Memory tab reads adapter VRAM and RAM from amdgpu sysfs (`mem_info_vram_used/total`) without
   ROCm tools. Runtime errors show in an error bar. the header stage table renders.
 - FreeHand opens from `~/Desktop/FreeHand.desktop`: wrapper waits for workbench, calls
-  `start_nonlocal`, opens `http://127.0.0.1:5100/`. No Linux Electron build exists.
+  `start-nonlocal`, opens `http://127.0.0.1:5100/`. No Linux Electron build exists.
 - Framework defaults are shared with Windows. Linux leaves videogen empty because ComfyUI ROCm is
   Windows-only. AudioCpp installs Linux Ubuntu Vulkan and ROCm tarballs from the same releases.
 

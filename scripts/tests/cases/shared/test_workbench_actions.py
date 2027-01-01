@@ -40,8 +40,8 @@ class WorkbenchActionTests(unittest.TestCase):
         self.assertIn("openwebui", ids)
         self.assertNotIn("strata", ids)
         states = {row["id"]: row["actions"] for row in rows}
-        self.assertIn("listener_start", states["openwebui"])
-        self.assertIn("listener_stop", states["openwebui"])
+        self.assertIn("listener-start", states["openwebui"])
+        self.assertIn("listener-stop", states["openwebui"])
 
     def test_default_frameworks_cover_catalog_and_coding_uses_default_stack(self):
         from scripts.config.models.catalog import CATEGORIES

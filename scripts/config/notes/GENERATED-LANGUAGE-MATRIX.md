@@ -5,7 +5,7 @@ Declared support only, from `model_languages.json`: a mark lists a language, not
 
 | Model | Stage | en | es | fr | ja | de | Declared | Tiers |
 | --- | --- | :-: | :-: | :-: | :-: | :-: | ---: | --- |
-| Nemotron 3.5 Streaming 0.6B | asr | yes | yes | yes | yes | yes | 35 | transcription_ready 19, broad_coverage 13, adaptation_required 8 |
+| Nemotron 3.5 Streaming 0.6B | asr | yes | yes | yes | yes | yes | 35 | transcription-ready 19, broad-coverage 13, adaptation-required 8 |
 | Whisper large-v3-turbo-q5_0 | asr | yes | yes | yes | yes | yes | 100 | declared |
 | Qwen3-ASR 0.6B | asr | yes | yes | yes | yes | yes | 30 | declared |
 | Qwen3-ASR 1.7B | asr | yes | yes | yes | yes | yes | 30 | declared |

@@ -30,11 +30,11 @@ also require echo handling. Paced files cannot establish acoustic echo cancellat
 - Resident parts plus baseline must leave the 1024 MiB entry floor in
   `scripts/launchers/runtime/resources.py` still free.
 - Weights below are disk sizes measured 2026-12-10.
-- Resident figures are measured only for the older llm_tts combo.
+- Resident figures are measured only for the older llm-tts combo.
 
 | part | size |
 |---|---|
-| llm_tts public stack (no ASR): Gemma E4B IQ4_XS 4.39 GiB + Breeze Q4_0 3.53 GiB weights | about 10-11 GiB with baseline and KV (estimate, no resident run yet) |
+| llm-tts public stack (no ASR): Gemma E4B IQ4_XS 4.39 GiB + Breeze Q4_0 3.53 GiB weights | about 10-11 GiB with baseline and KV (estimate, no resident run yet) |
 | Practice stack: Gemma E4B 4.39 GiB + Qwen3-ASR (AudioCpp) 2.3 GiB + Supertonic 0.42 GiB | about 9-11 GiB with baseline and KV |
 | Practice headroom for a heavier LLM | about 5 GiB resident (E4B at Q8 fits. A 27B-class model or Qwen4-35B, 15.7 GiB buffer alone, does not coexist resident) |
 

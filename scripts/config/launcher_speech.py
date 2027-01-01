@@ -27,7 +27,7 @@ from scripts.config.speech.both.audiocpp import server as audio_server
 class SharedTtsStreamingRequestTextMode(str, Enum):
     WHOLE = "whole"
     NARRATION = "narration"
-    NARRATION_ON = "narration_on"
+    NARRATION_ON = "narration-on"
     BOUNDED = "bounded"
     SENTENCES = "sentences"
 

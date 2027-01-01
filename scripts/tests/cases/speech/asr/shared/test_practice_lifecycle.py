@@ -159,7 +159,7 @@ class PracticeLifecycleTests(unittest.TestCase):
             [{"asr": profile_cfg.DEFAULT_ASR.value, "tts": profile_cfg.DEFAULT_TTS, "llm": profile_cfg.DEFAULT_LLM}],
         )
         self.assertEqual(reset_calls, ["engine"])
-        self.assertEqual(set(modes.values()), {"load_on_first"})
+        self.assertEqual(set(modes.values()), {"load-on-first"})
         self.assertEqual(released, list(speech_stages.STAGES))
 
     def test_select_combination_only_selects_picks_without_loading(self):
@@ -175,7 +175,7 @@ class PracticeLifecycleTests(unittest.TestCase):
             select=select, snapshot=lambda: {"stages": {}}, controls=SimpleNamespace(engine="engine")
         )
         sessions = SimpleNamespace(reset=lambda engine: reset_calls.append(engine))
-        self.assertEqual(speech_stages.select_combination(runtime, "language_llm_tts_asr", sessions), {"stages": {}})
+        self.assertEqual(speech_stages.select_combination(runtime, "language-llm-tts-asr", sessions), {"stages": {}})
         self.assertEqual(
             selected,
             [

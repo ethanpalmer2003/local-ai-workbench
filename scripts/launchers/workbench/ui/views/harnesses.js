@@ -2,8 +2,8 @@ import { api } from '../api.js';
 import { actionButtons, badge, card, el, failure, inactiveFolder, resourceTable, sortCell } from '../components.js';
 
 const ACTION_LABELS = {
-  start_local: 'Start local',
-  start_nonlocal: 'Start nonlocal',
+  'start-local': 'Start local',
+  'start-nonlocal': 'Start nonlocal',
   stop: 'Stop',
   restart: 'Restart',
 };

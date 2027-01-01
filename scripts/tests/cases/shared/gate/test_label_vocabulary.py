@@ -20,8 +20,8 @@ from scripts.tools.reporting import capability_matrix
 BUDGET_CLASSES = {"smoke", "probe", "benchmark"}
 SECTIONS = {"defaults", "alternatives"}
 READINESS = {"resident-validated", "unreviewed", "disabled", "manual", "migrated-not-rerun"}
-RUNNERS = {"resident_compare", "file_diagnostic", "gemma_audio_compare", "none"}
-TIERS = {"transcription_ready", "broad_coverage", "adaptation_required"}
+RUNNERS = {"resident-compare", "file-diagnostic", "gemma-audio-compare", "none"}
+TIERS = {"transcription-ready", "broad-coverage", "adaptation-required"}
 
 
 class LabelVocabularyTests(unittest.TestCase):
@@ -53,7 +53,7 @@ class LabelVocabularyTests(unittest.TestCase):
         agent_profiles = {name for name, row in profile_cfg.PROFILE_REQUIREMENTS.items() if row.agent}
         self.assertEqual(agent_profiles, {"coding"})
         recognition = {name for name, row in profile_cfg.PROFILE_REQUIREMENTS.items() if row.asr}
-        self.assertEqual(recognition, {"llm_tts_asr", "tool"})
+        self.assertEqual(recognition, {"llm-tts-asr", "tool"})
         self.assertIsNotNone(profile_cfg.LANGUAGE_PRACTICE.asr_engine)
         for stack in (profile_cfg.KOBOLD_CHAT, profile_cfg.LANGUAGE_PRACTICE):
             with self.subTest(stack=stack.profile):

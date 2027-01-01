@@ -99,7 +99,7 @@ def _stream_chat(
 ) -> dict[str, Any]:
     """One streaming completion. The first content delta is the time to first token.
 
-    Both stacks must run with thinking off, as the llm_tts and llm_tts_asr profiles configure it
+    Both stacks must run with thinking off, as the llm-tts and llm-tts-asr profiles configure it
       without this the wrapped llama.cpp defaults leave a model thinking until the budget ends
     """
     send = requests.post if transport is None else transport
@@ -589,7 +589,7 @@ def main(argv: list[str] | None = None) -> int:
         results.append(_measure(backend, weights, paths, options, clips))
     report = {
         "name": "language practice comparison",
-        "category": "model-free wiring; live native run",
+        "category": "model-free",
         "status": _status(results, options),
         "reasoning": "One stack at a time on the same weights. Chat streams, speech synthesizes one sentence per "
         "language, recognition scores the language corpus clips by pooled word and character error rate.",

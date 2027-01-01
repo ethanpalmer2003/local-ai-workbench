@@ -66,7 +66,7 @@ Model selection, residency and saved UI state: [PRACTICE-MODELS.md](PRACTICE-MOD
 ## Stage load times and residency
 
 Measured 2026-12-17 through [workbench_vram](../../../tests/cases/probes/workbench_vram.py) on the
-`llm_image` combination, both stages preloaded. Baseline adapter use was 3.25 GiB of 15.80 GiB.
+`llm-image` combination, both stages preloaded. Baseline adapter use was 3.25 GiB of 15.80 GiB.
 Evidence: `runs/tests/probes/workbench_vram/unreviewed/2026-12-17/1797560389462566200/artifacts/report.json`.
 
 | Stage | Load time | Resident VRAM | Request process peak |

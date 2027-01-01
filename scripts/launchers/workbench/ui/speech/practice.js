@@ -160,7 +160,7 @@ function lifecycleChanged(snapshot) {
   ]) {
     const info = lifecycleStages[stage];
     if (!info || !$(id)) continue;
-    $(id).checked = (info.mode || 'load_on_first') !== 'unloaded';
+    $(id).checked = (info.mode || 'load-on-first') !== 'unloaded';
   }
   if (capabilities) refreshLanguages();
   if (typeof refreshCaptureButton === 'function') refreshCaptureButton();
@@ -328,7 +328,7 @@ function messageIcon(kind) {
 }
 function stageAvailable(stage) {
   const info = lifecycleStages?.[stage];
-  return !info || (info.mode || 'load_on_first') !== 'unloaded';
+  return !info || (info.mode || 'load-on-first') !== 'unloaded';
 }
 function messageTtsEnabled() {
   return stageAvailable('tts');

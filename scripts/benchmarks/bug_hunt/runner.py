@@ -61,7 +61,7 @@ def main() -> None:
         with report_run(
             output,
             f"bug_hunt/{bug.name}",
-            "bug_hunt",
+            "bug-hunt",
             settings={
                 "bug": bug.name,
                 "model": args.model,

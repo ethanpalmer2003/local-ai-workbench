@@ -225,7 +225,7 @@ def _rows(report: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _agent_detail(kind: str, settings: dict[str, Any], rows: list[dict[str, Any]]) -> tuple[bool, str]:
     """The pass result and one-line detail for a whole-repo agent run."""
-    if kind == "bug_hunt":
+    if kind == "bug-hunt":
         passed = all(bool(row.get("fixed")) for row in rows)
         seconds = [row["seconds"] for row in rows if isinstance(row.get("seconds"), (int, float))]
         label = str(settings.get("bug") or rows[0].get("bug") or "bug")
@@ -298,7 +298,7 @@ def _coding_agent(
                 identity,
                 path,
                 root,
-                kind="coding_agent",
+                kind="coding-agent",
                 passed=solved == total,
                 engine=BACKEND_ENGINES.get(backend, backend),
                 model=model,
@@ -370,10 +370,11 @@ def _extract_category(
     path: Path,
     root: Path,
 ) -> list[Evidence]:
-    if category == "bug_hunt" or name.startswith("bug_hunt/"):
-        return _agent_task(report, identity, path, root, "bug_hunt")
-    if category == "feature_impl" or name.startswith("feature_impl/"):
-        return _agent_task(report, identity, path, root, "feature_impl")
+    category = category.replace("_", "-")
+    if category == "bug-hunt" or name.startswith("bug_hunt/"):
+        return _agent_task(report, identity, path, root, "bug-hunt")
+    if category == "feature-impl" or name.startswith("feature_impl/"):
+        return _agent_task(report, identity, path, root, "feature-impl")
     if source == "coding_agent":
         results = _load_json(path.parent / "results.json")
         return _coding_agent(report, results, identity, path, root) if isinstance(results, dict) else []

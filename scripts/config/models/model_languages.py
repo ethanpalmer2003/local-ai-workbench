@@ -65,7 +65,7 @@ def _select(
         }
         tiers = entry.get("coverage_tiers", {})
         row["ready_locale_count"] = (
-            len(tiers.get("transcription_ready", [])) + len(tiers.get("broad_coverage", [])) if tiers else None
+            len(tiers.get("transcription-ready", [])) + len(tiers.get("broad-coverage", [])) if tiers else None
         )
         rows.append(row)
     return rows

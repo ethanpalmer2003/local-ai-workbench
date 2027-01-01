@@ -32,4 +32,4 @@ Codex has no browser interface. Its Start button opens a local or nonlocal conso
 through `scripts.launchers.coding_local` and `scripts.launchers.coding_agent.nonlocal_agent`.
 
 `GET /api/harnesses` returns the links, routes and states. `POST /api/harness` takes
-`{"harness": "pi", "action": "start_local"}` (also `start_nonlocal`, `stop` or `restart`).
+`{"harness": "pi", "action": "start-local"}` (also `start-nonlocal`, `stop` or `restart`).

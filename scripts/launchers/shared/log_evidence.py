@@ -54,7 +54,7 @@ def log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = Non
                     continue
                 seen.add(resolved)
                 relative = path.relative_to(root)
-                area = relative.parts[0] if len(relative.parts) > 1 else ""
+                area = relative.parts[0].replace("_", "-") if len(relative.parts) > 1 else ""
                 rows.append(
                     {"path": display_path(path, base), "area": area, "media": "", "modified": path.stat().st_mtime}
                 )

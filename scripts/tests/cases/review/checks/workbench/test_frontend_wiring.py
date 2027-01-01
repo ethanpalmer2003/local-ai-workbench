@@ -44,7 +44,7 @@ class EmittedKeyTests(unittest.TestCase):
             item for item in frontend_wiring.stages.COMBINATIONS if item not in frontend_wiring.stages.STAGES
         )
         self.assertIn(profile_cfg.default_videogen_model(), owners)
-        self.assertIn("llm_tts_image", owners)
+        self.assertIn("llm-tts-image", owners)
         self.assertIn("bat/windows/browser/comfyui/launch_comfyui.bat", owners)
         self.assertIn("/gateway/sdcpp/", owners)
         self.assertIn("/practice", owners)
@@ -72,8 +72,8 @@ class EmittedKeyTests(unittest.TestCase):
     def test_a_backend_owned_literal_in_workbench_ui_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "view.js"
-            path.write_text("const combination = 'llm_tts_image';\n", encoding="utf-8")
-            issues = frontend_core.literal_issues([path], {"llm_tts_image": "stages.COMBINATIONS"})
+            path.write_text("const combination = 'llm-tts-image';\n", encoding="utf-8")
+            issues = frontend_core.literal_issues([path], {"llm-tts-image": "stages.COMBINATIONS"})
         self.assertEqual(len(issues), 1)
         self.assertIn("hardcoded backend value", issues[0])
 

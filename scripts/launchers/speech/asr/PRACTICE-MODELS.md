@@ -39,7 +39,7 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   standalone `/practice` page defaults to the multilingual picks (`DEFAULT_ASR`,
   `DEFAULT_MULTILINGUAL_TTS`, `DEFAULT_MULTILINGUAL_LLM`) independently. Workbench pages follow the
   active header selection and leave the combination on `Default` unless the user picks one. A
-  `language_` combination switches picks to multilingual defaults without loading stages.
+  `language-` combination switches picks to multilingual defaults without loading stages.
 
 ### Combination names list Load
 

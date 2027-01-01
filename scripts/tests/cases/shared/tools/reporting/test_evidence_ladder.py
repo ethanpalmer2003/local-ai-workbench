@@ -15,7 +15,7 @@ RUN_TWO = "1000000000000000002"
 RUN_ONE = "1000000000000000001"
 
 
-def record(engine, model, rung, *, passed=True, day="2026-12-01", run_id=RUN_ONE, kind="bug_hunt", detail=""):
+def record(engine, model, rung, *, passed=True, day="2026-12-01", run_id=RUN_ONE, kind="bug-hunt", detail=""):
     return evidence.Evidence(engine, model, kind, rung, passed, day, run_id, None, "unreviewed", detail, "source")
 
 
@@ -31,13 +31,13 @@ class RungTests(unittest.TestCase):
         self.assertIs(rung_for("screen", contexts.QUICK), Rung.SCREEN)
         self.assertIs(rung_for("context", contexts.REPO_LIGHT), Rung.CONTEXT)
         self.assertIs(rung_for("context", contexts.REPO_HEAVY), Rung.CONTEXT)
-        self.assertIs(rung_for("coding_agent", contexts.QUICK), Rung.CODING)
-        self.assertIs(rung_for("bug_hunt", contexts.REPO_LIGHT), Rung.TASK)
-        self.assertIs(rung_for("feature_impl", contexts.REPO_LIGHT), Rung.TASK)
+        self.assertIs(rung_for("coding-agent", contexts.QUICK), Rung.CODING)
+        self.assertIs(rung_for("bug-hunt", contexts.REPO_LIGHT), Rung.TASK)
+        self.assertIs(rung_for("feature-impl", contexts.REPO_LIGHT), Rung.TASK)
 
     def test_a_task_outranks_a_context_run(self):
         self.assertGreater(
-            RANK[rung_for("bug_hunt", contexts.REPO_LIGHT)], RANK[rung_for("context", contexts.REPO_LIGHT)]
+            RANK[rung_for("bug-hunt", contexts.REPO_LIGHT)], RANK[rung_for("context", contexts.REPO_LIGHT)]
         )
 
 
@@ -123,7 +123,7 @@ class CollectionTests(unittest.TestCase):
                 relative,
                 {
                     "name": "bug_hunt/staleness-large",
-                    "category": "bug_hunt",
+                    "category": "bug-hunt",
                     "settings": {
                         "bug": "staleness-large",
                         "model": "Muse-Glimmer-1.5-30B-UD-IQ3_XXS",
@@ -134,7 +134,7 @@ class CollectionTests(unittest.TestCase):
                 },
             )
             changed = relative.replace("artifacts/report.json", "artifacts/changed/copy/report.json")
-            self._write(root, changed, {"category": "bug_hunt", "results": [{"fixed": True}]})
+            self._write(root, changed, {"category": "bug-hunt", "results": [{"fixed": True}]})
             [item] = evidence.collect(root)
             self.assertEqual(item.engine, "llama.cpp")
             self.assertEqual(item.model, "Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
@@ -235,7 +235,7 @@ class CollectionTests(unittest.TestCase):
 
     def test_the_block_schema_carries_the_rung(self):
         block = evidence._evidence_block(
-            kind="bug_hunt", passed=True, engine="llamacpp", model="Muse", context_window=131072, detail="fixed"
+            kind="bug-hunt", passed=True, engine="llamacpp", model="Muse", context_window=131072, detail="fixed"
         )
         self.assertEqual(block["rung"], "task")
         self.assertEqual(block["engine"], "llama.cpp")

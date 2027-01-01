@@ -537,6 +537,17 @@ def _unregistered(
     ]
 
 
+def _separator_issues(taxonomies: dict[str, Taxonomy]) -> list[str]:
+    """Label and selection values use hyphens only; entry paths keep their source spelling."""
+    return [
+        f"{name} uses an underscore in label {member!r}"
+        for name, tax in sorted(taxonomies.items())
+        if tax.kind in {"label", "selection"}
+        for member in sorted(tax.members)
+        if "_" in member
+    ]
+
+
 def _overlapping(taxonomies: dict[str, Taxonomy]) -> list[tuple[str, str, frozenset[str]]]:
     """Taxonomy pairs sharing at least one member, minus the intended ones."""
     names = sorted(taxonomies)
@@ -625,6 +636,10 @@ def main(argv: list[str] | None = None) -> int:
     families = _family_drift_findings(known)
     emit_findings(families)
     if families:
+        status = 1
+    separators = _separator_issues(known)
+    emit_findings([f"label separator: {line}" for line in separators])
+    if separators:
         status = 1
     vocabularies = _discover_vocabularies(selected)
     missing = _unregistered(known, vocabularies)

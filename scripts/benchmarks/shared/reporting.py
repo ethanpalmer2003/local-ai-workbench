@@ -2,6 +2,7 @@
 
 import csv
 import json
+import re
 import time
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -15,6 +16,7 @@ from scripts.benchmarks.shared.paths import RunPaths
 from scripts.shared.tables import render_table
 
 BENCHMARK_REASONING_EFFORT = "low"
+CATEGORY_SLUG = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 
 
 def mean_text(values: list[float]) -> str:
@@ -72,6 +74,10 @@ class RunReport:
     results: list[dict[str, Any]] = field(default_factory=list)
     error: str | None = None
     provenance: provenance.ProvenanceBlock | None = None
+
+    def __post_init__(self) -> None:
+        if not CATEGORY_SLUG.fullmatch(self.category):
+            raise ValueError(f"Run category must be a lowercase hyphenated slug: {self.category!r}")
 
     def record_provenance(
         self,

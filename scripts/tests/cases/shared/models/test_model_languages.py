@@ -75,7 +75,7 @@ class ModelLanguages(unittest.TestCase):
         output = io.StringIO()
         with redirect_stdout(output):
             self.assertEqual(model_languages.main(["--model", "nemotron", "--details"]), 0)
-        self.assertIn("adaptation_required", output.getvalue())
+        self.assertIn("adaptation-required", output.getvalue())
         self.assertIn("fr-FR", output.getvalue())
 
 

@@ -7,7 +7,7 @@ from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 
 PROFILES = {
     "nemo-speechcpp": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "Nemotron; offline HTTP validated, live latency pending",
         "Stateful streaming. Multilingual",
@@ -15,56 +15,56 @@ PROFILES = {
         "700 ms turn end",
     ),
     "speechcpp": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "Qwen 0.6B; offline HTTP validated, VAD/Realtime pending",
         "VAD-delimited live utterances. Multilingual",
         "Silero in native live mode. Shared automatic practice turns use completed-segment decoding",
     ),
     "audiocpp-vulkan": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "Nemotron; persistent ASR HTTP",
         "Stateful streaming. Multilingual",
         "Silero turn controller connected and tested with Vulkan",
     ),
     "whispercpp-vulkan-fa": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "Large-v3-turbo Q5; flash attention",
         "Offline. Upstream windowed live example",
         "Shared Silero automatic practice turns. Native server VAD remains off",
     ),
     "llamacpp-qwen-1.7b": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "Qwen main model plus audio projector",
         "Completed audio requests in this adapter",
         "External gating needed. Toolkit streaming does not establish this port's support",
     ),
     "llamacpp-cohere2": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "Cohere Transcribe 2.0 Q8_0 model plus Q8_0 audio projector",
         "Offline completed-turn. Multilingual",
         "External gating needed. Separate llama.cpp audio server",
     ),
     "llamacpp-gemma-audio": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "Gemma E4B audio prompting",
         "Prompted completed clips, maximum 30 seconds",
         "External gating needed. No incremental adapter",
     ),
     "audiocpp-cohere2": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "Cohere Transcribe 2.0 Q8; FLEURS screen and resident medians ahead of Qwen1.7B, 2026-12-09",
         "Offline completed-turn. Multilingual",
         "Shared Silero practice turns. Full language corpus measured",
     ),
     "audiocpp-qwen3": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "Qwen3-ASR 1.7B Q8_0 with Vulkan session tuning and 3 s streaming windows; slower than llama.cpp on the "
         "same model",
@@ -72,14 +72,14 @@ PROFILES = {
         "Silero practice turns plus 3 s decode windows. First caption 3.2 s into speech, final 0.10 s after it",
     ),
     "parakeetcpp-v3": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "0.6B v3 Q8; Vulkan offline HTTP and Silero file VAD pass",
         "Offline multilingual. CPU/Vulkan",
         "Optional Silero downloaded and enabled in file launcher. Practice gateway uses Silero turns",
     ),
     "parakeetcpp-fluid": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "Fluid Speech Pro Q8_0; Vulkan offline HTTP and Silero file VAD pass",
         "Offline multilingual (25 European languages). CPU/Vulkan",
@@ -87,7 +87,7 @@ PROFILES = {
         "uses Silero turns",
     ),
     "parakeetcpp-nemotron-streaming": (
-        "resident_compare",
+        "resident-compare",
         "resident-validated",
         "Vulkan offline HTTP passes; CPU file streaming passes; installed Vulkan streaming crashes",
         "Offline Vulkan, CPU streaming passes, Vulkan streaming crashes",
@@ -100,7 +100,7 @@ def coverage() -> list[dict[str, str]]:
     entries = dict(PROFILES)
     for key, profile in ASR_FILE_PROFILES.items():
         if key not in entries:
-            runner = "resident_compare" if profile.server_arguments is not None else "file_diagnostic"
+            runner = "resident-compare" if profile.server_arguments is not None else "file-diagnostic"
             entries[key] = (
                 runner,
                 "unreviewed",

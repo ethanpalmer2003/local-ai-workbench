@@ -6,12 +6,12 @@ from typing import TypedDict
 from scripts.config.shared import inference_engines as engines
 
 GPU_TITLE = "RX 7800 XT"
-ENGINE_GROUPS: tuple[str, ...] = ("7800xt", "gfx110x", "rdna3", "amd_general", "generic", "other")
+ENGINE_GROUPS: tuple[str, ...] = ("7800xt", "gfx110x", "rdna3", "amd-general", "generic", "other")
 ENGINE_GROUP_TITLES: dict[str, str] = {
     "7800xt": "RX 7800 XT",
     "gfx110x": "gfx110x",
     "rdna3": "RDNA3",
-    "amd_general": "AMD in general",
+    "amd-general": "AMD in general",
     "generic": "Generic",
     "other": "Other targets",
 }
@@ -70,7 +70,7 @@ def _group_for(entry: engines.Engine) -> str:
     if entry.focus == "generic" and "amd" in entry.gpu:
         return "generic"
     if entry.focus == "amd" and entry.specificity in {"generic", "vendor"}:
-        return "amd_general"
+        return "amd-general"
     return "other"
 
 

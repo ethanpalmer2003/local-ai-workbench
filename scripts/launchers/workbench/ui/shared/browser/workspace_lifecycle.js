@@ -142,9 +142,9 @@
         } else {
           if (service.state !== 'loading') loadingContexts.delete(stage);
           const waiting =
-            service.mode === 'load_on_first'
+            service.mode === 'load-on-first'
               ? ' · starts on request'
-              : service.mode === 'per_request'
+              : service.mode === 'per-request'
                 ? ' · loads and unloads per request'
                 : service.mode === 'evictable'
                   ? ' · starts on request, evicts when needed'

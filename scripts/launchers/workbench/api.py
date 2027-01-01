@@ -867,7 +867,7 @@ def _run_row(path: Path, root: Path, view: str | None = None, *, base_dir: Path 
             payload = decoded if isinstance(decoded, dict) else {}
         except (OSError, ValueError):
             payload = {}
-    area = relative.parts[0] if relative.parts else path.name
+    area = (relative.parts[0] if relative.parts else path.name).replace("_", "-")
     name = str(payload.get("name") or relative.as_posix())
     media_types, media = _media_for(payload.get("category"))
     if view is not None and view not in media_types:

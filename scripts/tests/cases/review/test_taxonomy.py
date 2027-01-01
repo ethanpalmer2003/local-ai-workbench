@@ -68,8 +68,14 @@ class TaxonomyDiffTests(unittest.TestCase):
             )
             self.assertEqual(taxonomies._index_drift(_registry(), path), {"Beta", "Extra"})
 
+    def test_label_and_selection_values_use_hyphens_not_underscores(self):
+        self.assertEqual(taxonomies._separator_issues(_registry()), [])
+        mixed = {"Mixed": taxonomies.Taxonomy("Mixed", "label", "owner.py", frozenset({"bad_value"}))}
+        self.assertEqual(taxonomies._separator_issues(mixed), ["Mixed uses an underscore in label 'bad_value'"])
+
     def test_live_registry_matches_the_index_and_holds_only_known_overlaps(self):
         known = taxonomies.build_taxonomies()
+        self.assertEqual(taxonomies._separator_issues(known), [])
         self.assertEqual(taxonomies._index_drift(known), set())
         names = sorted(known)
         raw = set()

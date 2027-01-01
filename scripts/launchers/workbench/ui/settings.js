@@ -179,7 +179,7 @@ async function toggleFramework(ref) {
 }
 
 async function toggleListener(ref) {
-  const action = ref.runtime?.listenerActive ? 'listener_stop' : 'listener_start';
+  const action = ref.runtime?.listenerActive ? 'listener-stop' : 'listener-start';
   await runRuntimeAction(ref.serviceId, action);
 }
 

@@ -136,7 +136,7 @@ class PracticeSelectionTests(unittest.TestCase):
                     "tasks": ["asr"],
                     "languages": ["en", "ja", "th"],
                     "notes": "",
-                    "coverage_tiers": {"transcription_ready": ["en-US", "ja-JP"], "adaptation_required": ["th-TH"]},
+                    "coverage_tiers": {"transcription-ready": ["en-US", "ja-JP"], "adaptation-required": ["th-TH"]},
                 }
             ],
         }

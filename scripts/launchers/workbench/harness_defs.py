@@ -34,9 +34,7 @@ ALL_WEB_HARNESSES: tuple[HarnessWeb, ...] = (
     HarnessWeb("pi", "Pi", 5102, pi_web.WEB_PORTS["pi"], "pi-web on Bun"),
     HarnessWeb("oppi", "Oppi", 5103, pi_web.WEB_PORTS["oppi"], "pi-web on Bun"),
 )
-ALL_NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = (
-    ("codex", "Codex", "Terminal", "Codex console"),
-)
+ALL_NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = (("codex", "Codex", "Terminal", "Codex console"),)
 WEB_HARNESSES: tuple[HarnessWeb, ...] = tuple(row for row in ALL_WEB_HARNESSES if row.id in _ACTIVE_HARNESSES)
 INACTIVE_WEB_HARNESSES: tuple[HarnessWeb, ...] = tuple(
     row for row in ALL_WEB_HARNESSES if row.id not in _ACTIVE_HARNESSES
@@ -50,5 +48,5 @@ INACTIVE_NO_WEB_HARNESSES: tuple[tuple[str, str, str, str], ...] = tuple(
 CLI_IDS = frozenset(item[0] for item in NO_WEB_HARNESSES)
 WEB_MANAGED_KEYS = {"pi": ("pi-web", "pi-sessiond"), "oppi": ("oppi-web", "oppi-sessiond")}
 DEFAULT_HARNESSES = {"local": agent_clients.DEFAULT_LOCAL_HARNESS, "nonlocal": agent_clients.DEFAULT_NONLOCAL_HARNESS}
-START_ACTIONS: tuple[str, ...] = ("start_local", "start_nonlocal")
-ROUTES = {"start_local": "local", "start_nonlocal": "nonlocal"}
+START_ACTIONS: tuple[str, ...] = ("start-local", "start-nonlocal")
+ROUTES = {"start-local": "local", "start-nonlocal": "nonlocal"}

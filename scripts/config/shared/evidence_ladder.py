@@ -22,8 +22,8 @@ class Rung(StrEnum):
 
 ORDER = (Rung.SERVE, Rung.SCREEN, Rung.CONTEXT, Rung.CODING, Rung.TASK)
 RANK = {rung: position for position, rung in enumerate(ORDER)}
-CODING_KINDS = frozenset({"coding_agent"})
-TASK_KINDS = frozenset({"bug_hunt", "feature_impl"})
+CODING_KINDS = frozenset({"coding-agent"})
+TASK_KINDS = frozenset({"bug-hunt", "feature-impl"})
 
 
 def rung_for(kind: str, context_window: int | None = None) -> Rung:

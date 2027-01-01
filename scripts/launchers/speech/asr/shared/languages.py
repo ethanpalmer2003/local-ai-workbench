@@ -45,7 +45,7 @@ def _ready_codes(row: dict[str, Any] | None) -> set[str]:
     tiers = row.get("coverage_tiers", {})
     if tiers:
         codes = {
-            locale.split("-")[0] for tier in ("transcription_ready", "broad_coverage") for locale in tiers.get(tier, [])
+            locale.split("-")[0] for tier in ("transcription-ready", "broad-coverage") for locale in tiers.get(tier, [])
         }
         if "nb" in codes:
             codes.add("no")

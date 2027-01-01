@@ -420,10 +420,10 @@ class WorkbenchServerTests(unittest.TestCase):
                 base + "/api/speech-stage", json={"stage": "tts", "mode": "preload"}, timeout=2
             )
             refused_combination = requests.post(
-                base + "/api/speech-combination", json={"combination": "llm_tts"}, timeout=2
+                base + "/api/speech-combination", json={"combination": "llm-tts"}, timeout=2
             )
             refused_load_combination = requests.post(
-                base + "/api/speech-load-combination", json={"combination": "llm_tts"}, timeout=2
+                base + "/api/speech-load-combination", json={"combination": "llm-tts"}, timeout=2
             )
             refused_default = requests.post(base + "/api/speech-default", json={}, timeout=2)
             allowed_stage = requests.post(
@@ -440,13 +440,13 @@ class WorkbenchServerTests(unittest.TestCase):
             )
             allowed_combination = requests.post(
                 base + "/api/speech-combination",
-                json={"combination": "llm_tts"},
+                json={"combination": "llm-tts"},
                 headers={"Cookie": "wb_token=test-token"},
                 timeout=2,
             )
             allowed_load_combination = requests.post(
                 base + "/api/speech-load-combination",
-                json={"combination": "llm_tts"},
+                json={"combination": "llm-tts"},
                 headers={"Cookie": "wb_token=test-token"},
                 timeout=2,
             )
@@ -460,8 +460,8 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(refused_default.status_code, 401)
         self.assertEqual(stage_calls, [("preload", "tts")])
         self.assertEqual(priority_calls, [["videogen", "image", "asr", "tts", "llm"]])
-        self.assertEqual(combination_calls, ["llm_tts"])
-        self.assertEqual(load_calls, ["llm_tts"])
+        self.assertEqual(combination_calls, ["llm-tts"])
+        self.assertEqual(load_calls, ["llm-tts"])
         self.assertEqual(default_calls, [True])
         self.assertEqual(allowed_stage.status_code, 200)
         self.assertEqual(allowed_priority.status_code, 200)
@@ -751,11 +751,11 @@ class HarnessGatewayTests(unittest.TestCase):
 
     def test_harness_actions_reject_inactive_and_unknown_actions(self):
         with self.assertRaisesRegex(ValueError, "Unknown harness: opencode"):
-            harnesses.apply_action("opencode", "start_local", "test-token")
+            harnesses.apply_action("opencode", "start-local", "test-token")
         with self.assertRaisesRegex(ValueError, "Unknown harness: paseo"):
-            harnesses.apply_action("paseo", "start_local", "test-token")
+            harnesses.apply_action("paseo", "start-local", "test-token")
         with self.assertRaisesRegex(ValueError, "Unknown harness: goose"):
-            harnesses.apply_action("goose", "start_local", "test-token")
+            harnesses.apply_action("goose", "start-local", "test-token")
         with self.assertRaisesRegex(ValueError, "Unknown harness action"):
             harnesses.apply_action("codex", "bogus", "test-token")
         with self.assertRaisesRegex(ValueError, "codex is not running"):
@@ -797,5 +797,5 @@ class HarnessGatewayTests(unittest.TestCase):
         self.assertNotIn("goose", rows)
         self.assertFalse(rows["codex"]["browser"])
         for harness_id in ("freehand", "pi", "oppi", "codex"):
-            self.assertEqual(rows[harness_id]["actions"][:2], ["start_local", "start_nonlocal"])
+            self.assertEqual(rows[harness_id]["actions"][:2], ["start-local", "start-nonlocal"])
         self.assertEqual(bad_action.status_code, 400)

@@ -43,8 +43,8 @@ class ProfileRequirements:
 
 
 PROFILE_REQUIREMENTS = {
-    "llm_tts": ProfileRequirements(SpeechClass.VOICE_DESIGN, asr=False, agent=False),
-    "llm_tts_asr": ProfileRequirements(SpeechClass.FAST_MULTILINGUAL, asr=True, agent=False),
+    "llm-tts": ProfileRequirements(SpeechClass.VOICE_DESIGN, asr=False, agent=False),
+    "llm-tts-asr": ProfileRequirements(SpeechClass.FAST_MULTILINGUAL, asr=True, agent=False),
     "coding": ProfileRequirements(SpeechClass.NONE, asr=False, agent=True),
     "tool": ProfileRequirements(SpeechClass.NONE, asr=True, agent=False),
     "image": ProfileRequirements(SpeechClass.NONE, asr=False, agent=False),
@@ -136,7 +136,7 @@ IMAGE_MODES = ("off", "with", "on-demand")
 _CHAT_TTS_VOICE: str = local_overlay.default_voice()
 _CHAT_IMAGE: str = local_overlay.setting("chat.image", "off")
 KOBOLD_CHAT = SpeechWorkflowDefaults(
-    profile="llm_tts",
+    profile="llm-tts",
     framework="koboldcpp",
     asr_engine=None,
     llm_model=DEFAULT_LLM,
@@ -146,7 +146,7 @@ KOBOLD_CHAT = SpeechWorkflowDefaults(
 )
 _PRACTICE_IMAGE: str = local_overlay.setting("practice.image", "on-demand")
 LANGUAGE_PRACTICE = SpeechWorkflowDefaults(
-    profile="llm_tts_asr",
+    profile="llm-tts-asr",
     framework="llamacpp",
     asr_engine=DEFAULT_ASR,
     llm_model=DEFAULT_MULTILINGUAL_LLM,
