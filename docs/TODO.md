@@ -20,7 +20,7 @@ Engines, models and tools already in the set that still need live measurement or
   shard scales IQ4 by 1.262x and reuses the shared Q8 PLE. Measure decode, prefill and VRAM at 32K
   and 128K. [Model memory](../src/config/docs/MODEL-MEMORY.md). ~1 h
 
-- [ ] Trial Caldera, Crimson, hipfire and Radiance on the RX 7800 XT. build Carnelian for gfx1101 as the Strata comparison. [Engines](../src/config/shared/inference_engines.yaml). ~4 h
+- [ ] Trial Crimson, hipfire and Radiance on the RX 7800 XT. build Carnelian for gfx1101 as the Strata comparison. [Engines](../src/config/shared/inference_engines.yaml). ~4 h
 
 - [ ] Trial TabbyAPI (ExLlamaV3) on Linux: ROCm 10.0 + torch 2.13 wheels, or source on stable ROCm 10.2. avoid 10.3/10.4 nightlies. [Engines](../src/config/shared/inference_engines.yaml). ~1 h
 

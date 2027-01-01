@@ -307,15 +307,15 @@
   backends: HIP (ROCm), Linux and Windows
   os: [windows, linux]
   gpu: [amd]
-  as_of: 2027-01-01, v0.7.3 Windows HIP gfx1101
+  as_of: 2027-01-01, v0.7.3 Windows HIP gfx1101, official STQ-3.000bpw-16GB pack
   evidence: >-
-    Serves Qwen4-35B-A3B UD-IQ4_XS converted from the local GGUF shards on the RX 7800 XT. The
-    2027-01-01 smoke test used int8 KV at 8192 context with 14.4 GiB VRAM and 4.4 GiB RAM: 30-token
-    prompt at 94.7 tok/s prefill and 22-token completion at 69.3 tok/s decode.
+    Serves Qwen4-35B-A3B with the official stack on the RX 7800 XT. The 2027-01-01 benchmark
+    with spec=8, int8 KV and direct PLE measured pp16384 1601 tok/s, tg conv 105, tg struct 132
+    and tg prose 102. Draft acceptance was 61.0% conv, 87.1% struct and 59.7% prose.
   note: >-
-    Pack is Qwen4-35B-A3B-IQ4_XS.caldera in the Caldera data directory, converted with --compat-bf16 --no-vision
-    from the IQ4_XS shard and the Q8 PLE shard. Built with HIP SDK 7.2 for gfx1101. No drafter in the
-    converted pack, and the converter warns self-converted packs are slower than official packs.
+    Official Qwen4-35B-A3B-STQ-3.000bpw-16GB.basalt pack from yassinsolim/Qwen4-35B-A3B-Caldera at
+    revision de932e8e includes tuned sections and MTP plus DFlash 2 drafters. Built v0.7.3 for gfx1101
+    with HIP SDK 7.2. The converted GGUF pack was moved to trash after the official pack replaced it.
   source: https://github.com/yassinsolim/caldera
 - engine: Krater
   focus: amd
