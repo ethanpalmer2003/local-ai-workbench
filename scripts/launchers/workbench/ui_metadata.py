@@ -8,7 +8,6 @@ from typing import Any
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.llamacpp import profiles as llamacpp_profiles
 from scripts.config.models import api as model_cfg
@@ -27,7 +26,6 @@ from scripts.launchers.shared.services.service_lifecycle import (
 from scripts.launchers.speech.asr.shared import practice_asr, practice_models, stages
 from scripts.launchers.workbench.endpoints import SERVICE_ENDPOINTS, gateway_href
 from scripts.launchers.workbench.ui_links import SERVICE_PRESENTATION, UI_ROUTES, ui_links
-from scripts.shared.io.paths import display_path
 
 IMAGE_SAMPLERS = ("euler_a", "euler", "heun", "dpmpp_2m", "dpmpp_2m_sde", "dpmpp_3m_sde", "uni_pc", "lcm")
 SERVICE_BATS: dict[str, str] = {
@@ -277,15 +275,6 @@ def _build_metadata() -> dict[str, Any]:
         "commands": {view: sorted(commands, key=str.casefold) for view, commands in VIEW_COMMANDS.items()},
         "measurement_sections": [dict(section) for section in MEASUREMENT_SECTIONS],
         "model_groups": [dict(group) for group in MODEL_GROUPS],
-        "evidence_path_prefixes": [
-            display_path(path) + "/"
-            for path in (
-                project_cfg.GENERATED_DIR,
-                project_cfg.LOGS_DIR,
-                project_cfg.TEST_OUTPUT_DIR,
-                project_cfg.BENCHMARK_OUTPUT_DIR,
-            )
-        ],
         "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
         "image_models": sorted(base_cfg.SDCPP_PROFILES, key=str.casefold),
         "image_samplers": sorted(IMAGE_SAMPLERS, key=str.casefold),

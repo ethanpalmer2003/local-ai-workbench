@@ -188,7 +188,7 @@ def main() -> None:
     if args.repeat < 1:
         parser.error("repeat must be positive")
     paths = BenchmarkPaths(__file__).new_run()
-    with report_run(paths, "MiniMax H3 Pika video benchmark", "probes", settings=vars(args)) as report:
+    with report_run(paths, "MiniMax H3 Pika video benchmark", "videogen", settings=vars(args)) as report:
         print(f"[OUTPUT] {paths.root}", flush=True)
         asyncio.run(_benchmark(args, paths, report.results))
 

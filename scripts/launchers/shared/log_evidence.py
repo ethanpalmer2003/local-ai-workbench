@@ -17,6 +17,8 @@ MAX_LOG_DEPTH = 4
 
 class LogRow(TypedDict):
     path: str
+    area: str
+    media: str
     modified: float
 
 
@@ -51,7 +53,11 @@ def log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = Non
                 if resolved in seen:
                     continue
                 seen.add(resolved)
-                rows.append({"path": display_path(path, base), "modified": path.stat().st_mtime})
+                relative = path.relative_to(root)
+                area = relative.parts[0] if len(relative.parts) > 1 else ""
+                rows.append(
+                    {"path": display_path(path, base), "area": area, "media": "", "modified": path.stat().st_mtime}
+                )
             except OSError:
                 continue
     rows.sort(key=lambda row: row["modified"], reverse=True)

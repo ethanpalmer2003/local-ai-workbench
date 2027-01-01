@@ -511,7 +511,7 @@ def main() -> None:
     _validate_arguments(parser, args)
     paths = BenchmarkPaths(__file__).new_run()
     with report_run(
-        paths, "ComfyUI LTX 2.5 video benchmark", "probes", settings={**vars(args), "workflow": str(args.workflow)}
+        paths, "ComfyUI LTX 2.5 video benchmark", "videogen", settings={**vars(args), "workflow": str(args.workflow)}
     ) as report:
         print(f"[OUTPUT] {paths.root}", flush=True)
         asyncio.run(_benchmark(args, paths, report.results))

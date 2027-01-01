@@ -229,19 +229,25 @@ class WorkbenchApiTests(unittest.TestCase):
             base = Path(folder)
             root = base / "benchmarks"
 
-            def run(case: str, folder: str, name: str) -> None:
+            def run(case: str, folder: str, name: str, category: str) -> None:
                 artifacts = root / case / "unreviewed" / folder / "artifacts"
                 artifacts.mkdir(parents=True)
                 (artifacts / "report.json").write_text(
-                    json.dumps({"name": name, "status": "completed"}), encoding="utf-8"
+                    json.dumps({"name": name, "status": "completed", "category": category}), encoding="utf-8"
                 )
 
-            run("media_inputs/comfyui", "1795578000000000001", "ComfyUI LTX 2.5 video benchmark")
-            run("media_inputs/sdcpp", "1795578000000000002", "sd.cpp image screen")
-            run("shared/reports", "1795578000000000003", "model-free suite")
+            run("media_inputs/comfyui", "1795578000000000001", "ComfyUI LTX 2.5 video benchmark", "videogen")
+            run("media_inputs/sdcpp", "1795578000000000002", "sd.cpp image screen", "image")
+            run("shared/reports", "1795578000000000003", "model-free suite", "probes")
             rows = api.recent_runs(roots=(root,), base_dir=base)
             video = api.recent_runs(view="videogen", roots=(root,), base_dir=base)
             images = api.recent_runs(view="images", roots=(root,), base_dir=base)
+        by_name = {row["name"]: row for row in rows}
+        self.assertEqual(set(by_name), {"ComfyUI LTX 2.5 video benchmark", "sd.cpp image screen", "model-free suite"})
+        self.assertEqual(by_name["ComfyUI LTX 2.5 video benchmark"]["area"], "media_inputs")
+        self.assertEqual(by_name["ComfyUI LTX 2.5 video benchmark"]["media"], "Video")
+        self.assertEqual(by_name["sd.cpp image screen"]["media"], "Image")
+        self.assertEqual(by_name["model-free suite"]["media"], "")
         self.assertEqual({row["name"] for row in video}, {"ComfyUI LTX 2.5 video benchmark"})
         self.assertEqual({row["name"] for row in images}, {"sd.cpp image screen"})
         self.assertTrue(all("views" not in row and "case" not in row for row in rows))
@@ -252,16 +258,16 @@ class WorkbenchApiTests(unittest.TestCase):
             test_root = base / "tests"
             bench_root = base / "benchmarks"
 
-            def run(root: Path, case: str, folder_name: str, name: str) -> None:
+            def run(root: Path, case: str, folder_name: str, name: str, category: str) -> None:
                 artifacts = root / case / "unreviewed" / folder_name / "artifacts"
                 artifacts.mkdir(parents=True)
                 (artifacts / "report.json").write_text(
-                    json.dumps({"name": name, "status": "completed"}), encoding="utf-8"
+                    json.dumps({"name": name, "status": "completed", "category": category}), encoding="utf-8"
                 )
 
-            run(test_root, "shared", "1795578000000000001", "model-free suite")
-            run(test_root, "media_inputs/comfyui", "1795578000000000002", "ComfyUI LTX 2.5 video benchmark")
-            run(bench_root, "media_inputs/sdcpp", "1795578000000000003", "sd.cpp image screen")
+            run(test_root, "shared", "1795578000000000001", "model-free suite", "probes")
+            run(test_root, "media_inputs/comfyui", "1795578000000000002", "ComfyUI LTX 2.5 video benchmark", "videogen")
+            run(bench_root, "media_inputs/sdcpp", "1795578000000000003", "sd.cpp image screen", "image")
             roots = (test_root, bench_root)
             rows = api.recent_runs(roots=roots, base_dir=base)
             tests = api.recent_runs(content=("tests",), roots=roots, base_dir=base)
@@ -270,6 +276,8 @@ class WorkbenchApiTests(unittest.TestCase):
             videos = api.recent_runs(media=("videogen",), roots=roots, base_dir=base)
         self.assertEqual({row["name"]: row["content_type"] for row in rows}["model-free suite"], "tests")
         self.assertEqual({row["name"]: row["media_types"] for row in rows}["sd.cpp image screen"], ["images"])
+        self.assertEqual({row["name"]: row["media"] for row in rows}["sd.cpp image screen"], "Image")
+        self.assertEqual({row["name"]: row["area"] for row in rows}["sd.cpp image screen"], "media_inputs")
         self.assertEqual({row["name"] for row in tests}, {"model-free suite", "ComfyUI LTX 2.5 video benchmark"})
         self.assertEqual({row["name"] for row in benchmarks}, {"sd.cpp image screen"})
         self.assertEqual({row["name"] for row in images}, {"sd.cpp image screen"})
@@ -491,7 +499,8 @@ class WorkbenchApiTests(unittest.TestCase):
             rows = api.recent_runs(roots=(root,), base_dir=base)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["status"], "completed")
-        self.assertEqual(rows[0]["area"], "case/unreviewed")
+        self.assertEqual(rows[0]["area"], "case")
+        self.assertEqual(rows[0]["media"], "")
 
     def test_recent_runs_derives_status_from_per_result_states(self):
         with TemporaryDirectory() as folder:
@@ -537,11 +546,17 @@ class WorkbenchApiTests(unittest.TestCase):
             root.mkdir()
             (root / "one.log").write_text("first\nsecond\nthird\n", encoding="utf-8")
             text = api.log_tail("logs/one.log", 2, roots=(root,), base_dir=base)
+            nested = root / "shared" / "nested.log"
+            nested.parent.mkdir()
+            nested.write_text("nested\n", encoding="utf-8")
             rows = api.log_rows(roots=(root,), base_dir=base)
             with self.assertRaises(ValueError):
                 api.log_tail("../outside.log", roots=(root,), base_dir=base)
             self.assertEqual(text, "second\nthird")
-            self.assertEqual(set(rows[0]), {"path", "modified"})
+            self.assertEqual(set(rows[0]), {"path", "area", "media", "modified"})
+            self.assertEqual(
+                {row["path"]: row["area"] for row in rows}, {"logs/one.log": "", "logs/shared/nested.log": "shared"}
+            )
             test_root = base / project_config.TEST_OUTPUT_DIR.parent.name / project_config.TEST_OUTPUT_DIR.name
             report = test_root / "probes/case/unreviewed/1795578000000000001/artifacts/report.json"
             report.parent.mkdir(parents=True)

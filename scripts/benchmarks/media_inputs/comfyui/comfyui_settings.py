@@ -113,7 +113,7 @@ def main() -> None:
         plan = [(name, command) for name, command in plan if name in wanted]
     paths = BenchmarkPaths(__file__).new_run()
     (paths.artifacts / "plan.json").write_text(json.dumps(plan, indent=2), encoding="utf-8")
-    with report_run(paths, "ComfyUI setting screen", "probes", settings=vars(args)) as report:
+    with report_run(paths, "ComfyUI setting screen", "videogen", settings=vars(args)) as report:
         print(f"[OUTPUT] {paths.root}", flush=True)
         print(f"[PLAN] {len(plan)} fresh servers; {len(plan) * args.repeat} clips; original VAE only", flush=True)
         for _name, command in progress(plan, "case"):

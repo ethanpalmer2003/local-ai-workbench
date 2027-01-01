@@ -26,12 +26,14 @@ from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
 from scripts.config.models.packages import (
     CPU_ONLY_MODELS,
+    MEDIA_CATEGORIES,
     MODIFIER_PREFIXES,
     PACKAGES,
     is_media_package,
     media_member_group,
 )
 from scripts.config.shared import contexts
+from scripts.config.shared.framework_taxonomy import PURPOSE_TITLES
 from scripts.config.speech.asr.file_profiles import model_frameworks as asr_model_frameworks
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
@@ -269,18 +271,13 @@ class ServiceRow(TypedDict):
     launch: str
 
 
-IMAGE_RUN_NAME = re.compile(r"sdcpp|comfyui", re.IGNORECASE)
-
-
-VIDEO_RUN_NAME = re.compile(r"video|ltx", re.IGNORECASE)
-
-
 class RunRow(TypedDict):
     area: str
     run_id: str
     name: str
     content_type: str
     media_types: list[str]
+    media: str
     status: str
     outcome: str
     modified: float
@@ -821,12 +818,22 @@ def _report_status(payload: dict[str, object], report: Path) -> str:
     return sorted(states)[0]
 
 
-def _run_views(area: str, name: str) -> list[str]:
-    """Which workbench media views own one run, from the backend's single classification."""
-    text = f"{area} {name}"
-    if not IMAGE_RUN_NAME.search(text):
-        return []
-    return ["videogen"] if VIDEO_RUN_NAME.search(text) else ["images"]
+def _media_for(category: object) -> tuple[list[str], str]:
+    """The workbench media view ids and taxonomy title one recorded report category names.
+
+    The canonical media purposes come from the catalog taxonomy, so a legacy category written as
+    the purpose title (such as video for videogen) still resolves through the same owner.
+    """
+    key = str(category or "").strip().casefold()
+    if not key:
+        return [], ""
+    media = key if key in MEDIA_CATEGORIES else ""
+    if not media:
+        media = next((name for name in sorted(MEDIA_CATEGORIES) if PURPOSE_TITLES[name].casefold() == key), "")
+    if not media:
+        return [], ""
+    view = "images" if media == "image" else media
+    return [view], PURPOSE_TITLES[media]
 
 
 def _run_content_type(root: Path) -> str:
@@ -860,9 +867,9 @@ def _run_row(path: Path, root: Path, view: str | None = None, *, base_dir: Path 
             payload = decoded if isinstance(decoded, dict) else {}
         except (OSError, ValueError):
             payload = {}
-    area = "/".join(relative.parts[:2])
+    area = relative.parts[0] if relative.parts else path.name
     name = str(payload.get("name") or relative.as_posix())
-    media_types = _run_views(area, name)
+    media_types, media = _media_for(payload.get("category"))
     if view is not None and view not in media_types:
         return None
     return {
@@ -871,6 +878,7 @@ def _run_row(path: Path, root: Path, view: str | None = None, *, base_dir: Path 
         "name": name,
         "content_type": _run_content_type(root),
         "media_types": media_types,
+        "media": media,
         "status": _report_status(payload, report),
         "outcome": str(payload.get("outcome") or path.parent.name),
         "modified": modified,
