@@ -19,7 +19,7 @@
 
 ## Changes and launches
 
-- Every workbench behavior change adds or updates a `scripts/review/checks/workbench/frontend_wiring.py`
+- Every workbench behavior change adds or updates a `src/review/checks/workbench/frontend_wiring.py`
   audit and its test.
 - Browser UI assets live under `ui/speech` and `ui/shared/browser`.
 - One canonical name per UI surface: view id, route key, label and URL path match. The header memory
@@ -28,6 +28,6 @@
 ### Browser pages
 
 - Standalone browser pages: `/language-practice` and `/fullstacktest/`. Other tools and checks become controls in workbench or those pages, not new entry points. `/compare-tts/` and `/modelsettings/` are embedded views.
-- Only `/language-practice` is public. Loopback clients on this PC need no token; remote LAN clients need the token for every other workbench and speech workspace route.
+- Only `/language-practice` is public. Loopback clients on this PC need no token. remote LAN clients need the token for every other workbench and speech workspace route.
 - Shared launchers replace a previous instance by launch identity through
-  `scripts/shared/launch_guard.py`. Do not add per-launcher takeover code.
+  `src/shared/launch_guard.py`. Do not add per-launcher takeover code.

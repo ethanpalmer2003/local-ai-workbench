@@ -1,0 +1,41 @@
+# Workbench dashboard
+
+- Local dashboard for services, models, GPU and RAM state, run evidence, logs, harnesses, non-local usage and links.
+- Tabs in three rows: Harnesses, Links. Models, Evidence, Docs, Review, Taxonomy, Non-local. then static pages.
+- Every table sorts from headers and keeps a `Reset sorting` control. tables sharing a column schema share one sort state. The header memory-unit control switches every size between GiB and GB.
+- Browser and token rules: [WORKBENCH.md](../../../.agents/rules/WORKBENCH.md).
+
+## Launch
+
+```text
+python -m src.launchers.workbench
+python -m src.launchers.workbench --no-browser
+bin/windows/browser/launch_workbench.bat
+```
+
+### Launch mode
+
+The page uses `WORKBENCH` from [launcher_base.py](../../config/launcher_base.py). Its `launch_mode` is `console` by default (one visible console with logs on Windows) or `headless` (no console window, output in `runs/temp/workbench-autostart.log`). Set the other mode with `workbench.launch_mode` in `data/local_overlay/defaults.yaml`. Manual and logon launches follow it.
+
+### Startup and bind
+
+- Startup loads no model. It hosts eight in-process lazy listeners on both systems, proxy listeners AudioCpp, ComfyUI, KoboldCpp, llama.cpp, Open WebUI, PolyStrata and sd.cpp, plus the ASR gateway. They answer discovery and health without loading weights or starting a framework. a request starts the backend and an unavailable backend answers 503.
+- The Listener column reports `active-proxy`/`inactive-proxy` for proxy listeners and `active`/`inactive` for built listeners. Framework cells are toggles: gray means stopped, green means running, and clicking starts or stops the framework backend. Listener cells are toggles: green by default, clicking turns the in-process listener off or back on. Model rows have Load and Unload buttons for the selected model.
+- The first real request starts the requested framework. llama.cpp, PolyStrata and AudioCpp use their configured model startup, and closing the model terminal or idle time ends the model. Before either coding listener loads a model it unloads the other local coding model, leaving one large coding model loaded at a time.
+- The default bind is loopback. `--host 0.0.0.0` serves the LAN too. Set `WORKBENCH_LAN_IP` in the environment or `data/.env` to override the detected PC LAN address. Loopback requests on this PC need no token. LAN requests require it. Token comes from `WORKBENCH_TOKEN`, otherwise it is generated into `data/.env`. the browser stores it in a cookie and localStorage, and `Remove token` clears both and reloads.
+- For logon autostart, run `scripts/windows/manage/manage_workbench_autostart.bat` (`.sh` on Linux, both LAN-bound). `_off` removes it. Windows logon passes `--no-browser` and follows the same `launch_mode`.
+
+## Tabs and actions
+
+- Harnesses and Links share one resource table. The runtime table carries Framework and Listener toggles plus model Load/Unload buttons. the Links table has a Framework toggle. Actions follow owned processes through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is refused, not adopted. Frameworks and harnesses whose catalog `in_use` flag is off on this OS (AudioCpp and ComfyUI on Linux, or any inactive harness) move into a closed Inactive folder below the table, from `framework_catalog.active_service_ids()`.
+- Taxonomy renders the backend tree from [framework_taxonomy.py](../../config/shared/framework_taxonomy.py) for Windows and Linux together: purpose tree with per-target defaults and framework states, frameworks split into LLM inference engines / Speech engines / Image and video engines with their catalog rows, tools kept separate (chat interfaces such as KoboldCpp and Open WebUI, coding tools, benchmarks, review tools), harnesses, and skipped rows with each target's reason. The view only draws backend nodes and badges. grouping, default filtering and state labels all come from the API.
+- Every stage defaults to Load on first. Eviction order ranks the five service stages lightest to heaviest (ASR, TTS, Image, LLM, Video by default). Each stage covers its category family, so one priority applies to all of them: ASR covers ASR and multilingual ASR, TTS covers TTS and multilingual TTS, and LLM covers every LLM model category. A heavier requester can only evict heavier stages, so LLM and Video keep clear of lighter residents and report an error when VRAM is insufficient.
+### Models, engines and data
+
+- Models shows catalog, package, install, estimate and measured VRAM rows. Image and video stages choose from configured models, including FLUX 3 Klein, Qwen-Image 2.1 and MiniMax H3. Harnesses lists each harness interface and gateway setup in [HARNESSES.md](HARNESSES.md).
+- LLM engines lists every record from [inference_engines.yaml](../../config/shared/inference_engines.yaml) with installed derived from `working`, `behind` or `paused`, plus status, focus, MoE-optimized, targets, OS, builds and evidence. Rows are grouped by RX 7800 XT support specificity: RX 7800 XT, gfx110x, RDNA3, AMD in general, Generic and Other targets, all assigned by the API.
+- Data lists current VRAM and RAM totals with the top consuming processes, marking Workbench listeners and models separately from other processes.
+### Review, evidence and embedded pages
+
+- Review counts files, classes and functions by file type and section. Evidence and Logs query configured run and log roots. Docs groups maintained Markdown and YAML into the named categories, tags each Keep or Review, and lists merge candidates. Language-Practice, Full stack test, Compare-TTS and Model settings embed speech pages. Compare-TTS runs speech batches across selected models. Images has a Compare mode for multi-model image batches. Model settings in the topbar holds model choices and advanced TTS settings, while Full stack test keeps only test settings.
+- Routes and read models come from [routes.py](routes.py), [models_view.py](models_view.py), [service_view.py](service_view.py), [evidence_view.py](evidence_view.py) and [status_view.py](status_view.py). actions from [actions.py](actions.py), metadata from [ui_metadata.py](ui_metadata.py). The UI renders them without its handle copies.

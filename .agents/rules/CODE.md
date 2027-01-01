@@ -1,9 +1,9 @@
 # Code
 
 - Direct flow. A helper carries reused behavior, a class carries state or policy.
-- One way per job: keep one implementation and entry point. Replace the owner and migrate callers in the same change, with no parallel helper, writer or schema. [one-way audit](../../scripts/review/tools/one_way.py) gates both.
+- One way per job: keep one implementation and entry point. Replace the owner and migrate callers in the same change, with no parallel helper, writer or schema. [one-way audit](../../src/review/tools/one_way.py) gates both.
 - A file opens with constants and helpers in order of use and ends with its entry function and `__main__` guard.
-- One wait, one probe, one timer: [wait.py](../../scripts/shared/wait.py) covers `wait_ready` and `http_ready`, [timing.py](../../scripts/shared/timing.py) covers `timed`. A different question gets its own name.
+- One wait, one probe, one timer: [wait.py](../../src/shared/wait.py) covers `wait_ready` and `http_ready`, [timing.py](../../src/shared/timing.py) covers `timed`. A different question gets its own name.
 - A name is explained once, in its owner's docstring. An import says why this module needs it, never what it does.
 
 ## A name we expect
@@ -34,12 +34,12 @@
 - The same split applies to helpers, restrictions, and benchmark tools. Promote a specific helper to
   the general owner on its second domain, and keep a general helper free of domain nouns.
 - Signatures and calls stay single-line up to 120 characters, pass-through arguments last.
-- No line exceeds 120 characters: `checks/line_length.py` accepts template and token-like strings and flags prose and code. `python -m scripts.review.registries.limits` prints every rule and exception.
+- No line exceeds 120 characters: `checks/line_length.py` accepts template and token-like strings and flags prose and code. `python -m src.review.registries.limits` prints every rule and exception.
 - Trash is grouped by day (`trash/YYYY-MM-DD`, `config/trash.py`). Empty directories are deleted.
 
 ## ASCII punctuation only
 
-- ASCII punctuation only: `scripts/review/checks/prose/typography.py` rejects dashes, curly quotes, ellipsis, no-break spaces and a spaced dash in prose.
+- ASCII punctuation only: `src/review/checks/prose/typography.py` rejects dashes, curly quotes, ellipsis, no-break spaces and a spaced dash in prose.
 - YAML scalars are plain unless syntax requires quotes (leading indicator, empty key, or type preservation), and then use double quotes. Single quotes stay out of authored YAML. The yaml style gate section enforces the quote rule and the `.yaml` extension outside tool-owned names.
 - Pick defaults from evidence. one global GiB/GB unit.
 - Use what the framework or model already reports instead of a copy. A tracked page keeps only what renders with no weight installed.
@@ -53,7 +53,7 @@
 
 ## Execution
 
-- Run modules as `scripts.*` from `<repo>`. Wrappers set the working directory.
+- Run modules as `src.*` from `<repo>`. Wrappers set the working directory.
 - Report drops, fallbacks and ignored inputs where they happen. Stay silent otherwise.
 
 ## Checks

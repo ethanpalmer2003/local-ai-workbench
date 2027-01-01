@@ -7,34 +7,34 @@
 
 ## Commands
 
-- `python -m scripts.review.checks.layout` checks structure, docs, comments (no Python comments except a first-line shebang) and condition nesting over three levels.
+- `python -m src.review.checks.layout` checks structure, docs, comments (no Python comments except a first-line shebang) and condition nesting over three levels.
 - `basedpyright --level error` catches type and name contracts in hooks. Commit runs the scoped gate. push checks types on changed modules. Never run it by hand or substitute syntax compilation.
-- `python -m scripts.review` runs the content gate only at a hook stage. `local state` and environment sections run at push. `--local` runs both by hand. Commit runs touched sections scoped. `bat/windows/checks/check_repo.bat` runs the full push-stage gate.
+- `python -m src.review` runs the content gate only at a hook stage. `local state` and environment sections run at push. `--local` runs both by hand. Commit runs touched sections scoped. `scripts/windows/checks/check_repo.bat` runs the full push-stage gate.
 - An import smoke check starts no suite, model, GPU or service.
 
 ## When
 
 - A commit checks what it is recording: `--commit` reads the index against `HEAD`. The scoped gate and suite follow ruff, codespell and punctuation. `types` defers to push. `dead code`, `inventory` and `advisories` run on periodic full pushes. Five seconds for a code change, seconds for prose.
-- Both stages run fast to slow: lint, format, codespell and punctuation, then gate, then suite. Pre-commit stops at the first failure. Inside the gate, measured-slowest sections run first in parallel, so a green run costs one batch and cheap failures do not cancel work already running. Medians: `python -m scripts.review.registries.gate_times`.
+- Both stages run fast to slow: lint, format, codespell and punctuation, then gate, then suite. Pre-commit stops at the first failure. Inside the gate, measured-slowest sections run first in parallel, so a green run costs one batch and cheap failures do not cancel work already running. Medians: `python -m src.review.registries.gate_times`.
 - To collect every finding, push when full checks are due or run validate. `--yes` runs native and live stages through failure into one summary. Hooks stay fail-fast.
-- Before editing, run `python -m scripts.tools.maintenance.sync_repo start`. Commit then push is the fast default. `land.py` rebases local commits before pushing. `bat/windows/land.bat -m "message"` runs scoped hooks and pushes.
+- Before editing, run `python -m src.tools.maintenance.sync_repo start`. Commit then push is the fast default. `land.py` rebases local commits before pushing. `scripts/windows/land.bat -m "message"` runs scoped hooks and pushes.
 - Pre-push schedule state is `runs/shared-state/shared/full-run.json`, keyed by HEAD so one push counts once and a failed run stays due. Explicit full runs compose commit verdicts.
 
 ### Full gate and suite
 
 - Full gate and suite runs ignore `--yes`. Only hook stages and scoped suite modes (`--staged`, `--uncommitted`, `--unpushed`) select them by hand. The deny list derives from `consent.MANUAL_ENTRIES`. removing an entry lets `--yes` unlock it. Single test files are exempt.
-- The suite is a feedback loop: symbol changes run their direct users. structural changes use the bounded import walk. no Python path runs none, comments and docstrings too. Manifest edits ([registry](../../scripts/tests/registry.py), runner, selection) force manifest test modules instead of every class.
+- The suite is a feedback loop: symbol changes run their direct users. structural changes use the bounded import walk. no Python path runs none, comments and docstrings too. Manifest edits ([registry](../../src/tests/registry.py), runner, selection) force manifest test modules instead of every class.
 - Types check changed non-test modules. importers and tests wait for periodic push. `--commit` reads the index against `HEAD`, periodic full push checks the whole tree, and an empty set runs every section. `--local` runs the machine gate and `--all` both. Sections record seconds under `runs/shared-state/logs/shared/review/`.
-- Staleness has one owner per question: which files to read and what moved since upstream is [file sets](../../scripts/shared/file_sets.py), git only. Whether inputs still match a recorded run is [staleness](../../scripts/shared/io/staleness.py), content only, backing live-suite stamps and validation cache. Evidence age is an age rule beside the evidence.
-- Live and measure work is scheduled from [TODO](../../docs/TODO.md), never part of a code change. Levels: [tool inventory](../../scripts/review/TOOLS.md#levels).
+- Staleness has one owner per question: which files to read and what moved since upstream is [file sets](../../src/shared/file_sets.py), git only. Whether inputs still match a recorded run is [staleness](../../src/shared/io/staleness.py), content only, backing live-suite stamps and validation cache. Evidence age is an age rule beside the evidence.
+- Live and measure work is scheduled from [TODO](../../docs/TODO.md), never part of a code change. Levels: [tool inventory](../../src/review/TOOLS.md#levels).
 
 ### Periodic audits run by hand, never in the gate
 
-- [Tool inventory](../../scripts/review/TOOLS.md#periodic-audits).
+- [Tool inventory](../../src/review/TOOLS.md#periodic-audits).
 - Prove a live configuration in seconds first: paths, ports, mode flags, one short request. A misconfiguration must fail immediately.
 - Slow live tests run in a staying-open console. Wait for the user before another.
 - GPU metrics are sampled lower bounds. Missing PIDs or counters are not zero.
-- Performance runners use `BenchmarkLifecycle`, separating setup/load/warmup/cleanup and ranking only completed resident requests. Owner: [benchmark contract](../../scripts/benchmarks/README.md).
+- Performance runners use `BenchmarkLifecycle`, separating setup/load/warmup/cleanup and ranking only completed resident requests. Owner: [benchmark contract](../../src/benchmarks/README.md).
 
 ## Review
 

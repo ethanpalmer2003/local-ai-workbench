@@ -14,8 +14,8 @@ Retired models, harnesses and frameworks are named only in [RETIRED.md](../docs/
 was retired. Removed harnesses have no catalog entry, download spec, launcher, adapter, settings or state path here,
 so `update_frameworks` neither checks nor updates them.
 [COVERAGE.md](COVERAGE.md) lists each host's capabilities and the branches each adapter enforces,
-[deferred.yaml](../scripts/config/shared/deferred.yaml) records what stays parked, and
-`python -m scripts.tools.reporting.harness_coverage` regenerates it.
+[deferred.yaml](../src/config/shared/deferred.yaml) records what stays parked, and
+`python -m src.tools.reporting.harness_coverage` regenerates it.
 
 ## Shared policies
 
@@ -37,7 +37,7 @@ Locale bundles use one contract: `locale/en.json` supplies `meta.title`, `meta.d
 a translation adds `de.json`, and `package.json` exports `./locale/*.json`. The linked rule or guard page describes
 the behavior.
 
-The smoke follows the periodic window in `scripts/tools/push_schedule.py`.
+The smoke follows the periodic window in `src/tools/push_schedule.py`.
 
 ## Shared host guard and command-hook hosts
 
@@ -46,10 +46,10 @@ active hosts and translates Pi/Oppi and Codex tool names into the shared vocabul
 [guards/event_guard.mjs](guards/event_guard.mjs) bridges that guard to command hooks: each event reads stdin
 JSON, restores per-session state from `--state-dir`, and prints the host's block or context response.
 
-- Pi and Oppi load [project-guards.ts](../scripts/config/coding_agent/pi/extensions/project-guards.ts) as a
+- Pi and Oppi load [project-guards.ts](../src/config/coding_agent/pi/extensions/project-guards.ts) as a
   Pi extension, so `tool_call`, `tool_result`, `input` and `context` events share one in-process guard.
 - Codex receives generated hook files under its isolated state home: `$CODEX_HOME/hooks.json`.
-  `scripts.launchers.coding_clients` writes that plus its provider config. Codex reviews and trusts
+  `src.launchers.coding_clients` writes that plus its provider config. Codex reviews and trusts
   the generated hooks once through `/hooks`. Pass `--dangerously-bypass-hook-trust` after `--` only for
   unattended automation.
 - The command hook registers `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop`. A repeated user-fixable blocker latches the blocker gate: every tool is refused until the next user prompt and the reminder tells the agent to stop and ask. The retrieval
@@ -82,8 +82,8 @@ The retrieval gate needs a visible index tool. The same graphify server is regis
 runs the model-free policy, adapter and harness-import checks. It starts no harness, model or service. Shell calls to `node`, `npm` or `npx` are refused
 unless prefixed with `BUN_FALLBACK_CONFIRMED=1` after trying Bun.
 
-The end-to-end smoke is `python -m scripts.tools.harness_smoke` (`--hosts pi oppi codex freehand`
-narrows it). It is schedule-gated by `scripts/tools/push_schedule.py`.
+The end-to-end smoke is `python -m src.tools.harness_smoke` (`--hosts pi oppi codex freehand`
+narrows it). It is schedule-gated by `src/tools/push_schedule.py`.
 
 It launches each real host with a temporary config and a local scripted stub, then checks the guard refused the
 stub's tool call. No model or network is used. The full run takes about a minute.

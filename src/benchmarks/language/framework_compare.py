@@ -1,0 +1,623 @@
+"""Compare the language-practice stack with Lemonade on chat, speech and recognition."""
+
+import argparse
+import json
+import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import requests
+
+from src.benchmarks.language import language_corpus as corpus
+from src.benchmarks.language.framework_compare_serving import ALTERNATE_ENGINE, Options, Served, recogniser_path, serve
+from src.benchmarks.shared import provenance, reporting
+from src.benchmarks.shared.benchmark import BENCHMARK_SECONDS
+from src.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from src.benchmarks.speech.asr.metrics import pooled_scores, unicode_errors
+from src.config import launcher_profiles as profile_cfg
+from src.config import launcher_speech as speech_cfg
+from src.config.models import api as model_cfg
+from src.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
+from src.launchers.shared.media.audio import decode_audio
+from src.launchers.shared.transport.multipart import audio_upload
+from src.launchers.speech.asr.shared import practice_models
+from src.shared import consent
+from src.shared.execution_context import require_native_execution
+from src.shared.progress import progress
+
+Bands = dict[str, tuple[float, float]]
+
+WARMUP_PROMPT = "Say hello in one short sentence."
+PROMPTS = (
+    "Describe a quiet scouting mission near an enemy facility with a teammate.",
+    "Explain why a small local model can still be useful for practicing a language.",
+)
+TTS_TEXTS = (
+    ("en", "en-us", "af_heart", "Good morning. I would like a ticket to the city center, please."),
+    ("es", "es", "ef_dora", "Buenos días. Quisiera un billete para el centro de la ciudad, por favor."),
+    ("fr", "fr-fr", "ff_siwis", "Bonjour. Je voudrais un billet pour le center-ville, s'il vous plaît."),
+    ("ja", "ja", "jf_alpha", "おはようございます。市内中心部までの切符をお願いします。"),
+)
+BACKENDS = ("practice", "whisper", "lemonade")
+DEFAULT_BACKENDS = ("practice", "whisper")
+LEGS = ("chat", "tts", "asr")
+DEFAULT_WEIGHTS = model_cfg.path(profile_cfg.LANGUAGE_PRACTICE.llm_model)
+CJK_LANGUAGES = frozenset({"ja", "zh", "yue", "ko"})
+SILENCE_RMS = 0.005
+
+
+def _sse_json(line: bytes) -> dict[str, Any] | None:
+    """One server-sent event decoded, or None for keep-alive frames, comments and the terminator."""
+    if not line:
+        return None
+    text = line.decode("utf-8", errors="replace").removeprefix("data:").strip()
+    if not text or text == "[DONE]":
+        return None
+    try:
+        value = json.loads(text)
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def _delta_parts(line: bytes) -> tuple[str | None, str | None]:
+    """Content and reasoning a delta carries. A thinking model streams the latter first."""
+    value = _sse_json(line)
+    if value is None:
+        return None, None
+    choices = value.get("choices") or [{}]
+    choice = choices[0] if isinstance(choices[0], dict) else {}
+    delta = choice.get("delta") or {}
+    return delta.get("content") or None, delta.get("reasoning_content") or None
+
+
+def _delta_text(line: bytes) -> str | None:
+    """The content of one server-sent delta, if this event carries any."""
+    return _delta_parts(line)[0]
+
+
+def _error_text(line: bytes) -> str | None:
+    """A stream error a server sent instead of content, so an empty reply is explained."""
+    value = _sse_json(line)
+    error = value.get("error") if value else None
+    if isinstance(error, dict):
+        return str(error.get("message") or error.get("code") or error)
+    return str(error) if error else None
+
+
+def _stream_chat(
+    served: Served, prompt: str, tokens: int, *, transport: Callable[..., Any] | None = None
+) -> dict[str, Any]:
+    """One streaming completion. The first content delta is the time to first token.
+
+    Both stacks must run with thinking off, as the llm-tts and llm-tts-asr profiles configure it
+      without this the wrapped llama.cpp defaults leave a model thinking until the budget ends
+    """
+    send = requests.post if transport is None else transport
+    payload = {
+        "model": served.chat_model,
+        "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": tokens,
+        "temperature": 0,
+        "seed": 42,
+        "stream": True,
+        "reasoning_effort": "none",
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
+    started = time.perf_counter()
+    first: float | None = None
+    chunks = 0
+    reasoning = 0
+    errors: list[str] = []
+    with send(f"{served.chat}/v1/chat/completions", json=payload, stream=True, timeout=300) as response:
+        response.raise_for_status()
+        for line in response.iter_lines():
+            error = _error_text(line)
+            if error:
+                errors.append(error)
+                continue
+            content, thought = _delta_parts(line)
+            if thought:
+                reasoning += 1
+            if content is None:
+                continue
+            if first is None:
+                first = time.perf_counter() - started
+            chunks += 1
+    seconds = time.perf_counter() - started
+    if chunks == 0 and errors:
+        raise RuntimeError(errors[0])
+    return {
+        "seconds": seconds,
+        "first_token_seconds": first,
+        "chunks": chunks,
+        "reasoning_chunks": reasoning,
+        "chunks_per_second": chunks / seconds if seconds > 0 else None,
+    }
+
+
+def _snapshot():
+    value = get_gpu_memory_snapshot()
+    return asdict(value) if value is not None else None
+
+
+def _chat_leg(served: Served, options: Options) -> dict[str, Any]:
+    before = _snapshot()
+    _stream_chat(served, WARMUP_PROMPT, options.tokens)
+    rows = [_stream_chat(served, prompt, options.tokens) for prompt in PROMPTS[: options.requests_count]]
+    return {
+        "status": "measured",
+        "model": served.chat_model,
+        "requests": rows,
+        "vram_before": before,
+        "vram_after": _snapshot(),
+    }
+
+
+def _checked(response: requests.Response, what: str) -> bytes:
+    """The body, or an error that carries what the server actually said."""
+    if response.status_code >= 400:
+        raise RuntimeError(f"{what} returned HTTP {response.status_code}: {response.text[:300]}")
+    return response.content
+
+
+def _speech(
+    served: Served, text: str, voice: str, locale: str, *, transport: Callable[..., Any] | None = None
+) -> tuple[bytes, float]:
+    send = requests.post if transport is None else transport
+    payload: dict[str, Any] = {
+        "model": served.tts_model,
+        "input": text,
+        "voice": voice,
+        "response_format": "wav",
+        "stream": False,
+        "options": {"language": locale},
+    }
+    started = time.perf_counter()
+    response = send(f"{served.tts}/v1/audio/speech", json=payload, timeout=300)
+    seconds = time.perf_counter() - started
+    data = _checked(response, "Speaker")
+    if data[:4] != b"RIFF":
+        raise ValueError(f"Speaker returned {len(data)} bytes that are not a WAV")
+    return data, seconds
+
+
+def _speech_issues(
+    language: str, characters: int, audio_seconds: float, rms: float, bands: Bands | None = None
+) -> list[str]:
+    """Reasons the waveform cannot be the sentence: silence, or a rate no speaker reaches."""
+    rate_bands = bands or corpus.speech_rate()
+    issues = []
+    if rms < SILENCE_RMS:
+        issues.append(f"near-silent (rms {rms:.3f})")
+    low, high = rate_bands["cjk" if language in CJK_LANGUAGES else "latin"]
+    rate = characters / audio_seconds if audio_seconds else 0.0
+    if not audio_seconds:
+        issues.append("no audio")
+    elif rate < low:
+        issues.append(f"{rate:.1f} characters/s is too slow for this sentence")
+    elif rate > high:
+        issues.append(f"{rate:.1f} characters/s is too fast for this sentence")
+    return issues
+
+
+def _practice_voice(fallback: str) -> str:
+    """The preset voice the practice stack serves. A family without one keeps the caller's id."""
+
+    spec = practice_models.tts_spec()
+    return str(speech_cfg.TTS_FAMILY_DEFAULT_VOICE.get(spec["family"], fallback))
+
+
+def _tts_row(
+    served: Served,
+    run: RunPaths,
+    text: tuple[str, str, str, str],
+    *,
+    transport: Callable[..., Any] | None = None,
+    decoder: Callable[[Path], tuple[Any, int]] | None = None,
+) -> dict[str, Any]:
+    language, locale, voice, sentence = text
+    request_voice = _practice_voice(voice) if served.backend == "practice" else voice
+    row: dict[str, Any] = {"language": language, "locale": locale, "voice": request_voice, "characters": len(sentence)}
+    try:
+        data, seconds = _speech(served, sentence, request_voice, locale, transport=transport)
+    except (requests.RequestException, RuntimeError, ValueError) as error:
+        return {**row, "status": "unavailable", "reason": str(error)}
+    path = run.artifacts / f"{served.backend}-{language}.wav"
+    path.write_bytes(data)
+    decode = decode_audio if decoder is None else decoder
+    samples, rate = decode(path)
+    audio_seconds = len(samples) / rate if rate else 0.0
+    rms = float(np.sqrt(np.mean(np.square(samples)))) if len(samples) else 0.0
+    issues = _speech_issues(language, len(sentence), audio_seconds, rms)
+    return {
+        **row,
+        "status": "measured",
+        "seconds": seconds,
+        "audio_seconds": audio_seconds,
+        "real_time_factor": seconds / audio_seconds if audio_seconds else None,
+        "rms": rms,
+        "implausible": issues,
+        "file": path.name,
+    }
+
+
+def _leg_result(rows: list[dict[str, Any]], languages: bool = False) -> dict[str, Any]:
+    measured = [row for row in rows if row["status"] == "measured"]
+    result = {
+        "status": "measured" if measured else "unavailable",
+        "reason": "" if measured else next((row.get("reason", "") for row in rows), ""),
+        "rows": rows,
+    }
+    if languages:
+        result["languages"] = _pooled(measured)
+    return result
+
+
+def _tts_leg(served: Served, run: RunPaths, *, transport: Callable[..., Any] | None = None) -> dict[str, Any]:
+    """Warm the speaker first: its first call carries the backend's own model load."""
+    try:
+        _speech(served, "One two three.", TTS_TEXTS[0][2], TTS_TEXTS[0][1], transport=transport)
+    except (requests.RequestException, RuntimeError, ValueError) as error:
+        return {"status": "unavailable", "reason": str(error), "rows": []}
+    rows = [_tts_row(served, run, text, transport=transport) for text in TTS_TEXTS]
+    return _leg_result(rows)
+
+
+def _transcribe(
+    served: Served, audio: bytes, language: str, *, transport: Callable[..., Any] | None = None
+) -> tuple[str, float]:
+    send = requests.post if transport is None else transport
+    body, content_type = audio_upload(
+        audio, {"model": served.asr_model, "language": language, "response_format": "json"}
+    )
+    request: dict[str, Any] = {
+        "url": f"{served.asr}/v1/audio/transcriptions",
+        "data": body,
+        "headers": {"Content-Type": content_type},
+    }
+    started = time.perf_counter()
+    response = send(timeout=300, **request)
+    seconds = time.perf_counter() - started
+    _checked(response, "Recogniser")
+    value = response.json()
+    text = value.get("text") if isinstance(value, dict) else None
+    if not isinstance(text, str):
+        raise ValueError("Recogniser returned no transcript")
+    return text.strip(), seconds
+
+
+def _asr_row(served: Served, clip: dict[str, Any], *, transport: Callable[..., Any] | None = None) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "clip": clip["id"],
+        "language": clip["language"],
+        "audio_seconds": clip["duration_seconds"],
+        "reference": clip["reference"],
+    }
+    try:
+        text, seconds = _transcribe(served, Path(clip["file"]).read_bytes(), clip["language"], transport=transport)
+    except (requests.RequestException, RuntimeError, ValueError) as error:
+        return {**row, "status": "unavailable", "reason": str(error)}
+    return {
+        **row,
+        "status": "measured",
+        "seconds": seconds,
+        "real_time_factor": seconds / clip["duration_seconds"] if clip["duration_seconds"] else None,
+        "text": text,
+        **unicode_errors(clip["reference"], text),
+    }
+
+
+def _pooled(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One row per language: pooled word and character error rates across that language's clips."""
+    languages = list(dict.fromkeys(row["language"] for row in rows))
+    return [
+        {"language": language, **pooled_scores([row for row in rows if row["language"] == language])}
+        for language in languages
+    ]
+
+
+def _asr_leg(
+    served: Served, clips: list[dict[str, Any]], *, transport: Callable[..., Any] | None = None
+) -> dict[str, Any]:
+    """Japanese is expected to fail on the practice Nemotron backend (see docs/TODO.md). The row.
+
+    keeps the upstream reason so the gap stays visible
+    instead of turning into a missing line.
+    """
+    rows = [_asr_row(served, clip, transport=transport) for clip in clips]
+    return _leg_result(rows, languages=True)
+
+
+@dataclass(frozen=True)
+class MeasureSeams:
+    serve: Callable[..., Any] | None = None
+    chat_leg: Callable[[Served, Options], dict[str, Any]] | None = None
+    tts_leg: Callable[[Served, RunPaths], dict[str, Any]] | None = None
+    asr_leg: Callable[[Served, list[dict[str, Any]]], dict[str, Any]] | None = None
+
+
+def _measure(
+    backend: str,
+    weights: Path,
+    run: RunPaths,
+    options: Options,
+    clips: list[dict[str, Any]],
+    *,
+    seams: MeasureSeams | None = None,
+) -> dict[str, Any]:
+    """Start one stack, exercise each selected leg, then stop it again.
+
+    The whisper arm is the practice stack's second recogniser, so it is not a second stack:
+      chat and speech are measured once, under the profile default
+    """
+    active = MeasureSeams() if seams is None else seams
+    start = serve if active.serve is None else active.serve
+    chat_leg = _chat_leg if active.chat_leg is None else active.chat_leg
+    tts_leg = _tts_leg if active.tts_leg is None else active.tts_leg
+    asr_leg = _asr_leg if active.asr_leg is None else active.asr_leg
+    started = time.perf_counter()
+    legs = ("asr",) if backend == "whisper" else options.legs
+    result: dict[str, Any] = {"backend": backend, "legs": {}}
+    with start(backend, weights, run) as served:
+        result["startup_seconds"] = time.perf_counter() - started
+        result["models"] = {"chat": served.chat_model, "tts": served.tts_model, "asr": served.asr_model}
+        result["details"] = served.details
+        if "chat" in legs:
+            result["legs"]["chat"] = chat_leg(served, options)
+        if "tts" in legs:
+            result["legs"]["tts"] = tts_leg(served, run)
+        if "asr" in legs:
+            result["legs"]["asr"] = asr_leg(served, clips)
+    return result
+
+
+def _percent(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.1%}"
+
+
+def _chat_summary(results: list[dict[str, Any]]) -> list[str]:
+    """A thinking model spends the measured budget before it speaks. That is the answer. not a missing measurement."""
+    lines = ["| backend | model | startup s | TTFT s | chunks/s |", "| --- | --- | ---: | ---: | ---: |"]
+    for result in results:
+        leg = result["legs"].get("chat")
+        if not leg:
+            continue
+        if leg["status"] != "measured":
+            lines.append(f"| {result['backend']} | {result['models']['chat']} | n/a | n/a | n/a |")
+            continue
+        rows = [row for row in leg["requests"] if row["chunks"]]
+        if not rows:
+            note = "thinking only" if any(row.get("reasoning_chunks") for row in leg["requests"]) else "no content"
+            lines.append(
+                f"| {result['backend']} | {leg['model']} | {result['startup_seconds']:.1f} | {note} | {note} |"
+            )
+            continue
+        ttft = [row["first_token_seconds"] for row in rows if row["first_token_seconds"] is not None]
+        rate = [row["chunks_per_second"] for row in rows if row["chunks_per_second"] is not None]
+        lines.append(
+            f"| {result['backend']} | {leg['model']} | {result['startup_seconds']:.1f} | "
+            f"{reporting.mean_text(ttft)} | {reporting.mean_text(rate)} |"
+        )
+    return lines
+
+
+def _number(value: float | None, places: int = 2) -> str:
+    """A measurement or a dash. An empty waveform has no rate to divide by."""
+    return "-" if value is None else f"{value:.{places}f}"
+
+
+def _tts_summary(results: list[dict[str, Any]]) -> list[str]:
+    lines = ["| backend | model | language | voice | RTF | audio s |", "| --- | --- | --- | --- | ---: | ---: |"]
+    for result in results:
+        leg = result["legs"].get("tts")
+        if not leg:
+            continue
+        if leg.get("status") != "measured":
+            lines.append(f"| {result['backend']} | {result['models']['tts']} | unavailable | - | - | - |")
+            continue
+        for row in leg["rows"]:
+            if row["status"] != "measured":
+                lines.append(f"| {result['backend']} | {result['models']['tts']} | {row['language']} | - | - | - |")
+                continue
+            mark = " [WARN] implausible" if row.get("implausible") else ""
+            lines.append(
+                f"| {result['backend']} | {result['models']['tts']} | {row['language']} | {row['voice']} | "
+                f"{_number(row['real_time_factor'])}{mark} | {_number(row['audio_seconds'])} |"
+            )
+    return lines
+
+
+def _asr_summary(results: list[dict[str, Any]]) -> list[str]:
+    lines = ["| backend | model | language | clips | WER | CER |", "| --- | --- | --- | ---: | ---: | ---: |"]
+    for result in results:
+        leg = result["legs"].get("asr")
+        if not leg:
+            continue
+        if leg.get("status") != "measured":
+            lines.append(f"| {result['backend']} | {result['models']['asr']} | unavailable | 0 | - | - |")
+            continue
+        for row in leg["languages"]:
+            lines.append(
+                f"| {result['backend']} | {result['models']['asr']} | {row['language']} | {row['samples']} | "
+                f"{_percent(row['pooled_wer'])} | {_percent(row['pooled_cer'])} |"
+            )
+    return lines
+
+
+def _leg_notes(backend: str, name: str, leg: dict[str, Any]) -> list[str]:
+    """One leg's gaps: the rows that did not measure, or the reason the leg never ran."""
+    if leg["status"] != "measured":
+        return [f"- {backend} {name}: {leg.get('reason') or 'no measurement'}"]
+    failed = [row for row in leg.get("rows") or [] if row["status"] != "measured"]
+    reasons = {row.get("reason") or "no measurement" for row in failed}
+    items = ", ".join(str(row.get("clip") or row.get("language")) for row in failed)
+    return [f"- {backend} {name} {items}: {reason}" for reason in reasons]
+
+
+def _unavailable(results: list[dict[str, Any]]) -> list[str]:
+    """Why work could not be measured. A capability gap is evidence, not a silent omission."""
+    notes = []
+    for result in results:
+        if not result["legs"]:
+            continue
+        for name, leg in result["legs"].items():
+            notes.extend(_leg_notes(result["backend"], name, leg))
+    return notes
+
+
+def _chunk_note(results: list[dict[str, Any]]) -> list[str]:
+    """A chunk is each server's own stream unit: unequal counts are not a speed difference."""
+    means = {}
+    for result in results:
+        rows = [row["chunks"] for row in (result["legs"].get("chat") or {}).get("requests") or [] if row["chunks"]]
+        if rows:
+            means[result["backend"]] = sum(rows) / len(rows)
+    if len(means) < 2 or min(means.values()) <= 0 or max(means.values()) < 2 * min(means.values()):
+        return []
+    detail = ", ".join(f"{backend} {value:.0f}" for backend, value in means.items())
+    return [
+        f"- chat: chunks per reply differ between stacks ({detail}); each server sets its own stream unit, "
+        "so read time to first token, not chunks/s"
+    ]
+
+
+def _script_notes(results: list[dict[str, Any]]) -> list[str]:
+    """Word error rate needs word boundaries. Scripts without them are read by character."""
+    languages = {
+        row["language"] for result in results for row in (result["legs"].get("asr") or {}).get("languages") or []
+    }
+    unspaced = sorted(languages & {"ja", "zh", "yue"})
+    return [f"- recognition {'/'.join(unspaced)}: read CER; WER depends on word segmentation"] if unspaced else []
+
+
+def _speech_notes(results: list[dict[str, Any]]) -> list[str]:
+    """Broken speech is named with its reason, so a fast number cannot pass as a win."""
+    return [
+        f"- speech {row['language']} ({result['backend']}): " + "; ".join(row["implausible"])
+        for result in results
+        for row in (result["legs"].get("tts") or {}).get("rows") or []
+        if row.get("implausible")
+    ]
+
+
+def _duration_notes(results: list[dict[str, Any]]) -> list[str]:
+    """Audio that does not match between stacks is a broken comparison, not a speed win."""
+    durations: dict[str, dict[str, float]] = {}
+    for result in results:
+        for row in (result["legs"].get("tts") or {}).get("rows") or []:
+            if row["status"] == "measured":
+                durations.setdefault(row["language"], {})[result["backend"]] = row["audio_seconds"]
+    notes = []
+    for language, values in durations.items():
+        if len(values) < 2 or not max(values.values()):
+            continue
+        if min(values.values()) / max(values.values()) < 0.5:
+            detail = ", ".join(f"{backend} {value:.2f} s" for backend, value in values.items())
+            notes.append(f"- speech {language}: the stacks produced different amounts of audio ({detail})")
+    return notes
+
+
+def _summarize(results: list[dict[str, Any]]) -> str:
+    """Markdown tables, one per leg, then anything the stacks could not serve or agree on."""
+    sections = [
+        ("## Chat", _chat_summary(results)),
+        ("## Speech", _tts_summary(results)),
+        ("## Recognition", _asr_summary(results)),
+    ]
+    body = "\n\n".join(f"{title}\n\n" + "\n".join(lines) for title, lines in sections)
+    notes = [
+        *_unavailable(results),
+        *_speech_notes(results),
+        *_duration_notes(results),
+        *_chunk_note(results),
+        *_script_notes(results),
+    ]
+    return body + ("\n\n## Notes\n\n" + "\n".join(notes) if notes else "")
+
+
+def _source_models(weights: Path) -> list[provenance.ModelIdentity]:
+    """Weight files behind every stack, recorded so a swap is visible later."""
+    return [
+        provenance.file_identity("chat", weights),
+        provenance.file_identity("practice tts", model_cfg.path(profile_cfg.LANGUAGE_PRACTICE.tts_model)),
+        provenance.file_identity("practice asr", recogniser_path()),
+        provenance.file_identity("practice asr alternate", recogniser_path(ALTERNATE_ENGINE)),
+        provenance.file_identity("lemonade server", speech_cfg.LEMONADE_SERVICE.exe),
+    ]
+
+
+def _status(results: list[dict[str, Any]], options: Options) -> str:
+    measured = sum(
+        1 for result in results for leg in options.legs if (result["legs"].get(leg) or {}).get("status") == "measured"
+    )
+    return "passed" if measured else "failed"
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Write the report before rendering: a formatting defect must not discard a finished run."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--weights", type=Path, help="GGUF the chat leg serves (default: the practice model)")
+    parser.add_argument("--backend", choices=(*BACKENDS, "all", "default"), default="default", help="stack to measure")
+    parser.add_argument("--legs", nargs="+", choices=LEGS, default=list(LEGS), help="legs to measure")
+    parser.add_argument("--tokens", type=int, default=64, help="maximum reply tokens per chat request")
+    parser.add_argument("--requests", type=int, default=2, help="measured chat requests per backend")
+    parser.add_argument("--clips", type=int, default=80, help="recognition clips from the language corpus")
+    args = parser.parse_args(argv)
+    context = require_native_execution("Language practice comparison")
+    paths = BenchmarkPaths(source=__file__).new_run()
+    options = Options(
+        legs=tuple(dict.fromkeys(args.legs)), tokens=args.tokens, requests_count=args.requests, clips=args.clips
+    )
+    weights = args.weights or DEFAULT_WEIGHTS
+    clips = corpus.prepare(paths)[: options.clips] if "asr" in options.legs else []
+    print(f"[INFO] weights: {weights}", flush=True)
+    print(f"[INFO] legs: {', '.join(options.legs)}; corpus clips: {len(clips)}", flush=True)
+    started = time.perf_counter()
+    results = []
+    selected = BACKENDS if args.backend == "all" else DEFAULT_BACKENDS if args.backend == "default" else (args.backend,)
+    for backend in progress(selected, "measuring"):
+        results.append(_measure(backend, weights, paths, options, clips))
+    report = {
+        "name": "language practice comparison",
+        "category": "model-free",
+        "status": _status(results, options),
+        "reasoning": "One stack at a time on the same weights. Chat streams, speech synthesizes one sentence per "
+        "language, recognition scores the language corpus clips by pooled word and character error rate.",
+        "provenance": provenance.block(
+            subject="language practice versus Lemonade",
+            config={
+                "legs": list(options.legs),
+                "tokens": options.tokens,
+                "requests": options.requests_count,
+                "clips": options.clips,
+                "tts_texts": [{"language": row[0], "locale": row[1], "voice": row[2]} for row in TTS_TEXTS],
+                "ports": "one free port set per backend, recorded with each result",
+            },
+            frameworks=[
+                provenance.framework_state("llamacpp"),
+                provenance.framework_state("audiocpp"),
+                provenance.framework_state("lemonade_server"),
+            ],
+            models=_source_models(weights),
+            corpus=provenance.corpus_state(corpus.identity(), corpus.root()),
+        ),
+        "tokens": options.tokens,
+        "total_seconds": time.perf_counter() - started,
+        "results": results,
+        "execution_context": context,
+    }
+    paths.write_report(report)
+    table = _summarize(results)
+    (paths.artifacts / "summary.md").write_text(table + "\n", encoding="utf-8")
+    print(table)
+    print(f"[OUTPUT] {paths.root}")
+    return 0 if report["status"] == "passed" else 1
+
+
+if __name__ == "__main__":
+    consent.require(BENCHMARK_SECONDS)
+    raise SystemExit(main())

@@ -12,7 +12,7 @@ An edit reaches the next harness start, not the running one.
   appear (`.git`, `.venv*`, `node_modules`, `__pycache__`, `.ruff_cache`).
 - The broad roots in `.gitignore` still protect writes to installed code and data, but they do not
   decide scans.
-- `python -m scripts.review.tools.tree_sizes --measure` prints current counts when needed. Measured numbers stay out of Markdown.
+- `python -m src.review.tools.tree_sizes --measure` prints current counts when needed. Measured numbers stay out of Markdown.
 - Privacy belongs to publishing, not to local search.
 
 ## What is denied
@@ -36,7 +36,7 @@ readable with the read tool or `Select-String -Path`.
   `rg --files <folder> -g '!**/<tree>/**'`.
 - The reason names the replacement: `git grep` or `git ls-files` for tracked text, a direct read for one file
   inside a heavy tree, and the guides.
-- `python -m scripts.review.audit.locate_files SUFFIX` walks only the configured roots. It stops at
+- `python -m src.review.audit.locate_files SUFFIX` walks only the configured roots. It stops at
   a fixed depth (`--depth`, default 4) or at a whole-target file budget (`--max-files N`, with no
   depth limit).
 - Exceeding the budget counts the target and fails before printing matches, reporting the file

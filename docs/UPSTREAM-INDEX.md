@@ -18,30 +18,30 @@ when none was recorded.
 
 | Upstream | Tested on | Symptom on this machine | Local response | Owner |
 | --- | --- | --- | --- | --- |
-| KoboldCpp Lite | 1.125.1, 2026-11-25 | Speech arrives whole, so audio cannot play while the reply generates | Proxy patches the Lite page at request time. Two reviewable variants, no pull request | [patch guide](../scripts/launchers/koboldcpp/patches/README.md), [proxies](../scripts/launchers/PROXIES.md) |
-| ComfyUI Gemma4 tokenizer | 2026-12-10 | CLIPLoaderGGUFDynamicVRAM fails on the LTX clip: `tokenizer_json` arrives as an I16 quantized tensor, so `.tolist()` is unsupported and I16 dequantize is unimplemented | Installed `gemma4.py` unwraps the quantized storage as uint8-cast bytes. Reapply after a ComfyUI update | [configuration](../scripts/config/comfyui/README.md) |
+| KoboldCpp Lite | 1.125.1, 2026-11-25 | Speech arrives whole, so audio cannot play while the reply generates | Proxy patches the Lite page at request time. Two reviewable variants, no pull request | [patch guide](../src/launchers/koboldcpp/patches/README.md), [proxies](../src/launchers/PROXIES.md) |
+| ComfyUI Gemma4 tokenizer | 2026-12-10 | CLIPLoaderGGUFDynamicVRAM fails on the LTX clip: `tokenizer_json` arrives as an I16 quantized tensor, so `.tolist()` is unsupported and I16 dequantize is unimplemented | Installed `gemma4.py` unwraps the quantized storage as uint8-cast bytes. Reapply after a ComfyUI update | [configuration](../src/config/comfyui/README.md) |
 
 ### Installer and updater guards
 
 | Upstream | Tested on | Symptom on this machine | Local response | Owner |
 | --- | --- | --- | --- | --- |
 | ComfyUI requirements | 2026-12-09 static | Plain `torch` would replace the ROCm build | Updater filters torch before installing | vendor updater |
-| rocm-sdk wheels | 2026-12-09 SDK 10.2 | A DLL moves between packages. Some targets lack MIOpen/rocBLAS | Installer copies the DLL. Launch skips absent paths | vendor installer, [bootstrap](../bat/windows/browser/comfyui/comfyui_bootstrap.bat) |
+| rocm-sdk wheels | 2026-12-09 SDK 10.2 | A DLL moves between packages. Some targets lack MIOpen/rocBLAS | Installer copies the DLL. Launch skips absent paths | vendor installer, [bootstrap](../scripts/windows/browser/comfyui/comfyui_bootstrap.bat) |
 | sageattention wheel | 2026-12-09 static | Rebuilt wheels keep one version, so pip skips them | Updater force-reinstalls | vendor updater |
 
 The ComfyUI install self-updates. The tokenizer patch above is the one local edit, reapplied after updates. See its
-[configuration](../scripts/config/comfyui/README.md). Partner and API nodes stay off as policy.
+[configuration](../src/config/comfyui/README.md). Partner and API nodes stay off as policy.
 
 ## No local fix
 
 | Upstream | Tested on | Symptom on this machine | Local response | Owner |
 | --- | --- | --- | --- | --- |
-| Parakeet.cpp | 0.6.1, 2026-12-09 | Vulkan streaming crashes here | Streaming disabled. The CPU adapter carries paced capture. Retest after a build change | [guide](../scripts/launchers/speech/asr/PARAKEET.md) |
+| Parakeet.cpp | 0.6.1, 2026-12-09 | Vulkan streaming crashes here | Streaming disabled. The CPU adapter carries paced capture. Retest after a build change | [guide](../src/launchers/speech/asr/PARAKEET.md) |
 | Lemonade Kokoro | 2026-12-09 reproduced | Recipe maps French and Japanese wrongly although its espeak data ships both | Needs a corrected recipe in its own config. No rebuild planned, revisit with one | Lemonade config |
 | KoboldCpp Kokoro | 2026-11-08 status report | Empty Japanese WAV, English fallback elsewhere: the build embeds one phonemizer | Needs a build embedding another phonemizer. Revisit with one | KoboldCpp build |
-| ComfyUI custom node fetch | 2026-11-15 retry | A large node repository stops mid-transfer: `RPC failed; curl 18`, `early EOF`, `fetch-pack: invalid index-pack output`, so the update does not land | Rerun the updater. It runs attached now and reports a failure as `CHECK FAILED`. A shallow clone or a larger `http.postBuffer` is the fallback | [bootstrap](../bat/windows/browser/comfyui/comfyui_bootstrap.bat) |
-| ROCm torch | torch 2.13.0+rocm10.1, 2026-12-09 basic ops clean | Invalid kernel file error on one device | `HIP_VISIBLE_DEVICES` escape hatch stays commented | [bootstrap](../bat/windows/browser/comfyui/comfyui_bootstrap.bat) |
-| HRX (hrx-system llama.cpp fork) | sources e405e153 / bef4039, 2026-12-10, built | Builds end to end with four registry fixes. Discovery sees `amdgpu: 0` and `rdna: 0`, and `rdna://1` returns `NOT_FOUND`. Nothing installed | Broken runtime. A local rebuild cannot clear a runtime-path gap. File only on instruction, or retest when upstream Windows validation lands. Linux uses the prebuilt tarball route instead | [HRX limits](../scripts/config/llamacpp/windows/HRX.md) |
+| ComfyUI custom node fetch | 2026-11-15 retry | A large node repository stops mid-transfer: `RPC failed; curl 18`, `early EOF`, `fetch-pack: invalid index-pack output`, so the update does not land | Rerun the updater. It runs attached now and reports a failure as `CHECK FAILED`. A shallow clone or a larger `http.postBuffer` is the fallback | [bootstrap](../scripts/windows/browser/comfyui/comfyui_bootstrap.bat) |
+| ROCm torch | torch 2.13.0+rocm10.1, 2026-12-09 basic ops clean | Invalid kernel file error on one device | `HIP_VISIBLE_DEVICES` escape hatch stays commented | [bootstrap](../scripts/windows/browser/comfyui/comfyui_bootstrap.bat) |
+| HRX (hrx-system llama.cpp fork) | sources e405e153 / bef4039, 2026-12-10, built | Builds end to end with four registry fixes. Discovery sees `amdgpu: 0` and `rdna: 0`, and `rdna://1` returns `NOT_FOUND`. Nothing installed | Broken runtime. A local rebuild cannot clear a runtime-path gap. File only on instruction, or retest when upstream Windows validation lands. Linux uses the prebuilt tarball route instead | [HRX limits](../src/config/llamacpp/windows/HRX.md) |
 
 Rules that keep this honest:
 

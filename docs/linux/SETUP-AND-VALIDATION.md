@@ -2,8 +2,8 @@
 
 Linux setup and validation. As of 2026-12-30 the Linux Mint checkout runs workbench, autostart and
 harness guards. framework installs and model runs remain open.
-[Platform matrix](../../scripts/download/frameworks/PLATFORMS.md) covers per-family claims. records:
-[linux_work.yaml](../../scripts/config/shared/linux/linux_work.yaml).
+[Platform matrix](../../src/download/frameworks/PLATFORMS.md) covers per-family claims. records:
+[linux_work.yaml](../../src/config/shared/linux/linux_work.yaml).
 
 ## Setup
 
@@ -42,7 +42,7 @@ clone inside Linux home and point `AI_DATA_DIR` at the shared folder, not `/mnt/
 
 Done on Linux Mint 27, 2026-12-30:
 
-- `.venv` matches `uv.lock` (`bat/linux/models/sync_python_env.sh`). `ai-workbench.service` is the
+- `.venv` matches `uv.lock` (`scripts/linux/models/sync_python_env.sh`). `ai-workbench.service` is the
   enabled systemd user unit bound to `0.0.0.0:5099` on the LAN, carrying `AI_DATA_DIR`, waiting for
   the mount, with `KillMode=process` so restarts leave harness sessions and FreeHand up.
 - Harness guards run under bash: `cd`-prefixed recursive scans are allowed, pytest shell redirections
@@ -57,7 +57,7 @@ Done on Linux Mint 27, 2026-12-30:
 
 ## What is left
 
-- Install Linux frameworks (`bat/linux/update_frameworks.sh`). until then ASR rows are unavailable
+- Install Linux frameworks (`scripts/linux/update_frameworks.sh`). until then ASR rows are unavailable
   and no model runs.
 - Steps 2-8: model-free suite and scoped gate, download probes, HRX tarball, one native build,
   process modes, owner evidence.
@@ -72,7 +72,7 @@ Done on Linux Mint 27, 2026-12-30:
 2. Scoped review gate and model-free suite pass, per [checks](../../.agents/rules/CHECKS.md).
 3. One download per family picks its Linux asset and passes its version probe.
 4. HRX: Ubuntu ROCm tarball unpacks, `llama-server --list-devices` lists HRX, performance probe runs,
-   runtime installs ([limits](../../scripts/config/llamacpp/windows/HRX.md)).
+   runtime installs ([limits](../../src/config/llamacpp/windows/HRX.md)).
 5. ComfyUI ROCm stays Windows-only for now (no Linux launcher or mirror).
 
 ### One small native build

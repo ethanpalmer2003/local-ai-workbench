@@ -7,7 +7,7 @@ import { commandText } from './support/shell_command.js';
 import { isWrite } from './support/tool_vocabulary.js';
 
 // - one check module may run by itself; the whole gate and suite stay on the hooks
-const FULL_RUN = /(?<![\w.-])scripts\.(?:review|tests\.run|tests\.validate)(?![\w.])/;
+const FULL_RUN = /(?<![\w.-])src\.(?:review|tests\.run|tests\.validate)(?![\w.])/;
 const FULL_BATCH = /\b(?:check_repo|test_full)\.bat\b/i;
 // - types are long and hook-owned: commit covers the scoped gate, push runs basedpyright
 const TYPE_RUN =
@@ -15,7 +15,7 @@ const TYPE_RUN =
 // - the same modules named as imports: a temp script importing one bypasses its own entry point,
 //   so scratch writes and runs are content-checked too
 const CHECK_IMPORT =
-  /scripts\.review\.(?:checks\.|tools\.(?:commit_privacy|one_way|test_coupling)|commit_privacy|output_lines|audit\.(?:docstrings|duplicate_tests|general_specific_audit|import_floors|inventory_code|cohesion_audit|mirror_audit|option_sprawl|package_audit|package_markers|private_scan|specific_regressions|uncited_numbers|visibility_audit)|\.audit\.windows\.yaml_style|registries\.(?:hardcoded_paths|jscpd_report|taxonomies))|scripts\.review(?:\.tools)?\s+import\s+(?:checks|commit_privacy|output_lines|one_way|test_coupling)|scripts\.review\.audit\s+import\s+(?:docstrings|duplicate_tests|general_specific_audit|import_floors|inventory_code|cohesion_audit|mirror_audit|option_sprawl|package_audit|package_markers|private_scan|specific_regressions|uncited_numbers|visibility_audit)|scripts\.review\.audit\.windows\s+import\s+(?:yaml_style)|scripts\.review\.registries\s+import\s+(?:hardcoded_paths|jscpd_report|taxonomies)/;
+  /src\.review\.(?:checks\.|tools\.(?:commit_privacy|one_way|test_coupling)|commit_privacy|output_lines|audit\.(?:docstrings|duplicate_tests|general_specific_audit|import_floors|inventory_code|cohesion_audit|mirror_audit|option_sprawl|package_audit|package_markers|private_scan|specific_regressions|uncited_numbers|visibility_audit)|\.audit\.windows\.yaml_style|registries\.(?:hardcoded_paths|jscpd_report|taxonomies))|src\.review(?:\.tools)?\s+import\s+(?:checks|commit_privacy|output_lines|one_way|test_coupling)|src\.review\.audit\s+import\s+(?:docstrings|duplicate_tests|general_specific_audit|import_floors|inventory_code|cohesion_audit|mirror_audit|option_sprawl|package_audit|package_markers|private_scan|specific_regressions|uncited_numbers|visibility_audit)|src\.review\.audit\.windows\s+import\s+(?:yaml_style)|src\.review\.registries\s+import\s+(?:hardcoded_paths|jscpd_report|taxonomies)/;
 const TEMP_RUN =
   /(?:^|[\s;&|])(?:uv run )?python[0-9.]*\s+(?:"([^"]*runs[\\/]temp[\\/]scratch[^"]*)"|'([^']*runs[\\/]temp[\\/]scratch[^']*)'|(\S*runs[\\/]temp[\\/]scratch\S*))/gi;
 // - the docs check counting modes exist so a doc edit never needs a gate run to learn its budget
@@ -41,7 +41,7 @@ const REDIRECT_OPERATOR = /[<>]$/;
 export const REASON =
   'Full gate and suite runs are hook-only: commit for the scoped run (the pre-commit ' +
   'hook runs the touched sections), and push for the scoped range plus the periodic full run when the ' +
-  'schedule in scripts/tools/push_schedule.py says it is due. Run one check module or one pytest file ' +
+  'schedule in src/tools/push_schedule.py says it is due. Run one check module or one pytest file ' +
   'while iterating. Broad pytest (a directory, several files, or no target) is refused the same way.';
 
 export const TYPE_REASON =

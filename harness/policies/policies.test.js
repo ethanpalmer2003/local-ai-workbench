@@ -46,10 +46,10 @@ const HEAVY = {
 
 test('manual model catalog edits and weight moves are refused', () => {
   assert.match(
-    modelOpsRefusal({ tool: 'write', input: { file_path: 'scripts/config/models/catalog.json' } }),
+    modelOpsRefusal({ tool: 'write', input: { file_path: 'src/config/models/catalog.json' } }),
     /model_admin/,
   );
-  assert.match(modelOpsRefusal({ tool: 'edit', input: { file_path: 'scripts/config/models/ids.py' } }), /model_admin/);
+  assert.match(modelOpsRefusal({ tool: 'edit', input: { file_path: 'src/config/models/ids.py' } }), /model_admin/);
   assert.equal(
     modelOpsRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Move-Item data/x.gguf data/y.gguf' } }).startsWith(
       'Manual model edit',
@@ -66,14 +66,14 @@ test('manual model catalog edits and weight moves are refused', () => {
   assert.equal(
     modelOpsRefusal({
       tool: POWERSHELL_TOOL,
-      input: { command: 'python -m scripts.tools.maintenance.model_admin remove x --delete-only --purge --apply' },
+      input: { command: 'python -m src.tools.maintenance.model_admin remove x --delete-only --purge --apply' },
     }),
     '',
   );
   assert.equal(
     modelOpsRefusal({
       tool: POWERSHELL_TOOL,
-      input: { command: 'python -m scripts.tools.maintenance.rename_path --move a=b --apply --yes' },
+      input: { command: 'python -m src.tools.maintenance.rename_path --move a=b --apply --yes' },
     }),
     '',
   );
@@ -81,10 +81,10 @@ test('manual model catalog edits and weight moves are refused', () => {
 
 test('manual review-gate runs are refused while commit and locate_files pass', () => {
   for (const command of [
-    'python -m scripts.review.checks.docs',
-    'uv run --no-sync python -m scripts.review.checks.layout',
-    'python -m scripts.review --local',
-    'python scripts/review/checks/layout.py',
+    'python -m src.review.checks.docs',
+    'uv run --no-sync python -m src.review.checks.layout',
+    'python -m src.review --local',
+    'python src/review/checks/layout.py',
   ]) {
     assert.match(reviewGateRefusal({ tool: POWERSHELL_TOOL, input: { command } }), /Manual review-gate run refused/);
   }
@@ -92,7 +92,7 @@ test('manual review-gate runs are refused while commit and locate_files pass', (
   assert.equal(
     reviewGateRefusal({
       tool: POWERSHELL_TOOL,
-      input: { command: 'python -m scripts.review.audit.locate_files --suffix .gguf' },
+      input: { command: 'python -m src.review.audit.locate_files --suffix .gguf' },
     }),
     '',
   );
@@ -125,7 +125,7 @@ test('foreign model downloads are refused, repo download tool passes', () => {
       tool: POWERSHELL_TOOL,
       input: {
         command:
-          '.venv\\Scripts\\python.exe -m scripts.download.models.cli_download --repo o/r --file model.gguf --local-dir data/videogen/unet --yes',
+          '.venv\\Scripts\\python.exe -m src.download.models.cli_download --repo o/r --file model.gguf --local-dir data/videogen/unet --yes',
       },
     }),
     '',
@@ -161,8 +161,8 @@ test('a refusal names the matched scan tree or repeating folder', () => {
     'it names runs/framework-state/strata/desktop/temp/template_unzip, inside the heavy scan tree runs/framework-state/strata/desktop',
   );
   assert.equal(
-    unboundedScan('Get-ChildItem scripts\\.venv -Recurse', WORKSPACE, HEAVY),
-    'it names scripts/.venv, whose folder .venv matches the heavy name .venv',
+    unboundedScan('Get-ChildItem src\\.venv -Recurse', WORKSPACE, HEAVY),
+    'it names src/.venv, whose folder .venv matches the heavy name .venv',
   );
   assert.equal(
     unboundedScan('Get-ChildItem .venv-3d -Recurse', WORKSPACE, HEAVY),
@@ -187,7 +187,7 @@ test('a recursive scan rooted above the heavy trees is refused', () => {
     unboundedScan('Get-ChildItem D:\\work\\repo -Recurse', WORKSPACE, HEAVY),
     `it names D:/work/repo, which contains the heavy scan trees ${HEAVY.scan.join(', ')}`,
   );
-  assert.equal(unboundedScan('Get-ChildItem scripts -Recurse', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('Get-ChildItem src -Recurse', WORKSPACE, HEAVY), '');
 });
 
 test('a recursive flag with no root starts at the workspace root', () => {
@@ -273,14 +273,14 @@ test('a grep-family recursion with a bounded root passes', () => {
   assert.equal(unboundedScan('grep -n qwen notes', WORKSPACE, HEAVY), '');
   assert.equal(unboundedScan('findstr /s qwen notes', WORKSPACE, HEAVY), '');
   assert.equal(unboundedScan('echo "grep -rli qwen ."', WORKSPACE, HEAVY), '');
-  assert.equal(unboundedScan('cd D:/work/repo && grep -rn qwen scripts', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('cd D:/work/repo && grep -rn qwen src', WORKSPACE, HEAVY), '');
   assert.equal(unboundedScan('cd D:/work/repo; grep -rn qwen notes', WORKSPACE, HEAVY), '');
   assert.equal(
     unboundedScan('cd D:/work/repo && grep -rn qwen data', WORKSPACE, HEAVY),
     'it names data, which contains the heavy scan trees data/huggingface, data/windows',
   );
   assert.equal(
-    unboundedScan('cd frameworks/llm/llamacpp && grep -rn qwen scripts', WORKSPACE, HEAVY),
+    unboundedScan('cd frameworks/llm/llamacpp && grep -rn qwen src', WORKSPACE, HEAVY),
     'it names frameworks/llm/llamacpp, a heavy scan tree',
   );
 });
@@ -292,7 +292,7 @@ test('a search tool naming a heavy tree or its ancestor is refused', () => {
     '',
   );
   assert.notEqual(scanRefusal({ tool: 'glob', input: { path: 'frameworks/llm' } }, WORKSPACE, HEAVY), '');
-  assert.equal(scanRefusal({ tool: 'glob', input: { path: 'scripts' } }, WORKSPACE, HEAVY), '');
+  assert.equal(scanRefusal({ tool: 'glob', input: { path: 'src' } }, WORKSPACE, HEAVY), '');
   assert.equal(scanRefusal({ tool: 'glob', input: { path: 'data/benchmarks' } }, WORKSPACE, HEAVY), '');
   assert.equal(scanRefusal({ tool: 'read', input: { path: 'data' } }, WORKSPACE, HEAVY), '');
 });
@@ -303,19 +303,19 @@ test('measured heavy scan trees and ignored write trees stay separate', () => {
   assert.equal(heavy.scan.includes('frameworks/llm/llamacpp'), true);
   assert.equal(heavy.scan.includes('data/huggingface'), true);
   assert.equal(heavy.scan.includes('.commandcode'), false);
-  assert.equal(heavy.scan.includes('scripts/config/strata/.strata-mcp'), false);
+  assert.equal(heavy.scan.includes('src/config/strata/.strata-mcp'), false);
   assert.equal(heavy.ignored.roots.includes('frameworks'), true);
   assert.equal(heavy.ignored.roots.includes('.commandcode'), true);
 });
 
-test('an ad-hoc stack script outside scripts/ is refused, one under scripts/ is allowed', () => {
-  const body = 'from scripts.launchers.koboldcpp import launch_module';
+test('an ad-hoc stack script outside src/ is refused, one under src/ is allowed', () => {
+  const body = 'from src.launchers.koboldcpp import launch_module';
   const scratch =
-    'from scripts.launchers.runtime import gpu_selection\nsubprocess.Popen(cmd, env=gpu_selection.resolve_env({}))';
+    'from src.launchers.runtime import gpu_selection\nsubprocess.Popen(cmd, env=gpu_selection.resolve_env({}))';
   assert.equal(adhocScript(WORKSPACE, 'D:/scratch/start.py', body), true);
   assert.equal(adhocScript(WORKSPACE, 'runs/temp/scratch/start.py', body), true);
   assert.equal(adhocScript(WORKSPACE, 'runs/temp/scratch/probe.py', scratch), true);
-  assert.equal(adhocScript(WORKSPACE, 'D:/work/repo/scripts/tests/probe.py', body), false);
+  assert.equal(adhocScript(WORKSPACE, 'D:/work/repo/src/tests/probe.py', body), false);
   assert.equal(adhocScript(WORKSPACE, 'D:/scratch/start.txt', body), false);
   assert.notEqual(
     launcherRefusal({ tool: 'write', input: { path: 'D:/scratch/start.py', content: body } }, WORKSPACE),
@@ -327,12 +327,12 @@ test('an ad-hoc stack script outside scripts/ is refused, one under scripts/ is 
   );
 });
 
-test('running such a file outside scripts/ is refused', () => {
+test('running such a file outside src/ is refused', () => {
   const readFile = (path) =>
     path.endsWith('start.py') || path.endsWith('probe.py') ? 'import gpu_selection.resolve_env' : '';
   assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/start.py', readFile), 'D:/scratch/start.py');
   assert.equal(adhocRun(WORKSPACE, 'python runs/temp/scratch/probe.py', readFile), 'runs/temp/scratch/probe.py');
-  assert.equal(adhocRun(WORKSPACE, 'python scripts/tests/probe.py', readFile), '');
+  assert.equal(adhocRun(WORKSPACE, 'python src/tests/probe.py', readFile), '');
   assert.equal(
     adhocRun(WORKSPACE, 'python D:/scratch/plain.py', () => 'print(1)'),
     '',
@@ -341,50 +341,47 @@ test('running such a file outside scripts/ is refused', () => {
 
 test('full gate and suite commands are refused, single checks allowed', () => {
   const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.review --all')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.run --all')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.validate')), '');
-  assert.notEqual(fullRunRefusal(shell('scripts/review/windows/check_repo.bat')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs docs/TODO.md')), '');
-  assert.notEqual(fullRunRefusal(shell('uv run --no-sync basedpyright --level error scripts/x.py')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m src.review --all')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m src.tests.run --all')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m src.tests.validate')), '');
+  assert.notEqual(fullRunRefusal(shell('src/review/windows/check_repo.bat')), '');
+  assert.equal(fullRunRefusal(shell('python -m src.review.checks.layout')), '');
+  assert.equal(fullRunRefusal(shell('python -m src.review.checks.docs docs/TODO.md')), '');
+  assert.notEqual(fullRunRefusal(shell('uv run --no-sync basedpyright --level error src/x.py')), '');
   assert.notEqual(fullRunRefusal(shell('basedpyright --level error')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m basedpyright scripts/x.py')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m basedpyright src/x.py')), '');
   assert.equal(fullRunRefusal(shell('git grep basedpyright scripts')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.audit.package_markers')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.audit.package_audit')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.output_lines')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.registries.hardcoded_paths')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.a_future_check')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.tools.one_way')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.registries.gate_times')), '');
-  assert.match(fullRunRefusal(shell('python -m scripts.review --all')), /pre-commit/);
-  assert.match(fullRunRefusal(shell('python -m scripts.review --all')), /push_schedule\.py/);
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs --words')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
+  assert.equal(fullRunRefusal(shell('python -m src.review.audit.package_markers')), '');
+  assert.equal(fullRunRefusal(shell('python -m src.review.audit.package_audit')), '');
+  assert.equal(fullRunRefusal(shell('python -m src.review.output_lines')), '');
+  assert.equal(fullRunRefusal(shell('python -m src.review.registries.hardcoded_paths')), '');
+  assert.equal(fullRunRefusal(shell('python -m src.review.checks.a_future_check')), '');
+  assert.equal(fullRunRefusal(shell('python -m src.review.tools.one_way')), '');
+  assert.equal(fullRunRefusal(shell('python -m src.review.registries.gate_times')), '');
+  assert.match(fullRunRefusal(shell('python -m src.review --all')), /pre-commit/);
+  assert.match(fullRunRefusal(shell('python -m src.review --all')), /push_schedule\.py/);
+  assert.equal(fullRunRefusal(shell('python -m src.review.checks.docs --words')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m pytest src/tests/cases/review')), '');
   assert.notEqual(fullRunRefusal(shell('pytest -q')), '');
   assert.notEqual(
-    fullRunRefusal(shell('pytest scripts/tests/cases/review/test_a.py scripts/tests/cases/review/test_b.py -q')),
+    fullRunRefusal(shell('pytest src/tests/cases/review/test_a.py src/tests/cases/review/test_b.py -q')),
     '',
   );
-  assert.notEqual(fullRunRefusal(shell('python -m unittest discover -s scripts/tests')), '');
-  assert.equal(fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py -q')), '');
-  assert.equal(
-    fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py::OutputLines::test_x -q')),
-    '',
-  );
-  assert.equal(fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py -k untagged -q')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m unittest discover -s src/tests')), '');
+  assert.equal(fullRunRefusal(shell('pytest src/tests/cases/review/test_output_lines.py -q')), '');
+  assert.equal(fullRunRefusal(shell('pytest src/tests/cases/review/test_output_lines.py::OutputLines::test_x -q')), '');
+  assert.equal(fullRunRefusal(shell('pytest src/tests/cases/review/test_output_lines.py -k untagged -q')), '');
   assert.equal(fullRunRefusal(shell('pytest --version')), '');
   assert.equal(
-    fullRunRefusal(shell('python -m pytest scripts/tests/cases/review/test_output_lines.py -q 2>&1 | tail -8')),
+    fullRunRefusal(shell('python -m pytest src/tests/cases/review/test_output_lines.py -q 2>&1 | tail -8')),
     '',
   );
   assert.equal(
-    fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py > runs/temp/out.txt 2>&1')),
+    fullRunRefusal(shell('pytest src/tests/cases/review/test_output_lines.py > runs/temp/out.txt 2>&1')),
     '',
   );
   assert.notEqual(
-    fullRunRefusal(shell('pytest scripts/tests/cases/review/test_a.py > out.txt scripts/tests/cases/review/test_b.py')),
+    fullRunRefusal(shell('pytest src/tests/cases/review/test_a.py > out.txt src/tests/cases/review/test_b.py')),
     '',
   );
   assert.equal(fullRunRefusal(shell('git add -A && git commit -m "raw pytest breadth, unittest discover"')), '');
@@ -399,15 +396,15 @@ test('full gate and suite commands are refused, single checks allowed', () => {
 test('a temp script importing a hook-only check is refused at write and at run', () => {
   const write = {
     tool: 'write',
-    input: { path: 'runs/temp/scratch/verify_x.py', content: 'from scripts.review import commit_privacy\n' },
+    input: { path: 'runs/temp/scratch/verify_x.py', content: 'from src.review import commit_privacy\n' },
   };
   assert.notEqual(fullRunRefusal(write), '');
   const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
-  const read = () => 'from scripts.review import commit_privacy\n';
+  const read = () => 'from src.review import commit_privacy\n';
   assert.notEqual(fullRunRefusal(shell('python runs/temp/scratch/verify_x.py'), 'C:/AI', read), '');
   const repoWrite = {
     tool: 'write',
-    input: { path: 'scripts/tests/cases/review/test_x.py', content: 'from scripts.review import commit_privacy\n' },
+    input: { path: 'src/tests/cases/review/test_x.py', content: 'from src.review import commit_privacy\n' },
   };
   assert.equal(fullRunRefusal(repoWrite), '');
 });
@@ -416,12 +413,12 @@ test('a temp script importing a hook-only check is refused at write and at run',
 //   against source, so this ties the refusal pattern to it instead of restating its names
 test('every census module can run by itself except the full gate', () => {
   const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
-  const census = readFileSync(new URL('../../scripts/review/registries/entry_points.py', import.meta.url), 'utf8');
-  const entries = [...census.matchAll(/"(scripts\.review[^"]*)": "(\w+)"/g)];
+  const census = readFileSync(new URL('../../src/review/registries/entry_points.py', import.meta.url), 'utf8');
+  const entries = [...census.matchAll(/"(src\.review[^"]*)": "(\w+)"/g)];
   assert.notEqual(entries.length, 0);
   for (const [, module] of entries) {
     const refusal = fullRunRefusal(shell(`python -m ${module}`));
-    if (module === 'scripts.review') assert.notEqual(refusal, '', module);
+    if (module === 'src.review') assert.notEqual(refusal, '', module);
     else assert.equal(refusal, '', module);
   }
 });
@@ -448,15 +445,15 @@ test('writes to ignored third-party trees are refused except owned local scratch
     'D:/work/repo/frameworks/llama/source/x.cpp',
     'data/models/x.gguf',
     '.venv/Lib/site-packages/x.py',
-    'scripts/__pycache__/x.pyc',
+    'src/__pycache__/x.pyc',
     '.commandcode/settings.local.json',
   ]) {
     assert.notEqual(thirdPartyWriteRefusal(write(path), WORKSPACE, owned), '', path);
     assert.notEqual(thirdPartyWriteRefusal({ tool: 'edit', input: { file_path: path } }, WORKSPACE, owned), '', path);
   }
   for (const path of [
-    'scripts/launchers/shared/launch_util.py',
-    'scripts/download/frameworks/catalog.py',
+    'src/launchers/shared/launch_util.py',
+    'src/download/frameworks/catalog.py',
     'runs/temp/scratch/probe.py',
     'D:/work/repo/runs/temp/scratch/probe.py',
     'data/local_overlay/settings.yaml',
@@ -471,7 +468,7 @@ test('inline Python carrying a newline is refused, a short one-liner is not', ()
   assert.notEqual(inlinePythonRefusal(shell('python -c "\nimport ast\nprint(1)\n"')), '');
   assert.notEqual(inlinePythonRefusal(shell("python -c 'for row in rows:\n    print(row)'")), '');
   assert.equal(inlinePythonRefusal(shell('python -c "print(1)"')), '');
-  assert.equal(inlinePythonRefusal(shell('python -m scripts.review.checks.layout')), '');
+  assert.equal(inlinePythonRefusal(shell('python -m src.review.checks.layout')), '');
   assert.equal(inlinePythonRefusal({ tool: 'read', input: { path: 'docs/TODO.md' } }), '');
 });
 
@@ -527,7 +524,7 @@ test('raw deletion is refused with trash and temp alternatives', () => {
   for (const call of [
     shell('Move-Item docs/old.md trash/2026-12-25/old.md'),
     shell('New-Item runs/temp/scratch/tmp.json'),
-    shell('python -m scripts.tools.maintenance.state_cleanup --temp'),
+    shell('python -m src.tools.maintenance.state_cleanup --temp'),
     shell('echo "rm docs/old.md"'),
     shell('git commit -m "remove old file"'),
     shell('git rm --cached docs/old.md'),
@@ -570,23 +567,23 @@ test('a probe script outside the repository is refused, one inside is allowed', 
     '',
   );
   assert.notEqual(probeRefusal(shell('python D:/scratch/probe.py --budget 270'), WORKSPACE), '');
-  assert.equal(probeRefusal(shell('python -m scripts.benchmarks.inference_engines.loom_probe'), WORKSPACE), '');
+  assert.equal(probeRefusal(shell('python -m src.benchmarks.inference_engines.loom_probe'), WORKSPACE), '');
 });
 
 test('a foreground command past the wall-clock limit needs a repository runner', () => {
   const shell = (command, timeout) => ({ tool: 'shell', input: { command, timeout } });
   assert.equal(LONG_REASON.includes(`${LONG_MS / 60_000} minute`), true);
-  assert.notEqual(probeRefusal(shell('python scripts/probe.py', LONG_MS + 1), WORKSPACE), '');
+  assert.notEqual(probeRefusal(shell('python src/probe.py', LONG_MS + 1), WORKSPACE), '');
   assert.equal(
-    probeRefusal(shell('python -m scripts.benchmarks.inference_engines.loom_probe', LONG_MS + 1), WORKSPACE),
+    probeRefusal(shell('python -m src.benchmarks.inference_engines.loom_probe', LONG_MS + 1), WORKSPACE),
     '',
   );
-  assert.equal(probeRefusal(shell('bat/windows/build_frameworks.bat --build', LONG_MS + 1), WORKSPACE), '');
-  assert.equal(probeRefusal(shell('python -m pytest scripts/tests/cases/review', LONG_MS + 1), WORKSPACE), '');
+  assert.equal(probeRefusal(shell('scripts/windows/build_frameworks.bat --build', LONG_MS + 1), WORKSPACE), '');
+  assert.equal(probeRefusal(shell('python -m pytest src/tests/cases/review', LONG_MS + 1), WORKSPACE), '');
   assert.equal(probeRefusal(shell('git commit -m message', LONG_MS + 1), WORKSPACE), '');
   assert.equal(
     probeRefusal(
-      { tool: 'shell', input: { command: 'python scripts/probe.py', timeout: LONG_MS, background: true } },
+      { tool: 'shell', input: { command: 'python src/probe.py', timeout: LONG_MS, background: true } },
       WORKSPACE,
     ),
     '',
@@ -602,14 +599,14 @@ test('a scratch script run directly is refused foreground or background, the bou
   assert.equal(
     probeRefusal(
       shell(
-        'uv run --no-sync python -m scripts.tools.probe_runner --script runs/temp/scratch/split_runs.py --deadline 90',
+        'uv run --no-sync python -m src.tools.probe_runner --script runs/temp/scratch/split_runs.py --deadline 90',
         { background: true },
       ),
       WORKSPACE,
     ),
     '',
   );
-  assert.equal(probeRefusal(shell('python scripts/tools/probe_runner.py --help'), WORKSPACE), '');
+  assert.equal(probeRefusal(shell('python src/tools/probe_runner.py --help'), WORKSPACE), '');
   assert.equal(probeRefusal({ tool: 'read', input: { path: 'runs/temp/scratch/split_runs.py' } }, WORKSPACE), '');
 });
 
@@ -726,7 +723,7 @@ test('a long run piped into a tail is refused, a short one is fine', () => {
   assert.match(outputPipeRefusal(hidden), /Progress-hiding pipe/);
   const benchmark = {
     tool: 'bash',
-    input: { command: 'python -m scripts.benchmarks.llamacpp.x --dry-run | Select-Object -Last 5' },
+    input: { command: 'python -m src.benchmarks.llamacpp.x --dry-run | Select-Object -Last 5' },
   };
   assert.match(outputPipeRefusal(benchmark), /Progress-hiding pipe/);
   const shortRun = { tool: POWERSHELL_TOOL, input: { command: 'git log --oneline -3 | Select-Object -Last 2' } };
@@ -768,13 +765,13 @@ test('the harness smoke is schedule-gated after a recent run', () => {
     const state = join(shared, 'harness-smoke.json');
     const fullRun = join(shared, 'full-run.json');
     const shell = (command) => ({ tool: 'shell', input: { command } });
-    const smoke = shell('python -m scripts.tools.harness_smoke');
+    const smoke = shell('python -m src.tools.harness_smoke');
     assert.equal(harnessSmokeRefusal(smoke, root, 100_000), '');
     writeFileSync(state, JSON.stringify({ last_run_at: 100_000, last_run_pushes: 0 }));
     writeFileSync(fullRun, JSON.stringify({ total_pushes: 0 }));
     assert.match(harnessSmokeRefusal(smoke, root, 100_001), /schedule-gated/);
-    assert.match(harnessSmokeRefusal(shell('python scripts/tools/harness_smoke.py'), root, 100_001), /schedule-gated/);
-    assert.equal(harnessSmokeRefusal(shell('python -m scripts.tools.harness_coverage'), root, 100_001), '');
+    assert.match(harnessSmokeRefusal(shell('python src/tools/harness_smoke.py'), root, 100_001), /schedule-gated/);
+    assert.equal(harnessSmokeRefusal(shell('python -m src.tools.harness_coverage'), root, 100_001), '');
     assert.equal(harnessSmokeRefusal(smoke, root, 100_000 + 24 * 60 * 60), '');
     writeFileSync(fullRun, JSON.stringify({ total_pushes: 20 }));
     assert.equal(harnessSmokeRefusal(smoke, root, 100_002), '');

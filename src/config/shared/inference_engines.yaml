@@ -1,0 +1,472 @@
+# Every LLM inference engine this host knows about, one record each, so membership and status have one
+# owner. Statuses: `working` serves here, `behind` measured slower than what is selected, `paused`
+# is work stopped by the owner, `blocked` waits on a model, build or platform, `broken` is a fault in
+# a moving engine or its device layer, and `untested` has a route or queued trial this host has not
+# installed or run. A behind, paused, blocked or broken engine states `cause` and `revisit`. `os` lists the operating systems with a known
+# route, as metadata only. `gpu` lists supported GPU vendors the same way. Neither is ever a cause.
+# `repo` names the public GitHub source used by popularity ranks. `builds` lists the supported
+# build targets in the fixed vocabulary: vulkan, rocm, cuda, hrx.
+# `focus` is generic, amd or nvidia, generic engines support multiple GPU vendors without a vendor
+# focus. `specificity` orders support breadth for the roster: generic, vendor, architecture, card.
+# `targets` names the README architecture, family or card targets, `moe_optimized` marks explicit
+# MoE or expert optimization.
+- engine: llama.cpp
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: ggml-org/llama.cpp
+  status: working
+  builds: [vulkan, rocm, cuda]
+  backends: Vulkan (default), ROCm (Lemonade build)
+  os: [windows, linux]
+  gpu: [amd, nvidia]
+  evidence: both serve. ROCm loses prefill above 64K
+  source: src/config/llamacpp/BUILDS.md
+- engine: KoboldCpp
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: LostRuins/koboldcpp
+  status: working
+  builds: [vulkan, rocm, cuda]
+  backends: CPU (nocuda)
+  os: [windows, linux]
+  gpu: [amd, nvidia, cpu]
+  evidence: serves language practice
+  source: src/launchers/koboldcpp/
+- engine: Lemonade Server
+  focus: amd
+  specificity: vendor
+  targets: ["ryzen ai", "radeon", "strix halo"]
+  moe_optimized: false
+  repo: lemonade-sdk/lemonade
+  status: working
+  builds: [vulkan, rocm]
+  backends: wraps llama.cpp
+  os: [windows, linux]
+  gpu: [amd]
+  evidence: >-
+    stale practice comparison, re-run before quoting. Qwen4 500s on load: its catalog checkpoint is a
+    Strata pack directory, not a GGUF.
+  revisit: a re-run of the practice comparison
+- engine: Strata
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: true
+  repo: Niko1221/Strata
+  status: behind
+  builds: [rocm]
+  backends: ROCm app
+  os: [windows]
+  gpu: [amd]
+  as_of: 2026-12-26
+  evidence: >-
+    On Qwen4 UD-IQ4_XS, Q8 PLE, int8 KV: 74.6 tok/s decode, 1398 tok/s prefill on RX 7800 XT, behind
+    PolyStrata's 88.5 and 2080. Converted pack, trunk and MTP data retired 2026-12-26.
+  cause: PolyStrata matches decode and leads prefill while reading the existing GGUFs directly
+  revisit: Strata adds direct GGUF loading without trunk conversion or more RAM fits its expert arena
+  source: src/config/strata/TUNING.md
+- engine: PolyStrata
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: true
+  repo: simplexai-labs/PolyStrata
+  status: working
+  builds: [cuda, rocm]
+  backends: CUDA, HIP, Metal (strata-poly)
+  os: [windows, linux, macos]
+  gpu: [amd, nvidia]
+  as_of: 2026-12-26, v0.2.20-poly.18 Windows HIP engine
+  evidence: >-
+    Serves Qwen4-35B-A3B UD-IQ4_XS on RX 7800 XT. 2026-12-26 reference contract (200-token warm decode,
+    42,188-token cold prompt) with shared Q8_0 PLE: median decode 88.5 tok/s (48.8-97.6), cold prefill
+    2080 tok/s and 99.9% reuse. Same-session Strata at --prefill 4096: 74.6 decode, 1398 prefill,
+    --prefill auto: 78.2 and 1614.
+  note: >-
+    Reads the IQ4_XS GGUF and shared Q8_0 PLE via --model and --ple-gguf, with Q8_0 KV against Strata's
+    int8. Strata logged 71-100% expert lend reads from disk and a 23.25 GiB arena.
+  source: src/download/frameworks/UPDATES-COMPONENTS.md
+  variants:
+    - os: linux
+      status: untested
+      evidence: Linux compile route not measured on this host
+    - os: macos
+      status: untested
+      evidence: Apple Silicon Metal route not measured on this host
+- engine: Avalon
+  focus: amd
+  specificity: architecture
+  targets: ["rdna3", "gfx110x", "rdna2", "rdna4"]
+  moe_optimized: true
+  repo: freriadoc/Avalon
+  status: behind
+  builds: [vulkan, rocm, cuda, hrx]
+  backends: ROCm/HIP (local build), CUDA upstream, optional HRX runtime
+  os: [windows, linux]
+  gpu: [amd, nvidia]
+  evidence: >-
+    paired screen at 27.6-34.1 tok/s decode, 61-65 prefill, behind stable llama.cpp. Its
+    Windows HIP build was uninstalled on 2026-12-31 after that loss.
+  cause: trails stable llama.cpp and lost the paired screen on this host
+  revisit: the Linux HRX runtime hrx-avalon-1222 is tried and beats the local baseline
+  note: >-
+    Optional Linux HRX runtime hrx-avalon-1222 (manylinux_2_28) from
+    https://github.com/freriadoc/Avalon/releases installs libamdhip64.so.7 beside Avalon, AVALON_HRX=1
+    preloads it, 0 uses ROCm. SHA-256 05012bf99c5ee1eaaef54c622e2cc62289d7356d24778efb3ec27a0a8ccef903,
+    code targets gfx9, gfx10.3, gfx11, gfx12. Paired screen was the Windows HIP build.
+  source: src/download/frameworks/shared/other_updates.py
+  links:
+    - https://github.com/freriadoc/Avalon/releases
+  variants:
+    - os: linux
+      build: hrx
+      status: untested
+      evidence: optional HRX runtime hrx-avalon-1222 not measured here
+
+- engine: Loom
+  focus: amd
+  specificity: architecture
+  targets: ["rdna3", "gfx110x", "xdna"]
+  moe_optimized: false
+  repo: ROCm/hrx-system
+  status: working
+  builds: [vulkan, rocm]
+  backends: RDNA 3 on Windows
+  os: [windows, linux]
+  gpu: [amd, nvidia]
+  as_of: 2026-12-25, 0.3.0
+  evidence: >-
+    2026-12-25 retest passed on 0.3.0: amdf-info enumerated the RDNA device, loom-serve stayed up,
+    and the cached Qwen2.5 0.5B model registered ready in 1.4 s.
+  note: >-
+    Console scripts need PYTHONPATH at the Loom SDK folder, loom-fetch needs the Hub cache. Cards:
+    https://huggingface.co/loom-fun/models, cached under the Loom `llm/loom/<model>` state folder as `model.json`.
+  links:
+    - https://huggingface.co/loom-fun/models?sort=downloads#repos
+- engine: HRX
+  focus: amd
+  specificity: vendor
+  targets: ["amd gpus", "xdna"]
+  moe_optimized: false
+  repo: ROCm/hrx-system
+  status: broken
+  builds: [hrx]
+  backends: llama.cpp currently
+  os: [windows, linux]
+  gpu: [amd]
+  as_of: 2026-12-10, sources e405e153/bef4039, built
+  evidence: >-
+    Four registry fixes build sources end to end. Discovery still reports amdgpu 0 and rdna 0 while task
+    lists 1, rdna://1 returns NOT_FOUND from IREE HAL amd. Nothing installed, Linux uses AMD-
+    Ecosystem/llama.cpp tarball.
+  cause: HRX Windows runtime enumeration is the gap (shared IREE amd HAL/libamdf family with Loom)
+  revisit: file the zero-device evidence upstream with the Loom evidence, or park until upstream Windows validation lands
+  source: src/config/llamacpp/windows/HRX.md
+  variants:
+    - os: linux
+      status: untested
+      evidence: prebuilt tarball route not measured here
+- engine: HRX llama.cpp build
+  focus: amd
+  specificity: architecture
+  targets: ["rdna3", "gfx110x"]
+  moe_optimized: false
+  repo: AMD-Ecosystem/llama.cpp
+  status: broken
+  builds: [hrx, rocm]
+  backends: source build (Windows), prebuilt tarball (Linux)
+  os: [windows, linux]
+  gpu: [amd]
+  as_of: 2026-12-10, sources e405e153/bef4039, built
+  evidence: >-
+    Windows llama.cpp shares the HRX runtime failing discovery (amdgpu 0, rdna 0, task lists 1). HRX
+    work is paused, nothing schedules a probe. Linux uses AMD-Ecosystem prebuilt tarball.
+  cause: shares the broken HRX Windows runtime device discovery path
+  revisit: HRX runtime enumerates a Windows device or upstream Windows validation lands
+  variants:
+    - os: linux
+      status: untested
+      evidence: prebuilt tarball route not measured here
+- engine: Basalt
+  focus: nvidia
+  specificity: architecture
+  targets: ["blackwell", "sm_120", "sm_121"]
+  moe_optimized: true
+  repo: jesdga95/basalt
+  status: untested
+  builds: [cuda]
+  os: [windows, linux]
+  gpu: [nvidia]
+  evidence: NVIDIA Blackwell (sm_120), CUDA 13. The RX 7800 XT is RDNA3
+  revisit: run on an NVIDIA host
+- engine: TensorRT-LLM
+  focus: nvidia
+  specificity: vendor
+  targets: []
+  moe_optimized: true
+  repo: NVIDIA/TensorRT-LLM
+  status: untested
+  builds: [cuda]
+  os: [windows, linux]
+  gpu: [nvidia]
+  evidence: NVIDIA GPU and TensorRT. No AMD backend
+  revisit: run on an NVIDIA host
+- engine: LocalAI
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: mudler/LocalAI
+  status: untested
+  builds: [vulkan, rocm, cuda]
+  os: [linux]
+  gpu: [amd, nvidia, cpu]
+  evidence: release 4.12.1 publishes no Windows binary, so there is nothing to install here
+  revisit: measured during Linux validation
+  source: src/download/frameworks/UPDATES-COMPONENTS.md
+- engine: TabbyAPI (ExLlamaV3)
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: true
+  repo: theroyallab/tabbyAPI
+  status: untested
+  builds: [rocm, cuda]
+  backends: ExLlamaV3
+  os: [linux]
+  gpu: [amd, nvidia]
+  as_of: 2027-01-01, ExLlamaV3 AMD support post
+  evidence: >-
+    Linux AMD route exists, nothing installed or run here. Prebuilt wheels are Linux-only, needing ROCm
+    10.0 + torch 2.13, source builds stay on stable ROCm 10.2 or older, avoiding ROCm 10.3/10.4
+    nightlies. Uses EXL2/EXL3 weights.
+  note: >-
+    ExLlamaV3 is the engine, TabbyAPI provides the OpenAI-compatible server. The Windows host has no
+    supported route, the Linux checkout is the place to try it.
+  revisit: measured during Linux validation
+  source: https://www.reddit.com/r/LocalLLaMA/comments/1yqurqz/exllamav3_now_supports_amd_and_has_for_a_while/
+  links:
+    - https://www.reddit.com/r/LocalLLaMA/comments/1yqurqz/exllamav3_now_supports_amd_and_has_for_a_while/
+    - https://github.com/turboderp-org/exllamav3
+    - https://github.com/theroyallab/tabbyAPI
+- engine: Strata EXL3 fork (nasone32)
+  focus: amd
+  specificity: architecture
+  targets: ["rdna3", "rdna3.5", "rdna4", "gfx1100-gfx1103", "gfx1150-gfx1151", "gfx1200-gfx1201", "rx 7800 xt"]
+  moe_optimized: true
+  repo: nasone32/Strata-EXL3-fork
+  status: untested
+  builds: [rocm]
+  backends: HIP, Linux
+  os: [linux]
+  gpu: [amd]
+  as_of: 2026-12-08, amd-exl3-community
+  evidence: >-
+    Fork measures on Linux ROCm, CUDA, Windows, Metal and SYCL are unvalidated for EXL3 additions.
+    gfx1101 is a compile target, the 16 GB offload path names the RX 7800 XT.
+  revisit: measured during Linux validation
+  source: https://github.com/nasone32/Strata-EXL3-fork
+- engine: Carnelian
+  focus: amd
+  specificity: card
+  targets: ["rx 7900 xtx", "gfx1100"]
+  moe_optimized: true
+  repo: android-imdad/Carnelian
+  status: untested
+  builds: [rocm]
+  backends: HIP, Linux (Strata fork for RX 7900 XTX)
+  os: [linux]
+  gpu: [amd]
+  as_of: 2026-12-26, 2026.12.13
+  evidence: >-
+    Not run here. RX 7900 XTX (gfx1100) Strata v0.2.43 fork tuned for Linux ROCm, covering Qwen4,
+    NemoChonk and Glimmer. gfx1101 builds queued.
+  note: The rx7900xtx branch is the upstream target. It builds into gfx1100 by default.
+  revisit: build with gfx1101 and benchmark against regular Strata with ./bench.sh on Linux
+  source: https://github.com/android-imdad/Carnelian/tree/rx7900xtx
+- engine: Crimson
+  focus: amd
+  specificity: architecture
+  targets: ["rdna3", "gfx110x", "rx 7900 xtx", "rx 7800 xt"]
+  moe_optimized: true
+  repo: Maggus407/Crimson
+  status: untested
+  builds: [vulkan]
+  backends: Vulkan (Rust)
+  os: [linux]
+  gpu: [amd]
+  as_of: 2026-12-26, master
+  evidence: >-
+    Not run here. Rust/Vulkan engine for Linux Radeon running Qwen4-35B-A3B from Unsloth GGUFs. Targets
+    RX 7900 XTX, with experimental RDNA3 cards including RX 7800 XT, no hardware validation.
+  note: >-
+    The 7800 XT setup suggestion is --ctx 65536 --kv q8 --host-expert-layers 22. The localhost
+    server on port 8090 has no authentication.
+  revisit: build for gfx1101 on Linux and compare against Carnelian and regular Strata
+  source: https://github.com/Maggus407/Crimson
+- engine: Caldera
+  focus: amd
+  specificity: vendor
+  targets: ["rdna2", "rdna3", "rdna3.5", "rdna4", "gfx1100-gfx1103", "gfx1150-gfx1151", "gfx1200-gfx1201", "rx 7800 xt"]
+  moe_optimized: true
+  repo: yassinsolim/caldera
+  status: untested
+  builds: [rocm]
+  backends: HIP (ROCm), Linux and Windows
+  os: [windows, linux]
+  gpu: [amd]
+  as_of: 2026-12-31, main
+  evidence: >-
+    Not run here. Single-binary AMD ROCm/HIP Basalt fork on Linux and Windows. README benchmarks
+    Qwen4-35B-A3B on RX 7800 XT (gfx1101) via RDNA 3 WMMA, STQ-3.000bpw-16GB fits 16 GB VRAM.
+  revisit: measured during Windows and Linux validation on the RX 7800 XT
+  source: https://github.com/yassinsolim/caldera
+- engine: Krater
+  focus: amd
+  specificity: card
+  targets: ["rx 7900 xtx", "gfx1100"]
+  moe_optimized: true
+  repo: syntstar/krater
+  status: untested
+  builds: [rocm]
+  backends: HIP (ROCm), Windows 11 (fork of Caldera)
+  os: [windows]
+  gpu: [amd]
+  as_of: 2026-12-31, main
+  evidence: >-
+    Not run here. Caldera fork for RX 7900 XTX (gfx1100) on Windows 11. Requires 24 GB RX 7900 XTX and
+    Windows 11, other gfx1100 cards and Linux are untested and pointed to Caldera.
+  note: Provided as is and not actively maintained, it cannot run on the RX 7800 XT.
+  revisit: only runnable on an RX 7900 XTX with Windows 11
+  source: https://github.com/syntstar/krater
+- engine: radiance
+  focus: amd
+  specificity: vendor
+  targets: ["rdna2", "rdna3", "rdna3.5", "rdna4", "gfx110x", "vega20", "cdna1", "cpu"]
+  moe_optimized: true
+  status: untested
+  builds: [rocm]
+  backends: HIP, Linux
+  os: [linux]
+  gpu: [amd]
+  as_of: 2026-12-26, 2.9.0 report
+  evidence: >-
+    Builds on Linux, Docker needs Linux amdgpu host, no Windows/WSL route. Covers RDNA 2-4, Vega 20,
+    CDNA1 and x86-64 CPU. 2026-12-26 report: GGUF K-quants fall back to CPU on RDNA3, rad-convert first.
+  note: The 2.9.0 details come from the user report.
+  revisit: measured during Linux validation
+  source: https://git.stilldeadco.de/radiance/radiance-ro/commits/branch/main
+  links:
+    - https://git.stilldeadco.de/radiance/radiance-ro/commits/branch/main
+- engine: vllm-radiance
+  focus: amd
+  specificity: card
+  targets: ["rx 9700", "gfx1201", "rdna4"]
+  moe_optimized: true
+  repo: magiccodingman/vllm-radiance
+  status: untested
+  builds: [rocm]
+  backends: vLLM (Radiance backend)
+  os: [linux]
+  gpu: [amd]
+  evidence: >-
+    Not run here. Integrates Radiance with vLLM, targeting Radeon AI PRO R9700 (gfx1201, RDNA4) with
+    single- and dual-R9700 profiles. No RX 7800 XT route, no Linux validation.
+  revisit: measured during Linux validation
+  source: https://github.com/magiccodingman/vllm-radiance
+  links:
+    - https://github.com/magiccodingman/vllm-radiance
+- engine: hipfire
+  focus: amd
+  specificity: vendor
+  targets: ["rdna1", "rdna2", "rdna3", "rdna3.5", "rdna4", "gfx110x", "vega", "cdna"]
+  moe_optimized: true
+  repo: warpfront/hipfire
+  status: blocked
+  builds: [rocm]
+  backends: HIP (Rust runtime), Windows native or Linux
+  os: [windows, linux]
+  gpu: [amd]
+  as_of: 2026-12-09, v0.4.8
+  evidence: >-
+    No local model runs. Native Windows tag fails to link (five POSIX symbols), local guard served only
+    qwen3.5:0.8b. Gemma 4 E4B has no hipfire artifact and Qwen4 is GGUF-only, Kobold stays on llama.cpp.
+  cause: no supported model in the local set, and the Windows build needs a patch
+  revisit: hipfire publishes a Qwen4-35B-A3B artifact or runs the Unsloth GGUF, or a gemma4 artifact appears
+- engine: RustingStrata
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: true
+  repo: RustingStudio/RustingStrata
+  status: behind
+  builds: [vulkan, cuda]
+  backends: Vulkan, CUDA
+  os: [windows, linux]
+  gpu: [amd, nvidia, cpu]
+  as_of: 2026-12-26, v1.9.0
+  evidence: >-
+    Qwen4-35B-A3B UD-IQ4_XS on RX 7800 XT at 131072 context with Q8 PLE and Q8 KV. 2026-12-26 Vulkan:
+    81.5 tok/s median decode (74.6-85.6), 872 cold prefill, 48.5 s TTFT, 5822 experts in VRAM, 99.9%
+    reuse with MTP 1.
+  cause: worse performance than PolyStrata and Strata on this host
+  revisit: a newer release beats PolyStrata and Strata in a paired screen
+  note: >-
+    Release catalog row keeps the GitHub asset pattern for reinstall, routine updates skip it while
+    inactive. Needs a -00001-of-00002.gguf shard plus --ple for the separate table.
+  source: https://github.com/RustingStudio/RustingStrata
+
+- engine: LexiEngine
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: true
+  repo: W61k3r/LexiSuite-Releases
+  status: untested
+  builds: [vulkan, cuda]
+  backends: Vulkan, CUDA, CPU
+  os: [linux]
+  gpu: [amd, nvidia, cpu]
+  evidence: >-
+    Not installed. Publishes RX 7900 XTX speeds on Ubuntu, ships as USB image or Linux/WSL install, so
+    Windows comparison needs WSL2 GPU passthrough.
+  note: proprietary source, free for personal and educational use and licensed per instance otherwise
+  source: https://github.com/W61k3r/LexiSuite-Releases
+- engine: Project Maya
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: true
+  repo: mw00/project-maya
+  status: untested
+  builds: [cuda, rocm]
+  backends: CUDA, HIP, SYCL, Metal (experimental), CPU
+  os: [windows, linux, macos]
+  gpu: [amd, nvidia, intel, apple, cpu]
+  as_of: 2026-12-26, main
+  evidence: >-
+    Not installed. Runs 26B-748B open MoE models with OpenAI/Anthropic APIs. maya-qwen4moe reads Unsloth
+    and GSQ-RCO Qwen4 GGUFs in place. CUDA, Linux HIP, Intel Arc SYCL preview, CPU and Apple Silicon
+    (experimental, macOS unsupported).
+  note: >-
+    The Qwen4 engine is under the Project Maya Attribution License 1.0. Setup supports a
+    model-dir option for existing GGUF files.
+  revisit: install and benchmark Qwen4 against PolyStrata and Strata
+  source: https://github.com/mw00/project-maya
+- engine: Text generation WebUI
+  focus: generic
+  specificity: generic
+  targets: []
+  moe_optimized: false
+  repo: oobabooga/textgen
+  status: untested
+  builds: [vulkan, rocm, cuda]
+  os: [windows, linux]
+  gpu: [amd, nvidia, cpu]
+  evidence: not installed. A portable Windows zip exists but nothing schedules installing or running it
+  revisit: a model server is installed and exercised
+  source: src/download/frameworks/UPDATES-COMPONENTS.md

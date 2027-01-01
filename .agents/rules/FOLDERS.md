@@ -1,6 +1,6 @@
 # Folders
 
-- Keys, overrides and declared mirrors live in `COMPONENTS`. This page states principles and names owners. It never copies paths or lists, so renames cannot stale it.
+- Keys, overrides and declared mirrors live in `COMPONENTS`. This page states principles and names owners, so renames cannot stale it.
 - Frameworks group as `frameworks/<general>/<component>`. Other roots use the plain key.
 - Speech is a real category. ASR and AudioCpp live under `speech/` everywhere.
 - Inside every `speech/` root children group engines by direction: `asr`, `tts`, `both`. The mirror audit enforces it everywhere.
@@ -11,22 +11,24 @@
 | Install | `frameworks/` |
 | Environment | `.venv/` at the repo root, from `uv sync` |
 | Model | `data/<component>/` |
-| Download | `scripts/download/`: installers and their catalogs |
-| Editable config | `scripts/config/`. Model catalogs in `models/`, cross-component settings in `shared/`, shared guides in `docs/` |
-| Launcher | Component launchers live under `scripts/launchers/<component>/`. Shared helpers are grouped by purpose under `shared/`. Cross-backend readiness, diagnostics and GPU policy use `runtime/`. Role-wide plumbing stays at the launcher root. |
-| Cross-role helpers | `scripts/shared/` when a launcher, a benchmark and a test all call the same module. Helpers stay with their sole role. OS bindings live under `scripts/shared/platform/{windows,linux}/` |
-| Repository tools | `scripts/tools/` |
-| Repository review checks | `scripts/review/` |
-| Test source | `scripts/tests/cases/` |
-| UI | `scripts/launchers/workbench/ui/` |
-| Benchmark source / new results | `scripts/benchmarks/`, `data/benchmarks/` |
-| Batch entry | `bat/windows/update_frameworks.bat`. Routines group by role, with root batches and the indexed wrappers excepted |
+| Source | `src/`: Python packages for configuration, launchers, downloads, benchmarks, tools, review and tests |
+| Download | `src/download/`: installers and their catalogs |
+| Editable config | `src/config/`. Model catalogs in `models/`, cross-component settings in `shared/`, shared guides in `docs/` |
+| Launcher | Component launchers live under `src/launchers/<component>/`. Shared helpers are grouped by purpose under `shared/`. Cross-backend readiness, diagnostics and GPU policy use `runtime/`. Role-wide plumbing stays at the launcher root. |
+| Cross-role helpers | `src/shared/` when a launcher, a benchmark and a test all call the same module. Helpers stay with their sole role. OS bindings live under `src/shared/platform/{windows,linux}/` |
+| Repository tools | `src/tools/` |
+| Repository review checks | `src/review/` |
+| Test source | `src/tests/cases/` |
+| UI | `src/launchers/workbench/ui/` |
+| Benchmark source / new results | `src/benchmarks/`, `data/benchmarks/` |
+| Main launcher | `bin/{windows,linux}/`: primary entry points that start a stack or the workbench |
+| Helper wrapper | `scripts/{windows,linux}/`: helper tasks grouped by role, with shared runners at the root |
 | App state | `runs/state/` general, `runs/framework-state/` framework-owned, `runs/shared-state/` shared buckets (`logs/`, `cache/`, `generated/`, `shared/`) |
 
 ## Local only
 
 Two ignore files split the untracked tree: the root file holds the heavyweight trees,
-[`scripts/.gitignore`](../../scripts/.gitignore) the folders its code writes. All of it is
+[`src/.gitignore`](../../src/.gitignore) the folders its code writes. All of it is
 rebuildable except the local overlay and `trash/` .
 
 | Path | Holds |
@@ -36,26 +38,26 @@ rebuildable except the local overlay and `trash/` .
 | `trash/` | Moved-out files. The only removal path for nonempty data |
 | `.venv/` | The interpreter |
 | `runs/state/`, `runs/framework-state/`, `runs/shared-state/` | General, framework-owned and shared app state |
-| `data/benchmarks/`, `runs/tests/`, `runs/temp/` | Run evidence and temporary workspaces. [`cleanup.py`](../../scripts/tools/maintenance/cleanup.py) covers evidence layout and retention |
+| `data/benchmarks/`, `runs/tests/`, `runs/temp/` | Run evidence and temporary workspaces. [`cleanup.py`](../../src/tools/maintenance/cleanup.py) covers evidence layout and retention |
 | `data/.env` | Local credentials |
 | `.zed/`, `.commandcode/`, `.coverage`, `*.lnk` | Editor and tool state |
-- Tool and interpreter caches stay beside their owners. External assets are inventoried by `external_assets`, not owned by cleanup.
+- Tool and interpreter caches stay beside their owners.
 - Cited evidence stays here, with one curated public subset: the [default stack page](../../docs/GENERATED-DEFAULT-STACK.md).
 
 ## Generated data
 
 Generated files split by owner. `generated_files` counts ours against app state. Retention numbers live in
-[retention.py](../../scripts/shared/retention.py). [cleanup.py](../../scripts/tools/maintenance/cleanup.py)
-covers evidence retention. [state_cleanup.py](../../scripts/tools/maintenance/state_cleanup.py) covers regenerable
+[retention.py](../../src/shared/retention.py). [cleanup.py](../../src/tools/maintenance/cleanup.py)
+covers evidence retention. [state_cleanup.py](../../src/tools/maintenance/state_cleanup.py) covers regenerable
 state. Trash is the only removal path for nonempty data.
 
 ## Naming and grouping
 
 - The layout check audits file types in the root and each role root. The folder rule audits authored folders and framework layout containers.
-- Settings: component first `_SERVICE`, `_CLIENT` and `_ASR` state the role `_DIR` binds a `Path` and `_BIN_DIR` an executable.
+- Settings: component first `_SERVICE`, `_CLIENT` and `_ASR`. `_DIR` binds a `Path` and `_BIN_DIR` an executable.
 - Group by purpose. A folder holds at most 20 files, and one file alone fails: it belongs to the parent. `__init__.py` does not count. Harness `locale` bundles, and OS `windows` and `linux` folders, may hold one file. Below four is a merge candidate unless it covers a purpose, layout or output identity.
-- A role that covers a module keeps it at that role's root even when another role calls it: a benchmark area covers its corpus, scoring and reporting modules. `scripts/shared/` is for modules no role covers, so no role tree needs its own `shared`.
-- A name states its scope: a folder says the workload or engine, an entry point says what it runs, and a document uses an uppercase common noun. Widen the behavior, not the name `tests` is test code only and vendor scripts keep their names. General mechanisms live at general owners with domain specifics below them (see [groupings](../../docs/GENERATED-GROUPINGS.md)).
+- A role that covers a module keeps it at its root even when another role calls it. `src/shared/` holds modules no role covers.
+- A name states its scope: a folder names the workload or engine, an entry point names what it runs, and a document uses an uppercase common noun. `tests` is test code only and vendor scripts keep their names. General mechanisms live at general owners with domain specifics below them (see [groupings](../../docs/GENERATED-GROUPINGS.md)).
 
 ### Historical results keep their
 

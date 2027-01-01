@@ -12,7 +12,7 @@ here restates a value that page covers.
 2. **Decide it is prose.** Names, ids, paths, defaults, current model picks and counts stay in code or config. Tables and list cells count too. Prose carries only decisions a reader cannot infer.
 3. **Place it.** Use the role table for the home and the cap.
 4. **Write short and link.** Describe capability and the command, not instances. Cap sentences at 35 words and paragraphs or list items at 120. Never restate another document's sentence. Link the owner.
-5. **Verify.** `python -m scripts.review.checks.layout` and `python -m scripts.review.checks.docs`, then confirm no deleted file or module is still named.
+5. **Verify.** `python -m src.review.checks.layout` and `python -m src.review.checks.docs`, then confirm no deleted file or module is still named.
 
 ## Retire
 

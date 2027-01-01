@@ -17,7 +17,7 @@ a human would not grep for, reading verifies them, and a rule replaces judgment 
 3. **Verify by reading.** Read each flagged site with its callers. A snippet alone cannot tell
    client input from internal plumbing, and a verdict without caller context is not evidence.
 4. **Determinize what a rule can decide.** If the verified pattern is decidable by a deterministic
-   check, build that check under `scripts/review/` and gate on it. Judgment calls that no rule
+   check, build that check under `src/review/` and gate on it. Judgment calls that no rule
    decides stay human, with the System One screen as triage aid only, never as a gate verdict.
 5. **Backtest before believing value.** A clean current tree measures nothing. Replay the screen
    against a historical snapshot (pre-fix blobs via `git show`) and score it against what was

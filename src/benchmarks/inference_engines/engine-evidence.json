@@ -1,0 +1,23 @@
+{
+  "_generated_by": "python -m src.tools.reporting.evidence_ladder",
+  "engines": {
+    "Loom": {
+      "date": "2026-12-25",
+      "run_id": "1798226745848944500",
+      "rung": "serve",
+      "supersedes": []
+    },
+    "Strata": {
+      "date": "2026-12-12",
+      "run_id": "1797097205537388500",
+      "rung": "coding-benchmark",
+      "supersedes": []
+    },
+    "llama.cpp": {
+      "date": "2026-12-30",
+      "run_id": "1798663509059724300",
+      "rung": "screen-32k",
+      "supersedes": []
+    }
+  }
+}

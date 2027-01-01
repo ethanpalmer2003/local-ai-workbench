@@ -50,7 +50,7 @@ const PATH_FLAG = /-path\b|-literalpath\b|--path\b/i;
 
 export const REFUSAL =
   'Scan of a local heavy tree is refused: %s, and a scan there walks many files and can run for minutes. %s' +
-  'Name the one folder you want, or use the bounded locator, `python -m scripts.review.audit.locate_files` ' +
+  'Name the one folder you want, or use the bounded locator, `python -m src.review.audit.locate_files` ' +
   '(see `--help`). For tracked text prefer `git grep` or `git ls-files`; to inspect one file inside a heavy tree, ' +
   'read it directly. The measured tree list and bounded alternatives are in .agents/rules/DEEP-SCAN-GUARD.md ' +
   'and .agents/rules/CODE-SEARCH.md, and .agents/README.md indexes every rule document.';
@@ -86,10 +86,10 @@ export function ignoredTrees(directory, prefix = '') {
 /** Every ignored tree the write policy protects, from the workspace's ignore files. */
 export function ignoredLists(workspace) {
   const root = ignoredTrees(workspace);
-  const scripts = ignoredTrees(join(workspace, 'scripts'), 'scripts');
+  const sources = ignoredTrees(join(workspace, 'src'), 'src');
   return {
-    roots: [...new Set([...root.roots, ...scripts.roots, ...REPEATING])],
-    trees: [...new Set([...root.trees, ...scripts.trees])],
+    roots: [...new Set([...root.roots, ...sources.roots, ...REPEATING])],
+    trees: [...new Set([...root.trees, ...sources.trees])],
   };
 }
 

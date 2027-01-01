@@ -3,12 +3,12 @@
 Two graph tools answer structural questions, both installed and active in the desktop profile. Neither
 ranks with a neural embedding model. Codebase Memory adds an FTS5 table and token vectors but loads
 no model. Graphify is AST extraction only, so semantic near-duplicate work still belongs to
-[similarity](../../scripts/review/checks/similarity.py).
+[similarity](../../src/review/checks/similarity.py).
 
 | Tool | Install | Index | Query |
 | --- | --- | --- | --- |
-| Codebase Memory (`cbm_*` tools) | `uv tool install codebase-memory-mcp`, then toggle the bundle so the plugin resolves the runtime | `codebase-memory-mcp cli index_repository '{"repo_path": "<repo>"}'`. Live sizes from `python -m scripts.review.registries.index_status`. Excludes `.git`, `.venv`, `data`, `.pytest_cache`, `node_modules`. UI on `http://localhost:9749/` | `cbm_trace`, `cbm_search`, `cbm_snippet`, `cbm_arch` |
-| Graphify (`graphify` CLI) | `uv tool install 'graphifyy[mcp]'` | `graphify update <repo> --no-cluster`, then `cluster-only --no-label` and `export wiki`. Live sizes from `python -m scripts.review.registries.index_status`, no model needed | `graphify affected`, `god-nodes`, `path`, `explain` `query` needs community labels |
+| Codebase Memory (`cbm_*` tools) | `uv tool install codebase-memory-mcp`, then toggle the bundle so the plugin resolves the runtime | `codebase-memory-mcp cli index_repository '{"repo_path": "<repo>"}'`. Live sizes from `python -m src.review.registries.index_status`. Excludes `.git`, `.venv`, `data`, `.pytest_cache`, `node_modules`. UI on `http://localhost:9749/` | `cbm_trace`, `cbm_search`, `cbm_snippet`, `cbm_arch` |
+| Graphify (`graphify` CLI) | `uv tool install 'graphifyy[mcp]'` | `graphify update <repo> --no-cluster`, then `cluster-only --no-label` and `export wiki`. Live sizes from `python -m src.review.registries.index_status`, no model needed | `graphify affected`, `god-nodes`, `path`, `explain` `query` needs community labels |
 
 Default choice: Codebase Memory for callers, snippets and name lookup. Graphify for architecture, hubs and
 shortest paths `git grep` and `git ls-files` for text and filenames. Nothing forces a search
@@ -25,7 +25,7 @@ constructs the `RepositoryWatcher` it ships, and a probe file added mid-session 
 `cbm_search` afterwards. `index_status` reported `watched: false` with the timestamp unchanged.
 
 - A stale index answers confidently about code that has moved, so a commit refreshes them.
-- `scripts/tools/refresh_index.py` is a `post-commit` hook. All rebuilds start detached so the
+- `src/tools/refresh_index.py` is a `post-commit` hook. All rebuilds start detached so the
   commit returns first.
 - The call graph takes 2 to 5 s. Graphify takes about 20 to 35 s including the wiki export. QMD update
   takes seconds. embed is seconds for small changes and minutes for a large backlog.
@@ -33,7 +33,7 @@ constructs the `RepositoryWatcher` it ships, and a probe file added mid-session 
 
 A docs-only commit skips Graphify, and a second refresh prints `[SKIP]` while the relevant lock is held
 (`index-refresh.lock`, `codebase-memory-refresh.lock` , or `qmd-refresh.lock` ). Run it by hand with
-`python -m scripts.tools.refresh_index --paths ...` . `pre-commit install --hook-type post-commit` writes the
+`python -m src.tools.refresh_index --paths ...` . `pre-commit install --hook-type post-commit` writes the
 hook into a fresh clone.
 
 ### Refresh commands

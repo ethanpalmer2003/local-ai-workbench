@@ -10,12 +10,12 @@ collections:
     context:
       "": Agent rules, harness contracts, and repo conventions
   code:
-    path: scripts
+    path: src
     pattern: "**/*.py"
     context:
       "": Repository Python source code
   guides:
-    path: scripts
+    path: src
     pattern: "**/*.md"
     context:
       "": Repository guides beside code for tuning, launchers, benchmarks and config

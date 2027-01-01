@@ -12,7 +12,7 @@ be read to judge them: the mechanical findings are already the gate's job, and t
   launchers, catalog updaters, benchmarks, a test suite and the review gate.
 - Rules live in `.agents/rules/CODE.md`. Gate sections and levels live in
   `.agents/rules/CHECKS.md`.
-- A change lands through `python -m scripts.review` and `python -m scripts.tests.run`, both scoped
+- A change lands through `python -m src.review` and `python -m src.tests.run`, both scoped
   to the change and both taking `--all`.
 
 ## The shape

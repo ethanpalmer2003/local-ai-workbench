@@ -1,0 +1,48 @@
+"""A bare Any in a maintained signature fails. The JSON container form and the tests tree are allowed."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from src.review.checks.style import bare_any
+
+
+def sample(source: str) -> Path:
+    folder = Path(tempfile.mkdtemp())
+    path = folder / "sample.py"
+    path.write_text(source, encoding="utf-8")
+    return path
+
+
+class BareAnyTests(unittest.TestCase):
+    def test_a_bare_parameter_is_reported(self):
+        path = sample("def f(value: Any) -> None: ...\n")
+        self.assertEqual(len(bare_any._bare_any(path)), 1)
+
+    def test_a_bare_return_is_reported(self):
+        path = sample("def f() -> Any: ...\n")
+        self.assertEqual(len(bare_any._bare_any(path)), 1)
+
+    def test_a_json_container_is_allowed(self):
+        path = sample("def f(value: dict[str, Any]) -> dict[str, Any]: ...\n")
+        self.assertEqual(bare_any._bare_any(path), [])
+
+    def test_the_tests_tree_is_exempt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            case = root / "src" / "tests" / "cases" / "sample.py"
+            case.parent.mkdir(parents=True)
+            case.write_text("def f(value: Any) -> None: ...\n", encoding="utf-8")
+            self.assertEqual(bare_any.findings([case], root=root), [])
+
+    def test_a_code_file_under_the_root_is_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            case = root / "src" / "sample.py"
+            case.parent.mkdir(parents=True)
+            case.write_text("def f(value: Any) -> None: ...\n", encoding="utf-8")
+            self.assertEqual(len(bare_any.findings([case], root=root)), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -6,10 +6,10 @@ import { isDelete, isWrite } from './support/tool_vocabulary.js';
 export const REASON =
   'File deletion refused by the harness guard because a raw delete loses bytes that may still matter. ' +
   "Move nonempty data into today's trash folder instead: `Move-Item <path> trash/YYYY-MM-DD/<name>` and verify " +
-  'the resolved destination first, or use the owning tool such as `python -m scripts.tools.maintenance.model_admin`. ' +
+  'the resolved destination first, or use the owning tool such as `python -m src.tools.maintenance.model_admin`. ' +
   'Put throwaway files under `runs/temp/scratch/` or `runs/temp/` and let ' +
-  '`python -m scripts.tools.maintenance.state_cleanup --temp` prune them after 7 days. Only empty files or ' +
-  'directories and regenerable state owned by `scripts/tools/maintenance/state_cleanup.py` may be removed directly.';
+  '`python -m src.tools.maintenance.state_cleanup --temp` prune them after 7 days. Only empty files or ' +
+  'directories and regenerable state owned by `src/tools/maintenance/state_cleanup.py` may be removed directly.';
 
 const SHELL_DELETE = /(?:^|[;&|({\r\n])\s*(?:sudo\s+)?(?:remove-item|rmdir|erase|del|rd|ri|rm)\b/i;
 // - wrapper names are assembled so the cross-platform policy carries no OS-specific marker text

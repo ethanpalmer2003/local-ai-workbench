@@ -3,12 +3,12 @@
 import { commandText } from './support/shell_command.js';
 
 export const REVIEW_REFUSAL =
-  'Manual review-gate run refused: scripts.review checks and the review gate are hook-only pre-commit work. ' +
+  'Manual review-gate run refused: src.review checks and the review gate are hook-only pre-commit work. ' +
   'Stage your paths and run `git commit`; the commit hook runs the scoped gate. The only allowed direct entry is ' +
-  '`python -m scripts.review.audit.locate_files`. See .agents/rules/CHECKS.md.';
+  '`python -m src.review.audit.locate_files`. See .agents/rules/CHECKS.md.';
 
-const REVIEW_MODULE = /-m\s+scripts\.review(?:\.[A-Za-z0-9_]+)*/gi;
-const REVIEW_SCRIPT = /scripts[\\/]review[\\/](?:__main__\.py|checks[\\/])/i;
+const REVIEW_MODULE = /-m\s+src\.review(?:\.[A-Za-z0-9_]+)*/gi;
+const REVIEW_SCRIPT = /src[\\/]review[\\/](?:__main__\.py|checks[\\/])/i;
 
 function isManualReview(command) {
   if (REVIEW_SCRIPT.test(command)) return true;

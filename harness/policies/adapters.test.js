@@ -53,10 +53,7 @@ test('the deep-scan adapter refuses a recursive scan of an ignored tree', () => 
     guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem data -Recurse' } }),
     /Scan of a local heavy tree/,
   );
-  assert.equal(
-    guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem scripts -Filter *.py' } }),
-    undefined,
-  );
+  assert.equal(guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem src -Filter *.py' } }), undefined);
   assert.match(
     guard({ name: 'grep', arguments: { pattern: 'x', path: join(WORKSPACE, 'data') } }),
     /Scan of a local heavy tree/,
@@ -83,7 +80,7 @@ test('the launcher adapter refuses an ad-hoc stack script', () => {
   assert.match(guard(scratch), /Ad-hoc stack script refused/);
   const owned = {
     name: 'write',
-    arguments: { path: join(WORKSPACE, 'scripts', 'tests', 'probe.py'), content: 'import launch_module' },
+    arguments: { path: join(WORKSPACE, 'src', 'tests', 'probe.py'), content: 'import launch_module' },
   };
   assert.equal(guard(owned), undefined);
 });
@@ -158,7 +155,7 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
     before(POWERSHELL_COMMAND_TOOL, { command: 'Get-ChildItem data -Recurse' }).additionalContext,
     /Scan of a local heavy tree/,
   );
-  assert.equal(before(POWERSHELL_COMMAND_TOOL, { command: 'Get-ChildItem scripts -Filter *.py' }), undefined);
+  assert.equal(before(POWERSHELL_COMMAND_TOOL, { command: 'Get-ChildItem src -Filter *.py' }), undefined);
   assert.match(
     before('grep', { pattern: 'x', path: join(WORKSPACE, 'data') }).additionalContext,
     /Scan of a local heavy tree/,
@@ -189,7 +186,7 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
   // - a typed code question arms the gate and a search is refused until the index is consulted
   hooks.transformInput({ text: 'where is the caller of launch_module' });
   assert.equal(before('read_file', { file_path: 'README.md' }), undefined);
-  assert.equal(before('grep', { pattern: 'x', path: 'scripts' }).additionalContext, DENY_REASON);
+  assert.equal(before('grep', { pattern: 'x', path: 'src' }).additionalContext, DENY_REASON);
   assert.equal(before('web_search', { query: 'launch_module' }), undefined);
   assert.equal(before('write_file', { file_path: 'README.md', content: 'x' }), undefined);
 
@@ -199,13 +196,13 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
     result: [{ type: 'text', text: 'hit' }],
     isError: false,
   });
-  assert.equal(before('grep', { pattern: 'x', path: 'scripts' }), undefined);
+  assert.equal(before('grep', { pattern: 'x', path: 'src' }), undefined);
 
   // - a headless run never reaches transformInput, so its first turn arms the gate from the message it carries
   const state = { messages: [{ role: 'user', content: [{ type: 'text', text: 'where is launch_module used' }] }] };
   assert.equal(hooks.onTurnStart({ state, turnNumber: 1 }), state);
   assert.equal(before('read_file', { file_path: 'README.md' }), undefined);
-  assert.equal(before('grep', { pattern: 'x', path: 'scripts' }).additionalContext, DENY_REASON);
+  assert.equal(before('grep', { pattern: 'x', path: 'src' }).additionalContext, DENY_REASON);
   hooks.afterToolCall({
     toolName: 'graphify_query',
     input: {},
@@ -230,7 +227,7 @@ test('FreeHand pre_bash hooks refuse through the shared refusal chain', () => {
     /File deletion refused/,
   );
   assert.match(
-    preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'python -m scripts.review --all' }),
+    preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'python -m src.review --all' }),
     /hook-only/,
   );
   assert.match(
@@ -405,12 +402,12 @@ test('the shared host guard runs refusals, the retrieval gate and the reminder f
   assert.match(guard.beforeTool('bash', { command: 'Remove-Item docs/TODO.md' }, true), /File deletion refused/);
   guard.arm('where is the caller of launch_module');
   assert.equal(guard.beforeTool('read', { path: 'README.md' }, true), '');
-  assert.equal(guard.beforeTool('grep', { pattern: 'x', path: 'scripts' }, true), DENY_REASON);
-  assert.equal(guard.beforeTool('grep', { pattern: 'x', path: 'scripts' }, false), '');
+  assert.equal(guard.beforeTool('grep', { pattern: 'x', path: 'src' }, true), DENY_REASON);
+  assert.equal(guard.beforeTool('grep', { pattern: 'x', path: 'src' }, false), '');
   assert.match(guard.reminder(), /Response self-check/);
   assert.equal(guard.reminder(), '');
   guard.afterTool('cbm_search', {}, { isError: false, content: ['hit'] });
-  assert.equal(guard.beforeTool('grep', { pattern: 'x', path: 'scripts' }, true), '');
+  assert.equal(guard.beforeTool('grep', { pattern: 'x', path: 'src' }, true), '');
   guard.arm('explain the architecture');
   assert.match(guard.steer(), /Retrieval gate/);
   assert.match(guard.steer(), /Retrieval gate/);

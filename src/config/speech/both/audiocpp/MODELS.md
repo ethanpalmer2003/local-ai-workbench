@@ -1,0 +1,61 @@
+# Audio models
+
+Model files live under `data/tts/`. The installed AudioCpp build
+registers every family listed in [server.json](server.json). Ids, download sizes and output
+modes are owned by the [model catalog](../../../models/catalog.json), and `server.json` loads the
+same entries.
+
+| Family | Use |
+| --- | --- |
+| `supertonic` | 31 languages, preset voices `M1`-`M5`/`F1`-`F5`, no cloning, streaming. One self-contained GGUF. |
+| `breeze_tts` | Two selectable rows: `Breeze TTS 2: voices` clones a reference voice, and `Breeze TTS 2: voice design` follows the instruction. Streaming. |
+| `fish_drama3` | Heavy, CPU-expert offload. Streaming. Selectable and untested: no arm runs it. |
+| `kokoro_tts` | One multilingual package kept selectable and untested. The compact, Q4 and `.pth` conversions are dropped. |
+
+Every selectable TTS row carries `coverage`: `tested` names a model a live arm speaks with
+(`LIVE_TESTED_TTS_MODELS` in [launcher_speech.py](../../../launcher_speech.py)), and
+`untested` is reachable by hand only.
+
+Supertonic and Drama play at 44100 Hz. Lemonade cannot load audio.cpp GGUFs: its own catalog
+serves `kokoro-v1` plus MOSS TTS entries, so Supertonic stays on AudioCpp and KoboldCpp.
+
+Supertonic voices: `M1`, `M2`, `M3`, `M4`, `M5`, `F1`, `F2`, `F3`, `F4`, `F5`. The practice
+voice is stored in the `supertonic` `default_request_options` field of [server.json](server.json).
+restart the speech server after changing it. The launcher reads that value.
+
+KoboldCpp 1.124.2 serves the same GGUF natively through `--ttsmodel`. It ports a subset of
+the audio.cpp families, so files are interchangeable and options are not. Its speech
+endpoint reads the top-level `voice` and ignores `options.voice_id`, while AudioCpp accepts
+either. The launcher therefore sends `voice` to native KoboldCpp and `options.voice_id`
+through the AudioCpp proxy, which strips `voice` for preset-voice models.
+
+## Backends
+
+Vulkan is the default backend, and both release arms are installed from their zips. The ROCm release arm runs
+only when asked with `--backend rocm-release` . Its zip is `audiocpp/rocm` , the `-rocblas-test` asset in
+`frameworks/audiocpp/rocm` . The third arm, a local build against the installed ROCm 10.2, is parked as a
+later test: `scripts/windows/build_frameworks.bat --only audiocpp` compiles it when that test starts.
+
+## Test page
+
+- Start Language-Practice from the workbench Language-Practice tab and open its Full stack test tab. The TTS model selector lists the configured families.
+- Existing cloned voices use reference cloning.
+- Streaming and Complete WAV are both available except where a family rejects streaming.
+- Instruction maps to the native field each family takes (`instruction` or `instruct`).
+- Models load lazily. Selecting a dropdown does not synthesize speech.
+
+## Brief checks
+
+```text
+python -m src.tests.cases.probes.audiocpp.audiocpp_backend_compare --case breeze2
+```
+
+- Omit `--backend` to check both official builds sequentially. Default: one short warmup and one
+  measured request. `--text`, `--repeats`, `--timeout` are available.
+- Generated smoke configs contain only the selected model. Existing services on test ports are
+  preserved or refused.
+- A single sentence is a compatibility screen, not a quality or ranking benchmark.
+- Supertonic synthesized English, French and Japanese on the Vulkan backend in a one-request check.
+
+Editable native model and session options: [server.json](server.json). Pinned download identities
+stay in the [model catalog](../../../models/catalog.json). Bulk restore remains opt-in.

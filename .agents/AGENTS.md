@@ -1,6 +1,6 @@
 # Agent instructions - this repository
 
-- Read [workspace README](../README.md), [rules index](README.md), [scripts README](../scripts/README.md), and the relevant guide.
+- Read [workspace README](../README.md), [rules index](README.md), [scripts README](../src/README.md), and the relevant guide.
 
 ## Concise output
 - No greetings or compliments.
@@ -49,14 +49,14 @@
 
 ### Before native/GPU work or
 
-- Before native/GPU work or servers, state execution context via `scripts.shared.execution_context` and record it beside the evidence.
-- Before manual llama-server startup, check `launch_util.llama_server_running()`. Manage only own processes. Port policy: [shared launcher helpers](../scripts/launchers/shared/README.md).
+- Before native/GPU work or servers, state execution context via `src.shared.execution_context` and record it beside the evidence.
+- Before manual llama-server startup, check `launch_util.llama_server_running()`. Manage only own processes. Port policy: [shared launcher helpers](../src/launchers/shared/README.md).
 
 ## Structure and safety
 - Reuse one canonical component key wherever it covers files, so identity stays consistent across config, catalogs, tests and batches. Paths come from `project_config.component()`.
-- Change, move or remove a model through `python -m scripts.tools.maintenance.model_admin` (`where`, `replace`, `remove`): it edits the catalog, regenerates `ids.py`, rewrites references, trashes weights. [Tools](../scripts/tools/README.md).
+- Change, move or remove a model through `python -m src.tools.maintenance.model_admin` (`where`, `replace`, `remove`): it edits the catalog, regenerates `ids.py`, rewrites references, trashes weights. [Tools](../src/tools/README.md).
 - [Folder rules](rules/FOLDERS.md) own typed bindings, naming and the move checklist. Preserve model identity and shared assets through a move.
-- Preserve nonempty data by moving it to `<repo>/trash` and verify each resolved path first. Regenerable artifacts owned by [state cleanup](../scripts/tools/maintenance/state_cleanup.py) are the only deletion exception. Empty files and directories may be deleted.
+- Preserve nonempty data by moving it to `<repo>/trash` and verify each resolved path first. Regenerable artifacts owned by [state cleanup](../src/tools/maintenance/state_cleanup.py) are the only deletion exception. Empty files and directories may be deleted.
 - Preserve evidence a tracked decision cites and the newest run per capability case. Older unreferenced runs may move to trash.
 
 ### Use uv. Interpreter and checks
@@ -67,7 +67,7 @@
 
 ## Guides and checks
 - One owner per procedure, implementation, fact or document. Every other mention links to it, including defaults, picks and counts, even in tables. Budgets and the review list: [notes conventions](rules/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](../docs/GENERATED-GROUPINGS.md).
-- One way per job: one canonical implementation and entry point. A second helper, writer or schema is a defect. [code](rules/CODE.md), [audit](../scripts/review/tools/one_way.py).
+- One way per job: one canonical implementation and entry point. A second helper, writer or schema is a defect. [code](rules/CODE.md), [audit](../src/review/tools/one_way.py).
 - Less is more in documentation: duplicated or stale-unread information costs more than it saves.
 - Run the structure and docs checks plus allowed import/type checks after structural edits. Commands and levels are in [checks](rules/CHECKS.md). Live, slow or paid checks are opt-in. Model-free checks are the default.
 - Rules: `.agents/rules/` (always-on via `instructions`), `.agents/skills/` (task). [Code](rules/CODE.md), [checks](rules/CHECKS.md), [review](skills/custom/review-questions/SKILL.md), [skills](SKILLS.md), [limits](rules/RESTRICTIONS.md).

@@ -11,12 +11,12 @@
     "lib": ["es2022", "dom"]
   },
   "include": [
-    "scripts/launchers/workbench/ui/*.js",
-    "scripts/launchers/workbench/ui/views/**/*.js",
-    "scripts/config/coding_agent/pi/extensions/**/*.ts",
+    "src/launchers/workbench/ui/*.js",
+    "src/launchers/workbench/ui/views/**/*.js",
+    "src/config/coding_agent/pi/extensions/**/*.ts",
     "harness/**/*.js",
     "harness/**/*.mjs",
-    "scripts/launchers/shared/transport/**/*.mjs",
+    "src/launchers/shared/transport/**/*.mjs",
     "harness/**/*.d.ts"
   ],
   "exclude": ["harness/**/*.test.js"]

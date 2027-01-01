@@ -9,7 +9,7 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
 
 - A denial is a policy, not a bug: escalate that exact operation once, then report it. A retry, a wrapper or a
   second shell is not a fix, and the denial stays in force.
-- The sandbox is per invocation. `python -m scripts.shared.execution_context` names the host context. A confined
+- The sandbox is per invocation. `python -m src.shared.execution_context` names the host context. A confined
   sandbox can make a piped child process, a loopback socket or a `0700` temp directory fail while the same work
   succeeds outside. Say which context a result came from. A sandboxed socket error is inconclusive, not a
   service that is down.
@@ -52,7 +52,7 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
 
 - A shell timeout or background start is not a kill. Expiry parks the child as a background job, and a hung
   job never sends its completion notice. Agent-written scratch under `runs/temp/` runs through the bounded
-  runner `python -m scripts.tools.probe_runner --script <path> --deadline <seconds>`, which kills the tree
+  runner `python -m src.tools.probe_runner --script <path> --deadline <seconds>`, which kills the tree
   at the deadline and returns 124. Proven repo code and downloads need no wrapper.
 - The harness promotes a foreground call that runs too long to a background job, and the vendor page names its
   cap. Start anything known to run minutes in the background, through its bounded runner where it has one, and

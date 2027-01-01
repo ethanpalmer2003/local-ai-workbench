@@ -5,13 +5,13 @@ import { join } from 'node:path';
 
 import { commandText } from './support/shell_command.js';
 
-const COMMAND = /\bscripts\.tools\.harness_smoke\b|\bscripts[\\/]tools[\\/]harness_smoke\.py\b/i;
+const COMMAND = /\bsrc\.tools\.harness_smoke\b|\bsrc[\\/]tools[\\/]harness_smoke\.py\b/i;
 const STATE_PARTS = ['runs', 'shared-state', 'shared', 'harness-smoke.json'];
 const FULL_RUN_PARTS = ['runs', 'shared-state', 'shared', 'full-run.json'];
 const DAY_SECONDS = 24 * 60 * 60;
 const PUSHES = 20;
 
-export const REASON = 'Harness smoke is schedule-gated by scripts.tools.push_schedule.';
+export const REASON = 'Harness smoke is schedule-gated by src.tools.push_schedule.';
 
 function readJson(workspace, parts) {
   try {

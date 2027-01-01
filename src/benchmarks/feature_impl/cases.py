@@ -1,0 +1,82 @@
+"""One removed feature per case: the exact blocks to take out, the spec, the probe and the tests."""
+
+from dataclasses import dataclass
+
+from src.config import project_config as project_cfg
+
+
+@dataclass(frozen=True)
+class FeatureCase:
+    """A feature a sandbox can remove, probe and grade without a model in the loop."""
+
+    name: str
+    summary: str
+    spec: str
+    code_path: str
+    code_old: str
+    test_path: str
+    test_old: str
+    check: str
+    test_paths: tuple[str, ...]
+
+
+def _speech_rate_code() -> str:
+    path = project_cfg.LANGUAGE_CORPUS_MODULE
+    text = path.read_text(encoding="utf-8")
+    start = text.index("DEFAULT_SPEECH_RATE = ")
+    return text[start : text.index("\n\n\ndef _missing()", start)]
+
+
+SPEECH_RATE_CODE = _speech_rate_code()
+
+SPEECH_RATE_TEST = """    def test_the_manifest_states_the_speaking_rate_each_script_must_fall_inside(self):
+        bands = language_corpus.speech_rate()
+        self.assertEqual(set(bands), {"latin", "cjk"})
+        self.assertLess(bands["latin"][0], bands["latin"][1])
+        self.assertLess(bands["cjk"][0], bands["cjk"][1])"""
+
+SPEECH_RATE_CHECK = """
+from unittest.mock import patch
+
+from src.benchmarks.language import language_corpus
+from src.download import benchmarks as fleurs
+
+
+def bands_for(spec):
+    with patch.object(fleurs, "spec", return_value=spec):
+        return language_corpus.speech_rate()
+
+
+assert bands_for({}) == {"latin": (9.0, 28.0), "cjk": (2.5, 14.0)}
+assert bands_for({"clips": []}) == {"latin": (9.0, 28.0), "cjk": (2.5, 14.0)}
+tuned = bands_for({"speech_rate": {"latin": [4, 18], "cjk": ["3.5", 9]}})
+assert tuned == {"latin": (4.0, 18.0), "cjk": (3.5, 9.0)}, tuned
+assert bands_for({"speech_rate": {"latin": "bad", "cjk": [1, 2, 3], "xx": [1, 2]}}) == {
+    "latin": (9.0, 28.0),
+    "cjk": (2.5, 14.0),
+}
+first = bands_for({})
+first["latin"] = (0.0, 0.0)
+assert bands_for({})["latin"] == (9.0, 28.0), "mutating a returned band changed the defaults"
+print("all checks passed")
+"""
+
+SPEECH_RATE_SPEC = (
+    (project_cfg.BENCHMARK_TEMPLATES_DIR / "FEATURE-SPEC-SPEECH-RATE.md").read_text(encoding="utf-8").rstrip("\n")
+)
+
+CASES = {
+    "speech-rate": FeatureCase(
+        name="speech-rate",
+        summary="language_corpus.speech_rate() and its manifest-tuned speaking-rate bands.",
+        spec=SPEECH_RATE_SPEC,
+        code_path=project_cfg.repo_relative(project_cfg.LANGUAGE_CORPUS_MODULE),
+        code_old=SPEECH_RATE_CODE,
+        test_path=project_cfg.repo_relative(project_cfg.SPEECH_RATE_TEST_MODULE),
+        test_old=SPEECH_RATE_TEST,
+        check=SPEECH_RATE_CHECK,
+        test_paths=(project_cfg.repo_relative(project_cfg.SPEECH_RATE_TEST_MODULE),),
+    )
+}
+
+MODES = ("code-only", "tests-removed")

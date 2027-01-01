@@ -5,7 +5,7 @@ description = "Local launchers, benchmarks and checks for the AI stack"
 requires-python = ">=3.14"
 # direct dependencies only; uv.lock carries the exact resolved set and hashes
 # hard requirements: this list plus the dev group. Optional tools install as isolated uv tools
-# (see scripts/review/TOOLS.md) and never enter the project venv
+# (see src/review/TOOLS.md) and never enter the project venv
 dependencies = [
     "aiohttp",
     "huggingface-hub",
@@ -41,7 +41,7 @@ dev = [
 ]
 
 [tool.uv]
-# this repository is a tree of scripts, not an installable package
+# this repository is a source tree, not an installable package
 package = false
 # a plain `uv sync` installs runtime deps only; `uv sync --group dev` adds the checks
 default-groups = []
@@ -54,8 +54,8 @@ timeout_method = "thread"
 cache_dir = "runs/shared-state/cache/pytest"
 
 [tool.pyright]
-# the repository root is the parent of the scripts package (imports are scripts.*)
-include = ["scripts"]
+# the repository root is the parent of the source package (imports are src.*)
+include = ["src"]
 extraPaths = ["."]
 reportImplicitRelativeImport = "none"
 # the venv these launchers run in; unset, basedpyright targets a newer Python
@@ -63,14 +63,14 @@ reportImplicitRelativeImport = "none"
 pythonVersion = "3.14"
 venvPath = "."
 venv = ".venv"
-exclude = ["scripts/config/comfyui/ltx_prompt_cache.py", "scripts/tests/cases/media_inputs/comfyui/test_ltx_prompt_cache.py", "scripts/tests/retired", "runs/tests", "runs/benchmarks", "state", ".venv", "data", "frameworks", "trash"]
+exclude = ["src/config/comfyui/ltx_prompt_cache.py", "src/tests/cases/media_inputs/comfyui/test_ltx_prompt_cache.py", "src/tests/retired", "runs/tests", "runs/benchmarks", "state", ".venv", "data", "frameworks", "trash"]
 
 [tool.ruff]
 cache-dir = "runs/shared-state/cache/ruff"
 line-length = 120
 target-version = "py313"
 include = ["*.py", "*.pyi"]
-extend-exclude = ["scripts/tests/retired", "runs/tests", "runs/benchmarks", "state", ".venv", "data", "/frameworks", "trash", "scripts/config/models/ids.py"]
+extend-exclude = ["src/tests/retired", "runs/tests", "runs/benchmarks", "state", ".venv", "data", "/frameworks", "trash", "src/config/models/ids.py"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -92,32 +92,32 @@ ignore = ["UP042", "S603", "S606", "S607", "S310"]
 # PT009/PT027/PT018 want bare `assert`; the suite is unittest.TestCase by design
 # N802/N803: unittest hooks (`stopTest`) and test doubles keep the upstream names
 # S106/S307: fixed test credentials and a deliberate `eval` of the project's own graph
-"scripts/tests/**" = ["S101", "PT009", "PT027", "PT018", "N802", "N803", "S106", "S307", "PLC0415"]
+"src/tests/**" = ["S101", "PT009", "PT027", "PT018", "N802", "N803", "S106", "S307", "PLC0415"]
 # the merged pre-push hook imports the suite only after the gate passes, keeping gate-only runs light
-"scripts/review/__main__.py" = ["PLC0415"]
+"src/review/__main__.py" = ["PLC0415"]
 # ComfyUI nodes and optional paths import their runtime only when that path runs
-"scripts/config/comfyui/ltx_prompt_cache.py" = ["N802", "PLC0415"]
+"src/config/comfyui/ltx_prompt_cache.py" = ["N802", "PLC0415"]
 # the ComfyUI node handler is looked up by name on an arbitrary class object
-"scripts/config/comfyui/verify_node.py" = ["B009"]
-"scripts/benchmarks/media_inputs/comfyui/comfyui_video.py" = ["PLC0415"]
-"scripts/launchers/koboldcpp/kobold.py" = ["PLC0415"]
-"scripts/launchers/koboldcpp/kobold_lite.py" = ["PLC0415"]
-"scripts/launchers/runtime/gpu_memory.py" = ["PLC0415"]
-"scripts/tools/input/voice_workflow.py" = ["PLC0415"]
+"src/config/comfyui/verify_node.py" = ["B009"]
+"src/benchmarks/media_inputs/comfyui/comfyui_video.py" = ["PLC0415"]
+"src/launchers/koboldcpp/kobold.py" = ["PLC0415"]
+"src/launchers/koboldcpp/kobold_lite.py" = ["PLC0415"]
+"src/launchers/runtime/gpu_memory.py" = ["PLC0415"]
+"src/tools/input/voice_workflow.py" = ["PLC0415"]
 # ctypes structures mirror the Win32 job-object names verbatim
-"scripts/shared/processes.py" = ["N801"]
-"scripts/shared/platform/windows/processes.py" = ["N801"]
+"src/shared/processes.py" = ["N801"]
+"src/shared/platform/windows/processes.py" = ["N801"]
 # Linux process discovery loads psutil lazily so a Linux-selection probe can run on any host
-"scripts/shared/platform/linux/processes.py" = ["PLC0415"]
+"src/shared/platform/linux/processes.py" = ["PLC0415"]
 # the Kobold UI binds all interfaces by design; that is the documented default
-"scripts/config/launcher_base.py" = ["S104"]
-"scripts/config/launcher_speech.py" = ["S104"]
+"src/config/launcher_base.py" = ["S104"]
+"src/config/launcher_speech.py" = ["S104"]
 # the workbench launcher and its autostart start on every interface by design
-"scripts/launchers/workbench/launch.py" = ["S104"]
-"scripts/tools/maintenance/workbench_autostart.py" = ["S104"]
-"scripts/tests/cases/shared/tools/maintenance/test_launcher_modules.py" = ["S104"]
+"src/launchers/workbench/launch.py" = ["S104"]
+"src/tools/maintenance/workbench_autostart.py" = ["S104"]
+"src/tests/cases/shared/tools/maintenance/test_launcher_modules.py" = ["S104"]
 # parses a local, project-owned vcxproj; no untrusted XML is read
-"scripts/tests/cases/llamacpp/hrx/hrx_update_validation.py" = ["S314"]
+"src/tests/cases/llamacpp/hrx/hrx_update_validation.py" = ["S314"]
 
 [tool.ruff.lint.mccabe]
 # gate at a level the launchers already meet; tighten separately
@@ -128,10 +128,10 @@ split-on-trailing-comma = false
 
 [tool.deptry]
 # reads [project].dependencies, so a direct dependency nothing imports is now a real finding
-known_first_party = ["scripts"]
-exclude = ["scripts/tests/retired", "runs/tests", "runs/benchmarks", "state", ".venv", "data", "frameworks", "trash"]
+known_first_party = ["src"]
+exclude = ["src/tests/retired", "runs/tests", "runs/benchmarks", "state", ".venv", "data", "frameworks", "trash"]
 # ComfyUI is imported inside its own runtime, never from this venv;
 #   torch belongs to the ComfyUI interpreter that loads the synced node
 # the regression harness imports pytest and the gate imports networkx; both are tooling, so both belong in
-#   the dev group even though scripts/ imports them
+#   the dev group even though src/ imports them
 per_rule_ignores = { DEP001 = ["folder_paths", "torch"], DEP004 = ["networkx", "pytest"] }

@@ -1,0 +1,24 @@
+# Shared GPU policy
+
+- Conversation ASR/chat/TTS layouts and concurrency checks: [multi-use guide](../../launchers/speech/asr/MULTIUSE.md).
+
+- Owner: [shared_gpu.py](../../launchers/runtime/shared_gpu.py). Combined launcher: `bin/windows/browser/launch_kobold.bat --with-image`.
+- `--usage-profile shared` applies explicit co-resident settings: offloaded weights, CPU text
+  encoder, tiled VAE. The sd.cpp proxy defaults to it. Standalone keeps native defaults.
+
+| Component | Shared profile |
+| --- | --- |
+| sd.cpp | Selected Q4 model, offloaded weights, CPU text encoder, 512 VAE tiles |
+| AudioCpp Breeze | Selected quantized GPU model. No supported partial CPU offload |
+| AudioCpp Drama | 40 CPU expert layers. Other native session settings preserved |
+| Configured chat model | Vulkan, 16 GPU layers, original 16K context/Q8 KV |
+
+- Layer policy is model-specific. Other Kobold models retain their configured overrides.
+- Native AudioCpp lacks CLI session-option overrides. Shared startup derives `runs/shared-state/generated/audiocpp/shared-<port>.json` from the base JSON. Edit the source/policy, not generated files.
+- Service enabled settings still apply `--with-image` enables images for that launch.
+- Live benchmark module: `src.benchmarks.koboldcpp.kobold_stack_vram`. Opt-in, preserves conflicting sessions and records loading/generation/cleanup context.
+- Prefer [images on demand](IMAGE-ON-DEMAND.md) for model swapping rather than simultaneous residency.
+
+## Current settings are scoped
+
+- Current settings are scoped to tested workloads, not universal limits.

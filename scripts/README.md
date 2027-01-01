@@ -1,38 +1,16 @@
-# Local AI workspace
+# Helper wrappers
 
-- Component paths: [project_config.py](config/project_config.py).
-- Runtime settings: [launcher_base.py](config/launcher_base.py), [launcher_profiles.py](config/launcher_profiles.py) and [launcher_speech.py](config/launcher_speech.py).
-- Optional: `bat/windows/checks/review_refresh_capability_matrix.bat` refreshes the long opt-in check table. It is a reference view, not a required step.
+Helper wrappers cover benchmarks, checks, state management, model commands, framework builds,
+updates and landing. Their `.bat` files sit under `scripts/windows/` and the matching `.sh` mirrors
+under `scripts/linux/`.
 
-| Task | Guide |
-| --- | --- |
-| Coding with llama.cpp | [guide](launchers/llamacpp/README.md) |
-| Strata with Pi | [guide](launchers/strata/README.md) |
-| Coding agents | [launcher guide](launchers/coding_agent/README.md) |
-| Audio / TTS | [guide](launchers/speech/both/audiocpp/README.md) |
-| Koboldcpp + speech/images | [shared GPU](config/docs/SHARED-GPU.md), [swapping](config/docs/IMAGE-ON-DEMAND.md) |
-| Ports / proxies | [proxy principle](launchers/PROXIES.md) |
-| Language practice / ASR | [ASR guide](launchers/speech/asr/README.md), [comparison setup](tests/cases/speech/asr/RUNNER.md) |
-| Images | [settings](config/sdcpp/README.md) |
-| ComfyUI | [guide](config/comfyui/README.md) |
-| Framework updates | [category guide](download/frameworks/UPDATES.md) |
-| Model downloads/audit | [guide](download/README.md) |
-| Config sync | `python -m scripts.config.sync_configs`, [ownership](config/README.md) |
-| Code review | [review guide](review/README.md), [tool inventory](review/TOOLS.md) |
-| Tests | [test guide](tests/README.md) |
-| Benchmarks | [runners and measurement rules](benchmarks/README.md) |
-| Repository tools | [tools](tools/README.md) |
-| Shared runtime code | [process, engine, audio/upload and native binding helpers](launchers/shared/README.md) |
+Wrappers delegate to [_run.bat](windows/_run.bat) or [_run.sh](linux/_run.sh), which handle the venv,
+working directory, title, exit code and pause. Those runners call [_root.bat](windows/_root.bat) or
+[_root.sh](linux/_root.sh) to resolve the checkout. The layout check rejects a bare `pause` and
+requires each shell mirror to name the same `RUN_MODULE`.
 
-## Storage
-
-- `frameworks/<component>/`: third-party installations, under `llm/` for language models and `asr/` for speech recognition.
-- `data/<component>/`: weights and runtime data, derived from `project_config.COMPONENTS`.
-- `scripts/{config,launchers}/<component>/`: owned configuration and code.
-- `scripts/shared/`: helpers a launcher, benchmark and test all call. Host checks live in [platform/selection.py](shared/platform/selection.py). callers import [platform/api.py](shared/platform/api.py) instead of branching on OS names, and OS-specific modules stay under `windows/` or `linux/`.
-### Test and runtime paths
-
-- `scripts/tests/{cases,ui}/<component>/`: test sources and assets. Results mirror cases under `runs/tests/`.
-- `scripts/benchmarks/<area>/`: performance runners and measurement support. Results go under `data/benchmarks/`.
-- `state/<component>/` and `{logs,cache,generated}/<component>/`: runtime artifacts.
-- `bat/`: routine launchers only.
+The manifest in [`src/tools/maintenance/batch_commands.py`](../src/tools/maintenance/batch_commands.py)
+is the single owner for generated wrappers. Change a title, module or fixed argument there, then run
+`python -m src.tools.maintenance.batch_commands --write`. Hand-written entry points stay in
+`SPECIAL_BATCHES`, including the ComfyUI launcher pair. Placement and naming:
+[folder rules](../.agents/rules/FOLDERS.md).

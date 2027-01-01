@@ -8,7 +8,7 @@ const HIDDEN_TAIL = /\|\s*Select-Object\s+-(?:Last|Skip)\b/i;
 
 // - only runs that outlive a turn need this: a command chain that completes in a second can stay as is
 const LONG_RUN =
-  /\bgraphify\s+(?:label|update|extract|build|cluster-only|export)\b|scripts\.(?:benchmarks|tests)\.|llama-server|\buv\s+(?:tool\s+)?install\b|\bpip\s+install\b|\bpytest\b/i;
+  /\bgraphify\s+(?:label|update|extract|build|cluster-only|export)\b|src\.(?:benchmarks|tests)\.|llama-server|\buv\s+(?:tool\s+)?install\b|\bpip\s+install\b|\bpytest\b/i;
 
 export const REASON =
   'Progress-hiding pipe refused: `Select-Object -Last` keeps every line until the run exits, so a long ' +

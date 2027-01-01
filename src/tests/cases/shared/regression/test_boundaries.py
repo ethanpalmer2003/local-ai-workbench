@@ -1,0 +1,210 @@
+"""Default-suite boundaries and the most common fixture drift are executable contracts."""
+
+import ast
+import ctypes
+import importlib
+import os
+import subprocess
+import sys
+import unittest
+from threading import Thread
+from unittest.mock import patch
+
+from src.config import project_config as project_cfg
+from src.tests.shared.model_free import fixture_processes, model_free_boundary
+from src.tests.shared.process_fixtures import running_process
+
+
+class TestBoundaries(unittest.TestCase):
+    def test_fixture_subprocess_scope_is_explicit_and_restored(self):
+        with model_free_boundary():
+            with fixture_processes():
+                sys.audit("subprocess.Popen", sys.executable, [], None, {})
+                with self.assertRaisesRegex(AssertionError, "Real process start"):
+                    sys.audit("subprocess.Popen", str(project_cfg.FRAMEWORKS_DIR / "engine.exe"), [], None, {})
+            with self.assertRaisesRegex(AssertionError, "Real process start"):
+                sys.audit("subprocess.Popen", sys.executable, [], None, {})
+
+    def test_real_process_launch_is_blocked_before_spawn(self):
+        with model_free_boundary(), self.assertRaisesRegex(AssertionError, "Real process start"):
+            subprocess.Popen([sys.executable, "-c", "pass"])
+
+    def test_framework_dll_loading_is_blocked_before_loading(self):
+        path = project_cfg.FRAMEWORKS_DIR / "regression-fixture-not-installed.dll"
+        with model_free_boundary(), self.assertRaisesRegex(AssertionError, "Real framework DLL"):
+            ctypes.CDLL(str(path))
+
+    def test_mocked_launch_remains_available(self):
+        process = running_process()
+        with model_free_boundary(), patch("subprocess.Popen", return_value=process):
+            self.assertIs(subprocess.Popen(["fixture"]), process)
+
+    def test_boundary_also_applies_to_fixture_threads(self):
+        errors = []
+
+        def attempted_launch():
+            try:
+                sys.audit("subprocess.Popen", "fixture", [], None, {})
+            except AssertionError as error:
+                errors.append(str(error))
+
+        with model_free_boundary():
+            thread = Thread(target=attempted_launch)
+            thread.start()
+            thread.join(timeout=2)
+            self.assertFalse(thread.is_alive())
+        self.assertEqual(len(errors), 1)
+
+    def test_owned_port_kill_refuses_unowned_listeners(self):
+        from src.shared import processes
+
+        kills: list[tuple[object, ...]] = []
+        with self.assertRaisesRegex(RuntimeError, "unowned listeners"):
+            processes.kill_owned_processes_on_ports(
+                [18501],
+                owned_pids=set(),
+                listening=lambda _port: [4242],
+                describe=lambda _pid: "node.exe | D:/work/repo/frameworks/pi",
+                kill=lambda *args, **_kwargs: kills.append(args),
+            )
+        self.assertEqual(kills, [])
+
+    def test_native_preflight_refuses_existing_session(self):
+        from src.tests.shared import native_suites
+
+        with self.assertRaisesRegex(RuntimeError, "refuse to stop an existing session"):
+            native_suites.refuse_existing_sessions(
+                listening=lambda port: [4242] if port == 18501 else [], describe=lambda _pid: "node.exe | strata"
+            )
+
+    def test_native_policy_refuses_and_restores(self):
+        from src.config import launcher_base as base_cfg
+        from src.tests.shared import native_suites
+
+        previous = base_cfg.LAUNCH.existing_service_policy
+        with native_suites.native_policy():
+            self.assertIs(base_cfg.LAUNCH.existing_service_policy, base_cfg.ExistingServicePolicy.ERROR)
+        self.assertIs(base_cfg.LAUNCH.existing_service_policy, previous)
+
+    def test_native_policy_exports_env_for_child_processes(self):
+        from src.tests.shared import native_suites
+
+        previous = os.environ.get("AI_EXISTING_SERVICE_POLICY")
+        previous_browser = os.environ.get("AI_NO_BROWSER")
+        with native_suites.native_policy():
+            self.assertEqual(os.environ.get("AI_EXISTING_SERVICE_POLICY"), "error")
+            self.assertEqual(os.environ.get("AI_NO_BROWSER"), "1")
+        self.assertEqual(os.environ.get("AI_EXISTING_SERVICE_POLICY"), previous)
+        self.assertEqual(os.environ.get("AI_NO_BROWSER"), previous_browser)
+
+    def test_browser_open_is_suppressed_in_native_policy(self):
+        from src.launchers.runtime import browser
+        from src.tests.shared import native_suites
+
+        opened: list[str] = []
+        with native_suites.native_policy():
+            self.assertFalse(browser.open_browser("http://localhost", opener=lambda url: opened.append(url) or True))
+        self.assertEqual(opened, [])
+
+    def test_audiocpp_probe_requests_complete_wav(self):
+        from src.tests.cases.suites import live_frameworks
+
+        self.assertIs(live_frameworks.audiocpp_payload()["stream"], False)
+
+    def test_progress_bar_reports_each_live_target(self):
+        import io
+
+        from src.tests.shared.progress import ProgressBar
+
+        stream = io.StringIO()
+        bar = ProgressBar(2, "launchers", stream=stream, step=1)
+        bar.update("sdcpp")
+        bar.update("audiocpp")
+        text = stream.getvalue()
+        self.assertIn("[PROGRESS] launchers", text)
+        self.assertIn("2/2 audiocpp", text)
+
+    def test_native_suite_dispatch(self):
+        from src.tests.cases.suites import frameworks_smoke as owner
+
+        calls: list[tuple[object, ...]] = []
+
+        def live(names: list[str]) -> bool:
+            calls.append(("live", names))
+            return True
+
+        def probes(names: list[str], yes: bool) -> bool:
+            calls.append(("probes", names, yes))
+            return True
+
+        self.assertEqual(
+            owner._run_native_suite("launchers", None, ["parakeet"], live_runner=live, probe_runner=probes), 0
+        )
+        self.assertEqual(calls, [("live", ["sdcpp", "audiocpp", "llamacpp", "kobold", "practice"])])
+        calls.clear()
+        self.assertEqual(
+            owner._run_native_suite("backends", None, ["parakeet"], live_runner=live, probe_runner=probes), 0
+        )
+        self.assertEqual(calls, [("probes", ["parakeet"], False)])
+
+    def test_native_targets_are_disjoint(self):
+        from src.tests.cases.suites import live_frameworks, quick_validation
+
+        self.assertEqual(set(live_frameworks.LAUNCHER_TARGETS) & set(quick_validation.PROBES), set())
+        self.assertNotIn("audiocpp", quick_validation.PROBES)
+        self.assertIn("parakeet", quick_validation.PROBES)
+
+    def test_every_test_case_class_is_registered(self):
+        """Discovery is by a `TestCase` base in the source, so a class it misses is dead coverage.
+
+        what an import finds, against what the source
+        scan in registry.py found
+        """
+        from src.tests.registry import TEST_CLASSES
+
+        registered = {(test_class.__module__, test_class.__name__) for test_class in TEST_CLASSES}
+        self.assertEqual(len(registered), len(TEST_CLASSES), "a class is listed twice")
+        missing = []
+        for path in sorted(project_cfg.TEST_CASES_DIR.rglob("test_*.py")):
+            if {"retired", "output"} & set(path.parts):
+                continue
+            module_name = ".".join(path.relative_to(project_cfg.BASE_DIR).with_suffix("").parts)
+            module = importlib.import_module(module_name)
+            defined = {
+                name
+                for name, value in vars(module).items()
+                if isinstance(value, type) and issubclass(value, unittest.TestCase) and value.__module__ == module_name
+            }
+            listed = {name for module_of, name in registered if module_of == module_name}
+            missing.extend(
+                f"{path.relative_to(project_cfg.TEST_CASES_DIR).as_posix()}:{name}" for name in sorted(defined - listed)
+            )
+        self.assertEqual(missing, [], "the source scan in src/tests/registry.py missed a class")
+        self.assertTrue(
+            all(issubclass(test_class, unittest.TestCase) for test_class in TEST_CLASSES),
+            "TEST_CLASSES holds something that is not a test case",
+        )
+
+    def test_a_case_module_names_its_subject_once(self):
+        """The file is `test_<subject>.py`. A subject that starts with "test" would read as test_test_."""
+        doubled = [
+            path.relative_to(project_cfg.TEST_CASES_DIR).as_posix()
+            for path in project_cfg.TEST_CASES_DIR.rglob("test_test_*.py")
+        ]
+        self.assertEqual(doubled, [], "name the subject once: test_<subject>.py")
+
+    def test_regressions_do_not_reintroduce_unconfigured_pid_mocks(self):
+        offenders = []
+        for path in project_cfg.TEST_CASES_DIR.rglob("*.py"):
+            tree = ast.parse(path.read_text(encoding="utf-8-sig"))
+            if not any(isinstance(node, ast.FunctionDef) and node.name.startswith("test_") for node in ast.walk(tree)):
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+                    continue
+                keys = {keyword.arg for keyword in node.keywords}
+                if node.func.id in ("Mock", "MagicMock") and "pid" in keys and "info" not in keys:
+                    offenders.append(f"{path.relative_to(project_cfg.TEST_CASES_DIR)}:{node.lineno}")
+        self.assertEqual(
+            offenders, [], "Use process_fixtures; psutil info mocks intentionally have a different contract"
+        )

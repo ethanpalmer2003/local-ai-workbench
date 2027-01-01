@@ -8,22 +8,22 @@ import { isWrite } from './support/tool_vocabulary.js';
 import { insideWorkspace } from './support/workspace.js';
 
 // - what an ad-hoc stack script reaches for, and what a stack's own launcher already owns
-const LAUNCHER_CALL = /launch_util|launch_module|scripts\.launchers|resolve_env/;
+const LAUNCHER_CALL = /launch_util|launch_module|src\.launchers|resolve_env/;
 const RUNS_PYTHON = /(?:^|[\s;&|])(?:uv run )?python[0-9.]*\s+(?:"([^"]+\.py)"|'([^']+\.py)'|(\S+\.py))/gi;
 
 export const REASON =
-  'Ad-hoc stack script refused: a Python file outside scripts/ references launcher helpers ' +
-  '(`scripts.launchers`, `launch_util`, `launch_module`, `resolve_env`), including monitoring or inspection ' +
+  'Ad-hoc stack script refused: a Python file outside src/ references launcher helpers ' +
+  '(`src.launchers`, `launch_util`, `launch_module`, `resolve_env`), including monitoring or inspection ' +
   'imports. That bypasses the launcher, which owns port clearing, supervision and teardown. Move a reusable ' +
-  'runner under `scripts/`, or keep a scratch script free of launcher imports and talk to the running service ' +
-  'over HTTP. Start a stack through its launcher (routine entry points: `bat/README.md`; modules under ' +
-  '`scripts.launchers`), read readiness from its port, and stop it with ' +
-  '`python -m scripts.launchers.kill_all_services`. For one live llama.cpp check use ' +
-  '`python -m scripts.launchers.llamacpp.llamacpp --probe`.';
+  'runner under `src/`, or keep a scratch script free of launcher imports and talk to the running service ' +
+  'over HTTP. Start a stack through its launcher (routine entry points: `bin/README.md`; modules under ' +
+  '`src.launchers`), read readiness from its port, and stop it with ' +
+  '`python -m src.launchers.kill_all_services`. For one live llama.cpp check use ' +
+  '`python -m src.launchers.llamacpp.llamacpp --probe`.';
 
-/** Whether a path is a maintained Python script under the repository's `scripts/` tree. */
+/** Whether a path is a maintained Python script under the repository's `src/` tree. */
 function inScripts(workspace, path) {
-  return insideWorkspace(workspace, path).split(/[\\/]/)[0].toLowerCase() === 'scripts';
+  return insideWorkspace(workspace, path).split(/[\\/]/)[0].toLowerCase() === 'src';
 }
 
 /** Whether a written Python file would start or stop a stack itself. */
@@ -32,7 +32,7 @@ export function adhocScript(workspace, path, content) {
   return !inScripts(workspace, path);
 }
 
-/** Whether a shell command runs a Python file outside `scripts/` that reaches for the launchers. */
+/** Whether a shell command runs a Python file outside `src/` that reaches for the launchers. */
 export function adhocRun(workspace, command, readFile = (file) => readFileSync(file, 'utf8')) {
   for (const match of command.matchAll(RUNS_PYTHON)) {
     const target = match[1] ?? match[2] ?? match[3] ?? '';

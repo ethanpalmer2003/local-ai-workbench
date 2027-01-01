@@ -1,9 +1,9 @@
 # Speech rate feature
 
-Implement the `speech_rate` feature in `scripts/benchmarks/language/language_corpus.py`.
+Implement the `speech_rate` feature in `src/benchmarks/language/language_corpus.py`.
 
 The module already loads the corpus manifest through `fleurs.spec()` (from
-`scripts.download.benchmarks`). Add a `speech_rate()` function there returning the characters-per-second
+`src.download.benchmarks`). Add a `speech_rate()` function there returning the characters-per-second
 bands a synthesized sentence must fall inside to count as speech, as a dict with exactly two keys:
 
 - `latin`: default `(9.0, 28.0)`
@@ -22,4 +22,4 @@ bands a synthesized sentence must fall inside to count as speech, as a dict with
 - Each call returns a fresh dict, so mutating a returned band never changes later calls.
 
 Callers read `bands["latin"]` and `bands["cjk"]` as `(low, high)` pairs, for example in
-`scripts/benchmarks/language/framework_compare.py`.
+`src/benchmarks/language/framework_compare.py`.
