@@ -27,7 +27,7 @@ from scripts.shared.io import staleness
 from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
 
-LABEL = model_cfg.ModelId.EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0_UNSLOTH.value
+LABEL = model_cfg.ModelId.LLM_EMBEDDING_EMBEDDINGGEMMA_2_Q8_0_UNSLOTH_GGUF.value
 DEFAULT_THRESHOLD = 0.90
 CODE_THRESHOLD = 0.95
 CODE_MIN_LINES = 3

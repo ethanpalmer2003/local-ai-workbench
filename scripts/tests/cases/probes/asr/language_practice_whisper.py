@@ -159,7 +159,7 @@ def main() -> None:
     engine = profile_cfg.AsrStartupEngine(args.transcription_engine)
     context = dict(require_native_execution("Language-practice ASR integration"))
     _require_free_sessions()
-    speech_cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-IQ4_XS"
+    speech_cfg.KOBOLDCPP_SERVICE.model = "llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf"
     speech_cfg.KOBOLDCPP_SERVICE.transcription_engine = engine
     speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_host, speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port = "127.0.0.1", 18886
     speech_cfg.KOBOLDCPP_KCPPS_ARGS.update(port=18885, port_param=18885)

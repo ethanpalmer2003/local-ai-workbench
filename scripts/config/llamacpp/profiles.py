@@ -39,7 +39,7 @@ SPECULATION: dict[str, str] = {"spec-type": "draft-mtp,ngram-mod", "spec-draft-n
 def _qwen4_profile(label: str) -> LLMProfile:
     """The shared Qwen4 recipe: CPU PLE offload, 20 CPU MoE layers, speculation, reasoning on low."""
     base = _model_base(label, "qwen4.ini")
-    base.ple = "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE"
+    base.ple = "llm/coding_models/Qwen4-35B-A3B-Q8_K_XL-PLE.gguf"
     return _with_flags(
         _with_extra(
             base,
@@ -56,9 +56,9 @@ def _qwen4_profile(label: str) -> LLMProfile:
     )
 
 
-QWEN4_DEFAULTS = _qwen4_profile("llamacpp/Qwen4-35B-A3B-UD-IQ4_XS")
+QWEN4_DEFAULTS = _qwen4_profile("llm/coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf")
 
-GLIMMER_BASE = replace(_model_base("llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS", "glimmer.ini"), dense=True)
+GLIMMER_BASE = replace(_model_base("llm/coding_models/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf", "glimmer.ini"), dense=True)
 GLIMMER_DEFAULTS = _with_flags(
     _with_extra(GLIMMER_BASE, **{"ctx-size": str(contexts.REPO_WORK), "reasoning-effort": "low", "fit": "off"}),
     "--reasoning",

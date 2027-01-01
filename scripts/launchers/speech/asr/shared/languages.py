@@ -12,7 +12,7 @@ from scripts.launchers.speech.asr import selector
 from scripts.launchers.speech.asr.shared import practice_models
 
 _LLM_LANGUAGE_SUMMARY = {
-    "llamacpp/gemma-4-E4B-it-IQ4_XS": {
+    "llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf": {
         "model": "Gemma 4 E4B",
         "languages": None,
         "notes": "35+ languages supported out of the box, pre-trained on 140+ languages.",

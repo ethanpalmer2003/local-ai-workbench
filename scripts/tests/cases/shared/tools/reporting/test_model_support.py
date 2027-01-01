@@ -12,9 +12,9 @@ from scripts.tools.reporting import model_support
 class ModelSupportTests(unittest.TestCase):
     def test_a_catalog_entry_reports_whether_its_weights_are_installed(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            model = ModelDownload("llamacpp", "llamacpp/Qwen4-35B-A3B", None, str(Path(folder) / "qwen4.gguf"))
+            model = ModelDownload("llamacpp", "llm/coding_models/Qwen4-35B-A3B", None, str(Path(folder) / "qwen4.gguf"))
             rows = list(model_support._catalog_rows("qwen4", [model]))
-            self.assertEqual(rows[0][1], "llamacpp/Qwen4-35B-A3B")
+            self.assertEqual(rows[0][1], "llm/coding_models/Qwen4-35B-A3B")
             self.assertEqual(rows[0][3], "no")
 
     def test_a_profile_resolves_its_model_label_through_the_catalog(self):

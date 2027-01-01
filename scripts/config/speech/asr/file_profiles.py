@@ -66,13 +66,13 @@ ASR_FILE_PROFILES = {
             "--family",
             "cohere_asr2",
             "--model",
-            _weight("speech/asr/audiocpp/cohere-transcribe-2.0-q8_0"),
+            _weight("asr/cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0.gguf"),
             "--audio",
             "{input}",
             "--language",
             "{language}",
         ),
-        ("speech/asr/audiocpp/cohere-transcribe-2.0-q8_0",),
+        ("asr/cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0.gguf",),
         {"offline": ()},
         server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
         server_executable=_binary("speech/both/audiocpp", "vulkan/audiocpp_server.exe"),
@@ -85,13 +85,13 @@ ASR_FILE_PROFILES = {
             "transcribe",
             "{input}",
             "--model",
-            _weight("speech/asr/nemo-speechcpp/nemotron-3.5-q8_0"),
+            _weight("asr/nemotron-3.5-q8_0/nemotron-3.5-q8_0.gguf"),
             "--backend",
             "vulkan",
             "--language",
             "{language}",
         ),
-        ("speech/asr/nemo-speechcpp/nemotron-3.5-q8_0",),
+        ("asr/nemotron-3.5-q8_0/nemotron-3.5-q8_0.gguf",),
         {"offline": (), "streaming": ("--stream",), "live": ("--live",)},
         streaming_kind="cache-aware Nemotron; recorded chunks or microphone",
         server_arguments=("serve", "--asr-model", "{model}", "--backend", "vulkan", "--port", "{port}", "--no-ui"),
@@ -101,7 +101,7 @@ ASR_FILE_PROFILES = {
         _binary("speech/asr/speechcpp", "vulkan/speech.exe"),
         (
             "asr",
-            _weight("speech/asr/speechcpp/qwen3-asr-0.6b-q8_0"),
+            _weight("asr/qwen3-asr-0.6b-q8_0/Qwen3-ASR-0.6B-Q8_0.gguf"),
             "--device",
             "gpu",
             "--threads",
@@ -110,8 +110,8 @@ ASR_FILE_PROFILES = {
             "{language}",
             "{input}",
         ),
-        ("speech/asr/speechcpp/qwen3-asr-0.6b-q8_0", "speech/asr/speechcpp/silero-vad"),
-        {"offline": (), "live": ("--vad", _weight("speech/asr/speechcpp/silero-vad"), "--live")},
+        ("asr/qwen3-asr-0.6b-q8_0/Qwen3-ASR-0.6B-Q8_0.gguf", "asr/silero-vad/silero-vad-309K-v6.2-F32.gguf"),
+        {"offline": (), "live": ("--vad", _weight("asr/silero-vad/silero-vad-309K-v6.2-F32.gguf"), "--live")},
         streaming_kind="VAD-delimited Qwen utterances; not a native streaming Qwen model",
         server_arguments=("serve", "{model}", "--device", "gpu", "--threads", "4", "--port", "{port}"),
     ),
@@ -126,7 +126,7 @@ ASR_FILE_PROFILES["audiocpp-vulkan"] = FileAsrProfile(
         "--family",
         "nemotron_asr",
         "--model",
-        _weight("speech/asr/audiocpp/nemotron-3.5-q8_0"),
+        _weight("asr/nemotron-3.5-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf"),
         "--backend",
         "vulkan",
         "--audio",
@@ -134,7 +134,7 @@ ASR_FILE_PROFILES["audiocpp-vulkan"] = FileAsrProfile(
         "--language",
         "{language}",
     ),
-    ("speech/asr/audiocpp/nemotron-3.5-q8_0",),
+    ("asr/nemotron-3.5-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",),
     {"offline": (), "streaming": ("--mode", "streaming")},
     streaming_kind="cache-aware Nemotron; recorded chunks; separate AudioCpp GGUF",
     server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
@@ -158,7 +158,7 @@ ASR_FILE_PROFILES["audiocpp-qwen3"] = FileAsrProfile(
         "--family",
         "qwen3_asr",
         "--model",
-        _weight("speech/asr/audiocpp/qwen3-asr-1.7b-q8_0"),
+        _weight("asr/qwen3-asr-1.7b-q8_0/qwen3-asr-1.7b-q8_0.gguf"),
         "--backend",
         "vulkan",
         "--audio",
@@ -167,7 +167,7 @@ ASR_FILE_PROFILES["audiocpp-qwen3"] = FileAsrProfile(
         "{language}",
         *_options("--session-option", QWEN3_SESSION),
     ),
-    ("speech/asr/audiocpp/qwen3-asr-1.7b-q8_0",),
+    ("asr/qwen3-asr-1.7b-q8_0/qwen3-asr-1.7b-q8_0.gguf",),
     {"offline": (), "streaming": ("--mode", "streaming")},
     streaming_kind="native streaming Qwen3 checkpoint; separate AudioCpp GGUF from the llama.cpp file",
     server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
@@ -178,25 +178,43 @@ ASR_FILE_PROFILES["audiocpp-qwen3"] = FileAsrProfile(
 )
 
 for key, label, streaming, streaming_kind, accepts_language in (
-    ("parakeetcpp-v3", "parakeet-tdt-0.6b-v3-q8_0", False, "offline multilingual Parakeet v3", False),
-    ("parakeetcpp-fluid", "fluid-speech-pro-q8_0", False, "offline multilingual Fluid Speech Pro", False),
-    ("parakeetcpp-nemotron-streaming", "nemotron-3.5-streaming-q8_0", True, "cache-aware Nemotron", True),
+    (
+        "parakeetcpp-v3",
+        "asr/parakeet-tdt-0.6b-v3-q8_0/tdt-0.6b-v3-q8_0.gguf",
+        False,
+        "offline multilingual Parakeet v3",
+        False,
+    ),
+    (
+        "parakeetcpp-fluid",
+        "asr/fluid-speech-pro-q8_0/fluid-speech-pro-q8_0.gguf",
+        False,
+        "offline multilingual Fluid Speech Pro",
+        False,
+    ),
+    (
+        "parakeetcpp-nemotron-streaming",
+        "asr/nemotron-3.5-streaming-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
+        True,
+        "cache-aware Nemotron",
+        True,
+    ),
 ):
-    vad = ("--vad", "--vad-model", _weight("speech/asr/parakeetcpp/silero-vad-f16"))
+    vad = ("--vad", "--vad-model", _weight("asr/silero-vad-f16/silero-vad-f16.gguf"))
     ASR_FILE_PROFILES[key] = FileAsrProfile(
         "speech/asr/parakeetcpp",
         _binary("speech/asr/parakeetcpp", "vulkan/parakeet-cli.exe"),
         (
             "transcribe",
             "--model",
-            _weight("speech/asr/parakeetcpp/" + label),
+            _weight(label),
             "--input",
             "{input}",
             "--threads",
             "4",
             *(("--lang", "{language}") if streaming else ()),
         ),
-        ("speech/asr/parakeetcpp/" + label, "speech/asr/parakeetcpp/silero-vad-f16"),
+        (label, "asr/silero-vad-f16/silero-vad-f16.gguf"),
         {"offline": vad, **({"streaming": ("--stream",)} if streaming else {})},
         languages=() if streaming else ("auto",),
         streaming_kind=streaming_kind,
@@ -233,13 +251,12 @@ def _configured_frameworks(usage: dict[str, set[str]]) -> None:
                 usage.setdefault(label, set()).add(framework)
 
 
-def _fallback_frameworks(usage: dict[str, set[str]]) -> None:
-    for model in model_cfg.MODELS:
-        if model.category != "asr" or model.label in usage:
-            continue
-        parts = model.group.split("/")
-        if len(parts) >= 3 and parts[:2] == ["speech", "asr"]:
-            usage.setdefault(model.label, set()).add(parts[2])
+ASR_HELPER_FRAMEWORKS = {"asr/silero-vad/silero_vad_16k.safetensors": ("audiocpp",)}
+
+
+def _helper_frameworks(usage: dict[str, set[str]]) -> None:
+    for label, frameworks in ASR_HELPER_FRAMEWORKS.items():
+        usage.setdefault(label, set()).update(frameworks)
 
 
 def model_frameworks() -> dict[str, tuple[str, ...]]:
@@ -247,5 +264,5 @@ def model_frameworks() -> dict[str, tuple[str, ...]]:
     usage: dict[str, set[str]] = {}
     _profile_frameworks(usage)
     _configured_frameworks(usage)
-    _fallback_frameworks(usage)
+    _helper_frameworks(usage)
     return {label: tuple(sorted(frameworks)) for label, frameworks in sorted(usage.items())}

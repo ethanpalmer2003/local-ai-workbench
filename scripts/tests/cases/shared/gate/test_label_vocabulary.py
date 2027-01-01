@@ -67,12 +67,8 @@ class LabelVocabularyTests(unittest.TestCase):
                     self.assertIn(model.speech_class, catalog.SPEECH_CLASSES)
                 else:
                     self.assertIsNone(model.speech_class)
-        self.assertEqual(
-            profile_cfg.tts_class_for("speech/tts/audiocpp/breeze-tts-2-q4_0"), catalog.SpeechClass.VOICE_DESIGN
-        )
-        self.assertEqual(
-            profile_cfg.tts_class_for("speech/tts/audiocpp/supertonic-3-q8_0"), catalog.SpeechClass.FAST_MULTILINGUAL
-        )
+        self.assertEqual(profile_cfg.tts_class_for("tts/breeze-tts-2-q4_0.gguf"), catalog.SpeechClass.VOICE_DESIGN)
+        self.assertEqual(profile_cfg.tts_class_for("tts/supertonic-3-q8_0.gguf"), catalog.SpeechClass.FAST_MULTILINGUAL)
         self.assertEqual(profile_cfg.tts_class_for("unknown/model"), catalog.SpeechClass.NONE)
 
     @requires_model_check
@@ -104,19 +100,19 @@ class LabelVocabularyTests(unittest.TestCase):
         )
         self.assertEqual(
             {row.label for row in models.MODELS if row.category == "embedding"},
-            {"embeddings/embeddinggemma-2-Q8_0-unsloth"},
+            {"llm/embedding/embeddinggemma-2-Q8_0-unsloth.gguf"},
         )
         self.assertEqual(
             {row.label for row in models.MODELS if row.category == "llm-coding"},
             {
-                "llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS",
-                "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS",
-                "llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE",
+                "llm/coding_models/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf",
+                "llm/coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf",
+                "llm/coding_models/Qwen4-35B-A3B-Q8_K_XL-PLE.gguf",
             },
         )
         self.assertEqual(
             {row.label for row in models.MODELS if row.category == "llm-multilingual"},
-            {"llamacpp/gemma-4-E4B-it-IQ4_XS"},
+            {"llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf"},
         )
         self.assertTrue({"llm-chat", "tts-multilingual"} <= set(catalog.CATEGORIES))
         self.assertTrue(any(row.category == "tts-multilingual" for row in models.MODELS))

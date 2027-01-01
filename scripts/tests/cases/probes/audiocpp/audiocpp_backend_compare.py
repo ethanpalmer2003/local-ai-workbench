@@ -48,17 +48,12 @@ class TtsProfile:
 
 PROFILES = {
     "breeze2": TtsProfile(
-        "breeze-q4-test",
-        "Breeze TTS 2 Q4_0",
-        model_cfg.path("speech/tts/audiocpp/breeze-tts-2-q4_0"),
-        "breeze_tts",
-        123,
-        {},
+        "breeze-q4-test", "Breeze TTS 2 Q4_0", model_cfg.path("tts/breeze-tts-2-q4_0.gguf"), "breeze_tts", 123, {}
     ),
     "supertonic": TtsProfile(
         "supertonic-test",
         "Supertonic 3 Q8_0",
-        model_cfg.path("speech/tts/audiocpp/supertonic-3-q8_0"),
+        model_cfg.path("tts/supertonic-3-q8_0.gguf"),
         "supertonic",
         1234,
         {"voice_id": "F1"},

@@ -101,7 +101,7 @@ class FileProfiles(unittest.TestCase):
     def test_live_modes_use_local_vad_and_do_not_include_fake_file(self):
         command = _build_command("speechcpp", None, "live")
         self.assertIn("--live", command)
-        self.assertIn(str(model_cfg.path("speech/asr/speechcpp/silero-vad")), command)
+        self.assertIn(str(model_cfg.path("asr/silero-vad/silero-vad-309K-v6.2-F32.gguf")), command)
         self.assertNotIn("None", command)
         with self.assertRaisesRegex(ValueError, "input"):
             _build_command("speechcpp", None)

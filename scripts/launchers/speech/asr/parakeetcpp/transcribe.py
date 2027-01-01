@@ -40,9 +40,9 @@ def _validate(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None
 def _profile_model(profile: str, settings: speech_cfg.ParakeetcppAsrStartupRequestSettings) -> Path:
     return {
         "110m": settings.model,
-        "v3": model_cfg.path("speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0"),
-        "fluid": model_cfg.path("speech/asr/parakeetcpp/fluid-speech-pro-q8_0"),
-        "nemotron": model_cfg.path("speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0"),
+        "v3": model_cfg.path("asr/parakeet-tdt-0.6b-v3-q8_0/tdt-0.6b-v3-q8_0.gguf"),
+        "fluid": model_cfg.path("asr/fluid-speech-pro-q8_0/fluid-speech-pro-q8_0.gguf"),
+        "nemotron": model_cfg.path("asr/nemotron-3.5-streaming-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf"),
     }[profile]
 
 

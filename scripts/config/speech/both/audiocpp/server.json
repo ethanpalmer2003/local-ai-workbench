@@ -5,21 +5,21 @@
   "lazy_load": true,
   "models": [
     {
-      "id": "speech/tts/audiocpp/breeze-tts-2-q4_0",
+      "id": "tts/breeze-tts-2-q4_0.gguf",
       "family": "breeze_tts",
       "path": "{AI_ROOT}/data/tts/breeze-tts-2-q4_0.gguf",
       "task": "clon",
       "mode": "streaming"
     },
     {
-      "id": "speech/tts/audiocpp/breeze-tts-2-q4_0-design",
+      "id": "tts/breeze-tts-2-q4_0.gguf-design",
       "family": "breeze_tts",
       "path": "{AI_ROOT}/data/tts/breeze-tts-2-q4_0.gguf",
       "task": "tts",
       "mode": "streaming"
     },
     {
-      "id": "speech/tts/audiocpp/supertonic-3-q8_0",
+      "id": "tts/supertonic-3-q8_0.gguf",
       "family": "supertonic",
       "path": "{AI_ROOT}/data/tts/supertonic-3-q8_0.gguf",
       "task": "tts",
@@ -29,7 +29,7 @@
       }
     },
     {
-      "id": "speech/tts/audiocpp/kokoro-audiocpp-multilingual-q8_0",
+      "id": "tts/kokoro-82m-multilingual-q8_0.gguf",
       "family": "kokoro_tts",
       "path": "{AI_ROOT}/data/tts/kokoro-82m-multilingual-q8_0.gguf",
       "task": "tts",
@@ -40,7 +40,7 @@
       }
     },
     {
-      "id": "speech/tts/audiocpp/fish-drama3-q2",
+      "id": "tts/drama-3-backbone-8bit-experts-Q2_K.gguf",
       "family": "fish_drama3",
       "path": "{AI_ROOT}/data/tts/drama-3-backbone-8bit-experts-Q2_K.gguf",
       "task": "tts",

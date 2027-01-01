@@ -9,7 +9,7 @@ from scripts.config.shared import contexts
 
 class Qwen4ProfileTests(unittest.TestCase):
     def test_qwen4_names_the_strata_q4_catalog_entry(self):
-        label = "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS"
+        label = "llm/coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf"
         self.assertEqual(profiles.QWEN4_DEFAULTS.model, label)
         self.assertTrue(model_cfg.path(label).is_file())
 
@@ -76,7 +76,7 @@ class Qwen4ProfileTests(unittest.TestCase):
         from scripts.config import project_config as project_cfg
         from scripts.launchers.llamacpp.llamacpp import _model_path
 
-        label = "llamacpp/gemma-4-E4B-it-IQ4_XS"
+        label = "llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf"
         absolute = model_cfg.path(label)
         self.assertEqual(_model_path(label), absolute)
         self.assertEqual(_model_path(str(absolute)), absolute)

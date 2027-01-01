@@ -133,7 +133,7 @@ def configuration(engine, automatic, clip, run, port):
         path.write_text(json.dumps(audio_config(engine, mode="streaming")), encoding="utf-8")
         cmd = [part.replace("{config}", str(path)) for part in cmd]
     if protocol == "speech" and automatic:
-        cmd.insert(3, str(model_cfg.path("speech/asr/speechcpp/silero-vad")))
+        cmd.insert(3, str(model_cfg.path("asr/silero-vad/silero-vad-309K-v6.2-F32.gguf")))
     audio, source_rate = decode_audio(clip["file"])
     pcm = (mono_resample(audio, source_rate, target_rate=rate).clip(-1, 1) * 32767).astype("<i2").tobytes()
     speech_bytes = len(pcm)
@@ -241,7 +241,7 @@ def main():
     selected = [(engine, automatic) for engine, automatic in ENGINES if not args.engines or engine in args.engines]
     models = {engine: model_cfg.path(ASR_FILE_PROFILES[engine].models[0]) for engine, _ in selected}
     if any(engine == "speechcpp" and automatic for engine, automatic in selected):
-        models["speechcpp-vad"] = model_cfg.path("speech/asr/speechcpp/silero-vad")
+        models["speechcpp-vad"] = model_cfg.path("asr/silero-vad/silero-vad-309K-v6.2-F32.gguf")
     report["provenance"] = provenance.block(
         subject="speech/asr/shared/latency",
         config={"engines": [engine for engine, _ in selected], "limits": report["limits"]},

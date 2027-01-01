@@ -24,10 +24,10 @@ class ModelCatalogTests(unittest.TestCase):
 
         expected = {row.label for row in models.MODELS if row.category in models.CHAT_CATEGORIES}
         self.assertEqual({row["id"] for row in chat_models.catalog()}, expected)
-        self.assertTrue(any(key.startswith("koboldcpp/") for key in expected))
+        self.assertTrue(any(key.startswith("llm/chat_models/") for key in expected))
         self.assertFalse(any("mmproj" in key.lower() for key in expected))
         with self.assertRaises(ValueError):
-            chat_models.path("llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16")
+            chat_models.path("llm/multilingual_models/mmproj-BF16.gguf")
 
     def test_audit_and_metadata_keep_registry_coverage(self):
         from scripts.config.models import api as models
@@ -36,7 +36,7 @@ class ModelCatalogTests(unittest.TestCase):
         self.assertTrue(all(row.path.is_relative_to(model_sync.MODEL_ROOTS[row.group]) for row in models.MODELS))
         self.assertNotIn("strata", model_sync.MODEL_ROOTS, "retired Strata model data is not scanned")
         rows = analyze_model._discover(installed=lambda _roots: set())
-        gemma = next(row for row in models.MODELS if row.label == "llamacpp/gemma-4-E4B-it-IQ4_XS")
+        gemma = next(row for row in models.MODELS if row.label == "llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf")
         metadata = rows[str(gemma.path.resolve())]["registry"][0]
         self.assertNotIn("roles", metadata)
 
@@ -336,7 +336,7 @@ class ModelCatalogTests(unittest.TestCase):
             "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/"
             "UD-Q5_K_S/Qwen4-35B-A3B-UD-Q5_K_S-00002-of-00002.gguf"
         )
-        model = download.ModelDownload("llamacpp", "llamacpp/Qwen4-35B-A3B-UD-Q5_K_S", url, "model.gguf")
+        model = download.ModelDownload("llamacpp", "llm/coding_models/Qwen4-35B-A3B-UD-Q5_K_S", url, "model.gguf")
         calls: list[tuple[object, ...]] = []
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)

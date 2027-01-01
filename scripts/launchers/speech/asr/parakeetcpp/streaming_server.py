@@ -121,7 +121,8 @@ class _StreamingHandler(BaseHTTPRequestHandler):
 def _serve(port: int) -> None:
     os.environ["PARAKEET_DEVICE"] = "cpu"
     model = Model(
-        speech_cfg.PARAKEETCPP_STREAM_LIBRARY, model_cfg.path("speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0")
+        speech_cfg.PARAKEETCPP_STREAM_LIBRARY,
+        model_cfg.path("asr/nemotron-3.5-streaming-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf"),
     )
     handler = type("Handler", (_StreamingHandler,), {"model": model, "lock": threading.Lock()})
     try:

@@ -39,7 +39,7 @@ class WorkbenchModelTests(unittest.TestCase):
             base = Path(folder)
             models = [
                 SimpleNamespace(
-                    label="speech/asr/audiocpp/cohere-transcribe-2.0-q8_0",
+                    label="asr/cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0.gguf",
                     group="speech/asr/audiocpp",
                     category="asr",
                     path=base / "missing-audio.gguf",
@@ -47,7 +47,7 @@ class WorkbenchModelTests(unittest.TestCase):
                     notes="",
                 ),
                 SimpleNamespace(
-                    label="speech/asr/llamacpp/cohere-transcribe-2.0-q8_0",
+                    label="asr/cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0-main.gguf",
                     group="speech/asr/llamacpp",
                     category="asr",
                     path=base / "missing-llama.gguf",
@@ -55,7 +55,7 @@ class WorkbenchModelTests(unittest.TestCase):
                     notes="",
                 ),
                 SimpleNamespace(
-                    label="imagegen/nova3d-xl",
+                    label="image/nova3d-xl",
                     group="imagegen",
                     category="image",
                     path=base / "missing-image.bin",
@@ -90,10 +90,16 @@ class WorkbenchModelTests(unittest.TestCase):
                 models=models, packages=(), measured_reader=lambda: {}, measurement_reader=lambda: measurements
             )
             by_id = {row["id"]: row for row in rows}
-            self.assertEqual(by_id["speech/asr/audiocpp/cohere-transcribe-2.0-q8_0"]["real_vram_mb"], 2304.6)
-            self.assertEqual(len(by_id["speech/asr/audiocpp/cohere-transcribe-2.0-q8_0"]["measurements"]), 1)
-            self.assertIsNone(by_id["speech/asr/llamacpp/cohere-transcribe-2.0-q8_0"]["real_vram_mb"])
-            self.assertEqual(by_id["imagegen/nova3d-xl"]["real_vram_mb"], 3254.5)
+            self.assertEqual(
+                by_id["asr/cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0.gguf"]["real_vram_mb"], 2304.6
+            )
+            self.assertEqual(
+                len(by_id["asr/cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0.gguf"]["measurements"]), 1
+            )
+            self.assertIsNone(
+                by_id["asr/cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0-main.gguf"]["real_vram_mb"]
+            )
+            self.assertEqual(by_id["image/nova3d-xl"]["real_vram_mb"], 3254.5)
             exposed = api.measurement_rows(measurements)
             self.assertEqual(
                 {row["model"] for row in exposed}, {"cohere-transcribe-2.0-q8_0", "nova3d-xl", "orphan-model"}
@@ -142,15 +148,15 @@ class WorkbenchModelTests(unittest.TestCase):
             {"model_id": f"z/{image.label.rsplit('/', 1)[-1]}", "framework": "sdcpp", "stage": "image"},
         ]
         measured = {row["model"]: row["context_tokens"] for row in api.measurement_rows(measurements)}
-        self.assertEqual(measured[coding.label.rsplit("/", 1)[-1]], contexts.REPO_WORK)
-        self.assertEqual(measured[chat.label.rsplit("/", 1)[-1]], contexts.CHAT)
-        self.assertIsNone(measured[image.label.rsplit("/", 1)[-1]])
+        self.assertEqual(measured[api._measurement_model_name(coding.label)], contexts.REPO_WORK)
+        self.assertEqual(measured[api._measurement_model_name(chat.label)], contexts.CHAT)
+        self.assertIsNone(measured[api._measurement_model_name(image.label)])
         self.assertEqual(contexts.model_context("llm-coding-dense"), contexts.REPO_WORK)
 
     def test_measurement_rows_collapse_builds_to_latest_per_combination(self):
         measurements = [
             {
-                "model_id": "speech/tts/audiocpp/breeze-tts-2-q4_0",
+                "model_id": "tts/breeze-tts-2-q4_0.gguf",
                 "framework": "audiocpp",
                 "stage": "tts",
                 "build": "vulkan",
@@ -334,14 +340,16 @@ class WorkbenchModelTests(unittest.TestCase):
     def test_asr_models_expose_profile_frameworks_and_model_folders(self):
         rows = api.model_rows()
         by_id = {row["id"]: row for row in rows}
-        self.assertEqual(by_id["speech/asr/audiocpp/cohere-transcribe-2.0-q8_0"]["frameworks"], ["audiocpp"])
-        self.assertEqual(by_id["speech/asr/audiocpp/silero-vad"]["frameworks"], ["audiocpp"])
-        self.assertEqual(by_id["speech/asr/llamacpp/qwen3-asr-1.7b"]["frameworks"], ["llamacpp"])
-        self.assertEqual(by_id["speech/asr/speechcpp/qwen3-asr-0.6b"]["frameworks"], ["speechcpp"])
-        self.assertEqual(by_id["speech/asr/whispercpp/large-v3-turbo-q5_0"]["frameworks"], ["whispercpp"])
+        self.assertEqual(
+            by_id["asr/cohere-transcribe-2.0-q8_0/cohere-transcribe-2.0-q8_0.gguf"]["frameworks"], ["audiocpp"]
+        )
+        self.assertEqual(by_id["asr/silero-vad/silero_vad_16k.safetensors"]["frameworks"], ["audiocpp"])
+        self.assertEqual(by_id["asr/qwen3-asr-1.7b-q8_0"]["frameworks"], ["llamacpp"])
+        self.assertEqual(by_id["asr/qwen3-asr-0.6b-q8_0"]["frameworks"], ["speechcpp"])
+        self.assertEqual(by_id["asr/large-v3-turbo-q5_0/ggml-large-v3-turbo-q5_0.bin"]["frameworks"], ["whispercpp"])
         asr_rows = [row for row in rows if row["category"] == "asr"]
         self.assertTrue(all(row["frameworks"] for row in asr_rows))
-        self.assertFalse(by_id["koboldcpp/TheDrummer_Amuse-Glummer-30B-v1-IQ3_XXS"]["frameworks"])
+        self.assertFalse(by_id["llm/chat_models/TheDrummer_Amuse-Glummer-30B-v1-IQ3_XXS.gguf"]["frameworks"])
         for row in asr_rows:
             for file_path in row["files"]:
                 parts = file_path.split("/")
@@ -518,17 +526,17 @@ class WorkbenchModelTests(unittest.TestCase):
 
         packages = {package.id: package for package in PACKAGES}
         self.assertTrue(is_media_package(packages["videogen/ltx-2.5"]))
-        self.assertTrue(is_media_package(packages["imagegen/flux3-klein"]))
-        self.assertFalse(is_media_package(packages["llamacpp/Qwen4-35B-A3B"]))
-        self.assertFalse(is_media_package(packages["llamacpp/gemma-4-E4B"]))
-        self.assertFalse(is_media_package(packages["speech/asr/speechcpp/qwen3-asr-0.6b"]))
-        self.assertFalse(is_media_package(packages["speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3"]))
-        self.assertEqual(media_member_group("videogen/gemma4-12b-with-proj-ltx-2.5-Q5_K_M"), "text_encoder")
-        self.assertEqual(media_member_group("videogen/ltx-2.5-22b-distilled-UD-Q4_K_XL"), "diffusion")
-        self.assertEqual(media_member_group("imagegen/qwen3vl-4b-UD-Q4_K_XL"), "text_encoder")
-        self.assertEqual(media_member_group("imagegen/flux-3-image-klein-UD-Q4_K_XL"), "diffusion")
-        self.assertEqual(media_member_group("imagegen/qwen3vl-8b-mmproj-q8_0"), "text_encoder")
-        self.assertEqual(media_member_group("imagegen/flux2-vae"), "diffusion")
+        self.assertTrue(is_media_package(packages["image/flux3-klein"]))
+        self.assertFalse(is_media_package(packages["llm/coding_models/Qwen4-35B-A3B"]))
+        self.assertFalse(is_media_package(packages["llm/multilingual_models/gemma-4-E4B"]))
+        self.assertFalse(is_media_package(packages["asr/qwen3-asr-0.6b-q8_0"]))
+        self.assertFalse(is_media_package(packages["asr/parakeet-tdt-0.6b-v3-q8_0"]))
+        self.assertEqual(media_member_group("videogen/clip/gemma4-12b-with-proj-ltx-2.5-Q5_K_M.gguf"), "text_encoder")
+        self.assertEqual(media_member_group("videogen/unet/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf"), "diffusion")
+        self.assertEqual(media_member_group("image/Qwen3-VL-4B-Instruct-UD-Q4_K_XL.gguf"), "text_encoder")
+        self.assertEqual(media_member_group("image/flux-3-image-klein-UD-Q4_K_XL.gguf"), "diffusion")
+        self.assertEqual(media_member_group("image/mmproj-qwen3vl-8b-it-q8_0.gguf"), "text_encoder")
+        self.assertEqual(media_member_group("image/flux2-vae.safetensors"), "diffusion")
 
     def test_sidecar_package_stays_unmerged(self):
         from scripts.config.models.packages import ModelPackage
@@ -580,12 +588,12 @@ class WorkbenchModelTests(unittest.TestCase):
     def test_nova_package_estimate_covers_all_model_files(self):
         from scripts.config.models.packages import PACKAGES, package_for_member
 
-        package = next(item for item in PACKAGES if item.id == "imagegen/nova3d-xl")
+        package = next(item for item in PACKAGES if item.id == "image/nova3d-xl")
         self.assertEqual(package.vram_ignore, ())
         self.assertEqual(len(package.members), 4)
-        self.assertEqual(package_for_member("imagegen/nova3DCGXL_ilV90_q4_K"), "imagegen/nova3d-xl")
-        self.assertEqual(package_for_member("imagegen/flux-3-image-klein-UD-Q4_K_XL"), "imagegen/flux3-klein")
-        self.assertEqual(package_for_member("imagegen/qwen-image-2.1-turbo-Q4_K_M"), "imagegen/qwen-image-2-1")
+        self.assertEqual(package_for_member("image/nova3DCGXL_ilV90_q4_K.gguf"), "image/nova3d-xl")
+        self.assertEqual(package_for_member("image/flux-3-image-klein-UD-Q4_K_XL.gguf"), "image/flux3-klein")
+        self.assertEqual(package_for_member("image/qwen-image-2.1-turbo-Q4_K_M.gguf"), "image/qwen-image-2-1")
 
     def test_qwen4_kv_cache_counts_full_attention_layers_only(self):
         from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib

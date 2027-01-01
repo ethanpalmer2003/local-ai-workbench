@@ -40,8 +40,8 @@ class AudioComparison(unittest.TestCase):
     def test_a_named_voice_model_reports_its_own_default(self):
         """a clone model answers with the configured voice, so the expectation reads the same owner."""
         for model, mode, voice, clone, instruction, guidance in (
-            ("speech/tts/audiocpp/supertonic-3-q8_0", "builtin", "F1", False, None, None),
-            ("speech/tts/audiocpp/kokoro-audiocpp-multilingual-q8_0", "builtin", "af_heart", False, None, None),
+            ("tts/supertonic-3-q8_0.gguf", "builtin", "F1", False, None, None),
+            ("tts/kokoro-82m-multilingual-q8_0.gguf", "builtin", "af_heart", False, None, None),
         ):
             if not model_cfg.path(model).is_file():
                 continue
@@ -53,7 +53,7 @@ class AudioComparison(unittest.TestCase):
             self.assertEqual(data["guidance_scale_option"], guidance, model)
 
     def test_only_a_reference_model_reports_the_clone_voice(self):
-        model = "speech/tts/audiocpp/breeze-tts-2-q4_0"
+        model = "tts/breeze-tts-2-q4_0.gguf"
         if not model_cfg.path(model).is_file():
             self.skipTest("Breeze weights are not installed")
         data = audiocpp_catalog.runtime_defaults(speech_cfg.AUDIOCPP_SERVICE, model)
@@ -68,7 +68,7 @@ class AudioComparison(unittest.TestCase):
         sources = audiocpp_proxy.RequestOptionSources(
             server_defaults=lambda _model: {}, declares_presets=lambda _model: True, default_voice=lambda _model: "F1"
         )
-        audiocpp_proxy._apply_request_options(payload, None, "speech/tts/audiocpp/supertonic-3-q8_0", sources=sources)
+        audiocpp_proxy._apply_request_options(payload, None, "tts/supertonic-3-q8_0.gguf", sources=sources)
         self.assertEqual(options["voice_id"], "F1")
 
     def test_a_request_option_the_model_does_not_declare_is_dropped(self):
@@ -148,7 +148,7 @@ class AudioComparison(unittest.TestCase):
                             {"id": speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value, "path": "missing.gguf"},
                             {"id": speech_cfg.AudiocppModel.BREEZE_DESIGN.value, "path": "breeze.gguf"},
                             {
-                                "id": model_cfg.ModelId.SPEECH_ASR_AUDIOCPP_QWEN3_ASR_1_7B_Q8_0.value,
+                                "id": model_cfg.ModelId.ASR_QWEN3_ASR_1_7B_Q8_0_QWEN3_ASR_1_7B_Q8_0_GGUF.value,
                                 "path": "breeze.gguf",
                             },
                         ]

@@ -27,7 +27,7 @@ class WorkflowDefaultsTests(unittest.TestCase):
         """
         self.assertIsNone(profile_cfg.KOBOLD_CHAT.asr_engine)
         self.assertEqual(speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value, profile_cfg.KOBOLD_CHAT.tts_voice)
-        self.assertTrue(profile_cfg.KOBOLD_CHAT.llm_model.startswith("koboldcpp/"))
+        self.assertTrue(profile_cfg.KOBOLD_CHAT.llm_model.startswith("llm/chat_models/"))
         self.assertEqual(profile_cfg.KOBOLD_CHAT.tts_model, speech_cfg.AUDIOCPP_SERVICE.model)
         self.assertIn(profile_cfg.KOBOLD_CHAT.tts_model, speech_cfg.BREEZE_MODELS)
         self.assertEqual(speech_cfg.KOBOLDCPP_SERVICE.model, profile_cfg.KOBOLD_CHAT.llm_model)

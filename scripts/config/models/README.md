@@ -20,10 +20,10 @@
 
 ## Qwen4 quant downloads fetch
 
-- Qwen4 quant downloads fetch only the main model shard (`-00001-of-00002.gguf`). Per-quant PLE shards and `engram/` tables are blocked. One shared Q8 PLE entry (`llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE`) is the only PLE source and the place to check PLE updates.
+- Qwen4 quant downloads fetch only the main model shard (`-00001-of-00002.gguf`). Per-quant PLE shards and `engram/` tables are blocked. One shared Q8 PLE entry (`llm/coding_models/Qwen4-35B-A3B-Q8_K_XL-PLE.gguf`) is the only PLE source and the place to check PLE updates.
 
 ```text
-python -m scripts.tools.maintenance.model_admin where "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS"
+python -m scripts.tools.maintenance.model_admin where "llm/coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf"
 python -m scripts.tools.maintenance.model_admin add --category llm-coding --label "llamacpp/..." --filename "coding_models/..." --url "https://..." --apply --download
 python -m scripts.tools.maintenance.model_admin remove "<label>" --to "<new-label>" --apply --download
 python -m scripts.tools.maintenance.model_admin remove "<label>" --delete-only --strip-references --apply
@@ -51,8 +51,8 @@ settings. Active defaults live in the [defaults map](../README.md#defaults-and-o
 
 | Family | Current local model | Status | Watch |
 | --- | --- | --- | --- |
-| Gemma | `llamacpp/gemma-4-E4B-it-IQ4_XS` (`llamacpp/gemma-4-E4B` package) | Installed. Multilingual model | Newer Gemma releases |
+| Gemma | `llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf` (`llm/multilingual_models/gemma-4-E4B` package) | Installed. Multilingual model | Newer Gemma releases |
 | Mistral | None tracked | Not installed. No catalog entry | Newer Mistral releases |
-| Qwen | `llamacpp/Qwen4-35B-A3B-UD-IQ4_XS` (`qwen4`) | Installed. Coding model on llama.cpp and Strata | Newer Qwen releases through `updates` |
+| Qwen | `llm/coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf` (`qwen4`) | Installed. Coding model on llama.cpp and Strata | Newer Qwen releases through `updates` |
 | Inkling | Inkling 2 Mini | Not working on this machine. No catalog entry | Newer Inkling release or compatible runtime |
-| Muse Glimmer | `llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS` (`glimmer`) | Installed. Initial screen passed. Full coding screen pending | Newer Muse Glimmer releases |
+| Muse Glimmer | `llm/coding_models/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf` (`glimmer`) | Installed. Initial screen passed. Full coding screen pending | Newer Muse Glimmer releases |

@@ -356,7 +356,7 @@ class LaunchCommands(unittest.TestCase):
                 return process, path, Path(folder) / "log"
 
             kobold.main(
-                ["--model", "llamacpp/gemma-4-E4B-it-IQ4_XS"],
+                ["--model", "llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf"],
                 service=service,
                 audio_service=audio_service,
                 image_service=image_service,

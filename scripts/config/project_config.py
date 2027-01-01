@@ -357,8 +357,22 @@ def model_destination(key: str, filename: str) -> str:
     return (component(key).models_dir.relative_to(DATA_DIR) / filename).as_posix()
 
 
+MODEL_PATH_GROUPS = (
+    ("asr/", "speech/asr"),
+    ("tts/", "speech/tts/audiocpp"),
+    ("image/", "imagegen"),
+    ("videogen/", "videogen"),
+    ("llm/embedding/", "embeddings"),
+    ("llm/chat_models/", "koboldcpp"),
+    ("llm/", "llamacpp"),
+)
+
+
 def model_group(label: str) -> str:
-    """The component that covers a model label: the longest registered prefix."""
+    """The component that covers a model label: data path prefix first, then component prefix."""
+    for prefix, owner in MODEL_PATH_GROUPS:
+        if label.startswith(prefix):
+            return owner
     owners = [key for key in COMPONENTS if label.startswith(key + "/")]
     if not owners:
         raise ValueError(f"Model label has no component owner: {label}")

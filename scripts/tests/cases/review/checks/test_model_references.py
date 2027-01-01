@@ -46,7 +46,7 @@ class ModelReferenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "model_quality.json"
             path.write_text(
-                json.dumps({"results": [{"model_ids": ["speech/tts/audiocpp/supertonic-3-q8_0", "stale/model"]}]}),
+                json.dumps({"results": [{"model_ids": ["tts/supertonic-3-q8_0.gguf", "stale/model"]}]}),
                 encoding="utf-8",
             )
             issues = model_references._quality_issues(catalog, path)
@@ -55,7 +55,7 @@ class ModelReferenceTests(unittest.TestCase):
 
     def test_workflow_model_filenames_must_match_the_catalog(self):
         catalog = {model.label: model for model in model_cfg.MODELS}
-        known = model_cfg.path("videogen/ltx-2.5-22b-distilled-UD-Q4_K_XL").name
+        known = model_cfg.path("videogen/unet/ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf").name
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "workflow.json"
             path.write_text(

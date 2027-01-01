@@ -40,7 +40,7 @@ def _seam_catalog(
 
 
 class ModelAdminTests(unittest.TestCase):
-    qwen4 = "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS"
+    qwen4 = "llm/coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf"
 
     def test_where_finds_catalog_and_profile_references(self):
         model = model_admin._model_for(self.qwen4)
@@ -156,7 +156,10 @@ class ModelAdminTests(unittest.TestCase):
 
         seams = model_admin.AdminSeams(command_replace=replace)
         self.assertEqual(
-            model_admin._command_remove(model, apply=False, to="llamacpp/gemma-4-E4B-it-IQ4_XS", seams=seams), 0
+            model_admin._command_remove(
+                model, apply=False, to="llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf", seams=seams
+            ),
+            0,
         )
         self.assertEqual(len(calls), 1)
         self.assertIs(calls[0][0], model)
@@ -233,7 +236,7 @@ class ModelAdminTests(unittest.TestCase):
 
     def test_replace_apply_rewrites_active_references_and_retires_old(self):
         old = model_admin._model_for(self.qwen4)
-        new = model_admin._model_for("llamacpp/gemma-4-E4B-it-IQ4_XS")
+        new = model_admin._model_for("llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf")
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             source = root / "config.py"
@@ -256,8 +259,8 @@ class ModelAdminTests(unittest.TestCase):
             self.assertEqual(syncs, [True])
 
     def test_rename_apply_rewrites_references_and_keeps_the_weight(self):
-        old = model_admin._model_for("videogen/ltx-2.5-video-vae-bf16")
-        new_label = "videogen/ltx-2.5-video-vae-bf16-renamed"
+        old = model_admin._model_for("videogen/vae/ltx-2.5-video-vae-bf16.safetensors")
+        new_label = "videogen/vae/ltx-2.5-video-vae-bf16.safetensors-renamed"
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             source = root / "config.py"
@@ -281,7 +284,7 @@ class ModelAdminTests(unittest.TestCase):
             self.assertEqual(syncs, [True])
 
     def test_recategorize_apply_changes_only_the_category(self):
-        model = model_admin._model_for("videogen/ltx-2.5-video-vae-bf16")
+        model = model_admin._model_for("videogen/vae/ltx-2.5-video-vae-bf16.safetensors")
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             catalog_file, _ids_file, syncs, seams = _seam_catalog(root, [catalog.entry_dict(model)])
@@ -319,7 +322,7 @@ class ModelAdminTests(unittest.TestCase):
 
     def test_replace_dry_run_prints_the_label_and_file_substitution(self):
         old = model_admin._model_for(self.qwen4)
-        new = model_admin._model_for("llamacpp/gemma-4-E4B-it-IQ4_XS")
+        new = model_admin._model_for("llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf")
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             self.assertEqual(
@@ -422,12 +425,12 @@ class DigestRecordingTests(unittest.TestCase):
 
 
 class ProfileRetirementTests(unittest.TestCase):
-    label = "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS"
+    label = "llm/coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf"
 
     def _profiles(self) -> dict[str, LLMProfile]:
         return {
             "qwen4": LLMProfile(model=self.label, ini="qwen4.ini", extra_args={"ctx-size": "32768"}),
-            "other": LLMProfile(model="llamacpp/gemma-4-E4B-it-IQ4_XS", ini="gemma.ini"),
+            "other": LLMProfile(model="llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf", ini="gemma.ini"),
         }
 
     def _text(self) -> str:
@@ -435,7 +438,7 @@ class ProfileRetirementTests(unittest.TestCase):
             "# - a comment over the base\n"
             f'BASE = model_base("{self.label}", "qwen4.ini")\n'
             'P32 = with_extra(BASE, **{"ctx-size": "32768"})\n'
-            'OTHER = model_base("llamacpp/gemma-4-E4B-it-IQ4_XS", "gemma.ini")\n'
+            'OTHER = model_base("llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf", "gemma.ini")\n'
             'LLAMACPP_PROFILES = {"qwen4": P32, "other": OTHER}\n'
             "def helper():\n"
             "    return BASE\n"
@@ -504,16 +507,18 @@ class ProfileRetirementTests(unittest.TestCase):
             self.assertTrue(existing.exists())
 
     def test_a_model_resolves_by_bare_filename_and_stem(self):
-        self.assertEqual(model_admin._model_for("glimmer-1.5-30b").label, "llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
+        self.assertEqual(
+            model_admin._model_for("glimmer-1.5-30b").label, "llm/coding_models/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf"
+        )
         self.assertEqual(
             model_admin._model_for("Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf").label,
-            "llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS",
+            "llm/coding_models/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf",
         )
 
     def test_mention_needles_include_the_enum_member_and_stem(self):
-        model = model_admin._model_for("llamacpp/Muse-Glimmer-1.5-30B-UD-IQ3_XXS")
+        model = model_admin._model_for("llm/coding_models/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf")
         needles = model_admin_support._mention_needles(model)
-        self.assertIn("LLAMACPP_MUSE_GLIMMER_1_5_30B_UD_IQ3_XXS", needles)
+        self.assertIn("LLM_CODING_MODELS_MUSE_GLIMMER_1_5_30B_UD_IQ3_XXS_GGUF", needles)
         self.assertIn("Muse-Glimmer-1.5-30B-UD-IQ3_XXS", needles)
 
     def test_remove_retire_profiles_dry_run_prints_the_move_and_writes_nothing(self):

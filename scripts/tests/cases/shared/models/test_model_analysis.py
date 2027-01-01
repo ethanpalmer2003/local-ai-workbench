@@ -49,7 +49,9 @@ class ModelAnalysisTests(unittest.TestCase):
             self.assertNotIn("vram", evidence[0]["data"])
 
     def test_quality_is_not_transferred_between_nemotron_checkpoints(self):
-        rows: dict[str, Any] = {"streaming": {"ids": ["speech/asr/audiocpp/nemotron-3.5-q8_0"]}}
+        rows: dict[str, Any] = {
+            "streaming": {"ids": ["asr/nemotron-3.5-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf"]}
+        }
         metadata_evidence.published(rows)
         self.assertTrue(rows["streaming"]["published_quality"])
         self.assertTrue(
@@ -65,7 +67,7 @@ class ModelAnalysisTests(unittest.TestCase):
             project_config.component("speech/asr/llamacpp").models_dir
             / "qwen3-asr-1.7b-q8_0/qwen3-asr-1.7b-q8_0-main.gguf"
         )
-        self.assertEqual(models.path("speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"), expected)
+        self.assertEqual(models.path("asr/qwen3-asr-1.7b-q8_0/qwen3-asr-1.7b-q8_0-main.gguf"), expected)
         self.assertEqual(speech_cfg.QWEN3_ASR.model, expected)
 
     def test_gguf_arrays_are_bounded_and_scalar_reader_stays_compatible(self):

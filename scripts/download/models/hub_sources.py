@@ -81,5 +81,5 @@ def require_downloadable(source: HubFile) -> None:
     """Refuse a bundled Qwen4 PLE table. Every Qwen4 quant reuses the one shared Q8 PLE."""
     if _bundled_qwen4_table(source):
         raise ValueError(
-            "Qwen4 quant PLE shards are blocked. Reuse the shared Q8 PLE entry llamacpp/Qwen4-35B-A3B-Q8_K_XL-PLE"
+            "Qwen4 quant PLE shards are blocked. Reuse the shared Q8 PLE entry llm/coding_models/Qwen4-35B-A3B-Q8_K_XL-PLE.gguf"
         )

@@ -76,7 +76,7 @@ class SmokeConfig:
     chat_port: int = 19194
     proxy_port: int = 19195
     engine_port: int = 19196
-    kobold_model: str = "llamacpp/gemma-4-E4B-it-IQ4_XS"
+    kobold_model: str = "llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf"
 
     @property
     def audio_service(self) -> speech_cfg.AudiocppStartupRequestServiceSettings:

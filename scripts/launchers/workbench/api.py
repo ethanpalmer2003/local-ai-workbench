@@ -358,8 +358,13 @@ def invalidate_caches() -> None:
         _cache.pop(key, None)
 
 
+MODEL_FILE_SUFFIXES = (".gguf", ".safetensors", ".bin", ".pt", ".pth", ".ckpt", ".onnx")
+
+
 def _measurement_model_name(model_id: str) -> str:
-    return model_id.rsplit("/", 1)[-1]
+    name = model_id.rsplit("/", 1)[-1]
+    suffix = Path(name).suffix.lower()
+    return name[: -len(suffix)] if suffix in MODEL_FILE_SUFFIXES else name
 
 
 def _llm_contexts() -> dict[str, int]:
@@ -394,10 +399,10 @@ def _default_model_names_for_stage(stage: str) -> set[str]:
         return set()
     names: set[str] = set()
     for label in labels:
-        names.add(label.rsplit("/", 1)[-1])
+        names.add(_measurement_model_name(label))
         for package in PACKAGES:
             if label in package.members:
-                names.add(package.id.rsplit("/", 1)[-1])
+                names.add(_measurement_model_name(package.id))
     return names
 
 

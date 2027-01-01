@@ -4,9 +4,9 @@
   "results": [
     {
       "model_ids": [
-        "speech/asr/audiocpp/nemotron-3.5-q8_0",
-        "speech/asr/nemo-speechcpp/nemotron-3.5-q8_0",
-        "speech/asr/parakeetcpp/nemotron-3.5-streaming-q8_0"
+        "asr/nemotron-3.5-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
+        "asr/nemotron-3.5-q8_0/nemotron-3.5-q8_0.gguf",
+        "asr/nemotron-3.5-streaming-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf"
       ],
       "publisher_model": "nvidia/nemotron-3.5-asr-streaming-0.6b",
       "source": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b#performance",
@@ -71,7 +71,7 @@
     },
     {
       "model_ids": [
-        "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"
+        "asr/qwen3-asr-1.7b-q8_0/qwen3-asr-1.7b-q8_0-main.gguf"
       ],
       "publisher_model": "Qwen/Qwen3-ASR-1.7B",
       "source": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B#evaluation",
@@ -102,7 +102,7 @@
     },
     {
       "model_ids": [
-        "speech/asr/speechcpp/qwen3-asr-0.6b-q8_0"
+        "asr/qwen3-asr-0.6b-q8_0/Qwen3-ASR-0.6B-Q8_0.gguf"
       ],
       "publisher_model": "Qwen/Qwen3-ASR-0.6B",
       "source": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B#evaluation",
@@ -146,7 +146,7 @@
     },
     {
       "model_ids": [
-        "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"
+        "asr/qwen3-asr-1.7b-q8_0/qwen3-asr-1.7b-q8_0-main.gguf"
       ],
       "publisher_model": "Qwen/Qwen3-ASR-1.7B",
       "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",
@@ -157,7 +157,7 @@
     },
     {
       "model_ids": [
-        "speech/asr/llamacpp/qwen3-asr-1.7b-q8_0"
+        "asr/qwen3-asr-1.7b-q8_0/qwen3-asr-1.7b-q8_0-main.gguf"
       ],
       "publisher_model": "Qwen/Qwen3-ASR-1.7B-hf",
       "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",
@@ -173,7 +173,7 @@
     },
     {
       "model_ids": [
-        "speech/asr/speechcpp/qwen3-asr-0.6b-q8_0"
+        "asr/qwen3-asr-0.6b-q8_0/Qwen3-ASR-0.6B-Q8_0.gguf"
       ],
       "publisher_model": "Qwen/Qwen3-ASR-0.6B-hf",
       "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",
@@ -189,7 +189,7 @@
     },
     {
       "model_ids": [
-        "speech/asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0"
+        "asr/parakeet-tdt-0.6b-v3-q8_0/tdt-0.6b-v3-q8_0.gguf"
       ],
       "publisher_model": "nvidia/parakeet-tdt-0.6b-v3",
       "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",
@@ -205,7 +205,7 @@
     },
     {
       "model_ids": [
-        "speech/asr/parakeetcpp/fluid-speech-pro-q8_0"
+        "asr/fluid-speech-pro-q8_0/fluid-speech-pro-q8_0.gguf"
       ],
       "publisher_model": "FluidVoice-Labs/fluid-speech-pro",
       "source": "https://huggingface.co/FluidVoice-Labs/fluid-speech-pro#results",

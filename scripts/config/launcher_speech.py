@@ -99,7 +99,7 @@ class WhispercppAsrStartupRequestSettings:
         / "vulkan-build"
         / project_cfg.exe_name("whisper-server")
     )
-    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_WHISPERCPP_LARGE_V3_TURBO_Q5_0)
+    model: Path = model_cfg.path(model_cfg.ModelId.ASR_LARGE_V3_TURBO_Q5_0_GGML_LARGE_V3_TURBO_Q5_0_BIN)
     port: int = 8890
     threads: int = 4
     device: int | None = None
@@ -113,8 +113,8 @@ WHISPERCPP_ASR = WhispercppAsrStartupRequestSettings()
 @dataclass
 class ParakeetcppAsrStartupRequestSettings:
     build: str = "vulkan"
-    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_PARAKEETCPP_PARAKEET_TDT_0_6B_V3_Q8_0)
-    vad_model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_PARAKEETCPP_SILERO_VAD_F16)
+    model: Path = model_cfg.path(model_cfg.ModelId.ASR_PARAKEET_TDT_0_6B_V3_Q8_0_TDT_0_6B_V3_Q8_0_GGUF)
+    vad_model: Path = model_cfg.path(model_cfg.ModelId.ASR_SILERO_VAD_F16_SILERO_VAD_F16_GGUF)
     vad: bool = True
     threads: int = 4
 
@@ -144,8 +144,8 @@ class LlamaAsrStartupRequestSettings:
 
 @dataclass
 class Qwen3AsrStartupRequestSettings(LlamaAsrStartupRequestSettings):
-    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_Q8_0)
-    mmproj: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_QWEN3_ASR_1_7B_MMPROJ_Q8_0)
+    model: Path = model_cfg.path(model_cfg.ModelId.ASR_QWEN3_ASR_1_7B_Q8_0_QWEN3_ASR_1_7B_Q8_0_MAIN_GGUF)
+    mmproj: Path = model_cfg.path(model_cfg.ModelId.ASR_QWEN3_ASR_1_7B_MMPROJ_Q8_0_MMPROJ_QWEN3_ASR_1_7B_Q8_0_GGUF)
     port: int = 8891
 
 
@@ -154,8 +154,10 @@ QWEN3_ASR = Qwen3AsrStartupRequestSettings()
 
 @dataclass
 class CohereAsrStartupRequestSettings(LlamaAsrStartupRequestSettings):
-    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_COHERE_TRANSCRIBE_2_0_Q8_0)
-    mmproj: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_LLAMACPP_COHERE_TRANSCRIBE_2_0_MMPROJ_Q8_0)
+    model: Path = model_cfg.path(model_cfg.ModelId.ASR_COHERE_TRANSCRIBE_2_0_Q8_0_COHERE_TRANSCRIBE_2_0_Q8_0_MAIN_GGUF)
+    mmproj: Path = model_cfg.path(
+        model_cfg.ModelId.ASR_COHERE_TRANSCRIBE_2_0_MMPROJ_Q8_0_MMPROJ_COHERE_TRANSCRIBE_2_0_Q8_0_GGUF
+    )
     port: int = 8893
 
 
@@ -165,7 +167,7 @@ LLAMACPP_COHERE_ASR = CohereAsrStartupRequestSettings()
 @dataclass
 class GemmaAudioAsrStartupRequestSettings(LlamaAsrStartupRequestSettings):
     model: Path = model_cfg.path(LANGUAGE_PRACTICE.llm_model)
-    mmproj: Path = model_cfg.path(model_cfg.ModelId.LLAMACPP_UNSLOTH_GEMMA_4_E4B_IT_MMPROJ_BF16)
+    mmproj: Path = model_cfg.path(model_cfg.ModelId.LLM_MULTILINGUAL_MODELS_MMPROJ_BF16_GGUF)
     port: int = 8892
     max_audio_seconds: float = 30.0
 
@@ -231,7 +233,7 @@ TTS_FAMILY_DEFAULT_VOICE = {"kokoro_tts": KOKORO_TTS.voice, "supertonic": SUPERT
 @dataclass(frozen=True)
 class AudiocppVadSettings:
     server_port: int = 8894
-    model: Path = model_cfg.path(model_cfg.ModelId.SPEECH_ASR_AUDIOCPP_SILERO_VAD)
+    model: Path = model_cfg.path(model_cfg.ModelId.ASR_SILERO_VAD_SILERO_VAD_16K_SAFETENSORS)
     threshold: float = 0.5
     silence_ms: int = 700
     pre_roll_ms: int = 300
@@ -340,9 +342,9 @@ AUDIOCPP_MODEL_REFERENCE_LIMITS: dict[str, float] = {}
 class AudiocppModel(str, Enum):
     """not a catalog entry: the same weights, design task."""
 
-    FISH_DRAMA3_Q2 = model_cfg.ModelId.SPEECH_TTS_AUDIOCPP_FISH_DRAMA3_Q2.value
-    BREEZE_TTS = model_cfg.ModelId.SPEECH_TTS_AUDIOCPP_BREEZE_TTS_2_Q4_0.value
-    BREEZE_DESIGN = "speech/tts/audiocpp/breeze-tts-2-q4_0-design"
+    FISH_DRAMA3_Q2 = model_cfg.ModelId.TTS_DRAMA_3_BACKBONE_8BIT_EXPERTS_Q2_K_GGUF.value
+    BREEZE_TTS = model_cfg.ModelId.TTS_BREEZE_TTS_2_Q4_0_GGUF.value
+    BREEZE_DESIGN = "tts/breeze-tts-2-q4_0.gguf-design"
     SUPERTONIC_3 = SUPERTONIC_MODEL
     KOKORO_MULTILINGUAL = KOKORO_MODEL
 

@@ -27,16 +27,16 @@ from scripts.shared.io import atomic
 DEFAULT_WORKFLOW = project_cfg.SCRIPTS_DIR / "config/comfyui/video_ltx2_5_i2v_default.json"
 SUBMIT_TIMEOUT = 30
 POLL_TIMEOUT = 900
-NOVA_UNET = model_cfg.path(model_cfg.ModelId.IMAGEGEN_NOVA3DCGXL_ILV90_Q4_K.value).name
-SDXL_CLIP_L = model_cfg.path(model_cfg.ModelId.IMAGEGEN_CLIP_L.value).name
-SDXL_CLIP_G = model_cfg.path(model_cfg.ModelId.IMAGEGEN_CLIP_G.value).name
-SDXL_VAE = model_cfg.path(model_cfg.ModelId.IMAGEGEN_XLVAEC_C91.value).name
-FLUX3_UNET = model_cfg.path("imagegen/flux-3-image-klein-UD-Q4_K_XL").name
-FLUX3_CLIP = model_cfg.path("imagegen/qwen3vl-4b-UD-Q4_K_XL").name
-FLUX2_VAE = model_cfg.path("imagegen/flux2-vae").name
-QWEN21_UNET = model_cfg.path("imagegen/qwen-image-2.1-turbo-Q4_K_M").name
-QWEN21_CLIP = model_cfg.path("imagegen/qwen3vl-8b-UD-Q4_K_XL").name
-QWEN21_VAE = model_cfg.path("imagegen/qwen-image-2.1-vae").name
+NOVA_UNET = model_cfg.path(model_cfg.ModelId.IMAGE_NOVA3DCGXL_ILV90_Q4_K_GGUF.value).name
+SDXL_CLIP_L = model_cfg.path(model_cfg.ModelId.IMAGE_NOVA3D_CLIP_L_SAFETENSORS.value).name
+SDXL_CLIP_G = model_cfg.path(model_cfg.ModelId.IMAGE_NOVA3D_CLIP_G_SAFETENSORS.value).name
+SDXL_VAE = model_cfg.path(model_cfg.ModelId.IMAGE_NOVA3D_XLVAEC_C91_SAFETENSORS.value).name
+FLUX3_UNET = model_cfg.path("image/flux-3-image-klein-UD-Q4_K_XL.gguf").name
+FLUX3_CLIP = model_cfg.path("image/Qwen3-VL-4B-Instruct-UD-Q4_K_XL.gguf").name
+FLUX2_VAE = model_cfg.path("image/flux2-vae.safetensors").name
+QWEN21_UNET = model_cfg.path("image/qwen-image-2.1-turbo-Q4_K_M.gguf").name
+QWEN21_CLIP = model_cfg.path("image/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf").name
+QWEN21_VAE = model_cfg.path("image/qwen_image_2.1_vae_bf16.safetensors").name
 
 
 def _video_graph(request: dict[str, Any]) -> dict[str, Any]:

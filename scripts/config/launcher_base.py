@@ -186,7 +186,7 @@ class EmbeddingsServerSettings:
     one, and its build-specific environment comes with it.
     """
 
-    model: Path = model_cfg.path(model_cfg.ModelId.EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0_UNSLOTH)
+    model: Path = model_cfg.path(model_cfg.ModelId.LLM_EMBEDDING_EMBEDDINGGEMMA_2_Q8_0_UNSLOTH_GGUF)
     port: int = 8791
     context: int = 4096
     batch: int = 4096
@@ -254,26 +254,26 @@ COMFYUI_PORT = 8188
 COMFYUI_INTERNAL_PORT = 8189
 
 _SDCPP_RECORDS = (
-    ("nova3d-q4", str(model_path(ModelId.IMAGEGEN_NOVA3DCGXL_ILV90_Q4_K)), "nova3d", {}),
+    ("nova3d-q4", str(model_path(ModelId.IMAGE_NOVA3DCGXL_ILV90_Q4_K_GGUF)), "nova3d", {}),
     (
         "flux3-klein-q4",
-        str(model_path("imagegen/flux-3-image-klein-UD-Q4_K_XL")),
+        str(model_path("image/flux-3-image-klein-UD-Q4_K_XL.gguf")),
         "flux3klein/distilled",
         {
-            "diffusion-model": str(model_path("imagegen/flux-3-image-klein-UD-Q4_K_XL")),
-            "llm": str(model_path("imagegen/qwen3vl-4b-UD-Q4_K_XL")),
-            "vae": str(model_path("imagegen/flux2-vae")),
+            "diffusion-model": str(model_path("image/flux-3-image-klein-UD-Q4_K_XL.gguf")),
+            "llm": str(model_path("image/Qwen3-VL-4B-Instruct-UD-Q4_K_XL.gguf")),
+            "vae": str(model_path("image/flux2-vae.safetensors")),
         },
     ),
     (
         "qwen-image-2-1-turbo-q4",
-        str(model_path("imagegen/qwen-image-2.1-turbo-Q4_K_M")),
+        str(model_path("image/qwen-image-2.1-turbo-Q4_K_M.gguf")),
         "qwen21/turbo",
         {
-            "diffusion-model": str(model_path("imagegen/qwen-image-2.1-turbo-Q4_K_M")),
-            "llm": str(model_path("imagegen/qwen3vl-8b-UD-Q4_K_XL")),
-            "llm_vision": str(model_path("imagegen/qwen3vl-8b-mmproj-q8_0")),
-            "vae": str(model_path("imagegen/qwen-image-2.1-vae")),
+            "diffusion-model": str(model_path("image/qwen-image-2.1-turbo-Q4_K_M.gguf")),
+            "llm": str(model_path("image/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf")),
+            "llm_vision": str(model_path("image/mmproj-qwen3vl-8b-it-q8_0.gguf")),
+            "vae": str(model_path("image/qwen_image_2.1_vae_bf16.safetensors")),
             "sigmas": "qwen-image-2.1-turbo",
             "steps": 8,
             "cfg-scale": 1.0,
@@ -281,49 +281,49 @@ _SDCPP_RECORDS = (
     ),
     (
         "krea-2-turbo-q4",
-        str(model_path("imagegen/krea-2-turbo-q4-k-m")),
+        str(model_path("image/unet/Krea-2-Turbo-Q4_K_M.gguf")),
         "krea2/turbo",
         {
-            "diffusion-model": str(model_path("imagegen/krea-2-turbo-q4-k-m")),
-            "llm": str(model_path("imagegen/qwen3vl-4b-UD-Q4_K_XL")),
-            "vae": str(model_path("imagegen/wan-2-1-vae")),
+            "diffusion-model": str(model_path("image/unet/Krea-2-Turbo-Q4_K_M.gguf")),
+            "llm": str(model_path("image/Qwen3-VL-4B-Instruct-UD-Q4_K_XL.gguf")),
+            "vae": str(model_path("image/wan_2.1_vae.safetensors")),
             "steps": 8,
             "cfg-scale": 1.0,
         },
     ),
     (
         "kromoss-q4",
-        str(model_path("imagegen/kromoss-q4-k-m")),
+        str(model_path("image/unet/kromoss-Q4_K_M.gguf")),
         "moss/kromoss",
         {
-            "diffusion-model": str(model_path("imagegen/kromoss-q4-k-m")),
-            "llm": str(model_path("imagegen/qwen3-5-9b-q4-k-m")),
-            "vae": str(model_path("imagegen/flux2-vae-small")),
-            "tokenizer": str(model_path("imagegen/moss-tokenizer-qwen3-5")),
+            "diffusion-model": str(model_path("image/unet/kromoss-Q4_K_M.gguf")),
+            "llm": str(model_path("image/Qwen3.5-9B-Q4_K_M.gguf")),
+            "vae": str(model_path("image/vae/flux2-vae_small.safetensors")),
+            "tokenizer": str(model_path("image/tokenizers/tokenizer_qwen3.5.json")),
             "steps": 8,
             "cfg-scale": 1.0,
         },
     ),
     (
         "z-image-turbo-q4",
-        str(model_path("imagegen/z-image-turbo-Q4_K_M")),
+        str(model_path("image/unet/z-image-turbo-Q4_K_M.gguf")),
         "zimage/turbo",
         {
-            "diffusion-model": str(model_path("imagegen/z-image-turbo-Q4_K_M")),
-            "llm": str(model_path("imagegen/qwen3-4b-instruct-2507-UD-Q4_K_XL")),
-            "vae": str(model_path("imagegen/z-image-vae")),
+            "diffusion-model": str(model_path("image/unet/z-image-turbo-Q4_K_M.gguf")),
+            "llm": str(model_path("image/Qwen3-4B-Instruct-2507-UD-Q4_K_XL.gguf")),
+            "vae": str(model_path("image/z_image_ae.safetensors")),
             "steps": 8,
             "cfg-scale": 1.0,
         },
     ),
     (
         "anima-turbo-q4",
-        str(model_path("imagegen/anima-turbo-v1.2b-Q4_K_M")),
+        str(model_path("image/unet/anima-turbo-v1.2b-Q4_K_M.gguf")),
         "anima/turbo",
         {
-            "diffusion-model": str(model_path("imagegen/anima-turbo-v1.2b-Q4_K_M")),
-            "llm": str(model_path("imagegen/qwen3-06b-base-Q4_K_M")),
-            "vae": str(model_path("imagegen/qwen-image-vae")),
+            "diffusion-model": str(model_path("image/unet/anima-turbo-v1.2b-Q4_K_M.gguf")),
+            "llm": str(model_path("image/Qwen3-0.6B-Base-Q4_K_M.gguf")),
+            "vae": str(model_path("image/qwen_image_vae.safetensors")),
             "steps": 8,
             "cfg-scale": 1.0,
             "sampling-method": "euler",
@@ -331,10 +331,10 @@ _SDCPP_RECORDS = (
     ),
     (
         "animagine-xl-4-q4",
-        str(model_path("imagegen/animagine-xl-4-Q4_K_S")),
+        str(model_path("image/animagine-xl-4.0-Q4_K_S.gguf")),
         "animagine/xl4",
         {
-            "m": str(model_path("imagegen/animagine-xl-4-Q4_K_S")),
+            "m": str(model_path("image/animagine-xl-4.0-Q4_K_S.gguf")),
             "steps": 28,
             "cfg-scale": 5.0,
             "sampling-method": "dpm++2m",
@@ -342,13 +342,13 @@ _SDCPP_RECORDS = (
     ),
     (
         "ming-image-02-q4",
-        str(model_path("imagegen/ming-image-0.2-design-Q4_K_M")),
+        str(model_path("image/unet/Ming-Image-0.2-Design-Q4_K_M.gguf")),
         "ming/design",
         {
-            "diffusion-model": str(model_path("imagegen/ming-image-0.2-design-Q4_K_M")),
-            "llm": str(model_path("imagegen/ming-image-0.2-design-te-Q4_K_M")),
-            "vae": str(model_path("imagegen/ming-image-vae")),
-            "tokenizer": str(model_path("imagegen/ming-image-tokenizer")),
+            "diffusion-model": str(model_path("image/unet/Ming-Image-0.2-Design-Q4_K_M.gguf")),
+            "llm": str(model_path("image/Ming-Image-0.2-Design-TE-Q4_K_M.gguf")),
+            "vae": str(model_path("image/ming_image_vae_bf16.safetensors")),
+            "tokenizer": str(model_path("image/tokenizers/ming_image_tokenizer.json")),
             "steps": 11,
             "cfg-scale": 1.0,
             "sampling-method": "euler",

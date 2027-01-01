@@ -85,24 +85,24 @@ class SpeechWorkflowDefaults:
     image: str = "off"
 
 
-SUPERTONIC_MODEL = model_cfg.ModelId.SPEECH_TTS_AUDIOCPP_SUPERTONIC_3_Q8_0.value
-KOKORO_MODEL = model_cfg.ModelId.SPEECH_TTS_AUDIOCPP_KOKORO_AUDIOCPP_MULTILINGUAL_Q8_0.value
+SUPERTONIC_MODEL = model_cfg.ModelId.TTS_SUPERTONIC_3_Q8_0_GGUF.value
+KOKORO_MODEL = model_cfg.ModelId.TTS_KOKORO_82M_MULTILINGUAL_Q8_0_GGUF.value
 
 PRACTICE_LANGUAGES = ("en", "es", "fr", "ja", "de")
 
 
-DEFAULT_MULTILINGUAL_LLM = model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS.value
+DEFAULT_MULTILINGUAL_LLM = model_cfg.ModelId.LLM_MULTILINGUAL_MODELS_GEMMA_4_E4B_IT_IQ4_XS_GGUF.value
 
 DEFAULT_MULTILINGUAL_TTS = SUPERTONIC_MODEL
 DEFAULT_LLM = local_overlay.setting("chat.llm", DEFAULT_MULTILINGUAL_LLM)
-DEFAULT_TTS = local_overlay.setting("chat.tts.model", model_cfg.ModelId.SPEECH_TTS_AUDIOCPP_BREEZE_TTS_2_Q4_0.value)
+DEFAULT_TTS = local_overlay.setting("chat.tts.model", model_cfg.ModelId.TTS_BREEZE_TTS_2_Q4_0_GGUF.value)
 DEFAULT_ASR = AsrStartupEngine.COHERE
 
 
 def default_videogen_model() -> str:
     """Short name of the videogen video model, for lifecycle reporting."""
     video = first_by_filename_prefix("videogen", "unet/")
-    return video.label.split("/", 1)[-1] if video else "LTX 2.5"
+    return video.label.rsplit("/", 1)[-1].removesuffix(".gguf") if video else "LTX 2.5"
 
 
 DEFAULT_SEED = 42
