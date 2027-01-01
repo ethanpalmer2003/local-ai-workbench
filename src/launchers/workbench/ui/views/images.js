@@ -1,6 +1,8 @@
 import { api } from '../api.js';
 import { card, el, failure, pathLink } from '../components.js';
 
+const OUTPUT_ROWS = 4;
+
 function fileDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -482,8 +484,26 @@ export async function render(container, viewId, label) {
       if (browserModeSelect.value === 'compare') syncCompareControls();
     });
 
+    function limitGridRows() {
+      if (grid.hidden) return;
+      grid.style.maxHeight = '';
+      const items = [...grid.children].filter((child) => child.classList.contains('output-thumb'));
+      if (!items.length) return;
+      const rows = [];
+      for (const item of items) {
+        const top = item.offsetTop;
+        const last = rows[rows.length - 1];
+        if (!last || Math.abs(top - last.top) > 1) rows.push({ top, bottom: top + item.offsetHeight });
+        else last.bottom = Math.max(last.bottom, top + item.offsetHeight);
+        if (rows.length > OUTPUT_ROWS) break;
+      }
+      if (rows.length <= OUTPUT_ROWS) return;
+      grid.style.maxHeight = `${rows[OUTPUT_ROWS - 1].bottom - rows[0].top}px`;
+    }
+
     function makeThumb(name, urlPromise, onPick) {
       const img = el('img', { class: 'output-thumb-img', alt: name, loading: 'lazy' });
+      img.addEventListener('load', limitGridRows);
       urlPromise
         .then((url) => {
           img.src = url;
@@ -564,6 +584,7 @@ export async function render(container, viewId, label) {
               }),
             ]),
       );
+      limitGridRows();
     }
 
     async function loadFolder(folder) {
@@ -643,6 +664,7 @@ export async function render(container, viewId, label) {
     );
     fillFolders(outputs.folders, outputs.folder, outputs.folders_with_metadata);
     fillGrid(outputs.images);
+    window.addEventListener('resize', limitGridRows);
     const generateBrowser = el(
       'div',
       { class: 'output-browser io-columns' },
@@ -659,7 +681,10 @@ export async function render(container, viewId, label) {
       submitButton.title = compare ? 'Generate comparison' : 'Generate';
       submitButton.setAttribute('aria-label', submitButton.title);
       if (compare) syncCompareControls();
-      else if (!compareRunning) genStatus.textContent = '';
+      else {
+        if (!compareRunning) genStatus.textContent = '';
+        limitGridRows();
+      }
     }
     browserModeSelect.addEventListener('change', syncBrowserMode);
     syncBrowserMode();

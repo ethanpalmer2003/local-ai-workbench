@@ -134,8 +134,6 @@ TOOLS = [
         release_type=ReleaseType.RELEASE,
         version_regex=r"(\d+\.\d+\.\d+)",
         version_prefix="v",
-        in_use=_SPEC["lemonade_in_use"],
-        deferred_reason=_SPEC["lemonade_deferred"],
     ),
     ToolSpec(
         "avalon",

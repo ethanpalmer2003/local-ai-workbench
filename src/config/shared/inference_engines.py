@@ -1,11 +1,12 @@
 """Which inference engines this host has, where each stands, and what support it targets.
 
 One record per engine project, so membership, status and support classification are read here
-instead of restated on benchmarks. A record is either serving or not, and the status says why.
-Behind, paused, blocked or broken must say what would change it. A serving one has no reason.
-`focus` separates generic multi-vendor engines from AMD- or NVIDIA-focused ones. `specificity` is
-the ordered support breadth: generic, vendor, architecture, card. `targets` records README
-architecture, family or card names, and `moe_optimized` marks explicit MoE or expert optimization.
+instead of restated on benchmarks. `working` is active. Every other status marks the engine's
+catalog rows inactive and supplies their deferred reason. Behind, paused, blocked or broken must
+say what would change it. `focus` separates generic multi-vendor engines from AMD- or NVIDIA-focused
+ones. `specificity` is the ordered support breadth: generic, vendor, architecture, card. `targets`
+records README architecture, family or card names, and `moe_optimized` marks explicit MoE or expert
+optimization.
 """
 
 from dataclasses import dataclass
@@ -278,10 +279,10 @@ def _named(engine: str) -> Engine | None:
     return next((entry for entry in engines() if entry.engine == engine), None)
 
 
-def _status_for(
+def _matching_variant(
     engine: Engine, *, os: str | None = None, build: str | None = None, gpu: str | None = None
-) -> EngineStatus:
-    """Resolve a scope's status. the most specific matching variant wins over the row status."""
+) -> EngineVariant | None:
+    """The most specific variant matching a scope, or None when the row status applies."""
     matches = [
         variant
         for variant in engine.variants
@@ -290,7 +291,30 @@ def _status_for(
         and (variant.gpu is None or gpu is None or variant.gpu == gpu)
     ]
     if not matches:
-        return engine.status
+        return None
     return max(
         matches, key=lambda variant: sum(getattr(variant, field) is not None for field in ("os", "build", "gpu"))
-    ).status
+    )
+
+
+def status_for(
+    engine: Engine, *, os: str | None = None, build: str | None = None, gpu: str | None = None
+) -> EngineStatus:
+    """Resolve a scope's status. the most specific matching variant wins over the row status."""
+    variant = _matching_variant(engine, os=os, build=build, gpu=gpu)
+    return engine.status if variant is None else variant.status
+
+
+def is_active(engine: Engine, *, os: str | None = None, build: str | None = None, gpu: str | None = None) -> bool:
+    """Whether one engine is active in a scope. only `working` is active."""
+    return status_for(engine, os=os, build=build, gpu=gpu) is EngineStatus.WORKING
+
+
+def inactive_reason(engine: Engine, *, os: str | None = None, build: str | None = None, gpu: str | None = None) -> str:
+    """Why one engine is inactive in a scope, or empty when it is active."""
+    if is_active(engine, os=os, build=build, gpu=gpu):
+        return ""
+    variant = _matching_variant(engine, os=os, build=build, gpu=gpu)
+    if variant is not None:
+        return variant.cause or variant.evidence
+    return engine.cause or engine.revisit or engine.evidence

@@ -45,6 +45,8 @@ in `runs/temp/workbench-autostart.log`). Set the other mode with `workbench.laun
 - Taxonomy renders the backend tree from [framework_taxonomy.py](../../config/shared/framework_taxonomy.py) for
   Windows and Linux together.
 - The tree holds purpose defaults, framework states and catalog rows for LLM, speech, image and video engines.
+  LLM engine active/inactive follows the engine status in
+  [inference_engines.yaml](../../config/shared/inference_engines.yaml): only `working` is active.
   It keeps tools separate: chat interfaces such as KoboldCpp and Open WebUI, coding tools, benchmarks and
   review tools. It also lists harnesses and skipped rows with each target's reason.
 - The view only draws backend nodes and badges. Grouping, default filtering and state labels come from the API.

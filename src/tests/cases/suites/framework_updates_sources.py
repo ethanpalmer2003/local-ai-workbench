@@ -239,6 +239,9 @@ class FrameworkUpdateSources(unittest.TestCase):
             "hrx/llama.cpp",
             "hrx/hrx-system",
             "hrx/rocm-systems",
+            "loom/sdk",
+            "loom/serve",
+            "loom/tools",
         }
         if platform_api.TARGET == "linux":
             expected_inactive |= {
@@ -401,13 +404,10 @@ class FrameworkUpdateSources(unittest.TestCase):
         suffix = "manylinux_2_39_x86_64" if linux else "win_amd64"
         self.assertTrue(re.search(serve_pattern, f"loom-serve-0.2.0-{suffix}.zip"))
         self.assertTrue(re.search(info_pattern, f"amdf-info-0.2.0-{suffix}.zip"))
-        self.assertTrue(
-            all(
-                taxonomy.tool_groups(tool.name) == taxonomy.LLM_PURPOSES and tool.in_use
-                for tool in cfg.TOOLS
-                if tool.name.startswith("loom/")
-            )
-        )
+        loom_tools = [tool for tool in cfg.TOOLS if tool.name.startswith("loom/")]
+        self.assertTrue(all(taxonomy.tool_groups(tool.name) == taxonomy.LLM_PURPOSES for tool in loom_tools))
+        self.assertTrue(all(not tool.in_use for tool in loom_tools))
+        self.assertTrue(all("No Loom Qwen4" in (tool.deferred_reason or "") for tool in loom_tools))
 
     def test_hrx_windows_source_rows_are_retired(self):
         """Windows HRX source build is inactive. HRX stays available as a Linux-only experiment."""

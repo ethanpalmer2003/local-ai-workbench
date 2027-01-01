@@ -453,6 +453,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("'Images'", images)
         self.assertNotIn("'Output images'", images)
         self.assertIn("image-compare-columns", images)
+        self.assertIn("const OUTPUT_ROWS = 4;", images)
+        self.assertIn("grid.style.maxHeight =", images)
         self.assertIn("All image models", images)
         self.assertIn("api.generateImage(", images)
         self.assertNotIn('id="comparison-mode"', speech)

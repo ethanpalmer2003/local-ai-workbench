@@ -3,8 +3,9 @@
 # `behind` measured slower than what is selected, `paused`
 # is work stopped by the owner, `blocked` waits on a model, build or platform, `broken` is a fault in
 # a moving engine or its device layer, and `untested` has a route or queued trial this host has not
-# installed or run. Active means installed: the framework folder exists. Status records how it stands.
-# A behind, paused, blocked or broken engine states `cause` and `revisit`. `os` lists the operating systems with a known
+# installed or run. `working` is the one active status for LLM engines; every other status marks the
+# engine's catalog rows inactive with its reason. A behind, paused, blocked or broken engine states
+# `cause` and `revisit`. `os` lists the operating systems with a known
 # route, as metadata only. `gpu` lists supported GPU vendors the same way. Neither is ever a cause.
 # `repo` names the public GitHub source used by popularity ranks. `builds` lists the supported
 # build targets in the fixed vocabulary: vulkan, rocm, cuda, hrx.
@@ -55,6 +56,10 @@
     Strata pack directory, not a GGUF.
   note: Catalog row lemonade_server updates the standalone MSI from GitHub releases.
   revisit: a re-run of the practice comparison
+  variants:
+    - os: linux
+      status: untested
+      evidence: the MSI unpack is Windows-only
 - engine: Strata
   focus: generic
   specificity: generic

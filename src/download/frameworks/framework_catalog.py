@@ -4,6 +4,7 @@ from dataclasses import replace
 from types import ModuleType
 
 from src.config.shared import deactivated
+from src.config.shared import inference_engines as engines
 from src.config.shared.framework_taxonomy import (
     FRAMEWORKS,
     GROUPS,
@@ -43,6 +44,25 @@ CATALOGS = {
     "other": other_updates.TOOLS,
 }
 _BASE_TOOLS = [tool for tools in CATALOGS.values() for tool in tools]
+LLM_TOOL_ENGINES = (
+    ("llamacpp/", "llama.cpp"),
+    ("koboldcpp", "KoboldCpp"),
+    ("lemonade_server", "Lemonade Server"),
+    ("polystrata", "PolyStrata"),
+    ("avalon", "Avalon"),
+    ("loom/", "Loom"),
+    ("rustingstrata", "RustingStrata"),
+    ("hrx/", "HRX"),
+)
+_LLM_RECORDS = {entry.engine: entry for entry in engines.engines(family="llm")}
+
+
+def llm_engine_for_tool(tool_name: str) -> engines.Engine | None:
+    """The inference engine record for one LLM catalog tool, or None for other tools."""
+    for prefix, engine in LLM_TOOL_ENGINES:
+        if tool_name == prefix or tool_name.startswith(prefix):
+            return _LLM_RECORDS.get(engine)
+    return None
 
 
 def _apply_deactivated(tools: list[ToolSpec], reasons: dict[str, str]) -> list[ToolSpec]:
@@ -51,13 +71,32 @@ def _apply_deactivated(tools: list[ToolSpec], reasons: dict[str, str]) -> list[T
     unknown = sorted(set(reasons) - known)
     if unknown:
         raise ValueError(f"Deactivated tools are not in the catalog: {', '.join(unknown)}")
+    duplicated = sorted(name for name in reasons if llm_engine_for_tool(name) is not None)
+    if duplicated:
+        raise ValueError(
+            f"LLM engine active state is owned by inference_engines.yaml, not deactivated.yaml: {', '.join(duplicated)}"
+        )
     return [
         replace(tool, in_use=False, deferred_reason=reasons[tool.name]) if tool.name in reasons else tool
         for tool in tools
     ]
 
 
-TOOLS = _apply_deactivated(_BASE_TOOLS, deactivated.records())
+def _apply_inference_engines(tools: list[ToolSpec]) -> list[ToolSpec]:
+    """Derive LLM catalog activity from the inference engine record's status on this target."""
+    applied = []
+    for tool in tools:
+        record = llm_engine_for_tool(tool.name)
+        if record is None or not tool.in_use or engines.is_active(record, os=TARGET):
+            applied.append(tool)
+            continue
+        applied.append(replace(tool, in_use=False, deferred_reason=engines.inactive_reason(record, os=TARGET)))
+    return applied
+
+
+_DEACTIVATED_TOOLS = _apply_deactivated(_BASE_TOOLS, deactivated.records())
+_BASE_IN_USE = {tool.name: tool.in_use for tool in _DEACTIVATED_TOOLS}
+TOOLS = _apply_inference_engines(_DEACTIVATED_TOOLS)
 
 update_shared.MANAGED_HANDLERS.update(
     {
@@ -92,14 +131,16 @@ def _target_specs(target: str) -> ModuleType:
 
 
 def tool_in_use(tool: ToolSpec, target: str = TARGET) -> bool:
-    """Whether one catalog row is active on a target, using that target's download specs."""
+    """Whether one catalog row is active on a target, using its engine record and download specs."""
+    record = llm_engine_for_tool(tool.name)
+    if record is not None:
+        base = _BASE_IN_USE.get(tool.name, tool.in_use)
+        return bool(base) and engines.is_active(record, os=target)
     if target == TARGET:
         return tool.in_use
     specs = _target_specs(target)
     if tool.name == "comfyui/rocm":
         return bool(specs.OTHER["comfyui_in_use"])
-    if tool.name == "lemonade_server":
-        return bool(specs.OTHER["lemonade_in_use"])
     if tool.name.startswith("speech/both/audiocpp/"):
         audio = specs.AUDIOCPP
         return bool(audio["additions_in_use"] if "/additions/" in tool.name else audio["in_use"])
@@ -110,13 +151,16 @@ def tool_deferred_reason(tool: ToolSpec, target: str = TARGET) -> str:
     """Why one catalog row is inactive on a target, empty when it is active."""
     if tool_in_use(tool, target):
         return ""
+    record = llm_engine_for_tool(tool.name)
+    if record is not None:
+        reason = engines.inactive_reason(record, os=target)
+        if reason:
+            return reason
     if target == TARGET:
         return tool.deferred_reason or ""
     specs = _target_specs(target)
     if tool.name == "comfyui/rocm":
         return str(specs.OTHER.get("comfyui_deferred") or "")
-    if tool.name == "lemonade_server":
-        return str(specs.OTHER.get("lemonade_deferred") or "")
     if tool.name == "speech/both/audiocpp/additions/espeak-ng":
         return str(specs.AUDIOCPP.get("deferred_espeak") or "")
     if tool.name == "speech/both/audiocpp/additions/mecab":

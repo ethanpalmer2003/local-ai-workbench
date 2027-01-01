@@ -25,8 +25,6 @@ OTHER = {
     "polystrata_lib_dir": "rocm/lib",
     "comfyui_in_use": False,
     "comfyui_deferred": "the vendor updater is a Windows batch script",
-    "lemonade_in_use": False,
-    "lemonade_deferred": "the MSI unpack is Windows-only",
 }
 
 HRX_PREBUILT = True

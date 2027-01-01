@@ -65,6 +65,13 @@ class FrameworkAdminTests(unittest.TestCase):
         self.assertNotIn("speech/asr/demo", stripped)
         self.assertIn("speech/asr/other/installer", stripped)
 
+    def test_retire_refuses_to_duplicate_llm_engine_state(self):
+        from types import SimpleNamespace
+
+        framework = SimpleNamespace(key="loom", tools=("loom/sdk",))
+        with self.assertRaisesRegex(ValueError, "inference_engines.yaml"):
+            framework_admin._retire_edits(framework, ["loom/sdk"], "paused")
+
     def test_where_and_remove_dry_run_leave_the_tree_unchanged(self):
         model_before = framework_admin.project_cfg.BASE_DIR.joinpath("src/config/project_config.py").read_text(
             encoding="utf-8"

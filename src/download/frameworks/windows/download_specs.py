@@ -25,8 +25,6 @@ OTHER = {
     "polystrata_lib_dir": "rocm/bin",
     "comfyui_in_use": True,
     "comfyui_deferred": None,
-    "lemonade_in_use": True,
-    "lemonade_deferred": None,
 }
 
 HRX_PREBUILT = False

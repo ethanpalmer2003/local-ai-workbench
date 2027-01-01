@@ -106,6 +106,14 @@ class FrameworkTaxonomyTests(unittest.TestCase):
         self.assertEqual(set(taxonomy.service_tools()) & {"koboldcpp", "openwebui"}, {"koboldcpp", "openwebui"})
         self.assertEqual(taxonomy.TOOL_LEAF_TITLES["chat-interfaces"], "Chat interfaces")
 
+    def test_llm_engine_active_state_follows_its_inference_record(self):
+        loom = next(tool for tool in framework_catalog.TOOLS if tool.name == "loom/sdk")
+        self.assertFalse(framework_catalog.tool_in_use(loom, "windows"))
+        self.assertFalse(framework_catalog.tool_in_use(loom, "linux"))
+        reason = framework_catalog.tool_deferred_reason(loom, "windows")
+        self.assertIn("No Loom Qwen4", reason)
+        self.assertNotIn("loom", framework_catalog.active_service_ids("windows"))
+
     def test_active_without_default_ranks_between_default_and_inactive(self):
         active = framework_catalog.active_service_ids()
         self.assertEqual(framework_catalog.framework_state("strata", "llm-coding", TARGET), "inactive")

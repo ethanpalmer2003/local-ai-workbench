@@ -12,7 +12,8 @@
 | Harness, app state and external pointers | [HARNESS-STATE.md](HARNESS-STATE.md) |
 | AudioCpp native model/session options | [audiocpp/server.json](speech/both/audiocpp/server.json) |
 | Framework update coverage | [framework_catalog.py](../download/frameworks/framework_catalog.py) |
-| Tools deactivated from routine updates while kept for reinstall | [shared/deactivated.yaml](shared/deactivated.yaml) |
+| LLM engine active/inactive state and reasons | [shared/inference_engines.yaml](shared/inference_engines.yaml) |
+| Non-LLM tools deactivated while kept for reinstall | [shared/deactivated.yaml](shared/deactivated.yaml) |
 | Documented version and source pins | [PINS.md](../../docs/PINS.md) |
 | ComfyUI paths/workflows/node | [comfyui/](comfyui/README.md) |
 | Device tuning decisions | `TUNING.md` per component: [comfyui](comfyui/TUNING.md), [sdcpp](sdcpp/TUNING.md), [llamacpp](llamacpp/TUNING.md), [strata](strata/TUNING.md), [images](docs/IMAGE-TUNING.md) |

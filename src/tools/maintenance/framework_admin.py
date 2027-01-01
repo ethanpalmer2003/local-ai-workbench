@@ -443,6 +443,12 @@ def _retire_archives(framework: _Framework, other_roots: list[str], keep_install
 
 
 def _retire_edits(framework: _Framework, tools: list[str], reason: str) -> dict[Path, str]:
+    llm_tools = [name for name in tools if framework_catalog.llm_engine_for_tool(name) is not None]
+    if llm_tools:
+        raise ValueError(
+            "LLM engine active state is owned by inference_engines.yaml; change its status, cause and revisit: "
+            + ", ".join(llm_tools)
+        )
     path = deactivated.RECORDS_PATH
     updated = _deactivation_append(path.read_text(encoding="utf-8"), dict.fromkeys(tools, reason))
     return {path: updated}

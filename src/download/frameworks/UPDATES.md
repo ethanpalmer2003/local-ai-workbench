@@ -26,8 +26,10 @@ quick framework step.
 ## Update and retire
 
 - Retire with `python -m src.tools.maintenance.framework_admin retire KEY --reason TEXT --apply`. It
-  records the row in [deactivated.yaml](../../config/shared/deactivated.yaml), archives installs to
-  trash and regenerates generated pages. `--other-root PATH` archives another checkout.
+  records non-LLM rows in [deactivated.yaml](../../config/shared/deactivated.yaml), archives installs to
+  trash and regenerates generated pages. Mark an LLM engine inactive in
+  [inference_engines.yaml](../../config/shared/inference_engines.yaml) with its status and reason.
+  `retire` refuses LLM rows so the two owners cannot diverge. `--other-root PATH` archives another checkout.
 - A full run checks installed npm, bun, uv and pip against their registries and updates the ones
   behind. Missing toolchains are reported, not installed. This is skipped for `--only` and
   `--category`. Logic: [toolchains.py](toolchains.py).
