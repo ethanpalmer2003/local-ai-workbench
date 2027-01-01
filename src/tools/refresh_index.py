@@ -3,7 +3,6 @@
 import argparse
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -18,6 +17,7 @@ from src.launchers.launch_util import describe_exit
 from src.shared import file_sets
 from src.shared.io import changes
 from src.shared.platform import api as platform_api
+from src.shared.platform.executables import which_executable
 
 ROLE_NAMES: dict[str, str] = {
     **{project_cfg.repo_relative(path): "Batch entry" for path in project_cfg.BATCH_DIRS},
@@ -115,7 +115,7 @@ def binary(name: str) -> str:
     shim = Path.home() / ".local" / "bin" / SHIMS[name]
     if shim.is_file():
         return str(shim)
-    return shutil.which(name) or ""
+    return which_executable(name) or ""
 
 
 def _indexer_prefix(name: str, resolve: Callable[[str], str] | None = None) -> tuple[str, ...]:
@@ -172,7 +172,7 @@ def bun_exe() -> str:
     ):
         if candidate.is_file():
             return str(candidate)
-    return shutil.which("bun") or ""
+    return which_executable("bun") or ""
 
 
 def qmd_tool() -> tuple[str, str]:

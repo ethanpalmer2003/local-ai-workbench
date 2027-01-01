@@ -9,7 +9,6 @@ release archive because `uv self update` refuses relocated binaries.
 import os
 import platform
 import re
-import shutil
 import subprocess
 import sys
 import tarfile
@@ -24,6 +23,7 @@ import requests
 from src.config import project_config as project_cfg
 from src.download.frameworks.js_installs import bun_exe
 from src.shared.platform import api as platform_api
+from src.shared.platform.executables import which_executable
 from src.shared.progress import progress
 from src.shared.tables import render_table
 
@@ -52,7 +52,7 @@ CommandRunner = Callable[[list[str]], tuple[int, str]]
 
 
 def _exe(name: str) -> str:
-    return shutil.which(name) or name
+    return which_executable(name) or name
 
 
 def _run(command: list[str]) -> tuple[int, str]:
@@ -213,7 +213,7 @@ def check(
     *, tools: Sequence[Toolchain] | None = None, which: Which | None = None, run: CommandRunner | None = None
 ) -> list[Row]:
     print("\n=== TOOLCHAINS ===")
-    finder = (lambda name: shutil.which(name)) if which is None else which
+    finder = (lambda name: which_executable(name)) if which is None else which
     runner = _run if run is None else run
     rows: list[Row] = []
     view: list[tuple[str, str, str]] = []

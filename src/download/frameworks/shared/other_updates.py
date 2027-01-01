@@ -55,6 +55,7 @@ from src.download.frameworks.shared.other_batches import process_bat as process_
 from src.download.frameworks.shared.other_batches import pull_checkout as pull_checkout
 from src.download.frameworks.update_types import ReleaseType, ToolSpec
 from src.shared.platform import api as platform_api
+from src.shared.platform.executables import same_executable_name, which_executable
 from src.shared.tables import render_fields
 
 __all__ = [
@@ -296,7 +297,7 @@ def install_codex(
         candidates = [
             path
             for path in unpacked.rglob("*")
-            if path.is_file() and (path.name == exe_name or path.name.startswith("codex-"))
+            if path.is_file() and (same_executable_name(path, exe_name) or path.name.startswith("codex-"))
         ]
         if not candidates:
             raise shared.UpdateError(f"Downloaded release is missing {exe_name}")
@@ -371,7 +372,7 @@ def process_uv_tool(
     del destination, temporary
     if not tool.package:
         raise shared.UpdateError(f"{tool.name}: missing package")
-    uv = shutil.which("uv") or "uv"
+    uv = which_executable("uv") or "uv"
     run = subprocess.run if runner is None else runner
     fetch = requests.get if get is None else get
     listed = run([uv, "tool", "list"], capture_output=True, text=True, check=False, timeout=60)

@@ -35,6 +35,7 @@ from src.download.frameworks.windows import native_build
 from src.shared import processes
 from src.shared.io.sizes import human_size
 from src.shared.platform import api as platform_api
+from src.shared.platform.executables import which_executable
 
 HRX_ROOT = project_cfg.component("hrx").framework_dir
 PREBUILT_REPO = "AMD-Ecosystem/llama.cpp"
@@ -135,7 +136,7 @@ MIN_CMAKE = (4, 2)
 
 def _cmake_path() -> str:
     """The installed CMake. A Windows HRX build needs 4.2 or newer for short object names."""
-    executable = shutil.which("cmake")
+    executable = which_executable("cmake")
     if executable is None:
         raise RuntimeError("CMake is not on PATH; install 4.2 or newer before building HRX")
     version = subprocess.run([executable, "--version"], capture_output=True, text=True, check=True).stdout

@@ -8,13 +8,13 @@ the release-profile wheel: a `+tag` or `dev0` version would name another build p
 """
 
 import json
-import shutil
 from pathlib import Path
 
 from src.config import project_config as project_cfg
 from src.download.frameworks import update_shared as shared
 from src.download.frameworks.update_types import ReleaseType, ToolSpec
 from src.shared.platform import api as platform_api
+from src.shared.platform.executables import which_executable
 
 _SPEC = platform_api.target_module("src.download.frameworks", "download_specs").LOOM
 
@@ -52,7 +52,7 @@ def install_sdk(
     pip writes console scripts beside the packages on Windows and into bin/ elsewhere, so the marker
       records whichever path this install produced: a launcher has to name the executable
     """
-    which = shutil.which if hooks is None or hooks.which is None else hooks.which
+    which = which_executable if hooks is None or hooks.which is None else hooks.which
     uv = which("uv")
     if not uv:
         raise shared.UpdateError("uv is required to install the Loom SDK wheel")

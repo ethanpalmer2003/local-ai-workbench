@@ -2,7 +2,6 @@
 
 import base64
 import json
-import shutil
 import subprocess
 import time
 from collections.abc import Iterator
@@ -13,6 +12,7 @@ import requests
 from src.benchmarks.shared.audio_reader import stream_event
 from src.config import launcher_speech as speech_cfg
 from src.config import project_config as project_cfg
+from src.shared.platform.executables import which_executable
 
 NODE_SEGMENTER = """
 const fs = require('node:fs');
@@ -93,7 +93,7 @@ def kobold_reply(timeout: float, max_tokens: int) -> dict[str, Any]:
 
 
 def split_text(text: str, mode: str) -> list[str]:
-    bun = shutil.which("bun")
+    bun = which_executable("bun")
     if not bun:
         raise RuntimeError("Bun is required to match Kobold Lite's Intl.Segmenter sentence mode")
     result = subprocess.run(

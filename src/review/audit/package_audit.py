@@ -8,7 +8,6 @@ tools the workflow runs but no module imports
 import ast
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tomllib
@@ -22,6 +21,7 @@ from packaging.requirements import Requirement
 
 from src.config import project_config as project_cfg
 from src.shared.io.captured import print_on_failure
+from src.shared.platform.executables import which_executable
 from src.shared.section_output import emit_findings
 from src.shared.tables import render_table
 
@@ -166,7 +166,7 @@ def _locked() -> dict[str, str]:
 
 def lock_issues() -> list[str]:
     """uv.lock must exist and agree with pyproject. Uv is the only supported installer."""
-    uv = shutil.which("uv")
+    uv = which_executable("uv")
     if uv is None:
         return ["uv is not on PATH; the lockfile cannot be verified"]
     result = subprocess.run(
@@ -189,7 +189,7 @@ def summary() -> dict[str, int]:
 
 def _uninstall(names: list[str]) -> int:
     """Remove the packages with uv. The project venv is the only thing touched."""
-    uv = shutil.which("uv")
+    uv = which_executable("uv")
     if uv is None:
         print("[FAIL] uv is not on PATH; run the printed uninstall command yourself")
         return 1

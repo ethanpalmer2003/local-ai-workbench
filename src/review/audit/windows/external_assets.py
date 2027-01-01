@@ -7,7 +7,6 @@ the workspace. Run `python -m src.review.audit.windows.external_assets`.
 
 import json
 import os
-import shutil
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime
@@ -18,6 +17,7 @@ import psutil
 from src.config import project_config as project_cfg
 from src.shared.cli import inventory_parser
 from src.shared.io.sizes import human_size
+from src.shared.platform.executables import which_executable
 from src.shared.tables import render_table
 
 HARNESS_PROCESS_PREFIXES = (
@@ -149,7 +149,7 @@ def _dependency_specs(base: Path, which: Callable[[str], str | None]) -> list[As
 def _specs(
     home: Path | None = None,
     base: Path | None = None,
-    which: Callable[[str], str | None] = shutil.which,
+    which: Callable[[str], str | None] = which_executable,
     program_files: Path | None = None,
 ) -> list[AssetSpec]:
     """Known external paths that harnesses, their updaters, indexers and caches use."""

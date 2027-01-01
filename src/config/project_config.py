@@ -1,13 +1,13 @@
 """Shared paths and environment setup for the AI project."""
 
 import os
-import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 from src.shared.platform import api as platform_api
+from src.shared.platform.executables import which_executable
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -100,7 +100,7 @@ def bun_executable() -> str:
     standalone = Path.home() / ".bun" / "bin" / exe_name("bun")
     if standalone.is_file():
         return str(standalone)
-    shim = shutil.which("bun")
+    shim = which_executable("bun")
     if shim:
         installed = Path(shim).parent / "node_modules" / "bun" / "bin" / exe_name("bun")
         return str(installed) if installed.is_file() else shim

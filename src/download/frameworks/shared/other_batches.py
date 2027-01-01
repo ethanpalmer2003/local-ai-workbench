@@ -14,6 +14,7 @@ from src.config import project_config as project_cfg
 from src.download.frameworks import update_shared as shared
 from src.download.frameworks.update_types import ReleaseType, ToolSpec
 from src.shared.platform import api as platform_api
+from src.shared.platform.executables import which_executable
 from src.shared.tables import render_fields, render_table
 from src.tools.maintenance.state_cleanup import clear_read_only
 
@@ -244,7 +245,7 @@ def _prepare_pip_constraints(
         r"(?m)^version\s*=\s*(\d+\.\d+(?:\.\d+)?)",
         venv_cfg.read_text(encoding="utf-8").strip() if venv_cfg.is_file() else "",
     )
-    uv = shutil.which("uv")
+    uv = which_executable("uv")
     if not found or not uv:
         raise _AgedPipUnavailableError("cannot read the venv python version or find uv to age-resolve requirements")
     constraints = dest_dir / "_cooldown_constraints.txt"

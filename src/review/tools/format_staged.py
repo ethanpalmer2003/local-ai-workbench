@@ -8,7 +8,6 @@ the same paths, and exits clean so the commit records what was tested. Anything 
 and still fails: unfixable lint, unknown spellings and findings no fixer covers.
 """
 
-import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -18,6 +17,7 @@ from pathlib import Path
 from src.config import project_config as project_cfg
 from src.review.registries.navigation import BAT_PAGE, CHECK_PAGE, TEST_PAGE, write_pages
 from src.shared.platform import api as platform_api
+from src.shared.platform.executables import which_executable
 
 
 @dataclass(frozen=True)
@@ -46,7 +46,7 @@ def _bun() -> str:
 
 def _codespell() -> str:
     """The codespell executable beside this interpreter, or on PATH under uv run."""
-    found = shutil.which("codespell")
+    found = which_executable("codespell")
     if found:
         return found
     return str(Path(sys.executable).with_name("codespell" + platform_api.EXECUTABLE_SUFFIX))

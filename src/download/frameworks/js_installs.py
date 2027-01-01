@@ -8,7 +8,6 @@ where the update output already reports status. Prefix installs only: updating n
 stays with the toolchain owner.
 """
 
-import shutil
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -16,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from src.config import project_config as project_cfg
+from src.shared.platform.executables import which_executable
 
 
 @dataclass(frozen=True)
@@ -42,7 +42,7 @@ def bun_exe() -> str:
     standalone = Path.home() / ".bun" / "bin" / project_cfg.exe_name("bun")
     if standalone.is_file():
         return str(standalone)
-    shim = shutil.which("bun")
+    shim = which_executable("bun")
     if shim:
         installed = Path(shim).parent / "node_modules" / "bun" / "bin" / project_cfg.exe_name("bun")
         if installed.is_file():
@@ -52,7 +52,7 @@ def bun_exe() -> str:
 
 def _npm_prefix() -> list[str]:
     """npm through Node instead of the Windows command wrapper."""
-    npm = shutil.which("npm.cmd")
+    npm = which_executable("npm.cmd")
     if npm is None:
         raise FileNotFoundError("npm.cmd not found")
     return ["node", str(Path(npm).parent / "node_modules/npm/bin/npm-cli.js")]

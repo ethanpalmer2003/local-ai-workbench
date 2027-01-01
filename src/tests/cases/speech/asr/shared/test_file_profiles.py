@@ -8,6 +8,7 @@ from src.config import project_config as project_cfg
 from src.config.models import api as model_cfg
 from src.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from src.launchers.speech.asr.shared.file_cli import _build_command, _required_files
+from src.shared.platform.executables import same_executable_name
 
 
 class FileProfiles(unittest.TestCase):
@@ -58,13 +59,12 @@ class FileProfiles(unittest.TestCase):
             _build_command("parakeetcpp-fluid", audio, "streaming")
         self.assertFalse(ASR_FILE_PROFILES["parakeetcpp-v3"].server_accepts_language)
         self.assertFalse(ASR_FILE_PROFILES["parakeetcpp-fluid"].server_accepts_language)
-        self.assertTrue(
-            profiles(
-                12345,
-                qwen_command=lambda: ["qwen", "--port", "12345"],
-                cohere_command=lambda: ["cohere", "--port", "12345"],
-            )["parakeetcpp-v3"][0][0].endswith(project_cfg.exe_name("parakeet-server"))
-        )
+        executable = profiles(
+            12345,
+            qwen_command=lambda: ["qwen", "--port", "12345"],
+            cohere_command=lambda: ["cohere", "--port", "12345"],
+        )["parakeetcpp-v3"][0][0]
+        self.assertTrue(same_executable_name(executable, project_cfg.exe_name("parakeet-server")))
 
     def test_summary_pools_error_counts_instead_of_averaging_clip_rates(self):
         base = {

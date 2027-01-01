@@ -2,17 +2,17 @@
 
 import argparse
 import os
-import shutil
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
 from src.config.coding_agent import clients as agent_settings
 from src.config.coding_agent import freehand_patch
+from src.shared.platform.executables import which_executable
 
 
 def _bun() -> str:
-    bun = shutil.which("bun")
+    bun = which_executable("bun")
     if not bun:
         raise FileNotFoundError("Bun not found on PATH; FreeHand Desktop builds run on Bun")
     return bun
@@ -30,7 +30,7 @@ def _build(
     freehand_patch.ensure_web_resume(root)
     freehand_patch.ensure_prompt_hook(root)
     freehand_patch.ensure_window_mode(root)
-    uv = shutil.which("uv")
+    uv = which_executable("uv")
     if not uv:
         raise FileNotFoundError("uv not found on PATH")
     bun = _bun()

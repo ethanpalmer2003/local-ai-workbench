@@ -1,12 +1,12 @@
 """Linux GPU memory snapshots from ROCm command-line tools, or amdgpu sysfs counters."""
 
 import json
-import shutil
 import subprocess
 from collections.abc import Mapping
 from pathlib import Path
 
 from src.launchers.runtime import gpu_memory as common
+from src.shared.platform.executables import which_executable
 from src.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot, GpuProcessUsage
 
 SYSFS_DRM = Path("/sys/class/drm")
@@ -57,7 +57,7 @@ def _find_vram(value: object) -> float | None:
 
 
 def _get_rocm_memory() -> tuple[float, float | None] | None:
-    if shutil.which("rocm-smi") is None:
+    if which_executable("rocm-smi") is None:
         return None
     try:
         result = subprocess.run(
@@ -88,7 +88,7 @@ def _get_rocm_memory() -> tuple[float, float | None] | None:
 
 
 def _amd_smi_json(arguments: list[str]) -> object | None:
-    if shutil.which("amd-smi") is None:
+    if which_executable("amd-smi") is None:
         return None
     try:
         result = subprocess.run(

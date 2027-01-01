@@ -10,7 +10,6 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +17,7 @@ from pathlib import Path
 from src.config import project_config as project_cfg
 from src.config.trash import archive_path
 from src.download.frameworks.llamacpp import rdna_release
+from src.shared.platform.executables import which_executable
 from src.shared.platform.windows import paths as windows_paths
 from src.shared.progress import progress
 from src.shared.tables import render_table
@@ -273,7 +273,7 @@ def _build_rdna(
 
     configure_cmd.extend(extra_cmake_args)
 
-    if shutil.which("sccache"):
+    if which_executable("sccache"):
         print("[INFO] Found sccache in PATH; enabling compiler caching.")
         configure_cmd.extend(["-DCMAKE_C_COMPILER_LAUNCHER=sccache", "-DCMAKE_CXX_COMPILER_LAUNCHER=sccache"])
 

@@ -2,11 +2,12 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 from collections import defaultdict
 from pathlib import Path
 from statistics import median
+
+from src.shared.platform.executables import which_executable
 
 from .rdna_build import BUILD_DEFAULTS, RDNA_SOURCE
 
@@ -15,7 +16,7 @@ OBJ_EXTS = (".obj", ".o")
 
 
 def _ninja_commands(build_dir: Path) -> list[str]:
-    ninja = shutil.which("ninja")
+    ninja = which_executable("ninja")
     if not ninja:
         raise RuntimeError("ninja not found in PATH")
 
@@ -104,7 +105,7 @@ def _read_ninja_log(build_dir: Path) -> dict[str, list[tuple[str, float]]]:
 
 
 def _sccache_stats() -> dict[str, int] | None:
-    if not shutil.which("sccache"):
+    if not which_executable("sccache"):
         return None
 
     env = os.environ.copy()
