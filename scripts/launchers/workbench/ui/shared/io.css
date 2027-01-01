@@ -40,6 +40,7 @@
   --checkbox-size: 16px;
   --slider-height: 14px;
   --textarea-min-height: 2.6rem;
+  --composer-height: 6.5rem;
   --listbox-height: 132px;
   --table-cell-y: 2px;
   --table-cell-x: 3px;
@@ -114,6 +115,7 @@ input::placeholder, textarea::placeholder { color: var(--dim); opacity: .65; }
   display: flex;
   flex-direction: column;
   gap: 8px;
+  height: var(--composer-height);
   padding: 10px;
   background: var(--bg);
   border: 1px solid var(--line);
@@ -123,26 +125,25 @@ input::placeholder, textarea::placeholder { color: var(--dim); opacity: .65; }
 .composer-shell textarea,
 #box,
 #comparison-text {
-  flex: none;
+  flex: 1 1 0;
   align-self: stretch;
   width: 100%;
   min-height: var(--textarea-min-height);
-  max-height: 40vh;
   margin: 0;
   padding: var(--control-pad-y) var(--control-pad-x);
   border: 0;
   border-radius: 0;
   background: transparent;
-  resize: vertical;
+  resize: none;
 }
-#box:focus,
-#comparison-text:focus { outline: none; }
+.composer-shell textarea:focus { outline: none; }
 .composer-footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: auto;
 }
 .slider-field { display: grid; gap: 2px; width: min(13rem, 100%); max-width: 100%; }
 .slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: var(--font-sm); }

@@ -127,7 +127,7 @@ export async function render(container, viewId) {
     let listedFolders = [];
     let listedMetaFolders = [];
     const loraRows = el('div', { class: 'lora-rows' });
-    const promptBox = el('textarea', { rows: 4, placeholder: 'Prompt', 'aria-label': 'Prompt' });
+    const promptBox = el('textarea', { rows: 2, placeholder: 'Prompt', 'aria-label': 'Prompt' });
     const negativeBox = el('textarea', { rows: 2, placeholder: 'Negative prompt', 'aria-label': 'Negative prompt' });
     const samplerValues = [...(ui.image_samplers && ui.image_samplers.length ? ui.image_samplers : ['euler_a'])].sort(
       (left, right) => String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: 'base' }),
