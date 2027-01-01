@@ -1,6 +1,7 @@
 /** Harness-agnostic policy: raw file deletion is refused in favor of trash or pruned temp files. */
 
 import { commandText } from './support/shell_command.js';
+import { withMatch } from './support/refusal_detail.js';
 import { isDelete, isWrite } from './support/tool_vocabulary.js';
 
 const SHELL_DELETE = /(?:^|[;&|({\r\n])\s*(?:sudo\s+)?(?:remove-item|rmdir|erase|del|rd|ri|rm)\b(?!\s*=)/i;
@@ -34,7 +35,6 @@ const SHELL_RULES = [
 const PATCH_MARK = /^\*\*\* (?:Delete|Remove) File:.*$/gm;
 
 const PREFIX = 'File deletion refused by the harness guard';
-const LOSS = 'A raw delete loses bytes that may still matter.';
 const GUIDANCE =
   "Move nonempty data into today's trash folder instead: `Move-Item <path> trash/YYYY-MM-DD/<name>` and verify " +
   'the resolved destination first, or use the owning tool such as `python -m src.tools.maintenance.model_admin`. ' +
@@ -42,10 +42,6 @@ const GUIDANCE =
   '`python -m src.tools.maintenance.state_cleanup --temp` prune them after 7 days. Only empty files or ' +
   'directories and regenerable state owned by `src/tools/maintenance/state_cleanup.py` may be removed directly.';
 export const REASON = `${PREFIX} because a raw delete loses bytes that may still matter. ${GUIDANCE}`;
-
-function refusal(matches) {
-  return `${PREFIX}: matched ${matches.join('; ')}. ${LOSS} ${GUIDANCE}`;
-}
 
 function excerpt(command, index, length) {
   const start = Math.max(0, index - 24);
@@ -94,15 +90,15 @@ export function deleteGuardRefusal({ tool, input }) {
   const args = input ?? {};
   if (isDelete(tool)) {
     const target = targetPath(args);
-    return refusal([`tool ${tool}${target ? ` on ${target}` : ''}`]);
+    return withMatch(REASON, [`tool ${tool}${target ? ` on ${target}` : ''}`]);
   }
   if (isWrite(tool)) {
     const content = String(args.content ?? args.new_string ?? args.patch ?? '');
     const matches = patchDeletes(content);
-    return matches.length ? refusal(matches) : '';
+    return matches.length ? withMatch(REASON, matches) : '';
   }
   const command = commandText({ tool, input });
   if (!command) return '';
   const matches = shellDeleteMatches(command);
-  return matches.length ? refusal(matches) : '';
+  return matches.length ? withMatch(REASON, matches) : '';
 }

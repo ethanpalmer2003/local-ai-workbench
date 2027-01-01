@@ -1,4 +1,4 @@
-"""Reject stale or non-specific blocker messages, short-circuited refusals and restated push windows."""
+"""Reject stale or non-specific blocker messages, custom or short-circuited refusals and restated push windows."""
 
 import argparse
 import json
@@ -24,7 +24,10 @@ TIME_WINDOW = re.compile(r"\b\d+(?:\.\d+)?\s*(?:h|hours?|days?)\b", re.I)
 SCHEDULE_WORDS = re.compile(r"\b(?:full\s+(?:gate|run|suite)|periodic|pre-push|push|pushes|schedule|window)\b", re.I)
 LOCALE_FILE = re.compile(r"harness/[^/]+/locale/[^/]+\.json$")
 REFUSAL_RETURN = re.compile(r"\breturn\b[^\n;]*\b(?:[A-Z][A-Z0-9_]*_)?(?:REASON|REFUSAL)\b")
-REFUSAL_DETAIL_TOKENS = ("withMatch(", "${", ".replace(", "return refusal(")
+REFUSAL_DETAIL_TOKENS = ("withMatch(", "${")
+CUSTOM_REFUSAL_BUILDER = re.compile(
+    r"\b(?:function|const)\s+(?:refusal|refusalText|formatRefusal|withMatch|withMatches)\b"
+)
 
 
 def _js_strings(text: str) -> list[tuple[int, str]]:
@@ -77,6 +80,15 @@ def _refusal_detail_issues(relative: str, text: str) -> list[tuple[str, int, str
                 (relative, line_number, "refusal returns a bare reason; use withMatch or include the matched detail")
             )
     return found
+
+
+def _custom_builder_issues(relative: str, text: str) -> list[tuple[str, int, str]]:
+    """Policy modules must use the shared refusal formatter, not define their own."""
+    return [
+        (relative, number, "policy defines a custom refusal builder; use the shared withMatch formatter")
+        for number, line in enumerate(text.splitlines(), start=1)
+        if CUSTOM_REFUSAL_BUILDER.search(line)
+    ]
 
 
 def _chain_issues(relative: str, text: str) -> list[tuple[str, int, str]]:
@@ -160,6 +172,7 @@ def _scan() -> list[tuple[str, int, str]]:
         text = path.read_text(encoding="utf-8", errors="replace")
         found.extend(_message_issues(relative, text, root))
         found.extend(_refusal_detail_issues(relative, text))
+        found.extend(_custom_builder_issues(relative, text))
     chain_path = policy_dir / "support" / "refusal_chain.js"
     chain_relative = chain_path.relative_to(root).as_posix()
     found.extend(_chain_issues(chain_relative, chain_path.read_text(encoding="utf-8", errors="replace")))

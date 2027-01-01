@@ -40,7 +40,7 @@
 - [json_values.py](../shared/io/json_values.py) holds runtime validators for new JSON boundary code.
 - `checks/workbench/typescript.py` runs Bun check and lint plus TypeScript practice rules.
 - `audit/specific_regressions.py` rejects tests pinning a concrete path or identity literal. `audit/duplicate_tests.py` rejects repeated test blocks.
-- `checks/message_durability.py` rejects stale blocker references, bare or short-circuited refusals and restated push windows.
+- `checks/message_durability.py` rejects stale blocker references, bare, custom or short-circuited refusals and restated push windows.
 - `audit/visibility_audit.py` checks function visibility against cross-module callers. `tools/one_way.py` rejects structural copies and same-verb writers.
 
 ### Optional tools

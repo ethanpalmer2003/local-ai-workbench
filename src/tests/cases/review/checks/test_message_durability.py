@@ -58,6 +58,8 @@ class MessageDurabilityTests(unittest.TestCase):
         self.assertTrue(message_durability._chain_issues("harness/policies/support/refusal_chain.js", chain))
         good = "export function firstRefusal(call) {\n  return [a(call), b(call)].filter(Boolean).join('\\n');\n}\n"
         self.assertEqual(message_durability._chain_issues("harness/policies/support/refusal_chain.js", good), [])
+        custom = "function refusal(matches) { return matches.join('; '); }\n"
+        self.assertEqual(len(message_durability._custom_builder_issues("harness/policies/sample.js", custom)), 1)
         blocker = "const blocker = BLOCKER_PATTERNS.find((item) => item.pattern.test(text));\n"
         self.assertEqual(len(message_durability._blocker_issues("harness/policies/blocker_gate.js", blocker)), 1)
 

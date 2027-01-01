@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { commandText } from './support/shell_command.js';
+import { withMatch } from './support/refusal_detail.js';
 import { isSearch } from './support/tool_vocabulary.js';
 
 const HEAVY = JSON.parse(readFileSync(new URL('./heavy_trees.json', import.meta.url), 'utf8'));
@@ -49,7 +50,7 @@ const GREP_PATTERN_OPTIONS = new Set(['-e', '-f', '--regexp', '--file']);
 const PATH_FLAG = /-path\b|-literalpath\b|--path\b/i;
 
 export const REFUSAL =
-  'Scan of a local heavy tree is refused: %s, and a scan there walks many files and can run for minutes. %s' +
+  'Scan of a local heavy tree is refused: a scan there walks many files and can run for minutes. ' +
   'Name the one folder you want, or use the bounded locator, `python -m src.review.audit.locate_files` ' +
   '(see `--help`). For tracked text prefer `git grep` or `git ls-files`; to inspect one file inside a heavy tree, ' +
   'read it directly. The measured tree list and bounded alternatives are in .agents/rules/DEEP-SCAN-GUARD.md ' +
@@ -168,11 +169,6 @@ function exclusionSuggestion(token, match) {
   const root = /\s/.test(token) ? `"${token}"` : token;
   const globs = match.trees.map((tree) => `-g '!**/${tree}/**'`).join(' ');
   return `To scan it without the heavy folder, run \`rg --files ${root} ${globs}\`.`;
-}
-
-/** The refusal sentence for one path: an exclusion example when the path contains heavy trees. */
-function refusalText(reason, suggestion) {
-  return REFUSAL.replace('%s', reason).replace('%s', suggestion ? `${suggestion} ` : '');
 }
 
 /** Drop quoted substrings, so a flag written into a file is not read as a flag on the command line. */
@@ -295,14 +291,14 @@ export function scanRefusal({ tool, input }, workspace, heavy = heavyLists(works
   const command = commandText({ tool, input });
   if (command) {
     const { reason, suggestion } = commandScan(command, workspace, heavy);
-    return reason ? refusalText(reason, suggestion) : '';
+    return reason ? withMatch(REFUSAL, [reason, suggestion]) : '';
   }
   if (isSearch(tool)) {
     const args = input ?? {};
     const path = typeof args.path === 'string' ? args.path : '';
     // - both search tools match at any depth, so a heavy tree or its ancestor is already the recursive form
     const why = path ? scanReason(path, workspace, heavy) : '';
-    return why ? refusalText(why, '') : '';
+    return why ? withMatch(REFUSAL, why) : '';
   }
   return '';
 }

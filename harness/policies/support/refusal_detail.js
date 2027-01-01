@@ -1,10 +1,13 @@
-/** Shared refusal detail: every matched guard names what it matched. */
+/** Shared refusal detail: one formatter for every matched rule, token or command excerpt. */
 
-export function withMatch(reason, detail) {
-  const text = String(detail ?? '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!text) return reason;
-  const clipped = text.length > 140 ? `${text.slice(0, 137)}...` : text;
-  return `${reason} (matched ${clipped})`;
+export function withMatch(reason, details) {
+  const values = (Array.isArray(details) ? details : [details])
+    .map((detail) =>
+      String(detail ?? '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .filter(Boolean);
+  if (!values.length) return reason;
+  return `${reason} (matched ${values.join('; ')})`;
 }
