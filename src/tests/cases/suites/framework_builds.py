@@ -9,7 +9,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.config import project_config as project_cfg
+from src.config.coding_agent import clients as agent_settings
 from src.download.frameworks import build_frameworks as build_all
+from src.download.frameworks.coding_agent.freehand import build as freehand_build
 from src.download.frameworks.speech.asr import whispercpp as whisper_build
 from src.download.frameworks.speech.asr.linux import toolchain as linux_toolchain
 from src.shared.platform import api as platform_api
@@ -101,6 +103,54 @@ class FrameworkBuilds(unittest.TestCase):
                 (os.path.normcase(found_cmake), os.path.normcase(found_ninja)),
                 (os.path.normcase(str(cmake)), os.path.normcase(str(ninja))),
             )
+
+    def test_freehand_build_runs_the_desktop_bundle_scripts(self):
+        client = agent_settings.FREEHAND_CLIENT
+        executable = client.exe.relative_to(client.framework_dir)
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            (root / "pyproject.toml").write_text("", encoding="utf-8")
+            desktop = root / "desktop"
+            desktop.mkdir()
+            (desktop / "package.json").write_text("{}", encoding="utf-8")
+            built = root / executable
+            built.parent.mkdir(parents=True)
+            built.write_bytes(b"exe")
+            tools = root / "tools"
+            tools.mkdir()
+            for name in ("uv", "bun"):
+                tool = tools / name
+                tool.write_bytes(b"")
+                tool.chmod(0o755)
+                if platform_api.EXECUTABLE_SUFFIX:
+                    (tools / f"{name}.exe").write_bytes(b"")
+            old_path = os.environ.get("PATH")
+            os.environ["PATH"] = str(tools) + os.pathsep + (old_path or "")
+            calls: list[tuple[list[str], Path]] = []
+
+            def runner(command: list[str], *, cwd: Path, **_kwargs: object) -> subprocess.CompletedProcess[str]:
+                calls.append((command, cwd))
+                return subprocess.CompletedProcess(command, 0, "", "")
+
+            try:
+                self.assertEqual(freehand_build._build(root, runner=runner), built)
+            finally:
+                if old_path is None:
+                    os.environ.pop("PATH", None)
+                else:
+                    os.environ["PATH"] = old_path
+            uv = str(tools / ("uv.exe" if platform_api.EXECUTABLE_SUFFIX else "uv"))
+            bun = str(tools / ("bun.exe" if platform_api.EXECUTABLE_SUFFIX else "bun"))
+            self.assertEqual(
+                [command for command, _cwd in calls],
+                [
+                    [uv, "sync", "--locked", "--python", "3.12"],
+                    [bun, "install"],
+                    [bun, "scripts/bundle-cli.js"],
+                    [bun, "scripts/dev-app.js"],
+                ],
+            )
+            self.assertEqual([cwd for _command, cwd in calls], [root, desktop, desktop, desktop])
 
     def test_a_build_target_may_name_its_own_commit(self):
         target = build_all.BuildTarget(

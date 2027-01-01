@@ -38,8 +38,8 @@ def _build(
     steps = (
         ([uv, "sync", "--locked", "--python", "3.12"], root),
         ([bun, "install"], desktop),
-        ([bun, "src/bundle-cli.js"], desktop),
-        ([bun, "src/dev-app.js"], desktop),
+        ([bun, "scripts/bundle-cli.js"], desktop),
+        ([bun, "scripts/dev-app.js"], desktop),
     )
     for command, cwd in steps:
         print(f"[BUILD] {subprocess.list2cmdline(command)} (cwd {cwd})", flush=True)

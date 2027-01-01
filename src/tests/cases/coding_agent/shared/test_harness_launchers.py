@@ -307,6 +307,24 @@ class HarnessLauncherTests(unittest.TestCase):
             self.assertEqual(config["compaction"]["threshold_tokens"], 500_000)
             self.assertEqual(config["compaction"]["threshold_tokens"], agent_settings.NONLOCAL_COMPACTION_LIMIT)
 
+    def test_freehand_launcher_uses_the_editable_source_cli(self):
+        route = agent_settings.NONLOCAL_CODING_AGENT
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            client = replace(
+                agent_settings.FREEHAND_CLIENT,
+                home=root / "freehand" / "home",
+                framework_dir=root / "freehand" / "framework",
+            )
+            cli = client.framework_dir / ".venv" / "Scripts" / "freehand.exe"
+            cli.parent.mkdir(parents=True)
+            cli.write_bytes(b"cli")
+            with mock.patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("FREEHAND_BIN", None)
+                command, env = coding_clients.prepare_freehand(route.provider, api_key="test-key", client=client)
+            self.assertEqual(command, [str(client.exe)])
+            self.assertEqual(env["FREEHAND_BIN"], str(cli))
+
     def test_freehand_config_preserves_other_connections_and_switches_default(self):
         route = agent_settings.NONLOCAL_CODING_AGENT
         old_config = {

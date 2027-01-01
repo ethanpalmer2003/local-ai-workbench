@@ -1,3 +1,4 @@
+import contextlib
 import json
 import os
 from collections.abc import Iterable
@@ -590,6 +591,8 @@ def prepare_freehand(
         }
     )
     env.update(local_provider_env())
+    with contextlib.suppress(FileNotFoundError):
+        env.setdefault("FREEHAND_BIN", str(selected.cli))
     for item in (provider, *provider_list):
         if item.provider == provider.provider:
             continue
