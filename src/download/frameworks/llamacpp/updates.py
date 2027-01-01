@@ -99,9 +99,9 @@ def stable_release(tool: ToolSpec, hooks: shared.UpdateHooks | None = None) -> t
     nightly = shared.decode_release(
         fetch_json(f"{shared.github.API}/repos/{tool.repo}/releases/tags/{linked.group(1)}"), tool.name
     )
-    asset = next((item for item in nightly["assets"] if re.search(tool.asset_pattern or "", item["name"])), None)
-    if asset is None:
-        raise shared.UpdateError(f"{tool.name}: {nightly['tag_name']} has no asset matching {tool.asset_pattern}")
+    if tool.asset_pattern is None:
+        raise shared.UpdateError(f"Tool {tool.name} is missing release configuration")
+    asset = shared.release_asset(nightly, tool.asset_pattern, label=f"{tool.name}: {nightly['tag_name']}")
     print(f"[INFO] Stable build: {stable['tag_name']} -> {nightly['tag_name']}")
     release: shared.Release = {
         "assets": [asset],

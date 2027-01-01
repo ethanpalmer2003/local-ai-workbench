@@ -21,6 +21,7 @@ from src.download.frameworks.llamacpp.updates import hrx_tools as hrx_tools
 from src.download.frameworks.llamacpp.updates import rdna_tools as rdna_tools
 from src.download.frameworks.loom import updates as loom_updates
 from src.download.frameworks.shared import other_updates
+from src.download.frameworks.shared import polystrata as polystrata_updates
 from src.download.frameworks.shared.other_updates import benchmark_tools as benchmark_tools
 from src.download.frameworks.shared.other_updates import pi_tools as pi_tools
 from src.download.frameworks.speech.asr import updates as asr_updates
@@ -73,12 +74,14 @@ update_shared.INSTALLERS["speech/both/audiocpp/additions/espeak-ng"] = audiocpp_
 update_shared.INSTALLERS["koboldcpp"] = other_updates.install_koboldcpp
 update_shared.INSTALLERS["lemonade_server"] = other_updates.install_lemonade
 update_shared.INSTALLERS["coding_agent/codex"] = other_updates.install_codex
+update_shared.INSTALLERS["polystrata"] = polystrata_updates.install_polystrata
 update_shared.RELEASE_INSTALLERS[ReleaseType.SDK] = loom_updates.install_sdk
 update_shared.SOURCE_PATCH_WRITER = llamacpp_updates.snapshot_source_patches
 update_shared.SOURCE_DIRTY_CHECK = llamacpp_updates.source_dirty
 update_shared.SOURCE_AHEAD_CHECK = llamacpp_updates.source_ahead
 update_shared.RELEASE_NOTES["llamacpp/rocm-lemonade"] = llamacpp_updates.release_notes
 update_shared.RELEASE_RESOLVERS["llamacpp/vulkan-stable"] = llamacpp_updates.stable_release
+update_shared.RELEASE_RESOLVERS["polystrata"] = polystrata_updates.polystrata_release
 
 
 HARNESS_TOOLS = HARNESSES

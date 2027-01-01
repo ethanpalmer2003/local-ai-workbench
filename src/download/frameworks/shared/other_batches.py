@@ -358,21 +358,21 @@ def _aged_wheel(
     repo: str, filename: str, cooldown_days: int, *, hooks: shared.UpdateHooks | None = None
 ) -> shared.Asset | None:
     """The named wheel asset from the newest release outside the cooldown window."""
-    tool = ToolSpec("sageattention", "", ReleaseType.RELEASE, repo=repo, cooldown_days=cooldown_days)
-    releases = shared.json_fetcher(hooks)(f"{shared.github.API}/repos/{repo}/releases?per_page=20")
-    if not isinstance(releases, list):
+    tool = ToolSpec(
+        "sageattention",
+        "",
+        ReleaseType.RELEASE,
+        repo=repo,
+        asset_pattern=f"^{re.escape(filename)}$",
+        cooldown_days=cooldown_days,
+    )
+    try:
+        release, assets = shared.select_release_assets(tool, (tool.asset_pattern or "",), hooks=hooks)
+    except shared.UpdateError:
         return None
-    for release in releases:
-        if not isinstance(release, dict) or shared.release_too_young(tool, str(release.get("published_at", ""))):
-            continue
-        for item in release.get("assets") or []:
-            if isinstance(item, dict) and item.get("name") == filename:
-                asset: shared.Asset = {
-                    "name": str(item["name"]),
-                    "browser_download_url": str(item["browser_download_url"]),
-                }
-                return asset
-    return None
+    if shared.release_too_young(tool, release["published_at"]):
+        return None
+    return assets[0]
 
 
 def _update_sageattention(

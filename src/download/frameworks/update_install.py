@@ -45,6 +45,44 @@ def staging_scope(parent: Path, prefix: str = "") -> Iterator[Path]:
         shutil.rmtree(folder, ignore_errors=True)
 
 
+ARCHIVE_SUFFIXES = (".zip", ".tar.gz", ".tar.bz2", ".tar.xz", ".tar")
+
+
+def is_release_archive(path: Path) -> bool:
+    """Whether a downloaded release asset is an archive rather than a standalone binary."""
+    return path.name.endswith(ARCHIVE_SUFFIXES)
+
+
+def stage_release_asset(
+    asset: Asset, temporary: Path, *, hooks: UpdateHooks | None = None, prefix: str = "release-", exe_name: str = ""
+) -> tuple[Path, Path]:
+    """Download one GitHub release asset and unpack or place it in a fresh staging folder."""
+    downloaded = download_asset(asset, temporary, hooks=hooks)
+    staged = staging_directory(temporary, prefix=prefix)
+    if is_release_archive(downloaded):
+        shutil.unpack_archive(str(downloaded), str(staged))
+    elif exe_name:
+        target = staged / exe_name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(downloaded, target)
+    return staged, downloaded
+
+
+def locate_release_root(staged: Path, exe_name: str) -> Path:
+    """The folder that holds exe_name after unpacking, unwrapping a single archive root."""
+    if (staged / exe_name).is_file():
+        return staged
+    suffix = Path(exe_name)
+    matches = [
+        path
+        for path in staged.rglob(suffix.name)
+        if path.is_file() and path.relative_to(staged).as_posix().endswith(exe_name)
+    ]
+    if len(matches) == 1:
+        return matches[0].parents[len(suffix.parts) - 1]
+    raise UpdateError(f"Downloaded release is missing {exe_name}")
+
+
 def update_tool(
     asset: Asset,
     dest_dir: Path,
@@ -59,20 +97,10 @@ def update_tool(
     root = project_cfg.FRAMEWORKS_DIR if frameworks_dir is None else frameworks_dir
     dest_dir = dest_dir.resolve()
     dest_dir.relative_to(root.resolve())
-    dest_file = download_asset(asset, tmp_dir, hooks=hooks)
-    staged = staging_directory(tmp_dir, prefix=dest_dir.name + "-")
-    if any(dest_file.name.endswith(suffix) for suffix in (".zip", ".tar.gz", ".tar.bz2", ".tar.xz", ".tar")):
-        shutil.unpack_archive(str(dest_file), str(staged))
-    else:
-        shutil.copy(dest_file, staged / exe_name)
-    if not (staged / exe_name).is_file():
-        matches = list(staged.rglob(exe_name))
-        if len(matches) == 1:
-            staged = matches[0]
-            for _ in Path(exe_name).parts:
-                staged = staged.parent
-    if not (staged / exe_name).is_file():
-        raise UpdateError(f"Downloaded release is missing {exe_name}")
+    staged, _downloaded = stage_release_asset(
+        asset, tmp_dir, hooks=hooks, prefix=dest_dir.name + "-", exe_name=exe_name
+    )
+    staged = locate_release_root(staged, exe_name)
     if hooks is not None and hooks.replace is not None:
         hooks.replace(staged, dest_dir)
     elif frameworks_dir is None and base_dir is None:

@@ -75,6 +75,7 @@ class Asset(TypedDict):
     browser_download_url: str
     size: NotRequired[int]
     digest: NotRequired[str | None]
+    companions: NotRequired[list["Asset"]]
 
 
 class Release(TypedDict):

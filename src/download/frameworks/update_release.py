@@ -97,31 +97,64 @@ def _release_candidates(tool: cfg.ToolSpec, raw_releases: object) -> list[Releas
     return candidates
 
 
-def _matching_asset(tool: cfg.ToolSpec, release: Release) -> Asset | None:
-    pattern = tool.asset_pattern or ""
+def matching_asset(release: Release, pattern: str) -> Asset | None:
+    """The first release asset whose filename matches the tool's platform pattern."""
     return next((asset for asset in release["assets"] if re.search(pattern, asset["name"])), None)
+
+
+def release_asset(release: Release, pattern: str, *, label: str | None = None) -> Asset:
+    """One required release asset, or an update error naming the release and pattern."""
+    asset = matching_asset(release, pattern)
+    if asset is None:
+        source = release["tag_name"] if label is None else label
+        raise UpdateError(f"{source} has no asset matching {pattern}")
+    return asset
+
+
+def _matching_asset(tool: cfg.ToolSpec, release: Release) -> Asset | None:
+    return matching_asset(release, tool.asset_pattern or "")
+
+
+def select_release_assets(
+    tool: cfg.ToolSpec, patterns: tuple[str, ...], *, hooks: UpdateHooks | None = None
+) -> tuple[Release, tuple[Asset, ...]]:
+    """Newest release carrying every pattern outside cooldown, else the newest complete match."""
+    if tool.repo is None:
+        raise UpdateError(f"Tool {tool.name} is missing release configuration")
+    required = tuple(pattern for pattern in patterns if pattern)
+    if not required:
+        raise UpdateError(f"Tool {tool.name} is missing release configuration")
+    releases = _release_candidates(tool, json_fetcher(hooks)(f"{github.API}/repos/{tool.repo}/releases"))
+    matches: list[tuple[Release, tuple[Asset, ...]]] = []
+    for release in releases:
+        selected: list[Asset] = []
+        for pattern in required:
+            asset = matching_asset(release, pattern)
+            if asset is None:
+                break
+            selected.append(asset)
+        else:
+            matches.append((release, tuple(selected)))
+    if not matches:
+        label = "Pattern" if len(required) == 1 else "Patterns"
+        raise UpdateError(f"Asset not found. {label}: {', '.join(required)}")
+    release, assets = next(
+        ((release, assets) for release, assets in matches if not _within_cooldown(tool, release["published_at"])),
+        matches[0],
+    )
+    if release is not releases[0]:
+        print(
+            f"[INFO] Status: {releases[0]['tag_name']} is not eligible or lacks matching assets; using {release['tag_name']}"
+        )
+    return release, assets
 
 
 def get_release(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> tuple[Release, Asset]:
     """Newest matching release outside the cooldown window, falling back to the newest asset match."""
-    if tool.repo is None or tool.asset_pattern is None:
+    if tool.asset_pattern is None:
         raise UpdateError(f"Tool {tool.name} is missing release configuration")
-    releases = _release_candidates(tool, json_fetcher(hooks)(f"{github.API}/repos/{tool.repo}/releases"))
-    matches: list[tuple[Release, Asset]] = []
-    for release in releases:
-        asset = _matching_asset(tool, release)
-        if asset:
-            matches.append((release, asset))
-    if not matches:
-        raise UpdateError(f"Asset not found. Pattern: {tool.asset_pattern}")
-    selected = next(
-        ((release, asset) for release, asset in matches if not _within_cooldown(tool, release["published_at"])),
-        matches[0],
-    )
-    release, asset = selected
-    if release is not releases[0]:
-        print(f"[INFO] Status: {releases[0]['tag_name']} is not eligible; using {release['tag_name']}")
-    return release, asset
+    release, assets = select_release_assets(tool, (tool.asset_pattern,), hooks=hooks)
+    return release, assets[0]
 
 
 def _version_cache(hooks: UpdateHooks | None = None) -> dict[str, dict[str, object]]:

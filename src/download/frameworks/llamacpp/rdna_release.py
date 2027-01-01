@@ -8,21 +8,20 @@ the combined patch beside the tarball is one squashed file, which would lose the
 """
 
 import json
-import re
 import shutil
 from pathlib import Path
 
 from src.download.frameworks import update_shared as shared
 from src.download.frameworks.update_types import ReleaseType, ToolSpec
+from src.shared.platform import api as platform_api
 
 __all__ = ["asset_named", "ensure", "install", "local_release", "process_tool"]
 
+_SPEC = platform_api.target_module("src.download.frameworks", "download_specs").LLAMACPP
 REPO = "stew675/llama-cpp-rdna-boosts"
-PATCH_ASSET = r"^patches\.tar\.gz$"
-RELEASE_ASSET = r"^release\.json$"
 RELEASE_JSON = "release.json"
 TOOL = ToolSpec(
-    "llamacpp/additions/llama-cpp-rdna-boosts", "", ReleaseType.PATCHES, repo=REPO, asset_pattern=PATCH_ASSET
+    "llamacpp/additions/llama-cpp-rdna-boosts", "", ReleaseType.PATCHES, repo=REPO, asset_pattern=_SPEC["rdna_patches"]
 )
 
 
@@ -40,10 +39,7 @@ def local_release(destination: Path) -> str | None:
 
 def asset_named(release: shared.Release, pattern: str) -> shared.Asset:
     """The one asset of a release whose name matches, named by the pattern that selected it."""
-    asset = next((item for item in release["assets"] if re.search(pattern, item["name"])), None)
-    if asset is None:
-        raise shared.UpdateError(f"{release['tag_name']} has no asset matching {pattern}")
-    return asset
+    return shared.release_asset(release, pattern)
 
 
 def install(
@@ -54,13 +50,15 @@ def install(
     the tarball holds `patches/` at its root with no wrapper
     folder, so it is installed as shipped
     """
-    archive = shared.download_asset(asset_named(release, PATCH_ASSET), temporary, hooks=hooks)
-    metadata = shared.download_asset(asset_named(release, RELEASE_ASSET), temporary, hooks=hooks)
-    staged = shared.staging_directory(temporary, prefix="rdna-patches-")
-    shutil.unpack_archive(str(archive), str(staged))
+    staged, _archive = shared.stage_release_asset(
+        asset_named(release, _SPEC["rdna_patches"]), temporary, hooks=hooks, prefix="rdna-patches-"
+    )
+    metadata_staged, _metadata = shared.stage_release_asset(
+        asset_named(release, _SPEC["rdna_release"]), temporary, hooks=hooks, prefix="rdna-meta-", exe_name=RELEASE_JSON
+    )
     if not (staged / "patches").is_dir():
         raise shared.UpdateError("rdna-boosts patch tarball has no patches/ folder")
-    shutil.copy2(metadata, staged / RELEASE_JSON)
+    shutil.copy2(metadata_staged / RELEASE_JSON, staged / RELEASE_JSON)
     if hooks is not None and hooks.replace is not None:
         hooks.replace(staged, destination)
     else:

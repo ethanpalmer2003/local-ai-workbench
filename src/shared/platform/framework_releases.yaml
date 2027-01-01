@@ -1,0 +1,89 @@
+asr:
+  parakeet_vulkan:
+    linux: ^parakeet-v.*-bin-linux-vulkan-x64\.tar\.gz$
+    windows: ^parakeet-v.*-bin-win-vulkan-x64\.zip$
+  parakeet_cpu:
+    linux: ^parakeet-v.*-bin-linux-cpu-x64\.tar\.gz$
+    windows: ^parakeet-v.*-bin-win-cpu-x64\.zip$
+  parakeet_stream:
+    linux: ^parakeet-v.*-lib-linux-cpu-x64\.tar\.gz$
+    windows: ^parakeet-v.*-lib-win-cpu-x64\.zip$
+  nemo:
+    linux: ^nemo-speech-(?!nightly-)[\d.]+-linux-x86_64-vulkan\.tar\.gz$
+    windows: ^nemo-speech-(?!nightly-)[\d.]+-windows-x86_64-vulkan\.zip$
+  speech:
+    linux: ^speech-[\d.]+-linux-x64-vulkan\.zip$
+    windows: ^speech-[\d.]+-windows-x64-vulkan\.zip$
+  funasr:
+    linux: ^funasr-llamacpp-linux-x64-vulkan\.tar\.gz$
+    windows: ^funasr-llamacpp-windows-x64-vulkan\.zip$
+audiocpp:
+  vulkan_asset:
+    linux: ^audio-.*-bin-ubuntu-x64-vulkan\.tar\.gz$
+    windows: ^audio-.*-bin-windows-x64-vulkan\.zip$
+  rocm_asset:
+    linux: ^audio-.*-bin-ubuntu-x64-rocm[\d.]+-rocblas-test\.tar\.gz$
+    windows: ^audio-.*-bin-windows-x64-rocm[\d.]+-rocblas-test\.zip$
+  espeak_asset:
+    linux: ^espeak-ng\.msi$
+    windows: ^espeak-ng\.msi$
+llamacpp:
+  vulkan:
+    linux: llama-.*-bin-ubuntu-vulkan-x64\.tar\.gz$
+    windows: llama-.*-bin-win-vulkan-x64\.zip
+  sccache:
+    linux: ^sccache-v.*-x86_64-unknown-linux-musl\.tar\.gz$
+    windows: ^sccache-v.*-x86_64-pc-windows-msvc\.zip$
+  lemonade:
+    linux: llama-.*-ubuntu-rocm-gfx110X-x64\.zip$
+    windows: llama-.*-windows-rocm-gfx110X-x64\.zip
+  rdna_patches:
+    linux: ^patches\.tar\.gz$
+    windows: ^patches\.tar\.gz$
+  rdna_release:
+    linux: ^release\.json$
+    windows: ^release\.json$
+  hrx_prebuilt:
+    linux: ^llama-gfx11-rocm-.*-ubuntu-rocm-multiarch-x64\.tar\.gz$
+    windows: ^llama-gfx11-rocm-.*-ubuntu-rocm-multiarch-x64\.tar\.gz$
+loom:
+  sdk:
+    linux: ^hrx_loom-\d[^-+]*-py3-none-manylinux_2_39_x86_64\.whl$
+    windows: ^hrx_loom-\d[^-+]*-py3-none-win_amd64\.whl$
+  serve:
+    linux: ^loom-serve-.*-manylinux_2_39_x86_64\.zip$
+    windows: ^loom-serve-.*-win_amd64\.zip$
+  info:
+    linux: ^amdf-info-.*-manylinux_2_39_x86_64\.zip$
+    windows: ^amdf-info-.*-win_amd64\.zip$
+other:
+  jscpd:
+    linux: ^jscpd-linux-x64-gnu\.tar\.gz$
+    windows: ^jscpd-windows-x64-msvc\.tar\.gz$
+  codecharta:
+    linux: ^codecharta-visualization-linux-x64\.zip$
+    windows: ^codecharta-visualization-win32-x64\.zip$
+  codex_asset:
+    linux: ^codex-x86_64-unknown-linux-musl\.tar\.gz$
+    windows: ^codex-x86_64-pc-windows-msvc\.exe$
+  sd_rocm:
+    linux: sd-master-.*-bin-Linux-Ubuntu-[\d.]+-x86_64-rocm-[\d.]+\.zip$
+    windows: sd-master-.*-bin-win-rocm-\d+\.\d+(?:\.\d+)?-x64\.zip
+  sd_vulkan:
+    linux: ^sd-master-.*-bin-Linux-Ubuntu-[\d.]+-x86_64-vulkan\.zip$
+    windows: ^sd-master-.*-bin-win-vulkan-x64\.zip$
+  kobold:
+    linux: ^koboldcpp-linux-x64-nocuda$
+    windows: koboldcpp-nocuda\.exe
+  rustingstrata_asset:
+    linux: ^rustingstrata-linux-x86_64$
+    windows: ^rustingstrata-windows-x86_64\.exe$
+  polystrata_asset:
+    linux: ^polystrata-linux-x86_64\.tar\.gz$
+    windows: ^polystrata-windows-x86_64\.zip$
+  polystrata_engine:
+    linux: ^strata-poly-linux-x64-hip-rdna3-[0-9a-f]+\.tar\.gz$
+    windows: ^strata-poly-windows-x64-hip-rdna3-[0-9a-f]+\.zip$
+  lemonade_server:
+    linux: lemonade-server_.*_amd64\.deb$
+    windows: ^lemonade\.msi$

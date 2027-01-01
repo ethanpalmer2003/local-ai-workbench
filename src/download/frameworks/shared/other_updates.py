@@ -161,7 +161,15 @@ TOOLS = [
         rebuild_required=True,
         build_command=("cmake", "--build", "build", "--target", "llama-server"),
     ),
-    ToolSpec("polystrata", "", ReleaseType.SOURCE, repo="simplexai-labs/PolyStrata", branch="main"),
+    ToolSpec(
+        "polystrata",
+        _SPEC["polystrata_exe"],
+        ReleaseType.RELEASE,
+        repo="simplexai-labs/PolyStrata",
+        asset_pattern=_SPEC["polystrata_asset"],
+        version_regex=r"(\d+\.\d+\.\d+-poly\.\d+)",
+        version_prefix="v",
+    ),
     ToolSpec(
         "rustingstrata",
         project_cfg.exe_name("rustingstrata"),
@@ -298,25 +306,20 @@ def install_codex(
     base_dir: Path | None = None,
 ) -> None:
     """Install the Codex CLI from its direct executable or archive asset."""
-    downloaded = shared.download_asset(asset, temporary, hooks=hooks)
-    staged = shared.staging_directory(temporary, prefix="codex-")
-    output = staged / "install"
-    output.mkdir()
-    if any(downloaded.name.endswith(suffix) for suffix in (".zip", ".tar.gz", ".tar.bz2", ".tar.xz", ".tar")):
-        unpacked = staged / "unpacked"
-        unpacked.mkdir()
-        shutil.unpack_archive(str(downloaded), str(unpacked))
+    staged, downloaded = shared.stage_release_asset(asset, temporary, hooks=hooks, prefix="codex-")
+    output = shared.staging_directory(temporary, prefix="codex-install-")
+    if shared.is_release_archive(downloaded):
         candidates = [
             path
-            for path in unpacked.rglob("*")
+            for path in staged.rglob("*")
             if path.is_file() and (same_executable_name(path, exe_name) or path.name.startswith("codex-"))
         ]
         if not candidates:
             raise shared.UpdateError(f"Downloaded release is missing {exe_name}")
         source = max(candidates, key=lambda path: path.stat().st_size)
-        shutil.copy2(source, output / exe_name)
     else:
-        shutil.copy(downloaded, output / exe_name)
+        source = downloaded
+    shutil.copy2(source, output / exe_name)
     platform_api.make_executable(output / exe_name)
     if hooks is not None and hooks.replace is not None:
         hooks.replace(output, destination)

@@ -21,8 +21,11 @@ from src.download.frameworks.update_install import _matching_processes as _match
 from src.download.frameworks.update_install import _process_tree as _process_tree
 from src.download.frameworks.update_install import _runs_from as _runs_from
 from src.download.frameworks.update_install import _terminate_processes as _terminate_processes
+from src.download.frameworks.update_install import is_release_archive as is_release_archive
+from src.download.frameworks.update_install import locate_release_root as locate_release_root
 from src.download.frameworks.update_install import replace_installation as replace_installation
 from src.download.frameworks.update_install import selected_for_apply as selected_for_apply
+from src.download.frameworks.update_install import stage_release_asset as stage_release_asset
 from src.download.frameworks.update_install import staging_directory as staging_directory
 from src.download.frameworks.update_install import staging_scope as staging_scope
 from src.download.frameworks.update_install import stop_installation_processes as stop_installation_processes
@@ -72,10 +75,13 @@ from src.download.frameworks.update_release import decode_release as decode_rele
 from src.download.frameworks.update_release import download_asset as download_asset
 from src.download.frameworks.update_release import get_local_version as get_local_version
 from src.download.frameworks.update_release import get_release as get_release
+from src.download.frameworks.update_release import matching_asset as matching_asset
+from src.download.frameworks.update_release import release_asset as release_asset
 from src.download.frameworks.update_release import release_too_young as release_too_young
 from src.download.frameworks.update_release import report_local_changes as report_local_changes
 from src.download.frameworks.update_release import report_rebuild as report_rebuild
 from src.download.frameworks.update_release import report_source_build as report_source_build
+from src.download.frameworks.update_release import select_release_assets as select_release_assets
 from src.shared.tables import render_fields, render_grouped_table, render_table
 
 

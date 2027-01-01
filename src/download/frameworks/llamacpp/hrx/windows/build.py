@@ -26,11 +26,11 @@ from src.benchmarks.shared.paths import RunPaths, dated_run
 from src.config import launcher_base as base_cfg
 from src.config import project_config as project_cfg
 from src.download.frameworks import github
+from src.download.frameworks import update_shared as shared
 from src.download.frameworks.framework_catalog import hrx_tools
 from src.download.frameworks.llamacpp.hrx import fixes
 from src.download.frameworks.llamacpp.hrx import prepare as prepare_hrx
 from src.download.frameworks.llamacpp.hrx.windows import validation as hrx_update_validation
-from src.download.frameworks.update_shared import Asset, download_asset
 from src.download.frameworks.windows import native_build
 from src.shared import processes
 from src.shared.io.sizes import human_size
@@ -39,7 +39,8 @@ from src.shared.platform.executables import which_executable
 
 HRX_ROOT = project_cfg.component("hrx").framework_dir
 PREBUILT_REPO = "AMD-Ecosystem/llama.cpp"
-PREBUILT_ASSET = re.compile(r"^llama-gfx11-rocm-.*-ubuntu-rocm-multiarch-x64\.tar\.gz$")
+_SPEC = platform_api.target_module("src.download.frameworks", "download_specs").LLAMACPP
+PREBUILT_ASSET = re.compile(_SPEC["hrx_prebuilt"])
 WKMI_LIB = HRX_ROOT / "rocm-systems/shared/amdgpu-windows-interop/wkmi/win/lib/wkmi.lib"
 WKMI_POINTER = WKMI_LIB.parent / "wkmi.lib.dvc"
 DVC_CONFIG = HRX_ROOT / "rocm-systems/.dvc/config"
@@ -210,13 +211,13 @@ def _configure(cmake: str, paths: RunPaths) -> None:
     )
 
 
-def _latest_prebuilt_asset(*, fetch_json: Callable[..., Any] | None = None) -> tuple[str, Asset]:
+def _latest_prebuilt_asset(*, fetch_json: Callable[..., Any] | None = None) -> tuple[str, shared.Asset]:
     getter = github.get_json if fetch_json is None else fetch_json
     releases = getter(f"{github.API}/repos/{PREBUILT_REPO}/releases", params={"per_page": "10"})
     for release in releases:
-        for asset in release.get("assets", []):
-            if PREBUILT_ASSET.match(asset["name"]):
-                return release.get("tag_name", ""), asset
+        asset = shared.matching_asset(release, PREBUILT_ASSET.pattern)
+        if asset is not None:
+            return str(release.get("tag_name", "")), asset
     raise RuntimeError(
         f"No HRX prebuilt asset matching {PREBUILT_ASSET.pattern} in the latest {PREBUILT_REPO} releases"
     )
@@ -225,13 +226,13 @@ def _latest_prebuilt_asset(*, fetch_json: Callable[..., Any] | None = None) -> t
 def _fetch_prebuilt(
     paths: RunPaths,
     *,
-    latest: Callable[[], tuple[str, Asset]] | None = None,
+    latest: Callable[[], tuple[str, shared.Asset]] | None = None,
     downloader: Callable[..., Any] | None = None,
     suffix: str | None = None,
 ) -> tuple[Path, dict[str, str]]:
     """Download the upstream HRX Linux tarball and unpack it as the candidate runtime."""
     lister = _latest_prebuilt_asset if latest is None else latest
-    fetch_asset = download_asset if downloader is None else downloader
+    fetch_asset = shared.download_asset if downloader is None else downloader
     extension = platform_api.EXECUTABLE_SUFFIX if suffix is None else suffix
     tag, asset = lister()
     print(f"[BUILD] hrx-prebuilt: {asset['name']} ({human_size(int(asset.get('size', 0)))})", flush=True)

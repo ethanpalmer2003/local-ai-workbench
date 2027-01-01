@@ -1,53 +1,32 @@
 """Target-specific framework asset patterns, deferred rows and executable facts for Windows 11."""
 
-ASR = {
-    "parakeet_vulkan": r"^parakeet-v.*-bin-win-vulkan-x64\.zip$",
-    "parakeet_cpu": r"^parakeet-v.*-bin-win-cpu-x64\.zip$",
-    "parakeet_stream_exe": "parakeet.dll",
-    "parakeet_stream": r"^parakeet-v.*-lib-win-cpu-x64\.zip$",
-    "nemo": r"^nemo-speech-(?!nightly-)[\d.]+-windows-x86_64-vulkan\.zip$",
-    "speech": r"^speech-[\d.]+-windows-x64-vulkan\.zip$",
-    "funasr": r"^funasr-llamacpp-windows-x64-vulkan\.zip$",
-}
+from src.shared.platform import framework_releases
+
+ASR = {**framework_releases.assets("ASR", "windows"), "parakeet_stream_exe": "parakeet.dll"}
 
 AUDIOCPP = {
+    **framework_releases.assets("AUDIOCPP", "windows"),
     "in_use": True,
     "additions_in_use": True,
     "deferred_release": None,
     "deferred_espeak": None,
     "deferred_mecab": None,
-    "vulkan_asset": r"audio-.*-bin-windows-x64-vulkan\.zip$",
-    "rocm_asset": r"^audio-.*-bin-windows-x64-rocm[\d.]+-rocblas-test\.zip$",
-    "espeak_asset": r"^espeak-ng\.msi$",
     "espeak_exe": "eSpeak NG/libespeak-ng.dll",
     "mecab_exe": "libmecab.dll",
 }
 
-LLAMACPP = {
-    "vulkan": r"llama-.*-bin-win-vulkan-x64\.zip",
-    "sccache": r"^sccache-v.*-x86_64-pc-windows-msvc\.zip$",
-    "lemonade": r"llama-.*-windows-rocm-gfx110X-x64\.zip",
-}
+LLAMACPP = framework_releases.assets("LLAMACPP", "windows")
 
-LOOM = {
-    "sdk": r"^hrx_loom-\d[^-+]*-py3-none-win_amd64\.whl$",
-    "serve": r"^loom-serve-.*-win_amd64\.zip$",
-    "info": r"^amdf-info-.*-win_amd64\.zip$",
-}
+LOOM = framework_releases.assets("LOOM", "windows")
 
 OTHER = {
-    "jscpd": r"^jscpd-windows-x64-msvc\.tar\.gz$",
-    "codecharta": r"^codecharta-visualization-win32-x64\.zip$",
-    "codex_asset": r"^codex-x86_64-pc-windows-msvc\.exe$",
-    "sd_rocm": r"sd-master-.*-bin-win-rocm-\d+\.\d+(?:\.\d+)?-x64\.zip",
-    "sd_vulkan": r"^sd-master-.*-bin-win-vulkan-x64\.zip$",
-    "kobold": r"koboldcpp-nocuda\.exe",
-    "rustingstrata_asset": r"^rustingstrata-windows-x86_64\.exe$",
+    **framework_releases.assets("OTHER", "windows"),
+    "polystrata_exe": "bin/polystrata.cmd",
+    "polystrata_lib_dir": "rocm/bin",
     "comfyui_in_use": True,
     "comfyui_deferred": None,
     "lemonade_in_use": True,
     "lemonade_deferred": None,
-    "lemonade_server": r"^lemonade\.msi$",
 }
 
 HRX_PREBUILT = False

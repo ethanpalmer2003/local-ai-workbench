@@ -2,9 +2,9 @@ import contextlib
 import io
 import tarfile
 import unittest
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from src.config import project_config as project_cfg
 from src.config.shared import framework_taxonomy as taxonomy
 from src.download.frameworks import framework_catalog as cfg
 from src.download.frameworks import update_frameworks as entry
@@ -210,14 +210,6 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
         self.assertFalse([tool for tool in cfg.TOOLS if tool.name == "strata"])
         self.assertNotIn("strata", {release.value for release in cfg.ReleaseType})
 
-    def test_polystrata_tracks_its_source_checkout(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "polystrata")
-        self.assertEqual(
-            (tool.repo, tool.branch, tool.release_type, tool.rebuild_required, tool.in_use),
-            ("simplexai-labs/PolyStrata", "main", cfg.ReleaseType.SOURCE, False, True),
-        )
-        self.assertEqual(project_cfg.framework_install_dir("polystrata").parts[-2:], ("llm", "polystrata"))
-
     def test_a_deferred_entry_says_why_instead_of_reading_as_unused(self):
         deferred = cfg.ToolSpec("benchmarks/demo", "", cfg.ReleaseType.SOURCE, in_use=False, deferred_reason="parked")
         unused = cfg.ToolSpec("benchmarks/other", "", cfg.ReleaseType.SOURCE, in_use=False)
@@ -339,7 +331,6 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
             other_updates._patch_updater("@echo off\nrem nothing to patch\n", "C:/mirror")
 
     def test_a_batch_update_mirrors_the_aged_commit_and_defers_when_none_is_old_enough(self):
-        from datetime import UTC, datetime, timedelta
 
         tool = self._comfyui_tool()
         now = datetime.now(UTC)
@@ -398,12 +389,13 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin, unittest.TestCase):
         self.assertEqual(summary.failures, [])
 
     def test_a_fresh_sageattention_release_is_skipped(self):
-        from datetime import UTC, datetime, timedelta
 
         fresh = (datetime.now(UTC) - timedelta(days=1)).isoformat()
         releases = [
             {
+                "tag_name": "v2.2.0",
                 "published_at": fresh,
+                "prerelease": False,
                 "assets": [
                     {
                         "name": "sageattention-2.2.0-py3-none-any.whl",
