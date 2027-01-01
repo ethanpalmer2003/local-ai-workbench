@@ -50,6 +50,8 @@ class EngineRow(TypedDict):
     targets: list[str]
     os: list[str]
     builds: list[str]
+    model_format: str
+    model_sources: list[str]
     evidence: str
     group: str
 
@@ -133,6 +135,8 @@ def _row(entry: engines.Engine, stars: dict[str, int]) -> EngineRow:
         "targets": list(entry.targets),
         "os": list(entry.os),
         "builds": list(entry.builds),
+        "model_format": entry.model_format or "",
+        "model_sources": list(entry.model_sources),
         "evidence": entry.evidence,
         "group": _group_for(entry),
     }
@@ -159,6 +163,8 @@ class OtherEngineRow(TypedDict):
     repo: str
     stars: int | None
     builds: list[str]
+    model_format: str
+    model_sources: list[str]
     evidence: str
 
 
@@ -172,6 +178,8 @@ def _other_row(entry: engines.Engine, group: str, stars: dict[str, int]) -> Othe
         "repo": entry.repo or "",
         "stars": stars.get(entry.repo) if entry.repo else None,
         "builds": list(entry.builds),
+        "model_format": entry.model_format or "",
+        "model_sources": list(entry.model_sources),
         "evidence": entry.evidence,
     }
 

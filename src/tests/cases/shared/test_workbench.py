@@ -181,6 +181,8 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertIn("rx 7800 xt", rows["Caldera"]["targets"])
         self.assertEqual(rows["Caldera"]["status"], "working")
         self.assertEqual(rows["Caldera"]["focus"], "amd")
+        self.assertIn("Basalt", rows["Caldera"]["model_format"])
+        self.assertIn("caldera-models", " ".join(rows["Caldera"]["model_sources"]))
 
     def test_other_engine_view_groups_speech_and_media_engines_by_purpose(self):
         from src.launchers.workbench.views import engine_view

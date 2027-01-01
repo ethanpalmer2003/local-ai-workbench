@@ -11,7 +11,8 @@
 # `focus` is generic, amd or nvidia, generic engines support multiple GPU vendors without a vendor
 # focus. `specificity` orders support breadth for the roster: generic, vendor, architecture, card.
 # `targets` names the README architecture, family or card targets, `moe_optimized` marks explicit
-# MoE or expert optimization.
+# MoE or expert optimization. `model_format` labels weights not in standard GGUF form and
+# `model_sources` lists where those weights are published.
 - engine: llama.cpp
   focus: generic
   specificity: generic
@@ -59,6 +60,9 @@
   specificity: generic
   targets: []
   moe_optimized: true
+  model_format: Strata pack
+  model_sources:
+    - https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata
   repo: Niko1221/Strata
   status: behind
   builds: [rocm]
@@ -133,6 +137,9 @@
   specificity: architecture
   targets: ["rdna3", "gfx110x", "xdna"]
   moe_optimized: false
+  model_format: Loom model card
+  model_sources:
+    - https://huggingface.co/loom-fun/models?sort=downloads#repos
   repo: ROCm/hrx-system
   status: paused
   builds: [vulkan, rocm]
@@ -187,6 +194,9 @@
   specificity: architecture
   targets: ["blackwell", "sm_120", "sm_121"]
   moe_optimized: true
+  model_format: Basalt pack (.basalt)
+  model_sources:
+    - https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt
   repo: jesdga95/basalt
   status: untested
   builds: [cuda]
@@ -199,6 +209,9 @@
   specificity: vendor
   targets: []
   moe_optimized: true
+  model_format: TensorRT-LLM checkpoint (HF safetensors)
+  model_sources:
+    - https://huggingface.co/collections/nvidia/model-optimizer-66aa84f7966b3150262481a4
   repo: NVIDIA/TensorRT-LLM
   status: untested
   builds: [cuda]
@@ -223,6 +236,10 @@
   specificity: generic
   targets: []
   moe_optimized: true
+  model_format: EXL2 / EXL3
+  model_sources:
+    - https://huggingface.co/turboderp
+    - https://huggingface.co/models?search=exl3
   repo: theroyallab/tabbyAPI
   status: untested
   builds: [rocm, cuda]
@@ -248,6 +265,10 @@
   specificity: architecture
   targets: ["rdna3", "rdna3.5", "rdna4", "gfx1100-gfx1103", "gfx1150-gfx1151", "gfx1200-gfx1201", "rx 7800 xt"]
   moe_optimized: true
+  model_format: EXL3
+  model_sources:
+    - https://huggingface.co/ProCreations/Qwen4-35B-A3B-EXL3-3.05bpw
+    - https://huggingface.co/turboderp/Qwen3.8-Flash-Next-exl3
   repo: nasone32/Strata-EXL3-fork
   status: untested
   builds: [rocm]
@@ -265,6 +286,9 @@
   specificity: card
   targets: ["rx 7900 xtx", "gfx1100"]
   moe_optimized: true
+  model_format: Strata pack
+  model_sources:
+    - https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata
   repo: android-imdad/Carnelian
   status: untested
   builds: [rocm]
@@ -303,6 +327,10 @@
   specificity: vendor
   targets: ["rdna2", "rdna3", "rdna3.5", "rdna4", "gfx1100-gfx1103", "gfx1150-gfx1151", "gfx1200-gfx1201", "rx 7800 xt"]
   moe_optimized: true
+  model_format: Caldera / Basalt pack (.caldera, .basalt)
+  model_sources:
+    - https://huggingface.co/collections/yassinsolim/caldera-models
+    - https://huggingface.co/yassinsolim/Qwen4-35B-A3B-Caldera
   repo: yassinsolim/caldera
   status: working
   builds: [rocm]
@@ -332,6 +360,9 @@
   specificity: card
   targets: ["rx 7900 xtx", "gfx1100"]
   moe_optimized: true
+  model_format: Caldera / Basalt pack (.caldera, .basalt)
+  model_sources:
+    - https://huggingface.co/collections/yassinsolim/caldera-models
   repo: syntstar/krater
   status: untested
   builds: [rocm]
@@ -350,6 +381,10 @@
   specificity: vendor
   targets: ["rdna2", "rdna3", "rdna3.5", "rdna4", "gfx110x", "vega20", "cdna1", "cpu"]
   moe_optimized: true
+  model_format: .rad container / HF safetensors
+  model_sources:
+    - https://huggingface.co/StillDeadcode
+    - https://huggingface.co/StillDeadcode/qwen4-35b-a3b-iq8r-rtn
   status: untested
   builds: [rocm]
   backends: HIP, Linux
@@ -369,6 +404,10 @@
   specificity: card
   targets: ["rx 9700", "gfx1201", "rdna4"]
   moe_optimized: true
+  model_format: HF safetensors (FP8 / Quark MXFP4)
+  model_sources:
+    - https://huggingface.co/amd/Qwen3.8-27B-Quark-AWQ-MXFP4
+    - https://huggingface.co/amd/Qwen3.5-35B-A3B-MXFP4
   repo: magiccodingman/vllm-radiance
   status: untested
   builds: [rocm]
@@ -387,6 +426,9 @@
   specificity: vendor
   targets: ["rdna1", "rdna2", "rdna3", "rdna3.5", "rdna4", "gfx110x", "vega", "cdna"]
   moe_optimized: true
+  model_format: hipfire MQ / MFP4
+  model_sources:
+    - https://huggingface.co/hipfire-models
   repo: warpfront/hipfire
   status: untested
   builds: [rocm]
@@ -555,6 +597,9 @@
   specificity: generic
   targets: []
   moe_optimized: false
+  model_format: PyTorch / ModelScope checkpoint
+  model_sources:
+    - https://www.modelscope.cn/models
   repo: modelscope/FunASR
   status: untested
   builds: [vulkan]
@@ -586,6 +631,9 @@
   specificity: generic
   targets: []
   moe_optimized: false
+  model_format: safetensors / Diffusers / GGUF
+  model_sources:
+    - https://huggingface.co/models
   repo: patientx-cfz/comfyui-rocm
   status: working
   builds: [rocm]

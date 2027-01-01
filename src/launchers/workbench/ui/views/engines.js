@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { clipCell, engineGroupedView, flag, sortCell } from '../components.js';
+import { clipCell, engineGroupedView, flag, linkListCell, sortCell } from '../components.js';
 
 const ENGINE_COLUMNS = [
   'engine',
@@ -11,6 +11,8 @@ const ENGINE_COLUMNS = [
   'targets',
   'os',
   'builds',
+  'model format',
+  'model sources',
   'evidence',
 ];
 
@@ -31,6 +33,8 @@ function engineCells(row) {
     sortCell(clipCell(targets), targets),
     sortCell(listText(row.os), listText(row.os)),
     sortCell(listText(row.builds), listText(row.builds)),
+    sortCell(row.model_format || '-', row.model_format || ''),
+    linkListCell(row.model_sources),
     sortCell(clipCell(evidence), evidence),
   ];
 }

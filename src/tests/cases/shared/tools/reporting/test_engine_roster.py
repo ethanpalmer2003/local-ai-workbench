@@ -122,6 +122,38 @@ class EngineRosterTests(unittest.TestCase):
         self.assertIn("loom-fun", entry.note or "")
         self.assertIn(f"]({url})", roster._render([entry], {}))
 
+    def test_non_gguf_engines_record_model_format_and_sources(self):
+        caldera = engines._named("Caldera")
+        loom = engines._named("Loom")
+        hipfire = engines._named("hipfire")
+        self.assertIsNotNone(caldera)
+        self.assertIsNotNone(loom)
+        self.assertIsNotNone(hipfire)
+        assert caldera is not None and loom is not None and hipfire is not None
+        self.assertIn("Basalt", caldera.model_format or "")
+        self.assertIn("https://huggingface.co/collections/yassinsolim/caldera-models", caldera.model_sources)
+        self.assertIn("Loom", loom.model_format or "")
+        self.assertIn("https://huggingface.co/loom-fun/models?sort=downloads#repos", loom.model_sources)
+        self.assertIn("hipfire", hipfire.model_format or "")
+        self.assertIn("https://huggingface.co/hipfire-models", hipfire.model_sources)
+
+    def test_model_sources_must_be_http_urls(self):
+        with self.assertRaisesRegex(ValueError, "model_sources"):
+            engines._entry(
+                {
+                    "engine": "bad-sources",
+                    "status": "untested",
+                    "evidence": "fixture",
+                    "builds": ["rocm"],
+                    "focus": "generic",
+                    "specificity": "generic",
+                    "targets": [],
+                    "moe_optimized": False,
+                    "model_sources": ["not-a-url"],
+                },
+                1,
+            )
+
     def test_engine_links_must_be_http_urls(self):
         with self.assertRaisesRegex(ValueError, "http"):
             engines._entry(

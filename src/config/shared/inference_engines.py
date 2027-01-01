@@ -68,6 +68,8 @@ class Engine:
     source: str | None = None
     repo: str | None = None
     links: tuple[str, ...] = ()
+    model_format: str | None = None
+    model_sources: tuple[str, ...] = ()
     os: tuple[str, ...] = ()
     gpu: tuple[str, ...] = ()
     builds: tuple[str, ...] = ()
@@ -151,13 +153,26 @@ def _variants(
     return variants
 
 
-def _engine_links(raw: dict[str, object], name: str) -> tuple[str, ...]:
-    listed = raw.get("links") or []
+def _url_list(raw: dict[str, object], field: str, name: str) -> tuple[str, ...]:
+    listed = raw.get(field) or []
     if not isinstance(listed, list) or any(
         not isinstance(item, str) or not item.startswith(("http://", "https://")) for item in listed
     ):
-        raise ValueError(f"Engine {name} links must be a list of http(s) URLs")
+        raise ValueError(f"Engine {name} {field} must be a list of http(s) URLs")
     return tuple(listed)
+
+
+def _engine_links(raw: dict[str, object], name: str) -> tuple[str, ...]:
+    return _url_list(raw, "links", name)
+
+
+def _model_format(raw: dict[str, object], name: str) -> str | None:
+    value = raw.get("model_format")
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"Engine {name} model_format must be a non-empty string")
+    return value.strip()
 
 
 def _targets(raw: dict[str, object], name: str, specificity: str) -> tuple[str, ...]:
@@ -242,6 +257,8 @@ def _entry(raw: object, index: int) -> Engine:
         source=str(raw["source"]) if raw.get("source") else None,
         repo=str(raw["repo"]) if raw.get("repo") else None,
         links=_engine_links(raw, name),
+        model_format=_model_format(raw, name),
+        model_sources=_url_list(raw, "model_sources", name),
         os=support["os"],
         gpu=support["gpu"],
         builds=support["builds"],

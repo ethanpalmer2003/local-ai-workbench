@@ -224,6 +224,18 @@ export function inactiveFolder(rows, columns) {
   return folder;
 }
 
+export function linkListCell(urls) {
+  if (!Array.isArray(urls) || !urls.length) return '-';
+  const wrapper = el('span', {});
+  urls.forEach((url, index) => {
+    if (index) wrapper.append(document.createTextNode(' · '));
+    const href = String(url);
+    const text = href.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    wrapper.append(el('a', { href, title: href, target: '_blank', rel: 'noopener', text }));
+  });
+  return sortCell(wrapper, urls.join(' '));
+}
+
 export async function engineGroupedView(container, load, columns, cellsFor) {
   try {
     const payload = await load();

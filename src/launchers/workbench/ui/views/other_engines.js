@@ -1,7 +1,18 @@
 import { api } from '../api.js';
-import { clipCell, engineGroupedView, sortCell } from '../components.js';
+import { clipCell, engineGroupedView, linkListCell, sortCell } from '../components.js';
 
-const OTHER_ENGINE_COLUMNS = ['engine', 'family', 'status', 'purposes', 'repo', 'stars', 'builds', 'evidence'];
+const OTHER_ENGINE_COLUMNS = [
+  'engine',
+  'family',
+  'status',
+  'purposes',
+  'repo',
+  'stars',
+  'builds',
+  'model format',
+  'model sources',
+  'evidence',
+];
 
 const listText = (values) => (Array.isArray(values) && values.length ? values.join(', ') : '-');
 const starsCell = (stars) => sortCell(stars === null || stars === undefined ? '-' : String(stars), stars ?? -1);
@@ -18,6 +29,8 @@ function otherEngineCells(row) {
     sortCell(clipCell(row.repo || '-'), row.repo || ''),
     starsCell(row.stars),
     sortCell(listText(builds), builds),
+    sortCell(row.model_format || '-', row.model_format || ''),
+    linkListCell(row.model_sources),
     sortCell(clipCell(evidence), evidence),
   ];
 }
