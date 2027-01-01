@@ -25,12 +25,13 @@ scripts/windows/models/check_installed_models.bat
 - Framework updater covers its catalog only. The [manual updates](#updates-outside-update_frameworks) section lists everything else.
 - ASR: current Whisper Vulkan needs Visual Studio C++ Build Tools/CMake/Ninja/Vulkan SDK for explicit rebuild. Parakeet has CPU/Vulkan prebuilts.
 - External AudioCpp speech needs the separate eSpeak DLL/data under `audiocpp/additions/espeak-ng`. Native model formats differ between AudioCpp and Kobold.
-- ComfyUI uses mapped typed model folders and the config/workflow sync kept here. Strata keeps native registered paths and model/pack layout.
+- ComfyUI uses mapped typed model folders and the config/workflow sync kept here. Native engines keep their own registered paths and model layouts.
 
 ## Updates outside update_frameworks
 
 `update_frameworks` covers its catalog, including Codex CLI and the uv tools. A full run also
-updates npm, bun, uv and pip in its toolchains section. `--only` and `--category` skip that section.
+checks npm, bun, uv and pip in its toolchains section and updates the installed ones that are
+behind. missing toolchains are reported, not installed. `--only` and `--category` skip that section.
 
 ### Automatic elsewhere
 
@@ -45,14 +46,12 @@ updates npm, bun, uv and pip in its toolchains section. `--only` and `--category
 
 | Component | Owner and command |
 | --- | --- |
-| Strata app and engine | Update inside Strata. Recheck profile junctions with `manage_strata_profile.bat --fix` after a full installer. [Strata configuration](src/config/strata/README.md) |
-| Strata packs and native configs | `strata_pack_admin` and edits to `strata.json` stay manual. [Tools](src/tools/README.md) |
-| Lemonade Server | Uses its own launcher and runner, with no catalog row. Update through Lemonade. [Inference engines](src/config/shared/inference_engines.yaml) |
-| Optional engines | Untested, behind, paused and blocked engines have no catalog row. [Inference engines](src/config/shared/inference_engines.yaml) |
-| Host tools | Git, the Node runtime, Visual Studio Build Tools and the Vulkan SDK follow their own installers. |
+| Lemonade Server | Standalone AMD server wrapping llama.cpp, Kokoro, Whisper and sd.cpp behind one API. no catalog row. Update through Lemonade itself. [Inference engines](src/config/shared/inference_engines.yaml) |
+| Optional engines | Untested, behind, paused and blocked engines have no catalog row and stay out of routine updates. [Inference engines](src/config/shared/inference_engines.yaml) |
+| Host tools | Git, Visual Studio Build Tools, the Vulkan SDK and the ROCm/HIP SDK follow their own installers. Vulkan and ROCm are separate toolchains and update independently. rebuild native targets after either changes. |
 | ComfyUI patches | The vendor updater handles ComfyUI. The tokenizer patch and custom node fixes are manual. [Upstream index](docs/UPSTREAM-INDEX.md), [ComfyUI](src/config/comfyui/README.md) |
 | Personal inputs | Local overlay clips, transcripts, cards and extra model entries are never restored by downloads. [Inputs](src/config/docs/INPUTS.md) |
-| Deferred catalog rows | Inactive catalog rows skip routine updates. install one explicitly with `--only <catalog-key> --reinstall`. [Deferred](src/config/shared/deferred.yaml) |
+| Inactive catalog rows | Inactive catalog rows skip routine updates. Install one explicitly with `--only <catalog-key> --reinstall`. [Deactivated](src/config/shared/deactivated.yaml) |
 
 ## Personal inputs
 

@@ -32,7 +32,7 @@
 
 - Local version reads are cached by executable size, mtime and version pattern.
 - Verify advertised archive SHA256 before replacement. Preserve previous installs in trash. Before applying, stop processes using selected update targets (including child processes). If shutdown fails, block all updates. Unrelated services are left running.
-- Date-based packages track release timestamp and asset name. Installers run only where the entry declares it: the Electron coding-agent apps, each installed silently and the resulting version re-read. A running app is stopped first. Strata is not checked here: update it in its own app.
+- Date-based packages track release timestamp and asset name. Installers run only where the entry declares it: the Electron coding-agent apps, each installed silently and the resulting version re-read. A running app is stopped first. Inactive Strata is not checked here: update it in its own app.
 - Source entries: `SOURCE UPDATE AVAILABLE; BUILD REQUIRED` (clean checkout, recompile required) or `UPSTREAM CHANGED; MANUAL MERGE/REBUILD REQUIRED` (local commits or unknown edits block the pull). Registry patches revert before an update. patches apply only at build.
 - `scripts/windows/update_frameworks.bat` no longer builds. It reports the source kind plus `+ build` and points at `scripts/windows/build_frameworks.bat`. Builds: [build_frameworks](build_frameworks.py), with commands under [Builds](#builds).
 
