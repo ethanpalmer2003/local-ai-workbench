@@ -31,7 +31,7 @@ Upstream releases to screen when they land. Model families are tracked in [NEW-M
 
 - [ ] Test the Radiance Linux route; its source links are on the [engine records](../scripts/config/shared/inference_engines.yaml). ~15 min
 
-- [ ] Trial NemoChonk Nano 95B-A7B when out of preview or Strata supports it, in a quant fitting 32 GB RAM and 16 GB VRAM. [New models](../scripts/config/models/NEW-MODELS.md). ~1 h
+- [ ] Trial NemoChonk Nano 95B-A7B when out of preview or Strata supports it, in a quant fitting 32 GB RAM and 16 GB VRAM; watch pruned Diet GGUFs that remove Mistral 5 dead weights. [New models](../scripts/config/models/NEW-MODELS.md). ~1 h
 
 - [ ] If torchvulkan ComfyUI#18282 merges, trial `--vulkan` beside ROCm here: same workflows, time and VRAM. Source: https://github.com/Comfy-Org/ComfyUI/pull/18282 [ComfyUI](../scripts/config/comfyui/README.md). ~2 h
 
