@@ -8,12 +8,7 @@
     "module": "es2022",
     "moduleResolution": "bundler",
     "skipLibCheck": true,
-    "lib": ["es2022", "dom"],
-    "paths": {
-      "@earendil-works/pi-coding-agent": [
-        "./frameworks/coding_agent/pi/node_modules/@earendil-works/pi-coding-agent/dist/index.d.ts"
-      ]
-    }
+    "lib": ["es2022", "dom"]
   },
   "include": [
     "scripts/launchers/workbench/ui/*.js",
@@ -21,9 +16,8 @@
     "scripts/config/coding_agent/pi/extensions/**/*.ts",
     "harness/**/*.js",
     "harness/**/*.mjs",
-    "scripts/launchers/shared/transport/**/*.mjs"
+    "scripts/launchers/shared/transport/**/*.mjs",
+    "harness/**/*.d.ts"
   ],
-  "exclude": [
-    "harness/**/*.test.js"
-  ]
+  "exclude": ["harness/**/*.test.js"]
 }

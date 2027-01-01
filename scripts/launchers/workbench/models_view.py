@@ -85,6 +85,10 @@ LLM_SHARD = re.compile(r"-\d{5}-of-\d{5}(?=\.gguf|$)")
 LLM_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
+def _llm_mapping(value: object) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
 def _llm_text(value: object) -> str:
     return str(value).strip() if value is not None else ""
 
@@ -111,8 +115,8 @@ def _llm_report_date(report: Path, root: Path) -> str:
 
 
 def _llm_platform(row: dict[str, Any], payload: dict[str, Any], report: Path, root: Path) -> str:
-    settings = payload.get("settings") if isinstance(payload.get("settings"), dict) else {}
-    execution = settings.get("execution_context") if isinstance(settings.get("execution_context"), dict) else {}
+    settings = _llm_mapping(payload.get("settings"))
+    execution = _llm_mapping(settings.get("execution_context"))
     raw = _llm_text(execution.get("platform")) or _llm_text(payload.get("platform")) or _llm_text(row.get("platform"))
     if not raw:
         for part in report.relative_to(root).parts:
@@ -131,9 +135,9 @@ def _llm_platform(row: dict[str, Any], payload: dict[str, Any], report: Path, ro
 
 
 def _llm_context(row: dict[str, Any], payload: dict[str, Any]) -> str:
-    row_settings = row.get("settings") if isinstance(row.get("settings"), dict) else {}
-    settings = payload.get("settings") if isinstance(payload.get("settings"), dict) else {}
-    arguments = settings.get("arguments") if isinstance(settings.get("arguments"), dict) else {}
+    row_settings = _llm_mapping(row.get("settings"))
+    settings = _llm_mapping(payload.get("settings"))
+    arguments = _llm_mapping(settings.get("arguments"))
     for value in (arguments.get("context"), settings.get("context"), row_settings.get("ctx_size"), row.get("context")):
         found = _llm_text(value)
         if found:
@@ -150,8 +154,8 @@ def _llm_test_row(row: object, payload: dict[str, Any], report: Path, root: Path
         prefill = _llm_number(row.get("prefill_tokens_per_second"))
     if decode is None and prefill is None:
         return None
-    settings = payload.get("settings") if isinstance(payload.get("settings"), dict) else {}
-    arguments = settings.get("arguments") if isinstance(settings.get("arguments"), dict) else {}
+    settings = _llm_mapping(payload.get("settings"))
+    arguments = _llm_mapping(settings.get("arguments"))
     features = _llm_text(row.get("features"))
     engine = _llm_text(row.get("engine")) or _llm_text(row.get("backend")) or "-"
     model_raw = _llm_text(row.get("model")) or _llm_text(row.get("identifier")) or "-"
@@ -282,7 +286,7 @@ def _measurement_section(default_framework: bool, default_model: bool) -> str:
 def measurement_rows(measurements: Sequence[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """One latest VRAM row per model, framework and stage combination, with default flags."""
     source = read_vram_measurements() if measurements is None else measurements
-    rows: dict[tuple[str, str, str], dict[str, Any]] = {}
+    rows: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     defaults_by_stage: dict[str, set[str]] = {}
     llm_contexts = _llm_contexts()
     for item in source:

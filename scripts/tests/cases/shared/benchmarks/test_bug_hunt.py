@@ -34,6 +34,15 @@ class BugHuntSandboxTests(unittest.TestCase):
                 (root / "scripts" / "shared").mkdir(parents=True)
                 (root / "scripts" / "__init__.py").write_text("", encoding="utf-8")
                 (root / "scripts" / "shared" / "__init__.py").write_text("", encoding="utf-8")
+                for relative in (
+                    "scripts/config/__init__.py",
+                    "scripts/config/shared/framework_taxonomy.py",
+                    "scripts/config/shared/default_stack.py",
+                    "scripts/config/shared/default_stack.yaml",
+                ):
+                    destination = root / relative
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(project_cfg.BASE_DIR / relative, destination)
                 target = root / bug.path
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(project_cfg.BASE_DIR / bug.path, target)

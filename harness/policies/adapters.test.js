@@ -279,6 +279,8 @@ test('FreeHand post_bash latches repeated user-fixable blockers and prompt clear
     postBash(event, workspace);
     assert.equal(preBash({ event: 'pre_bash', session: 'b1', cwd: workspace, command: 'git status' }, workspace), '');
     postBash(event, workspace);
+    assert.equal(preBash({ event: 'pre_bash', session: 'b1', cwd: workspace, command: 'git status' }, workspace), '');
+    postBash(event, workspace);
     assert.match(
       preBash({ event: 'pre_bash', session: 'b1', cwd: workspace, command: 'git status' }, workspace),
       /Blocker gate latched/,
@@ -300,6 +302,7 @@ test('the blocker gate latches repeated user-fixable failures and clears on a ne
   const call = { tool: 'shell', input: { command: 'schtasks /change /tn AI Workbench' } };
   assert.equal(gate.observe(call, { isError: true, content: ['Access is denied.'] }), '');
   assert.equal(gate.refusal(), '');
+  assert.equal(gate.observe(call, { isError: true, content: ['Access is denied.'] }), '');
   assert.match(gate.observe(call, { isError: true, content: ['Access is denied.'] }), /access denied/);
   assert.match(gate.refusal(), /Stop calling tools/);
   assert.match(gate.refusal(), /ask the user/);
@@ -308,16 +311,36 @@ test('the blocker gate latches repeated user-fixable failures and clears on a ne
   const shell = { tool: 'shell', input: { command: 'pytest one.py' } };
   assert.equal(gate.observe(shell, { isError: true, content: ['1 failed'] }), '');
   assert.equal(gate.observe(shell, { isError: true, content: ['2 failed'] }), '');
+  assert.equal(gate.observe(shell, { isError: true, content: ['2 failed'] }), '');
   assert.match(gate.observe(shell, { isError: true, content: ['2 failed'] }), /same failure repeated/);
   const restored = new BlockerGate();
   restored.restore(gate.snapshot());
   assert.match(restored.refusal(), /same failure repeated/);
 });
 
+test('distinct failure outputs with the same prefix do not latch', () => {
+  const gate = new BlockerGate({ threshold: 2 });
+  const shell = { tool: 'shell', input: { command: 'git commit -m x' } };
+  const prefix = '=== TOUCHED: '.padEnd(320, 'x');
+  assert.equal(gate.observe(shell, { isError: true, content: [`${prefix} first failure`] }), '');
+  assert.equal(gate.observe(shell, { isError: true, content: [`${prefix} second failure`] }), '');
+  assert.equal(gate.refusal(), '');
+});
+
+test('blocker phrases in a successful command or its command text do not latch', () => {
+  const gate = new BlockerGate({ threshold: 2 });
+  const call = { tool: 'shell', input: { command: `grep "permission denied" notes/TODO.md` } };
+  assert.equal(gate.observe(call, { isError: false, content: ['permission denied'] }), '');
+  assert.equal(gate.observe(call, { isError: true, content: ['ordinary result'] }), '');
+  assert.equal(gate.refusal(), '');
+});
+
 test('the shared host guard latches repeated user-fixable failures until a new prompt', () => {
   const guard = new HostGuard({ host: 'pi', workspace: WORKSPACE, heavy: HEAVY });
   guard.arm('fix the task');
   const bad = { isError: true, content: ['Access is denied.'] };
+  guard.afterTool('bash', { command: 'schtasks /change /tn AI Workbench' }, bad);
+  assert.equal(guard.beforeTool('read', { path: 'README.md' }, true), '');
   guard.afterTool('bash', { command: 'schtasks /change /tn AI Workbench' }, bad);
   assert.equal(guard.beforeTool('read', { path: 'README.md' }, true), '');
   guard.afterTool('bash', { command: 'schtasks /change /tn AI Workbench' }, bad);
@@ -336,6 +359,8 @@ test('the Command Code adapter latches repeated blockers until a new prompt', ()
     isError: true,
   };
   hooks.transformInput({ text: 'fix the task' });
+  hooks.afterToolCall(bad);
+  assert.equal(hooks.beforeToolCall({ toolName: 'read_file', input: { file_path: 'README.md' } }), undefined);
   hooks.afterToolCall(bad);
   assert.equal(hooks.beforeToolCall({ toolName: 'read_file', input: { file_path: 'README.md' } }), undefined);
   hooks.afterToolCall(bad);

@@ -319,6 +319,7 @@ export async function render(container, viewId, label) {
         .replace(/\s+,/g, ',')
         .replace(/,\s*,/g, ',')
         .trim();
+      /** @type {Record<string, unknown>} */
       const payload = { model, prompt: promptText, negative_prompt: negativeBox.value, ...extra };
       if (byFile.size) payload.loras = [...byFile.values()];
       if (modeSelect.value === 'image') {
@@ -361,7 +362,11 @@ export async function render(container, viewId, label) {
       if (compareRunning) return;
       const models = compareModels();
       const hasPrompt = promptBox.value.trim().length > 0;
-      genStatus.textContent = !models.length ? 'select models' : !hasPrompt ? 'enter prompt' : `${models.length} models · ready`;
+      genStatus.textContent = !models.length
+        ? 'select models'
+        : !hasPrompt
+          ? 'enter prompt'
+          : `${models.length} models · ready`;
     }
 
     function createCompareBatch(promptText, jobs) {
@@ -588,12 +593,7 @@ export async function render(container, viewId, label) {
     const promptField = el(
       'div',
       {},
-      el(
-        'div',
-        { class: 'composer-shell' },
-        promptBox,
-        el('div', { class: 'composer-footer' }, submitButton),
-      ),
+      el('div', { class: 'composer-shell' }, promptBox, el('div', { class: 'composer-footer' }, submitButton)),
     );
     const generateForm = el(
       'div',

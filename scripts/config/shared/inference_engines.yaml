@@ -144,7 +144,7 @@
     and the cached Qwen2.5 0.5B model registered ready in 1.4 s.
   note: >-
     Console scripts need PYTHONPATH at the Loom SDK folder, loom-fetch needs the Hub cache. Cards:
-    https://huggingface.co/loom-fun/models, cached under data/llm/loom/<model>/model.json.
+    https://huggingface.co/loom-fun/models, cached under the Loom `llm/loom/<model>` state folder as `model.json`.
   links:
     - https://huggingface.co/loom-fun/models?sort=downloads#repos
 - engine: HRX

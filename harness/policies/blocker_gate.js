@@ -1,6 +1,6 @@
 /** Per-turn blocker latch: repeated blocks only the user can clear stop the tool loop until they answer. */
 
-const DEFAULT_THRESHOLD = 2;
+const DEFAULT_THRESHOLD = 3;
 const MAX_SIGNATURES = 20;
 const LATCH_TTL_MS = 10 * 60 * 1000;
 
@@ -87,17 +87,18 @@ export class BlockerGate {
     const command = commandText(call?.input);
     const text = contentText(content);
     if (!text.trim()) return '';
-    const blocker = BLOCKER_PATTERNS.find((item) => item.pattern.test(`${command}\n${text}`));
-    if (blocker) {
-      this.streak += 1;
-      if (this.streak >= this.threshold) this.latch(`${blocker.label} (${clip(command || text)})`);
-      return this.latched;
-    }
-    if (!isError) {
+    if (isError) {
+      const blocker = BLOCKER_PATTERNS.find((item) => item.pattern.test(text));
+      if (blocker) {
+        this.streak += 1;
+        if (this.streak >= this.threshold) this.latch(`${blocker.label} (${clip(command || text)})`);
+        return this.latched;
+      }
+    } else {
       this.streak = 0;
       return '';
     }
-    const signature = `${call?.tool ?? 'tool'}:${command}|${text.slice(0, 300).replace(/\s+/g, ' ')}`;
+    const signature = `${call?.tool ?? 'tool'}:${command}|${text.replace(/\s+/g, ' ').trim()}`;
     const count = (this.failures.get(signature) ?? 0) + 1;
     this.failures.set(signature, count);
     if (this.failures.size > MAX_SIGNATURES) {

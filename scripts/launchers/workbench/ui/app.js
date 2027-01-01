@@ -43,7 +43,7 @@ const refreshButton = document.getElementById('refresh-workbench');
 const loadingbar = document.getElementById('loadingbar');
 const memoryUnitButton = document.getElementById('memory-unit-toggle');
 let memoryUnit = 'GiB';
-if (pageSearch) pageSearch.addEventListener('input', () => setPageQuery(pageSearch.value));
+if (pageSearch instanceof HTMLInputElement) pageSearch.addEventListener('input', () => setPageQuery(pageSearch.value));
 
 function syncMemoryUnitButton() {
   if (!(memoryUnitButton instanceof HTMLButtonElement)) return;
@@ -137,7 +137,7 @@ async function render(name = currentView()) {
     return;
   }
   selectTab(selected.id);
-  if (pageSearch) pageSearch.value = '';
+  if (pageSearch instanceof HTMLInputElement) pageSearch.value = '';
   setPageQuery('');
   loadingbar.hidden = false;
   const loading = document.createElement('p');
