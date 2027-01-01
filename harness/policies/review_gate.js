@@ -1,6 +1,7 @@
 /** Harness-agnostic: manual review-gate runs belong to commit hooks, not agent shells. */
 
 import { commandText } from './support/shell_command.js';
+import { withMatch } from './support/refusal_detail.js';
 
 export const REVIEW_REFUSAL =
   'Manual review-gate run refused: src.review checks and the review gate are hook-only pre-commit work. ' +
@@ -10,15 +11,17 @@ export const REVIEW_REFUSAL =
 const REVIEW_MODULE = /-m\s+src\.review(?:\.[A-Za-z0-9_]+)*/gi;
 const REVIEW_SCRIPT = /src[\\/]review[\\/](?:__main__\.py|checks[\\/])/i;
 
-function isManualReview(command) {
-  if (REVIEW_SCRIPT.test(command)) return true;
+function manualReviewMatch(command) {
+  const script = REVIEW_SCRIPT.exec(command);
+  if (script) return script[0];
   for (const match of command.matchAll(REVIEW_MODULE)) {
-    if (!match[0].toLowerCase().endsWith('.audit.locate_files')) return true;
+    if (!match[0].toLowerCase().endsWith('.audit.locate_files')) return match[0];
   }
-  return false;
+  return '';
 }
 
 export function reviewGateRefusal({ tool, input }) {
   const command = commandText({ tool, input });
-  return command && isManualReview(command) ? REVIEW_REFUSAL : '';
+  const matched = command ? manualReviewMatch(command) : '';
+  return matched ? withMatch(REVIEW_REFUSAL, matched) : '';
 }

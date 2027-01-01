@@ -46,6 +46,21 @@ class MessageDurabilityTests(unittest.TestCase):
             )
         )
 
+    def test_a_bare_refusal_and_a_short_circuited_chain_are_reported(self):
+        bare = message_durability._refusal_detail_issues(
+            "harness/policies/sample.js", "export const REASON = 'blocked';\nfunction refusal() { return REASON; }\n"
+        )
+        self.assertEqual(len(bare), 1)
+        self.assertIn("withMatch", bare[0][2])
+        specific = "function refusal() { return withMatch(REASON, command); }\n"
+        self.assertEqual(message_durability._refusal_detail_issues("harness/policies/sample.js", specific), [])
+        chain = "export function firstRefusal(call) {\n  return a(call) || b(call);\n}\n"
+        self.assertTrue(message_durability._chain_issues("harness/policies/support/refusal_chain.js", chain))
+        good = "export function firstRefusal(call) {\n  return [a(call), b(call)].filter(Boolean).join('\\n');\n}\n"
+        self.assertEqual(message_durability._chain_issues("harness/policies/support/refusal_chain.js", good), [])
+        blocker = "const blocker = BLOCKER_PATTERNS.find((item) => item.pattern.test(text));\n"
+        self.assertEqual(len(message_durability._blocker_issues("harness/policies/blocker_gate.js", blocker)), 1)
+
     def test_a_missing_locale_detail_link_is_reported(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

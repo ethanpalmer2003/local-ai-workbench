@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 
 import { commandText } from './support/shell_command.js';
+import { withMatch } from './support/refusal_detail.js';
 import { isWrite } from './support/tool_vocabulary.js';
 
 // - one check module may run by itself; the whole gate and suite stay on the hooks
@@ -93,7 +94,7 @@ export function fullRunRefusal({ tool, input }, workspace = '', readFile = (file
       (part, i) => part === 'runs' && segments[i + 1] === 'temp' && segments[i + 2] === 'scratch',
     );
     const content = String(args.content ?? args.new_string ?? '');
-    return inTemp && CHECK_IMPORT.test(content) ? REASON : '';
+    return inTemp && CHECK_IMPORT.test(content) ? withMatch(REASON, `temp script ${path}`) : '';
   }
   const command = commandText({ tool, input });
   if (!command || DOCUMENT_DIAGNOSTIC.test(command)) return '';
@@ -102,20 +103,20 @@ export function fullRunRefusal({ tool, input }, workspace = '', readFile = (file
     if (!target) continue;
     try {
       const absolute = isAbsolute(target) ? target : resolve(workspace, target);
-      if (CHECK_IMPORT.test(readFile(absolute))) return REASON;
+      if (CHECK_IMPORT.test(readFile(absolute))) return withMatch(REASON, `temp script ${target}`);
     } catch {
       // - an unreadable target is not this guard's business
       continue;
     }
   }
-  if (FULL_RUN.test(command) || FULL_BATCH.test(command)) return REASON;
-  if (TYPE_RUN.test(command)) return TYPE_REASON;
-  if (/(?:-m\s+unittest|^\s*unittest)\b[^;|&]*\bdiscover\b/.test(command)) return REASON;
+  if (FULL_RUN.test(command) || FULL_BATCH.test(command)) return withMatch(REASON, command);
+  if (TYPE_RUN.test(command)) return withMatch(TYPE_REASON, command);
+  if (/(?:-m\s+unittest|^\s*unittest)\b[^;|&]*\bdiscover\b/.test(command)) return withMatch(REASON, command);
   for (const segment of command.split(/&&|;|\|\||\|/)) {
     const targets = pytestTargets(segment);
     if (targets === null) continue;
     const single = targets.length === 1 && (targets[0].includes('::') || targets[0].endsWith('.py'));
-    if (!single) return REASON;
+    if (!single) return withMatch(REASON, segment.trim());
   }
   return '';
 }

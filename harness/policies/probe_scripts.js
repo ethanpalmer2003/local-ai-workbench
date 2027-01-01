@@ -2,6 +2,7 @@
 
 import { commandText } from './support/shell_command.js';
 import { isWrite } from './support/tool_vocabulary.js';
+import { withMatch } from './support/refusal_detail.js';
 import { inWorkspace } from './support/workspace.js';
 
 // - the longest wait a person can still read as interactive work; anything past it is a runner's job
@@ -42,7 +43,7 @@ export function probeRefusal({ tool, input }, workspace) {
   const args = input ?? {};
   if (isWrite(tool)) {
     const path = String(args.file_path ?? args.path ?? '');
-    return path && outsideScript(workspace, path) ? SCRIPT_REASON : '';
+    return path && outsideScript(workspace, path) ? withMatch(SCRIPT_REASON, path) : '';
   }
   const command = commandText({ tool, input });
   if (!command) return '';

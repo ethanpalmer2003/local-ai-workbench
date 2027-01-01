@@ -25,7 +25,7 @@ Sources: The check entries in `src/review/registries/entry_points.py` and each c
 | [src.review.checks.dead_code](../checks/dead_code.py)                                 | Dead definitions and unreachable blocks, detected by vulture under this repository's policy.             |
 | [src.review.checks.docs](../checks/docs.py)                                           | Check maintained Markdown: placement, roles, budgets, links, model and retired-name policy.              |
 | [src.review.checks.layout](../checks/layout.py)                                       | Check component ownership, install roots, root folders, folder naming and batch references.              |
-| [src.review.checks.message_durability](../checks/message_durability.py)               | Reject blocker messages with stale repository references and docs that restate the push window.          |
+| [src.review.checks.message_durability](../checks/message_durability.py)               | Reject stale or non-specific blocker messages, short-circuited refusals and restated push windows.       |
 | [src.review.checks.model_references](../checks/model_references.py)                   | Check that selected and native runtime models resolve to the model catalog.                              |
 | [src.review.checks.network_timeouts](../checks/network_timeouts.py)                   | Every outbound HTTP call carries an explicit timeout.                                                    |
 | [src.review.checks.overlay_access](../checks/overlay_access.py)                       | Only the overlay module resolves local input paths. A direct read anywhere else fails the gate.          |

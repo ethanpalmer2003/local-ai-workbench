@@ -16,25 +16,29 @@ import { reviewGateRefusal } from '../review_gate.js';
 import { useBunRefusal } from '../use_bun.js';
 import { harnessSmokeRefusal } from '../harness_smoke.js';
 
-/** The first refusal a call earns, or '' when the call is ordinary work. */
+/** Every refusal a call earns, in precedence order, or an empty list for ordinary work. */
+export function allRefusals(call, workspace, heavy) {
+  return [
+    scanRefusal(call, workspace, heavy),
+    reviewGateRefusal(call),
+    useBunRefusal(call),
+    thirdPartyWriteRefusal(call, workspace, heavy),
+    launcherRefusal(call, workspace),
+    modelOpsRefusal(call),
+    deleteGuardRefusal(call),
+    outputPipeRefusal(call),
+    probeRefusal(call, workspace),
+    fullRunRefusal(call, workspace),
+    destructiveGitRefusal(call),
+    commitChainRefusal(call),
+    jobWaitRefusal(call),
+    inlinePythonRefusal(call),
+    selfWrittenComputeRefusal(call),
+    harnessSmokeRefusal(call, workspace),
+  ].filter(Boolean);
+}
+
+/** The refusal text a call earns, appending every matched reason, or '' when ordinary work. */
 export function firstRefusal(call, workspace, heavy) {
-  return (
-    scanRefusal(call, workspace, heavy) ||
-    reviewGateRefusal(call) ||
-    useBunRefusal(call) ||
-    thirdPartyWriteRefusal(call, workspace, heavy) ||
-    launcherRefusal(call, workspace) ||
-    modelOpsRefusal(call) ||
-    deleteGuardRefusal(call) ||
-    outputPipeRefusal(call) ||
-    probeRefusal(call, workspace) ||
-    fullRunRefusal(call, workspace) ||
-    destructiveGitRefusal(call) ||
-    commitChainRefusal(call) ||
-    jobWaitRefusal(call) ||
-    inlinePythonRefusal(call) ||
-    selfWrittenComputeRefusal(call) ||
-    harnessSmokeRefusal(call, workspace) ||
-    ''
-  );
+  return allRefusals(call, workspace, heavy).join('\n');
 }

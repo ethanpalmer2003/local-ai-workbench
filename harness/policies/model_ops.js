@@ -1,6 +1,7 @@
 /** Harness-agnostic policy: model catalog edits and weight moves go through model_admin. */
 
 import { commandText } from './support/shell_command.js';
+import { withMatch } from './support/refusal_detail.js';
 import { isWrite } from './support/tool_vocabulary.js';
 
 export const REASON =
@@ -47,7 +48,7 @@ function isCatalogWrite(input) {
 /** Why a call edits the catalog or moves weights by hand, or '' when it is ordinary work. */
 export function modelOpsRefusal({ tool, input }) {
   const args = input ?? {};
-  if (isWrite(tool) && isCatalogWrite(args)) return REASON;
+  if (isWrite(tool) && isCatalogWrite(args)) return withMatch(REASON, String(args.file_path ?? args.path ?? tool));
   const command = commandText({ tool, input });
   if (!command) return '';
   if (SANCTIONED.test(command)) return '';
@@ -56,9 +57,10 @@ export function modelOpsRefusal({ tool, input }) {
     (lower.includes('catalog.json') || lower.includes('models/ids.py')) &&
     /(?:>|>>|sed|perl|python|set-content|out-file|tee)\b/i.test(command)
   ) {
-    return REASON;
+    return withMatch(REASON, command);
   }
-  if (WEIGHT_VERB.test(command) && WEIGHT_EXT.test(command)) return REASON;
-  if (FOREIGN_FETCH.test(command) || FOREIGN_FETCH_URL.test(command)) return DOWNLOAD_REASON;
+  if (WEIGHT_VERB.test(command) && WEIGHT_EXT.test(command)) return withMatch(REASON, command);
+  const fetch = FOREIGN_FETCH.exec(command) ?? FOREIGN_FETCH_URL.exec(command);
+  if (fetch) return withMatch(DOWNLOAD_REASON, fetch[0]);
   return '';
 }

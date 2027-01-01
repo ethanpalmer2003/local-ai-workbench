@@ -1,4 +1,4 @@
-"""Reject blocker messages with stale repository references and docs that restate the push window."""
+"""Reject stale or non-specific blocker messages, short-circuited refusals and restated push windows."""
 
 import argparse
 import json
@@ -23,6 +23,8 @@ PUSH_FRACTION = re.compile(r"\bpush\s+\d+/\d+\b", re.I)
 TIME_WINDOW = re.compile(r"\b\d+(?:\.\d+)?\s*(?:h|hours?|days?)\b", re.I)
 SCHEDULE_WORDS = re.compile(r"\b(?:full\s+(?:gate|run|suite)|periodic|pre-push|push|pushes|schedule|window)\b", re.I)
 LOCALE_FILE = re.compile(r"harness/[^/]+/locale/[^/]+\.json$")
+REFUSAL_RETURN = re.compile(r"\breturn\b[^\n;]*\b(?:[A-Z][A-Z0-9_]*_)?(?:REASON|REFUSAL)\b")
+REFUSAL_DETAIL_TOKENS = ("withMatch(", "${", ".replace(", "return refusal(")
 
 
 def _js_strings(text: str) -> list[tuple[int, str]]:
@@ -62,6 +64,42 @@ def _js_strings(text: str) -> list[tuple[int, str]]:
         if pieces and not quote:
             messages.append((line, "".join(pieces)))
     return messages
+
+
+def _refusal_detail_issues(relative: str, text: str) -> list[tuple[str, int, str]]:
+    """Refusal returns that hide what matched by returning a bare reason constant."""
+    found: list[tuple[str, int, str]] = []
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        if re.match(r"\s*(?:export\s+)?const\s+[A-Z][A-Z0-9_]*\s*=", line):
+            continue
+        if REFUSAL_RETURN.search(line) and not any(token in line for token in REFUSAL_DETAIL_TOKENS):
+            found.append(
+                (relative, line_number, "refusal returns a bare reason; use withMatch or include the matched detail")
+            )
+    return found
+
+
+def _chain_issues(relative: str, text: str) -> list[tuple[str, int, str]]:
+    """The shared refusal chain must collect every policy reason rather than short-circuiting."""
+    start = text.find("export function firstRefusal")
+    if start < 0:
+        return [(relative, 1, "shared refusal chain has no firstRefusal entry point")]
+    line = text.count("\n", 0, start) + 1
+    found: list[tuple[str, int, str]] = []
+    if "||" in text:
+        found.append((relative, line, "shared refusal chain short-circuits; collect every refusal in an array"))
+    if ".filter(Boolean)" not in text or ".join(" not in text:
+        found.append((relative, line, "shared refusal chain must collect and join every refusal"))
+    return found
+
+
+def _blocker_issues(relative: str, text: str) -> list[tuple[str, int, str]]:
+    """Blocker matches must all be named rather than stopping at the first pattern."""
+    return [
+        (relative, number, "blocker gate reports only the first matching pattern; collect every label")
+        for number, line in enumerate(text.splitlines(), start=1)
+        if "BLOCKER_PATTERNS.find(" in line
+    ]
 
 
 def _module_exists(module: str, root: Path) -> bool:
@@ -121,6 +159,13 @@ def _scan() -> list[tuple[str, int, str]]:
         relative = path.relative_to(root).as_posix()
         text = path.read_text(encoding="utf-8", errors="replace")
         found.extend(_message_issues(relative, text, root))
+        found.extend(_refusal_detail_issues(relative, text))
+    chain_path = policy_dir / "support" / "refusal_chain.js"
+    chain_relative = chain_path.relative_to(root).as_posix()
+    found.extend(_chain_issues(chain_relative, chain_path.read_text(encoding="utf-8", errors="replace")))
+    blocker_path = policy_dir / "blocker_gate.js"
+    blocker_relative = blocker_path.relative_to(root).as_posix()
+    found.extend(_blocker_issues(blocker_relative, blocker_path.read_text(encoding="utf-8", errors="replace")))
     for relative in file_sets.tracked_text_files(root):
         path = root / relative
         if relative == PUSH_SCHEDULE or file_sets.is_test_case(relative):

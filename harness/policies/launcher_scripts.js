@@ -5,6 +5,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 
 import { commandText } from './support/shell_command.js';
 import { isWrite } from './support/tool_vocabulary.js';
+import { withMatch } from './support/refusal_detail.js';
 import { insideWorkspace } from './support/workspace.js';
 
 // - what an ad-hoc stack script reaches for, and what a stack's own launcher already owns
@@ -54,12 +55,12 @@ export function launcherRefusal({ tool, input }, workspace, readFile) {
   if (isWrite(tool)) {
     const path = String(args.file_path ?? args.path ?? '');
     const content = String(args.content ?? args.new_string ?? '');
-    return adhocScript(workspace, path, content) ? REASON : '';
+    return adhocScript(workspace, path, content) ? withMatch(REASON, `write ${path}`) : '';
   }
   const command = commandText({ tool, input });
   if (command) {
     const target = adhocRun(workspace, command, readFile);
-    return target ? `${REASON} (refused running ${target})` : '';
+    return target ? withMatch(REASON, `run ${target}`) : '';
   }
   return '';
 }

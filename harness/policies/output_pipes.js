@@ -1,6 +1,7 @@
 /** Harness-agnostic policy: a long run must write its output to a log, not a tail pipe. */
 
 import { commandText } from './support/shell_command.js';
+import { withMatch } from './support/refusal_detail.js';
 
 // - `Select-Object -Last` must read every line before it prints one, so a run piped into it shows
 //   nothing until it exits and a crash loses the tail that explains it
@@ -19,6 +20,6 @@ export const REASON =
 /** Why a shell call hides a long run's progress, or '' when the call is fine. */
 export function outputPipeRefusal({ tool, input }) {
   const command = commandText({ tool, input });
-  if (!command || !LONG_RUN.test(command) || !HIDDEN_TAIL.test(command)) return '';
-  return REASON;
+  const hidden = HIDDEN_TAIL.exec(command);
+  return command && LONG_RUN.test(command) && hidden ? withMatch(REASON, hidden[0]) : '';
 }

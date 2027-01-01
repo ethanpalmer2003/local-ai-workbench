@@ -1,6 +1,7 @@
 /** Harness-agnostic policy: a commit runs alone, so its exit code and its place in the sequence stay visible. */
 
 import { commandText } from './support/shell_command.js';
+import { withMatch } from './support/refusal_detail.js';
 
 const COMMIT = /\bgit\s+commit\b/i;
 const CHAIN = /&&|;|\|\||\|/;
@@ -19,5 +20,5 @@ export function commitChainRefusal({ tool, input }) {
   const before = command.slice(0, match.index);
   const after = command.slice(match.index + match[0].length);
   const chainedBefore = before.trim() !== '' && !ADD_ONLY.test(before);
-  return chainedBefore || CHAIN.test(after) ? REASON : '';
+  return chainedBefore || CHAIN.test(after) ? withMatch(REASON, command) : '';
 }

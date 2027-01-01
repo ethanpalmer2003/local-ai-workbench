@@ -1,6 +1,7 @@
 /** Harness-agnostic policy: use Bun for JavaScript and package commands instead of Node. */
 
 import { commandText } from './support/shell_command.js';
+import { withMatch } from './support/refusal_detail.js';
 
 const NODE_BINARIES = new Set(['node', 'nodejs', 'npm', 'npx']);
 const CONFIRMED = /\bBUN_FALLBACK_CONFIRMED=1\b/;
@@ -96,7 +97,7 @@ export function useBunRefusal({ tool, input }) {
   const command = commandText({ tool, input });
   if (!command || CONFIRMED.test(command)) return '';
   for (const segment of commandSegments(command)) {
-    if (segment.trim() && NODE_BINARIES.has(executableWord(segment))) return BUN_REASON;
+    if (segment.trim() && NODE_BINARIES.has(executableWord(segment))) return withMatch(BUN_REASON, segment.trim());
   }
   return '';
 }

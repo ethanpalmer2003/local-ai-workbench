@@ -1,6 +1,7 @@
 /** Harness-agnostic policy: a blocking job wait is not how a launcher reaches ready. */
 
 import { commandText } from './support/shell_command.js';
+import { withMatch } from './support/refusal_detail.js';
 
 // - a supervising launcher blocks until shutdown, so waiting on its job never observes readiness
 const WAIT = /\bWait-Job\b|\bReceive-Job\b[^;|&]*\s-Wait\b/i;
@@ -12,5 +13,6 @@ export const REASON =
 /** Why a shell call blocks on a job, or '' when it reads state that already exists. */
 export function jobWaitRefusal({ tool, input }) {
   const command = commandText({ tool, input }).replace(/"[^"]*"|'[^']*'/g, '');
-  return WAIT.test(command) ? REASON : '';
+  const match = WAIT.exec(command);
+  return match ? withMatch(REASON, match[0]) : '';
 }

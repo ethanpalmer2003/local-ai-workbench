@@ -1,6 +1,7 @@
 /** Harness-agnostic policy: never write into ignored local trees that hold third-party code. */
 
 import { heavyLists, heavyPath, workspaceRelative } from './deep_scan.js';
+import { withMatch } from './support/refusal_detail.js';
 import { isWrite } from './support/tool_vocabulary.js';
 
 // - owned local scratch and private data overlay are the only ignored paths an agent edits directly;
@@ -30,5 +31,5 @@ export function thirdPartyWriteRefusal({ tool, input }, workspace, heavy = heavy
   const ignored = heavy.ignored ?? heavy;
   if (!path || !heavyPath(path, workspace, ignored)) return '';
   if (allowedRelative(workspaceRelative(path, workspace))) return '';
-  return REASON;
+  return withMatch(REASON, path);
 }

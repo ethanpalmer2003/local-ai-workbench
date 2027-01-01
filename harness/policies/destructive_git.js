@@ -1,6 +1,7 @@
 /** Harness-agnostic policy: a destructive git command over uncommitted work is refused. */
 
 import { commandText } from './support/shell_command.js';
+import { withMatch } from './support/refusal_detail.js';
 
 // - the three ways a working-tree edit is thrown away without a stash or a commit first. `git checkout`
 //   without a path is a branch switch or a flag, which keeps local edits, so the path form is what matches
@@ -24,5 +25,6 @@ export const REASON =
 export function destructiveGitRefusal({ tool, input }) {
   const command = commandText({ tool, input });
   if (!command || READ_ONLY.test(command)) return '';
-  return DESTRUCTIVE.some((pattern) => pattern.test(command)) ? REASON : '';
+  const match = DESTRUCTIVE.map((pattern) => pattern.exec(command)).find(Boolean);
+  return match ? withMatch(REASON, match[0]) : '';
 }

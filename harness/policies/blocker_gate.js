@@ -88,10 +88,10 @@ export class BlockerGate {
     const text = contentText(content);
     if (!text.trim()) return '';
     if (isError) {
-      const blocker = BLOCKER_PATTERNS.find((item) => item.pattern.test(text));
-      if (blocker) {
+      const matched = BLOCKER_PATTERNS.filter((item) => item.pattern.test(text)).map((item) => item.label);
+      if (matched.length) {
         this.streak += 1;
-        if (this.streak >= this.threshold) this.latch(`${blocker.label} (${clip(command || text)})`);
+        if (this.streak >= this.threshold) this.latch(`${matched.join('; ')} (${clip(command || text)})`);
         return this.latched;
       }
     } else {
