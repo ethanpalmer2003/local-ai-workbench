@@ -39,6 +39,9 @@ VOCABULARY_NAME = re.compile(
 )
 TOKEN = re.compile(r"^[a-z][a-z0-9_-]*$")
 KNOWN_NON_LABELS: dict[tuple[str, str], str] = {
+    ("scripts/config/models/packages.py", "MEDIA_CATEGORIES"): (
+        "a subset of catalog categories, not a separate label vocabulary"
+    ),
     ("scripts/download/models/metadata_summary.py", "NON_LANGUAGES"): (
         "an exclusion list of language metadata markers, not a label vocabulary"
     ),
@@ -99,6 +102,15 @@ def build_taxonomies() -> dict[str, Taxonomy]:
             "label",
             "scripts/config/shared/inference_engines.py",
             frozenset(inference_engines.BUILD_KINDS),
+        ),
+        "Engine focus": Taxonomy(
+            "Engine focus", "label", "scripts/config/shared/inference_engines.py", frozenset(inference_engines.FOCUSES)
+        ),
+        "Engine specificity": Taxonomy(
+            "Engine specificity",
+            "label",
+            "scripts/config/shared/inference_engines.py",
+            frozenset(inference_engines.SPECIFICITIES),
         ),
         "Fix state": Taxonomy(
             "Fix state",
@@ -252,11 +264,17 @@ def build_taxonomies() -> dict[str, Taxonomy]:
             "scripts/config/launcher_profiles.py",
             _declared_members("scripts/config/launcher_profiles.py", "KoboldcppSpeechStartupEngine"),
         ),
+        "Framework target": Taxonomy(
+            "Framework target",
+            "selection",
+            "scripts/config/shared/framework_taxonomy.py",
+            _declared_members("scripts/config/shared/framework_taxonomy.py", "TARGETS"),
+        ),
         "Launcher stage": Taxonomy(
             "Launcher stage",
             "selection",
-            "scripts/launchers/shared/services/service_lifecycle.py",
-            _declared_members("scripts/launchers/shared/services/service_lifecycle.py", "STAGES"),
+            "scripts/config/shared/framework_taxonomy.py",
+            _declared_members("scripts/config/shared/framework_taxonomy.py", "STAGE_PURPOSES"),
         ),
         "Practice language": Taxonomy(
             "Practice language",
@@ -357,10 +375,13 @@ KNOWN_OVERLAPS: dict[frozenset[str], str] = {
     ): "audiocpp names a speech backend and a launcher target",
     frozenset({"Launcher stage", "Workflow profile"}): "image and video name launcher stages and workflow profiles",
     frozenset({"VAE decode mode", "Video VAE mode"}): "saved names both a VAE decode mode and a video VAE mode",
+    frozenset({"Engine focus", "Engine specificity"}): (
+        "generic names both cross-vendor focus and generic support scope"
+    ),
 }
 
 
-def _literal_members(node: ast.expr) -> list[str] | None:
+def _literal_members(node: ast.expr, *, mapping_keys: bool = False) -> list[str] | None:
     """String members of a literal collection or frozenset()/tuple() call, else None."""
     collection = node
     if (
@@ -370,6 +391,11 @@ def _literal_members(node: ast.expr) -> list[str] | None:
         and len(node.args) == 1
     ):
         collection = node.args[0]
+    if mapping_keys and isinstance(collection, ast.Dict) and collection.keys:
+        keys = [key for key in collection.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)]
+        if len(keys) == len(collection.keys):
+            return [key.value for key in keys]
+        return None
     if (
         isinstance(collection, (ast.Set, ast.List, ast.Tuple))
         and collection.elts
@@ -424,9 +450,9 @@ def _declared_members(owner: str, name: str) -> frozenset[str]:
         if _statement_name(node) != name:
             continue
         if isinstance(node, ast.Assign):
-            members = _literal_members(node.value)
+            members = _literal_members(node.value, mapping_keys=True)
         elif isinstance(node, ast.AnnAssign):
-            members = _literal_members(node.value) if node.value is not None else None
+            members = _literal_members(node.value, mapping_keys=True) if node.value is not None else None
         elif isinstance(node, ast.ClassDef) and _enum_class(node):
             members = _enum_members(node)
         else:

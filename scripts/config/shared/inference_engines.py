@@ -1,8 +1,12 @@
-"""Which LLM inference engines this host has, and where each one stands.
+"""Which LLM inference engines this host has, where each one stands, and what support it targets.
 
-One record per engine project, so membership and status are read from here instead of being restated
-on a benchmark page. A record is either selected and serving, or it is not, and the status says which.
-a status that is behind, paused, blocked or broken must say why and what would change it. A serving one has neither
+One record per engine project, so membership, status and support classification are read from here
+instead of being restated on a benchmark page. A record is either selected and serving, or it is not,
+and the status says which. A status that is behind, paused, blocked or broken must say why and what
+would change it. A serving one has neither. `focus` separates generic multi-vendor engines from
+AMD- or NVIDIA-focused ones. `specificity` is the ordered breadth of support: generic, vendor,
+architecture, card. `targets` records the README architecture, family or card names, and
+`moe_optimized` marks explicit MoE or expert optimisation.
 """
 
 from dataclasses import dataclass
@@ -16,6 +20,8 @@ REQUIRED = ("engine", "status", "evidence", "builds")
 OPERATING_SYSTEMS = ("windows", "linux", "macos")
 GPU_VENDORS = ("amd", "nvidia", "intel", "apple", "cpu")
 BUILD_KINDS = ("vulkan", "rocm", "cuda", "hrx")
+FOCUSES = ("generic", "amd", "nvidia")
+SPECIFICITIES = ("generic", "vendor", "architecture", "card")
 EXPLAINED = frozenset({"behind", "paused", "blocked", "broken"})
 
 
@@ -50,6 +56,9 @@ class Engine:
     engine: str
     status: EngineStatus
     evidence: str
+    focus: str
+    specificity: str
+    moe_optimized: bool
     backends: str | None = None
     as_of: str | None = None
     note: str | None = None
@@ -61,6 +70,7 @@ class Engine:
     os: tuple[str, ...] = ()
     gpu: tuple[str, ...] = ()
     builds: tuple[str, ...] = ()
+    targets: tuple[str, ...] = ()
     variants: tuple[EngineVariant, ...] = ()
 
 
@@ -149,6 +159,40 @@ def _engine_links(raw: dict[str, object], name: str) -> tuple[str, ...]:
     return tuple(listed)
 
 
+def _targets(raw: dict[str, object], name: str, specificity: str) -> tuple[str, ...]:
+    listed = raw.get("targets")
+    if not isinstance(listed, list) or any(not isinstance(item, str) or not item.strip() for item in listed):
+        raise ValueError(f"Engine {name} targets must be a list of non-empty strings")
+    targets = tuple(item.strip() for item in listed)
+    if len(set(targets)) != len(targets):
+        raise ValueError(f"Engine {name} targets must not repeat")
+    if specificity == "generic" and targets:
+        raise ValueError(f"Engine {name} generic support cannot name targets")
+    if specificity in ("architecture", "card") and not targets:
+        raise ValueError(f"Engine {name} specificity {specificity} needs targets")
+    return targets
+
+
+def _classification(
+    raw: dict[str, object], name: str, support: dict[str, tuple[str, ...]]
+) -> tuple[str, str, tuple[str, ...], bool]:
+    focus = str(raw.get("focus") or "")
+    if focus not in FOCUSES:
+        raise ValueError(f"Engine {name} focus must be one of: {', '.join(FOCUSES)}")
+    specificity = str(raw.get("specificity") or "")
+    if specificity not in SPECIFICITIES:
+        raise ValueError(f"Engine {name} specificity must be one of: {', '.join(SPECIFICITIES)}")
+    if (focus == "generic") != (specificity == "generic"):
+        raise ValueError(f"Engine {name} generic focus and generic specificity must appear together")
+    if focus != "generic" and focus not in support["gpu"]:
+        raise ValueError(f"Engine {name} focus {focus} must be listed in gpu")
+    targets = _targets(raw, name, specificity)
+    moe_optimized = raw.get("moe_optimized")
+    if not isinstance(moe_optimized, bool):
+        raise ValueError(f"Engine {name} moe_optimized must be true or false")
+    return focus, specificity, targets, moe_optimized
+
+
 def _entry(raw: object, index: int) -> Engine:
     if not isinstance(raw, dict):
         raise ValueError(f"Engine {index} must be a mapping")
@@ -167,11 +211,15 @@ def _entry(raw: object, index: int) -> Engine:
             raise ValueError(f"Engine {index} {field} must list only: {', '.join(allowed)}")
         support[field] = tuple(name for name in allowed if name in listed)
     name = str(raw["engine"])
+    focus, specificity, targets, moe_optimized = _classification(raw, name, support)
     variants = _variants(raw, name, status, support)
     return Engine(
         engine=name,
         status=EngineStatus(status),
         evidence=str(raw["evidence"]),
+        focus=focus,
+        specificity=specificity,
+        moe_optimized=moe_optimized,
         backends=str(raw["backends"]) if raw.get("backends") else None,
         as_of=str(raw["as_of"]) if raw.get("as_of") else None,
         note=str(raw["note"]) if raw.get("note") else None,
@@ -183,6 +231,7 @@ def _entry(raw: object, index: int) -> Engine:
         os=support["os"],
         gpu=support["gpu"],
         builds=support["builds"],
+        targets=targets,
         variants=variants,
     )
 

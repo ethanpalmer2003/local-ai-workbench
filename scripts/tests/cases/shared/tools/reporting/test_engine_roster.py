@@ -10,20 +10,26 @@ from scripts.tools.reporting import engine_roster as roster
 
 
 class EngineRosterTests(unittest.TestCase):
-    def test_every_engine_appears_once_and_statuses_follow_the_reading_order(self):
+    def test_every_engine_appears_once_and_support_order_is_broad_to_specific(self):
         records = engines.engines()
         ordered = roster._rows(records)
         self.assertEqual(len(ordered), len(records))
         self.assertEqual({entry.engine for entry in ordered}, {entry.engine for entry in records})
-        ranks = [roster.ORDER.index(entry.status) for entry in ordered]
-        self.assertEqual(ranks, sorted(ranks))
+        keys = [
+            (engines.SPECIFICITIES.index(entry.specificity), engines.FOCUSES.index(entry.focus)) for entry in ordered
+        ]
+        self.assertEqual(keys, sorted(keys))
+        for position, entry in enumerate(ordered[1:], 1):
+            previous = ordered[position - 1]
+            if (previous.specificity, previous.focus) == (entry.specificity, entry.focus):
+                self.assertLessEqual(roster.ORDER.index(previous.status), roster.ORDER.index(entry.status))
 
     def test_a_behind_engine_renders_the_cause_and_revisit_it_declares(self):
         avalon = engines._named("Avalon")
         self.assertIsNotNone(avalon)
         assert avalon is not None
         text = roster._render([avalon], {})
-        self.assertIn("| Avalon | behind |", text)
+        self.assertIn("| Avalon | amd | architecture |", text)
         self.assertIn("it earns another look", text)
 
     def test_a_blocked_engine_keeps_its_date_and_cause(self):
@@ -32,7 +38,9 @@ class EngineRosterTests(unittest.TestCase):
         assert hipfire is not None
         self.assertIs(hipfire.status, engines.EngineStatus.BLOCKED)
         self.assertTrue(hipfire.cause and hipfire.revisit)
-        self.assertIn("| hipfire | blocked |  | 2026-12-09, v0.4.8 |", roster._render([hipfire], {}))
+        text = roster._render([hipfire], {})
+        self.assertIn("| hipfire | amd | vendor |", text)
+        self.assertIn("| optimized | blocked |  | 2026-12-09, v0.4.8 |", text)
 
     def test_the_page_names_its_owner_and_the_command_that_writes_it(self):
         text = roster._render(engines.engines())
@@ -112,10 +120,75 @@ class EngineRosterTests(unittest.TestCase):
                     "status": "untested",
                     "evidence": "fixture",
                     "builds": ["rocm"],
+                    "focus": "generic",
+                    "specificity": "generic",
+                    "targets": [],
+                    "moe_optimized": False,
                     "links": ["not-a-url"],
                 },
                 1,
             )
+
+    def test_support_classification_and_new_amd_engines(self):
+        caldera = engines._named("Caldera")
+        krater = engines._named("Krater")
+        radiance = engines._named("radiance")
+        hipfire = engines._named("hipfire")
+        vllm_radiance = engines._named("vllm-radiance")
+        self.assertIsNotNone(caldera)
+        self.assertIsNotNone(krater)
+        self.assertIsNotNone(radiance)
+        self.assertIsNotNone(hipfire)
+        self.assertIsNotNone(vllm_radiance)
+        assert caldera is not None and krater is not None and radiance is not None
+        assert hipfire is not None and vllm_radiance is not None
+        self.assertIs(caldera.status, engines.EngineStatus.UNTESTED)
+        self.assertEqual(caldera.focus, "amd")
+        self.assertEqual(caldera.specificity, "vendor")
+        self.assertTrue(caldera.moe_optimized)
+        self.assertEqual(caldera.os, ("windows", "linux"))
+        self.assertIn("rx 7800 xt", caldera.targets)
+        self.assertEqual(krater.os, ("windows",))
+        self.assertEqual(krater.specificity, "card")
+        self.assertIn("rx 7900 xtx", krater.targets)
+        self.assertTrue(krater.moe_optimized)
+        self.assertIn("rdna3", radiance.targets)
+        self.assertIn("gfx110x", radiance.targets)
+        self.assertTrue(radiance.moe_optimized)
+        self.assertEqual(hipfire.specificity, "vendor")
+        self.assertIn("gfx110x", hipfire.targets)
+        self.assertTrue(hipfire.moe_optimized)
+        self.assertEqual(vllm_radiance.specificity, "card")
+        self.assertIn("rx 9700", vllm_radiance.targets)
+        text = roster._render([caldera, krater], {})
+        self.assertIn("| Caldera | amd | vendor |", text)
+        self.assertIn("| Krater | amd | card |", text)
+
+    def test_support_classification_rejects_inconsistent_records(self):
+        base = {
+            "engine": "fixture",
+            "status": "untested",
+            "evidence": "fixture",
+            "builds": ["rocm"],
+            "focus": "amd",
+            "specificity": "vendor",
+            "targets": [],
+            "moe_optimized": False,
+            "gpu": ["amd"],
+        }
+        invalid = (
+            {"focus": "generic", "specificity": "vendor"},
+            {"specificity": "architecture"},
+            {"focus": "generic", "specificity": "generic", "targets": ["rdna3"]},
+            {"focus": "nvidia"},
+            {"moe_optimized": "yes"},
+            {"targets": ["rdna3", "rdna3"]},
+            {"targets": None},
+            {"focus": None},
+        )
+        for change in invalid:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                engines._entry(dict(base, **change), 1)
 
     def test_the_committed_page_is_the_render_of_the_current_file(self):
         self.assertEqual(roster.OUTPUT.read_text(encoding="utf-8"), roster._render(engines.engines()))

@@ -8,22 +8,24 @@ Work queues come from `work_queues.py`, which reads states from each queue itsel
 
 ## Label families
 
-| Family           | Kind  | Owner                                                         |
-| ---------------- | ----- | ------------------------------------------------------------- |
-| Catalog category | label | [owner](../scripts/config/models/catalog.py)                  |
-| Deferred         | label | [owner](../scripts/config/shared/deferred.py)                 |
-| Delivery mode    | label | [owner](../scripts/config/shared/speech_delivery.py)          |
-| Engine build     | label | [owner](../scripts/config/shared/inference_engines.py)        |
-| Engine status    | label | [owner](../scripts/config/shared/inference_engines.py)        |
-| Evidence kind    | label | [owner](../scripts/config/shared/evidence_ladder.py)          |
-| Evidence rung    | label | [owner](../scripts/config/shared/evidence_ladder.py)          |
-| Fix state        | label | [owner](../scripts/download/frameworks/llamacpp/hrx/fixes.py) |
-| Language tier    | label | [owner](../scripts/config/models/model_languages.json)        |
-| Run outcome      | label | [owner](../scripts/benchmarks/shared/paths.py)                |
-| Speech class     | label | [owner](../scripts/config/models/catalog.py)                  |
-| Test readiness   | label | [owner](../scripts/benchmarks/speech/asr/coverage.py)         |
-| Test runner      | label | [owner](../scripts/benchmarks/speech/asr/coverage.py)         |
-| Workflow profile | label | [owner](../scripts/config/launcher_profiles.py)               |
+| Family             | Kind  | Owner                                                         |
+| ------------------ | ----- | ------------------------------------------------------------- |
+| Catalog category   | label | [owner](../scripts/config/models/catalog.py)                  |
+| Deferred           | label | [owner](../scripts/config/shared/deferred.py)                 |
+| Delivery mode      | label | [owner](../scripts/config/shared/speech_delivery.py)          |
+| Engine build       | label | [owner](../scripts/config/shared/inference_engines.py)        |
+| Engine focus       | label | [owner](../scripts/config/shared/inference_engines.py)        |
+| Engine specificity | label | [owner](../scripts/config/shared/inference_engines.py)        |
+| Engine status      | label | [owner](../scripts/config/shared/inference_engines.py)        |
+| Evidence kind      | label | [owner](../scripts/config/shared/evidence_ladder.py)          |
+| Evidence rung      | label | [owner](../scripts/config/shared/evidence_ladder.py)          |
+| Fix state          | label | [owner](../scripts/download/frameworks/llamacpp/hrx/fixes.py) |
+| Language tier      | label | [owner](../scripts/config/models/model_languages.json)        |
+| Run outcome        | label | [owner](../scripts/benchmarks/shared/paths.py)                |
+| Speech class       | label | [owner](../scripts/config/models/catalog.py)                  |
+| Test readiness     | label | [owner](../scripts/benchmarks/speech/asr/coverage.py)         |
+| Test runner        | label | [owner](../scripts/benchmarks/speech/asr/coverage.py)         |
+| Workflow profile   | label | [owner](../scripts/config/launcher_profiles.py)               |
 
 ## Other taxonomies
 
@@ -44,11 +46,12 @@ Work queues come from `work_queues.py`, which reads states from each queue itsel
 | Entry-point kind                          | entry     | [owner](../scripts/review/registries/entry_points.py)                     |
 | Existing service policy                   | selection | [owner](../scripts/config/launcher_base.py)                               |
 | File set                                  | entry     | [owner](../scripts/shared/file_sets.py)                                   |
+| Framework target                          | selection | [owner](../scripts/config/shared/framework_taxonomy.py)                   |
 | FreeHand window mode                      | selection | [owner](../scripts/config/launcher_base.py)                               |
 | Harness action                            | selection | [owner](../scripts/launchers/workbench/harness_defs.py)                   |
 | Image mode                                | selection | [owner](../scripts/config/launcher_profiles.py)                           |
 | Koboldcpp speech startup engine           | selection | [owner](../scripts/config/launcher_profiles.py)                           |
-| Launcher stage                            | selection | [owner](../scripts/launchers/shared/services/service_lifecycle.py)        |
+| Launcher stage                            | selection | [owner](../scripts/config/shared/framework_taxonomy.py)                   |
 | Launcher target                           | check-run | [owner](../scripts/config/shared/test_plans.py)                           |
 | Practice language                         | selection | [owner](../scripts/config/launcher_profiles.py)                           |
 | Release type                              | selection | [owner](../scripts/download/frameworks/update_types.py)                   |

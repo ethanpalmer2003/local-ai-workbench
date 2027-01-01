@@ -11,6 +11,10 @@ A passing higher rung supersedes lower passing rungs of the same engine and mode
 - `builds` lists the supported build targets: `vulkan`, `rocm`, `cuda` and `hrx`. Optional
   `variants` entries override the row status for a narrower `os`, `build` or `gpu` scope. The most
   specific match wins, and unlisted scopes inherit the row.
+- `focus` is `generic`, `amd` or `nvidia`; `specificity` orders support breadth as `generic`,
+  `vendor`, `architecture` or `card`; `targets` names the README architecture, family or card
+  names; `moe_optimized` marks explicit MoE or expert optimization. The roster sorts by specificity,
+  then focus, then status.
 - A broken status names the date and version of its last failing run.
 - A passing retest then moves the row instead of leaving a claim that reads as current.
 

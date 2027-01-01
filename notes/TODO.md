@@ -20,7 +20,7 @@ Engines, models and tools already in the set that still need live measurement or
   shard scales IQ4 by 1.262x and reuses the shared Q8 PLE. Measure decode, prefill and VRAM at 32K
   and 128K. [Model memory](../scripts/config/notes/MODEL-MEMORY.md). ~1 h
 
-- [ ] Build Carnelian for gfx1101 instead of gfx1100, benchmark it against regular Strata with ./bench.sh on Linux, and try Crimson for the 7800 XT. [Engines](../scripts/config/shared/inference_engines.yaml). ~3 h
+- [ ] Trial the AMD-focused engines on the RX 7800 XT: Caldera (Linux and Windows), Crimson (Linux, experimental RDNA3), hipfire (Linux and Windows where a route exists), and Radiance (Linux, RDNA3 gfx110x); build Carnelian for gfx1101 as the Strata comparison. [Engines](../scripts/config/shared/inference_engines.yaml). ~4 h
 
 - [ ] Trial TabbyAPI (ExLlamaV3) on Linux with matching ROCm 10.0 + torch 2.13 wheels or a source build on stable ROCm 10.2 or older; avoid 10.3/10.4 nightlies. [Engines](../scripts/config/shared/inference_engines.yaml). ~1 h
 
@@ -28,8 +28,6 @@ Engines, models and tools already in the set that still need live measurement or
 
 ## Watch for releases
 Upstream releases to screen when they land. Model families are tracked in [NEW-MODELS](../scripts/config/models/NEW-MODELS.md).
-
-- [ ] Test the Radiance Linux route; its source links are on the [engine records](../scripts/config/shared/inference_engines.yaml). ~15 min
 
 - [ ] Trial NemoChonk Nano 95B-A7B when out of preview or Strata supports it, in a quant fitting 32 GB RAM and 16 GB VRAM; watch pruned Diet GGUFs that remove Mistral 5 dead weights. [New models](../scripts/config/models/NEW-MODELS.md). ~1 h
 
@@ -54,5 +52,7 @@ This repo's own tooling, checks, and screens.
 
 ## Work that needs the Linux OS
 Work that needs both checkouts seen together, run from Linux.
+
+- [ ] Try the Linux HRX routes on the RX 7800 XT: Avalon's HRX runtime release and the AMD-Ecosystem/llama.cpp prebuilt HRX tarball; check device discovery and one request. [HRX](../scripts/config/llamacpp/windows/HRX.md). ~2 h
 
 - [ ] Sync Linux and Windows Workbench autostart from Linux: compare systemd unit with the Windows logon task, including logging, port and enabled state. [Linux setup](linux/SETUP-AND-VALIDATION.md). ~30 min
