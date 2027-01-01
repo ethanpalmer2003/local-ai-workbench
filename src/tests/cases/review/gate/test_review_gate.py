@@ -629,6 +629,8 @@ class GateScopeTests(unittest.TestCase):
         seams = gate.EntrySeams(
             hook_due=lambda _label: True,
             last_full_commit=lambda: None,
+            gate_retry=lambda: frozenset(),
+            complete_retry=lambda: None,
             changed=lambda: changed_calls.append(True) or [],
             committed=lambda changed: reuse_calls.append(changed) or set(),
             touched=lambda *_args, **_kwargs: touched_calls.append(True) or 0,
