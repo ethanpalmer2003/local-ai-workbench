@@ -115,7 +115,6 @@ async function loadChrome() {
   tabs = buildTabs();
   return ui;
 }
-}
 
 function currentView() {
   const name = location.hash.replace('#', '') || defaultView;
