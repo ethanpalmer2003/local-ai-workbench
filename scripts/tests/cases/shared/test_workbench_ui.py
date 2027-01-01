@@ -983,6 +983,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn(".chat-layout #form { grid-column:1; grid-row:1; margin:0; }", speech_css)
         self.assertIn(".chat-layout #conversation-history { grid-column:2; grid-row:1;", speech_css)
         self.assertIn("#conversation-history .conversation-head { margin-bottom:10px; }", speech_css)
+        self.assertNotIn("conversation-title", speech)
+        self.assertNotIn(">Conversation</h2>", speech)
         self.assertIn(".composer-shell {", shared)
         self.assertIn("min-height: var(--textarea-min-height);", shared)
         self.assertIn("--composer-height: 6.5rem;", shared)

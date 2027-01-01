@@ -66,7 +66,6 @@
   form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px; width:100%; margin:10px 0; }
   #form { flex-direction:column; align-items:stretch; gap:8px; margin:10px 0; }
   .conversation-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
-  .conversation-head h2 { margin:0; }
   .conversation-actions { gap:8px; }
   .composer-actions { margin-left:auto; justify-content:flex-end; }
   /* - the test panels sit beside the chat column, so they take its width and position */
