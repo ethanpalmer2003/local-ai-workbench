@@ -34,12 +34,15 @@ def _yaml_files(base_dir: Path | None = None) -> list[Path]:
     return sorted(files, key=lambda path: path.relative_to(base).as_posix())
 
 
-def _title(text: str, path: Path) -> str:
-    """First level-one heading, or the file name when there is none."""
-    for line in text.splitlines():
-        if line.startswith("# "):
-            return line[2:].strip() or path.name
-    return path.name
+def _document_title(relative: str) -> str:
+    """Folder and filename, the shortest label that still names the document's context."""
+    parts = relative.split("/")
+    return "/".join(parts[-2:]) if len(parts) > 1 else parts[0]
+
+
+def _reader(path: Path) -> str:
+    """The preview reader for one file type: Markdown or YAML."""
+    return "yaml" if path.suffix.lower() in {".yaml", ".yml"} else "markdown"
 
 
 def rows(*, base_dir: Path | None = None) -> dict[str, object]:
@@ -66,7 +69,8 @@ def rows(*, base_dir: Path | None = None) -> dict[str, object]:
             {
                 "path": relative,
                 "folder": relative.rsplit("/", 1)[0] if "/" in relative else "",
-                "title": _title(text, path),
+                "title": _document_title(relative),
+                "reader": _reader(path),
                 "role": role,
                 "category": category,
                 "lines": len(text.splitlines()),

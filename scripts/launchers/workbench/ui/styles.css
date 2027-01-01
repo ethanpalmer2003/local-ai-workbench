@@ -204,6 +204,9 @@ input[type="search"] {
 .link-button:hover { border-color: transparent; text-decoration: underline; }
 .log-output { min-height: 40vh; max-height: 70vh; overflow: auto; margin: 0; padding: 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-lg); white-space: pre-wrap; }
 .markdown-body { white-space: normal; line-height: 1.55; }
+.yaml-code { margin: 0; overflow-x: auto; white-space: pre; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: var(--table-font-size); line-height: var(--table-line-height); }
+.yaml-key { color: var(--focus); }
+.yaml-dash, .yaml-comment { color: var(--dim); }
 .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 { margin: 1em 0 .45em; }
 .markdown-body h1 { font-size: var(--font-h1); }
 .markdown-body h2 { font-size: var(--font-h2); }

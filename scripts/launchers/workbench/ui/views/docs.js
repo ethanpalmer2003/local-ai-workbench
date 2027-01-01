@@ -1,8 +1,9 @@
 import { api } from '../api.js';
 import { card, el, failure, pathLink, sortCell, table } from '../components.js';
 import { renderMarkdown } from '../markdown.js';
+import { renderYaml } from '../yaml.js';
 
-const DOCUMENT_COLUMNS = ['document', 'category', 'eval', 'links', 'lines', 'words'];
+const DOCUMENT_COLUMNS = ['title', 'document', 'category', 'eval', 'links', 'lines', 'words'];
 const MERGE_COLUMNS = ['document a', 'document b', 'shared lines', 'similarity', 'reason'];
 
 export async function render(container, _id, label) {
@@ -61,12 +62,18 @@ export async function render(container, _id, label) {
       }
       note.replaceChildren(pathLink(document.path, () => open(document.path)), el('span', { text: ` - ${document.reason} - ${document.inbound_links} inbound links` }));
       rawToggle.hidden = false;
-      rendered.innerHTML = renderMarkdown(document.text, (href) => resolveLink(document.path, href));
-      for (const link of rendered.querySelectorAll('a[data-doc]')) {
-        link.addEventListener('click', (event) => {
-          event.preventDefault();
-          open(link.getAttribute('data-doc'));
-        });
+      const reader = document.reader === 'yaml' ? renderYaml : renderMarkdown;
+      rendered.className = document.reader === 'yaml' ? 'yaml-body log-output' : 'markdown-body log-output';
+      rendered.innerHTML = document.reader === 'yaml'
+        ? reader(document.text)
+        : reader(document.text, (href) => resolveLink(document.path, href));
+      if (document.reader !== 'yaml') {
+        for (const link of rendered.querySelectorAll('a[data-doc]')) {
+          link.addEventListener('click', (event) => {
+            event.preventDefault();
+            open(link.getAttribute('data-doc'));
+          });
+        }
       }
       raw.textContent = document.text || '(empty file)';
       setRawMode(rawMode);
@@ -75,6 +82,7 @@ export async function render(container, _id, label) {
     rawToggle.addEventListener('click', () => setRawMode(!rawMode));
 
     const documentCells = (document) => [
+      sortCell(document.title, document.title),
       sortCell(pathLink(document.path, () => open(document.path)), document.path),
       labels.get(document.category) || document.category || '-',
       document.action_label || document.action || '-',
@@ -87,7 +95,7 @@ export async function render(container, _id, label) {
       tableHolder.replaceChildren(
         documents.length
           ? table(DOCUMENT_COLUMNS, documents.map(documentCells), {
-              defaultSort: { column: 4, direction: 'desc' },
+              defaultSort: { column: 5, direction: 'desc' },
             })
           : el('p', { class: 'muted', text: 'No Markdown documents' }),
       );

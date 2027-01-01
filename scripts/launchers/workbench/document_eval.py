@@ -27,11 +27,12 @@ LINKED_KEEP = {
 
 
 class DocumentRow(TypedDict):
-    """One Markdown document shown in the Workbench review table."""
+    """One maintained document shown in the Workbench review table."""
 
     path: str
     folder: str
     title: str
+    reader: str
     role: str
     category: str
     lines: int

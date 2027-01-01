@@ -94,6 +94,13 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(summary["words"], sum(row["words"] for row in rows))
         self.assertIn("README.md", by_path)
         self.assertEqual(by_path["README.md"]["role"], "hub")
+        self.assertEqual(by_path["README.md"]["title"], "README.md")
+        self.assertEqual(by_path["README.md"]["reader"], "markdown")
+        yaml_path = "scripts/config/shared/inference_engines.yaml"
+        self.assertEqual(by_path[yaml_path]["title"], "shared/inference_engines.yaml")
+        self.assertEqual(by_path[yaml_path]["reader"], "yaml")
+        nested = "scripts/launchers/workbench/README.md"
+        self.assertEqual(by_path[nested]["title"], "workbench/README.md")
         self.assertEqual(by_path["README.md"]["category"], "readme")
         self.assertEqual(by_path["scripts/config/sdcpp/Q4-MEMORY.md"]["category"], "results")
         self.assertEqual(by_path["bat/GENERATED-BATCHES.md"]["category"], "generated")

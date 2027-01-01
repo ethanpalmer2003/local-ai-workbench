@@ -203,8 +203,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("white-space: nowrap;", styles)
         self.assertIn(".table-wrap th { position: sticky; top: 0; z-index: 2; background: var(--panel); }", styles)
         self.assertIn(
-            ".table-wrap { width: fit-content; max-width: 100%; min-width: 0; max-height: 70vh; overflow: auto;",
-            styles,
+            ".table-wrap { width: fit-content; max-width: 100%; min-width: 0; max-height: 70vh; overflow: auto;", styles
         )
 
     def test_tables_shrink_to_their_content(self):
@@ -225,6 +224,7 @@ class WorkbenchUiTests(unittest.TestCase):
         ui_dir = server.UI_DIR
         models = (ui_dir / "views" / "models.js").read_text(encoding="utf-8")
         docs = (ui_dir / "views" / "docs.js").read_text(encoding="utf-8")
+        components = (ui_dir / "components.js").read_text(encoding="utf-8")
         self.assertIn("MEASUREMENT_COLUMNS", models)
         self.assertIn("MODEL_COLUMNS", models)
         self.assertIn("MEDIA_MODEL_COLUMNS", models)
@@ -253,6 +253,15 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("diffusion", models)
         self.assertIn("DOCUMENT_COLUMNS", docs)
         self.assertIn("MERGE_COLUMNS", docs)
+        self.assertIn("'title'", docs)
+        self.assertIn("document.title", docs)
+        self.assertIn("document.reader", docs)
+        self.assertIn("renderYaml", docs)
+        yaml_script = (ui_dir / "yaml.js").read_text(encoding="utf-8")
+        self.assertIn("export function renderYaml", yaml_script)
+        self.assertIn("yaml-code", yaml_script)
+        self.assertIn("yaml-key", yaml_script)
+        self.assertIn("['title', 'ttl']", components)
 
     def test_no_not_in_use_tab(self):
         ui_dir = server.UI_DIR

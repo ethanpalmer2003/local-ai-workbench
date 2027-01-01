@@ -181,6 +181,7 @@ function compareSortValues(left, right) {
 const COLUMN_ABBREVIATIONS = new Map(
   [
     ['category', 'cat'],
+    ['title', 'ttl'],
     ['engine', 'eng'],
     ['installed', 'inst'],
     ['focus', 'focus'],
