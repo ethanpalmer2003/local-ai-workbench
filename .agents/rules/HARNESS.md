@@ -26,7 +26,7 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
   (`icacls` deny entries), while paths outside the repository stay reachable only through prompts.
 - Linux backstop: keep the protected trees owned by the user account with no access for others, and
   run agents as a different user outside the owning group.
-- Proving either variant is deferred work in [TODO](../../notes/TODO.md). Nothing here changes the
+- Proving either variant is deferred work in [TODO](../../docs/TODO.md). Nothing here changes the
   current prompts or guards.
 
 ## Restarts

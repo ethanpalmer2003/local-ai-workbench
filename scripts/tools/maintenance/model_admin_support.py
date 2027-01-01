@@ -236,7 +236,7 @@ def _mention_files() -> list[Path]:
     files = set(model_sync.source_files())
     files.update(project_cfg.TEST_CASES_DIR.rglob("*.py"))
     files.update(project_cfg.CONFIG_DIR.rglob("*.md"))
-    files.update((project_cfg.BASE_DIR / "notes").rglob("*.md"))
+    files.update((project_cfg.BASE_DIR / "docs").rglob("*.md"))
     files.add(project_cfg.BASE_DIR / "README.md")
     return sorted(file for file in files if file.is_file() and not _excluded(file))
 

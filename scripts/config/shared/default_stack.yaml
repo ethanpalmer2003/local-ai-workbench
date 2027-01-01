@@ -90,7 +90,7 @@ reasons:
   - title: The default stays on the Unsloth UD-IQ4_XS pack
     text: >-
       The {pack_gb} runs on the 16 GB RX 7800 XT through expert placement, with the shared Q8 PLE
-      table read from disk as [model memory](../scripts/config/notes/MODEL-MEMORY.md) records.
+      table read from disk as [model memory](../scripts/config/docs/MODEL-MEMORY.md) records.
       On the {coding_run_date} polyglot screen (5 tasks, 1 repeat, 32K) it solved
       {coding_tasks_solved}/{coding_tasks_total} at a median decode of
       {strata_iq4xs_polyglot_decode}. One repeat is a screen, not a ranking. {backend} reads this

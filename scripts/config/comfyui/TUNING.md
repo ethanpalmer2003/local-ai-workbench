@@ -29,7 +29,7 @@ cache off, flash-attention Triton autotune on, Triton backend off, dynamic VRAM 
 
 ### Screen at square-equivalent 480, then confirm at 640
 
-- Screen at square-equivalent 480, then confirm at 640: a low-resolution gain has not survived the 640 check. [Benchmark note](../../benchmarks/media_inputs/comfyui/README.md) covers the number. [TODO](../../../notes/TODO.md) covers the gap.
+- Screen at square-equivalent 480, then confirm at 640: a low-resolution gain has not survived the 640 check. [Benchmark note](../../benchmarks/media_inputs/comfyui/README.md) covers the number. [TODO](../../../docs/TODO.md) covers the gap.
 - Record decode and total time separately. Sampled VRAM is a lower bound.
 
 ## MiniMax H3 and LTX 2.5 comparison
@@ -51,9 +51,9 @@ VRAM is the sampled process peak and sampled adapter total. Minimum free is the 
 - Flex 6-step is slower than turbo 4-step. Headroom cut turbo's peak, but Flex still hit 15.54 GiB with 259 MiB free (`1797821392937941800` turbo, `1797821624608799600` Flex). Try headroom 2 or 3 if the desktop stalls. Headroom turbo stopped after repeat 1 on a desktop stall. A cleanup error followed its valid result, fixed before Flex.
 - Higher quants (LTX Q5 encoder, LTX Q4 DiT, MiniMax Q4 DiT) raised VRAM with no clear speed loss, so bias larger when times match. [Measurements](../../benchmarks/media_inputs/comfyui/README.md#higher-quant-tests).
 
-Image placement screen: [images](../notes/IMAGE-TUNING.md).
+Image placement screen: [images](../docs/IMAGE-TUNING.md).
 
 ## Not measured yet
 
 Appearance review, autotune and cache effects, monitor overhead, 640 confirmation, longer clips,
-headroom above 1 GiB. [TODO](../../../notes/TODO.md) covers it.
+headroom above 1 GiB. [TODO](../../../docs/TODO.md) covers it.

@@ -35,7 +35,7 @@ def rewrite_files(include_docs: bool, include_tests: bool = False) -> list[Path]
         files.update(project_cfg.TEST_CASES_DIR.rglob("*.py"))
     if include_docs:
         files.update(project_cfg.CONFIG_DIR.rglob("*.md"))
-        files.update((project_cfg.BASE_DIR / "notes").rglob("*.md"))
+        files.update((project_cfg.BASE_DIR / "docs").rglob("*.md"))
     excluded = {catalog.CATALOG_PATH.resolve(), catalog.IDS_PATH.resolve()}
     return sorted(
         file
@@ -320,7 +320,7 @@ def command_rename(
 def command_relocate(
     model: model_cfg.ModelDownload, filename: str, apply: bool, *, seams: AdminSeams | None = None
 ) -> int:
-    """Change one entry's filename and move its weight; the path-derived label follows."""
+    """Change one entry's filename and move its weight. the path-derived label follows."""
     active = _seams(seams)
     if not filename or Path(filename).is_absolute() or ".." in Path(filename).parts:
         print(f"[FAIL] filename must stay inside the models directory: {filename!r}")

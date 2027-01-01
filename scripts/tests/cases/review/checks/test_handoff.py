@@ -21,7 +21,7 @@ def _handler(source: str) -> ast.ExceptHandler:
 
 def _workspace(root: Path, files: dict[str, str]) -> Path:
     workspace = root / "workspace"
-    for folder in ("scripts", "notes", ".agents"):
+    for folder in ("scripts", "docs", ".agents"):
         (workspace / folder).mkdir(parents=True, exist_ok=True)
     for relative, text in files.items():
         path = workspace / relative

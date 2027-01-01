@@ -11,9 +11,9 @@ A passing higher rung supersedes lower passing rungs of the same engine and mode
 - `builds` lists the supported build targets: `vulkan`, `rocm`, `cuda` and `hrx`. Optional
   `variants` entries override the row status for a narrower `os`, `build` or `gpu` scope. The most
   specific match wins, and unlisted scopes inherit the row.
-- `focus` is `generic`, `amd` or `nvidia`; `specificity` orders support breadth as `generic`,
-  `vendor`, `architecture` or `card`; `targets` names the README architecture, family or card
-  names; `moe_optimized` marks explicit MoE or expert optimization. The roster sorts by specificity,
+- `focus` is `generic`, `amd` or `nvidia`. `specificity` orders support breadth as `generic`,
+  `vendor`, `architecture` or `card`. `targets` names the README architecture, family or card
+  names. `moe_optimized` marks explicit MoE or expert optimization. The roster sorts by specificity,
   then focus, then status.
 - A broken status names the date and version of its last failing run.
 - A passing retest then moves the row instead of leaving a claim that reads as current.
@@ -51,6 +51,6 @@ Updating each engine is in [UPDATES.md](../../download/frameworks/UPDATES.md) fo
 Status and membership: [inference_engines.yaml](../../config/shared/inference_engines.yaml), rendered by
 `python -m scripts.tools.reporting.engine_roster`. Engine repo popularity:
 `python -m scripts.download.popularity --refresh`. Platform class: [PLATFORMS.md](../../download/frameworks/PLATFORMS.md).
-Build faults: [UPSTREAM-INDEX.md](../../../notes/UPSTREAM-INDEX.md). llama.cpp builds:
+Build faults: [UPSTREAM-INDEX.md](../../../docs/UPSTREAM-INDEX.md). llama.cpp builds:
 [BUILDS.md](../../config/llamacpp/BUILDS.md). Cross-engine comparisons: [MODEL-COMPARISONS.md](../MODEL-COMPARISONS.md).
-Pending work: [TODO.md](../../../notes/TODO.md).
+Pending work: [TODO.md](../../../docs/TODO.md).

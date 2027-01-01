@@ -12,7 +12,7 @@
 | Environment | `.venv/` at the repo root, from `uv sync` |
 | Model | `data/<component>/` |
 | Download | `scripts/download/`: installers and their catalogs |
-| Editable config | `scripts/config/`. Model catalogs in `models/`, cross-component settings in `shared/`, shared guides in `notes/` |
+| Editable config | `scripts/config/`. Model catalogs in `models/`, cross-component settings in `shared/`, shared guides in `docs/` |
 | Launcher | Component launchers live under `scripts/launchers/<component>/`. Shared helpers are grouped by purpose under `shared/`. Cross-backend readiness, diagnostics and GPU policy use `runtime/`. Role-wide plumbing stays at the launcher root. |
 | Cross-role helpers | `scripts/shared/` when a launcher, a benchmark and a test all call the same module. Helpers stay with their sole role. OS bindings live under `scripts/shared/platform/{windows,linux}/` |
 | Repository tools | `scripts/tools/` |
@@ -40,7 +40,7 @@ rebuildable except the local overlay and `trash/` .
 | `data/.env` | Local credentials |
 | `.zed/`, `.commandcode/`, `.coverage`, `*.lnk` | Editor and tool state |
 - Tool and interpreter caches stay beside their owners. External assets are inventoried by `external_assets`, not owned by cleanup.
-- Cited evidence stays here, with one curated public subset: the [default stack page](../../notes/GENERATED-DEFAULT-STACK.md).
+- Cited evidence stays here, with one curated public subset: the [default stack page](../../docs/GENERATED-DEFAULT-STACK.md).
 
 ## Generated data
 
@@ -55,7 +55,7 @@ state. Trash is the only removal path for nonempty data.
 - Settings: component first `_SERVICE`, `_CLIENT` and `_ASR` state the role `_DIR` binds a `Path` and `_BIN_DIR` an executable.
 - Group by purpose. A folder holds at most 20 files, and one file alone fails: it belongs to the parent. `__init__.py` does not count. Harness `locale` bundles, and OS `windows` and `linux` folders, may hold one file. Below four is a merge candidate unless it covers a purpose, layout or output identity.
 - A role that covers a module keeps it at that role's root even when another role calls it: a benchmark area covers its corpus, scoring and reporting modules. `scripts/shared/` is for modules no role covers, so no role tree needs its own `shared`.
-- A name states its scope: a folder says the workload or engine, an entry point says what it runs, and a document uses an uppercase common noun. Widen the behavior, not the name `tests` is test code only and vendor scripts keep their names. General mechanisms live at general owners with domain specifics below them (see [groupings](../../notes/GENERATED-GROUPINGS.md)).
+- A name states its scope: a folder says the workload or engine, an entry point says what it runs, and a document uses an uppercase common noun. Widen the behavior, not the name `tests` is test code only and vendor scripts keep their names. General mechanisms live at general owners with domain specifics below them (see [groupings](../../docs/GENERATED-GROUPINGS.md)).
 
 ### Historical results keep their
 

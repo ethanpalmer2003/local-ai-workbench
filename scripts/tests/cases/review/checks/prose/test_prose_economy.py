@@ -8,32 +8,32 @@ from scripts.review.checks.prose import prose_economy
 class MarkdownTests(unittest.TestCase):
     def test_sentence_at_the_limit_passes_and_one_word_over_fails(self):
         allowed = "# Title\n\n" + " ".join(["go"] * 30) + ".\n"
-        self.assertEqual(prose_economy._markdown_issues("notes/doc.md", allowed), [])
-        over = prose_economy._markdown_issues("notes/doc.md", "# Title\n\n" + " ".join(["go"] * 31) + ".\n")
+        self.assertEqual(prose_economy._markdown_issues("docs/doc.md", allowed), [])
+        over = prose_economy._markdown_issues("docs/doc.md", "# Title\n\n" + " ".join(["go"] * 31) + ".\n")
         self.assertEqual(len(over), 1)
         self.assertIn("sentence has 31 words, limit 30", over[0])
 
     def test_paragraph_at_the_limit_passes_and_one_word_over_fails(self):
         allowed = "# Title\n\n" + "\n".join(" ".join(["word"] * 20) + "." for _ in range(3)) + "\n"
-        self.assertEqual(prose_economy._markdown_issues("notes/doc.md", allowed), [])
+        self.assertEqual(prose_economy._markdown_issues("docs/doc.md", allowed), [])
         paragraph = "\n".join(" ".join(["word"] * 20) + "." for _ in range(7))
-        issues = prose_economy._markdown_issues("notes/doc.md", "# Title\n\n" + paragraph + "\n")
+        issues = prose_economy._markdown_issues("docs/doc.md", "# Title\n\n" + paragraph + "\n")
         self.assertTrue(any("paragraph has 140 words, limit 60" in issue for issue in issues), issues)
 
     def test_a_long_paragraph_line_is_reported_and_inline_code_is_ignored(self):
         text = "# Title\n\n" + " ".join(["word"] * 30) + ".\n"
-        issues = prose_economy._markdown_issues("notes/doc.md", text)
+        issues = prose_economy._markdown_issues("docs/doc.md", text)
         self.assertTrue(any("characters, limit 120; wrap the prose" in issue for issue in issues), issues)
         code_only = "# Title\n\n`" + "x" * 150 + "`\n"
-        self.assertEqual(prose_economy._markdown_issues("notes/doc.md", code_only), [])
+        self.assertEqual(prose_economy._markdown_issues("docs/doc.md", code_only), [])
 
     def test_list_items_are_separate_units(self):
         text = "# Title\n\n- " + " ".join(["word"] * 20) + ".\n- " + " ".join(["word"] * 20) + ".\n"
-        self.assertEqual(prose_economy._markdown_issues("notes/doc.md", text), [])
+        self.assertEqual(prose_economy._markdown_issues("docs/doc.md", text), [])
 
     def test_a_list_item_over_the_list_limit_fails(self):
         item = "\n".join(" ".join(["word"] * 20) + "." for _ in range(4))
-        issues = prose_economy._markdown_issues("notes/doc.md", "# Title\n\n- " + item + "\n")
+        issues = prose_economy._markdown_issues("docs/doc.md", "# Title\n\n- " + item + "\n")
         self.assertTrue(any("list item has 80 words, limit 60" in issue for issue in issues), issues)
 
 

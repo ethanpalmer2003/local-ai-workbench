@@ -8,7 +8,7 @@ from scripts.review.checks.prose import unslop
 class UnslopTests(unittest.TestCase):
     def test_markdown_skips_fences_and_inline_code(self):
         text = "```\nCrucial text in a fence.\n```\nA line with `leverage` inline.\nThe crucial text stays visible."
-        found = unslop._findings("notes/x.md", text)
+        found = unslop._findings("docs/x.md", text)
         self.assertEqual([(line, rule) for line, rule, _name, _text in found], [(5, 7)])
 
     def test_python_scans_docstrings_and_comments_not_strings(self):
@@ -53,11 +53,11 @@ class UnslopTests(unittest.TestCase):
         for expected, text in samples:
             with self.subTest(rule=expected):
                 self.assertEqual(
-                    [rule for _line, rule, _name, _text in unslop._findings("notes/x.md", text)], [expected]
+                    [rule for _line, rule, _name, _text in unslop._findings("docs/x.md", text)], [expected]
                 )
 
     def test_clean_prose_has_no_finding(self):
-        self.assertEqual(unslop._findings("notes/x.md", "The launcher starts one service.\n"), [])
+        self.assertEqual(unslop._findings("docs/x.md", "The launcher starts one service.\n"), [])
 
 
 if __name__ == "__main__":

@@ -106,13 +106,13 @@ class GateScopeTests(unittest.TestCase):
     def test_a_markdown_edit_adds_the_docs_audits(self):
         from scripts.review.__main__ import touched_sections
 
-        sections = touched_sections(["notes/TODO.md"])
+        sections = touched_sections(["docs/TODO.md"])
         self.assertTrue({"general specific", "uncited numbers"} <= sections)
 
     def test_dead_code_reads_a_deleted_module_in_the_change_set(self):
         from scripts.review import __main__ as gate
 
-        self.assertEqual(gate._dead_code_targets(["scripts/gone.py", "notes/TODO.md"]), ["scripts/gone.py"])
+        self.assertEqual(gate._dead_code_targets(["scripts/gone.py", "docs/TODO.md"]), ["scripts/gone.py"])
 
     def test_the_dead_code_section_is_handed_deleted_paths(self):
         """dead code is a periodic full section, so the full push hands it the change set."""
@@ -195,7 +195,7 @@ class GateScopeTests(unittest.TestCase):
     def test_a_markdown_edit_adds_the_prose_sections_without_code_ones(self):
         from scripts.review.__main__ import touched_sections
 
-        sections = touched_sections(["notes/TODO.md"])
+        sections = touched_sections(["docs/TODO.md"])
         self.assertTrue({"docs", "typography", "spelling", "technical writing"} <= sections)
         self.assertNotIn("lint", sections)
 
@@ -212,12 +212,12 @@ class GateScopeTests(unittest.TestCase):
 
         def git_text(*args: str, **_: object) -> str:
             if args[0] == "status":
-                return "R  bat/tests/a.bat -> bat/checks/a.bat\n M notes/TODO.md\n"
+                return "R  bat/tests/a.bat -> bat/checks/a.bat\n M docs/TODO.md\n"
             return "scripts/tools/older.py\n"
 
         self.assertEqual(
             file_sets.changed_since_upstream(git=git_text),
-            ["bat/checks/a.bat", "bat/tests/a.bat", "notes/TODO.md", "scripts/tools/older.py"],
+            ["bat/checks/a.bat", "bat/tests/a.bat", "docs/TODO.md", "scripts/tools/older.py"],
         )
 
     def test_an_empty_change_set_checks_nothing(self):
@@ -281,7 +281,7 @@ class GateScopeTests(unittest.TestCase):
             return 0
 
         seams = gate.EntrySeams(
-            changed=lambda: ["notes/TODO.md"],
+            changed=lambda: ["docs/TODO.md"],
             full=lambda *_args, **_kwargs: full_calls.append(True) or 0,
             touched=touched,
         )
@@ -338,9 +338,9 @@ class GateScopeTests(unittest.TestCase):
 
         def git_text(*args: str, **_: object) -> str:
             calls.append(args[0])
-            return " M notes/TODO.md\n"
+            return " M docs/TODO.md\n"
 
-        self.assertEqual(file_sets.changed_since_head(git=git_text), ["notes/TODO.md"])
+        self.assertEqual(file_sets.changed_since_head(git=git_text), ["docs/TODO.md"])
         self.assertEqual(calls, ["status"])
 
     def test_all_runs_every_section_whatever_changed(self):
@@ -349,7 +349,7 @@ class GateScopeTests(unittest.TestCase):
         full_calls: list[bool] = []
         touched_calls: list[bool] = []
         seams = gate.EntrySeams(
-            changed=lambda: ["notes/TODO.md"],
+            changed=lambda: ["docs/TODO.md"],
             full=lambda *_args, **_kwargs: full_calls.append(True) or 0,
             touched=lambda *_args, **_kwargs: touched_calls.append(True) or 0,
         )
@@ -500,7 +500,7 @@ class GateScopeTests(unittest.TestCase):
             "scripts/review/core/reuse.py",
             "scripts/review/checks/spellings.py",
             "scripts/tests/test_a.py",
-            "notes/TODO.md",
+            "docs/TODO.md",
         ]
         self.assertEqual(gate._scoped_type_check(paths, seams=seams), 0)
         self.assertEqual(commands[0][-1:], ["scripts/review/core/reuse.py"])
@@ -512,7 +512,7 @@ class GateScopeTests(unittest.TestCase):
         seams = gate.TypeSeams(
             runner=lambda command, **_: commands.append(command) or subprocess.CompletedProcess([], 0)
         )
-        self.assertEqual(gate._scoped_type_check(["scripts/tests/test_a.py", "notes/TODO.md"], seams=seams), 0)
+        self.assertEqual(gate._scoped_type_check(["scripts/tests/test_a.py", "docs/TODO.md"], seams=seams), 0)
         self.assertEqual(commands, [])
 
     def test_a_section_reads_its_arguments_or_the_whole_tree(self):
@@ -523,7 +523,7 @@ class GateScopeTests(unittest.TestCase):
             sources.check_targets([], (".py",), maintained=lambda: [Path("scripts/tests/a.py")]),
             [Path("scripts/tests/a.py")],
         )
-        self.assertEqual(sources.check_targets(["notes/TODO.md"], (".py",)), [project_cfg.BASE_DIR / "notes/TODO.md"])
+        self.assertEqual(sources.check_targets(["docs/TODO.md"], (".py",)), [project_cfg.BASE_DIR / "docs/TODO.md"])
 
     def test_the_privacy_section_screens_the_whole_tree_when_no_path_arrived(self):
         from scripts.review import __main__ as gate
@@ -567,13 +567,13 @@ class GateScopeTests(unittest.TestCase):
 
         self.assertEqual(
             private_scan._run_private_audit(
-                ["notes/TODO.md"], script_provider=lambda: Path(private_scan.__file__), runner=runner
+                ["docs/TODO.md"], script_provider=lambda: Path(private_scan.__file__), runner=runner
             ),
             0,
         )
         command, kwargs = calls[0]
         self.assertEqual(command[0], sys.executable)
-        self.assertEqual(command[-1], "notes/TODO.md")
+        self.assertEqual(command[-1], "docs/TODO.md")
         self.assertEqual(kwargs["cwd"], private_scan.project_cfg.BASE_DIR)
         env = kwargs["env"]
         assert isinstance(env, dict)
@@ -590,13 +590,13 @@ class GateScopeTests(unittest.TestCase):
             return 0
 
         seams = gate.EntrySeams(
-            changed=lambda: ["notes/TODO.md"],
+            changed=lambda: ["docs/TODO.md"],
             committed=lambda _changed: set(),
             touched=touched,
             full=lambda *_args, **_kwargs: full_calls.append(True) or 0,
         )
         self.assertEqual(gate.main(["--all", "--push"], seams=seams), 0)
-        self.assertEqual(touched_calls, [((["--all"], ["notes/TODO.md"]), {"pushing": True, "reuse": set()})])
+        self.assertEqual(touched_calls, [((["--all"], ["docs/TODO.md"]), {"pushing": True, "reuse": set()})])
         self.assertEqual(full_calls, [])
 
     def test_with_suite_runs_the_suite_only_after_a_green_gate(self):
@@ -710,7 +710,7 @@ class GateScopeTests(unittest.TestCase):
         gate._full_gate(
             ["--summary"],
             pushing=True,
-            changed=["scripts/review/core/reuse.py", "notes/TODO.md"],
+            changed=["scripts/review/core/reuse.py", "docs/TODO.md"],
             report=run_and_report,
             seams=seams,
         )
@@ -724,15 +724,15 @@ class GateScopeTests(unittest.TestCase):
         by_name["inventory"].run()
         self.assertEqual(inventory_calls, [({}, ["scripts/review/core/reuse.py"])])
         by_name["private data"].run()
-        self.assertEqual(privacy_calls, [["scripts/review/core/reuse.py", "notes/TODO.md"]])
+        self.assertEqual(privacy_calls, [["scripts/review/core/reuse.py", "docs/TODO.md"]])
 
     def test_formatting_targets_the_change_and_drops_a_deleted_file(self):
         from scripts.review.tools import format_py
 
         live = "scripts/review/tools/format_py.py"
-        self.assertEqual(format_py._python_targets(False, changed=lambda: ["notes/TODO.md", live]), [live])
+        self.assertEqual(format_py._python_targets(False, changed=lambda: ["docs/TODO.md", live]), [live])
         self.assertEqual(format_py._python_targets(False, changed=lambda: ["scripts/gone.py"]), ["."])
-        self.assertEqual(format_py._python_targets(False, changed=lambda: ["notes/TODO.md"]), ["."])
+        self.assertEqual(format_py._python_targets(False, changed=lambda: ["docs/TODO.md"]), ["."])
         self.assertEqual(format_py._python_targets(True), ["."])
 
     def test_staged_formatter_fixes_restages_and_regenerates_pages(self):

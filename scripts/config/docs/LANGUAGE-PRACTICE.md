@@ -27,4 +27,4 @@
 - Kokoro is parked: no speech engine selects it and Supertonic is the practice voice.
 - External AudioCpp speech uses portable eSpeak at `frameworks/audiocpp/additions/espeak-ng` `AUDIOCPP_SPEECH` covers its profile.
 - Gemma audio worked in both runtimes before refactoring, including 30-second clips. Reasoning/KV/cache conditions were not matched for a fair speed ranking.
-- [Deferred validation](../../../notes/TODO.md). No automatic tests/benchmarks. Preserve existing sessions and execution-context evidence.
+- [Deferred validation](../../../docs/TODO.md). No automatic tests/benchmarks. Preserve existing sessions and execution-context evidence.

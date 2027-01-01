@@ -21,7 +21,7 @@ from scripts.shared.tables import render_table
 BAT_PAGE = REVIEW.batch_root / "GENERATED-BATCHES.md"
 TEST_PAGE = REVIEW.generated_tests_page
 CHECK_PAGE = REVIEW.generated_checks_page
-GROUPINGS_PAGE = REVIEW.root / "notes" / "GENERATED-GROUPINGS.md"
+GROUPINGS_PAGE = REVIEW.root / "docs" / "GENERATED-GROUPINGS.md"
 
 TITLE = re.compile(r'set "RUN_TITLE=([^"]*)"')
 MODULE = re.compile(r'set "RUN_MODULE=([^"]*)"')

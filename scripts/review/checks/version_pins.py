@@ -1,7 +1,7 @@
 """Exact pins need a documented reason.
 
 A pin freezes a dependency, plugin, tool receipt or corpus revision. This check finds exact pins
-in maintained manifests and local uv receipts. Every pin must have a row in `notes/PINS.md`
+in maintained manifests and local uv receipts. Every pin must have a row in `docs/PINS.md`
 with a non-empty reason, and every row there must still match a live pin.
 """
 
@@ -19,7 +19,7 @@ from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import tracked_files
 from scripts.shared.section_output import emit_capped
 
-PINS_DOC = Path("notes/PINS.md")
+PINS_DOC = Path("docs/PINS.md")
 NPM_SECTIONS = ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies")
 NPM_EXACT = re.compile(r"^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 PINNED_REF = re.compile(r"^(?:[0-9a-fA-F]{7,40}|v?\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?)$")

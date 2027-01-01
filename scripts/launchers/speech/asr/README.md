@@ -2,13 +2,13 @@
 
 - [Speech workspace](PRACTICE-WORKSPACE.md) covers routes, conversation and measurements. [interactive speech-model selection](PRACTICE-MODELS.md) covers ASR framework/model and TTS model choice.
 
-- [Picks and reasons](../../../../notes/ASR-EVALUATION.md). [language lists/counts](../../../config/notes/GENERATED-LANGUAGE-MATRIX.md).
+- [Picks and reasons](../../../../docs/ASR-EVALUATION.md). [language lists/counts](../../../config/docs/GENERATED-LANGUAGE-MATRIX.md).
 - [Generated ASR engine inventory](GENERATED-ASR-ENGINES.md) lists startup choices, file profiles and coverage. [Capability notes](CAPABILITIES-NOTES.md) own terminology and pacing status.
 - [Capabilities](CAPABILITIES.md), [file engines](FILE-ENGINES.md), [Nemotron streaming](NEMOTRON-STREAMING.md) and [Parakeet setup](PARAKEET.md) cover detailed profiles and commands.
 - [Multi-use layouts](MULTIUSE.md): shared Gemma, multiple AudioCpp/llama.cpp servers, concurrency limits and staged test matrix. Its [workload scenarios](MULTIUSE-SCENARIOS.md) own the measurement contract.
 
 - `ASR_SERVICE` covers shared gateway selection/port. External ASR works with either chat consumer.
-- Engine-specific installs use `speech/asr/<engine>/`, including `speech/asr/llamacpp/` for llama.cpp ASR. Model weights use `data/asr/<model-slug>/`; the ASR profiles own which framework uses each model. Shared Gemma weights and chat runtimes remain single assets.
+- Engine-specific installs use `speech/asr/<engine>/`, including `speech/asr/llamacpp/` for llama.cpp ASR. Model weights use `data/asr/<model-slug>/`. the ASR profiles own which framework uses each model. Shared Gemma weights and chat runtimes remain single assets.
 - `shared/streaming/turns.py` covers VAD/pre-roll `segment_stream.py` adapts resident completed-turn decoders. Native startup uses `launchers/shared/services/native.py` `llamacpp/llama_audio.py` covers the shared llama.cpp audio-server command and startup.
 
 ## Launch
@@ -31,7 +31,7 @@ Tests row, not a standalone launcher.
 - Common ASR API/upload parsing and practice UI. AudioCpp Cohere Transcribe 2.0 with shared Silero turns is default.
 - Framework adapters live under `launchers/asr/{whispercpp,llamacpp,parakeetcpp}` and shared request/HTTP helpers under `asr/shared`.
 - Both chat consumers offer automatic turns with AudioCpp/NeMo Vulkan Nemotron, Parakeet CPU Nemotron, speech.cpp Qwen 0.6B, Whisper turbo, Parakeet v3 and Fluid Speech Pro. Gemma/Qwen 1.7B alternatives remain available. Gemma can share one chat/audio model per runtime.
-- Gemma audio uses strict prompted transcription. Format limits live in [API and limits](#api-and-limits). Pending evaluation work is in [TODO](../../../../notes/TODO.md).
+- Gemma audio uses strict prompted transcription. Format limits live in [API and limits](#api-and-limits). Pending evaluation work is in [TODO](../../../../docs/TODO.md).
 
 ## API and limits
 

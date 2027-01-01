@@ -3,7 +3,7 @@
 import re
 
 RUNNING_LIST_PATHS = (
-    r"notes/(?:TODO|OPEN-QUESTIONS-RESOLVED|UPSTREAM-INDEX|RETIRED)\.md",
+    r"docs/(?:TODO|OPEN-QUESTIONS-RESOLVED|UPSTREAM-INDEX|RETIRED)\.md",
     r"scripts/tests/notes/(?:STATUS-INDEX|STATUS-EVIDENCE-INDEX|OUTCOMES|ESTIMATES)\.md",
 )
 UNCAPPED_MARKER = "<!-- uncapped -->"
@@ -17,10 +17,10 @@ def is_uncapped_document(text: str) -> bool:
 ROLE_RULES = (
     ("hub", r"(?:.*/)?(?:README|AGENTS)\.md"),
     ("agent rule", r".*AGENTS\.md|\.agents/.*\.md"),
-    ("review record", r"notes/REVIEWS\.md"),
+    ("review record", r"docs/REVIEWS\.md"),
     ("generated page", r".*/GENERATED-[A-Z][A-Z0-9-]*\.md"),
     ("running list", "|".join(RUNNING_LIST_PATHS)),
-    ("note", r"notes/.*\.md"),
+    ("note", r"docs/.*\.md"),
     ("component guide", r"(?:scripts|harness)/(?:[^/]+/)*[A-Z][A-Z0-9-]*\.md"),
 )
 

@@ -22,7 +22,7 @@ from scripts.shared.platform import api as platform_api
 ROLE_NAMES: dict[str, str] = {
     "bat": "Batch entry",
     "harness": "Harness overlay",
-    "notes": "Notes",
+    "docs": "Docs",
     project_cfg.repo_relative(project_cfg.TESTS_DIR): "Tests",
     project_cfg.repo_relative(project_cfg.LAUNCHERS_DIR): "Launchers",
     project_cfg.repo_relative(project_cfg.BENCHMARKS_DIR): "Benchmarks",

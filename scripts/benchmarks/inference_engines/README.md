@@ -30,7 +30,7 @@ Blind noul scoring against known ground truth, one call per case, threshold 0.5:
 
 - Silent drops: 9 snippets from the parent of `65176161`. Six real drops, three internal-flag controls.
 - Bias records: 11 census records from `8cfa655e^`. Six OS/GPU-blocked, five clean.
-- Calls used the direct Go System One endpoint. See [upstream fixes](../../../notes/UPSTREAM-INDEX.md).
+- Calls used the direct Go System One endpoint. See [upstream fixes](../../../docs/UPSTREAM-INDEX.md).
 
 | Model | Silent drops | Bias records | List cost, 20 calls |
 | --- | --- | --- | --- |

@@ -18,7 +18,7 @@ Engines, models and tools already in the set that still need live measurement or
 
 - [ ] Test Qwen4 at Q5_K_S before any default change. IQ4_XS is the current default. The Q5 main
   shard scales IQ4 by 1.262x and reuses the shared Q8 PLE. Measure decode, prefill and VRAM at 32K
-  and 128K. [Model memory](../scripts/config/notes/MODEL-MEMORY.md). ~1 h
+  and 128K. [Model memory](../scripts/config/docs/MODEL-MEMORY.md). ~1 h
 
 - [ ] Trial Caldera, Crimson, hipfire and Radiance on the RX 7800 XT. build Carnelian for gfx1101 as the Strata comparison. [Engines](../scripts/config/shared/inference_engines.yaml). ~4 h
 

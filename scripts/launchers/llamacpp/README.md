@@ -8,7 +8,7 @@
 - Backend-only module: `scripts.launchers.llamacpp.llamacpp`. `--probe` starts the chosen profile, sends one request, reports the reply and timings, and stops the server.
 - Selection: `LLAMACPP_DEFAULT_BUILD`, `LLAMACPP_ACTIVE_CODING_AGENT_PROFILE`, `LLAMACPP_SERVICE` and `LLAMACPP_BUILDS`.
 - One llama.cpp default serves every use: `LLAMACPP_DEFAULT_BUILD` (`vulkan`, the rolling build) is what coding, the embedding server and the Kobold no-model arm resolve through `llamacpp_build()`. `LLAMACPP_CODING_BUILD` and `LLAMACPP_EMBEDDINGS_BUILD` override it per use when one needs another build. `vulkan-stable` stays installed as the fallback, and `rocm-lemonade` and `hrx` stay selectable by name.
-- Build IDs: `vulkan`, `vulkan-stable`, `rocm-lemonade`, `rocm-rdna`, `rdna-vulkan` and `hrx`. A name whose directory is missing refuses with a repair hint ([builds](../../config/llamacpp/BUILDS.md)). Mainline runs the `Mainline_Support` copy. Retired fork builds are recorded in [RETIRED.md](../../../notes/RETIRED.md). Native paths come from the component map. Old selectors in historical results are not current aliases.
+- Build IDs: `vulkan`, `vulkan-stable`, `rocm-lemonade`, `rocm-rdna`, `rdna-vulkan` and `hrx`. A name whose directory is missing refuses with a repair hint ([builds](../../config/llamacpp/BUILDS.md)). Mainline runs the `Mainline_Support` copy. Retired fork builds are recorded in [RETIRED.md](../../../docs/RETIRED.md). Native paths come from the component map. Old selectors in historical results are not current aliases.
 
 ## Profiles supply model/context/speculation defaults
 

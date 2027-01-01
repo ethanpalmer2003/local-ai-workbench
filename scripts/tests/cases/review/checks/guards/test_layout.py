@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.checks import layout
+from scripts.review.checks import layout, layout_batch_rules
 from scripts.tools.maintenance import local_state
 
 
@@ -27,8 +27,8 @@ class PolicyTests(unittest.TestCase):
             ["File has no place in the workspace root: stray.txt"],
         )
         self.assertEqual(
-            layout._placement_issues(project_cfg.BASE_DIR / "notes" / "stray.py"),
-            ["File has no place in notes: stray.py"],
+            layout._placement_issues(project_cfg.BASE_DIR / "docs" / "stray.py"),
+            ["File has no place in docs: stray.py"],
         )
 
     def test_a_role_tree_rejects_an_unexpected_type_at_depth(self):
@@ -43,7 +43,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_known_root_files_and_role_types_pass(self):
         self.assertIsNone(layout._placement_issues(project_cfg.BASE_DIR / "README.md"))
-        self.assertIsNone(layout._placement_issues(project_cfg.BASE_DIR / "notes" / "TODO.md"))
+        self.assertIsNone(layout._placement_issues(project_cfg.BASE_DIR / "docs" / "TODO.md"))
         self.assertIsNone(layout._placement_issues(project_cfg.BASE_DIR / "scripts/config/models/catalog.json"))
         self.assertIsNone(
             layout._placement_issues(project_cfg.BASE_DIR / "bat/windows/browser/comfyui/launch_comfyui.bat")
@@ -77,7 +77,7 @@ class PolicyTests(unittest.TestCase):
             (root / "tests" / "notes" / "empty").mkdir(parents=True)
             (root / "tests" / "notes" / "full").mkdir(parents=True)
             (root / "tests" / "notes" / "full" / "page.md").write_text("x", encoding="utf-8")
-            (root / "notes").mkdir()
+            (root / "docs").mkdir()
             self.assertEqual(
                 layout._empty_folder_issues(base=root, tests_dir=root / "tests"), ["Empty folder: tests/notes/empty"]
             )
@@ -95,18 +95,20 @@ class PolicyTests(unittest.TestCase):
 
     def test_a_batch_hands_its_run_to_the_shared_runner(self):
         self.assertEqual(
-            layout._batch_runner_issue(
+            layout_batch_rules._batch_runner_issue(
                 "bat/windows/checks/test_full.bat",
                 'set "RUN_MODULE=scripts.tests.validate"\ncall "%~dp0../_run.bat" %*\n',
             ),
             [],
         )
         self.assertEqual(
-            layout._batch_runner_issue("bat/windows/checks/test_full.bat", 'set "RUN_MODULE=scripts.tests.validate"\n'),
+            layout_batch_rules._batch_runner_issue(
+                "bat/windows/checks/test_full.bat", 'set "RUN_MODULE=scripts.tests.validate"\n'
+            ),
             ["Batch hands no run to _run.bat: bat/windows/checks/test_full.bat"],
         )
         self.assertEqual(
-            layout._batch_runner_issue(
+            layout_batch_rules._batch_runner_issue(
                 "bat/windows/checks/test_full.bat",
                 'call "%~dp0../_run.bat" %*\n".venv/Scripts/python.exe" -m scripts.tests.validate\n',
             ),
@@ -114,7 +116,7 @@ class PolicyTests(unittest.TestCase):
         )
 
     def test_a_batch_shell_mirror_must_exist_and_name_the_same_module(self):
-        """A routine batch needs a mirror; a Windows-only batch has none."""
+        """A routine batch needs a mirror. a Windows-only batch has none."""
         relative = "bat/windows/checks/test_full.bat"
         text = 'set "RUN_MODULE=scripts.tests.validate"\n'
         with tempfile.TemporaryDirectory() as folder:
@@ -123,27 +125,27 @@ class PolicyTests(unittest.TestCase):
             bat.parent.mkdir(parents=True)
             bat.write_text(text, encoding="utf-8")
             self.assertEqual(
-                layout._shell_mirror_issue(bat, relative, text), [f"Batch has no shell mirror: {relative}"]
+                layout_batch_rules._shell_mirror_issue(bat, relative, text), [f"Batch has no shell mirror: {relative}"]
             )
             mirror = root / "bat" / "linux" / "checks" / "test_full.sh"
             mirror.parent.mkdir(parents=True)
             mirror.write_text('RUN_MODULE="scripts.tests.validate"\n', encoding="utf-8")
-            self.assertEqual(layout._shell_mirror_issue(bat, relative, text), [])
+            self.assertEqual(layout_batch_rules._shell_mirror_issue(bat, relative, text), [])
             mirror.write_text('RUN_MODULE="scripts.other"\n', encoding="utf-8")
             self.assertEqual(
-                layout._shell_mirror_issue(bat, relative, text),
+                layout_batch_rules._shell_mirror_issue(bat, relative, text),
                 [f"Shell mirror RUN_MODULE differs from its batch: {relative}"],
             )
             mirror.unlink()
             self.assertEqual(
-                layout._shell_mirror_issue(bat, relative, text), [f"Batch has no shell mirror: {relative}"]
+                layout_batch_rules._shell_mirror_issue(bat, relative, text), [f"Batch has no shell mirror: {relative}"]
             )
             windows_only = "bat/windows/browser/comfyui/launch_comfyui.bat"
-            self.assertEqual(layout._shell_mirror_issue(bat, windows_only, text), [])
+            self.assertEqual(layout_batch_rules._shell_mirror_issue(bat, windows_only, text), [])
 
     def test_a_comment_mentioning_the_venv_is_not_an_invocation(self):
         self.assertEqual(
-            layout._batch_runner_issue(
+            layout_batch_rules._batch_runner_issue(
                 "bat/windows/checks/test_full.bat",
                 'rem calls .venv/Scripts/python.exe -m scripts.tests.validate\ncall "%~dp0../_run.bat" %*\n',
             ),
@@ -152,28 +154,31 @@ class PolicyTests(unittest.TestCase):
 
     def test_a_batch_waits_for_enter_only_through_the_shared_pause_settings(self):
         self.assertEqual(
-            layout._batch_pause_issue("bat/windows/checks/x.bat", "echo done\npause\n"),
+            layout_batch_rules._batch_pause_issue("bat/windows/checks/x.bat", "echo done\npause\n"),
             ["Batch pauses without the shared pause settings: bat/windows/checks/x.bat"],
         )
         helper = "call :pause_wanted %RUN_EXIT%\nif not errorlevel 1 pause\n"
-        self.assertEqual(layout._batch_pause_issue("bat/windows/checks/x.bat", helper), [])
+        self.assertEqual(layout_batch_rules._batch_pause_issue("bat/windows/checks/x.bat", helper), [])
         self.assertEqual(
-            layout._batch_pause_issue("bat/windows/_run.bat", "echo done\nexit /b 0\n"),
+            layout_batch_rules._batch_pause_issue("bat/windows/_run.bat", "echo done\nexit /b 0\n"),
             ["Batch runner must use scripts.shared.batch_pause: bat/windows/_run.bat"],
         )
         self.assertEqual(
-            layout._batch_pause_issue("bat/windows/_run.bat", "python -m scripts.shared.batch_pause --exit 0\n"), []
+            layout_batch_rules._batch_pause_issue(
+                "bat/windows/_run.bat", "python -m scripts.shared.batch_pause --exit 0\n"
+            ),
+            [],
         )
 
     def test_a_shell_wrapper_waits_for_enter_only_through_the_shared_pause_settings(self):
         relative = "bat/linux/checks/x.sh"
         self.assertEqual(
-            layout._shell_wait_issue(relative, "echo done\nexit 0\n"),
+            layout_batch_rules._shell_wait_issue(relative, "echo done\nexit 0\n"),
             ["Shell wrapper must use scripts.shared.batch_pause: bat/linux/checks/x.sh"],
         )
-        self.assertEqual(layout._shell_wait_issue(relative, 'exec "$(dirname "$0")/../_run.sh" "$@"\n'), [])
+        self.assertEqual(layout_batch_rules._shell_wait_issue(relative, 'exec "$(dirname "$0")/../_run.sh" "$@"\n'), [])
         self.assertEqual(
-            layout._shell_wait_issue(
+            layout_batch_rules._shell_wait_issue(
                 relative, "trap close_on_error EXIT\npython -m scripts.shared.batch_pause --exit $?\n"
             ),
             [],
@@ -181,22 +186,27 @@ class PolicyTests(unittest.TestCase):
 
     def test_the_windows_only_comfyui_pair_stays_out_of_the_pause_audit(self):
         batch = "bat/windows/browser/comfyui/comfyui_bootstrap.bat"
-        self.assertEqual(layout._batch_pause_issue(batch, "echo done\npause\n"), [])
+        self.assertEqual(layout_batch_rules._batch_pause_issue(batch, "echo done\npause\n"), [])
 
     def test_the_runner_and_the_batches_that_cannot_delegate_run_alone(self):
-        for relative in sorted(layout.BATCH_RUNS_ALONE):
-            self.assertEqual(layout._batch_runner_issue(relative, '".venv/Scripts/python.exe" -m x\n'), [])
-        self.assertIn("bat/windows/_run.bat", layout.BATCH_RUNS_ALONE)
-        self.assertNotIn("bat/windows/browser/launch_workbench.bat", layout.BATCH_RUNS_ALONE)
+        for relative in sorted(layout_batch_rules.BATCH_RUNS_ALONE):
+            self.assertEqual(layout_batch_rules._batch_runner_issue(relative, '".venv/Scripts/python.exe" -m x\n'), [])
+        self.assertIn("bat/windows/_run.bat", layout_batch_rules.BATCH_RUNS_ALONE)
+        self.assertNotIn("bat/windows/browser/launch_workbench.bat", layout_batch_rules.BATCH_RUNS_ALONE)
 
     def test_a_batch_that_skips_the_runner_must_call_the_root_check(self):
         self.assertEqual(
-            layout._root_check_issue("bat/windows/models/x.bat", 'call "%~dp0../_root.bat" "%~dp0../../.." %~nx0\n'), []
+            layout_batch_rules._root_check_issue(
+                "bat/windows/models/x.bat", 'call "%~dp0../_root.bat" "%~dp0../../.." %~nx0\n'
+            ),
+            [],
         )
-        self.assertEqual(layout._root_check_issue("bat/windows/models/x.bat", 'call "%~dp0../_run.bat" %*\n'), [])
-        self.assertEqual(layout._root_check_issue("bat/windows/_root.bat", ""), [])
         self.assertEqual(
-            layout._root_check_issue("bat/windows/models/x.bat", '".venv/Scripts/python.exe" -m x\n'),
+            layout_batch_rules._root_check_issue("bat/windows/models/x.bat", 'call "%~dp0../_run.bat" %*\n'), []
+        )
+        self.assertEqual(layout_batch_rules._root_check_issue("bat/windows/_root.bat", ""), [])
+        self.assertEqual(
+            layout_batch_rules._root_check_issue("bat/windows/models/x.bat", '".venv/Scripts/python.exe" -m x\n'),
             [
                 "Batch neither calls _run.bat nor bat/windows/_root.bat, so it never checks its root: "
                 "bat/windows/models/x.bat"
@@ -210,8 +220,8 @@ class PolicyTests(unittest.TestCase):
             root = Path(folder) / "workspace"
             (root / "bin").mkdir(parents=True)
             (root / "data").mkdir()
-            (root / "notes").mkdir()
-            tracked = root / "notes" / "TODO.md"
+            (root / "docs").mkdir()
+            tracked = root / "docs" / "TODO.md"
             tracked.touch()
             self.assertEqual(
                 local_state._root_folder_issues(root, tracked=[tracked]),
@@ -252,7 +262,7 @@ class ScopedLayoutTests(unittest.TestCase):
             owner=lambda _path: calls.append("owner") or [],
             index=lambda **_kwargs: calls.append("index") or [],
         )
-        for paths in ([], ["scripts/config/models/catalog.json"], ["notes/deleted.md"], ["README.md"]):
+        for paths in ([], ["scripts/config/models/catalog.json"], ["docs/deleted.md"], ["README.md"]):
             calls.clear()
             self.assertEqual(layout.scoped(paths, seams=seams), 7)
             self.assertEqual(calls, ["main"])
@@ -273,5 +283,5 @@ class ScopedLayoutTests(unittest.TestCase):
             return []
 
         seams = layout.ScopedSeams(main=main, owner=owner, index=index)
-        self.assertEqual(layout.scoped(["notes/TODO.md"], seams=seams), 0)
-        self.assertEqual(calls, [("owner", project_cfg.BASE_DIR / "notes/TODO.md"), ("index", [])])
+        self.assertEqual(layout.scoped(["docs/TODO.md"], seams=seams), 0)
+        self.assertEqual(calls, [("owner", project_cfg.BASE_DIR / "docs/TODO.md"), ("index", [])])

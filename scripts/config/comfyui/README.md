@@ -2,7 +2,7 @@
 
 - Native install: `component("comfyui").framework_dir/rocm`. Browser launcher: `bat/windows/browser/comfyui/launch_comfyui.bat` and its shared bootstrap. The framework is Windows-only for now (the vendor updater is a Windows batch script), so those entry points stay hand-written and change with the framework. Tuned settings and what stays unmeasured: [TUNING.md](TUNING.md).
 - Its interpreter is a standalone Python, not a venv, so the user-level pip policy (`require-virtualenv`) refuses every install. Prefix a one-off command with `$env:PIP_REQUIRE_VIRTUALENV='0'`. The updater already does this for its own installs.
-- Known upstream conditions and their local responses: [upstream index](../../../notes/UPSTREAM-INDEX.md).
+- Known upstream conditions and their local responses: [upstream index](../../../docs/UPSTREAM-INDEX.md).
 - Videogen weights live in the typed directories under `data/videogen`, declared in [extra_model_paths.yaml](extra_model_paths.yaml) and the component map. Keep native node model fields/filenames unchanged.
 - Editable workflows/node code stay here. `python -m scripts.config.sync_configs --only comfyui --apply` copies owned files into the installation. Preview/apply ownership is recorded under state.
 
@@ -32,7 +32,7 @@ nodes serve weights whose workflows are not tracked here.
 - Prompt caching keys on the actual encoder/request settings. Cold/warm caches must be distinguished in measurements.
 - Screen at square-equivalent 480, then validate useful settings at 640. Longer clips, appearance/listening and autotune are separate checks.
 - Tile/frame/conditioning changes alter the workload. Record decode plus total time, sampled memory and monitor overhead. Do not infer scalable gains from one small sample.
-- [Video benchmark and prior limits](../../benchmarks/media_inputs/comfyui/README.md), [pending work](../../../notes/TODO.md).
+- [Video benchmark and prior limits](../../benchmarks/media_inputs/comfyui/README.md), [pending work](../../../docs/TODO.md).
 
 ### The tracked default workflow
 
@@ -43,5 +43,5 @@ nodes serve weights whose workflows are not tracked here.
 ## MiniMax H3
 
 - Local FL2VA Pika runs use the MiniMax H3 Q4_K pruned GGUF base, the realrebelai Qwen3-VL encoder, the int8 video VAE, the fp32 audio VAE and one Pika adapter. Turbo is 4-step `euler`/`simple` with shifts 6/3. Flex is 6-step `lcm`/`ManualSigmas` with shifts 12/3. Never stack the adapters. Turbo is the default. Flex stays opt-in.
-- The unsloth Qwen3-VL GGUF encoder has no GGUF metadata and the ComfyUI-GGUF text loader rejects it. Use the realrebelai encoder. The upstream issue is in [UPSTREAM-INDEX](../../../notes/UPSTREAM-INDEX.md).
+- The unsloth Qwen3-VL GGUF encoder has no GGUF metadata and the ComfyUI-GGUF text loader rejects it. Use the realrebelai encoder. The upstream issue is in [UPSTREAM-INDEX](../../../docs/UPSTREAM-INDEX.md).
 - Runner and measurements: [video benchmark](../../benchmarks/media_inputs/comfyui/README.md), [tuning](TUNING.md).

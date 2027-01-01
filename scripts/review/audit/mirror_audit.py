@@ -20,7 +20,7 @@ SPEECH_BUCKET_OF = {
     "speech/both/audiocpp": "both",
 }
 PURPOSE_ROOTS = ("config", "launchers", "download", "tests", "benchmarks", "frameworks", "models", "state")
-SKIP_NAMES = frozenset({"__pycache__", "shared", "runtime", "models", "notes", "windows", "linux"})
+SKIP_NAMES = frozenset({"__pycache__", "shared", "runtime", "models", "docs", "windows", "linux"})
 TEST_PURPOSE_FOLDERS = frozenset({"media_inputs", "probes", "review", "suites"})
 
 

@@ -21,5 +21,5 @@
 - Source tasks and test contracts stay versioned. Downloaded Aider Polyglot/other upstream tools remain in `frameworks/benchmarks`.
 - Results: new `data/benchmarks/coding_agent/shared/benchmark_agents/`. Historical `benchmark_frameworks/` and `runs/tests/harnesses/` were superseded and retired to trash.
 - Read compact summaries while waiting. Preserve incomplete evidence. [Test rules](../../tests/README.md).
-- Additional grids/technical-Markdown workloads remain in the [TODO](../../../notes/TODO.md). No automatic resumption.
+- Additional grids/technical-Markdown workloads remain in the [TODO](../../../docs/TODO.md). No automatic resumption.
 - External reference: the [Harness Leaderboard](https://huggingface.co/spaces/harness-hub/harness-leaderboard) compares coding-agent harnesses, including Oppi, on the same model and weights. Its headline score is macro resolve rate across Terminal-Bench 2.1 and DeepSWE v1.1 through Harbor, shown beside cost. Model-filtered views cover the [local default](https://huggingface.co/spaces/harness-hub/harness-leaderboard?model=qwen4-35b-a3b-fp8&effort=high&x=cost&y=terminal-bench-2.1&weight=50) and the [nonlocal default](https://huggingface.co/spaces/harness-hub/harness-leaderboard?model=deepseek-v4.1-flash&effort=high&x=cost&y=terminal-bench-2.1&weight=50) at high effort.

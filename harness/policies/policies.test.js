@@ -346,7 +346,7 @@ test('full gate and suite commands are refused, single checks allowed', () => {
   assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.validate')), '');
   assert.notEqual(fullRunRefusal(shell('scripts/review/windows/check_repo.bat')), '');
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs notes/TODO.md')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs docs/TODO.md')), '');
   assert.notEqual(fullRunRefusal(shell('uv run --no-sync basedpyright --level error scripts/x.py')), '');
   assert.notEqual(fullRunRefusal(shell('basedpyright --level error')), '');
   assert.notEqual(fullRunRefusal(shell('python -m basedpyright scripts/x.py')), '');
@@ -388,7 +388,7 @@ test('full gate and suite commands are refused, single checks allowed', () => {
     '',
   );
   assert.equal(fullRunRefusal(shell('git add -A && git commit -m "raw pytest breadth, unittest discover"')), '');
-  assert.equal(fullRunRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+  assert.equal(fullRunRefusal({ tool: 'read', input: { path: 'docs/TODO.md' } }), '');
   assert.notEqual(destructiveGitRefusal({ tool: 'shell_command', input: { command: 'git reset --hard HEAD' } }), '');
   assert.notEqual(
     outputPipeRefusal({ tool: 'shell_command', input: { command: 'pytest | Select-Object -Last 5' } }),
@@ -429,7 +429,7 @@ test('every census module can run by itself except the full gate', () => {
 test('the shared chain returns the first refusal a call earns', () => {
   const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   assert.match(firstRefusal(shell('git commit -m x; git push'), WORKSPACE, HEAVY), /commit chained/);
-  assert.match(firstRefusal(shell('Remove-Item notes/TODO.md'), WORKSPACE, HEAVY), /File deletion refused/);
+  assert.match(firstRefusal(shell('Remove-Item docs/TODO.md'), WORKSPACE, HEAVY), /File deletion refused/);
   assert.equal(firstRefusal(shell('git status'), WORKSPACE, HEAVY), '');
   assert.match(
     firstRefusal({ tool: 'write', input: { path: 'frameworks/llama/source/x.cpp' } }, WORKSPACE, HEAVY),
@@ -472,7 +472,7 @@ test('inline Python carrying a newline is refused, a short one-liner is not', ()
   assert.notEqual(inlinePythonRefusal(shell("python -c 'for row in rows:\n    print(row)'")), '');
   assert.equal(inlinePythonRefusal(shell('python -c "print(1)"')), '');
   assert.equal(inlinePythonRefusal(shell('python -m scripts.review.checks.layout')), '');
-  assert.equal(inlinePythonRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+  assert.equal(inlinePythonRefusal({ tool: 'read', input: { path: 'docs/TODO.md' } }), '');
 });
 
 test('a self-written search over the parsed tree is refused', () => {
@@ -483,34 +483,34 @@ test('a self-written search over the parsed tree is refused', () => {
     'for combo in itertools.combinations(kinds, 4): pass"';
   assert.notEqual(selfWrittenComputeRefusal(shell(search)), '');
   assert.equal(selfWrittenComputeRefusal(shell('python -c "print(1)"')), '');
-  assert.equal(selfWrittenComputeRefusal({ tool: 'write', input: { path: 'notes/TODO.md' } }), '');
+  assert.equal(selfWrittenComputeRefusal({ tool: 'write', input: { path: 'docs/TODO.md' } }), '');
 });
 
 test('a destructive git command is refused, and a read-only one is not', () => {
   const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
-  assert.notEqual(destructiveGitRefusal(shell('git checkout -- notes/TODO.md')), '');
+  assert.notEqual(destructiveGitRefusal(shell('git checkout -- docs/TODO.md')), '');
   assert.notEqual(destructiveGitRefusal(shell('git restore src/a.py')), '');
   assert.notEqual(destructiveGitRefusal(shell('git reset --hard HEAD~1')), '');
   assert.notEqual(destructiveGitRefusal(shell('git clean -fd')), '');
   assert.equal(destructiveGitRefusal(shell('git checkout -b feature')), '');
   assert.equal(destructiveGitRefusal(shell('git status --short')), '');
   assert.equal(destructiveGitRefusal(shell('git log --oneline -1')), '');
-  assert.equal(destructiveGitRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+  assert.equal(destructiveGitRefusal({ tool: 'read', input: { path: 'docs/TODO.md' } }), '');
 });
 
 test('raw deletion is refused with trash and temp alternatives', () => {
   const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   for (const command of [
-    'Remove-Item notes/old.md',
+    'Remove-Item docs/old.md',
     'rm -rf runs/temp/scratch/old',
     'cmd /c del C:\\AI\\notes\\old.md',
-    ['power', 'shell -Command "Remove-Item notes/old.md"'].join(''),
+    ['power', 'shell -Command "Remove-Item docs/old.md"'].join(''),
     'Get-ChildItem x | Remove-Item',
     'python -c "import os; os.remove(\'x\')"',
     'python -c "import shutil; shutil.rmtree(\'x\')"',
     "node -e \"require('fs').rmSync('x')\"",
     "[System.IO.File]::Delete('x')",
-    'git rm notes/old.md',
+    'git rm docs/old.md',
     'find . -name x -delete',
     'robocopy source target /MIR',
   ]) {
@@ -521,18 +521,18 @@ test('raw deletion is refused with trash and temp alternatives', () => {
     assert.match(refusal, /state_cleanup/);
   }
   assert.match(
-    deleteGuardRefusal({ tool: 'apply_patch', input: { content: '*** Delete File: notes/old.md\n' } }),
+    deleteGuardRefusal({ tool: 'apply_patch', input: { content: '*** Delete File: docs/old.md\n' } }),
     /File deletion refused/,
   );
   for (const call of [
-    shell('Move-Item notes/old.md trash/2026-12-25/old.md'),
+    shell('Move-Item docs/old.md trash/2026-12-25/old.md'),
     shell('New-Item runs/temp/scratch/tmp.json'),
     shell('python -m scripts.tools.maintenance.state_cleanup --temp'),
-    shell('echo "rm notes/old.md"'),
+    shell('echo "rm docs/old.md"'),
     shell('git commit -m "remove old file"'),
-    shell('git rm --cached notes/old.md'),
-    { tool: 'write', input: { path: 'notes/TODO.md', content: 'rm something\n' } },
-    { tool: 'read', input: { path: 'notes/TODO.md' } },
+    shell('git rm --cached docs/old.md'),
+    { tool: 'write', input: { path: 'docs/TODO.md', content: 'rm something\n' } },
+    { tool: 'read', input: { path: 'docs/TODO.md' } },
   ]) {
     assert.equal(deleteGuardRefusal(call), '', JSON.stringify(call));
   }
@@ -549,7 +549,7 @@ test('a commit runs alone: work chained around it is refused', () => {
   assert.equal(commitChainRefusal(shell("git commit -m 'fix; thing'")), '');
   assert.equal(commitChainRefusal(shell('git commit -m msg')), '');
   assert.equal(commitChainRefusal(shell('git add -A && git commit -m msg')), '');
-  assert.equal(commitChainRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+  assert.equal(commitChainRefusal({ tool: 'read', input: { path: 'docs/TODO.md' } }), '');
 });
 
 test('a blocking job wait is refused, reading a finished job is not', () => {
@@ -558,7 +558,7 @@ test('a blocking job wait is refused, reading a finished job is not', () => {
   assert.notEqual(jobWaitRefusal(shell('Receive-Job -Id $job -Wait -AutoRemoveJob')), '');
   assert.equal(jobWaitRefusal(shell('Receive-Job -Id $job')), '');
   assert.equal(jobWaitRefusal(shell('Get-Job')), '');
-  assert.equal(jobWaitRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+  assert.equal(jobWaitRefusal({ tool: 'read', input: { path: 'docs/TODO.md' } }), '');
 });
 
 test('a probe script outside the repository is refused, one inside is allowed', () => {

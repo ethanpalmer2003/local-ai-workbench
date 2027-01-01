@@ -18,7 +18,7 @@ class MarkdownNameTests(unittest.TestCase):
                 self.assertEqual(docs._markdown_name_issues(BASE / name), [])
 
     def test_a_lowercase_basename_is_reported(self):
-        issues = docs._markdown_name_issues(BASE / "notes" / "lower-case-notes.md")
+        issues = docs._markdown_name_issues(BASE / "docs" / "lower-case-notes.md")
         self.assertEqual(len(issues), 1)
         self.assertIn("Markdown basename must be uppercase", issues[0])
 
@@ -31,7 +31,7 @@ class RootDocumentTests(unittest.TestCase):
 
     def test_a_document_outside_the_allowed_pair_is_reported(self):
         stray = BASE / "STRAY.md"
-        stray.write_text("# Stray\n\nA document that belongs under notes.\n", encoding="utf-8")
+        stray.write_text("# Stray\n\nA document that belongs under docs.\n", encoding="utf-8")
         try:
             issues = docs._root_document_issues()
         finally:
@@ -47,10 +47,10 @@ class RoleTests(unittest.TestCase):
     def test_lists_are_uncapped_and_prose_keeps_its_cap(self):
         """an agent rule that is prose still keeps the medium cap."""
         for relative in (
-            "notes/TODO.md",
-            "notes/OPEN-QUESTIONS-RESOLVED.md",
-            "notes/UPSTREAM-INDEX.md",
-            "notes/RETIRED.md",
+            "docs/TODO.md",
+            "docs/OPEN-QUESTIONS-RESOLVED.md",
+            "docs/UPSTREAM-INDEX.md",
+            "docs/RETIRED.md",
             "scripts/tests/notes/STATUS-INDEX.md",
             "scripts/tests/notes/OUTCOMES.md",
             ".agents/skills/custom/failure-modes/SKILL.md",
@@ -69,13 +69,13 @@ class RoleTests(unittest.TestCase):
             ".agents/skills/custom/docs-writing/SKILL.md": "agent rule",
             ".agents/rules/CHECKS.md": "agent rule",
             ".agents/rules/CODE.md": "agent rule",
-            "notes/TODO.md": "running list",
-            "notes/RETIRED.md": "running list",
-            "notes/REVIEWS.md": "review record",
-            "notes/ONBOARDING.md": "note",
+            "docs/TODO.md": "running list",
+            "docs/RETIRED.md": "running list",
+            "docs/REVIEWS.md": "review record",
+            "docs/ONBOARDING.md": "note",
             "scripts/tests/notes/STATUS-INDEX.md": "running list",
             "scripts/tests/notes/GENERATED-CAPABILITY-MATRIX.md": "generated page",
-            "scripts/config/notes/GENERATED-LANGUAGE-MATRIX.md": "generated page",
+            "scripts/config/docs/GENERATED-LANGUAGE-MATRIX.md": "generated page",
             "scripts/config/comfyui/TUNING.md": "component guide",
             "scripts/config/comfyui/README.md": "hub",
             "scripts/config/llamacpp/windows/HRX.md": "component guide",
@@ -90,15 +90,15 @@ class RoleTests(unittest.TestCase):
     def test_a_running_list_beside_a_component_is_reported(self):
         issues = docs._role_issues([BASE / "scripts/config/TODO.md"])
         self.assertEqual(len(issues), 1, issues)
-        self.assertIn("notes root", issues[0])
+        self.assertIn("docs root", issues[0])
 
     def test_a_tuning_document_outside_a_component_is_reported(self):
-        issues = docs._role_issues([BASE / "notes/TUNING.md"])
+        issues = docs._role_issues([BASE / "docs/TUNING.md"])
         self.assertEqual(len(issues), 1, issues)
         self.assertIn("component folder", issues[0])
 
     def test_a_document_with_no_known_role_is_reported(self):
-        issues = docs._role_issues([BASE / "docs/UNCLASSIFIED.md"])
+        issues = docs._role_issues([BASE / "misc/UNCLASSIFIED.md"])
         self.assertEqual(len(issues), 1, issues)
         self.assertIn("no document role", issues[0])
 
@@ -107,7 +107,7 @@ class RoleTests(unittest.TestCase):
             "AGENTS.md": 1000,
             "scripts/config/comfyui/README.md": 1000,
             "scripts/tests/notes/GENERATED-CAPABILITY-MATRIX.md": 1400,
-            "notes/REVIEWS.md": 700,
+            "docs/REVIEWS.md": 700,
             "scripts/config/comfyui/TUNING.md": 700,
             ".agents/rules/CHECKS.md": 700,
         }
@@ -116,16 +116,16 @@ class RoleTests(unittest.TestCase):
                 self.assertEqual(docs._markdown_budget(relative), cap)
 
     def test_a_policy_number_outside_its_owner_is_reported(self):
-        issues = docs._policy_number_issues("notes/OTHER.md", "The gate stays at McCabe 10.")
+        issues = docs._policy_number_issues("docs/OTHER.md", "The gate stays at McCabe 10.")
         self.assertTrue(any("McCabe" in issue for issue in issues), issues)
         self.assertEqual(docs._policy_number_issues(".agents/rules/CODE.md", "McCabe complexity 10"), [])
 
     def test_uncapped_entries_and_cells_are_capped_at_thirty_words(self):
         long_entry = "- " + " ".join(["word"] * 31) + "\n"
-        issues = docs._entry_issues("notes/TODO.md", long_entry)
+        issues = docs._entry_issues("docs/TODO.md", long_entry)
         self.assertEqual(len(issues), 1)
         self.assertIn("entry has 31 words, limit 30", issues[0])
-        self.assertEqual(docs._entry_issues("notes/OTHER.md", long_entry), [])
+        self.assertEqual(docs._entry_issues("docs/OTHER.md", long_entry), [])
         row = "| A | " + " ".join(["word"] * 31) + " |\n"
         cell_issues = docs._entry_issues(".agents/skills/custom/failure-modes/SKILL.md", "<!-- uncapped -->\n" + row)
         self.assertTrue(any("table cell has 31 words, limit 30" in issue for issue in cell_issues), cell_issues)
@@ -143,17 +143,17 @@ class RoleTests(unittest.TestCase):
 
 class RetiredNameTests(unittest.TestCase):
     def test_the_log_is_allowed_and_a_retired_name_elsewhere_is_reported(self):
-        log = project_cfg.NOTES_DIR / "RETIRED.md"
+        log = project_cfg.DOCS_DIR / "RETIRED.md"
         self.assertTrue(log.is_file())
         self.assertEqual(docs._retired_name_issues([log]), [])
-        probe = project_cfg.NOTES_DIR / "RETIRED-PROBE.md"
+        probe = project_cfg.DOCS_DIR / "RETIRED-PROBE.md"
         probe.write_text("# Probe\n\nUnsloth's fork is listed here.\n", encoding="utf-8")
         try:
             issues = docs._retired_name_issues([probe])
         finally:
             probe.unlink()
         self.assertEqual(len(issues), 1, issues)
-        self.assertIn("notes/RETIRED.md", issues[0])
+        self.assertIn("docs/RETIRED.md", issues[0])
 
 
 class PointerTests(unittest.TestCase):
@@ -200,7 +200,7 @@ class SkillFrontmatterTests(unittest.TestCase):
         self.assertTrue(any("one description line" in issue for issue in issues), issues)
 
     def test_other_markdown_files_are_not_checked_as_skills(self):
-        self.assertEqual(docs.skill_frontmatter_issues("notes/README.md", "# Notes\n"), [])
+        self.assertEqual(docs.skill_frontmatter_issues("docs/README.md", "# Notes\n"), [])
 
 
 class LinkTests(unittest.TestCase):
@@ -243,8 +243,8 @@ class LinkTests(unittest.TestCase):
         cases = {
             "absolute": "[Notes](D:/work/repo/notes/TODO.md)",
             "rooted": "[Notes](/notes/TODO.md)",
-            "backslash": "[Notes](..\\notes/TODO.md)",
-            "space": "[Notes](../notes/TO DO.md)",
+            "backslash": "[Notes](..\\docs/TODO.md)",
+            "space": "[Notes](docs/TO DO.md)",
             "scheme": "[Notes](file:///D:/work/repo/notes/TODO.md)",
         }
         for name, link in cases.items():
@@ -307,7 +307,7 @@ class ModelNameTests(unittest.TestCase):
         for relative in (
             "scripts/config/models/README.md",
             "scripts/config/sdcpp/QUANTIZED.md",
-            "notes/REVIEWS.md",
+            "docs/REVIEWS.md",
             "scripts/tests/notes/OUTCOMES.md",
         ):
             with self.subTest(relative=relative):
@@ -322,20 +322,20 @@ class GeneratedPageTests(unittest.TestCase):
 
     def test_a_named_and_documented_page_passes(self):
         self.assertEqual(
-            docs._generated_page_issues("scripts/config/notes/GENERATED-LANGUAGE-MATRIX.md", self.header), []
+            docs._generated_page_issues("scripts/config/docs/GENERATED-LANGUAGE-MATRIX.md", self.header), []
         )
 
     def test_a_generated_name_without_the_header_is_reported(self):
-        issues = docs._generated_page_issues("scripts/config/notes/GENERATED-LANGUAGE-MATRIX.md", "# Title")
+        issues = docs._generated_page_issues("scripts/config/docs/GENERATED-LANGUAGE-MATRIX.md", "# Title")
         self.assertIn("name the command", issues[0])
 
     def test_a_header_on_another_name_is_reported(self):
-        issues = docs._generated_page_issues("scripts/config/notes/LANGUAGE-MATRIX.md", self.header)
+        issues = docs._generated_page_issues("scripts/config/docs/LANGUAGE-MATRIX.md", self.header)
         self.assertIn("rename it GENERATED-<NAME>.md", issues[0])
 
     def test_a_header_naming_a_missing_module_is_reported(self):
         text = "Generated by `python -m scripts.nowhere.matrix`; do not edit by hand."
-        issues = docs._generated_page_issues("scripts/config/notes/GENERATED-NOWHERE.md", text)
+        issues = docs._generated_page_issues("scripts/config/docs/GENERATED-NOWHERE.md", text)
         self.assertIn("not an importable module", issues[0])
 
     def test_a_command_with_arguments_is_accepted(self):
@@ -448,13 +448,13 @@ class RunningListTests(unittest.TestCase):
             "# TODO\n\n- intro\n\n## Measure engines and models\nDescription.\n\n- [ ] one ~1 h\n\n"
             "### Stray section\n\n- [ ] two ~1 h\n\n## Empty\nDescription only.\n\n## Next\n\n- [ ] three ~1 h\n"
         )
-        issues = docs._running_list_issues("notes/TODO.md", text)
+        issues = docs._running_list_issues("docs/TODO.md", text)
         self.assertTrue(any("Stray section: heading deeper than 2" in issue for issue in issues), issues)
         self.assertTrue(any("Empty: heading has no entries" in issue for issue in issues), issues)
 
     def test_a_repeated_heading_is_reported(self):
         text = "# TODO\n\n## Same\nDescription.\n\n- [ ] one ~1 h\n\n## Same\nDescription.\n\n- [ ] two ~1 h\n"
-        issues = docs._running_list_issues("notes/TODO.md", text)
+        issues = docs._running_list_issues("docs/TODO.md", text)
         self.assertTrue(any("Same: repeated heading" in issue for issue in issues), issues)
 
     def test_a_prose_section_in_another_running_list_stays_legal(self):
@@ -463,12 +463,12 @@ class RunningListTests(unittest.TestCase):
 
     def test_an_unknown_todo_section_is_reported(self):
         text = "# TODO\n\n## Measure engines and models\nDescription.\n\n- [ ] one ~1 h\n\n## Waiting on a release\n- [ ] two\n"
-        issues = docs._running_list_issues("notes/TODO.md", text)
+        issues = docs._running_list_issues("docs/TODO.md", text)
         self.assertTrue(any("Waiting on a release: unknown TODO section" in issue for issue in issues), issues)
 
     def test_a_well_formed_todo_passes(self):
         text = "# TODO\n\n## Measure engines and models\nDescription.\n\n- [ ] one ~1 h\n\n## Work on my own code\nDescription.\n\n- [ ] two\n"
-        self.assertEqual(docs._running_list_issues("notes/TODO.md", text), [])
+        self.assertEqual(docs._running_list_issues("docs/TODO.md", text), [])
 
 
 class PathSpanTests(unittest.TestCase):
@@ -493,9 +493,9 @@ class PathSpanTests(unittest.TestCase):
 class ListRunTests(unittest.TestCase):
     def test_a_run_over_the_limit_is_reported_once_at_its_start(self):
         text = "# T\n\n" + "".join(f"- item {i}\n" for i in range(7))
-        issues = list_runs.issues("notes/fixture.md", text)
+        issues = list_runs.issues("docs/fixture.md", text)
         self.assertEqual(len(issues), 1)
-        self.assertIn("notes/fixture.md:3", issues[0])
+        self.assertIn("docs/fixture.md:3", issues[0])
 
     def test_no_file_keeps_a_baseline_over_the_limit(self):
         text = "".join(f"- item {i}\n" for i in range(15))
@@ -503,21 +503,21 @@ class ListRunTests(unittest.TestCase):
 
     def test_fences_and_headings_break_runs_and_generated_pages_are_exempt(self):
         text = "- a\n- b\n- c\n\n```\n- not prose\n- also not prose\n```\n\n## Next\n\n- d\n- e\n- f\n"
-        self.assertEqual(list_runs.issues("notes/fixture.md", text), [])
+        self.assertEqual(list_runs.issues("docs/fixture.md", text), [])
         generated = "".join(f"- item {i}\n" for i in range(9))
-        self.assertEqual(list_runs.issues("notes/GENERATED-FIXTURE.md", generated), [])
+        self.assertEqual(list_runs.issues("docs/GENERATED-FIXTURE.md", generated), [])
 
 
 class RootNavigationTests(unittest.TestCase):
     def test_an_area_hub_linking_onboarding_or_todo_is_reported(self):
-        text = "# Scripts\n\n[onboarding](../notes/ONBOARDING.md)\n\n[todo](../notes/TODO.md)\n"
+        text = "# Scripts\n\n[onboarding](../docs/ONBOARDING.md)\n\n[todo](../docs/TODO.md)\n"
         issues = docs._root_navigation_issues("scripts/README.md", text)
         self.assertEqual(len(issues), 2)
         self.assertIn("root README owns it", issues[0])
 
     def test_root_readme_and_non_area_hubs_may_link_root_navigation(self):
-        self.assertEqual(docs._root_navigation_issues("README.md", "[onboarding](notes/ONBOARDING.md)\n"), [])
-        text = "[onboarding](../../notes/ONBOARDING.md)\n"
+        self.assertEqual(docs._root_navigation_issues("README.md", "[onboarding](docs/ONBOARDING.md)\n"), [])
+        text = "[onboarding](docs/ONBOARDING.md)\n"
         self.assertEqual(docs._root_navigation_issues("scripts/foo/README.md", text), [])
 
 

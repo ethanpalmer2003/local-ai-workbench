@@ -14,7 +14,7 @@ from scripts.config import project_config as project_cfg
 from scripts.shared.cli import flag_parser
 from scripts.shared.section_output import emit_findings
 
-SUBTREES = ("frameworks", "scripts", "bat", ".agents", "notes", "trash")
+SUBTREES = ("frameworks", "scripts", "bat", ".agents", "docs", "trash")
 CommandRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 

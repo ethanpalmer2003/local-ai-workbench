@@ -23,7 +23,7 @@ def cached_text(path: Path) -> str:
     return file_sets.read_text(path, encoding="utf-8-sig", errors="replace")
 
 
-RETIRED_LOG = project_cfg.NOTES_DIR / "RETIRED.md"
+RETIRED_LOG = project_cfg.DOCS_DIR / "RETIRED.md"
 
 
 def _retired_entries() -> list[tuple[str, tuple[str, ...]]]:
@@ -68,7 +68,7 @@ def retired_name_issues(files: list[Path]) -> list[str]:
             match = pattern.search(text)
             if match:
                 place = f"{relative}:{line_at(text, match.start())}"
-                issues.append(f"{place}: names retired entry {name}; move it to notes/RETIRED.md with the reason")
+                issues.append(f"{place}: names retired entry {name}; move it to docs/RETIRED.md with the reason")
     return issues
 
 

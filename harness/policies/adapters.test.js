@@ -169,7 +169,7 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
     /Scan of a local heavy tree/,
   );
   assert.match(
-    before('shell_command', { command: 'Remove-Item notes/TODO.md' }).additionalContext,
+    before('shell_command', { command: 'Remove-Item docs/TODO.md' }).additionalContext,
     /File deletion refused/,
   );
 
@@ -226,7 +226,7 @@ test('FreeHand pre_bash hooks refuse through the shared refusal chain', () => {
     /Scan of a local heavy tree/,
   );
   assert.match(
-    preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item notes/TODO.md' }),
+    preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item docs/TODO.md' }),
     /File deletion refused/,
   );
   assert.match(
@@ -238,13 +238,10 @@ test('FreeHand pre_bash hooks refuse through the shared refusal chain', () => {
     /chained/,
   );
   assert.equal(preBash({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'git status' }), '');
-  assert.equal(
-    preBash({ event: 'post_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item notes/TODO.md' }),
-    '',
-  );
+  assert.equal(preBash({ event: 'post_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item docs/TODO.md' }), '');
   const script = fileURLToPath(new URL('../guards/freehand_guard.mjs', import.meta.url));
   const refused = spawnSync(process.execPath, [script], {
-    input: JSON.stringify({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item notes/TODO.md' }),
+    input: JSON.stringify({ event: 'pre_bash', session: 'f1', cwd: WORKSPACE, command: 'Remove-Item docs/TODO.md' }),
     encoding: 'utf8',
   });
   assert.equal(refused.status, 1);
@@ -329,7 +326,7 @@ test('distinct failure outputs with the same prefix do not latch', () => {
 
 test('blocker phrases in a successful command or its command text do not latch', () => {
   const gate = new BlockerGate({ threshold: 2 });
-  const call = { tool: 'shell', input: { command: `grep "permission denied" notes/TODO.md` } };
+  const call = { tool: 'shell', input: { command: `grep "permission denied" docs/TODO.md` } };
   assert.equal(gate.observe(call, { isError: false, content: ['permission denied'] }), '');
   assert.equal(gate.observe(call, { isError: true, content: ['ordinary result'] }), '');
   assert.equal(gate.refusal(), '');
@@ -392,10 +389,10 @@ test('Pi, Oppi and Codex tool names translate into the shared vocabulary', () =>
     input: { command: 'git status' },
   });
   const patch = translateCall('codex', 'apply_patch', {
-    command: '*** Begin Patch\n*** Delete File: notes/TODO.md\n*** End Patch',
+    command: '*** Begin Patch\n*** Delete File: docs/TODO.md\n*** End Patch',
   });
   assert.equal(patch.tool, 'write');
-  assert.equal(patch.input.path, 'notes/TODO.md');
+  assert.equal(patch.input.path, 'docs/TODO.md');
   assert.match(patch.input.patch, /Delete File/);
 });
 
@@ -405,7 +402,7 @@ test('the shared host guard runs refusals, the retrieval gate and the reminder f
     guard.beforeTool('write', { path: OUTSIDE, content: 'import launch_module' }, true),
     /Ad-hoc stack script refused/,
   );
-  assert.match(guard.beforeTool('bash', { command: 'Remove-Item notes/TODO.md' }, true), /File deletion refused/);
+  assert.match(guard.beforeTool('bash', { command: 'Remove-Item docs/TODO.md' }, true), /File deletion refused/);
   guard.arm('where is the caller of launch_module');
   assert.equal(guard.beforeTool('read', { path: 'README.md' }, true), '');
   assert.equal(guard.beforeTool('grep', { pattern: 'x', path: 'scripts' }, true), DENY_REASON);
@@ -434,7 +431,7 @@ test('Codex command hooks share the guards and persist state per session', () =>
           hook_event_name: 'PreToolUse',
           session_id: 'c1',
           tool_name: 'Bash',
-          tool_input: { command: 'Remove-Item notes/TODO.md' },
+          tool_input: { command: 'Remove-Item docs/TODO.md' },
         },
         codex,
       ),
@@ -446,7 +443,7 @@ test('Codex command hooks share the guards and persist state per session', () =>
           hook_event_name: 'PreToolUse',
           session_id: 'c1',
           tool_name: 'apply_patch',
-          tool_input: { command: '*** Begin Patch\n*** Delete File: notes/TODO.md\n*** End Patch' },
+          tool_input: { command: '*** Begin Patch\n*** Delete File: docs/TODO.md\n*** End Patch' },
         },
         codex,
       ),

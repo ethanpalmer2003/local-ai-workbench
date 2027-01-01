@@ -22,7 +22,7 @@ Existing output files are refused.
 
 `--mode live` explicitly activates microphone capture for NeMo or speech.cpp. speech.cpp's VAD-driven
 utterance recognition differs from Nemotron's stateful streaming. Retired local profiles are recorded in
-[RETIRED.md](../../../../notes/RETIRED.md).
+[RETIRED.md](../../../../docs/RETIRED.md).
 
 Model restore: `download_models.bat --group asr --download`. AudioCpp reads its speech model from
 the catalog. Native auto-fetch caches stay inside canonical model roots.
@@ -73,7 +73,7 @@ metadata. Download identities/checksums in `runs/shared-state/logs/asr/shared/mo
 
 Model-free checks and subsequent user-authorized native file inference pass. The initial approval rejection
 preceded the user's explicit test authorization. [Comparison runner and limits](../../../tests/cases/speech/asr/RUNNER.md) .
-Microphone/resident latency and gateway/browser integration remain [pending](../../../../notes/TODO.md) . The
+Microphone/resident latency and gateway/browser integration remain [pending](../../../../docs/TODO.md) . The
 [comparison runner](../../../benchmarks/speech/asr/asr_resident_compare.py) previews by default and requires
 `--run` for inference.
 

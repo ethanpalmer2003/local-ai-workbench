@@ -34,4 +34,4 @@ have to find it in three trees. The whole list prints: `python -m scripts.review
 
 Two of these are harness-level rather than repository-level: the profile plugin and the file sandbox. They travel
 with the harness, so a session that loads a different profile can walk the trees the guard protects. The
-[TODO entry](../../notes/TODO.md) on an operating-system backstop is that gap.
+[TODO entry](../../docs/TODO.md) on an operating-system backstop is that gap.

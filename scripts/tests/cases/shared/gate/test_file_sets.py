@@ -30,7 +30,7 @@ class NestingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
             scripts_dir, bat_dir = base / "scripts", base / "bat"
-            for name in ("top.md", "scripts/a.py", "bat/b.bat", "notes/c.md", ".agents/d.md"):
+            for name in ("top.md", "scripts/a.py", "bat/b.bat", "docs/c.md", ".agents/d.md"):
                 _write(base, name)
             _write(base, "scripts/parked/e.py")
             _write(base, "scripts/f.txt")
@@ -38,7 +38,7 @@ class NestingTests(unittest.TestCase):
                 path.relative_to(base).as_posix()
                 for path in file_sets.maintained_files(base, scripts_dir=scripts_dir, bat_dir=bat_dir)
             }
-            self.assertEqual(maintained, {"top.md", "scripts/a.py", "bat/b.bat", "notes/c.md", ".agents/d.md"})
+            self.assertEqual(maintained, {"top.md", "scripts/a.py", "bat/b.bat", "docs/c.md", ".agents/d.md"})
             tracked = {
                 path.relative_to(base).as_posix()
                 for path in file_sets.tracked_files(lister=lambda: sorted(maintained), base_dir=base)

@@ -40,7 +40,7 @@ class CommunityNamesTests(unittest.TestCase):
         return [{"community": 1, "source_file": source} for source in sources]
 
     def test_a_dominant_folder_names_the_whole_community(self):
-        nodes = self.nodes("scripts/launchers/asr/a.py", "scripts/launchers/asr/b.py", "notes/TODO.md")
+        nodes = self.nodes("scripts/launchers/asr/a.py", "scripts/launchers/asr/b.py", "docs/TODO.md")
         self.assertEqual(refresh_index.community_names(nodes), {1: "Launchers: ASR"})
 
     def test_a_split_community_names_both_folders(self):
@@ -54,6 +54,6 @@ class CommunityNamesTests(unittest.TestCase):
 
     def test_a_small_second_share_stays_out_of_the_name(self):
         nodes = self.nodes(
-            "scripts/launchers/asr/a.py", "scripts/launchers/asr/b.py", "scripts/launchers/asr/c.py", "notes/TODO.md"
+            "scripts/launchers/asr/a.py", "scripts/launchers/asr/b.py", "scripts/launchers/asr/c.py", "docs/TODO.md"
         )
         self.assertEqual(refresh_index.community_names(nodes), {1: "Launchers: ASR"})

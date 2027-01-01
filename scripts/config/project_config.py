@@ -62,7 +62,7 @@ SIMILARITY_CODE_DIR = SHARED_GENERATED_DIR / "similarity" / "code"
 MODELS_CONFIG_DIR = CONFIG_DIR / "models"
 FUTURE_MODELS_PATH = MODELS_CONFIG_DIR / "future_models.json"
 PI_GUARDS_EXTENSION = CONFIG_DIR / "coding_agent" / "pi" / "extensions" / "project-guards.ts"
-NOTES_DIR = BASE_DIR / "notes"
+DOCS_DIR = BASE_DIR / "docs"
 AGENTS_DIR = BASE_DIR / ".agents"
 AGENTS_INSTRUCTIONS = AGENTS_DIR / "AGENTS.md"
 AGENTS_RULES_DIR = AGENTS_DIR / "rules"
@@ -115,7 +115,7 @@ GRAPHIFY_PYTHON = (
 QMD_ENTRY = TOOL_QMD_DIR / "dist" / "cli" / "qmd.js"
 QMD_CACHE_HOME = DATA_DIR
 QMD_MODELS_DIR = DATA_DIR / "qmd" / "models"
-GENERATED_LANGUAGE_MATRIX_PAGE = CONFIG_DIR / "notes" / "GENERATED-LANGUAGE-MATRIX.md"
+GENERATED_LANGUAGE_MATRIX_PAGE = CONFIG_DIR / "docs" / "GENERATED-LANGUAGE-MATRIX.md"
 GENERATED_ASR_ENGINES_PAGE = SCRIPTS_DIR / "launchers" / "speech" / "asr" / "GENERATED-ASR-ENGINES.md"
 SDCPP_OUTPUT_DIR = OUTPUT_DIR / "images"
 MY_IMAGES_DIR = OUTPUT_DIR / "my-images"
@@ -132,10 +132,10 @@ GENERATED_ENGINES_PAGE = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "GEN
 GENERATED_EVIDENCE_LADDER_PAGE = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "GENERATED-EVIDENCE-LADDER.md"
 ENGINE_EVIDENCE_SNAPSHOT = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "engine-evidence.json"
 GENERATED_CAPABILITY_PAGE = TESTS_DIR / "notes" / "GENERATED-CAPABILITY-MATRIX.md"
-GENERATED_DEFAULT_STACK_PAGE = BASE_DIR / "notes" / "GENERATED-DEFAULT-STACK.md"
+GENERATED_DEFAULT_STACK_PAGE = BASE_DIR / "docs" / "GENERATED-DEFAULT-STACK.md"
 LANGUAGE_CORPUS_MANIFEST = CONFIG_DIR / "benchmarks" / "language_corpus.json"
 LANGUAGE_CORPUS_MODULE = BENCHMARKS_DIR / "language" / "language_corpus.py"
-MODEL_MEMORY_PAGE = CONFIG_DIR / "notes" / "MODEL-MEMORY.md"
+MODEL_MEMORY_PAGE = CONFIG_DIR / "docs" / "MODEL-MEMORY.md"
 LLAMACPP_BUILDS_DOC = CONFIG_DIR / "llamacpp" / "BUILDS.md"
 SPEECH_UI_DOC = LAUNCHERS_DIR / "llamacpp" / "SPEECH-UI.md"
 WORKBENCH_UI_DIR = LAUNCHERS_DIR / "workbench" / "ui"
@@ -154,7 +154,7 @@ EXERCISE_BENCHMARK_TESTS = (
     TEST_CASES_DIR / "shared" / "benchmarks" / "test_exercise.py",
 )
 SPEECH_RATE_TEST_MODULE = TEST_CASES_DIR / "shared" / "benchmarks" / "test_language_corpus.py"
-REVIEWS_PAGE = NOTES_DIR / "REVIEWS.md"
+REVIEWS_PAGE = DOCS_DIR / "REVIEWS.md"
 
 
 def repo_relative(path: Path) -> str:

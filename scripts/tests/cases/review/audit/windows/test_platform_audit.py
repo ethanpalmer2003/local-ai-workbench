@@ -27,7 +27,7 @@ class MarkerTests(unittest.TestCase):
         self.assertEqual(platform_audit._category("harness/policies/deep_scan.js"), "harness-blockers")
         self.assertEqual(platform_audit._category("scripts/tests/cases/example.md"), "tests")
         self.assertEqual(platform_audit._category("scripts/config/project_config.py"), "config-bindings")
-        self.assertEqual(platform_audit._category("notes/linux/SETUP-AND-VALIDATION.md"), "documentation")
+        self.assertEqual(platform_audit._category("docs/linux/SETUP-AND-VALIDATION.md"), "documentation")
         self.assertEqual(platform_audit._category("bat/checks/example.bat"), "os-entrypoints")
 
 

@@ -1,13 +1,13 @@
 # AudioCpp and TTS
 
-[Model languages and offline query](../../../../config/notes/GENERATED-LANGUAGE-MATRIX.md).
+[Model languages and offline query](../../../../config/docs/GENERATED-LANGUAGE-MATRIX.md).
 
 - [Silero automatic ASR turns](ASR-VAD.md): Nemotron/TTS server plus a tiny CPU VAD helper. Saved-file launcher and streaming integration API. The browser loop and gateway session: [streaming integration](ASR-VAD-STREAMING-INTEGRATION.md).
 
 AudioCpp serves the practice TTS runtime. Prioritize natural multilingual
 speech and latency. Listening checks are separate.
 The practice model and voice come from `LANGUAGE_PRACTICE.tts_model` and the
-[AudioCpp server config](../../../../config/speech/both/audiocpp/server.json). [language notes](../../../../config/notes/GENERATED-LANGUAGE-MATRIX.md)
+[AudioCpp server config](../../../../config/speech/both/audiocpp/server.json). [language notes](../../../../config/docs/GENERATED-LANGUAGE-MATRIX.md)
 cover their coverage. Kokoro is parked: its packages stay installed but nothing selects them.
 
 Nemotron and the practice TTS model share one server.
@@ -21,7 +21,7 @@ Nemotron and the practice TTS model share one server.
 ## The server links eSpeak
 
 - The server links eSpeak NG and MeCab for its own frontends `AUDIOCPP_SPEECH` covers both paths and `AUDIOCPP_ESPEAK_LIBRARY`/`AUDIOCPP_ESPEAK_DATA`/`AUDIOCPP_MECAB_LIBRARY` carry them. Provision the pinned portable DLL/licenses with `python -m scripts.download.frameworks.speech.both.audiocpp.windows.setup_mecab`. It installs no Python package.
-- Standalone reads native JSON. Shared GPU and CPU speech configs derive in `runs/shared-state/generated/audiocpp/`. [Ownership](../../../../config/notes/DERIVED-OUTPUTS.md).
+- Standalone reads native JSON. Shared GPU and CPU speech configs derive in `runs/shared-state/generated/audiocpp/`. [Ownership](../../../../config/docs/DERIVED-OUTPUTS.md).
 
 ## Full stack test page
 
@@ -43,4 +43,4 @@ Nemotron and the practice TTS model share one server.
 
 Delivery, streaming trade-offs and tone/text processing: [TTS-DELIVERY.md](TTS-DELIVERY.md).
 
-- [shared GPU](../../../../config/notes/SHARED-GPU.md), [images on demand](../../../../config/notes/IMAGE-ON-DEMAND.md).
+- [shared GPU](../../../../config/docs/SHARED-GPU.md), [images on demand](../../../../config/docs/IMAGE-ON-DEMAND.md).

@@ -15,7 +15,7 @@ from scripts.review.core.config import REVIEW
 from scripts.shared.tables import render_table
 
 MAX_REPORTED = 80
-PATH_ROOTS = ("scripts/", "notes/", "bat/", "data/", ".agents/")
+PATH_ROOTS = ("scripts/", "docs/", "bat/", "data/", ".agents/")
 COLLECTION_CALLS = frozenset({"frozenset", "set", "tuple"})
 SELECTOR = project_cfg.TESTS_DIR / "scoped_selection.py"
 

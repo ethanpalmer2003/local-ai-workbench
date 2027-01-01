@@ -7,7 +7,7 @@ from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines
 from scripts.review.registries import work_queues
 
-INDEX = project_cfg.NOTES_DIR / "GENERATED-GROUPINGS.md"
+INDEX = project_cfg.DOCS_DIR / "GENERATED-GROUPINGS.md"
 
 
 class WorkQueueRegistryTests(unittest.TestCase):
@@ -23,13 +23,13 @@ class WorkQueueRegistryTests(unittest.TestCase):
         engine_states = by_path["scripts/config/shared/inference_engines.yaml"].states
         for item in inference_engines.EngineStatus:
             self.assertIn(item.value, engine_states)
-        self.assertIn("Measure engines and models", by_path["notes/TODO.md"].states)
+        self.assertIn("Measure engines and models", by_path["docs/TODO.md"].states)
         self.assertIn("Guarded", by_path[".agents/skills/custom/failure-modes/SKILL.md"].states)
 
     def test_needs_classifies_every_section(self):
         by_path = {queue.path: queue for queue in work_queues.queues()}
-        self.assertIn("Work on my own code: self", by_path["notes/TODO.md"].needs)
-        self.assertIn("Watch for releases: authorization", by_path["notes/TODO.md"].needs)
+        self.assertIn("Work on my own code: self", by_path["docs/TODO.md"].needs)
+        self.assertIn("Watch for releases: authorization", by_path["docs/TODO.md"].needs)
         self.assertEqual(by_path["scripts/config/shared/deferred.yaml"].needs, "external condition")
         for queue in work_queues.queues():
             sections = work_queues.SECTION_NEEDS.get(queue.path)

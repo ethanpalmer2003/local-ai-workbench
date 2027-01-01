@@ -329,7 +329,7 @@ def _pooled(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def _asr_leg(
     served: Served, clips: list[dict[str, Any]], *, transport: Callable[..., Any] | None = None
 ) -> dict[str, Any]:
-    """Japanese is expected to fail on the practice Nemotron backend (see notes/TODO.md). The row.
+    """Japanese is expected to fail on the practice Nemotron backend (see docs/TODO.md). The row.
 
     keeps the upstream reason so the gap stays visible
     instead of turning into a missing line.

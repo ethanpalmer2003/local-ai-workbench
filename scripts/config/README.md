@@ -13,9 +13,9 @@
 | AudioCpp native model/session options | [audiocpp/server.json](speech/both/audiocpp/server.json) |
 | Framework update coverage | [framework_catalog.py](../download/frameworks/framework_catalog.py) |
 | Tools deactivated from routine updates while kept for reinstall | [shared/deactivated.yaml](shared/deactivated.yaml) |
-| Documented version and source pins | [PINS.md](../../notes/PINS.md) |
+| Documented version and source pins | [PINS.md](../../docs/PINS.md) |
 | ComfyUI paths/workflows/node | [comfyui/](comfyui/README.md) |
-| Device tuning decisions | `TUNING.md` per component: [comfyui](comfyui/TUNING.md), [sdcpp](sdcpp/TUNING.md), [llamacpp](llamacpp/TUNING.md), [strata](strata/TUNING.md), [images](notes/IMAGE-TUNING.md) |
+| Device tuning decisions | `TUNING.md` per component: [comfyui](comfyui/TUNING.md), [sdcpp](sdcpp/TUNING.md), [llamacpp](llamacpp/TUNING.md), [strata](strata/TUNING.md), [images](docs/IMAGE-TUNING.md) |
 
 - One editable owner per setting. Native config is read directly when supported. Python selects catalog IDs and runtime overrides.
 - Paths use `project_cfg.component(key)` `_DIR` values are `Path`, converted at CLI/JSON boundaries. Component prefix first. Service/client bindings use `_SERVICE`/`_CLIENT`.
@@ -28,30 +28,30 @@ python -m scripts.config.sync_configs --only comfyui --apply
 
 - Preview is read-only. Apply manages owned ComfyUI copies, preserving replaced files in trash. It does not install packages or restart servers.
 - Pi package/extension synchronization is separate and may install/remove packages.
-- Personal inputs are not in the repo: [local inputs](notes/INPUTS.md). Defaults owners and overlay overrides: [defaults](#defaults-and-overlay).
-- [Generated files](notes/DERIVED-OUTPUTS.md) records startup derivations and required native copies.
+- Personal inputs are not in the repo: [local inputs](docs/INPUTS.md). Defaults owners and overlay overrides: [defaults](#defaults-and-overlay).
+- [Generated files](docs/DERIVED-OUTPUTS.md) records startup derivations and required native copies.
 - Historical configs/results are evidence, never editable defaults. Credentials stay out of Git/reports.
 
 - Review checks: [checks](../../.agents/rules/CHECKS.md).
 
 - Model registry: edit [models/catalog.json](models/catalog.json). The [models package](models/README.md) covers identity and layout. Import the package API. `models/ids.py` is generated. Storage group, category and runtime candidates are separate. Runtime candidates do not prove tested compatibility.
-- Memory terms shared by engines (PLE, n-gram speculation and Engram): [model memory terms](notes/MODEL-MEMORY.md).
+- Memory terms shared by engines (PLE, n-gram speculation and Engram): [model memory terms](docs/MODEL-MEMORY.md).
 - Retire a framework from routine updates while keeping explicit reinstall and archiving installed paths: `python -m scripts.tools.maintenance.framework_admin retire KEY --reason TEXT --apply` (`--other-root PATH` covers a second checkout).
 - Inspect, add or retire a model: `python -m scripts.tools.maintenance.model_admin where|add|remove ...` `remove --to NEW` replaces references and is the default, while `remove --delete-only --strip-references` removes standalone entries. `--apply` edits `catalog.json`, regenerates `ids.py`, rewrites active references and moves weights to trash. Strata native configs remain a manual boundary. Strata packs use `strata_pack_admin`.
 
 ## Notes
 
-- [Images on demand](notes/IMAGE-ON-DEMAND.md)
-- [Language-Practice](notes/LANGUAGE-PRACTICE.md)
-- [Speech model languages](notes/GENERATED-LANGUAGE-MATRIX.md)
-- [Shared GPU policy](notes/SHARED-GPU.md)
+- [Images on demand](docs/IMAGE-ON-DEMAND.md)
+- [Language-Practice](docs/LANGUAGE-PRACTICE.md)
+- [Speech model languages](docs/GENERATED-LANGUAGE-MATRIX.md)
+- [Shared GPU policy](docs/SHARED-GPU.md)
 - [Benchmark corpus](benchmarks/README.md): clips a language run speaks and hears, tracked at upstream `main`.
 
 
 ## Defaults and overlay
 
 Every default has one owner in the repository. The local overlay overrides only local values. Paths,
-environment names and the overlay layout live in [inputs](notes/INPUTS.md) . The overlay is never tracked.
+environment names and the overlay layout live in [inputs](docs/INPUTS.md) . The overlay is never tracked.
 
 | Default | Repository owner | Overlay override |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ already covers that concept. A concept with a different lifecycle or writer gets
 The `orphan data` check warns about a config file no tracked reader names. It never deletes one, because
 a folder a loader walks is legitimately unnamed.
 
-Overlay keys and their guards: [local inputs](notes/INPUTS.md).
+Overlay keys and their guards: [local inputs](docs/INPUTS.md).
 
 
 ## Workflow defaults

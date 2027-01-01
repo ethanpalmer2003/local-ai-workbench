@@ -199,7 +199,7 @@ def maintained_files(
     scripts = project_cfg.SCRIPTS_DIR if scripts_dir is None else scripts_dir
     batches = project_cfg.BAT_DIR if bat_dir is None else bat_dir
     files = sorted(base.glob("*.md"))
-    for root in (scripts, batches, base / "notes", base / ".agents"):
+    for root in (scripts, batches, base / "docs", base / ".agents"):
         files.extend(files_under(root, {".py", ".md", ".bat"}))
     files.sort()
     if _CACHE.get("enabled"):

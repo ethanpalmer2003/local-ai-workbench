@@ -8,8 +8,8 @@
 
 | Choice | Evidence / limitation |
 | --- | --- |
-| MTP depth 2 | Rotated 2/3/4 averaged 37.16/35.87/35.42 tok/s, depth 2 fastest. Qwen4 depth 3 measured slower. See [model memory](../notes/MODEL-MEMORY.md). Short scope, not universal |
-| Ngram 24/48/64 are engine defaults | Those three flags restate stock values, so only `spec-type` turns the drafter on. Which flag sets MTP depth: [model memory](../notes/MODEL-MEMORY.md) |
+| MTP depth 2 | Rotated 2/3/4 averaged 37.16/35.87/35.42 tok/s, depth 2 fastest. Qwen4 depth 3 measured slower. See [model memory](../docs/MODEL-MEMORY.md). Short scope, not universal |
+| Ngram 24/48/64 are engine defaults | Those three flags restate stock values, so only `spec-type` turns the drafter on. Which flag sets MTP depth: [model memory](../docs/MODEL-MEMORY.md) |
 | Qwen4 MTP + ngram | `qwen4` runs UD-IQ4_XS with `--n-cpu-moe 20`: `draft-mtp,ngram-mod`, MTP depth 2, ngram 24/48/64. IQ3_XXS decoded 26.0 then 45.4 with 54.2% MTP acceptance. Strata 27.8 then 40.7. In the 2026-12-08 screen, long context: IQ4_XS 45.7/45.6, against Q4_K_XL 22.6/17.4 with a step at 32768. Recheck newer builds before treating the K-quant gap as permanent. `--moe-cache-mib 2048` drops Q4 to 9.3 at 32K |
 | Qwen4 `--moe-cache-fit` | 2026-12-17, Vulkan b13435 (`0c93da0d7`), `qwen4` at 32K: kept `-ot`, `--n-cpu-moe 20` and `mmap`, picked `--moe-cache-mib 2288` and `-ub 2048`. Probe decoded 43 tokens at 7.6 tok/s, 37.7 tok/s prefill, 15.29 GiB VRAM. Matches the cache slowdown above. Keep the flag off for Qwen4 (`runs/framework-state/llamacpp/moe-cache-fit-20261217/`) |
 | Q8 K/V | Faster decode than f16 on ROCm: 59.6 against 35.1 tok/s at 32K, 510 against 584 prefill. Quality and Q4 KV unevaluated |
@@ -47,4 +47,4 @@
   function header, a stop at the next file header, and repetition-tolerant grading. A 130k rerun
   needs `--timeout 1200` and a slice of at most 130600 tokens.
 - Screens recorded 2026-10-04: MTP evidence (../../runs/tests/llamacpp/benchmark_speedbench/verified/1791093433528713400/artifacts/comparison.md), copy evidence (../../runs/tests/llamacpp/benchmark_ngram/no-gain/1791087672992167800/artifacts/comparison.md).
-- [HRX limits](windows/HRX.md), [model benchmarks](../../benchmarks/MODEL-COMPARISONS.md), [pending grids](../../../notes/TODO.md).
+- [HRX limits](windows/HRX.md), [model benchmarks](../../benchmarks/MODEL-COMPARISONS.md), [pending grids](../../../docs/TODO.md).

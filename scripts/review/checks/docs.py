@@ -125,12 +125,12 @@ def _markdown_name_issues(path: Path) -> list[str]:
 
 
 def _root_document_issues() -> list[str]:
-    """The root is navigation only. Guides and running lists belong under notes/."""
+    """The root is navigation only. Guides and running lists belong under docs."""
     issues = []
     for path in sorted(project_cfg.BASE_DIR.glob("*.md")):
         if path.name not in ROOT_MARKDOWN_ALLOWED:
             relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-            issues.append(f"{relative}: move root documents to notes/; only README.md and AGENTS.md stay here")
+            issues.append(f"{relative}: move root documents to docs/; only README.md and AGENTS.md stay here")
     return issues
 
 
@@ -139,8 +139,8 @@ def _component_folder(path: Path) -> bool:
 
 
 def _role_placement_issues(path: Path, relative: str) -> list[str]:
-    if path.name in RUNNING_LISTS and path.parent != project_cfg.BASE_DIR / "notes":
-        return [f"{relative}: running lists live at the notes root, not beside a component"]
+    if path.name in RUNNING_LISTS and path.parent != project_cfg.BASE_DIR / "docs":
+        return [f"{relative}: running lists live at the docs root, not beside a component"]
     if path.name == "TUNING.md" and not _component_folder(path.parent):
         return [f"{relative}: TUNING.md belongs in a component folder"]
     return []
@@ -502,7 +502,7 @@ def _path_span_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
-ROOT_NAVIGATION_TARGETS = frozenset({"notes/ONBOARDING.md", "notes/TODO.md"})
+ROOT_NAVIGATION_TARGETS = frozenset({"docs/ONBOARDING.md", "docs/TODO.md"})
 AREA_HUB = re.compile(r"(?:scripts|bat|harness)/README\.md")
 
 
@@ -615,7 +615,7 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
 
 
 ENTRY_LINE = re.compile(r"^\s*(?:- \[[ xX]\]|[-*+] |\d+\. |\|)")
-MAX_RUNNING_LIST_DEPTH = {"notes/TODO.md": 2}
+MAX_RUNNING_LIST_DEPTH = {"docs/TODO.md": 2}
 TODO_SECTIONS = frozenset(
     {"Measure engines and models", "Watch for releases", "Work on my own code", "Work that needs the Linux OS"}
 )
@@ -636,7 +636,7 @@ def _running_list_issues(relative: str, text: str) -> list[str]:
     issues: list[str] = []
     seen: set[str] = set()
     limit = MAX_RUNNING_LIST_DEPTH.get(relative, 6)
-    requires_entries = relative == "notes/TODO.md"
+    requires_entries = relative == "docs/TODO.md"
     for position, (index, depth, title) in enumerate(headings):
         if depth > limit:
             issues.append(f"{relative}:{index + 1}: {title}: heading deeper than {limit}")

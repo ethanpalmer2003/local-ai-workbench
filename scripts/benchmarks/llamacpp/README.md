@@ -16,4 +16,4 @@
 
 ## Medium/high-context grids and repeated
 
-- Medium/high-context grids and repeated Vulkan variation investigations remain deferred in [TODO](../../../notes/TODO.md).
+- Medium/high-context grids and repeated Vulkan variation investigations remain deferred in [TODO](../../../docs/TODO.md).

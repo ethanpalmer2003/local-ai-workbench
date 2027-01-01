@@ -23,4 +23,4 @@
 - Python coordinator/policy: [image_on_demand.py](../../launchers/runtime/image_on_demand.py), [configuration](../shared/image_on_demand.py). Runtime defaults remain in [launcher_base.py](../launcher_base.py), [launcher_speech.py](../launcher_speech.py) and native model configs.
 - New coordination logs use the shared component log root. Historical probe results remain unchanged.
 - Prior functionality/timings apply to their recorded versions and models. Future model/driver/native API changes require explicit verification.
-- [Test rules](../../tests/README.md), [pending checks](../../../notes/TODO.md).
+- [Test rules](../../tests/README.md), [pending checks](../../../docs/TODO.md).

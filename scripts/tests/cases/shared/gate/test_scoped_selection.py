@@ -76,7 +76,7 @@ class TestSelection(unittest.TestCase):
         cases = (
             ("scripts/tools/maintenance/model_admin.py", "scripts.tools.maintenance.model_admin"),
             ("scripts/tools/__init__.py", "scripts.tools"),
-            ("notes/TODO.md", None),
+            ("docs/TODO.md", None),
             ("README.md", None),
             ("runs/state/logs/a.py", None),
             ("scripts/config/models/catalog.json", None),
@@ -210,7 +210,7 @@ class TestSelection(unittest.TestCase):
 
     def test_a_non_python_change_runs_no_class(self):
         groups = (TestSelection,)
-        for paths in (["notes/TODO.md"], ["scripts/config/models/catalog.json"], ["scripts/benchmarks/README.md"]):
+        for paths in (["docs/TODO.md"], ["scripts/config/models/catalog.json"], ["scripts/benchmarks/README.md"]):
             with self.subTest(paths=paths):
                 chosen = scoped_selection.select_test_classes(groups, change_set=paths)
                 self.assertEqual(chosen.kept, ())
@@ -324,7 +324,7 @@ class TestSelection(unittest.TestCase):
     def test_a_module_with_unchanged_code_beside_a_document_runs_nothing(self):
         chosen = scoped_selection.select_test_classes(
             (TestSelection,),
-            change_set=["scripts/shared/consent.py", "notes/TODO.md"],
+            change_set=["scripts/shared/consent.py", "docs/TODO.md"],
             seams=self.seams(changed=lambda path: not path.endswith(".py")),
         )
         self.assertEqual(chosen.kept, ())
@@ -417,7 +417,7 @@ class TestSelection(unittest.TestCase):
         )
         groups = (PointerTests, KoboldOptionTests)
         chosen = scoped_selection.select_test_classes(
-            groups, change_set=["scripts/review/checks/docs.py", "notes/TODO.md"], seams=self.seams(edges=edges)
+            groups, change_set=["scripts/review/checks/docs.py", "docs/TODO.md"], seams=self.seams(edges=edges)
         )
         self.assertEqual(chosen.kept, (PointerTests,))
         self.assertEqual(chosen.dropped, (KoboldOptionTests,))
@@ -578,9 +578,7 @@ class TestSelection(unittest.TestCase):
             }
         )
         chosen = scoped_selection.select_test_classes(
-            (PointerTests,),
-            change_set=["scripts/review/checks/docs.py", "notes/TODO.md"],
-            seams=self.seams(edges=edges),
+            (PointerTests,), change_set=["scripts/review/checks/docs.py", "docs/TODO.md"], seams=self.seams(edges=edges)
         )
         self.assertEqual(chosen.kept, (PointerTests,))
         self.assertEqual(
@@ -588,7 +586,7 @@ class TestSelection(unittest.TestCase):
         )
 
     def test_a_document_edit_still_selects_nothing(self):
-        chosen = scoped_selection.select_test_classes((TestSelection,), change_set=["notes/TODO.md"])
+        chosen = scoped_selection.select_test_classes((TestSelection,), change_set=["docs/TODO.md"])
         self.assertEqual(chosen.kept, ())
         self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
@@ -639,7 +637,7 @@ class TestSelection(unittest.TestCase):
 
         def read(root: Path | None) -> list[str]:
             calls.append(root)
-            return ["notes/TODO.md"]
+            return ["docs/TODO.md"]
 
         seams = scoped_selection.SelectionSeams(changed_since_head=read)
         chosen = scoped_selection.select_test_classes((TestSelection,), mode="uncommitted", seams=seams)
@@ -674,7 +672,7 @@ class AffectedClassTests(unittest.TestCase):
         self.assertEqual(names, {f"{PointerTests.__module__}.{PointerTests.__qualname__}"})
 
     def test_non_python_and_document_paths_reach_no_class(self):
-        self.assertEqual(scoped_selection.affected_class_names((TestSelection,), ["notes/TODO.md"]), set())
+        self.assertEqual(scoped_selection.affected_class_names((TestSelection,), ["docs/TODO.md"]), set())
 
 
 if __name__ == "__main__":

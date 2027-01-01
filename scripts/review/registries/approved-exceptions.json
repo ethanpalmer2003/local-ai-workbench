@@ -1,7 +1,7 @@
 {
   "families": {
     "Accepted long lines": {
-      "count": 86,
+      "count": 89,
       "kind": "derived",
       "owner": "scripts/review/checks/style/line_length.py"
     },
@@ -81,17 +81,17 @@
       "owner": "scripts/review/checks/prose/spellings.py"
     },
     "Taxonomy intended overlaps": {
-      "count": 10,
+      "count": 13,
       "kind": "exemption",
       "owner": "scripts/review/registries/taxonomies.py"
     },
     "Taxonomy non-label exceptions": {
-      "count": 4,
+      "count": 5,
       "kind": "exemption",
       "owner": "scripts/review/registries/taxonomies.py"
     },
     "Test-coupling baseline": {
-      "count": 0,
+      "count": 3,
       "kind": "baseline",
       "owner": "scripts/review/tools/test_coupling.py"
     },

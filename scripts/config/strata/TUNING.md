@@ -6,4 +6,4 @@
   solved 4/5 with median decode 96.4 tok/s and median task time 16.9 s (run `1797097433082220900`
   under `data/benchmarks/coding_agent/`). One repeat per task is a screen, not a quality ranking.
 - Selection mechanics and the JSON fields: [backend configuration](README.md). Launch a different file with `--config`. A running model keeps its settings until the next restart. `--context 262144` rewrites `--max-context` on the selected config and writes a materialized variant, so one JSON serves both 128K and 256K. A running backend at another size is refused rather than reused.
-- Not measured: filled-context prefill, long coding tasks, and whether a larger expert cache helps at 32K. [TODO](../../../notes/TODO.md) covers the grid.
+- Not measured: filled-context prefill, long coding tasks, and whether a larger expert cache helps at 32K. [TODO](../../../docs/TODO.md) covers the grid.

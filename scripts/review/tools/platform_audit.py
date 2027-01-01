@@ -52,7 +52,7 @@ def _selected_files() -> list[Path]:
 CATEGORY_RULES = (
     ("harness/", "harness-blockers"),
     (".agents/", "agent-rules"),
-    ("notes/", "documentation"),
+    ("docs/", "documentation"),
     ("scripts/tests/", "tests"),
     ("scripts/download/", "download-builds"),
     ("scripts/config/", "config-bindings"),

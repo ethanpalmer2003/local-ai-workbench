@@ -50,15 +50,15 @@ updates npm, bun, uv and pip in its toolchains section. `--only` and `--category
 | Lemonade Server | Uses its own launcher and runner, with no catalog row. Update through Lemonade. [Inference engines](scripts/config/shared/inference_engines.yaml) |
 | Optional engines | Untested, behind, paused and blocked engines have no catalog row. [Inference engines](scripts/config/shared/inference_engines.yaml) |
 | Host tools | Git, the Node runtime, Visual Studio Build Tools and the Vulkan SDK follow their own installers. |
-| ComfyUI patches | The vendor updater handles ComfyUI. The tokenizer patch and custom node fixes are manual. [Upstream index](notes/UPSTREAM-INDEX.md), [ComfyUI](scripts/config/comfyui/README.md) |
-| Personal inputs | Local overlay clips, transcripts, cards and extra model entries are never restored by downloads. [Inputs](scripts/config/notes/INPUTS.md) |
-| Deferred catalog rows | Inactive catalog rows skip routine updates; install one explicitly with `--only <catalog-key> --reinstall`. [Deferred](scripts/config/shared/deferred.yaml) |
+| ComfyUI patches | The vendor updater handles ComfyUI. The tokenizer patch and custom node fixes are manual. [Upstream index](docs/UPSTREAM-INDEX.md), [ComfyUI](scripts/config/comfyui/README.md) |
+| Personal inputs | Local overlay clips, transcripts, cards and extra model entries are never restored by downloads. [Inputs](scripts/config/docs/INPUTS.md) |
+| Deferred catalog rows | Inactive catalog rows skip routine updates. install one explicitly with `--only <catalog-key> --reinstall`. [Deferred](scripts/config/shared/deferred.yaml) |
 
 ## Personal inputs
 
-- Personal inputs live in the untracked local overlay ([layout](scripts/config/notes/INPUTS.md)): clips, transcripts, cards and extra model entries. Downloads do not restore them, and custom voice variants cannot be recreated.
+- Personal inputs live in the untracked local overlay ([layout](scripts/config/docs/INPUTS.md)): clips, transcripts, cards and extra model entries. Downloads do not restore them, and custom voice variants cannot be recreated.
 - Client sessions/native state remain separate from installs. Preserve existing native preferences and required junctions/hard links.
-- Verify structure/import/types first. Actual GPU/model/UI checks require explicit scope and execution-context/session safety. [Entry guide](scripts/README.md), [tests](scripts/tests/README.md), [remaining blockers](notes/TODO.md).
+- Verify structure/import/types first. Actual GPU/model/UI checks require explicit scope and execution-context/session safety. [Entry guide](scripts/README.md), [tests](scripts/tests/README.md), [remaining blockers](docs/TODO.md).
 
 ## Workbench
 
@@ -74,7 +74,7 @@ updates npm, bun, uv and pip in its toolchains section. `--only` and `--category
 - New machine setup: [setup](#new-machine-setup)
 - Code and configuration: [scripts/](scripts/README.md), covering engines, launchers and per-engine settings
 - Routine launchers: [bat/](bat/README.md)
-- Notes: [notes/](notes/)
+- Docs: [docs/](docs/)
 - Untracked: `data/`, `frameworks/` and `trash/`
 
 ### Models and downloads
@@ -88,9 +88,9 @@ updates npm, bun, uv and pip in its toolchains section. `--only` and `--category
 
 Pending work lives in five places, registered in [work_queues.py](scripts/review/registries/work_queues.py):
 
-- [TODO](notes/TODO.md): decided local work awaiting its turn.
+- [TODO](docs/TODO.md): decided local work awaiting its turn.
 - [Deferred](scripts/config/shared/deferred.yaml): parked things, joined by subject, each with its cause and
   what would unpark it.
 - [Inference engines](scripts/config/shared/inference_engines.yaml): where each inference engine stands here.
-- [Upstream](notes/UPSTREAM-INDEX.md): upstream symptoms and the local response.
+- [Upstream](docs/UPSTREAM-INDEX.md): upstream symptoms and the local response.
 - [Failure modes](.agents/skills/custom/failure-modes/SKILL.md): process failures and their guards.

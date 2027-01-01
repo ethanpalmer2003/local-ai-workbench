@@ -38,7 +38,7 @@ One mistake per check, its message template and fix. Lines start with `[FAIL]`.
 | prose_economy | a long sentence, paragraph, line or duplicate prose | `sentence has ... words, limit` ... `has` ... `wrap the prose` | split or merge the prose into one owner |
 | commit_message | a long or sloppy commit message | `subject has ... characters, limit` ... `body has` ... `unslop rule` | shorten the message or rewrite the flagged line |
 | skip_policy | a skip without an explicit non-empty reason | `needs a non-empty skip reason` | give each skip a reason |
-| version_pins | an exact pin with no documented reason | `has no reason in` | add a reason to [PINS](../../notes/PINS.md) or drop the pin |
+| version_pins | an exact pin with no documented reason | `has no reason in` | add a reason to [PINS](../../docs/PINS.md) or drop the pin |
 | message_durability | a stale blocker reference or restated push window | `Message durability: ... finding(s)` | point to the owner or derive it |
 | spellings | a British spelling | `... -> ...` | use the American form |
 | dead_code | a function nothing references | vulture names the definition, its line and the confidence | delete it |

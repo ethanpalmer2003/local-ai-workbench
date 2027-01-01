@@ -6,12 +6,11 @@ Picks, stats, and justification come from `default_stack.yaml`, which covers the
 The default for local agent repo work is Pi driving PolyStrata on Unsloth UD-IQ4_XS
 Qwen4-35B-A3B, at the repo-light (128K) context (131072). Both engines read the one
 pack, including its Q8_0 PLE shard, as [model
-memory](../scripts/config/notes/MODEL-MEMORY.md) records. This page is the curated
-public evidence for that default, decided in [resolved
-questions](OPEN-QUESTIONS-RESOLVED.md). Numbers elsewhere keep their local-only
-artifacts, because builds and results keep changing and only this decision needs a
-public record. Treat every number here as read on its stated date for its stated build,
-not as a claim about later builds.
+memory](../scripts/config/docs/MODEL-MEMORY.md) records. This page is the curated public
+evidence for that default, decided in [resolved questions](OPEN-QUESTIONS-RESOLVED.md).
+Numbers elsewhere keep their local-only artifacts, because builds and results keep
+changing and only this decision needs a public record. Treat every number here as read
+on its stated date for its stated build, not as a claim about later builds.
 
 ## Why this stack
 
@@ -44,7 +43,7 @@ not as a claim about later builds.
 4. **The default stays on the Unsloth UD-IQ4_XS pack.** The 42.3 GB (20.5 GB main quant
    plus the shared 21.8 GB Q8 PLE table) runs on the 16 GB RX 7800 XT through expert
    placement, with the shared Q8 PLE table read from disk as [model
-   memory](../scripts/config/notes/MODEL-MEMORY.md) records. On the 2026-12-12 polyglot
+   memory](../scripts/config/docs/MODEL-MEMORY.md) records. On the 2026-12-12 polyglot
    screen (5 tasks, 1 repeat, 32K) it solved 4/5 at a median decode of 96.4 tok/s. One
    repeat is a screen, not a ranking. PolyStrata reads this pack directly without
    conversion.

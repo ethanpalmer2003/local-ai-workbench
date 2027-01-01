@@ -10,7 +10,7 @@ updates here.
 
 ## Retired inventory
 
-Retired models, harnesses and frameworks are named only in [RETIRED.md](../notes/RETIRED.md), with the reason each
+Retired models, harnesses and frameworks are named only in [RETIRED.md](../docs/RETIRED.md), with the reason each
 was retired. Removed harnesses have no catalog entry, download spec, launcher, adapter, settings or state path here,
 so `update_frameworks` neither checks nor updates them.
 [COVERAGE.md](COVERAGE.md) lists each host's capabilities and the branches each adapter enforces,

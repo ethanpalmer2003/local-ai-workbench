@@ -1,6 +1,6 @@
 """One path and policy object for the review checks that do not depend on a component.
 
-The default layout is the repository convention: `scripts/`, `scripts/tests/`, `notes/`, `.agents/`,
+The default layout is the repository convention: `scripts/`, `scripts/tests/`, `docs/`, `.agents/`,
 `bat/` and the workspace state directory. A repository that uses another layout builds the object once
 and passes it on. Component-specific checks keep their own profile until the optional profile split lands.
 """
@@ -81,7 +81,7 @@ class ReviewConfig:
     tools_root: Path
     tests_root: Path
     test_cases_root: Path
-    notes_root: Path
+    docs_root: Path
     agents_root: Path
     batch_root: Path
     review_root: Path
@@ -135,7 +135,7 @@ class ReviewConfig:
             tools_root=_layout(root, project_cfg.TOOLS_DIR),
             tests_root=_layout(root, project_cfg.TESTS_DIR),
             test_cases_root=_layout(root, project_cfg.TEST_CASES_DIR),
-            notes_root=_layout(root, project_cfg.NOTES_DIR),
+            docs_root=_layout(root, project_cfg.DOCS_DIR),
             agents_root=_layout(root, project_cfg.AGENTS_DIR),
             batch_root=_layout(root, project_cfg.BAT_DIR),
             review_root=_layout(root, project_cfg.REVIEW_DIR),

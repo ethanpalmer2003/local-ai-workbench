@@ -46,7 +46,7 @@ remember to look. The second needs a reader, and the move beside each question i
 | Redundant: the same job, constant, list or paragraph twice? | Compare the literal or the body, not the name. Keep one and link the other |
 | Reinventing a library? | Check the pinned dependency, then the stdlib. Add the dependency and say what it was |
 | Owned: one owner per procedure, choice and fact? | A second copy of a rule is a bug even when both copies agree |
-| Grouped: does every value sit in one family with its owner? | [groupings](../../../../notes/GENERATED-GROUPINGS.md) indexes the families. A second place for a value is a defect |
+| Grouped: does every value sit in one family with its owner? | [groupings](../../../../docs/GENERATED-GROUPINGS.md) indexes the families. A second place for a value is a defect |
 | Bounded and visible: does every long operation have a budget and a heartbeat? | A wait takes a timeout and prints progress. A silent minute is a defect |
 | Selected rather than hardcoded: ports, models, budgets, paths? | A literal in a branch is a defect. Configuration covers the value |
 | Right-sized: over- or under-engineered for this repository's purpose? | Run `python -m scripts.review.tools.engineering_balance`. Name each candidate with its possible pro and con. The user makes the call, no automatic fix |

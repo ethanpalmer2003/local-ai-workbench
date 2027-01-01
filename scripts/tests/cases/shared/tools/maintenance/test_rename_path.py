@@ -12,21 +12,21 @@ from scripts.tools.maintenance import rename_path
 
 class MoveParsingTests(unittest.TestCase):
     def test_a_move_pairs_two_repo_relative_paths(self):
-        self.assertEqual(rename_path.parse_moves(["notes/OLD.md=notes/NEW.md"]), {"notes/OLD.md": "notes/NEW.md"})
+        self.assertEqual(rename_path.parse_moves(["docs/OLD.md=docs/NEW.md"]), {"docs/OLD.md": "docs/NEW.md"})
 
     def test_a_move_cannot_escape_the_workspace(self):
-        for value in ("../outside.md=notes/NEW.md", "notes/OLD.md=D:/work/elsewhere.md"):
+        for value in ("../outside.md=docs/NEW.md", "docs/OLD.md=D:/work/elsewhere.md"):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "inside the workspace"):
                 rename_path.parse_moves([value])
 
     def test_conflicting_targets_for_one_source_are_refused(self):
         with self.assertRaisesRegex(ValueError, "Conflicting mappings"):
-            rename_path.parse_moves(["notes/OLD.md=notes/A.md", "notes/OLD.md=notes/B.md"])
+            rename_path.parse_moves(["docs/OLD.md=docs/A.md", "docs/OLD.md=docs/B.md"])
 
     def test_a_file_keeps_its_basename_and_path_spellings(self):
-        forms = dict(rename_path._reference_forms("notes/LABELS.md", "notes/GROUPINGS-INDEX.md"))
+        forms = dict(rename_path._reference_forms("docs/LABELS.md", "docs/GROUPINGS-INDEX.md"))
         self.assertEqual(forms["LABELS.md"], "GROUPINGS-INDEX.md")
-        self.assertEqual(forms["notes/LABELS.md"], "notes/GROUPINGS-INDEX.md")
+        self.assertEqual(forms["docs/LABELS.md"], "docs/GROUPINGS-INDEX.md")
 
     def test_a_folder_move_stops_at_the_path(self):
         self.assertEqual(
@@ -85,19 +85,19 @@ class ReferenceRewriteTests(unittest.TestCase):
     def test_references_in_prose_code_and_batches_are_rewritten(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            (root / "notes").mkdir()
-            (root / "notes" / "doc.md").write_text("See [labels](OLD-INDEX.md) and OLD-INDEX.md.\n", encoding="utf-8")
-            (root / "script.py").write_text('PATH = "notes/OLD-INDEX.md"\n', encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs" / "doc.md").write_text("See [labels](OLD-INDEX.md) and OLD-INDEX.md.\n", encoding="utf-8")
+            (root / "script.py").write_text('PATH = "docs/OLD-INDEX.md"\n', encoding="utf-8")
             (root / "run.bat").write_text(
                 "python -m scripts.tools.reporting.yaml_table notes\\OLD-INDEX.md\n", encoding="utf-8"
             )
-            moves = {"notes/OLD-INDEX.md": "notes/NEW-INDEX.md"}
+            moves = {"docs/OLD-INDEX.md": "docs/NEW-INDEX.md"}
             changed = rename_path._rewrite_references(moves, dry_run=False, root=root)
             self.assertEqual(len(changed), 3)
-            doc = (root / "notes" / "doc.md").read_text(encoding="utf-8")
+            doc = (root / "docs" / "doc.md").read_text(encoding="utf-8")
             self.assertNotIn("OLD-INDEX", doc, "every spelling beside the moved file is repointed")
             self.assertIn("[labels](NEW-INDEX.md)", doc)
-            self.assertIn("notes/NEW-INDEX.md", (root / "script.py").read_text(encoding="utf-8"))
+            self.assertIn("docs/NEW-INDEX.md", (root / "script.py").read_text(encoding="utf-8"))
             self.assertIn("notes\\NEW-INDEX.md", (root / "run.bat").read_text(encoding="utf-8"))
 
     def test_a_unique_bare_basename_is_rewritten_beyond_its_directory(self):
@@ -114,13 +114,13 @@ class ReferenceRewriteTests(unittest.TestCase):
             (root / "tools" / "README.md").write_text(
                 "`low.py` checks labels. `xlow.py` is a different tool.\n", encoding="utf-8"
             )
-            (root / "notes").mkdir()
-            (root / "notes" / "doc.md").write_text("See low.py.\n", encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs" / "doc.md").write_text("See low.py.\n", encoding="utf-8")
             rename_path._rewrite_references(
                 {"review/audit/low.py": "review/audit/windows_low.py"}, dry_run=False, root=root
             )
             readme = (root / "tools" / "README.md").read_text(encoding="utf-8")
-            doc = (root / "notes" / "doc.md").read_text(encoding="utf-8")
+            doc = (root / "docs" / "doc.md").read_text(encoding="utf-8")
         self.assertIn("`windows_low.py` checks labels", readme)
         self.assertIn("`xlow.py` is a different tool", readme, "a longer name sharing the basename is untouched")
         self.assertIn("windows_low.py", doc)
@@ -142,9 +142,9 @@ class ReferenceRewriteTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             target = root / "doc.md"
-            target.write_text("notes/OLD-INDEX.md\n", encoding="utf-8")
+            target.write_text("docs/OLD-INDEX.md\n", encoding="utf-8")
             changed = rename_path._rewrite_references(
-                {"notes/OLD-INDEX.md": "notes/NEW-INDEX.md"}, dry_run=True, root=root
+                {"docs/OLD-INDEX.md": "docs/NEW-INDEX.md"}, dry_run=True, root=root
             )
             self.assertEqual(len(changed), 1)
             self.assertIn("OLD-INDEX", target.read_text(encoding="utf-8"))
@@ -179,19 +179,19 @@ class ReferenceRewriteTests(unittest.TestCase):
     def test_a_nested_frameworks_folder_is_rewritten_but_the_root_one_is_not(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            (root / "notes").mkdir()
-            (root / "notes" / "OLD-INDEX.md").write_text("", encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs" / "OLD-INDEX.md").write_text("", encoding="utf-8")
             nested = root / "scripts" / "download" / "frameworks"
             nested.mkdir(parents=True)
             page = nested / "page.md"
-            page.write_text("See notes/OLD-INDEX.md.\n", encoding="utf-8")
+            page.write_text("See docs/OLD-INDEX.md.\n", encoding="utf-8")
             (root / "frameworks").mkdir()
             junk = root / "frameworks" / "junk.md"
-            junk.write_text("See notes/OLD-INDEX.md.\n", encoding="utf-8")
-            rename_path._rewrite_references({"notes/OLD-INDEX.md": "notes/NEW-INDEX.md"}, dry_run=False, root=root)
-            self.assertIn("notes/NEW-INDEX.md", page.read_text(encoding="utf-8"))
+            junk.write_text("See docs/OLD-INDEX.md.\n", encoding="utf-8")
+            rename_path._rewrite_references({"docs/OLD-INDEX.md": "docs/NEW-INDEX.md"}, dry_run=False, root=root)
+            self.assertIn("docs/NEW-INDEX.md", page.read_text(encoding="utf-8"))
             self.assertIn(
-                "notes/OLD-INDEX.md", junk.read_text(encoding="utf-8"), "the root workspace tree stays out of the scan"
+                "docs/OLD-INDEX.md", junk.read_text(encoding="utf-8"), "the root workspace tree stays out of the scan"
             )
 
 
@@ -199,18 +199,18 @@ class PreviewTests(unittest.TestCase):
     def test_a_preview_counts_references_without_writing(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            (root / "a.md").write_text("notes/OLD.md and notes/OLD.md\n", encoding="utf-8")
-            planned = rename_path._preview({"notes/OLD.md": "notes/NEW.md"}, root=root)
+            (root / "a.md").write_text("docs/OLD.md and docs/OLD.md\n", encoding="utf-8")
+            planned = rename_path._preview({"docs/OLD.md": "docs/NEW.md"}, root=root)
             self.assertEqual([(path.name, count) for path, count in planned], [("a.md", 2)])
             self.assertIn("OLD", (root / "a.md").read_text(encoding="utf-8"))
 
     def test_without_apply_main_reports_the_count_and_writes_nothing(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            (root / "a.md").write_text("notes/OLD.md\n", encoding="utf-8")
+            (root / "a.md").write_text("docs/OLD.md\n", encoding="utf-8")
             printed = io.StringIO()
             with contextlib.redirect_stdout(printed):
-                self.assertEqual(rename_path.main(["--move", "notes/OLD.md=notes/NEW.md"], root=root), 0)
+                self.assertEqual(rename_path.main(["--move", "docs/OLD.md=docs/NEW.md"], root=root), 0)
             self.assertIn("OLD", (root / "a.md").read_text(encoding="utf-8"))
         self.assertIn("[PREVIEW] 1 rewritable reference(s) in 1 file(s)", printed.getvalue())
         self.assertIn("[NEXT] re-run with --apply", printed.getvalue())

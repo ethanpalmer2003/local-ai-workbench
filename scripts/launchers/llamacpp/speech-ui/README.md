@@ -1,6 +1,6 @@
 # llama.cpp UI patches
 
-Indexed with the other upstream responses: [notes/UPSTREAM-INDEX.md](../../../../notes/UPSTREAM-INDEX.md).
+Indexed with the other upstream responses: [../../../../docs/UPSTREAM-INDEX.md](../../../../docs/UPSTREAM-INDEX.md).
 
 The patch set targets `frameworks/llm/llamacpp/source/ui/apps/chat`:
 

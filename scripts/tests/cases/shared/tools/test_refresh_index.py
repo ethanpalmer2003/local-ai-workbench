@@ -27,6 +27,11 @@ def code_plan() -> Plan:
 
 
 class RefreshPlanTests(unittest.TestCase):
+    def setUp(self):
+        patcher = patch("scripts.tools.refresh_index.qmd_tool", return_value=("bun.exe", "qmd.js"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_code_change_plans_both_indexes(self):
         item = refresh_index.plan(["scripts/tools/refresh_index.py"], ROOT, resolve=present)
         self.assertEqual(len(item.graphify), 3)
@@ -35,7 +40,7 @@ class RefreshPlanTests(unittest.TestCase):
         self.assertEqual(item.memory.cwd, ROOT.as_posix())
 
     def test_docs_only_change_skips_graphify(self):
-        item = refresh_index.plan([".agents/rules/CODE-SEARCH.md", "notes/TODO.md"], ROOT, resolve=present)
+        item = refresh_index.plan([".agents/rules/CODE-SEARCH.md", "docs/TODO.md"], ROOT, resolve=present)
         self.assertEqual(item.graphify, ())
         self.assertEqual(item.graphify_skip, "no extracted file in this commit")
         self.assertEqual(item.memory.commands, ())

@@ -56,9 +56,9 @@ class SuiteStampTests(unittest.TestCase):
     def test_a_green_commit_stamp_is_reused_for_the_same_tree_and_paths(self):
         with CasePaths(__file__).temporary_directory() as folder:
             stamp = Path(folder) / "suite-stamp.json"
-            self._stamp(stamp, "abc", [self.One], ["notes/TODO.md"])
+            self._stamp(stamp, "abc", [self.One], ["docs/TODO.md"])
             reused, _affected = self._run(
-                stamp, [("c1", "abc", ["notes/TODO.md"])], ["notes/TODO.md"], classes=(self.One,)
+                stamp, [("c1", "abc", ["docs/TODO.md"])], ["docs/TODO.md"], classes=(self.One,)
             )
         self.assertEqual(reused, {self._name(self.One)})
 
@@ -77,7 +77,7 @@ class SuiteStampTests(unittest.TestCase):
             dirty = run.StampSeams(
                 stamp_path=lambda: stamp,
                 git_text_or_none=git_answer(commits, "abc"),
-                changed_since_head=lambda: ["notes/OTHER.md"],
+                changed_since_head=lambda: ["docs/OTHER.md"],
             )
             self.assertFalse(run._push_stamps_cover(["scripts/a.py"], seams=dirty))
             self._stamp(stamp, "t2", [self.Two], ["scripts/b.py"])
@@ -101,36 +101,36 @@ class SuiteStampTests(unittest.TestCase):
     def test_a_different_tree_or_uncommitted_edit_is_not_reused(self):
         with CasePaths(__file__).temporary_directory() as folder:
             stamp = Path(folder) / "suite-stamp.json"
-            self._stamp(stamp, "abc", [self.One, self.Two], ["notes/TODO.md"])
-            self.assertEqual(self._run(stamp, [("c1", "def", ["notes/TODO.md"])], ["notes/TODO.md"])[0], set())
+            self._stamp(stamp, "abc", [self.One, self.Two], ["docs/TODO.md"])
+            self.assertEqual(self._run(stamp, [("c1", "def", ["docs/TODO.md"])], ["docs/TODO.md"])[0], set())
             self.assertEqual(
-                self._run(stamp, [("c1", "abc", ["notes/TODO.md"])], ["notes/TODO.md"], ["notes/OTHER.md"])[0], set()
+                self._run(stamp, [("c1", "abc", ["docs/TODO.md"])], ["docs/TODO.md"], ["docs/OTHER.md"])[0], set()
             )
 
     def test_the_same_tree_reuses_after_an_amend_path_change(self):
         with CasePaths(__file__).temporary_directory() as folder:
             stamp = Path(folder) / "suite-stamp.json"
-            self._stamp(stamp, "abc", [self.One, self.Two], ["notes/OTHER.md"])
+            self._stamp(stamp, "abc", [self.One, self.Two], ["docs/OTHER.md"])
             reused, _affected = self._run(
-                stamp, [("c1", "abc", ["notes/TODO.md"])], ["notes/TODO.md"], classes=(self.One, self.Two)
+                stamp, [("c1", "abc", ["docs/TODO.md"])], ["docs/TODO.md"], classes=(self.One, self.Two)
             )
         self.assertEqual(reused, {self._name(self.One), self._name(self.Two)})
 
     def test_two_unpushed_commits_compose_and_later_paths_invalidate(self):
         with CasePaths(__file__).temporary_directory() as folder:
             stamp = Path(folder) / "suite-stamp.json"
-            self._stamp(stamp, "t1", [self.One], ["notes/a.md"])
-            self._stamp(stamp, "t2", [self.Two], ["notes/b.md"])
-            commits = [("c1", "t1", ["notes/a.md"]), ("c2", "t2", ["notes/b.md"])]
+            self._stamp(stamp, "t1", [self.One], ["docs/a.md"])
+            self._stamp(stamp, "t2", [self.Two], ["docs/b.md"])
+            commits = [("c1", "t1", ["docs/a.md"]), ("c2", "t2", ["docs/b.md"])]
             reused, affected = self._run(
                 stamp,
                 commits,
-                ["notes/a.md", "notes/b.md"],
+                ["docs/a.md", "docs/b.md"],
                 classes=(self.One, self.Two),
                 invalidated={self._name(self.One)},
             )
         self.assertEqual(reused, {self._name(self.Two)})
-        self.assertEqual(affected, [([self.One, self.Two], ["notes/b.md"])])
+        self.assertEqual(affected, [([self.One, self.Two], ["docs/b.md"])])
 
     def test_a_commit_without_a_record_invalidates_the_earlier_stamps(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -149,18 +149,18 @@ class SuiteStampTests(unittest.TestCase):
     def test_without_an_upstream_range_the_exact_match_still_applies(self):
         with CasePaths(__file__).temporary_directory() as folder:
             stamp = Path(folder) / "suite-stamp.json"
-            self._stamp(stamp, "abc", [self.One], ["notes/TODO.md"])
-            reused, _affected = self._run(stamp, [], ["notes/TODO.md"], classes=(self.One,), head_tree="abc")
+            self._stamp(stamp, "abc", [self.One], ["docs/TODO.md"])
+            reused, _affected = self._run(stamp, [], ["docs/TODO.md"], classes=(self.One,), head_tree="abc")
         self.assertEqual(reused, {self._name(self.One)})
 
     def test_the_legacy_single_record_file_is_read(self):
         with CasePaths(__file__).temporary_directory() as folder:
             stamp = Path(folder) / "suite-stamp.json"
             stamp.write_text(
-                '{"tree": "abc", "changed": ["notes/TODO.md"], "classes": ["' + self._name(self.One) + '"]}\n',
+                '{"tree": "abc", "changed": ["docs/TODO.md"], "classes": ["' + self._name(self.One) + '"]}\n',
                 encoding="utf-8",
             )
-            reused, _affected = self._run(stamp, [("c1", "abc", ["notes/TODO.md"])], ["notes/TODO.md"])
+            reused, _affected = self._run(stamp, [("c1", "abc", ["docs/TODO.md"])], ["docs/TODO.md"])
         self.assertEqual(reused, {self._name(self.One)})
 
     def test_suite_runner_gets_only_forwarded_arguments(self):

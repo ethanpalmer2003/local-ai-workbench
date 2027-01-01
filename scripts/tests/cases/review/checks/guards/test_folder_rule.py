@@ -65,7 +65,7 @@ class FolderRuleTests(unittest.TestCase):
 
     def test_an_os_area_may_hold_one_platform_file(self):
         ends = inventory_code.folder_validation(
-            [folder("scripts/launchers/runtime/linux", 1, 0), folder("notes/linux", 1, 0)]
+            [folder("scripts/launchers/runtime/linux", 1, 0), folder("docs/linux", 1, 0)]
         )
         self.assertEqual(ends.single, [])
 
@@ -142,7 +142,7 @@ class WorkspaceTotalTests(unittest.TestCase):
             (root / "scripts" / "our_module.py").write_text("x = 1\n", encoding="utf-8")
             (root / "runs" / "state").mkdir(parents=True)
             (root / "runs" / "state" / "run.log").write_text("log\n", encoding="utf-8")
-            (root / "notes").mkdir()
+            (root / "docs").mkdir()
             (root / "README.md").write_text("readme\n", encoding="utf-8")
             totals = inventory_code._workspace_totals(root, owned=set())
             rows = {item.tree: item for item in totals}

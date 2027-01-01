@@ -28,7 +28,7 @@
 - Strata's configured profile and context settings are owned by [tuning](../config/strata/TUNING.md).
 - Qwen4-35B-A3B UD-IQ3_XXS, 2026-12-03:
   - Setup: llama.cpp `qwen4` with `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU` and `--no-jinja`. The GGUF chat template fails jinja parsing.
-  - Placement: 42/42 layers go to Vulkan (15.7 GB buffer). The 10.99 GB PLE is mapped and lazily read ([terms](../config/notes/MODEL-MEMORY.md)).
+  - Placement: 42/42 layers go to Vulkan (15.7 GB buffer). The 10.99 GB PLE is mapped and lazily read ([terms](../config/docs/MODEL-MEMORY.md)).
 
 ### Ladder
 

@@ -1,9 +1,9 @@
 collections:
-  notes:
-    path: notes
+  docs:
+    path: docs
     pattern: "**/*.md"
     context:
-      "": Repository notes
+      "": Repository docs
   agents:
     path: .agents
     pattern: "**/*.md"

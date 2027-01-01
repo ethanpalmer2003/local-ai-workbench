@@ -1,7 +1,7 @@
 # llama.cpp builds and their faults
 
 Installed tags change with `update_frameworks`. A fault here is what this machine saw on that tag, not a claim
-about the commit. Tuning lives in [TUNING.md](TUNING.md). Symptoms: [upstream](../../../notes/UPSTREAM-INDEX.md).
+about the commit. Tuning lives in [TUNING.md](TUNING.md). Symptoms: [upstream](../../../docs/UPSTREAM-INDEX.md).
 
 | Build | Symptom | Response | Source |
 | --- | --- | --- | --- |

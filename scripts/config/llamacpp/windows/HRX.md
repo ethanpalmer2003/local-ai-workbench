@@ -46,6 +46,6 @@
 - Saved local work: the [fix registry](../../../download/frameworks/llamacpp/hrx/fixes/fixes.json), the verified pointer in `runs/framework-state/llamacpp/hrx`, the local-only commits as git bundles in [the framework's local-work folder](../../../download/frameworks/llamacpp/hrx/local-work/README.md), and the `codex/*` branches.
 - Updates revert applied registry patches and fast-forward checkouts clean. patches and compilation run only at build. `build_frameworks --only hrx --build` applies applicable fixes. New builds need scope approval. preserve the working runtime on failure.
 - Upstream availability differs from this custom Windows install. Check support before treating a release as interchangeable.
-- [Pending work](../../../../notes/TODO.md).
+- [Pending work](../../../../docs/TODO.md).
 
 

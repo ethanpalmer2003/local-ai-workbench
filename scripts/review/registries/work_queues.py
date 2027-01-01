@@ -9,9 +9,9 @@ from scripts.config.shared import inference_engines
 from scripts.shared.tables import render_table
 
 QUEUES = (
-    ("notes/TODO.md", "decided work awaiting its turn"),
+    ("docs/TODO.md", "decided work awaiting its turn"),
     (".agents/skills/custom/failure-modes/SKILL.md", "process failures and their guards"),
-    ("notes/UPSTREAM-INDEX.md", "upstream symptoms and the local response"),
+    ("docs/UPSTREAM-INDEX.md", "upstream symptoms and the local response"),
     ("scripts/config/shared/deferred.yaml", "parked things, joined by subject"),
     ("scripts/config/shared/linux/linux_work.yaml", "Linux validation work"),
     ("scripts/config/shared/inference_engines.yaml", "where each inference engine stands"),
@@ -23,14 +23,14 @@ DECISION = "decision"
 EXTERNAL = "external condition"
 NEEDS = (SELF, AUTHORIZATION, DECISION, EXTERNAL)
 SECTION_NEEDS: dict[str, dict[str, str]] = {
-    "notes/TODO.md": {
+    "docs/TODO.md": {
         "Measure engines and models": AUTHORIZATION,
         "Watch for releases": AUTHORIZATION,
         "Work on my own code": SELF,
         "Work that needs the Linux OS": EXTERNAL,
     },
     ".agents/skills/custom/failure-modes/SKILL.md": {"Guarded": SELF, "Unguarded": SELF},
-    "notes/UPSTREAM-INDEX.md": {"Fixed locally": SELF, "No local fix": SELF},
+    "docs/UPSTREAM-INDEX.md": {"Fixed locally": SELF, "No local fix": SELF},
 }
 FILE_NEEDS = {
     "scripts/config/shared/deferred.yaml": EXTERNAL,

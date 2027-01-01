@@ -39,4 +39,4 @@ also require echo handling. Paced files cannot establish acoustic echo cancellat
 | Practice headroom for a heavier LLM | about 5 GiB resident (E4B at Q8 fits. A 27B-class model or Qwen4-35B, 15.7 GiB buffer alone, does not coexist resident) |
 
 [Streaming/VAD groups](CAPABILITIES.md),
-[shared GPU policy](../../../config/notes/SHARED-GPU.md), [pending work](../../../../notes/TODO.md).
+[shared GPU policy](../../../config/docs/SHARED-GPU.md), [pending work](../../../../docs/TODO.md).

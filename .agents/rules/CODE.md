@@ -47,7 +47,7 @@
 ## Imports and paths
 
 - Import heavy or optional dependencies where they are used. Keep python-dotenv optional.
-- Dependencies stay as new as every dependent allows: read `dist-info`, re-lock with uv, delete pins nothing imports. Exact pins need a reason in [PINS](../../notes/PINS.md).
+- Dependencies stay as new as every dependent allows: read `dist-info`, re-lock with uv, delete pins nothing imports. Exact pins need a reason in [PINS](../../docs/PINS.md).
 - Import `project_cfg` from `config/project_config.py` and launcher settings module-qualified from their owner: `base_cfg` from `config/launcher_base.py`, `profile_cfg` from `config/launcher_profiles.py`, `speech_cfg` from `config/launcher_speech.py`.
 - Derive paths from canonical roots, create directories explicitly, and write generated image bytes to the target file.
 

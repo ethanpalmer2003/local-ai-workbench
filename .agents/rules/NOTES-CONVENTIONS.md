@@ -6,10 +6,10 @@
 | --- | --- | --- |
 | hub | every folder's `README.md` and `AGENTS.md`, repo root included | large, 1000 |
 | agent rule | `.agents/`, including skills | medium, 700 |
-| running list | index and status pages under `notes/` and `scripts/tests/notes/`. The rules name them | none |
+| running list | index and status pages under `docs/` and `scripts/tests/notes/`. The rules name them | none |
 | generated page | a page a tool writes. Name starts `GENERATED-`, header names the command | long, 1400 |
-| note | `notes/`, except the running lists | medium, 700 |
-| review record | `notes/REVIEWS.md` | medium, 700 |
+| note | `docs/`, except the running lists | medium, 700 |
+| review record | `../../docs/REVIEWS.md` | medium, 700 |
 | component guide | a component folder or `scripts/tests/notes/`, uppercase name | medium, 700 |
 
 - A document that matches no role fails, so a new kind edits this table.

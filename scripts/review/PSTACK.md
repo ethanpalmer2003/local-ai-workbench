@@ -82,5 +82,5 @@ new rule.
 
 Reopen a triage row only when a new deterministic rule appears or a conditional candidate becomes
 active. A skill that maps to a live workflow stays a handoff procedure, not a checker. When a rule
-needs repository names such as `scripts/`, `notes/` or `benchmarks/`, read them from the review
+needs repository names such as `scripts/`, `docs/` or `benchmarks/`, read them from the review
 review config rather than spelling them in the checker.

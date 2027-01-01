@@ -12,7 +12,7 @@
   Image-to-image adds `init_image` (data URL) and `strength`. sd.cpp proxies them as native fields, and ComfyUI graphs upload and encode the input image.
 - Saving -> `SDCPP_SAVE_OUTPUTS` `SDCPP_OUTPUT_DIR` remains a Path. Saved images are WebP, organized by model and variant under `images/<model-key>/` (`nova3d`, `flux3klein/distilled`, `qwen21/turbo`). The Nova prompt wrapper and request defaults in the proxy apply to Nova only. FLUX/Qwen prompts pass through raw for now.
 - [Tuning](TUNING.md) covers what is in use and what stays unmeasured. Measured screens: [quantized checkpoint](QUANTIZED.md), [quantized memory](Q4-MEMORY.md).
-- Shared residency: CPU text encoder/512 VAE tiles through [shared GPU policy](../notes/SHARED-GPU.md). [Image swapping](../notes/IMAGE-ON-DEMAND.md) uses native management without normal server replacement.
+- Shared residency: CPU text encoder/512 VAE tiles through [shared GPU policy](../docs/SHARED-GPU.md). [Image swapping](../docs/IMAGE-ON-DEMAND.md) uses native management without normal server replacement.
 - Comparison modules: `scripts.benchmarks.media_inputs.sdcpp.sdcpp_backend_compare`, `sdcpp_memory_compare`. Opt-in, fresh/warmup/measured phases, identical seeds/prompts, sampled resources.
 
 ## Prior single-order/backend screens do

@@ -27,7 +27,7 @@ def _yaml_files(base_dir: Path | None = None) -> list[Path]:
     qmd = base / ".qmd"
     if qmd.is_dir():
         files.update(file_sets.files_under(qmd, suffixes))
-    for name in ("scripts", "harness", "bat", "notes", ".agents"):
+    for name in ("scripts", "harness", "bat", "docs", ".agents"):
         root = base / name
         if root.is_dir():
             files.update(file_sets.files_under(root, suffixes))

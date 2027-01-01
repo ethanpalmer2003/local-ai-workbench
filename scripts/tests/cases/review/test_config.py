@@ -70,8 +70,8 @@ class ReviewConfigTests(unittest.TestCase):
         shared = project_config.DATA_DIR / "benchmarks"
         self.assertEqual(review_config._layout(project_config.BASE_DIR, shared), shared)
         self.assertEqual(review_config._layout(Path("/copy"), shared), Path("/copy/data/benchmarks"))
-        inside = project_config.BASE_DIR / "notes"
-        self.assertEqual(review_config._layout(Path("/copy"), inside), Path("/copy/notes"))
+        inside = project_config.BASE_DIR / "docs"
+        self.assertEqual(review_config._layout(Path("/copy"), inside), Path("/copy/docs"))
 
     def test_the_generic_gate_import_does_not_load_component_checks(self):
         modules = (

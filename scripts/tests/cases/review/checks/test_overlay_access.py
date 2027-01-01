@@ -133,7 +133,7 @@ class OverlayAccessTests(unittest.TestCase):
         )
 
     def test_other_file_types_are_ignored(self):
-        self.assertEqual(self._scan("scripts/config/notes.md", "AI_LOCAL_OVERLAY_DIR and data/local_overlay\n"), [])
+        self.assertEqual(self._scan("scripts/config/docs.md", "AI_LOCAL_OVERLAY_DIR and data/local_overlay\n"), [])
 
 
 if __name__ == "__main__":
