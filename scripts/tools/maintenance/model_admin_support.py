@@ -1,12 +1,14 @@
 """Seams, model references and filesystem helpers shared by the model admin."""
 
 import json
+import re
 import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -38,9 +40,37 @@ __all__ = [
     "_print_retirement",
     "_seams",
     "_trash_target",
+    "contains_reference",
+    "move_model_file",
     "move_to_trash",
     "references",
+    "replace_reference",
 ]
+
+
+_REFERENCE_NEIGHBORS = r"A-Za-z0-9_.\-"
+
+
+@lru_cache(maxsize=512)
+def reference_pattern(needle: str) -> re.Pattern[str]:
+    """Match a model label, path, filename or constant without touching a longer neighbouring name."""
+    return re.compile(rf"(?<![{_REFERENCE_NEIGHBORS}]){re.escape(needle)}(?![{_REFERENCE_NEIGHBORS}])")
+
+
+def contains_reference(text: str, needles: Iterable[str]) -> bool:
+    return any(needle and reference_pattern(needle).search(text) for needle in needles)
+
+
+def replace_reference(text: str, source: str, target: str) -> str:
+    if not source:
+        return text
+    return reference_pattern(source).sub(lambda _match: target, text)
+
+
+def move_model_file(source: Path, target: Path) -> None:
+    if source.is_file() and target.resolve() != source.resolve():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        source.rename(target)
 
 
 @dataclass(frozen=True)
@@ -137,6 +167,7 @@ class AdminSeams:
     rewrite_files: Callable[[bool, bool], list[Path]] | None = None
     backup_file: Callable[[Path, str], Path | None] | None = None
     move_to_trash: Callable[[Path, str], None] | None = None
+    move_path: Callable[[Path, Path], None] | None = None
     find_evidence_runs: Callable[[set[str], set[str]], list[Path]] | None = None
     run_model_sync: Callable[[], int] | None = None
     command_replace: Callable[..., int] | None = None
@@ -225,9 +256,9 @@ def _mentions(model: model_cfg.ModelDownload) -> list[Mention]:
             lines = file.read_text(encoding="utf-8-sig", errors="replace").splitlines()
         except OSError:
             continue
-        for number, text in enumerate(lines, 1):
-            if any(needle and needle in text for needle in needles):
-                found.append(Mention(file, number, text.strip()))
+        for number, line in enumerate(lines, 1):
+            if contains_reference(line, needles):
+                found.append(Mention(file, number, line.strip()))
     return found
 
 

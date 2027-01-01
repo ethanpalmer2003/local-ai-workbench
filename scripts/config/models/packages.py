@@ -1,7 +1,12 @@
 """Catalog entries that form one multi-file model package."""
 
+import ast
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
+
+from scripts.config.models import api as models_api
 
 CPU_ONLY_MODELS = frozenset(
     {
@@ -205,3 +210,92 @@ def package_for_member(label: str) -> str | None:
     """Package id when a catalog label belongs to exactly one package."""
     matches = {package.id for package in PACKAGES if label in package.members}
     return next(iter(matches)) if len(matches) == 1 else None
+
+
+def _package_issues(package: ModelPackage, labels: set[str]) -> list[str]:
+    issues: list[str] = []
+    if not package.members:
+        issues.append(f"package has no members: {package.id}")
+    issues.extend(f"{package.id} names unknown model: {member}" for member in package.members if member not in labels)
+    references = [
+        *package.vram_ignore,
+        *(label for phase in package.vram_phases for label in phase),
+        *(label for label, _count in package.vram_cpu_moe),
+    ]
+    issues.extend(
+        f"{package.id} references a model outside its members: {label}"
+        for label in references
+        if label not in package.members
+    )
+    return issues
+
+
+def validate_packages(models: Iterable[Any] | None = None) -> None:
+    """Refuse package metadata that names a missing model or a reference outside its package."""
+    entries = models_api.MODELS if models is None else models
+    labels = {str(model.label) for model in entries}
+    issues: list[str] = []
+    seen: set[str] = set()
+    for package in PACKAGES:
+        if package.id in seen:
+            issues.append(f"duplicate package id: {package.id}")
+        seen.add(package.id)
+        issues.extend(_package_issues(package, labels))
+    issues.extend(
+        f"CPU_ONLY_MODELS names unknown model: {label}" for label in sorted(CPU_ONLY_MODELS) if label not in labels
+    )
+    if issues:
+        raise ValueError("; ".join(sorted(set(issues))))
+
+
+def _package_prune_block(node: ast.Call, label: str, lines: list[str]) -> tuple[str, str] | None:
+    if getattr(node.func, "id", None) != "ModelPackage" or len(node.args) < 3:
+        return None
+    strings = {item.value for item in ast.walk(node) if isinstance(item, ast.Constant) and isinstance(item.value, str)}
+    if label not in strings:
+        return None
+    try:
+        members = tuple(ast.literal_eval(node.args[2]))
+    except (ValueError, SyntaxError):
+        return None
+    if label not in members:
+        return None
+    remaining = tuple(member for member in members if member != label)
+    if not remaining or not _auxiliary_member(label):
+        return ("remove", "")
+    block = "".join(lines[node.lineno - 1 : node.end_lineno])
+    cleaned = re.sub(rf"""["']{re.escape(label)}["']\s*,?[ \t]*""", "", block)
+    return ("replace", cleaned)
+
+
+def prune_package_source(text: str, label: str) -> tuple[str, list[str]]:
+    """Remove a retired model from package metadata.
+
+    A primary member retires its package; a sidecar member is removed from the package. The source is
+    parsed again before it is returned, so a malformed edit becomes a blocker instead of a broken file.
+    """
+    tree = ast.parse(text)
+    lines = text.splitlines(keepends=True)
+    removals: list[tuple[int, int]] = []
+    replacements: list[tuple[int, int, str]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        action = _package_prune_block(node, label, lines)
+        if action is None:
+            continue
+        kind, cleaned = action
+        if kind == "remove":
+            removals.append((node.lineno, node.end_lineno))
+        else:
+            replacements.append((node.lineno, node.end_lineno, cleaned))
+    for start, end in sorted(removals, reverse=True):
+        lines[start - 1 : end] = []
+    for start, end, cleaned in sorted(replacements, reverse=True):
+        lines[start - 1 : end] = [cleaned]
+    updated = "".join(lines)
+    try:
+        ast.parse(updated)
+    except SyntaxError as error:
+        return text, [f"packages.py: pruning {label} left invalid syntax: {error.msg}"]
+    return updated, []

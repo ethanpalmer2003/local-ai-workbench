@@ -66,5 +66,5 @@ def backend_owned_literals(stage_combinations: Iterable[str]) -> dict[str, str]:
     for link in workbench_api.GATEWAY_LINKS.values():
         _add_values(owners, (link["label"], link["href"]), "workbench gateway links")
     _add_values(owners, (model.label for model in model_cfg.MODELS), "model catalog")
-    _add_values(owners, (model.label.split("/", 1)[-1] for model in model_cfg.MODELS), "model catalog short name")
+    _add_values(owners, (model.path.name for model in model_cfg.MODELS), "model catalog short name")
     return owners

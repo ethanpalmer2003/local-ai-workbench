@@ -11,6 +11,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.config.models import catalog
+from scripts.config.models import packages as model_packages
 from scripts.download.models import download_catalog as download
 from scripts.download.models import updates
 from scripts.shared.cli import add_subcommands
@@ -44,6 +45,7 @@ from scripts.tools.maintenance.model_admin_support import (
     _print_retirement,
     _seams,
     _trash_target,
+    contains_reference,
     move_to_trash,
     normalize_catalog,
     references,
@@ -105,7 +107,7 @@ def _command_status(model: model_cfg.ModelDownload) -> int:
 
 
 def _mentions_needle(text: str, needles: set[str]) -> bool:
-    return any(needle and needle in text for needle in needles)
+    return contains_reference(text, needles)
 
 
 def _line_is_only_reference(text: str, needles: set[str]) -> bool:
@@ -116,7 +118,31 @@ def _line_is_only_reference(text: str, needles: set[str]) -> bool:
     return stripped in needles
 
 
-def _prune_metadata_reference(path: Path, label: str) -> tuple[str, list[str]]:
+def _metadata_key(path: Path) -> str:
+    if path.name == "leaderboard_group.json":
+        return "members"
+    if path.name in {"server.json", "model_languages.json"}:
+        return "models"
+    return "results"
+
+
+def _prune_metadata_row(path: Path, row: object, label: str, server_path: str) -> tuple[bool, bool]:
+    if path.name == "leaderboard_group.json":
+        matched = isinstance(row, dict) and row.get("model_id") == label
+        return not matched, matched
+    if path.name == "server.json":
+        matched = isinstance(row, dict) and (
+            row.get("id") == label or str(row.get("path") or "").replace("\\", "/") == server_path
+        )
+        return not matched, matched
+    if isinstance(row, dict) and isinstance(row.get("model_ids"), list) and label in row["model_ids"]:
+        remaining = [item for item in row["model_ids"] if item != label]
+        row["model_ids"] = remaining
+        return bool(remaining), True
+    return True, False
+
+
+def _prune_metadata_reference(path: Path, model: model_cfg.ModelDownload) -> tuple[str, list[str]]:
     """Drop one model label from a metadata JSON entry, removing the entry only when it empties."""
     original = path.read_text(encoding="utf-8-sig", errors="replace")
     try:
@@ -127,24 +153,44 @@ def _prune_metadata_reference(path: Path, label: str) -> tuple[str, list[str]]:
         return original, [f"{display_path(path)}: invalid JSON: {error}"]
     if not isinstance(payload, dict):
         return original, [f"{display_path(path)}: expected a JSON object"]
-    key = "models" if path.name == "model_languages.json" else "results"
+    key = _metadata_key(path)
     rows = payload.get(key)
     if not isinstance(rows, list):
         return original, [f"{display_path(path)}: expected a {key} list"]
     kept = []
     changed = False
+    server_path = "{AI_ROOT}/data/" + model.destination
     for row in rows:
-        if isinstance(row, dict) and isinstance(row.get("model_ids"), list) and label in row["model_ids"]:
-            changed = True
-            remaining = [item for item in row["model_ids"] if item != label]
-            if not remaining:
-                continue
-            row["model_ids"] = remaining
-        kept.append(row)
+        keep, row_changed = _prune_metadata_row(path, row, model.label, server_path)
+        changed = changed or row_changed
+        if keep:
+            kept.append(row)
     if not changed:
         return original, []
     payload[key] = kept
     return json.dumps(payload, indent=2, ensure_ascii=False) + "\n", []
+
+
+def _structural_reference_update(
+    file: Path, text: str, model: model_cfg.ModelDownload, catalog_path: Path
+) -> tuple[bool, str, list[str]]:
+    if _is_metadata_reference(file, catalog_path):
+        updated, problems = _prune_metadata_reference(file, model)
+        return True, updated, problems
+    if file.parent == catalog_path.parent and file.name == "packages.py":
+        updated, problems = model_packages.prune_package_source(text, model.label)
+        return True, updated, problems
+    return False, text, []
+
+
+def _is_metadata_reference(file: Path, catalog_path: Path) -> bool:
+    if file.parent == catalog_path.parent and file.name in {
+        "model_languages.json",
+        "model_quality.json",
+        "leaderboard_group.json",
+    }:
+        return True
+    return file.name == "server.json" and "audiocpp" in file.parts
 
 
 def _strip_references(
@@ -173,8 +219,8 @@ def _strip_references(
     leftovers: list[str] = []
     for file in rewrite(include_docs, include_tests):
         text = file.read_text(encoding="utf-8-sig", errors="replace")
-        if file.parent == catalog_path.parent and file.name in {"model_languages.json", "model_quality.json"}:
-            updated, problems = _prune_metadata_reference(file, model.label)
+        handled, updated, problems = _structural_reference_update(file, text, model, catalog_path)
+        if handled:
             leftovers.extend(problems)
             if updated != text:
                 changed.append((file, updated))
@@ -227,7 +273,9 @@ def _removal_plan(
             if item.path in rewrites and _line_is_only_reference(item.text, needles):
                 expected[item.path] = expected.get(item.path, 0) + 1
         changed, leftovers = _strip_references(model, include_docs, include_tests, expected, seams=active)
-        blockers = [*blockers, *leftovers]
+        changed_files = {file.resolve() for file, _ in changed}
+        kept_mentions = [item for item in found if item.path.resolve() not in changed_files]
+        blockers = [*_blocker_lines(model, refs, kept_mentions), *leftovers]
     if retirement is not None:
         prefixes = ("LLAMACPP_PROFILES[", f"{display_path(PROFILES_PATH)}:", f"{PROFILES_PATH}:")
         blockers = [line for line in blockers if not line.startswith(prefixes)]
@@ -354,10 +402,16 @@ def _command_remove(
 
 
 def _command_add(args: argparse.Namespace) -> int:
+    try:
+        group = project_cfg.model_group(args.label)
+        filename = args.filename or catalog.filename_from_destination(group, args.label)
+    except (KeyError, ValueError) as error:
+        print(f"[FAIL] {error}")
+        return 1
     entry = {
         "category": args.category,
         "label": args.label,
-        "filename": args.filename,
+        "filename": filename,
         "url": args.url,
         "notes": args.notes,
         "sha256": args.sha256,
@@ -563,11 +617,11 @@ def main(argv: list[str] | None = None) -> int:
     remove.add_argument("--download", action="store_true", help="Fetch the replacement first when it is missing")
     remove.add_argument("--force", action="store_true", help="Proceed despite references that were not rewritten")
     remove.add_argument("--apply", action="store_true", help="Edit catalog.json and move files to trash")
-    rename = sub.add_parser("rename", help="Rename a label. references follow, the weight stays put")
+    rename = sub.add_parser("rename", help="Move a model to a new data-relative label path; references follow")
     rename.add_argument("old")
     rename.add_argument("new")
     rename.add_argument(
-        "--apply", action="store_true", help="Rewrite referencing files, rename in catalog.json, regenerate ids"
+        "--apply", action="store_true", help="Rewrite references, move the weight, edit the catalog and regenerate ids"
     )
     rename.add_argument("--include-docs", action="store_true", help="Also rewrite maintained Markdown docs")
     rename.add_argument("--include-tests", action="store_true", help="Also rewrite maintained test fixtures")
@@ -578,10 +632,12 @@ def main(argv: list[str] | None = None) -> int:
     recategorize.add_argument("label")
     recategorize.add_argument("category", choices=catalog.CATEGORIES)
     recategorize.add_argument("--apply", action="store_true", help="Edit the owning catalog and regenerate ids")
-    relocate = sub.add_parser("relocate", help="Change one entry's filename and move its weight")
+    relocate = sub.add_parser("relocate", help="Change one entry's filename and path-derived label, moving its weight")
     relocate.add_argument("label")
     relocate.add_argument("filename")
-    relocate.add_argument("--apply", action="store_true", help="Move the weight and edit the owning catalog")
+    relocate.add_argument(
+        "--apply", action="store_true", help="Move the weight, rewrite references and edit the catalog"
+    )
     replace = sub.add_parser("replace", help="Rewrite references and retire the old model")
     replace.add_argument("old")
     replace.add_argument("new")
@@ -591,8 +647,8 @@ def main(argv: list[str] | None = None) -> int:
     replace.add_argument("--download", action="store_true", help="Fetch the new model first when it is missing")
     add = sub.add_parser("add", help="Append a catalog entry")
     add.add_argument("--category", required=True, choices=catalog.CATEGORIES)
-    add.add_argument("--label", required=True)
-    add.add_argument("--filename", required=True)
+    add.add_argument("--label", required=True, help="Canonical data-relative destination path")
+    add.add_argument("--filename", help="Optional relative filename inside the owner models directory")
     add.add_argument("--url")
     add.add_argument("--notes", default="")
     add.add_argument("--sha256")

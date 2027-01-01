@@ -1,12 +1,12 @@
 # Model catalog
 
-- Source of truth: [catalog.json](catalog.json) (version 1). One entry per model. Edit through `scripts.tools.maintenance.model_admin` or the JSON directly. Looking for new models by category: [NEW-MODELS.md](NEW-MODELS.md), with parameter splits in [FUTURE-MODELS.md](FUTURE-MODELS.md).
+- Source of truth: [catalog.json](catalog.json) (version 1). One entry per model. Edit through `scripts.tools.maintenance.model_admin` or the JSON directly. The label is the exact data-relative destination path and the catalog rejects a mismatch. Looking for new models by category: [NEW-MODELS.md](NEW-MODELS.md), with parameter splits in [FUTURE-MODELS.md](FUTURE-MODELS.md).
 - Policy: track the latest release of each model at `main`. There is no fallback entry and no second copy of the same model kept at an older release. Having more than one model of a kind is the coverage. `model_admin digests` and `updates` report when `main` moved, and the answer is to take the new release, not to pin the old one.
 - Model data roots mirror the backend stage families (`asr`, `image`, `llm`, `tts`, `videogen`); ASR weights sit in `asr/<model-slug>/`, and their framework use comes from the ASR profile metadata (`frameworks` in the model API), not directory names.
-- Group ownership: the group names the component that covers the files and is derived from the label as its longest matching component prefix. Engine-specific speech components keep their models under their own group, including `speech/asr/llamacpp`, `speech/asr/audiocpp` and `speech/asr/whispercpp`. The llama.cpp speech component reuses the shared llama.cpp framework install. One installed copy per model: `model_sync` blocks the review gate on duplicate model content.
+- Group ownership: the group names the component that covers the files; `project_config.model_group()` derives it from the data-path prefix. Model data roots mirror the backend stage families, so the destination top folder must match the stage family for its category. One installed copy per model: `model_sync` blocks the review gate on duplicate model content.
 - Fields: `category` (one of `llm-coding`, `llm-multilingual`, `llm-chat`, `llm-projector`, `asr`,
-  `tts`, `tts-multilingual`, `image`, `videogen`, `embedding`), `label` (canonical id whose prefix is
-  the component owner), `filename`, `url`, `notes`, `sha256`, and `source_page`. For TTS weight
+  `tts`, `tts-multilingual`, `image`, `videogen`, `embedding`), `label` (canonical id equal to the
+  data-relative destination path), `filename`, `url`, `notes`, `sha256`, and `source_page`. For TTS weight
   files, add `speech_class` plus the profile floor. Keep `notes` empty unless it states a fact not covered by other fields. Voice modes stay with the framework or model metadata that declares them.
 - `packages.py` covers the multi-file packages shown on the workbench Models page, plus LoRA modifiers and CPU-only helper assets shown in their own table. A package counts as an image and video model only when it is image/videogen and has at least two primary component files (text encoder, diffusion, VAE and the like); a model plus sidecar files such as PLE, mmproj, VAD, tokenizer or upscaler stays as its own single-file row. Image and video rows also estimate the text encoder and diffusion components separately. Model cards group by the backend stage families (ASR, LLM, Image, TTS, Video), with modifiers and helpers in their own group.
 
@@ -24,9 +24,10 @@
 
 ```text
 python -m scripts.tools.maintenance.model_admin where "llm/coding_models/Qwen4-35B-A3B-UD-IQ4_XS.gguf"
-python -m scripts.tools.maintenance.model_admin add --category llm-coding --label "llamacpp/..." --filename "coding_models/..." --url "https://..." --apply --download
+python -m scripts.tools.maintenance.model_admin add --category llm-coding --label "llm/coding_models/..." --url "https://..." --apply --download
 python -m scripts.tools.maintenance.model_admin remove "<label>" --to "<new-label>" --apply --download
 python -m scripts.tools.maintenance.model_admin remove "<label>" --delete-only --strip-references --apply
+python -m scripts.tools.maintenance.model_admin relocate "<label>" "<new relative filename>" --apply
 python -m scripts.download.models.update_models --dry-run
 python -m scripts.download.models.updates --only "<label>"
 python -m scripts.download.models.model_sync

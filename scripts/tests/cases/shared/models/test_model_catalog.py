@@ -300,14 +300,14 @@ class ModelCatalogTests(unittest.TestCase):
             overlay.write_text(
                 "models:\n"
                 "  - category: llm-coding\n"
-                "    label: llamacpp/overlay-fixture\n"
+                "    label: llm/overlay-fixture.gguf\n"
                 "    filename: overlay-fixture.gguf\n",
                 encoding="utf-8",
             )
             catalog.clear_cache()
             try:
                 self.assertIn(
-                    "llamacpp/overlay-fixture", {model.label for model in catalog.load_catalog(overlay_path=overlay)}
+                    "llm/overlay-fixture.gguf", {model.label for model in catalog.load_catalog(overlay_path=overlay)}
                 )
                 self.assertNotIn("overlay-fixture", catalog.render_ids())
                 self.assertNotIn("overlay-fixture", catalog.render_ids(catalog.load_catalog(overlay=False)))
@@ -360,6 +360,37 @@ class ModelCatalogTests(unittest.TestCase):
                     snapshot_download=lambda **kwargs: calls.append(kwargs),
                 )
         self.assertEqual(calls, [])
+
+    def test_a_label_that_disagrees_with_its_destination_is_refused(self):
+        from scripts.config.models import catalog
+
+        entry = {"category": "llm-coding", "label": "llm/alpha.gguf", "filename": "beta.gguf"}
+        with self.assertRaisesRegex(ValueError, "label must equal"):
+            catalog.validate_entries([entry])
+
+    def test_a_destination_outside_its_stage_family_folder_is_refused(self):
+        from scripts.config.models import catalog
+
+        entry = {"category": "image", "label": "llm/model.gguf", "filename": "model.gguf"}
+        with self.assertRaisesRegex(ValueError, "stage family folder"):
+            catalog.validate_entries([entry])
+
+    def test_package_metadata_names_only_existing_models_and_prunes_retired_members(self):
+        from scripts.config import project_config
+        from scripts.config.models import packages
+
+        packages.validate_packages()
+        source = (project_config.CONFIG_DIR / "models/packages.py").read_text(encoding="utf-8")
+        primary = "asr/qwen3-asr-0.6b-q8_0/Qwen3-ASR-0.6B-Q8_0.gguf"
+        sidecar = "asr/silero-vad/silero-vad-309K-v6.2-F32.gguf"
+        kept, problems = packages.prune_package_source(source, sidecar)
+        self.assertEqual(problems, [])
+        self.assertEqual(kept.count(sidecar), 1)
+        self.assertIn(primary, kept)
+        dropped, problems = packages.prune_package_source(source, primary)
+        self.assertEqual(problems, [])
+        self.assertNotIn("asr/qwen3-asr-0.6b-q8_0", dropped)
+        self.assertIn("asr/qwen3-asr-1.7b-q8_0", dropped)
 
     def test_a_filename_that_disagrees_with_its_destination_is_refused(self):
         from scripts.config.models import catalog

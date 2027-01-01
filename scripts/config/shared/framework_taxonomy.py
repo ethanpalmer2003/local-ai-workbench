@@ -30,6 +30,13 @@ PURPOSE_TREE: tuple[tuple[str, str, tuple[str, ...]], ...] = tuple(
     (family, FAMILY_TITLES[family], leaves) for family, leaves in FAMILY_PURPOSES
 )
 PURPOSES: tuple[str, ...] = tuple(leaf for _parent, _title, leaves in PURPOSE_TREE for leaf in leaves)
+STAGE_PURPOSES: dict[str, tuple[str, ...]] = {
+    "asr": ("asr", "asr-multilingual"),
+    "llm": ("llm-coding", "llm-multilingual", "llm-chat", "llm-projector", "embedding"),
+    "image": ("image",),
+    "tts": ("tts", "tts-multilingual"),
+    "videogen": ("videogen",),
+}
 DEFAULT_STACK = "default-stack"
 DEFAULT_STACK_PURPOSE = "llm-coding"
 _CODING_FRAMEWORKS = {"polystrata": "polystrata", "strata": "strata", "llamacpp": "llamacpp"}
@@ -200,6 +207,14 @@ def service_tools() -> dict[str, tuple[str, ...]]:
     return services
 
 
+def stage_for_category(category: str) -> str | None:
+    """The backend stage family that owns one model category."""
+    for stage, categories in STAGE_PURPOSES.items():
+        if category in categories:
+            return stage
+    return None
+
+
 def purposes_of(framework_id: str) -> tuple[str, ...]:
     """The purposes one framework serves."""
     for framework in FRAMEWORKS:
@@ -256,6 +271,13 @@ def default_framework(purpose: str, target: str) -> str | None:
     if not choice:
         return None
     return coding_default() if choice == DEFAULT_STACK and purpose == DEFAULT_STACK_PURPOSE else choice
+
+
+def _validate_stages() -> None:
+    covered = {category for categories in STAGE_PURPOSES.values() for category in categories}
+    missing = set(PURPOSES) - covered
+    if missing:
+        raise ValueError(f"Framework taxonomy purposes without a stage family: {sorted(missing)}")
 
 
 def _validate_purposes() -> None:
@@ -363,6 +385,7 @@ def _validate_components() -> None:
 
 def _validate() -> None:
     _validate_purposes()
+    _validate_stages()
     _validate_tree()
     _validate_targets()
     _validate_frameworks()

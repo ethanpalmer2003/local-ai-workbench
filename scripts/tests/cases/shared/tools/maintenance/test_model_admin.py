@@ -15,7 +15,7 @@ from scripts.config.models import api as model_cfg
 from scripts.config.models import catalog
 from scripts.config.models.types import ModelDownload
 from scripts.tests.shared.paths import CasePaths
-from scripts.tools.maintenance import model_admin, model_admin_support, model_evidence
+from scripts.tools.maintenance import model_admin, model_admin_labels, model_admin_support, model_evidence
 
 
 def _offline_hub() -> model_admin.updates.Hub:
@@ -79,15 +79,13 @@ class ModelAdminTests(unittest.TestCase):
         model = model_admin._model_for(self.qwen4)
         with CasePaths(__file__).temporary_directory() as folder:
             source = Path(folder) / "labels.py"
-            source.write_text(
-                f'LABELS = (\n    "{model.label}",\n    "keep-{model.label}-suffix",\n)\n', encoding="utf-8"
-            )
+            source.write_text(f'LABELS = (\n    "{model.label}",\n    "keep/{model.label}",\n)\n', encoding="utf-8")
             seams = model_admin.AdminSeams(rewrite_files=lambda *_args: [source])
             changed, leftovers = model_admin._strip_references(model, False, False, seams=seams)
             self.assertEqual(len(changed), 1)
             self.assertNotIn(f'"{model.label}"', changed[0][1])
             self.assertEqual(len(leftovers), 1)
-            self.assertIn("keep-", leftovers[0])
+            self.assertIn("keep/", leftovers[0])
 
     def test_strip_references_prunes_metadata_rows_that_become_empty(self):
         model = model_admin._model_for(self.qwen4)
@@ -199,6 +197,38 @@ class ModelAdminTests(unittest.TestCase):
         self.assertTrue(model_admin._path_matches(part, base))
         self.assertFalse(model_admin._path_matches(project_cfg.DATA_DIR / "models/bar.gguf", base))
 
+    def test_purge_removes_pruned_package_mentions_from_the_blocker_list(self):
+        model = model_admin._model_for("asr/qwen3-asr-0.6b-q8_0/Qwen3-ASR-0.6B-Q8_0.gguf")
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            packages_file = root / "packages.py"
+            packages_file.write_text(
+                "PACKAGES = (\n"
+                "    ModelPackage(\n"
+                '        "asr/test",\n'
+                '        "asr",\n'
+                f'        ("{model.label}",),\n'
+                "    ),\n"
+                ")\n",
+                encoding="utf-8",
+            )
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = model_admin._command_remove(
+                    model,
+                    apply=False,
+                    strip=True,
+                    seams=model_admin.AdminSeams(
+                        references=lambda _model: ([], []),
+                        mentions=lambda _model: [model_admin_support.Mention(packages_file, 5, model.label)],
+                        installed_files=lambda _model: [],
+                        rewrite_files=lambda *_args: [packages_file],
+                        catalog_path=root / "catalog.json",
+                    ),
+                )
+        self.assertEqual(result, 0, output.getvalue())
+        self.assertNotIn("[FAIL] Refusing removal", output.getvalue())
+
     def test_remove_apply_edits_catalog_and_moves_weights(self):
         model = model_admin._model_for(self.qwen4)
         with CasePaths(__file__).temporary_directory() as folder:
@@ -258,42 +288,107 @@ class ModelAdminTests(unittest.TestCase):
             self.assertTrue(ids_file.is_file())
             self.assertEqual(syncs, [True])
 
-    def test_rename_apply_rewrites_references_and_keeps_the_weight(self):
+    def test_rename_apply_rewrites_references_and_moves_the_weight(self):
         old = model_admin._model_for("videogen/vae/ltx-2.5-video-vae-bf16.safetensors")
         new_label = "videogen/vae/ltx-2.5-video-vae-bf16.safetensors-renamed"
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             source = root / "config.py"
             source.write_text(f'MODEL = "{old.label}"\n', encoding="utf-8")
-            trashed: list[Path] = []
+            moved: list[tuple[Path, Path]] = []
             catalog_file, ids_file, syncs, seams = _seam_catalog(
                 root,
                 [catalog.entry_dict(old)],
                 references=lambda _model: ([], []),
                 mentions=lambda _model: [],
                 rewrite_files=lambda *_args: [source],
-                move_to_trash=lambda item, _stamp: trashed.append(item),
+                move_path=lambda source_path, target_path: moved.append((source_path, target_path)),
             )
             self.assertEqual(model_admin.command_rename(old, new_label, apply=True, include_docs=False, seams=seams), 0)
             self.assertIn(new_label, source.read_text(encoding="utf-8"))
             entries = catalog.load_entries(catalog_file)
             self.assertEqual([entry["label"] for entry in entries], [new_label])
-            self.assertEqual(entries[0]["filename"], old.filename)
-            self.assertEqual(trashed, [])
+            self.assertEqual(entries[0]["filename"], "vae/ltx-2.5-video-vae-bf16.safetensors-renamed")
+            self.assertEqual(moved, [(old.path, old.path.with_name("ltx-2.5-video-vae-bf16.safetensors-renamed"))])
             self.assertTrue(ids_file.is_file())
             self.assertEqual(syncs, [True])
 
-    def test_recategorize_apply_changes_only_the_category(self):
-        model = model_admin._model_for("videogen/vae/ltx-2.5-video-vae-bf16.safetensors")
+    def test_relocate_moves_weight_and_updates_the_path_derived_label(self):
+        old = model_admin._model_for("videogen/vae/ltx-2.5-video-vae-bf16.safetensors")
+        filename = "vae/ltx-2.5-video-vae-bf16-v2.safetensors"
+        new_label = "videogen/" + filename
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            source = root / "config.py"
+            source.write_text(f'MODEL = "{old.label}"\n', encoding="utf-8")
+            moved: list[tuple[Path, Path]] = []
+            catalog_file, ids_file, syncs, seams = _seam_catalog(
+                root,
+                [catalog.entry_dict(old)],
+                references=lambda _model: ([], []),
+                mentions=lambda _model: [],
+                rewrite_files=lambda *_args: [source],
+                move_path=lambda source_path, target_path: moved.append((source_path, target_path)),
+            )
+            self.assertEqual(model_admin.command_relocate(old, filename, apply=True, seams=seams), 0)
+            self.assertIn(new_label, source.read_text(encoding="utf-8"))
+            entries = catalog.load_entries(catalog_file)
+            self.assertEqual([(entry["label"], entry["filename"]) for entry in entries], [(new_label, filename)])
+            self.assertEqual(moved, [(old.path, old.path.with_name("ltx-2.5-video-vae-bf16-v2.safetensors"))])
+            self.assertTrue(ids_file.is_file())
+            self.assertEqual(syncs, [True])
+
+    def test_recategorize_apply_changes_only_the_category_within_its_stage(self):
+        model = model_admin._model_for(self.qwen4)
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             catalog_file, _ids_file, syncs, seams = _seam_catalog(root, [catalog.entry_dict(model)])
-            self.assertEqual(model_admin.command_recategorize(model, "image", apply=True, seams=seams), 0)
+            self.assertEqual(model_admin.command_recategorize(model, "llm-chat", apply=True, seams=seams), 0)
             entries = catalog.load_entries(catalog_file)
             self.assertEqual(entries[0]["label"], model.label)
-            self.assertEqual(entries[0]["category"], "image")
+            self.assertEqual(entries[0]["category"], "llm-chat")
             self.assertEqual(entries[0]["filename"], model.filename)
             self.assertEqual(syncs, [True])
+
+    def test_recategorize_refuses_a_category_from_another_stage_root(self):
+        model = model_admin._model_for("videogen/vae/ltx-2.5-video-vae-bf16.safetensors")
+        with CasePaths(__file__).temporary_directory():
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(model_admin.command_recategorize(model, "image", apply=False), 1)
+        self.assertIn("[FAIL]", output.getvalue())
+
+    def test_replacement_does_not_corrupt_a_longer_prefix_label(self):
+        old = ModelDownload(
+            "imagegen",
+            "image/flux2-vae.safetensors",
+            None,
+            "image/flux2-vae.safetensors",
+            filename="flux2-vae.safetensors",
+        )
+        new = ModelDownload(
+            "imagegen",
+            "image/flux2-vae-v2.safetensors",
+            None,
+            "image/flux2-vae-v2.safetensors",
+            filename="flux2-vae-v2.safetensors",
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            source = Path(folder) / "refs.py"
+            source.write_text(
+                'A = "image/flux2-vae.safetensors"\n'
+                'B = "image/flux2-vae-small.safetensors"\n'
+                'C = "flux2-vae.safetensors"\n'
+                'D = "flux2-vae-small.safetensors"\n',
+                encoding="utf-8",
+            )
+            seams = model_admin.AdminSeams(rewrite_files=lambda *_args: [source])
+            changed = model_admin_labels._replacement_changes(old, new, False, False, seams=seams)
+            text = changed[0][1]
+        self.assertIn('A = "image/flux2-vae-v2.safetensors"', text)
+        self.assertIn('B = "image/flux2-vae-small.safetensors"', text)
+        self.assertIn('C = "flux2-vae-v2.safetensors"', text)
+        self.assertIn('D = "flux2-vae-small.safetensors"', text)
 
     def test_normalize_removes_stored_group_field(self):
         model = model_admin._model_for(self.qwen4)

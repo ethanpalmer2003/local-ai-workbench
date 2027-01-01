@@ -78,11 +78,7 @@ class LabelVocabularyTests(unittest.TestCase):
 
         for model in models.models_for("tts"):
             self.assertFalse(hasattr(model, "speech_modes"), model.label)
-            if (
-                not model.label.startswith("speech/both/audiocpp/")
-                or model.path.suffix != ".gguf"
-                or not model.path.is_file()
-            ):
+            if not model.category.startswith("tts") or model.path.suffix != ".gguf" or not model.path.is_file():
                 continue
             self.assertIsInstance(audiocpp_catalog._packaged_spec(model.path), dict)
 

@@ -17,6 +17,7 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
+from scripts.config.models import packages as model_packages
 from scripts.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.config.strata import connections
@@ -257,6 +258,11 @@ def main(argv: list[str] | None = None) -> int:
         "--catalog-only", action="store_true", help="Also list installed files with no runtime registration"
     )
     args = parser.parse_args(argv)
+    try:
+        model_packages.validate_packages()
+    except ValueError as error:
+        print(f"[FAIL] package metadata: {error}")
+        return 1
     report = _check_model_sync(args.group)
     if args.json:
         print(json.dumps({**asdict(report), "in_sync": report.in_sync}, indent=2))

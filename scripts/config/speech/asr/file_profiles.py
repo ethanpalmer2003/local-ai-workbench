@@ -241,6 +241,7 @@ def _configured_frameworks(usage: dict[str, set[str]]) -> None:
         ("llamacpp", speech_cfg.QWEN3_ASR),
         ("llamacpp", speech_cfg.LLAMACPP_COHERE_ASR),
         ("whispercpp", speech_cfg.WHISPERCPP_ASR),
+        ("audiocpp", speech_cfg.AUDIOCPP_VAD),
     ):
         for attribute in ("model", "mmproj"):
             path = getattr(settings, attribute, None)
@@ -251,18 +252,9 @@ def _configured_frameworks(usage: dict[str, set[str]]) -> None:
                 usage.setdefault(label, set()).add(framework)
 
 
-ASR_HELPER_FRAMEWORKS = {"asr/silero-vad/silero_vad_16k.safetensors": ("audiocpp",)}
-
-
-def _helper_frameworks(usage: dict[str, set[str]]) -> None:
-    for label, frameworks in ASR_HELPER_FRAMEWORKS.items():
-        usage.setdefault(label, set()).update(frameworks)
-
-
 def model_frameworks() -> dict[str, tuple[str, ...]]:
     """Canonical framework ids using each ASR catalog model, derived from the ASR profiles."""
     usage: dict[str, set[str]] = {}
     _profile_frameworks(usage)
     _configured_frameworks(usage)
-    _helper_frameworks(usage)
     return {label: tuple(sorted(frameworks)) for label, frameworks in sorted(usage.items())}

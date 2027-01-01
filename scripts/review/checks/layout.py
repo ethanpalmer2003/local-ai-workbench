@@ -51,8 +51,8 @@ def _model_owner_issues() -> list[str]:
         if model.group not in project_cfg.COMPONENTS:
             issues.append(f"Unknown model owner: {model.group}")
             continue
-        if not model.label.startswith(model.group + "/"):
-            issues.append(f"Model label does not match its owner: {model.label}")
+        if model.label != model.destination:
+            issues.append(f"Model label does not equal its destination: {model.label}")
         if not model.path.is_relative_to(project_cfg.component(model.group).models_dir):
             issues.append(f"Model destination does not match its owner: {model.label}")
     return issues

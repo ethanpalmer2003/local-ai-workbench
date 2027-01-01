@@ -146,7 +146,8 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertFalse(rows[0]["installed"])
         self.assertNotIn("roles", rows[0])
         self.assertNotIn("in_use", rows[0])
-        self.assertNotIn("group", rows[0])
+        self.assertEqual(rows[0]["group"], "asr")
+        self.assertEqual(rows[1]["group"], "llm")
 
     def test_models_sort_by_category_then_framework(self):
         def model(label, group, category):

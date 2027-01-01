@@ -8,12 +8,14 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
+from scripts.config.shared.framework_taxonomy import STAGE_PURPOSES
+from scripts.config.shared.framework_taxonomy import stage_for_category as stage_for_category
 from scripts.launchers.shared.services.process import stop_owned
 
 MODES = ("preload", "load_on_first", "per_request", "evictable", "unloaded")
 DEFAULT_MODE = "load_on_first"
 PRIORITY_VALUES = (1, 2, 3, 4, 5)
-STAGES = ("asr", "llm", "image", "tts", "videogen")
+STAGES = tuple(STAGE_PURPOSES)
 
 
 class StageDefaults(NamedTuple):
@@ -27,26 +29,16 @@ class StageDefaults(NamedTuple):
 
 
 STAGE_META = {
-    "asr": StageDefaults("asr", 1, True, "ASR", ("asr", "asr-multilingual")),
-    "tts": StageDefaults("tts", 2, True, "TTS", ("tts", "tts-multilingual")),
-    "image": StageDefaults("image", 3, True, "Image", ("image",)),
-    "llm": StageDefaults(
-        "llm-chat", 4, True, "LLM", ("llm-coding", "llm-multilingual", "llm-chat", "llm-projector", "embedding")
-    ),
-    "videogen": StageDefaults("videogen", 5, True, "Video", ("videogen",)),
+    "asr": StageDefaults("asr", 1, True, "ASR", STAGE_PURPOSES["asr"]),
+    "tts": StageDefaults("tts", 2, True, "TTS", STAGE_PURPOSES["tts"]),
+    "image": StageDefaults("image", 3, True, "Image", STAGE_PURPOSES["image"]),
+    "llm": StageDefaults("llm-chat", 4, True, "LLM", STAGE_PURPOSES["llm"]),
+    "videogen": StageDefaults("videogen", 5, True, "Video", STAGE_PURPOSES["videogen"]),
 }
 STAGE_CATEGORIES = {stage: meta.category for stage, meta in STAGE_META.items()}
 STAGE_TITLES = {stage: meta.title for stage, meta in STAGE_META.items()}
 STAGE_FAMILIES = {stage: meta.categories for stage, meta in STAGE_META.items()}
 SELECT_STAGES = frozenset(stage for stage, meta in STAGE_META.items() if meta.selectable)
-
-
-def stage_for_category(category: str) -> str | None:
-    """The backend stage family that owns one model category."""
-    for stage in STAGES:
-        if category in STAGE_FAMILIES[stage]:
-            return stage
-    return None
 
 
 DEFAULT_PRIORITIES = {stage: meta.priority for stage, meta in STAGE_META.items()}
