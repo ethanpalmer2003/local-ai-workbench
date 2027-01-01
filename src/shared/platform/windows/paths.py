@@ -61,18 +61,18 @@ class WindowsToolPaths:
     rc_exe: Path
 
 
-def _bundled_root(data_dir: Path, env: Mapping[str, str] | None, *parts: str) -> Path:
+def _bundled_root(platform_dir: Path, env: Mapping[str, str] | None, *parts: str) -> Path:
     del env
-    return data_dir.joinpath("windows", *parts)
+    return platform_dir.joinpath(*parts)
 
 
-def rocm_root(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
-    """The bundled Windows TheRock ROCm runtime root under the data directory."""
+def rocm_root(platform_dir: Path, env: Mapping[str, str] | None = None) -> Path:
+    """The Windows TheRock ROCm runtime root under the platform data directory."""
     del env
-    installed = newest_versioned(data_dir / "windows" / "ROCm", "therock-dist-windows-gfx110X-all-")
+    installed = newest_versioned(platform_dir / "ROCm", "therock-dist-windows-gfx110X-all-")
     if installed is not None:
         return installed
-    return _bundled_root(data_dir, None, "ROCm", ROCM_DIST_NAME)
+    return _bundled_root(platform_dir, None, "ROCm", ROCM_DIST_NAME)
 
 
 def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
@@ -81,16 +81,16 @@ def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
     return Path(values.get("AMD_ROCM_ROOT") or ROCM_PROGRAM_ROOT)
 
 
-def vulkan_sdk_dir(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
-    """The bundled Windows Vulkan SDK root under the data directory."""
+def vulkan_sdk_dir(platform_dir: Path, env: Mapping[str, str] | None = None) -> Path:
+    """The Windows Vulkan SDK root under the platform data directory."""
     values = os.environ if env is None else env
     override = values.get("VULKAN_SDK")
     if override:
         return Path(override)
-    installed = newest_versioned(data_dir / "windows" / "VulkanSDK")
+    installed = newest_versioned(platform_dir / "VulkanSDK")
     if installed is not None:
         return installed
-    return _bundled_root(data_dir, None, "VulkanSDK", VULKAN_SDK_VERSION)
+    return _bundled_root(platform_dir, None, "VulkanSDK", VULKAN_SDK_VERSION)
 
 
 def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None] | None = None) -> dict[str, str]:

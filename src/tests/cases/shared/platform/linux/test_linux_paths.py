@@ -12,7 +12,7 @@ class LinuxPathBindingTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             data = Path(folder)
-            root = data / "linux" / "ROCm" / "ubuntu" / "prefix" / "usr"
+            root = data / "ROCm" / "ubuntu" / "prefix" / "usr"
             (root / ".info").mkdir(parents=True)
             (root / ".info" / "version").write_text("7.1.1\n", encoding="utf-8")
             self.assertEqual(linux_paths.rocm_root(data, {}), root)

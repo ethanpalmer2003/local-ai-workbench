@@ -19,7 +19,7 @@ class WindowsPathBindingTests(unittest.TestCase):
 
     def test_windows_paths_use_windows_layout_and_tool_overrides(self):
         data = Path("sample")
-        self.assertEqual(windows_paths.rocm_root(data), data / "windows" / "ROCm" / windows_paths.ROCM_DIST_NAME)
+        self.assertEqual(windows_paths.rocm_root(data), data / "ROCm" / windows_paths.ROCM_DIST_NAME)
         self.assertEqual(windows_paths.rocm_program_root({}), Path(windows_paths.ROCM_PROGRAM_ROOT))
         self.assertEqual(windows_paths.rocm_program_root({"AMD_ROCM_ROOT": "D:/rocm"}), Path("D:/rocm"))
         tools = windows_paths.tool_paths(

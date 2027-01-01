@@ -64,7 +64,7 @@ def _tool_version(name: str, runtime: SourceRuntime) -> str | None:
 
 def _vulkan_current(runtime: SourceRuntime) -> str | None:
     paths = _paths_for(runtime.target)
-    root = paths.vulkan_sdk_dir(runtime.data_dir, os.environ)
+    root = paths.vulkan_sdk_dir(runtime.platform_dir, os.environ)
     if runtime.target == "windows":
         lib = root / "Lib" / "vulkan-1.lib"
         binary = root / "Bin" / "glslc.exe"
@@ -84,7 +84,7 @@ def _vulkan_current(runtime: SourceRuntime) -> str | None:
 
 def _rocm_current(runtime: SourceRuntime) -> str | None:
     paths = _paths_for(runtime.target)
-    root = paths.rocm_root(runtime.data_dir, os.environ)
+    root = paths.rocm_root(runtime.platform_dir, os.environ)
     if not root.exists():
         return None
     version = sources.therock_version(root)

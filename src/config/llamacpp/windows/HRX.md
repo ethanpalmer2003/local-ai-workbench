@@ -16,7 +16,7 @@
 ### 2026-11-27
 
 - 2026-11-27: all four saved patches failed against `3e71ba3ff` and were removed with their manifests. checkouts and snapshots went to trash. Survivors: [local-work bundles](../../../download/frameworks/llamacpp/hrx/local-work/README.md), the verified pointer and this page's revisions.
-- 2026-11-21 merge and build: all three checkouts moved cleanly to llama.cpp `3e71ba3ff`, HRX `b6ad3f37e` and rocm-systems `6ac2f27c18`. ROCr needs `Clang_DIR`/`LLVM_DIR` from `data/windows/ROCm/therock-dist-windows-gfx110X-all-10.2.0a20260927/lib/llvm/lib/cmake`. HRX needs `AMDF_BUILD`, `IREE_ROCM_PATH` and the current venv's Python, which `hrx/windows/build.py` passes. Llama.cpp needs `hrx_DIR`, `loomc_DIR` and [packages.cmake](../../../download/frameworks/llamacpp/hrx/packages.cmake), for sibling test targets.
+- 2026-11-21 merge and build: all three checkouts moved cleanly to llama.cpp `3e71ba3ff`, HRX `b6ad3f37e` and rocm-systems `6ac2f27c18`. ROCr needs `Clang_DIR`/`LLVM_DIR` from `runs/state/platform/ROCm/therock-dist-windows-gfx110X-all-10.2.0a20260927/lib/llvm/lib/cmake`. HRX needs `AMDF_BUILD`, `IREE_ROCM_PATH` and the current venv's Python, which `hrx/windows/build.py` passes. Llama.cpp needs `hrx_DIR`, `loomc_DIR` and [packages.cmake](../../../download/frameworks/llamacpp/hrx/packages.cmake), for sibling test targets.
 - 2026-11-21 latest stack: llama.cpp `llama-server`, `llama-cli` and `test-backend-ops` now build
   against `hrx-system` `b6ad3f37e`.
 - That needed one registered patch, `llamacpp-hrx-api-port`: every transfer call moves to its

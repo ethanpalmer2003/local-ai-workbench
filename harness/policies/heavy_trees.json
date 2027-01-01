@@ -5,7 +5,6 @@
     "data/output",
     "data/videogen",
     "data/voices",
-    "data/windows",
     "frameworks/coding_agent",
     "frameworks/comfyui",
     "frameworks/llm/llamacpp",
@@ -14,6 +13,7 @@
     "runs/framework-state/coding_agent",
     "runs/framework-state/strata",
     "runs/shared-state/cache",
+    "runs/state/platform",
     "runs/state/tools",
     "trash"
   ]

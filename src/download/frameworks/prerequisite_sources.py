@@ -74,7 +74,7 @@ class SourceRuntime:
     """Collaborators and roots one prerequisite check or update reads."""
 
     target: str = platform_api.TARGET
-    data_dir: Path = project_cfg.DATA_DIR
+    platform_dir: Path = project_cfg.PLATFORM_DATA_DIR
     tool_bin_dir: Path = project_cfg.TOOL_BIN_DIR
     get: Callable[..., HttpResponse] = requests.get
     head: Callable[..., HttpResponse] = requests.head
@@ -256,7 +256,7 @@ def _find_vulkan_root(root: Path) -> Path | None:
 
 def install_vulkan(version: str, runtime: SourceRuntime) -> tuple[int, str]:
     """Install the aged LunarG Vulkan SDK under the platform data directory."""
-    parent = runtime.data_dir / runtime.target / "VulkanSDK"
+    parent = runtime.platform_dir / "VulkanSDK"
     destination = parent / version
     parent.mkdir(parents=True, exist_ok=True)
     url = vulkan_download_url(version, runtime.target)
@@ -358,7 +358,7 @@ def therock_version(root: Path) -> str | None:
 
 def install_therock(release: TheRockRelease, runtime: SourceRuntime) -> tuple[int, str]:
     """Download and unpack the TheRock ROCm tarball under the platform ROCm folder."""
-    parent = runtime.data_dir / runtime.target / "ROCm"
+    parent = runtime.platform_dir / "ROCm"
     destination = parent / Path(release.name).name.removesuffix(".tar.gz")
     parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -402,7 +402,7 @@ def install_ubuntu_rocm(version: str, runtime: SourceRuntime) -> tuple[int, str]
     urls = ubuntu_rocm_urls(output)
     if not urls:
         return 1, "apt-get returned no Ubuntu ROCm package URLs"
-    parent = runtime.data_dir / "linux" / "ROCm" / "ubuntu"
+    parent = runtime.platform_dir / "ROCm" / "ubuntu"
     root = parent / "prefix"
     parent.mkdir(parents=True, exist_ok=True)
     try:

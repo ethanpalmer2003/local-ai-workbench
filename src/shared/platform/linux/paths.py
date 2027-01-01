@@ -26,16 +26,16 @@ HSA_RUNTIME_NAME = "hsa-runtime64.so.1"
 ROCM_PROGRAM_ROOT = "/opt/rocm"
 
 
-def rocm_root(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
-    """The installed TheRock ROCm root, the system root, or the configured override."""
+def rocm_root(platform_dir: Path, env: Mapping[str, str] | None = None) -> Path:
+    """The installed Ubuntu ROCm root, TheRock fallback, system root or configured override."""
     values = os.environ if env is None else env
     override = values.get("AMD_ROCM_ROOT")
     if override:
         return Path(override)
-    ubuntu = data_dir / "linux" / "ROCm" / "ubuntu" / "prefix" / "usr"
+    ubuntu = platform_dir / "ROCm" / "ubuntu" / "prefix" / "usr"
     if (ubuntu / ".info" / "version").is_file() or (ubuntu / "bin" / "hipcc").is_file():
         return ubuntu
-    installed = newest_versioned(data_dir / "linux" / "ROCm", "therock-dist-linux-gfx110X-all-")
+    installed = newest_versioned(platform_dir / "ROCm", "therock-dist-linux-gfx110X-all-")
     if installed is not None:
         return installed
     return Path(ROCM_PROGRAM_ROOT)
@@ -46,13 +46,13 @@ def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
     return rocm_root(Path(), env)
 
 
-def vulkan_sdk_dir(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
+def vulkan_sdk_dir(platform_dir: Path, env: Mapping[str, str] | None = None) -> Path:
     """The installed LunarG Vulkan SDK root, the system root, or the configured override."""
     values = os.environ if env is None else env
     override = values.get("VULKAN_SDK")
     if override:
         return Path(override)
-    installed = newest_versioned(data_dir / "linux" / "VulkanSDK")
+    installed = newest_versioned(platform_dir / "VulkanSDK")
     if installed is not None:
         return installed
     return Path("/usr")

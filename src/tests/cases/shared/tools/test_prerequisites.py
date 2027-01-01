@@ -35,7 +35,7 @@ class FakeResponse:
 def _runtime(**kwargs):
     defaults = {
         "target": "linux",
-        "data_dir": Path("sample"),
+        "platform_dir": Path("sample"),
         "tool_bin_dir": Path("sample-tools"),
         "now": lambda: NOW,
         "which": lambda _name: None,

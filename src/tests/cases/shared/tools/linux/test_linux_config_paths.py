@@ -3,7 +3,9 @@
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from src.config import project_config as project_cfg
 from src.tests.shared.model_free import fixture_processes
@@ -11,16 +13,21 @@ from src.tests.shared.model_free import fixture_processes
 
 class LinuxDerivationTests(unittest.TestCase):
     def _fresh_linux(self, script: str) -> subprocess.CompletedProcess[str]:
-        env = {**os.environ, "PYTHONPATH": str(project_cfg.BASE_DIR)}
-        completed = subprocess.run(
-            [sys.executable, "-c", script],
-            cwd=project_cfg.BASE_DIR,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=120,
-            check=False,
-        )
+        with tempfile.TemporaryDirectory() as folder:
+            env = {
+                **os.environ,
+                "PYTHONPATH": str(project_cfg.BASE_DIR),
+                "AI_PLATFORM_DATA_DIR": str(Path(folder) / "platform"),
+            }
+            completed = subprocess.run(
+                [sys.executable, "-c", script],
+                cwd=project_cfg.BASE_DIR,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         return completed
 

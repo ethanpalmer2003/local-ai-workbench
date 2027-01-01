@@ -29,21 +29,21 @@ Visual Studio bootstrapper `Last-Modified` header. Missing stamps count as aged 
 | --- | --- | --- | --- |
 | CMake | Both | Native and framework source builds | Workspace tool binary directory |
 | Ninja | Both | Native builds with the Ninja generator | Workspace tool binary directory |
-| Vulkan SDK | Both | Vulkan builds for llama.cpp and Whisper, shader compilation | Target data Vulkan SDK folder, newest version |
-| ROCm SDK | Both | HIP builds and runtime for llama.cpp HIP, HRX, PolyStrata and Caldera | Linux Ubuntu ROCm packages under the target ROCm prefix, Windows newest TheRock archive |
+| Vulkan SDK | Both | Vulkan builds for llama.cpp and Whisper, shader compilation | Platform data Vulkan SDK folder, newest version |
+| ROCm SDK | Both | HIP builds and runtime for llama.cpp HIP, HRX, PolyStrata and Caldera | Linux Ubuntu ROCm packages under the platform ROCm prefix, Windows newest TheRock archive |
 | Visual Studio Build Tools | Windows | C++ compiler, linker and Windows 11 SDK for native builds | System Build Tools install directory |
 
-The Linux row unpacks Ubuntu ROCm packages into the target ROCm prefix. Ubuntu
+The Linux row unpacks Ubuntu ROCm packages into the platform ROCm prefix. Ubuntu
 ships ROCm 7.1 (hipcc 7.1.1, runtime 7.1.52801). Windows extracts the stable TheRock archive with `hipcc`, clang, HIP runtime libraries, `hipcub` and `rocprim`. CMake and Ninja install from PyPI
 platform wheels into the workspace tool binary directory, which native build paths prepend to
 `PATH`. Visual Studio installs `Microsoft.VisualStudio.Workload.VCTools`,
 `Microsoft.VisualStudio.Component.Windows11SDK.26100` and recommended components and needs
 elevation.
 
-Installed folders resolve through [windows/paths.py](../../shared/platform/windows/paths.py) and
-[linux/paths.py](../../shared/platform/linux/paths.py). Each binding selects the newest installed
-version and keeps its prior constant as fallback. Environment overrides stay accepted by those
-bindings.
+Host SDKs live under `runs/state/platform`, keeping shared `data/` OS-agnostic. Bindings in
+[windows/paths.py](../../shared/platform/windows/paths.py) and
+[linux/paths.py](../../shared/platform/linux/paths.py) pick the newest installed version and keep
+prior constants as fallback. Environment overrides remain.
 
 ## OS-managed prerequisites
 

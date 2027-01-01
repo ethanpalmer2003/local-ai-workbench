@@ -70,9 +70,9 @@ def windows_tool_paths() -> windows_paths.WindowsToolPaths:
     return windows_paths.tool_paths()
 
 
-def rocm_dist_dir(data_dir: Path) -> Path:
+def rocm_dist_dir(platform_dir: Path) -> Path:
     """The AMD ROCm root this target uses for runtime builds."""
-    return _paths.rocm_root(data_dir)
+    return _paths.rocm_root(platform_dir)
 
 
 def rocm_program_root() -> Path:
@@ -80,9 +80,9 @@ def rocm_program_root() -> Path:
     return _paths.rocm_program_root()
 
 
-def vulkan_sdk_dir(data_dir: Path) -> Path:
+def vulkan_sdk_dir(platform_dir: Path) -> Path:
     """The Vulkan SDK root this target uses for source builds."""
-    return _paths.vulkan_sdk_dir(data_dir)
+    return _paths.vulkan_sdk_dir(platform_dir)
 
 
 def open_url(url: str) -> bool:

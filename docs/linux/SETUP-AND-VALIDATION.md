@@ -27,7 +27,7 @@ Framework installs and model runs are open. Per-family status:
 
 One checkout per OS shares `data/` through `AI_DATA_DIR`. Weights read the same (2026-12-10:
 202 GiB in 97 files). Shared: weights, corpora, outputs, voices and `data/.env`. Per OS: `.venv`,
-`frameworks/` and target SDK folders. NTFS works. Linux loses exec bits and symlinks. In
+`frameworks/` and `runs/state/platform`. NTFS works. Linux loses exec bits and symlinks. In
 WSL2, clone inside Linux home and point `AI_DATA_DIR` at the shared folder, not `/mnt/`.
 
 ### Reuse and recreate
