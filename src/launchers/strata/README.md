@@ -1,11 +1,11 @@
 # Strata with a coding harness
 
 ```text
-<repo>/bin/windows/launch_strata_pi_agent.bat
-<repo>/bin/windows/launch_strata_pi_agent.bat --client oppi
-<repo>/bin/windows/launch_strata_pi_agent.bat --client codex
-<repo>/bin/windows/launch_strata_pi_agent.bat --no-start
-<repo>/bin/windows/launch_strata_pi_agent.bat --config C:/path/to/native-config.json
+python -m src.launchers.strata.strata_pi
+python -m src.launchers.strata.strata_pi --client oppi
+python -m src.launchers.strata.strata_pi --client codex
+python -m src.launchers.strata.strata_pi --no-start
+python -m src.launchers.strata.strata_pi --config C:/path/to/native-config.json
 ```
 
 - `--client` chooses `oppi`, `pi` or `codex`, all using the configured local Strata model.

@@ -4,7 +4,7 @@
 - Which profile to run, what it was measured at and what stays unmeasured: [TUNING.md](TUNING.md).
 - Switching: `--config <repo>/src/config/strata/<model>.json` (generated) on the launch bat, or edit `STRATA.config_path`. A loaded model keeps its settings until restart.
 - Saved connection loading: [connections.py](connections.py). Default location: `STRATA.config_path` in [clients.py](../coding_agent/clients.py).
-- Alternate file: `<repo>/bin/windows/launch_strata_pi_agent.bat --config C:/path/to/config.json`.
+- Alternate file: `python -m src.launchers.strata.strata_pi --config C:/path/to/config.json`.
 
 ## Launch host/port/API key
 

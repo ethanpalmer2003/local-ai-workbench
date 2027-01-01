@@ -35,7 +35,7 @@ ALL_SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         base_cfg.LLAMACPP_SERVICE.port,
         "llamacpp",
         _llamacpp_internal_port(),
-        launch="bin/windows/launch_llamacpp_pi_agent.bat",
+        launch="bin/windows/launch_llamacpp_agent.bat",
         gateway=True,
     ),
     "audiocpp": ServiceEndpoint(

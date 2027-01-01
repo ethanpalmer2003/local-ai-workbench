@@ -1,10 +1,10 @@
 # llama.cpp launchers
 
 ```text
-<repo>/bin/windows/launch_llamacpp_pi_agent.bat
+<repo>/bin/windows/launch_llamacpp_agent.bat
 ```
 
-- Client variants: Oppi (the local pick) and Pi, active local harnesses with `qwen4`. `--client none` starts without a coding client.
+- Uses the default coding harness with `qwen4`. `--client` overrides it and `--client none` starts without a coding client.
 - Backend-only module: `src.launchers.llamacpp.llamacpp`. `--probe` starts the chosen profile, sends one request, reports the reply and timings, and stops the server.
 - Selection: `LLAMACPP_DEFAULT_BUILD`, `LLAMACPP_ACTIVE_CODING_AGENT_PROFILE`, `LLAMACPP_SERVICE` and `LLAMACPP_BUILDS`.
 - One llama.cpp default serves every use: `LLAMACPP_DEFAULT_BUILD` (`vulkan`, the rolling build) is what coding, the embedding server and the Kobold no-model arm resolve through `llamacpp_build()`. `LLAMACPP_CODING_BUILD` and `LLAMACPP_EMBEDDINGS_BUILD` override it per use when one needs another build. `vulkan-stable` stays installed as the fallback, and `rocm-lemonade` and `hrx` stay selectable by name.

@@ -188,18 +188,18 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
         purpose=("Land one change: stage, commit through the scoped hooks, and push.", 'Flags: -m "message"'),
     ),
     BatchCommand(
-        path="launch_llamacpp_pi_agent",
-        title="Pi",
+        path="launch_llamacpp_agent",
+        title="llama.cpp Coding Agent",
         module="src.launchers.llamacpp.llamacpp_pi",
         purpose=(
             "Thin wrapper - all logic lives in the Python module.",
             "Any override goes through %* below - no need to edit this file.",
             "Examples:",
-            "  launch_llamacpp_pi_agent.bat --ini-profile qwen4",
-            "  launch_llamacpp_pi_agent.bat --ini-profile glimmer",
-            "  launch_llamacpp_pi_agent.bat --ini-set ctx-size=131072",
-            "  launch_llamacpp_pi_agent.bat --ini-skip --ini-set ctx-size=131072",
-            "- Default agent is Oppi. Choose another with --client pi|oppi|none.",
+            "  launch_llamacpp_agent.bat --ini-profile qwen4",
+            "  launch_llamacpp_agent.bat --ini-profile glimmer",
+            "  launch_llamacpp_agent.bat --ini-set ctx-size=131072",
+            "  launch_llamacpp_agent.bat --ini-skip --ini-set ctx-size=131072",
+            "- Uses the default coding harness. Pass --client to override.",
         ),
     ),
     BatchCommand(
@@ -215,7 +215,12 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
             "  launch_nonlocal_agent.bat --harness freehand",
         ),
     ),
-    BatchCommand(path="launch_strata_pi_agent", title="Strata Pi", module="src.launchers.strata.strata_pi"),
+    BatchCommand(
+        path="launch_polystrata_agent",
+        title="PolyStrata Coding Agent",
+        module="src.launchers.coding_local",
+        purpose=("Default local coding route.",),
+    ),
     BatchCommand(
         path="manage/manage_cleanup_state",
         title="Cleanup State",
@@ -300,7 +305,7 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
         module="src.tools.maintenance.workbench_autostart",
         purpose=(
             "Register the always-on workbench at logon. It loads no model and starts no service by itself.",
-            "Linux writes the systemd user unit; Windows registers the logon task.",
+            "Linux writes the systemd user unit. Windows registers the logon task.",
         ),
     ),
     BatchCommand(
