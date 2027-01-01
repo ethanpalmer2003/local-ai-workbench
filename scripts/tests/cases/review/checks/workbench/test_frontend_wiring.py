@@ -47,7 +47,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertIn("llm-tts-image", owners)
         self.assertIn("bat/windows/browser/comfyui/launch_comfyui.bat", owners)
         self.assertIn("/gateway/sdcpp/", owners)
-        self.assertIn("/practice", owners)
+        self.assertIn("/language-practice/", owners)
 
     def test_backend_owned_literals_include_coding_rows_and_modes(self):
         metadata = frontend_wiring.ui_metadata.ui_metadata()
@@ -88,7 +88,7 @@ class EmittedKeyTests(unittest.TestCase):
     def test_a_ui_route_outside_api_metadata_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "view.js"
-            path.write_text("const route = '/practice?embed=workbench';\n", encoding="utf-8")
+            path.write_text("const route = '/language-practice?embed=workbench';\n", encoding="utf-8")
             issues = frontend_core.literal_issues([path], {})
         self.assertTrue(any("UI route outside" in issue for issue in issues))
 
@@ -105,6 +105,8 @@ class EmittedKeyTests(unittest.TestCase):
 
     def test_workbench_groups_mirror_backend_stages_and_default_frameworks(self):
         self.assertEqual(frontend_wiring._workbench_group_issues(), [])
+        self.assertEqual(frontend_wiring._frontend_surface_duplication_issues(), [])
+        self.assertEqual(frontend_wiring._python_surface_duplication_issues(), [])
         self.assertEqual(frontend_wiring._workbench_naming_issues(frontend_wiring.ui_metadata.ui_metadata()), [])
         self.assertEqual(frontend_wiring._workbench_endpoint_issues(), [])
         self.assertEqual(frontend_wiring._workbench_workspace_issues(), [])
@@ -132,6 +134,28 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_wiring._nonlocal_provider_literal_issues("row.label", providers), [])
         issues = frontend_wiring._nonlocal_provider_literal_issues("const label = 'OpenRouter';", providers)
         self.assertTrue(any("hardcodes provider label" in issue for issue in issues))
+
+    def test_frontend_surface_literals_are_caught(self):
+        tokens = frontend_wiring._surface_tokens()
+        label_hits = frontend_wiring._surface_literal_hits("const title = 'Compare-TTS';\n", tokens)
+        self.assertEqual([(token, owner) for _line, token, owner in label_hits], [("Compare-TTS", "speech page label")])
+        route_hits = frontend_wiring._surface_literal_hits(
+            "const href = '/language-practice?embed=workbench';\n", tokens
+        )
+        self.assertTrue(any(surface == "/language-practice" for _line, surface, _owner in route_hits))
+        html_hits = frontend_wiring._html_surface_hits("<h1>Full stack test</h1><p>Images cleared.</p>", tokens)
+        self.assertEqual(
+            [(token, owner) for _line, token, owner in html_hits], [("Full stack test", "speech page label")]
+        )
+
+    def test_python_surface_literals_need_one_owner(self):
+        with tempfile.TemporaryDirectory() as folder:
+            first = Path(folder) / "first.py"
+            second = Path(folder) / "second.py"
+            first.write_text("ROUTE = '/compare-tts/'\n", encoding="utf-8")
+            second.write_text("ROUTE = '/compare-tts/'\n", encoding="utf-8")
+            owners = frontend_wiring._python_surface_owners([first, second], ["/compare-tts/"])
+        self.assertEqual(len(owners["/compare-tts/"]), 2)
 
     def test_surface_name_aliases_are_reported(self):
         issues = frontend_wiring._surface_naming_issues(

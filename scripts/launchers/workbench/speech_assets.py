@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import speech_views
 
 SPEECH_DIR = project_cfg.WORKBENCH_SPEECH_UI_DIR
 BROWSER_DIR = project_cfg.WORKBENCH_BROWSER_UI_DIR
@@ -10,14 +11,14 @@ HTML = "text/html; charset=utf-8"
 JS = "text/javascript"
 CSS = "text/css"
 
+VIEWS_JS_ROUTE = "/speech-views.js"
+PAGE_ROUTES: dict[str, tuple[Path, str]] = {
+    route: (SPEECH_DIR / "speech.html", HTML)
+    for page in speech_views.SPEECH_PAGES
+    for route in (page.route.rstrip("/"), page.route)
+}
 ROUTES: dict[str, tuple[Path, str]] = {
-    "/practice": (SPEECH_DIR / "speech.html", HTML),
-    "/fullstacktest": (SPEECH_DIR / "speech.html", HTML),
-    "/fullstacktest/": (SPEECH_DIR / "speech.html", HTML),
-    "/comparison": (SPEECH_DIR / "speech.html", HTML),
-    "/comparison/": (SPEECH_DIR / "speech.html", HTML),
-    "/modelsettings": (SPEECH_DIR / "speech.html", HTML),
-    "/modelsettings/": (SPEECH_DIR / "speech.html", HTML),
+    **PAGE_ROUTES,
     "/speech.css": (SPEECH_DIR / "speech.css", CSS),
     "/shared/io.css": (project_cfg.WORKBENCH_SHARED_CSS, CSS),
     "/practice-models.js": (SPEECH_DIR / "practice-models.js", JS),
@@ -42,6 +43,8 @@ def entry(path: str) -> tuple[Path, str] | None:
 
 def read(path: str) -> tuple[bytes, str] | None:
     """Read one asset route for the speech proxies and standalone speech servers."""
+    if path == VIEWS_JS_ROUTE:
+        return (speech_views.javascript().encode("utf-8"), JS)
     item = entry(path)
     return (item[0].read_bytes(), item[1]) if item is not None else None
 
@@ -60,16 +63,16 @@ PRACTICE_MANAGEMENT_ROUTES = frozenset(
 NON_PRACTICE_MOUNTED_ROUTES = frozenset(
     {
         "/",
-        "/fullstacktest",
-        "/fullstacktest/",
-        "/comparison",
-        "/comparison/",
-        "/modelsettings",
-        "/modelsettings/",
         "/comparison.js",
         "/manifest.webmanifest",
         "/props",
         "/slots",
+        *(
+            route
+            for page in speech_views.SPEECH_PAGES
+            if page.view != "practice"
+            for route in (page.route.rstrip("/"), page.route)
+        ),
     }
 )
 

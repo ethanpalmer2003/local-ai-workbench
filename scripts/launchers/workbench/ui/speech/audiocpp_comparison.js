@@ -2,6 +2,8 @@
 (() => {
   const view = document.documentElement?.dataset.view;
   if (view && view !== 'comparison') return;
+  const page = (globalThis.SPEECH_VIEWS || []).find((item) => item.view === 'comparison');
+  const viewTitle = page?.label || '';
   const voices = document.getElementById('comparison-voices');
   const models = document.getElementById('comparison-models');
   const variants = document.getElementById('comparison-variants');
@@ -237,7 +239,7 @@
     empty?.remove();
     const batch = document.createElement('section');
     const heading = document.createElement('h2');
-    heading.textContent = 'Comparison';
+    heading.textContent = viewTitle;
     const input = document.createElement('p');
     input.className = 'text';
     input.textContent = text;

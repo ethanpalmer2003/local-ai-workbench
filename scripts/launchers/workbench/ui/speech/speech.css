@@ -9,11 +9,11 @@
   .page-head h1 { margin:0; }
   h1 { margin:0 0 4px; } h2 { margin:14px 0 8px; }
   /* Shared controls: views only decide which controls are visible. */
-  #workspace-options { display:flex; flex-wrap:wrap; align-items:end; gap:8px; }
+  #workspace-options { display:none; }
   #workspace-options>:is(header,h2,p,section,details) { flex-basis:100%; }
   #workspace-options label { flex:0 1 auto; min-width:0; max-width:100%; }
   #model-settings { display:flex; flex-direction:column; gap:8px; width:100%; }
-  /* Model choices and stage load/unload live in the workbench Settings slider; the controls stay in the DOM because the shared controller reads their values. */
+  /* Model choices and stage load/unload live in the workbench Model settings panel; the controls stay in the DOM because the shared controller reads their values. */
   :is(#model-settings,#media-test) .lifecycle-toggle { display:none!important; }
   /* The full stack test keeps the image prompt and action in the page body. */
   #media-test { width:min(760px,100%); margin:12px auto 0; display:flex; flex-direction:column; gap:8px; }
@@ -151,36 +151,20 @@
   html[data-hosted=true] .chat { width:100%; margin:0; }
   html[data-hosted=true] .page-head { display:none!important; }
   html[data-hosted=true][data-view=comparison] #comparison > h2 { display:none!important; }
-  /* Workbench Model settings owns model choices; hosted Full stack test keeps only the test settings drawer. */
-  html[data-hosted=true]:not([data-view=test]) #settings-toggle,
-  html[data-hosted=true]:not([data-view=test]) #settings-panel,
-  html[data-hosted=true]:not([data-view=test]) #settings-backdrop { display:none!important; }
-  html[data-hosted=true][data-view=test] .page-head { display:flex!important; }
-  html[data-hosted=true][data-view=test] .page-head .page-title { display:none!important; }
-  html[data-hosted=true][data-view=test] #workspace-options { display:none!important; }
   /* Residency state and lifecycle notes live in the workbench Model panel. */
   html[data-hosted=true] .residency, html[data-hosted=true] #lifecycle-note,
   html[data-embedded=true] .residency, html[data-embedded=true] #lifecycle-note { display:none!important; }
   .chat { width:min(1120px,100%); margin:0 auto; }
   .workspace .page-head { align-items:flex-end; justify-content:flex-start; }
   .rail { display:flex; flex-direction:column; gap:8px; }
-  #settings-backdrop { z-index:30; }
-  #settings-panel { width:min(880px,100%); padding:14px; z-index:40; transform:translateX(-102%); visibility:hidden; transition:transform .2s ease, visibility .2s; }
-  #settings-panel.open { transform:none; visibility:visible; }
   /* Practice keeps only the conversation and the inline language and prompt section. */
-  html[data-view=practice] .test-only,
-  html[data-view=practice] #settings-toggle,
-  html[data-view=practice] #settings-panel,
-  html[data-view=practice] #settings-backdrop { display:none!important; }
+  html[data-view=practice] .test-only { display:none!important; }
   /* Workbench Model settings shows one settings panel without chat or diagnostics in one panel color. */
   html[data-view=settings] body { background:var(--panel); overflow:hidden; }
   html[data-view=settings] .page-head,
-  html[data-view=settings] #settings-toggle,
-  html[data-view=settings] #settings-backdrop,
   html[data-view=settings] .chat,
   html[data-view=settings] #test-diagnostics { display:none!important; }
   html[data-view=settings] .workspace { padding:0; display:flex; flex-direction:column; gap:8px; }
-  html[data-view=settings] #settings-panel,
   html[data-view=settings] #workspace-options,
   html[data-view=settings] #model-settings,
   html[data-view=settings] #media-test { display:contents; }
@@ -191,11 +175,8 @@
   html[data-view=settings] #image-choice { order:4; }
   html[data-view=settings] #video-choice { order:5; }
   html[data-view=settings] #settings { order:6; }
-  html[data-view=settings] #settings { display:none!important; }
   html[data-view=settings] #interim-transcript,
   html[data-view=settings] #media-test figure { display:none!important; }
-  html[data-view=settings] #settings-panel { width:auto; overflow:visible; visibility:visible; }
-  html[data-view=settings] #settings-panel > .panel-head { display:none; }
   html[data-view=settings] :is(#enable-tts,#enable-llm,#enable-image) { display:none!important; }
   html:not([data-view=practice]) :is(#language-settings,.language-pickers,.multilingual-pickers) { display:none!important; }
   .multilingual-pickers { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px; flex-basis:100%; }
@@ -205,7 +186,7 @@
   .multilingual-pickers #practice-multilingual-llm { max-width:15rem; }
   html[data-view=practice] .page-head { align-items:flex-end; justify-content:flex-start; }
   html[data-view=practice] .page-head .rail { display:none; }
-  /* Full stack test keeps conversation, composer image actions and measurements; Comparison keeps speech batches; image comparison lives in Images. */
+  /* Full stack test keeps conversation, composer image actions and measurements; Compare-TTS keeps speech batches; image comparison lives in Images. */
   html[data-view=test] #comparison { display:none!important; }
   html[data-view=test] #media-test { display:none!important; }
   html[data-view=settings] #media-test .media-action,
@@ -232,9 +213,6 @@
   html[data-view=comparison] .comparison-choices { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
   @media(max-width:820px) { html[data-view=comparison] .comparison-choices { grid-template-columns:1fr; } }
   html[data-view=comparison] .page-head,
-  html[data-view=comparison] #settings-toggle,
-  html[data-view=comparison] #settings-panel,
-  html[data-view=comparison] #settings-backdrop,
   html[data-view=comparison] .chat,
   html[data-view=comparison] #media-test,
   html[data-view=comparison] #measurements,

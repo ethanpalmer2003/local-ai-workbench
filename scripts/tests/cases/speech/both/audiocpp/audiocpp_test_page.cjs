@@ -264,7 +264,7 @@ async function playback(bufferSeconds) {
   assert.equal(document.getElementById('instr').disabled, true);
   assert.equal(document.getElementById('seed').placeholder, '42');
   servedConfig.practice_gateway = true;
-  servedConfig.practice_url = '/practice';
+  servedConfig.practice_url = '/language-practice';
   document.documentElement.dataset.view = 'test';
   await document.getElementById('defaults').onclick();
   assert.equal(document.getElementById('comparison').hidden, true, 'the conversation test hides the comparison tool');

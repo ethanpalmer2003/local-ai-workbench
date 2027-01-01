@@ -14,6 +14,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import speaker_profiles
+from scripts.config.shared import speech_views
 from scripts.launchers.proxy_util import build_forward_headers, forward_upstream_error, send_bytes, send_json_error
 from scripts.launchers.speech.asr import selector
 from scripts.launchers.speech.asr.shared import languages, practice_models
@@ -88,7 +89,7 @@ def static_get(
             "engine": engine.value if engine is not None else "off",
             "ready": False,
             "chat_runtime": chat_runtime,
-            "test_url": "/fullstacktest/",
+            "test_url": speech_views.page("test").route,
             "on_demand": on_demand,
             "llm_model": llm_model or (speech_cfg.GEMMA_AUDIO_ASR.model.name if on_demand else None),
             "chat_ui_url": chat_ui_url or f"http://127.0.0.1:{chat_port}/",
@@ -146,7 +147,7 @@ def _workspace_defaults(
     result = defaults_fn(service, specs=[spec]) if selected == spec["id"] else defaults_fn(service, model=selected)
     result.update(
         practice_gateway=True,
-        practice_url="/practice",
+        practice_url=speech_views.page("practice").route.rstrip("/"),
         practice_model=profile_cfg.LANGUAGE_PRACTICE.tts_model,
         models=audiocpp_catalog.configured_models(),
         streaming_enabled=plan["mode"] == "streaming",

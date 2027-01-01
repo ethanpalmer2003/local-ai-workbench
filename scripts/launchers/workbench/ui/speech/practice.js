@@ -137,15 +137,18 @@ function updateAssistantMode() {
 }
 updateAssistantMode();
 const pageView = document.documentElement?.dataset?.view;
-const viewTitles = {
-  practice: 'Practice',
-  settings: 'Model settings',
-  comparison: 'Comparison',
-  test: 'Full stack test',
-};
-const viewTitle = viewTitles[pageView] || viewTitles.test;
+const viewPages = globalThis.SPEECH_VIEWS || [];
+const viewPage = viewPages.find((item) => item.view === pageView);
+const viewTitle = viewPage?.label || '';
 document.title = viewTitle;
 $('workspace-title').textContent = viewTitle;
+const practicePage = viewPages.find((item) => item.view === 'practice');
+if (practicePage) {
+  if ($('assistant-practice-toggle')) $('assistant-practice-toggle').textContent = `${practicePage.label} prompt`;
+  if ($('language-settings-title')) $('language-settings-title').textContent = `${practicePage.label} prompt and supported languages`;
+  if ($('practice-prompt-label')) $('practice-prompt-label').textContent = `${practicePage.label} prompt`;
+}
+if (pageView === 'comparison' && $('comparison-title')) $('comparison-title').textContent = viewTitle;
 let lifecycleStages = null;
 function lifecycleChanged(snapshot) {
   lifecycleStages = snapshot?.stages || null;

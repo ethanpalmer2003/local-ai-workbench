@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers.proxy_util import send_bytes
+from scripts.launchers.workbench.ui_links import LLAMA_UI_ROUTE
 
 
 def route(handler, method, runtime, *, directory=None, sender=None) -> bool:
@@ -23,7 +24,7 @@ def route(handler, method, runtime, *, directory=None, sender=None) -> bool:
     url = urlsplit(handler.path)
     if url.path == "/llama-ui":
         handler.send_response(302)
-        handler.send_header("Location", "/?ui=llama")
+        handler.send_header("Location", LLAMA_UI_ROUTE)
         handler.send_header("Content-Length", "0")
         handler.end_headers()
         return True

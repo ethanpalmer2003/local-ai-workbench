@@ -755,9 +755,11 @@ async function openEmbed(embed) {
   embed.body.replaceChildren(loading);
   try {
     const ui = uiMetadata || (await api.ui());
+    const routeKey =
+      embed.routeKey || (ui.header_sliders || []).find((row) => row.id === embed.id)?.route_key || '';
     embed.frame = document.createElement('iframe');
     embed.frame.className = 'settings-embed-frame';
-    embed.frame.title = ui.routes[embed.routeKey];
+    embed.frame.title = ui.routes[routeKey];
     embed.frame.addEventListener('load', () => {
       loading.remove();
       const fit = () => {
@@ -784,7 +786,7 @@ async function openEmbed(embed) {
         }
       }
     });
-    embed.frame.src = ui.routes[embed.routeKey];
+    embed.frame.src = ui.routes[routeKey];
     embed.body.replaceChildren(loading, embed.frame);
   } catch (error) {
     embed.body.replaceChildren(el('p', { class: 'muted', text: String(error.message || error) }));
@@ -795,7 +797,7 @@ export function init() {
   const backdrop = document.getElementById('settings-backdrop');
   const definitions = [
     { id: 'subusage', routeKey: '', renderer: subusageView.render },
-    { id: 'model-settings', routeKey: 'modelsettings', renderer: null },
+    { id: 'model-settings', routeKey: '', renderer: null },
     { id: 'memory', routeKey: '', renderer: memoryView.render },
   ];
   for (const options of definitions) {

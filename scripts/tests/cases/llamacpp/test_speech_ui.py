@@ -47,7 +47,7 @@ class SpeechUiTests(unittest.TestCase):
 
     def test_practice_route_and_non_get_requests_are_untouched(self):
         runtime = _Runtime()
-        self.assertFalse(speech_ui.route(SimpleNamespace(path="/practice", headers={}), "GET", runtime))
+        self.assertFalse(speech_ui.route(SimpleNamespace(path="/language-practice", headers={}), "GET", runtime))
         self.assertFalse(speech_ui.route(SimpleNamespace(path="/?ui=llama", headers={}), "POST", runtime))
         self.assertEqual(runtime.loaded, [])
 

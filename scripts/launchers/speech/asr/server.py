@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import speech_views
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import speech_ui
 from scripts.launchers.proxy_util import (
@@ -112,7 +113,9 @@ class _AsrProxyHandler(ProxyHandlerMixin):
                 return True
             return self._generate()
         if method == "GET" and path == "/":
-            http_api.static_get(self, "/practice", selected_engine, "llama.cpp", True)
+            http_api.static_get(
+                self, speech_views.page("practice").route.rstrip("/"), selected_engine, "llama.cpp", True
+            )
             return True
         return bool(
             lifecycle_http.route(self, method, path, self.runtime, self.sessions)

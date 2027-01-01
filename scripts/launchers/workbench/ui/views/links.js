@@ -20,7 +20,7 @@ function linkAnchor(label, href) {
   return el('a', { href, title: href, target: '_blank', rel: 'noopener', text: label });
 }
 
-export async function render(container) {
+export async function render(container, _id, label) {
   const holder = el('div');
   const message = el('p', { class: 'muted', text: '' });
 
@@ -78,6 +78,6 @@ export async function render(container) {
     }
   };
 
-  container.replaceChildren(card('Links', holder, message));
+  container.replaceChildren(card(label, holder, message));
   await load();
 }

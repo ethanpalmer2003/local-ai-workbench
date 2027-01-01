@@ -36,7 +36,7 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   visuals.
 - The full stack test labels the assistant with the selected speaker name, or Speaker when none is available. Changes stop capture and unload the previous owned setup. Conversation history stays.
 - Workbench defaults are plain picks: `DEFAULT_ASR`, `DEFAULT_TTS` and `DEFAULT_LLM`. The
-  standalone `/practice` page defaults to the multilingual picks (`DEFAULT_ASR`,
+  standalone `/language-practice` page defaults to the multilingual picks (`DEFAULT_ASR`,
   `DEFAULT_MULTILINGUAL_TTS`, `DEFAULT_MULTILINGUAL_LLM`) independently. Workbench pages follow the
   active header selection and leave the combination on `Default` unless the user picks one. A
   `language-` combination switches picks to multilingual defaults without loading stages.
@@ -64,5 +64,5 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
 
 ## Saved state
 
-- Both routes restore `speech-workspace.preferences.v1` (language, level, corrections, auto-send) and per-view model choices (`practice` for standalone `/practice`, `workbench` for workbench pages). Cached controls stay disabled until re-verified, and restoring never loads a model. Pending choices apply on Send, Listen or Load all enabled. Unavailable choices fall back to the server.
+- Both routes restore `speech-workspace.preferences.v1` (language, level, corrections, auto-send) and per-view model choices (`practice` for standalone `/language-practice`, `workbench` for workbench pages). Cached controls stay disabled until re-verified, and restoring never loads a model. Pending choices apply on Send, Listen or Load all enabled. Unavailable choices fall back to the server.
 - `/modelsettings/` overrides (transport, mode, buffer, rate, voice) never persist: each load refetches `/proxy/config` and resets them. Comparison selections are unsaved. Kobold Lite keeps its own `kobold-audio-streaming`.

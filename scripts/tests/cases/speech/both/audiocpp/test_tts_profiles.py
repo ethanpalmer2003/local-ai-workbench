@@ -27,10 +27,15 @@ class TtsProfiles(unittest.TestCase):
 
     def test_page_assets_are_explicit_and_preserve_file_opening_support(self):
         for path in (
-            "/practice",
+            "/language-practice",
+            "/language-practice/",
             "/fullstacktest/",
-            "/comparison/",
+            "/fullstacktest/",
+            "/compare-tts/",
+            "/compare-tts/",
             "/modelsettings/",
+            "/modelsettings/",
+            "/speech-views.js",
             "/comparison.js",
             "/speech.css",
             "/practice-models.js",
@@ -48,6 +53,8 @@ class TtsProfiles(unittest.TestCase):
             self.assertIsNotNone(tts_proxy.test_asset(path))
         self.assertIsNone(tts_proxy.test_asset("/image-comparison.js"))
         self.assertIsNone(tts_proxy.test_asset("/comparison-pickers.js"))
+        self.assertIsNone(tts_proxy.test_asset("/practice"))
+        self.assertIsNone(tts_proxy.test_asset("/comparison/"))
         self.assertIsNone(tts_proxy.test_asset("/fullstacktest/../../../.env"))
 
     def test_release_executables_use_parallel_short_roots(self):

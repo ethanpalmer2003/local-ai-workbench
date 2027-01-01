@@ -21,6 +21,7 @@ import requests
 
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
+from scripts.config.shared import speech_views
 from scripts.launchers import coding_clients, coding_local, launch_util
 from scripts.launchers.coding_agent import pi_web
 from scripts.launchers.workbench.harness_defs import (
@@ -418,7 +419,7 @@ def lan_state(bind_host: str, workbench_port: int, lan_ip: str) -> dict[str, Any
         "lan_bound": bound,
         "lan_ip": lan_ip,
         "lan_url": f"http://{lan_ip}:{workbench_port}/" if bound else "",
-        "public_routes": ["/practice"] if bound else [],
+        "public_routes": [speech_views.page("practice").route.rstrip("/")] if bound else [],
     }
 
 

@@ -1,7 +1,8 @@
 """Check workbench front-end wiring, settings and backend group ownership."""
 
+import ast
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -9,6 +10,7 @@ from urllib.parse import urlsplit
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
+from scripts.config.shared import speech_views
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.download.frameworks.framework_catalog import active_harness_ids
 from scripts.launchers import coding_local
@@ -43,6 +45,8 @@ from scripts.review.checks.workbench.frontend_core import (
 from scripts.review.checks.workbench.frontend_literals import backend_owned_labels as _backend_owned_labels
 from scripts.review.checks.workbench.frontend_literals import backend_owned_literals as _backend_owned_literals
 from scripts.review.core.reuse import MAX_REPORTED
+from scripts.shared import file_sets
+from scripts.shared.file_sets import maintained_files
 from scripts.shared.section_output import emit_capped
 
 
@@ -63,6 +67,156 @@ def _workbench_data_issues() -> list[str]:
     return literal_issues(files, _backend_owned_literals(combinations)) + label_literal_issues(
         files, _backend_owned_labels()
     )
+
+
+SURFACE_ROUTE_PATTERN = r"(?<![A-Za-z0-9_./-]){token}(?![A-Za-z0-9_./-])"
+JS_LITERAL = re.compile(r"""(['"`])((?:\\.|(?!\1).)*)\1""")
+
+
+def _add_route_tokens(tokens: dict[str, str], route: str, owner: str) -> None:
+    for value in (route, route.rstrip("/")):
+        if value:
+            tokens[value] = owner
+
+
+def _add_label_tokens(tokens: dict[str, str], rows: object, owner: str) -> None:
+    if not isinstance(rows, list):
+        return
+    for row in rows:
+        if isinstance(row, dict) and isinstance(row.get("label"), str):
+            tokens[row["label"]] = owner
+
+
+def _surface_tokens() -> dict[str, str]:
+    """Every renamable UI surface string, with the backend object that owns it."""
+    metadata = ui_metadata.ui_metadata()
+    tokens: dict[str, str] = {}
+    _add_label_tokens(tokens, metadata.get("views", []), "workbench view label")
+    _add_label_tokens(tokens, metadata.get("header_sliders", []), "workbench slider label")
+    for field in speech_views.SPEECH_PAGES:
+        tokens[field.label] = "speech page label"
+        _add_route_tokens(tokens, field.route, "speech page route")
+    routes = metadata.get("routes", {})
+    if isinstance(routes, dict):
+        for key, value in routes.items():
+            if isinstance(value, str):
+                _add_route_tokens(tokens, value, f"workbench route {key}")
+                tokens[str(key)] = f"workbench route key {key}"
+    return tokens
+
+
+def _surface_value_hits(value: str, ordered: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
+    """The surface tokens copied into one literal or attribute value."""
+    hits: list[tuple[str, str]] = []
+    for surface, owner in ordered:
+        if not surface:
+            continue
+        if surface.startswith("/"):
+            if re.search(SURFACE_ROUTE_PATTERN.format(token=re.escape(surface)), value):
+                hits.append((surface, owner))
+        elif value == surface:
+            hits.append((surface, owner))
+    return hits
+
+
+def _surface_literal_hits(text: str, tokens: Mapping[str, str]) -> list[tuple[int, str, str]]:
+    """Line, hardcoded surface token, and owner for one browser source block."""
+    hits: list[tuple[int, str, str]] = []
+    ordered = sorted(tokens.items(), key=lambda item: -len(item[0]))
+    for match in JS_LITERAL.finditer(text):
+        value = match.group(2).strip()
+        line = text.count("\n", 0, match.start()) + 1
+        hits.extend((line, surface, owner) for surface, owner in _surface_value_hits(value, ordered))
+    return hits
+
+
+def _html_surface_hits(text: str, tokens: Mapping[str, str]) -> list[tuple[int, str, str]]:
+    """Surface hits in HTML attributes, static text nodes and inline scripts."""
+    hits: list[tuple[int, str, str]] = []
+    ordered = sorted(tokens.items(), key=lambda item: -len(item[0]))
+    for match in re.finditer(r"<script\b[^>]*>([\s\S]*?)</script>", text, re.I):
+        offset = text.count("\n", 0, match.start(1))
+        for line, surface, owner in _surface_literal_hits(match.group(1), tokens):
+            hits.append((offset + line, surface, owner))
+    for number, line in enumerate(text.splitlines(), start=1):
+        values = [match.group(1).strip() for match in re.finditer(r"""\b[\w:-]+\s*=\s*["']([^"']*)["']""", line)]
+        values += [match.group(1).strip() for match in re.finditer(r">([^<>]+)<", line)]
+        for value in values:
+            hits.extend((number, surface, owner) for surface, owner in _surface_value_hits(value, ordered))
+    return hits
+
+
+def _surface_literal_issues(paths: Iterable[Path], tokens: Mapping[str, str]) -> list[str]:
+    """Hardcoded UI surface labels and routes in browser files instead of backend metadata."""
+    issues: list[str] = []
+    for path in paths:
+        if path.suffix.lower() not in {".js", ".html"} or "tests" in path.parts:
+            continue
+        relative = _relative(path)
+        text = read(path)
+        hits = (
+            _html_surface_hits(text, tokens) if path.suffix.lower() == ".html" else _surface_literal_hits(text, tokens)
+        )
+        seen: set[tuple[int, str]] = set()
+        for line, token, owner in hits:
+            if (line, token) in seen:
+                continue
+            seen.add((line, token))
+            issues.append(f"{relative}:{line}: hardcoded {owner} {token!r}; read it from /api/ui or speech-views.js")
+    return issues
+
+
+def _frontend_surface_duplication_issues() -> list[str]:
+    """No browser file may redefine a backend-owned view or speech page label or route."""
+    return _surface_literal_issues(frontend_files(), _surface_tokens())
+
+
+def _python_surface_owners(paths: Iterable[Path], tokens: Iterable[str]) -> dict[str, set[str]]:
+    """Python modules holding each surface string as a literal constant."""
+    wanted = {token for token in tokens if token}
+    owners: dict[str, set[str]] = {}
+    for path in paths:
+        if path.suffix.lower() != ".py":
+            continue
+        relative = _relative(path)
+        if file_sets.is_test_case(relative) or relative.startswith("scripts/review/"):
+            continue
+        try:
+            tree = ast.parse(read(path))
+        except SyntaxError:
+            continue
+        values = {
+            node.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in wanted
+        }
+        for value in values:
+            owners.setdefault(value, set()).add(relative)
+    return owners
+
+
+def _python_surface_duplication_issues() -> list[str]:
+    """A surface label or route is defined in one Python module, then imported everywhere else."""
+    metadata = ui_metadata.ui_metadata()
+    labels = {
+        row["label"]
+        for row in metadata.get("views", []) + metadata.get("header_sliders", [])
+        if isinstance(row, dict) and isinstance(row.get("label"), str)
+    }
+    labels.update(page.label for page in speech_views.SPEECH_PAGES)
+    tokens = {label for label in labels if " " in label or "-" in label}
+    for key, value in metadata.get("routes", {}).items():
+        if isinstance(value, str):
+            tokens.update(route for route in (value, value.rstrip("/")) if route)
+            tokens.add(str(key))
+    for page in speech_views.SPEECH_PAGES:
+        tokens.update(route for route in (page.route, page.route.rstrip("/")) if route)
+    owners = _python_surface_owners(maintained_files(), tokens)
+    return [
+        f"UI surface value {token!r} is defined in several Python modules {sorted(files)}; keep one owner and import it"
+        for token, files in sorted(owners.items())
+        if len(files) > 1
+    ]
 
 
 def _workbench_service_issues() -> list[str]:
@@ -245,8 +399,9 @@ def _workbench_view_issues(metadata: dict[str, object]) -> list[str]:
     app_js = read(WORKBENCH_UI / "app.js")
     match = re.search(r"const RENDERERS = \{([^}]*)\}", app_js)
     renderers = set(re.findall(r"(\w+)\s*:", match.group(1))) if match else set()
-    if renderers != set(ids):
-        issues.append(f"workbench renderers {sorted(renderers)} do not match backend views {sorted(ids)}")
+    expected = {str(row.get("renderer", row.get("id"))) for row in views if isinstance(row, dict)}
+    if renderers != expected:
+        issues.append(f"workbench renderers {sorted(renderers)} do not match backend renderers {sorted(expected)}")
     if "const VIEWS =" in app_js:
         issues.append("workbench app.js declares its own VIEWS; render tabs from /api/ui views")
     return issues
@@ -725,8 +880,8 @@ def _settings_layout_issues(html: str, settings_js: str) -> list[str]:
         issues.append("speech settings is named model settings")
     if 'id="model-settings-panel"' not in html or 'id="model-settings-body"' not in html:
         issues.append("workbench needs the model settings embed panel")
-    if "model-settings" not in settings_js or "modelsettings" not in settings_js:
-        issues.append("settings.js must wire the model settings toggle and panel")
+    if "model-settings" not in settings_js or "header_sliders" not in settings_js:
+        issues.append("settings.js must wire the model settings toggle and panel from /api/ui metadata")
     return issues
 
 
@@ -756,7 +911,7 @@ def _workbench_three_row_issues() -> list[str]:
     expected = {
         "main": ["harnesses", "links"],
         "data": ["docs", "evidence", "llmengines", "models", "review", "taxonomy"],
-        "tests": ["comparison", "fullstacktest", "images", "practice"],
+        "tests": ["compare-tts", "fullstacktest", "images", "language-practice"],
     }
     if by_group != expected:
         return [f"workbench three-row tabs {by_group} do not match {expected}"]
@@ -921,6 +1076,8 @@ def main() -> int:
         + dom_id_issues()
         + _settings_issues()
         + _workbench_data_issues()
+        + _frontend_surface_duplication_issues()
+        + _python_surface_duplication_issues()
         + _workbench_group_issues()
         + ui_contract.all_issues()
     )

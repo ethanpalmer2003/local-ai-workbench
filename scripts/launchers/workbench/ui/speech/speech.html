@@ -3,17 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Full stack test</title>
+<title></title>
+<script src="/speech-views.js"></script>
 <script>
   // Shared document and chat controller; the route selects presentation before first paint.
   const path = location.pathname.replace(/\/+$/, '');
   const embed = new URLSearchParams(location.search).get('embed');
-  const view = path === '/practice' ? 'practice'
-    : path === '/comparison' ? 'comparison'
-    : path === '/modelsettings' ? 'settings' : 'test';
+  const pages = globalThis.SPEECH_VIEWS || [];
+  const routedPage = pages.find((item) => item.route.replace(/\/+$/, '') === path);
+  const view = routedPage ? routedPage.view : 'test';
   document.documentElement.dataset.view = view;
-  document.documentElement.dataset.embedded = view === 'settings' || view === 'comparison' ? 'true' : 'false';
+  document.documentElement.dataset.embedded = String(Boolean(routedPage && routedPage.embedded));
   document.documentElement.dataset.hosted = embed === 'workbench' ? 'true' : 'false';
+  if (routedPage) document.title = routedPage.label;
   setTimeout(() => {
     document.documentElement.dataset.readyModels = 'true';
     document.documentElement.dataset.readyLanguages = 'true';
@@ -25,10 +27,7 @@
 <body>
 <section class="workspace">
   <header class="page-head">
-    <div class="rail">
-      <button type="button" id="settings-toggle" aria-expanded="false" aria-controls="settings-panel">Settings</button>
-    </div>
-    <div class="page-title"><h1 id="workspace-title">Full stack test</h1><span id="restart-workspace-status" class="hint" role="status" aria-live="polite"></span></div>
+    <div class="page-title"><h1 id="workspace-title"></h1><span id="restart-workspace-status" class="hint" role="status" aria-live="polite"></span></div>
   </header>
   <div class="page-options">
     <div class="option-row stage-option-row">
@@ -41,7 +40,7 @@
     </div>
     <div class="option-row language-option-row">
       <div class="language-pickers">
-        <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true">Practice prompt</button>
+        <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true"></button>
         <label>Speech language<select id="language" disabled></select></label>
         <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
         <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
@@ -55,9 +54,6 @@
       </div>
     </div>
   </div>
-  <div id="settings-backdrop" hidden></div>
-  <aside id="settings-panel" aria-label="Settings" aria-hidden="true">
-    <div class="panel-head"><h2>Settings</h2><button type="button" id="settings-close">Close</button></div>
   <div id="workspace-options">
   <div id="model-settings" class="pipeline">
     <fieldset id="asr-choice"><legend>ASR <button type="button" class="toggle test-only" id="enable-asr" aria-pressed="true" hidden>Recognize speech</button><button type="button" class="lifecycle-toggle" id="load-asr" hidden>Load</button><span id="residency-asr" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading ASR...</span></legend>
@@ -93,61 +89,60 @@
         <label>Model<div id="llm-model-display" class="framework-display" aria-disabled="true">Not loaded</div></label>
       </div>
       <label class="model-option test-only">Delivery<select id="delivery-llm" disabled><option value="auto">Auto</option></select></label></fieldset>
+    <details id="settings">
+      <summary>Advanced TTS settings</summary>
+
+      <p id="defaults-status" class="hint">Loading defaults...</p>
+      <div class="settings-groups">
+      <details><summary>Generation</summary>
+        <div class="controls">
+          <label>Seed<input id="seed" type="number" min="0" step="1" placeholder="Default"></label>
+          <label>Temperature<input id="temperature" type="number" min="0" step="0.05" placeholder="Default"></label>
+          <label>Max frames [1+]<input id="max_tokens" type="number" min="1" placeholder="Default"></label>
+        </div>
+        <div class="controls">
+          <label>Depth temp<input id="depth_temperature" type="number" min="0" step="0.05" placeholder="Default"></label>
+          <label>Top K<input id="top_k" type="number" placeholder="Default"></label>
+          <label>Top P<input id="top_p" type="number" min="0" max="1" step="0.05" placeholder="Default"></label>
+          <label>Chunk size [1+]<input id="text_chunk_size" type="number" min="1" placeholder="Default"></label>
+          <label>Text chunk mode<select id="text_chunk_mode"><option value="">Server default</option><option>default</option><option>tag_aware</option><option>japanese</option><option>endline</option></select></label>
+        </div>
+        <label>Additional options (JSON)<textarea id="extra" rows="1" placeholder='Example: {"instruction":"Speak clearly."}'>{}</textarea></label>
+      </details>
+      <details><summary>Streaming and playback</summary>
+      <fieldset id="streaming-settings" aria-label="Streaming only">
+        <label>Stream transport <select id="transport"><option value="">Launcher default</option><option value="sse">Server-sent audio events (SSE)</option><option value="audio">Raw HTTP audio bytes</option></select></label>
+        <div class="controls">
+          <label>Startup / rebuffer (ms)<input id="buffer" type="number" min="0" step="50"></label>
+        </div>
+        <p class="hint" id="playback-note" hidden></p>
+        <div class="controls">
+          <label>Chunk policy<select id="policy"><option value="">Server default</option><option value="grow">Grow</option><option value="fixed">Fixed</option></select></label>
+          <label>Frames per event<input id="frames" type="number" min="1" placeholder="Default"></label>
+          <label>Lookahead frames<input id="lookahead" type="number" min="0" placeholder="Default"></label>
+        </div>
+          <label>PCM sample rate (Hz, read-only)<input id="rate" type="number" readonly aria-readonly="true"></label>
+      </fieldset>
+      </details>
+      <details id="restart-section"><summary>Session settings and restart</summary>
+        <p class="actions"><button id="restart-check" type="button">Check recommendation</button><button id="restart-apply" type="button" disabled>Restart backend and proxy</button></p>
+        <p id="restart-status" class="hint" aria-live="polite">Changes not checked</p>
+      </details>
+      <details><summary>Defaults and diagnostics</summary>
+      <p class="actions"><button type="button" id="defaults">Refresh defaults</button> <button type="button" id="discover">Inspect server options</button></p>
+      <h3>Default sources</h3><pre id="default-values">Not loaded.</pre>
+      <div class="settings-section">
+        <h3>Server capabilities</h3>
+        <pre id="capabilities">Inspect supported options, values vary by model</pre>
+      </div>
+      </details>
+      </div>
+    </details>
   </div>
   <p id="lifecycle-note" class="hint test-only"></p>
   <div class="toolbar model-option" hidden><button type="button" id="load-enabled-models" disabled>Load all enabled</button><button type="button" id="unload-all" disabled>Unload all</button><span id="model-status" class="hint">Loading model choices...</span></div>
   <p id="interim-transcript" class="hint" aria-live="polite"></p>
   </div>
-  <details id="settings" class="test-only">
-    <summary>Advanced TTS settings</summary>
-
-    <p id="defaults-status" class="hint">Loading defaults...</p>
-    <div class="settings-groups">
-    <details><summary>Generation</summary>
-      <div class="controls">
-        <label>Seed<input id="seed" type="number" min="0" step="1" placeholder="Default"></label>
-        <label>Temperature<input id="temperature" type="number" min="0" step="0.05" placeholder="Default"></label>
-        <label>Max frames [1+]<input id="max_tokens" type="number" min="1" placeholder="Default"></label>
-      </div>
-      <div class="controls">
-        <label>Depth temp<input id="depth_temperature" type="number" min="0" step="0.05" placeholder="Default"></label>
-        <label>Top K<input id="top_k" type="number" placeholder="Default"></label>
-        <label>Top P<input id="top_p" type="number" min="0" max="1" step="0.05" placeholder="Default"></label>
-        <label>Chunk size [1+]<input id="text_chunk_size" type="number" min="1" placeholder="Default"></label>
-        <label>Text chunk mode<select id="text_chunk_mode"><option value="">Server default</option><option>default</option><option>tag_aware</option><option>japanese</option><option>endline</option></select></label>
-      </div>
-      <label>Additional options (JSON)<textarea id="extra" rows="1" placeholder='Example: {"instruction":"Speak clearly."}'>{}</textarea></label>
-    </details>
-    <details><summary>Streaming and playback</summary>
-    <fieldset id="streaming-settings" aria-label="Streaming only">
-      <label>Stream transport <select id="transport"><option value="">Launcher default</option><option value="sse">Server-sent audio events (SSE)</option><option value="audio">Raw HTTP audio bytes</option></select></label>
-      <div class="controls">
-        <label>Startup / rebuffer (ms)<input id="buffer" type="number" min="0" step="50"></label>
-      </div>
-      <p class="hint" id="playback-note" hidden></p>
-      <div class="controls">
-        <label>Chunk policy<select id="policy"><option value="">Server default</option><option value="grow">Grow</option><option value="fixed">Fixed</option></select></label>
-        <label>Frames per event<input id="frames" type="number" min="1" placeholder="Default"></label>
-        <label>Lookahead frames<input id="lookahead" type="number" min="0" placeholder="Default"></label>
-      </div>
-        <label>PCM sample rate (Hz, read-only)<input id="rate" type="number" readonly aria-readonly="true"></label>
-    </fieldset>
-    </details>
-    <details id="restart-section"><summary>Session settings and restart</summary>
-      <p class="actions"><button id="restart-check" type="button">Check recommendation</button><button id="restart-apply" type="button" disabled>Restart backend and proxy</button></p>
-      <p id="restart-status" class="hint" aria-live="polite">Changes not checked</p>
-    </details>
-    <details><summary>Defaults and diagnostics</summary>
-    <p class="actions"><button type="button" id="defaults">Refresh defaults</button> <button type="button" id="discover">Inspect server options</button></p>
-    <h3>Default sources</h3><pre id="default-values">Not loaded.</pre>
-    <div class="settings-section">
-      <h3>Server capabilities</h3>
-      <pre id="capabilities">Inspect supported options, values vary by model</pre>
-    </div>
-    </details>
-    </div>
-  </details>
-  </aside>
   <main class="chat">
   <p id="status" role="status" aria-live="polite"></p>
   <div class="chat-layout io-columns">
@@ -167,8 +162,8 @@
     </div>
   </form>
   <section id="language-settings">
-    <h2>Practice prompt and supported languages</h2>
-    <label class="prompt-preview">Practice prompt<textarea id="practice-prompt" rows="2" readonly></textarea></label>
+    <h2 id="language-settings-title"></h2>
+    <label class="prompt-preview"><span id="practice-prompt-label"></span><textarea id="practice-prompt" rows="2" readonly></textarea></label>
     <div class="supported-languages">
       <h3>Supported languages</h3>
       <p id="asr-languages"></p><p id="tts-languages"></p><p id="llm-languages"></p><p id="language-notes"></p>
@@ -214,14 +209,14 @@
     <button id="clear-metrics" type="button">Clear measurements</button>
   </details>
   <section id="comparison" class="io-columns">
-    <h2>Comparison</h2>
+    <h2 id="comparison-title"></h2>
     <div class="comparison-input">
       <div class="composer-shell comparison-composer">
-        <textarea id="comparison-text" rows="2" aria-label="Text to compare" placeholder="Enter comparison text"></textarea>
+        <textarea id="comparison-text" rows="2" aria-label="Text to compare" placeholder="Enter text to compare"></textarea>
         <div class="composer-footer">
-          <div class="composer-actions" role="group" aria-label="Comparison actions">
-            <button type="button" id="comparison-stop" class="icon-button" aria-label="Cancel comparison" title="Cancel comparison"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
-            <button id="comparison-run" class="icon-button" type="button" aria-label="Generate comparison WAVs" title="Generate comparison WAVs" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 10 7-7 7 7M12 3v18"/></svg></button>
+          <div class="composer-actions" role="group" aria-label="Actions">
+            <button type="button" id="comparison-stop" class="icon-button" aria-label="Cancel" title="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+            <button id="comparison-run" class="icon-button" type="button" aria-label="Generate WAVs" title="Generate WAVs" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 10 7-7 7 7M12 3v18"/></svg></button>
           </div>
         </div>
       </div>
@@ -251,7 +246,7 @@
       </div>
       <p id="comparison-status" class="hint" data-state="loading" aria-busy="true" aria-live="polite">Loading choices...</p>
     </div>
-    <section id="comparison-results" aria-label="Comparison results">
+    <section id="comparison-results" aria-label="Results">
       <div class="results-head"><button id="comparison-clear" type="button">Clear all WAVs</button></div>
       <div id="comparison-batches"></div>
     </section>
@@ -696,19 +691,6 @@
       signal?.throwIfAborted();
     }
   };
-  const settingsPanel = document.getElementById('settings-panel');
-  const settingsBackdrop = document.getElementById('settings-backdrop');
-  function toggleSettings(open) {
-    if (!settingsPanel) return;
-    settingsPanel.classList.toggle('open', open);
-    settingsPanel.setAttribute('aria-hidden', String(!open));
-    settingsBackdrop?.toggleAttribute('hidden', !open);
-    document.getElementById('settings-toggle')?.setAttribute('aria-expanded', String(open));
-  }
-  document.getElementById('settings-toggle')?.addEventListener('click',
-    () => toggleSettings(!settingsPanel.classList.contains('open')));
-  document.getElementById('settings-close')?.addEventListener('click', () => toggleSettings(false));
-  settingsBackdrop?.addEventListener('click', () => toggleSettings(false));
   window.addEventListener("beforeunload", () => recordings.forEach(url => URL.revokeObjectURL(url)));
 </script>
 <script>

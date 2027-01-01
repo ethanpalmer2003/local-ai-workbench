@@ -47,7 +47,7 @@ function applyFilter(root, query) {
   }
 }
 
-export async function render(container) {
+export async function render(container, _id, label) {
   const holder = el('div', { class: 'taxonomy-tree' });
   const message = el('p', { class: 'muted', text: '' });
 
@@ -70,6 +70,6 @@ export async function render(container) {
     }
   };
 
-  container.replaceChildren(card('Taxonomy', holder, message));
+  container.replaceChildren(card(label, holder, message));
   await load();
 }

@@ -114,7 +114,7 @@ export async function render(container, _id, label) {
     drawTable();
     const sections = [
       card(
-        label || 'Docs',
+        label,
         documents.length
           ? el('div', { class: 'list-detail' }, tableHolder, preview)
           : el('p', { class: 'muted', text: 'No Markdown documents' }),

@@ -36,7 +36,7 @@ function rowCells(row, open) {
   ];
 }
 
-export async function render(container) {
+export async function render(container, _id, label) {
   try {
     const outputPath = el('span', { class: 'detail-title' }, el('span', { class: 'muted', text: 'Select a file' }));
     const output = el('pre', { class: 'log-output', text: 'Select a row' });
@@ -61,7 +61,7 @@ export async function render(container) {
           { defaultSort: { column: 5, direction: 'desc' } },
         )
       : el('p', { class: 'muted', text: 'No evidence' });
-    container.replaceChildren(card('Evidence', el('div', { class: 'list-detail' }, tableHolder, outputPane)));
+    container.replaceChildren(card(label, el('div', { class: 'list-detail' }, tableHolder, outputPane)));
   } catch (error) {
     container.replaceChildren(failure(error));
   }

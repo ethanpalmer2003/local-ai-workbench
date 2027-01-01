@@ -93,7 +93,7 @@ function parseSettings(text, models = [], pathHint = '') {
   return parsed;
 }
 
-export async function render(container, viewId) {
+export async function render(container, viewId, label) {
   try {
     const [ui, outputs] = await Promise.all([api.ui(), api.outputImages('')]);
     const stage = ui.stages.find((item) => item.view === viewId);
@@ -663,7 +663,7 @@ export async function render(container, viewId) {
     }
     browserModeSelect.addEventListener('change', syncBrowserMode);
     syncBrowserMode();
-    container.replaceChildren(card('Images', modeRow, generateBrowser));
+    container.replaceChildren(card(label, modeRow, generateBrowser));
   } catch (error) {
     container.replaceChildren(failure(error));
   }

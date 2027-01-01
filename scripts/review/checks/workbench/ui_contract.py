@@ -174,7 +174,10 @@ def _static_view_issues() -> list[str]:
     head = speech.split('<header class="page-head">', 1)[-1].split("</header>", 1)[0]
     checks = (
         ("card(" in tests and "frame(holder" in tests, "static frame views must render inside the shared card header"),
-        ("'Images'" in images and "'Output images'" not in images, "images view must use the shared Images card title"),
+        (
+            "card(label, modeRow, generateBrowser)" in images and "'Output images'" not in images,
+            "images view must render the shared card title from the backend label",
+        ),
         (
             'class="page-head"' in speech and 'class="page-options"' in speech,
             "speech pages must separate the header from the option rows",

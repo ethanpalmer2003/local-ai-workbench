@@ -47,12 +47,6 @@ async function renderFrame(container, routeKey, label) {
   }
 }
 
-export const practice = {
-  render: (container, _viewId, label) => renderFrame(container, 'practice', label),
-};
-export const speechTest = {
-  render: (container, _viewId, label) => renderFrame(container, 'fullstacktest', label),
-};
-export const comparison = {
-  render: (container, _viewId, label) => renderFrame(container, 'comparison', label),
+export const speech = {
+  render: (container, viewId, label) => renderFrame(container, viewId, label),
 };

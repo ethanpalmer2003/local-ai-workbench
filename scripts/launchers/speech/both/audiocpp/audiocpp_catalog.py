@@ -22,6 +22,7 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models.gguf_metadata import read_metadata
+from scripts.config.shared import speech_views
 from scripts.config.speech.both.audiocpp import server as audio_cfg
 from scripts.launchers.speech.both.audiocpp import tts_text_processing
 
@@ -234,7 +235,7 @@ def runtime_defaults(
         "streaming_sources": _streaming_default_sources(service, selected, config_path=config_path),
         "playback_buffer_source": playback_buffer_source,
         "playback_note": preset.playback_note if preset else "",
-        "practice_url": f"http://127.0.0.1:{base_cfg.WORKBENCH.port}/practice",
+        "practice_url": f"http://127.0.0.1:{base_cfg.WORKBENCH.port}{speech_views.page('practice').route.rstrip('/')}",
         "model": service.model,
         "voice": voices.get("default_voice") or (service.voice if voices.get("voice_mode") == "clone" else ""),
         "selected_model": selected,

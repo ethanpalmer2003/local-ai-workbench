@@ -11,7 +11,7 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.llamacpp import profiles as llamacpp_profiles
 from scripts.config.models import api as model_cfg
-from scripts.config.shared import framework_taxonomy, memory_units
+from scripts.config.shared import framework_taxonomy, memory_units, speech_views
 from scripts.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from scripts.launchers.shared.services.service_lifecycle import (
     DEFAULT_MODE,
@@ -51,18 +51,26 @@ WORKBENCH_VIEW_GROUPS: tuple[dict[str, str], ...] = (
     {"id": "tests", "label": "Static"},
 )
 WORKBENCH_VIEWS: tuple[dict[str, object], ...] = (
-    {"id": "harnesses", "label": "Harnesses", "group": "main"},
-    {"id": "links", "label": "Links", "group": "main"},
-    {"id": "docs", "label": "Docs", "group": "data"},
-    {"id": "evidence", "label": "Evidence", "group": "data"},
-    {"id": "llmengines", "label": "LLM engines", "group": "data"},
-    {"id": "models", "label": "Models and framework test data", "group": "data"},
-    {"id": "review", "label": "Review", "group": "data"},
-    {"id": "taxonomy", "label": "Taxonomy", "group": "data"},
-    {"id": "comparison", "label": "Comparison", "group": "tests"},
-    {"id": "fullstacktest", "label": "Full stack test", "group": "tests"},
-    {"id": "images", "label": "Images", "group": "tests"},
-    {"id": "practice", "label": "Practice", "group": "tests"},
+    {"id": "harnesses", "label": "Harnesses", "group": "main", "renderer": "harnesses"},
+    {"id": "links", "label": "Links", "group": "main", "renderer": "links"},
+    {"id": "docs", "label": "Docs", "group": "data", "renderer": "docs"},
+    {"id": "evidence", "label": "Evidence", "group": "data", "renderer": "evidence"},
+    {"id": "llmengines", "label": "LLM engines", "group": "data", "renderer": "llmengines"},
+    {"id": "models", "label": "Models and framework test data", "group": "data", "renderer": "models"},
+    {"id": "review", "label": "Review", "group": "data", "renderer": "review"},
+    {"id": "taxonomy", "label": "Taxonomy", "group": "data", "renderer": "taxonomy"},
+    *speech_views.workbench_views()[:2],
+    {"id": "images", "label": "Images", "group": "tests", "renderer": "images"},
+    *speech_views.workbench_views()[2:],
+)
+HEADER_SLIDERS: tuple[dict[str, str], ...] = (
+    {"id": "subusage", "label": "Sub usage"},
+    {
+        "id": "model-settings",
+        "label": speech_views.page("settings").label,
+        "route_key": speech_views.page("settings").workbench_id,
+    },
+    {"id": "memory", "label": "Memory"},
 )
 MEASUREMENT_SECTIONS: tuple[dict[str, str], ...] = (
     {"id": "default_framework_default_model", "label": "Default frameworks, default models"},
@@ -292,6 +300,7 @@ def _build_metadata() -> dict[str, Any]:
         "service_labels": {service_id: label for service_id, (label, _note) in SERVICE_PRESENTATION.items()},
         "views": [dict(row) for row in WORKBENCH_VIEWS],
         "view_groups": [dict(row) for row in WORKBENCH_VIEW_GROUPS],
+        "header_sliders": [dict(row) for row in HEADER_SLIDERS],
         "default_view": "links",
         "memory_unit": memory_units.memory_unit().value,
         "memory_units": [unit.value for unit in memory_units.MemoryUnit],

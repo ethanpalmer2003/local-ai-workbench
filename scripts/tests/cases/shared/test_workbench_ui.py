@@ -169,11 +169,14 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('<label class="media-backend">Backend<select id="image-backend">', html)
         self.assertIn('<label class="media-backend">Backend<select id="video-backend">', html)
         self.assertIn("html[data-view=settings] #media-test .media-backend { display:none!important; }", speech_css)
-        self.assertIn("html[data-view=settings] #settings { display:none!important; }", speech_css)
-        self.assertIn(
-            "html[data-hosted=true][data-view=test] #workspace-options { display:none!important; }", speech_css
-        )
-        self.assertIn("html[data-hosted=true][data-view=test] .page-head { display:flex!important; }", speech_css)
+        self.assertNotIn("html[data-view=settings] #settings { display:none!important; }", speech_css)
+        self.assertIn("html[data-view=settings] #settings { order:6; }", speech_css)
+        self.assertIn("html[data-view=settings] #workspace-options,", speech_css)
+        self.assertNotIn('id="settings-toggle"', html)
+        self.assertNotIn('id="settings-panel"', html)
+        self.assertNotIn('id="settings-backdrop"', html)
+        self.assertLess(html.index('id="model-settings"'), html.index('<details id="settings">'))
+        self.assertLess(html.index('<details id="settings">'), html.index('id="lifecycle-note"'))
         self.assertIn(
             '#workspace-options input[type="number"], #media-test input[type="number"], '
             '#settings input[type="number"] { width: 4.5rem; }',
@@ -419,7 +422,8 @@ class WorkbenchUiTests(unittest.TestCase):
         markdown_script = (ui_dir / "markdown.js").read_text(encoding="utf-8")
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
         self.assertIn("api.docs()", view)
-        self.assertIn("label || 'Docs'", view)
+        self.assertIn("        label,\n", view)
+        self.assertNotIn("'Docs'", view)
         self.assertIn("list-detail", view)
         self.assertIn("detail-pane", view)
         self.assertIn("renderMarkdown", view)
@@ -436,7 +440,7 @@ class WorkbenchUiTests(unittest.TestCase):
         loopback = harnesses.lan_state("127.0.0.1", 5099, "lan-host")
         self.assertTrue(bound["lan_bound"])
         self.assertEqual(bound["lan_url"], "http://lan-host:5099/")
-        self.assertEqual(bound["public_routes"], ["/practice"])
+        self.assertEqual(bound["public_routes"], ["/language-practice"])
         self.assertFalse(loopback["lan_bound"])
         self.assertEqual(loopback["lan_url"], "")
         self.assertEqual(loopback["public_routes"], [])
@@ -475,9 +479,9 @@ class WorkbenchUiTests(unittest.TestCase):
         workbench_rows = {row["id"] for row in ui_metadata.ui_metadata()["links"]["workbench"]}
         self.assertEqual(workbench_rows, {"llama_ui", "kobold_lite"})
         self.assertNotIn("modelsettings", workbench_rows)
-        self.assertNotIn("practice", workbench_rows)
+        self.assertNotIn("language-practice", workbench_rows)
         self.assertNotIn("fullstacktest", workbench_rows)
-        self.assertNotIn("comparison", workbench_rows)
+        self.assertNotIn("compare-tts", workbench_rows)
 
     def test_link_only_pages_are_on_the_links_tab_not_the_test_tabs(self):
         ui_dir = server.UI_DIR
@@ -550,21 +554,26 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("tab-actions", html)
         self.assertNotIn("speech-settings-toggle", html)
         self.assertIn('id="model-settings-panel"', html)
-        self.assertIn("modelsettings", settings)
+        self.assertNotIn(">Model settings<", html)
+        self.assertIn("header_sliders", settings)
+        self.assertIn("route_key", settings)
         self.assertIn("'model-settings'", settings)
+        labels = {row["id"]: row["label"] for row in ui_metadata.ui_metadata()["header_sliders"]}
+        self.assertEqual(labels["model-settings"], "Model settings")
 
     def test_every_backend_view_and_test_route_has_a_renderer(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         tests = (ui_dir / "views" / "tests.js").read_text(encoding="utf-8")
         metadata = ui_metadata.ui_metadata()
-        views = {row["id"] for row in metadata["views"]}
+        expected_renderers = {row.get("renderer", row["id"]) for row in metadata["views"]}
         renderer_block = app.split("const RENDERERS = {", 1)[1].split("};", 1)[0]
         renderers = set(re.findall(r"(\w+)\s*:", renderer_block))
-        self.assertEqual(renderers, views)
-        for route_key in ("practice", "fullstacktest", "comparison"):
+        self.assertEqual(renderers, expected_renderers)
+        for route_key in ("language-practice", "fullstacktest", "compare-tts"):
             self.assertIn(route_key, metadata["routes"])
-            self.assertIn(f"'{route_key}'", tests)
+        self.assertIn("renderFrame(container, viewId, label)", tests)
+        self.assertIn("ui.routes[routeKey]", tests)
 
     def test_sub_usage_button_and_memory_unit_toggle_are_backend_driven(self):
         ui_dir = server.UI_DIR
@@ -689,7 +698,8 @@ class WorkbenchUiTests(unittest.TestCase):
         harness_script = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
         self.assertIn("resourceTable", harness_script)
         self.assertIn("actionButtons", harness_script)
-        self.assertIn("card('Harnesses'", harness_script)
+        self.assertIn("card(label, holder, message)", harness_script)
+        self.assertNotIn("'Harnesses'", harness_script)
         self.assertNotIn("Phone address", harness_script)
         self.assertIn("Restart", harness_script)
         self.assertIn("disabled: !running", harness_script)
@@ -714,7 +724,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertEqual(groups["data"], ["docs", "evidence", "llmengines", "models", "review", "taxonomy"])
         views = {row["id"]: row for row in metadata["views"]}
         self.assertEqual(views["models"]["label"], "Models and framework test data")
-        self.assertEqual(groups["tests"], ["comparison", "fullstacktest", "images", "practice"])
+        self.assertEqual(groups["tests"], ["compare-tts", "fullstacktest", "images", "language-practice"])
         self.assertIn('id="datatabs"', html)
         self.assertIn("getElementById('datatabs')", app)
 
@@ -930,7 +940,8 @@ class WorkbenchUiTests(unittest.TestCase):
         comparison = (ui_dir / "speech" / "audiocpp_comparison.js").read_text(encoding="utf-8")
         self.assertNotIn("document.getElementById('model')", comparison)
         self.assertIn("document.getElementById('tts-model')?.value", comparison)
-        self.assertIn("'Images'", images)
+        self.assertIn("card(label, modeRow, generateBrowser)", images)
+        self.assertNotIn("'Images'", images)
         self.assertNotIn("'Output images'", images)
         self.assertIn("image-compare-columns", images)
         self.assertIn("All image models", images)
@@ -992,8 +1003,13 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("margin-top: auto;", shared)
         self.assertIn(".composer-shell textarea:focus { outline: none; }", shared)
         self.assertIn("height:var(--composer-height);", speech_css)
-        self.assertIn("html[data-view=comparison] #comparison-results { min-width:0; height:var(--composer-height);", speech_css)
-        self.assertIn(".output-right { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: var(--composer-height); }", styles)
+        self.assertIn(
+            "html[data-view=comparison] #comparison-results { min-width:0; height:var(--composer-height);", speech_css
+        )
+        self.assertIn(
+            ".output-right { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: var(--composer-height); }",
+            styles,
+        )
         self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", shared)
         self.assertNotIn(".composer-shell {", speech_css)
         self.assertNotIn(".composer-shell {", styles)

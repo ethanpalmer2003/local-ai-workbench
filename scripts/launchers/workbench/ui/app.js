@@ -8,7 +8,7 @@ import * as images from './views/images.js';
 import * as links from './views/links.js';
 import * as models from './views/models.js';
 import * as review from './views/review.js';
-import { practice as practiceView, speechTest, comparison as comparisonView } from './views/tests.js';
+import { speech as speechView } from './views/tests.js';
 import * as taxonomy from './views/taxonomy.js';
 
 import { bytes, clearErrors, el, failure, reportError, setMemoryUnit, setPageQuery } from './components.js';
@@ -21,9 +21,7 @@ const RENDERERS = {
   evidence: evidence.render,
   docs: docs.render,
   review: review.render,
-  practice: practiceView.render,
-  fullstacktest: speechTest.render,
-  comparison: comparisonView.render,
+  speech: speechView.render,
   images: images.render,
   taxonomy: taxonomy.render,
 };
@@ -91,6 +89,19 @@ function buildTabs() {
   return buttons;
 }
 
+function applyHeaderSliders(ui) {
+  for (const row of ui.header_sliders || []) {
+    const label = String(row.label || '');
+    const toggle = document.getElementById(`${row.id}-toggle`);
+    if (toggle) toggle.textContent = label;
+    const panel = document.getElementById(`${row.id}-panel`);
+    if (!panel) continue;
+    panel.setAttribute('aria-label', label);
+    const heading = panel.querySelector('.panel-head h2');
+    if (heading) heading.textContent = label;
+  }
+}
+
 async function loadChrome() {
   const ui = await api.ui();
   views = Array.isArray(ui.views) ? ui.views : [];
@@ -100,8 +111,10 @@ async function loadChrome() {
   memoryUnit = ui.memory_unit === 'GB' ? 'GB' : 'GiB';
   setMemoryUnit(memoryUnit);
   syncMemoryUnitButton();
+  applyHeaderSliders(ui);
   tabs = buildTabs();
   return ui;
+}
 }
 
 function currentView() {
@@ -132,7 +145,7 @@ async function render(name = currentView()) {
   loading.className = 'muted';
   loading.textContent = `Loading ${selected.label}...`;
   view.replaceChildren(loading);
-  const renderer = RENDERERS[selected.id];
+  const renderer = RENDERERS[selected.renderer || selected.id];
   if (!renderer) {
     loadingbar.hidden = true;
     view.replaceChildren(failure(new Error(`No renderer: ${selected.id}`)));

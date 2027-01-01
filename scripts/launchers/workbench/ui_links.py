@@ -1,6 +1,7 @@
 """Workbench Links table rows: local UI routes, gateways, proxies and direct URLs."""
 
 from scripts.config import launcher_base as base_cfg
+from scripts.config.shared import speech_views
 from scripts.download.frameworks.framework_catalog import active_service_ids
 from scripts.launchers.workbench.endpoints import (
     ALL_SERVICE_ENDPOINTS,
@@ -10,14 +11,9 @@ from scripts.launchers.workbench.endpoints import (
     gateway_href,
 )
 
-UI_ROUTES: dict[str, str] = {
-    "practice": "/practice",
-    "fullstacktest": "/fullstacktest/",
-    "comparison": "/comparison/",
-    "modelsettings": "/modelsettings/",
-    "llama_ui": "/?ui=llama",
-    "kobold_lite": "/gateway/koboldcpp/",
-}
+LLAMA_UI_ROUTE = "/?ui=llama"
+KOBOLD_LITE_ROUTE = "/gateway/koboldcpp/"
+UI_ROUTES: dict[str, str] = {**speech_views.routes(), "llama_ui": LLAMA_UI_ROUTE, "kobold_lite": KOBOLD_LITE_ROUTE}
 SERVICE_PRESENTATION: dict[str, tuple[str, str]] = {
     "audiocpp": ("AudioCpp", "Proxy UI and native server UI"),
     "sdcpp": ("SdCpp", "Proxy UI and native server UI"),

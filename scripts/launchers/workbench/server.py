@@ -118,10 +118,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             return True
         if method == "GET":
             pure = mount.split("?", 1)[0]
-            item = speech_assets.entry(pure)
-            if item is not None:
-                target, content_type = item
-                self._send_conditional(target.read_bytes(), content_type, "private, max-age=0, must-revalidate")
+            asset = speech_assets.read(pure)
+            if asset is not None:
+                body, content_type = asset
+                self._send_conditional(body, content_type, "private, max-age=0, must-revalidate")
                 return True
         self._dispatch_practice(method, mount)
         return True

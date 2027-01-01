@@ -27,7 +27,7 @@
   Non-local tab. Model settings opens from the first tab row.
 ### Browser pages
 
-- Standalone browser pages: `/practice` and `/fullstacktest/`. Other tools and checks become controls in workbench or those pages, not new entry points. `/comparison/` and `/modelsettings/` are embedded views.
-- Only `/practice` is public. Loopback clients on this PC need no token; remote LAN clients need the token for every other workbench and speech workspace route.
+- Standalone browser pages: `/language-practice` and `/fullstacktest/`. Other tools and checks become controls in workbench or those pages, not new entry points. `/compare-tts/` and `/modelsettings/` are embedded views.
+- Only `/language-practice` is public. Loopback clients on this PC need no token; remote LAN clients need the token for every other workbench and speech workspace route.
 - Shared launchers replace a previous instance by launch identity through
   `scripts/shared/launch_guard.py`. Do not add per-launcher takeover code.

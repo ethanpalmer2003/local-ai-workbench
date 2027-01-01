@@ -25,7 +25,7 @@ function localNetworkLinks(row, payload) {
   return el('div', { class: 'link-pair' }, ...links);
 }
 
-export async function render(container) {
+export async function render(container, _id, label) {
   const holder = el('div');
   const message = el('p', { class: 'muted', text: '' });
 
@@ -101,6 +101,6 @@ export async function render(container) {
     }
   };
 
-  container.replaceChildren(card('Harnesses', holder, message));
+  container.replaceChildren(card(label, holder, message));
   await load();
 }

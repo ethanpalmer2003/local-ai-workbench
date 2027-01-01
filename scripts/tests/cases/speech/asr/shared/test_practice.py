@@ -491,7 +491,7 @@ class PracticeTests(unittest.TestCase):
             def handle_starttag(self, tag, attrs):
                 ids.extend(value for name, value in attrs if name == "id")
 
-        practice = tts_proxy.test_asset("/practice")
+        practice = tts_proxy.test_asset("/language-practice")
         tests = tts_proxy.test_asset("/fullstacktest/")
         self.assertIsNotNone(practice)
         self.assertEqual(practice, tests)
@@ -559,7 +559,7 @@ class PracticeTests(unittest.TestCase):
         self.assertIn('id="workspace-title"', header)
         self.assertNotIn('class="language-pickers"', header)
         self.assertNotIn('id="enable-tts"', header)
-        options = html.split('<div class="page-options">', 1)[1].split('<div id="settings-backdrop"', 1)[0]
+        options = html.split('<div class="page-options">', 1)[1].split('<div id="workspace-options">', 1)[0]
         self.assertIn('class="language-pickers"', options)
         for name in ("assistant-practice-toggle", "language", "learning-level", "correction-mode"):
             self.assertIn(f'id="{name}"', options)
@@ -569,9 +569,9 @@ class PracticeTests(unittest.TestCase):
         self.assertIn(">Image: LLM</button>", options)
         self.assertNotIn('id="enable-asr"', options)
         self.assertIn('id="enable-asr" aria-pressed="true" hidden', html)
-        self.assertGreater(html.index('id="language-settings"'), html.index("</aside>"))
-        self.assertGreater(html.index('id="measurements"'), html.index("</aside>"))
-        self.assertGreater(html.index('id="comparison"'), html.index("</aside>"))
+        self.assertGreater(html.index('id="language-settings"'), html.index('<div id="workspace-options">'))
+        self.assertGreater(html.index('id="measurements"'), html.index('<div id="workspace-options">'))
+        self.assertGreater(html.index('id="comparison"'), html.index('<div id="workspace-options">'))
         self.assertIn("video-choice", ids)
         self.assertIn("video-prompt", ids)
         self.assertIn("media-test", ids)
@@ -579,8 +579,8 @@ class PracticeTests(unittest.TestCase):
         self.assertNotIn("image-result-figure", ids)
         self.assertNotIn("run-all-stages", html)
         self.assertNotIn("Run all enabled stages", html)
-        self.assertGreater(html.index('id="image-choice"'), html.index("</aside>"))
-        self.assertGreater(html.index('id="video-choice"'), html.index("</aside>"))
+        self.assertGreater(html.index('id="image-choice"'), html.index('<div id="workspace-options">'))
+        self.assertGreater(html.index('id="video-choice"'), html.index('<div id="workspace-options">'))
         image_backend = html.split('id="image-backend"', 1)[1].split("</select>", 1)[0]
         self.assertNotIn("comfyui-video", image_backend)
 
@@ -607,7 +607,7 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(defaults_calls[0][0], profile_cfg.LANGUAGE_PRACTICE.tts_model)
         self.assertFalse(result["streaming_supported"])
         self.assertTrue(result["practice_gateway"])
-        self.assertEqual(result["practice_url"], "/practice")
+        self.assertEqual(result["practice_url"], "/language-practice")
 
     def test_launcher_starts_only_gateway_without_eager_models(self):
         from scripts.launchers.workbench import actions
