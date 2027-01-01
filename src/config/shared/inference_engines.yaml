@@ -313,20 +313,24 @@
   backends: HIP (ROCm), Linux and Windows
   os: [windows, linux]
   gpu: [amd]
-  as_of: 2027-01-01, v0.7.3 Windows HIP gfx1101, official STQ-3.000bpw-16GB pack
+  as_of: 2027-01-01, v0.7.3 Linux and Windows HIP gfx1101, official STQ-3.000bpw-16GB pack
   evidence: >-
     Serves Qwen4-35B-A3B with the official stack on the RX 7800 XT. The 2027-01-01 recommended-flags
     run used nvfp4 KV, direct PLE, vision and max-context 131072 with spec=8. It measured pp128000
     (130084 tokens) at 2225 tok/s engine and 2206 tok/s wall, tg conv 98.5, tg struct 122.1 and tg
     prose 91.0 tok/s. Draft acceptance was 64.6% conv, 86.9% struct and 55.0% prose. An earlier
     defaults run at max-context 16720 measured pp16384 1601 tok/s, tg 105/132/102. Caldera is the second
-    of the two best Windows Qwen4 options here, behind PolyStrata.
+    of the two best Windows Qwen4 options here, behind PolyStrata. Linux Mint 27 measured pp128000
+    at 2772 tok/s engine and 2766 wall, tg conv 114.2, struct 258.0 and prose 111.6 tok/s,
+    acceptance 64.5/91.8/63.2%. Linux beat Windows 25% prefill, 16/111/23% decode.
   note: >-
     Official Qwen4-35B-A3B-STQ-3.000bpw-16GB.basalt pack from yassinsolim/Qwen4-35B-A3B-Caldera at
     revision de932e8e includes tuned sections and MTP plus DFlash 2 drafters. Built v0.7.3 for gfx1101
     with HIP SDK 7.2. The model guide's STQ 16GB example gives nvfp4 KV with direct PLE and vision.
-    The 2027-01-01 131072-context run now covers that combination. The converted GGUF pack was moved
-    to trash after the official pack replaced it.
+    The 2027-01-01 131072-context run now covers that combination. Linux built with Ubuntu ROCm
+    7.1.52801, clang 21.1.8, CMake 4.5.2, Ninja 1.13.2 and hipBLASLt 7.1.1 for gfx1101 with
+    BASALT_MODELS=qwen4exp, and the --vision dynamic server started. The converted GGUF pack was
+    moved to trash after the official pack replaced it.
   source: https://github.com/yassinsolim/caldera
 - engine: Krater
   focus: amd
