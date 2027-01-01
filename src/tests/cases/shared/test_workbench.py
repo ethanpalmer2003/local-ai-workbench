@@ -179,12 +179,12 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertTrue(rows["llama.cpp"]["installed"])
         self.assertTrue(rows["Avalon"]["installed"])
         self.assertTrue(rows["Loom"]["installed"])
-        self.assertFalse(rows["Caldera"]["installed"])
+        self.assertTrue(rows["Caldera"]["installed"])
         self.assertFalse(rows["hipfire"]["installed"])
         self.assertFalse(rows["HRX"]["installed"])
         self.assertTrue(rows["Caldera"]["moe_optimized"])
         self.assertIn("rx 7800 xt", rows["Caldera"]["targets"])
-        self.assertEqual(rows["Caldera"]["status"], "untested")
+        self.assertEqual(rows["Caldera"]["status"], "working")
         self.assertEqual(rows["Caldera"]["focus"], "amd")
 
     def test_other_engine_view_groups_speech_and_media_engines_by_purpose(self):

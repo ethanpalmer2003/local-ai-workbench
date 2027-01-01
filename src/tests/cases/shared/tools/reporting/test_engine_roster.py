@@ -151,7 +151,7 @@ class EngineRosterTests(unittest.TestCase):
         self.assertIsNotNone(vllm_radiance)
         assert caldera is not None and krater is not None and radiance is not None
         assert hipfire is not None and vllm_radiance is not None
-        self.assertIs(caldera.status, engines.EngineStatus.UNTESTED)
+        self.assertIs(caldera.status, engines.EngineStatus.WORKING)
         self.assertEqual(caldera.focus, "amd")
         self.assertEqual(caldera.specificity, "vendor")
         self.assertTrue(caldera.moe_optimized)
