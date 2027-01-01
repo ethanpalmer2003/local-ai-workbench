@@ -17,7 +17,17 @@ ENGINE_GROUP_TITLES: dict[str, str] = {
     "generic": "Generic",
     "other": "Other targets",
 }
-INSTALLED_STATUSES = frozenset({engines.EngineStatus.WORKING, engines.EngineStatus.BEHIND, engines.EngineStatus.PAUSED})
+ENGINE_INSTALL_SLUGS: dict[str, str] = {
+    "Avalon": "avalon",
+    "Caldera": "caldera",
+    "KoboldCpp": "koboldcpp",
+    "Lemonade Server": "lemonade_server",
+    "llama.cpp": "llamacpp",
+    "Loom": "loom",
+    "PolyStrata": "polystrata",
+    "RustingStrata": "rustingstrata",
+    "Strata": "strata",
+}
 OTHER_GROUPS: tuple[tuple[str, str], ...] = (("asr", "ASR"), ("tts", "TTS"), ("image", "Image"), ("videogen", "Video"))
 POPULARITY_CACHE = project_cfg.POPULARITY_CACHE
 _CARD_7800XT = re.compile(r"\b7800\s*xt\b", re.IGNORECASE)
@@ -105,11 +115,17 @@ def _repo_stars() -> dict[str, int]:
     return stars
 
 
+def _installed(entry: engines.Engine) -> bool:
+    """Whether the engine's framework folder exists on this host."""
+    slug = ENGINE_INSTALL_SLUGS.get(entry.engine)
+    return slug is not None and project_cfg.framework_install_dir(f"llm/{slug}").is_dir()
+
+
 def _row(entry: engines.Engine, stars: dict[str, int]) -> EngineRow:
     return {
         "id": entry.engine,
         "stars": stars.get(entry.repo) if entry.repo else None,
-        "installed": entry.status in INSTALLED_STATUSES,
+        "installed": _installed(entry),
         "status": entry.status.value,
         "focus": entry.focus,
         "specificity": entry.specificity,

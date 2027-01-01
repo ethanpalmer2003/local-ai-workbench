@@ -34,15 +34,16 @@ class EngineRosterTests(unittest.TestCase):
         self.assertIn(avalon.cause, text)
         self.assertIn(avalon.revisit, text)
 
-    def test_a_blocked_engine_keeps_its_date_and_cause(self):
+    def test_hipfire_is_linux_only_untested(self):
         hipfire = engines._named("hipfire")
         self.assertIsNotNone(hipfire)
         assert hipfire is not None
-        self.assertIs(hipfire.status, engines.EngineStatus.BLOCKED)
-        self.assertTrue(hipfire.cause and hipfire.revisit)
+        self.assertIs(hipfire.status, engines.EngineStatus.UNTESTED)
+        self.assertEqual(hipfire.os, ("linux",))
+        self.assertIn("Linux only.", hipfire.evidence)
         text = roster._render([hipfire], {})
         self.assertIn("| hipfire | amd | vendor |", text)
-        self.assertIn("| optimized | blocked |  | 2026-12-09, v0.4.8 |", text)
+        self.assertIn("| optimized | untested |", text)
 
     def test_the_page_names_its_owner_and_the_command_that_writes_it(self):
         text = roster._render(engines.engines())

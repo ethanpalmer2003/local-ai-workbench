@@ -61,9 +61,9 @@ in `runs/temp/workbench-autostart.log`). Set the other mode with `workbench.laun
 
 - Models shows catalog, package, install, estimate and measured VRAM rows. Image and video stages choose from configured models, including FLUX 3 Klein, Qwen-Image 2.1 and MiniMax H3. Harnesses lists each harness interface and gateway setup in [HARNESSES.md](HARNESSES.md).
 - LLM engines lists every `llm` record from
-  [inference_engines.yaml](../../config/shared/inference_engines.yaml) with installed derived from `working`,
-  `behind` or `paused`, plus stars, status, focus, MoE-optimized, targets, OS, builds and evidence. Rows group
-  by RX 7800 XT support specificity.
+  [inference_engines.yaml](../../config/shared/inference_engines.yaml) with installed from the engine folder's
+  presence, plus stars, status, focus, MoE-optimized, targets, OS, builds and evidence. Rows group by RX 7800 XT
+  support specificity.
 - Other engines lists speech and media records from the same file grouped by ASR, TTS, Image and Video purpose
   with stars, status, repo, builds and evidence. Stars join from the unified repo map in `popularity.json`.
 - Data lists current VRAM and RAM totals with the top consuming processes, marking Workbench listeners and models separately from other processes.

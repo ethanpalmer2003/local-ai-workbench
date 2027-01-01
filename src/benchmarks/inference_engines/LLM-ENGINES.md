@@ -8,6 +8,9 @@ A passing higher rung supersedes lower passing rungs of the same engine and mode
 - `working` serves here. `behind` is measured slower than what is selected. `paused` is work
   stopped by the owner. `blocked` waits on a model, build or platform. `broken` is a fault in a moving
   engine or its device layer. `untested` is a route or trial this host has not installed or run.
+
+Active means installed: the engine folder exists. Inactive rows split into not tried (`untested`) and tried
+but not kept (`behind`, `broken`, or uninstalled).
 - `builds` lists the supported build targets: `vulkan`, `rocm`, `cuda` and `hrx`. Optional
   `variants` entries override the row status for a narrower `os`, `build` or `gpu` scope. The most
   specific match wins, and unlisted scopes inherit the row.
