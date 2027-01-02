@@ -125,9 +125,10 @@ class FrameworkUpdateCli(unittest.TestCase):
         self.assertIn("koboldcpp", calls)
         self.assertIn("sdcpp/rocm", calls)
         self.assertIn("speech/both/audiocpp/vulkan", calls)
-        self.assertNotIn("comfyui/rocm", calls)
         self.assertNotIn("speech/asr/whispercpp/vulkan-build", calls)
         self.assertNotIn("coding_agent/pi", calls)
+        self.assertIn("comfyui/rocm", cfg.default_tool_names("windows"))
+        self.assertNotIn("comfyui/rocm", cfg.default_tool_names())
 
     def test_main_reports_failed_update_and_still_checks_remaining_tools(self):
         calls: list[str] = []
