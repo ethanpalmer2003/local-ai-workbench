@@ -1,5 +1,16 @@
 import { api } from '../api.js';
-import { bytes, card, clipCell, el, empty, failure, memoryValue, sortCell, stat, table } from '../components.js';
+import {
+  card,
+  clipCell,
+  el,
+  empty,
+  failure,
+  memoryUnitLabel,
+  memoryValue,
+  sortCell,
+  stat,
+  table,
+} from '../components.js';
 
 const WORKBENCH_COLUMNS = ['Process', 'Role', 'PID', 'VRAM', 'RAM'];
 const EXTERNAL_COLUMNS = ['Process', 'PID', 'VRAM', 'RAM'];
@@ -39,18 +50,18 @@ function summary(payload) {
   const vramTotal =
     vram.total_mb === null || vram.total_mb === undefined
       ? 'Unavailable'
-      : `${memoryValue(vram.used_mb * 1024 * 1024)} / ${bytes(vram.total_mb * 1024 * 1024)}`;
-  const vramNote = vram.available_mb == null ? '' : `${bytes(vram.available_mb * 1024 * 1024)} free`;
+      : `${memoryValue(vram.used_mb * 1024 * 1024)} / ${memoryValue(vram.total_mb * 1024 * 1024)}`;
+  const vramNote = vram.available_mb == null ? '' : `${memoryValue(vram.available_mb * 1024 * 1024)} free`;
   const ramTotal =
-    ram.total_bytes == null ? 'Unavailable' : `${memoryValue(ram.used_bytes)} / ${bytes(ram.total_bytes)}`;
-  const ramNote = ram.available_bytes == null ? '' : `${bytes(ram.available_bytes)} free`;
+    ram.total_bytes == null ? 'Unavailable' : `${memoryValue(ram.used_bytes)} / ${memoryValue(ram.total_bytes)}`;
+  const ramNote = ram.available_bytes == null ? '' : `${memoryValue(ram.available_bytes)} free`;
   const igpuTotal =
     igpu.total_mb === null || igpu.total_mb === undefined
       ? 'Unavailable'
-      : `${memoryValue(igpu.used_mb * 1024 * 1024)} / ${bytes(igpu.total_mb * 1024 * 1024)}`;
-  const igpuNote = igpu.available_mb == null ? '' : `${bytes(igpu.available_mb * 1024 * 1024)} free`;
-  const vramScope = (value) => (vram.total_mb == null ? 'Unavailable' : bytes(value));
-  const ramScope = (value) => (ram.total_bytes == null ? 'Unavailable' : bytes(value));
+      : `${memoryValue(igpu.used_mb * 1024 * 1024)} / ${memoryValue(igpu.total_mb * 1024 * 1024)}`;
+  const igpuNote = igpu.available_mb == null ? '' : `${memoryValue(igpu.available_mb * 1024 * 1024)} free`;
+  const vramScope = (value) => (vram.total_mb == null ? 'Unavailable' : memoryValue(value));
+  const ramScope = (value) => (ram.total_bytes == null ? 'Unavailable' : memoryValue(value));
   return el(
     'div',
     { class: 'memory-summary' },
@@ -127,6 +138,7 @@ export async function render(container, _id, label) {
   const summaryHolder = el('div', {});
   const workbenchHolder = el('div', {});
   const externalHolder = el('div', {});
+  const unit = el('span', { class: 'muted', text: `Memory unit: ${memoryUnitLabel()}` });
   const refresh = el('button', {
     type: 'button',
     class: 'table-reset',
@@ -154,7 +166,7 @@ export async function render(container, _id, label) {
   container.replaceChildren(
     card(
       label || '',
-      el('div', { class: 'memory-head' }, refresh),
+      el('div', { class: 'memory-head' }, unit, refresh),
       summaryHolder,
       el('h3', { text: 'Workbench' }),
       workbenchHolder,

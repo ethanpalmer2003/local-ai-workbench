@@ -16,6 +16,10 @@ export function memoryValue(value) {
   return (value / divisor).toFixed(2);
 }
 
+export function memoryUnitLabel() {
+  return memoryUnit;
+}
+
 export function bytes(value) {
   const text = memoryValue(value);
   return text === '-' ? '-' : `${text} ${memoryUnit}`;

@@ -306,7 +306,7 @@ p[data-tone="error"] { color: var(--bad); }
   .page { padding-left: 10px; padding-right: 10px; }
 }
 
-.memory-head { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.memory-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 
 .state-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .state-chip {

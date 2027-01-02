@@ -5,6 +5,7 @@ import { table } from './table.js';
 export {
   bytes,
   columnLabel,
+  memoryUnitLabel,
   memoryValue,
   pageQuery,
   registerPageFilter,
