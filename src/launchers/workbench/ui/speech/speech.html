@@ -565,9 +565,10 @@
       document.documentElement.dataset.gateway = config.practice_gateway ? 'practice' : 'audiocpp';
       await loadAudioCppDefaults(config, document.getElementById('tts-model').value || config.model);
       const choices = document.getElementById('tts-model');
-      for (const id of ['buffer', 'rate', 'voice', 'transport', ...Object.keys(generationFields)]) {
+      for (const id of ['buffer', 'rate', 'transport', ...Object.keys(generationFields)]) {
         document.getElementById(id).value = '';
       }
+      if (!config.practice_gateway) document.getElementById('voice').value = '';
       if (!config.practice_gateway) {
         choices.replaceChildren(...(config.models || [{id: config.model, installed: true}]).map(model => {
           const option = document.createElement('option'); option.value = model.id;
@@ -608,9 +609,10 @@
       document.documentElement.dataset.gateway = config.practice_gateway ? 'practice' : 'audiocpp';
       await loadAudioCppDefaults(config, selected);
       if (currentSelection() !== selected) return;
-      for (const id of ['buffer', 'rate', 'voice', 'transport', ...Object.keys(generationFields)]) {
+      for (const id of ['buffer', 'rate', 'transport', ...Object.keys(generationFields)]) {
         document.getElementById(id).value = '';
       }
+      if (!config.practice_gateway) document.getElementById('voice').value = '';
       applyLoadedDefaults(config);
       status.textContent = 'Model defaults loaded · overrides reset';
     } catch (error) { status.textContent = `Model defaults unavailable: ${error.message}`; }

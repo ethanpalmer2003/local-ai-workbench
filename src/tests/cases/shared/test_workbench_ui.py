@@ -452,6 +452,10 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("As sentences arrive", speech)
         self.assertNotIn("Speech start", speech)
         self.assertNotIn("Direct TTS delivery", speech)
+        self.assertEqual(
+            speech.count("for (const id of ['buffer', 'rate', 'transport', ...Object.keys(generationFields)])"), 2
+        )
+        self.assertEqual(speech.count("if (!config.practice_gateway) document.getElementById('voice').value = '';"), 2)
         self.assertIn("card(label, holder)", tests)
         self.assertIn("frame(holder,", tests)
         self.assertIn(".card:has(.frame-wrap) { width: 100%; }", styles)
