@@ -12,6 +12,7 @@ import { modelOpsRefusal } from '../model_ops.js';
 import { outputPipeRefusal } from '../output_pipes.js';
 import { probeRefusal } from '../probe_scripts.js';
 import { thirdPartyWriteRefusal } from '../third_party_write.js';
+import { restartGuardRefusal } from '../restart_guard.js';
 import { reviewGateRefusal } from '../review_gate.js';
 import { useBunRefusal } from '../use_bun.js';
 import { harnessSmokeRefusal } from '../harness_smoke.js';
@@ -24,6 +25,7 @@ export function allRefusals(call, workspace, heavy) {
     useBunRefusal(call),
     thirdPartyWriteRefusal(call, workspace, heavy),
     launcherRefusal(call, workspace),
+    restartGuardRefusal(call),
     modelOpsRefusal(call),
     deleteGuardRefusal(call),
     outputPipeRefusal(call),

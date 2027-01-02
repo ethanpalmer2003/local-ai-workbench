@@ -21,6 +21,7 @@ import { firstRefusal } from './refusal_chain.js';
 import { BOUNDED_REASON, LONG_MS, LONG_REASON, outsideScript, probeRefusal } from '../probe_scripts.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from '../retrieval_gate.js';
 import { REMINDER_TEXT, ResponseCheck, ResponseChecks } from '../response_check.js';
+import { restartGuardRefusal } from '../restart_guard.js';
 import { reviewGateRefusal } from '../review_gate.js';
 import { BUN_REASON, useBunRefusal } from '../use_bun.js';
 import { thirdPartyWriteRefusal } from '../third_party_write.js';
@@ -745,4 +746,44 @@ test('the harness smoke is schedule-gated after a recent run', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('workbench and harness restarts use owners and refuse process or cgroup workarounds', () => {
+  const shell = (command) => ({ tool: 'shell', input: { command } });
+  for (const command of [
+    'systemctl --user restart ai-workbench.service',
+    'systemctl --user reload-or-restart ai-workbench.service',
+    'systemctl --user start ai-workbench.service',
+    'systemctl --user status ai-workbench.service',
+    'journalctl --user -u ai-workbench.service',
+    'systemctl --user restart other-app.service',
+    'git status --short',
+    'kill -0 138134',
+  ]) {
+    assert.equal(restartGuardRefusal(shell(command)), '', command);
+  }
+  for (const command of [
+    'systemctl --user stop ai-workbench.service',
+    'systemctl --user kill ai-workbench.service',
+    'systemctl --user restart ai-workbench-freehand-web.service',
+    "pkill -f 'freehand web'",
+    'systemd-run --user --unit=ai-workbench-freehand-web-legacy sleep 60',
+    'echo 138134 > /sys/fs/cgroup/user.slice/user@1000.service/app.slice/ai-workbench.service/cgroup.procs',
+    'python -m src.launchers.workbench --no-browser',
+    'python -m src.shared.launch_runner --identity "AI Workbench" -- src.launchers.workbench',
+    'bin/linux/browser/launch_workbench.sh',
+    `${['task', 'kill'].join('')} /F /IM freehand.exe`,
+    'Stop-Process -Name freehand',
+    'kill $(lsof -ti:5099)',
+    'freehand web --daemon',
+  ]) {
+    const refusal = restartGuardRefusal(shell(command));
+    assert.match(refusal, /restart workaround refused/, command);
+    assert.match(refusal, /systemctl --user restart ai-workbench\.service/, command);
+    assert.match(refusal, /api\/harness/, command);
+    assert.match(refusal, /Refresh/, command);
+  }
+  const proc = (pid) => (pid === 138134 ? 'freehand web --daemon' : 'sleep 30');
+  assert.match(restartGuardRefusal(shell('kill 138134'), proc), /restart workaround refused/);
+  assert.equal(restartGuardRefusal(shell('kill 4242'), proc), '');
 });
