@@ -85,9 +85,9 @@ class FrameworkBuilds(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             sdk = Path(folder)
             (sdk / "bin").mkdir()
-            (sdk / "lib").mkdir()
+            (sdk / "lib" / "VulkanLoader" / "lib").mkdir(parents=True)
             (sdk / "bin" / project_cfg.exe_name("glslc")).write_text("", encoding="utf-8")
-            (sdk / "lib" / "libvulkan.so").write_text("", encoding="utf-8")
+            (sdk / "lib" / "VulkanLoader" / "lib" / "libvulkan.so").write_text("", encoding="utf-8")
             tools = Path(folder) / "tools"
             tools.mkdir()
             cmake = tools / project_cfg.exe_name("cmake")
@@ -98,8 +98,9 @@ class FrameworkBuilds(unittest.TestCase):
             ninja.chmod(0o755)
             isolated_tools = Path(folder) / "workspace-tools"
             with patch.dict(os.environ, {"VULKAN_SDK": str(sdk), "PATH": str(tools)}):
-                _, found_cmake, found_ninja, found = linux_toolchain.toolchain(tool_bin_dir=isolated_tools)
+                env, found_cmake, found_ninja, found = linux_toolchain.toolchain(tool_bin_dir=isolated_tools)
             self.assertEqual(found, sdk)
+            self.assertEqual(env["VULKAN_SDK"], str(sdk))
             self.assertEqual(
                 (os.path.normcase(found_cmake), os.path.normcase(found_ninja)),
                 (os.path.normcase(str(cmake)), os.path.normcase(str(ninja))),

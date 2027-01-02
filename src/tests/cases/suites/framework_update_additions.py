@@ -137,7 +137,8 @@ class FrameworkUpdateAdditions(unittest.TestCase):
     def test_parakeet_streaming_library_comes_from_the_official_asset(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/asr/parakeetcpp/cpu-stream")
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
-        self.assertTrue(tool.in_use)
+        self.assertFalse(tool.in_use)
+        self.assertIn("deactivated", tool.deferred_reason)
         self.assertNotIn(tool.name, {parked.name for parked in cfg.TOOLS if parked.rebuild_required})
 
     def test_koboldcpp_installs_the_unpacked_release_tree(self):
@@ -165,7 +166,8 @@ class FrameworkUpdateAdditions(unittest.TestCase):
                 self.assertEqual(list(staged.iterdir()), [])
                 self.assertEqual(kwargs["env"]["TEMP"], str(temporary))
                 (staged / tool.exe).write_bytes(b"launcher")
-                (staged / "koboldcpp.py").write_text("print('ok')\n", encoding="utf-8")
+                (staged / "_internal").mkdir()
+                (staged / "_internal" / "koboldcpp.py").write_text("print('ok')\n", encoding="utf-8")
                 return subprocess.CompletedProcess(command, 0, "unpacked\n", "")
 
             other_updates.install_koboldcpp(
@@ -179,7 +181,7 @@ class FrameworkUpdateAdditions(unittest.TestCase):
                 base_dir=root,
             )
             self.assertTrue((destination / tool.exe).is_file())
-            self.assertTrue((destination / "koboldcpp.py").is_file())
+            self.assertTrue((destination / "_internal" / "koboldcpp.py").is_file())
             self.assertFalse((destination / "old.txt").exists())
             self.assertEqual(len(list((root / "trash").glob("*/*/old.txt"))), 1)
 

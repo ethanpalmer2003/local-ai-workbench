@@ -267,7 +267,8 @@ def install_koboldcpp(
         timeout=600,
         check=False,
     )
-    if result.returncode or not (staged / exe_name).is_file() or not (staged / "koboldcpp.py").is_file():
+    scripts = (staged / "koboldcpp.py", staged / "_internal" / "koboldcpp.py")
+    if result.returncode or not (staged / exe_name).is_file() or not any(path.is_file() for path in scripts):
         tail = (result.stderr or result.stdout or "").strip().splitlines()[-1:]
         raise shared.UpdateError(f"KoboldCpp unpack failed (exit {result.returncode}): {' '.join(tail) or staged}")
     platform_api.make_executable(staged / exe_name, 0o755)
