@@ -151,6 +151,15 @@ class WrapperMentionTests(unittest.TestCase):
         self.assertIn(".bat/.sh", issues[0])
 
 
+class PlatformMentionTests(unittest.TestCase):
+    def test_windows_mentions_need_matching_linux_mentions(self):
+        self.assertEqual(docs._platform_mention_issues("README.md", "Windows and Linux.\n"), [])
+        self.assertEqual(docs._platform_mention_issues("README.md", "Restated push windows.\n"), [])
+        issues = docs._platform_mention_issues("README.md", "Windows, Linux and Windows.\n")
+        self.assertEqual(len(issues), 1)
+        self.assertIn("balance OS mentions", issues[0])
+
+
 class RetiredNameTests(unittest.TestCase):
     def test_the_log_is_allowed_and_a_retired_name_elsewhere_is_reported(self):
         log = project_cfg.DOCS_DIR / "RETIRED.md"

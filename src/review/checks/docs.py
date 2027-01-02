@@ -441,6 +441,8 @@ def _batch_reference_issues(relative: str, text: str) -> list[str]:
 
 
 BARE_WRAPPER_SUFFIX = re.compile(r"\.bat\b(?!\/\.sh)")
+WINDOWS_MENTION = re.compile(r"\bWindows\b")
+LINUX_MENTION = re.compile(r"\bLinux\b")
 
 
 def _wrapper_mention_issues(relative: str, text: str) -> list[str]:
@@ -449,6 +451,15 @@ def _wrapper_mention_issues(relative: str, text: str) -> list[str]:
         f"{relative}:{_line_at(text, match.start())}: wrapper mention must read .bat/.sh"
         for match in BARE_WRAPPER_SUFFIX.finditer(text)
     ]
+
+
+def _platform_mention_issues(relative: str, text: str) -> list[str]:
+    """A document that mentions Windows also mentions Linux at least as often."""
+    windows = len(WINDOWS_MENTION.findall(text))
+    linux = len(LINUX_MENTION.findall(text))
+    if windows > linux:
+        return [f"{relative}: Windows mentioned {windows} times, Linux {linux}; balance OS mentions"]
+    return []
 
 
 def _module_reference_issues(relative: str, text: str) -> list[str]:
@@ -614,6 +625,7 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
     issues.extend(_link_issues(path, relative, text, tracked=tracked))
     issues.extend(_batch_reference_issues(relative, text))
     issues.extend(_wrapper_mention_issues(relative, text))
+    issues.extend(_platform_mention_issues(relative, text))
     issues.extend(_module_reference_issues(relative, text))
     issues.extend(_path_span_issues(relative, text))
     issues.extend(_catalog_example_issues(relative, text))

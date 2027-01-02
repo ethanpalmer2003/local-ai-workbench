@@ -65,7 +65,7 @@ JSON, restores per-session state from `--state-dir`, and prints the host's block
 [commandcode/guards](commandcode/guards/index.js) is a mod for the Command Code desktop app and CLI. It registers the
 same policies through `transformInput`, `beforeToolCall`, `afterToolCall`, `onSessionStart` and `onStop`, and
 renames Command Code's shell and file tools into the
-vocabulary the policies read. The Windows tool-name bindings live in [windows/tool_names.js](windows/tool_names.js). The registry only loads it when a settings file names it, so the machine's local
+vocabulary the policies read. The Windows tool-name bindings live in [windows/tool_names.js](windows/tool_names.js). On Linux the tool names follow the plain shell `PATH`. The registry only loads it when a settings file names it, so the machine's local
 `.commandcode/settings.local.json` carries the path:
 
 ```jsonc

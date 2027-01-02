@@ -96,8 +96,8 @@ def _render_batches(root: Path | None = None) -> str:
         *metadata_lines(
             "src.review.registries.navigation --write",
             "Index wrapper entry points by folder with their title and purpose.",
-            "Tracked Windows wrappers under the batch directories, read from RUN_TITLE, RUN_MODULE and the "
-            "first rem line or target module docstring.",
+            "Tracked Windows wrappers under the batch directories and their Linux mirrors, read from RUN_TITLE, "
+            "RUN_MODULE and the first rem line or target module docstring.",
         ),
         "",
     ]

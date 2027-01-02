@@ -19,7 +19,7 @@ launch_workbench.bat/.sh
 ### Launch mode
 
 The page uses `WORKBENCH` from [launcher_base.py](../../config/launcher_base.py). Its `launch_mode` is
-`console` by default (one visible console with logs on Windows) or `headless` (no console window, output
+`console` by default (one visible console with logs on Windows or a terminal on Linux) or `headless` (no console window, output
 in `runs/temp/workbench-autostart.log`). Set the other mode with `workbench.launch_mode` in
 `data/local_overlay/defaults.yaml`. Manual and logon launches follow it.
 

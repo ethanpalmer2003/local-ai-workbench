@@ -42,10 +42,10 @@ without an endpoint and keeps the copy for inspection. `--keep-sandbox` keeps th
 - The prompt contains the exception line, not the repro source, and no hidden check.
 
 - The copy is a tidy sandbox, not a security boundary.
-- Pi and its Python run as the current Windows user, so a model that deliberately explores the host
+- Pi and its Python run as the current user on Windows or Linux, so a model that deliberately explores the host
   can still read the real checkout.
 - For a hard boundary, run the agent under a dedicated Windows user whose NTFS permissions deny the
-  real tree, or in a VM.
+  real tree, or under a dedicated Linux user with read access denied. A VM is the other option.
 - The copy and its state live under the system temp directory, not under this repository, so `git`
   cannot walk upward into the real checkout.
 

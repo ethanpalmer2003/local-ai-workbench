@@ -22,7 +22,7 @@ the private audit rules, the publish order and the local inputs. The gate still 
 | Adding, removing or reviewing an audit exception | [EXCEPTIONS.md](rules/EXCEPTIONS.md) |
 | A step failed and would repeat | [failure-modes](skills/custom/failure-modes/SKILL.md) |
 | A harness tool call was denied, or the sandbox behaved oddly | [HARNESS.md](rules/HARNESS.md) |
-| Windows host harness notes | [windows harness](rules/windows/README.md) |
+| Windows host notes and Linux backstops | [windows harness](rules/windows/README.md), [Linux rules](rules/HARNESS.md) |
 | Changing workbench UI, tables, filters or shared launch ownership | [WORKBENCH.md](rules/WORKBENCH.md) |
 | A scan was refused before it ran | [DEEP-SCAN-GUARD.md](rules/DEEP-SCAN-GUARD.md) |
 | Forcing index-first retrieval | [AUTO-RAG.md](rules/AUTO-RAG.md) |

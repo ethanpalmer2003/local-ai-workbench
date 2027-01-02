@@ -1,6 +1,6 @@
 # Parakeet.cpp
 
-- Windows CPU/Vulkan release installs: `frameworks/asr/parakeetcpp/{cpu,vulkan}/`.
+- Windows CPU/Vulkan release installs: `frameworks/asr/parakeetcpp/{cpu,vulkan}/`. Linux release builds install under the same framework path.
 - Initial download: official v0.6.1, advertised SHA256 verified. [Releases](https://github.com/mudler/parakeet.cpp/releases).
 - Models: the Parakeet, Fluid Speech Pro and Silero VAD entries in the catalog, under `models/asr/parakeetcpp/`.
   [Parakeet source](https://huggingface.co/mudler/parakeet-cpp-gguf),

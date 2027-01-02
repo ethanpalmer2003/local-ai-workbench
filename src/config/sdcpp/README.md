@@ -2,7 +2,7 @@
 
 - `SDCPP_SERVICE` selects build and model. One-launch overrides: `--build rocm|vulkan`, `--model-profile nova3d-q4|flux3-klein-q4|qwen-image-2-1-turbo-q4|krea-2-turbo-q4|kromoss-q4|z-image-turbo-q4|anima-turbo-q4|animagine-xl-4-q4|ming-image-02-q4`. The Flux, Qwen, Krea 2, Kromoss, Z-Image, Anima and Ming profiles load a GGUF denoiser (`--diffusion-model`) with separate `--llm`, `--vae` and, where needed, `--llm_vision` or `--tokenizer` files from `data/image`.
 - Canonical installs: `frameworks/sdcpp/{rocm,vulkan}`. DLLs stay with the selected build. Do not inject the unrelated SDK directory. Ming keeps its text encoder on CPU (`backend: te=cpu`) to fit VRAM.
-- Both variants remain updated: `update_frameworks.bat/.sh --only sdcpp`. The Windows ROCm zip omits the HIP maths libraries and kernels sd.cpp links, so the ROCm launch puts the shared runtime at `ROCM_SDK_BIN_DIR` on PATH behind the build folder. Check `sd-server.exe --version` after a reinstall.
+- Both variants remain updated: `update_frameworks.bat/.sh --only sdcpp`. The Windows ROCm zip omits the HIP maths libraries and kernels sd.cpp links, so the ROCm launch puts the shared runtime at `ROCM_SDK_BIN_DIR` on PATH behind the build folder. Linux uses the system ROCm prefix instead. Check `sd-server.exe --version` after a reinstall.
 - Launch: `launch_sdcpp.bat/.sh`. It opens sd.cpp's built-in web UI at `/`. Server/proxy code lives in `launchers/sdcpp/`.
 - Readiness owner: [processes.py](../../shared/processes.py). Current native route `/v1/models` rather than `/health`.
 

@@ -32,7 +32,8 @@ Visual Studio bootstrapper `Last-Modified` header. Missing stamps count as aged 
 
 The Linux row unpacks Ubuntu ROCm into the platform ROCm prefix (Ubuntu ships ROCm 7.1, hipcc
 7.1.1, runtime 7.1.52801). Set `AI_ROCM_SOURCE=therock` for TheRock 10.2. Windows extracts the
-stable TheRock archive with `hipcc`, clang, HIP runtime libraries, `hipcub` and `rocprim`.
+stable TheRock archive with `hipcc`, clang, HIP runtime libraries, `hipcub` and `rocprim`. Linux uses
+the Ubuntu package path for the same runtime.
 
 CMake and Ninja install from PyPI platform wheels into the workspace tool binary directory, which
 build paths prepend to `PATH`. Visual Studio installs `Microsoft.VisualStudio.Workload.VCTools`,

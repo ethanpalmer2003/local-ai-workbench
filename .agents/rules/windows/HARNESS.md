@@ -21,7 +21,10 @@ and [failures](../../skills/custom/failure-modes/SKILL.md) records what happens 
 
 - Run Git from PowerShell. Git Bash is `C:/Program Files/Git/bin/bash.exe`, since plain `bash` hits WindowsApps.
 
-## Windows files
+On Linux, temp directories keep mode `0700` without a DACL, Linux commands run directly in a POSIX
+shell, and the Linux backstop lives in [the harness page](../HARNESS.md).
+
+## File permissions
 
 - `tempfile.mkdtemp` and `TemporaryDirectory` create mode `0700`. On Windows that DACL excludes a restricted
   token, so a confined run cannot create or delete inside the directory it just made. Create scratch with

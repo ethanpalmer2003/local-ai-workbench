@@ -23,7 +23,8 @@ check_installed_models.bat/.sh --group asr
 - `download_models.bat/.sh` with no arguments fetches missing catalog files. It never looks for newer versions. Transfers use the Hub client, staged per model so a crashed run cannot leave a lock that blocks the next one.
 - `update_models.bat/.sh` installs missing catalog files and upgrades: it finds a higher version in a versioned family, downloads that file, rewrites references and moves the old weights to trash. It also refreshes files whose size no longer matches the Hub: same label and file name, re-fetched (`--dry-run` previews the plan).
 - Downloaders (`download_models`, `update_models`, `cli_download`, `download_catalog`) default to a
-  visible progress console on Windows. `--no-terminal` or `AI_VISIBLE_TERMINAL=0` opts out.
+  visible progress console on Windows. On Linux, progress stays in the starting terminal. `--no-terminal` or
+  `AI_VISIBLE_TERMINAL=0` opts out.
 - `python -m src.download.models.updates` checks each catalog source against the Hub. A missing
   or unreachable pinned file fails. A size drift is reported. A higher version token in the same
   family is a hint. Swapping to a newer release by hand is `model_admin remove OLD --to NEW --apply --download` after the new label exists in the catalog.

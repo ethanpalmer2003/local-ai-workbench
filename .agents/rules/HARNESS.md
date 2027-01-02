@@ -2,7 +2,7 @@
 
 Facts and rules that hold under any agent harness here. Vendor mechanics stay in the per-harness pages:
 [Codex](windows/CODEX-HARNESS.md), and the Windows host notes in
-[windows harness](windows/HARNESS.md). Each rule is stated here once, [restrictions](RESTRICTIONS.md) indexes it, and
+[windows harness](windows/HARNESS.md). Linux backstops are below. Each rule is stated here once, [restrictions](RESTRICTIONS.md) indexes it, and
 [failures](../skills/custom/failure-modes/SKILL.md) records what happens when it is missed.
 
 ## Denials and the sandbox

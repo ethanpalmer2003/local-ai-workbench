@@ -20,5 +20,5 @@ timer. The build step applies the same patch.
 
 ## Updates and guards
 
-- Codex CLI and FreeHand update through `update_frameworks` under the aged-adoption window in [adoption.py](../../config/shared/adoption.py). Launchers prefer the managed copies under `frameworks/coding_agent/`. FreeHand Windows is built from its source checkout with `build_frameworks --build --only freehand`.
+- Codex CLI and FreeHand update through `update_frameworks` under the aged-adoption window in [adoption.py](../../config/shared/adoption.py). Launchers prefer the managed copies under `frameworks/coding_agent/`. FreeHand Windows is built from its source checkout with `build_frameworks --build --only freehand`. Linux has no FreeHand desktop build yet.
 - Shared blockers and hook wiring: [harness guide](../../../harness/README.md). Leaderboard views for both default routes: [benchmarks](../../benchmarks/coding_agent/README.md).

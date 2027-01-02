@@ -1,7 +1,7 @@
 # Main launchers
 
 Main launchers start a stack or the workbench. `bin/windows/` holds Windows entry points and
-`bin/linux/` the matching shell mirrors. Browser launchers sit under `browser/`, including ComfyUI
+`bin/linux/` the matching Linux shell mirrors. Browser launchers sit under `browser/`, including ComfyUI
 and the hidden workbench shortcut.
 
 Each launcher sets its title and Python module, then calls the shared runner under
