@@ -87,7 +87,7 @@ export async function render(container) {
       sortCell(vram(row.adapter_peak_mb), row.adapter_peak_mb),
       row.samples ?? '-',
       sortCell(dateText(row.updated), row.updated || ''),
-      clipCell(row.source),
+      sortCell(pathLink(row.source), row.source || ''),
     ];
     const measurementTable = (rows, empty) =>
       rows.length

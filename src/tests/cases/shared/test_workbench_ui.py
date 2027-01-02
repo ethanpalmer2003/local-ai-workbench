@@ -255,6 +255,7 @@ class WorkbenchUiTests(unittest.TestCase):
         )
         self.assertIn("MEASUREMENT_COLUMNS", models)
         self.assertIn("  'date',\n  'path',\n];", models)
+        self.assertIn("sortCell(pathLink(row.source), row.source || '')", models)
         self.assertNotIn("['source', 'src']", components)
         self.assertIn("MODEL_COLUMNS", models)
         self.assertIn("MEDIA_MODEL_COLUMNS", models)
