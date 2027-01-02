@@ -179,6 +179,9 @@ class LaunchCommands(unittest.TestCase):
             print_ready_fn=lambda *_args, **_kwargs: None,
         )
         cmd, kwargs = calls[0]
+        self.assertEqual(project_cfg.AUDIOCPP_BIN_DIR, project_cfg.AUDIOCPP_VULKAN_BIN_DIR)
+        server = json.loads(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]).read_text(encoding="utf-8"))
+        self.assertEqual(server["backend"], "vulkan")
         self.assertEqual(cmd[cmd.index("--port") + 1], str(speech_cfg.AUDIOCPP_SERVICE.internal_port))
         self.assertEqual(cmd[cmd.index("--model-id") + 1], speech_cfg.AUDIOCPP_SERVICE.model)
         self.assertFalse(kwargs["report_vram"])

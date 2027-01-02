@@ -625,11 +625,11 @@ engines:
     moe_optimized: false
     repo: leejet/stable-diffusion.cpp
     status: working
-    builds: [rocm, vulkan]
-    backends: ROCm, Vulkan
+    builds: [vulkan, rocm]
+    backends: Vulkan (default), ROCm
     os: [windows]
     gpu: [amd, nvidia]
-    evidence: Default image backend. ROCm and Vulkan catalog builds.
+    evidence: Default image engine. Vulkan is the default backend and ROCm stays selectable.
     source: src/config/sdcpp/README.md
   - engine: ComfyUI
     family: media

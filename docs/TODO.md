@@ -26,8 +26,6 @@ Engines, models and tools already in the set that still need live measurement or
 
 - [ ] Compare Fluid Speech Pro with Parakeet TDT v3 on the local speech corpus. [Parakeet](../src/launchers/speech/asr/PARAKEET.md). ~30 min
 
-- [ ] Test Vulkan against ROCm for AudioCpp, sd.cpp and llama.cpp on both systems, then choose each framework's default backend. [Framework taxonomy](../src/config/shared/framework_taxonomy.py). ~3 h
-
 ## Watch for releases
 Upstream releases to screen when they land. Model families are tracked in [NEW-MODELS](../src/config/models/NEW-MODELS.md).
 
