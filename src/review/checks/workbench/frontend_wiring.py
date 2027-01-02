@@ -37,8 +37,8 @@ from src.review.checks.workbench.frontend_checks import (
     workbench_shared_table_issues,
     workbench_table_sort_issues,
     workbench_taxonomy_issues,
-    workbench_three_row_issues,
     workbench_usage_issues,
+    workbench_view_row_issues,
 )
 from src.review.checks.workbench.frontend_checks import (
     workbench_nonlocal_usage_issues as workbench_nonlocal_usage_issues,
@@ -659,7 +659,7 @@ def _workbench_group_issues() -> list[str]:
         *workbench_inactive_folder_issues(),
         *workbench_prose_issues(),
         *workbench_table_sort_issues(),
-        *workbench_three_row_issues(),
+        *workbench_view_row_issues(),
         *workbench_shared_table_issues(),
         *ui_contract.collapsible_issues(),
         *workbench_review_issues(),

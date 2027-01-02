@@ -457,21 +457,22 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         metadata = ui_metadata.ui_metadata()
-        self.assertEqual([row["id"] for row in metadata["view_groups"]], ["main", "data", "tests"])
-        self.assertEqual([row["label"] for row in metadata["view_groups"]], ["Control", "Data", "Static"])
+        self.assertEqual([row["id"] for row in metadata["view_groups"]], ["main", "data", "review", "tests"])
+        self.assertEqual([row["label"] for row in metadata["view_groups"]], ["Control", "Data", "Review", "Static"])
         groups = {}
         for row in metadata["views"]:
             groups.setdefault(row["group"], []).append(row["id"])
         self.assertEqual(groups["main"], ["harnesses", "links"])
         self.assertEqual(metadata["default_view"], "links")
-        self.assertEqual(
-            groups["data"], ["docs", "evidence", "llmengines", "models", "otherengines", "review", "taxonomy"]
-        )
+        self.assertEqual(groups["data"], ["docs", "evidence", "llmengines", "otherengines", "models", "taxonomy"])
+        self.assertEqual(groups["review"], ["review"])
         views = {row["id"]: row for row in metadata["views"]}
         self.assertEqual(views["models"]["label"], "Models and framework test data")
         self.assertEqual(groups["tests"], ["compare-tts", "fullstacktest", "images", "language-practice"])
         self.assertIn('id="datatabs"', html)
+        self.assertIn('id="reviewtabs"', html)
         self.assertIn("getElementById('datatabs')", app)
+        self.assertIn("getElementById('reviewtabs')", app)
 
     def test_harnesses_and_links_share_the_same_resource_table(self):
         ui_dir = server.UI_DIR

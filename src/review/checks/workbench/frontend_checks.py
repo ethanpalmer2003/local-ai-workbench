@@ -293,13 +293,13 @@ def workbench_settings_layout_issues() -> list[str]:
     return settings_layout_issues(html, settings_js)
 
 
-def workbench_three_row_issues() -> list[str]:
-    """Harnesses occupy the first row. data views sit in the middle. static pages last."""
+def workbench_view_row_issues() -> list[str]:
+    """Harnesses occupy the first row. data views follow, then review, then static pages."""
     metadata = ui_metadata.ui_metadata()
     groups = metadata.get("view_groups")
     order = [row.get("id") for row in groups if isinstance(row, dict)] if isinstance(groups, list) else []
-    if order != ["main", "data", "tests"]:
-        return ["workbench view_groups must be main, data and tests"]
+    if order != ["main", "data", "review", "tests"]:
+        return ["workbench view_groups must be main, data, review and tests"]
     by_group: dict[str, list[str]] = {}
     topbar: list[str] = []
     for row in metadata.get("views", []):
@@ -311,11 +311,12 @@ def workbench_three_row_issues() -> list[str]:
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
         "main": ["harnesses", "links"],
-        "data": ["docs", "evidence", "llmengines", "models", "otherengines", "review", "taxonomy"],
+        "data": ["docs", "evidence", "llmengines", "otherengines", "models", "taxonomy"],
+        "review": ["review"],
         "tests": ["compare-tts", "fullstacktest", "images", "language-practice"],
     }
     if by_group != expected:
-        return [f"workbench three-row tabs {by_group} do not match {expected}"]
+        return [f"workbench view-row tabs {by_group} do not match {expected}"]
     if topbar:
         return [f"workbench top-right views {topbar} must be empty"]
     return []
@@ -344,8 +345,8 @@ def workbench_review_issues() -> list[str]:
     metadata = ui_metadata.ui_metadata()
     views = {row.get("id"): row for row in metadata.get("views", []) if isinstance(row, dict)}
     issues: list[str] = []
-    if views.get("review", {}).get("label") != "Review" or views.get("review", {}).get("group") != "data":
-        issues.append("workbench needs a Review tab in the data row")
+    if views.get("review", {}).get("label") != "Review" or views.get("review", {}).get("group") != "review":
+        issues.append("workbench needs a Review tab in the review row")
     api_js = read(WORKBENCH_UI / "api.js")
     app_js = read(WORKBENCH_UI / "app.js")
     view = read(WORKBENCH_UI / "views" / "review.js")

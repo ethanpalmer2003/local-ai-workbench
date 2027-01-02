@@ -293,6 +293,25 @@ def _css_redundancy_issues() -> list[str]:
     return [message for passed, message in checks if not passed]
 
 
+def _view_tab_order(views: list[dict[str, object]], groups: list[dict[str, object]]) -> tuple[bool, bool]:
+    labels: dict[str, list[str]] = {}
+    for group in groups:
+        group_id = str(group["id"])
+        labels[group_id] = [str(row["label"]) for row in views if row["group"] == group_id]
+    ordered = all(
+        labels[str(group["id"])] == sorted(labels[str(group["id"])], key=str.casefold)
+        for group in groups
+        if group["id"] != "data"
+    )
+    data = labels.get("data", [])
+    engines_adjacent = (
+        "LLM engines" in data
+        and "Other engines" in data
+        and abs(data.index("LLM engines") - data.index("Other engines")) == 1
+    )
+    return ordered, engines_adjacent
+
+
 def _ordering_issues() -> list[str]:
     ui = ui_metadata.ui_metadata()
     root = project_cfg.component("workbench").launcher_dir / "ui"
@@ -307,11 +326,7 @@ def _ordering_issues() -> list[str]:
     listeners = [row["title"] for row in ui.get("listeners", [])]
     views = list(ui.get("views", []))
     groups = list(ui.get("view_groups", []))
-    ordered_groups = all(
-        [row["label"] for row in views if row["group"] == group["id"]]
-        == sorted([row["label"] for row in views if row["group"] == group["id"]], key=str.casefold)
-        for group in groups
-    )
+    ordered_groups, engines_adjacent = _view_tab_order(views, groups)
     checks = (
         (
             "String(left.title).localeCompare(String(right.title)" in settings,
@@ -324,7 +339,8 @@ def _ordering_issues() -> list[str]:
         (coding == sorted(coding, key=str.casefold), "coding rows must be alphabetical"),
         (multilingual == sorted(multilingual, key=str.casefold), "multilingual rows must be alphabetical"),
         (listeners == sorted(listeners, key=str.casefold), "listener rows must be alphabetical"),
-        (ordered_groups, "tab lists must be alphabetical within each group"),
+        (ordered_groups, "tab lists outside Data must be alphabetical"),
+        (engines_adjacent, "LLM engines and Other engines must be adjacent in Data"),
         ("Object.keys(stages).sort" in settings, "stage readiness must be alphabetical"),
         ("[...status.services].sort" in app, "service listener list must be alphabetical"),
     )

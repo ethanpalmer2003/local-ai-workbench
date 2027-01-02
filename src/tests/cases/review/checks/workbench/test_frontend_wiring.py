@@ -115,7 +115,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_wiring.workbench_evidence_issues(), [])
         self.assertEqual(frontend_wiring.workbench_usage_issues(), [])
         self.assertEqual(frontend_wiring.workbench_settings_layout_issues(), [])
-        self.assertEqual(frontend_wiring.workbench_three_row_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_view_row_issues(), [])
         self.assertEqual(frontend_wiring.workbench_shared_table_issues(), [])
         self.assertEqual(frontend_wiring.workbench_review_issues(), [])
         self.assertEqual(frontend_wiring.workbench_media_choice_issues(), [])

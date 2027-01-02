@@ -244,9 +244,7 @@ export async function engineGroupedView(container, load, columns, cellsFor) {
       const cells = rows.filter((row) => row.group === group.id).map(cellsFor);
       return card(
         `${group.title} (${cells.length})`,
-        cells.length
-          ? table(columns, cells, { defaultSort: { column: 0, direction: 'asc' } })
-          : el('p', { class: 'muted', text: 'No engines' }),
+        cells.length ? table(columns, cells) : el('p', { class: 'muted', text: 'No engines' }),
       );
     });
     container.replaceChildren(...sections);

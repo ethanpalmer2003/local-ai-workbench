@@ -42,7 +42,7 @@ button[aria-selected="true"] { background: var(--accent-bg); border-color: var(-
 .header-combination { display: flex; align-items: center; gap: 4px; font-size: var(--font-sm); color: var(--dim); }
 .link-pair { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .header-combination select { width: auto; max-width: 12rem; }
-.tab-row, #datatabs, #testtabs {
+.tab-row, #datatabs, #reviewtabs, #testtabs {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -52,9 +52,9 @@ button[aria-selected="true"] { background: var(--accent-bg); border-color: var(-
   padding: 8px 0;
 }
 #tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-#datatabs { padding-top: 0; }
+#datatabs, #reviewtabs { padding-top: 0; }
 #testtabs { padding-top: 0; }
-#datatabs span, #testtabs span { font-size: var(--font-base); }
+#datatabs span, #reviewtabs span, #testtabs span { font-size: var(--font-base); }
 #view { width: 100%; margin: 0; padding: 0; }
 .gpu-memory { font-size: var(--font-sm); color: var(--dim); white-space: nowrap; }
 #loadingbar {
@@ -297,7 +297,7 @@ p[data-tone="error"] { color: var(--bad); }
   .output-left { position: static; max-height: none; overflow-y: visible; }
   .output-grid { flex: none; }
   .log-list { max-height: 28vh; }
-  .tab-row, #datatabs, #testtabs { gap: 4px; }
+  .tab-row, #datatabs, #reviewtabs, #testtabs { gap: 4px; }
   .page { padding-left: 10px; padding-right: 10px; }
 }
 

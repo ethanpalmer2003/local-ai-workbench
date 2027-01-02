@@ -237,7 +237,9 @@ function filterableColumns(entries, count) {
  * @param {{ defaultSort?: SortState }} [options]
  */
 export function table(columns, rows, options = {}) {
-  const defaultSort = options.defaultSort ?? { column: 0, direction: 'asc' };
+  const starColumn = columns.indexOf('stars');
+  const fallbackSort = starColumn >= 0 ? { column: starColumn, direction: 'desc' } : { column: 0, direction: 'asc' };
+  const defaultSort = options.defaultSort ?? fallbackSort;
   const schema = schemaFor(columns, defaultSort);
   const labels = schema.columns;
   const schemaDefault = schema.defaultSort;

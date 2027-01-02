@@ -48,6 +48,7 @@ GATEWAY_LINKS: dict[str, dict[str, str]] = {
 WORKBENCH_VIEW_GROUPS: tuple[dict[str, str], ...] = (
     {"id": "main", "label": "Control"},
     {"id": "data", "label": "Data"},
+    {"id": "review", "label": "Review"},
     {"id": "tests", "label": "Static"},
 )
 WORKBENCH_VIEWS: tuple[dict[str, object], ...] = (
@@ -56,10 +57,10 @@ WORKBENCH_VIEWS: tuple[dict[str, object], ...] = (
     {"id": "docs", "label": "Docs", "group": "data", "renderer": "docs"},
     {"id": "evidence", "label": "Evidence", "group": "data", "renderer": "evidence"},
     {"id": "llmengines", "label": "LLM engines", "group": "data", "renderer": "llmengines"},
-    {"id": "models", "label": "Models and framework test data", "group": "data", "renderer": "models"},
     {"id": "otherengines", "label": "Other engines", "group": "data", "renderer": "otherengines"},
-    {"id": "review", "label": "Review", "group": "data", "renderer": "review"},
+    {"id": "models", "label": "Models and framework test data", "group": "data", "renderer": "models"},
     {"id": "taxonomy", "label": "Taxonomy", "group": "data", "renderer": "taxonomy"},
+    {"id": "review", "label": "Review", "group": "review", "renderer": "review"},
     *speech_views.workbench_views()[:2],
     {"id": "images", "label": "Images", "group": "tests", "renderer": "images"},
     *speech_views.workbench_views()[2:],

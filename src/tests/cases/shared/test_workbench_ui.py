@@ -595,7 +595,7 @@ class WorkbenchUiTests(unittest.TestCase):
         view = (ui_dir / "views" / "review.js").read_text(encoding="utf-8")
         views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
         self.assertEqual(views["review"]["label"], "Review")
-        self.assertEqual(views["review"]["group"], "data")
+        self.assertEqual(views["review"]["group"], "review")
         self.assertIn("review: review.render", app)
         self.assertIn("review: () => getJson('/api/review')", api_script)
         self.assertIn("api.review()", view)

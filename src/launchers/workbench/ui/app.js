@@ -68,9 +68,10 @@ function buildTabs() {
   const navs = [
     document.getElementById('tabs'),
     document.getElementById('datatabs'),
+    document.getElementById('reviewtabs'),
     document.getElementById('testtabs'),
   ];
-  const anchor = navs[2] || navs[1] || navs[0];
+  const anchor = navs[3] || navs[2] || navs[1] || navs[0];
   const buttons = [];
   viewGroups.forEach((group, index) => {
     let nav = navs[index];
