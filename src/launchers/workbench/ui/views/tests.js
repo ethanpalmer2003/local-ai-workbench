@@ -3,8 +3,9 @@ import { card, el, failure } from '../components.js';
 
 function fitFrame(view) {
   const document = view.contentDocument;
+  if (!document) return;
   const body = document.body;
-  const root = document?.documentElement;
+  const root = document.documentElement;
   if (!body || !root) return;
   const height = Math.ceil(Math.max(body.scrollHeight, root.scrollHeight));
   if (height > 0 && view.style.height !== `${height}px`) view.style.height = `${height}px`;

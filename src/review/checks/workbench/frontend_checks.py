@@ -469,6 +469,19 @@ def view_row_size_issue(group: str, count: int) -> str | None:
     return None
 
 
+def workbench_speech_asset_issues() -> list[str]:
+    """Speech pages load shared browser scripts from root-relative URLs."""
+    text = read(WORKBENCH_UI / "speech" / "speech.html")
+    issues = [
+        f"speech page does not load /shared/browser/{name}"
+        for name in ("pcm_audio.js", "speech_tools.js", "speech_client.js")
+        if f'src="/shared/browser/{name}"' not in text
+    ]
+    if "../shared/browser/" in text:
+        issues.append("speech page uses a relative shared browser script path")
+    return issues
+
+
 def workbench_display_timing_issues() -> list[str]:
     """Every Workbench view and embedded speech page reports its display time."""
     sources = (

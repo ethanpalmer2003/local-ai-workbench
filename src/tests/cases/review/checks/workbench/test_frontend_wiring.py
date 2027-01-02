@@ -122,6 +122,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_wiring.workbench_name_order_issues(), [])
         self.assertEqual(frontend_wiring.workbench_route_order_issues(), [])
         self.assertEqual(frontend_wiring.workbench_display_timing_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_speech_asset_issues(), [])
         self.assertEqual(frontend_wiring.workbench_old_link_issues(), [])
         missing = frontend_wiring.workbench_unit_toggle_issues(
             frontend_wiring.ui_metadata.ui_metadata(), "<html>", "", "", ""
