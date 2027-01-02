@@ -40,7 +40,7 @@ together when moving or restoring state.
 | `<user profile>\.freehand` | `runs/framework-state/coding_agent/freehand/home` | FreeHand agent home data |
 
 Strata's profile links are checked by `python -m src.review.audit.windows.strata_profile` and
-repaired with `--fix` or `scripts/windows/manage/manage_strata_profile.bat --fix`. All four are NTFS directory
+repaired with `--fix` or `manage_strata_profile.bat/.sh --fix`. All four are NTFS directory
 junctions.
 
 The `pi` command is a Bun launcher under `runs/state/tools/bin`. the old npm global prefix and cache

@@ -2,7 +2,7 @@
 
 - Component paths: [project_config.py](config/project_config.py).
 - Runtime settings: [launcher_base.py](config/launcher_base.py), [launcher_profiles.py](config/launcher_profiles.py) and [launcher_speech.py](config/launcher_speech.py).
-- Optional: `scripts/windows/checks/review_refresh_capability_matrix.bat` refreshes the long opt-in check table. It is a reference view, not a required step.
+- Optional: `review_refresh_capability_matrix.bat/.sh` refreshes the long opt-in check table. It is a reference view, not a required step.
 
 | Task | Guide |
 | --- | --- |

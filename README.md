@@ -13,14 +13,13 @@ weights, configuration, launching and evidence beside its own guide.
 One master script covers fresh setup and routine updates:
 
 ```text
-scripts/windows/update_all.bat
-scripts/linux/update_all.sh
+update_all.bat/.sh
 ```
 
 - The master script runs the focused Python steps in order: Python environment, frameworks with toolchains and host prerequisites, models, benchmark corpora and source builds. It installs missing catalog models, updates newer releases and asks for one confirmation. `--dry-run` previews the plan. `--only` and `--long-only` narrow the run.
 - Each step stays a separate module with its own wrapper for focused reruns. Every wrapper can bootstrap a fresh checkout: `uv run --frozen --group dev` creates or syncs `.venv` from [uv.lock](uv.lock) before Python starts. Python 3.14 and `uv` are the only manual prerequisites. package installs require approval.
 - Workspace root is the checkout root (`AI_ROOT`). Dependencies live in [pyproject.toml](pyproject.toml), resolved in [uv.lock](uv.lock). Native framework packages and model downloads stay separate from Python dependencies. Catalog and default owners: [project_config.py](src/config/project_config.py), [configuration ownership](src/config/README.md), [framework updates](src/download/frameworks/UPDATES.md), [host prerequisites](src/download/frameworks/PREREQUISITES.md).
-- Secrets: `data/.env`. HF home: `data/huggingface`. Never copy credentials into source/docs. Read-only checks: `scripts/windows/update_frameworks.bat --check-only`, `scripts/windows/models/download_models.bat --list` and `scripts/windows/models/check_installed_models.bat`.
+- Secrets: `data/.env`. HF home: `data/huggingface`. Never copy credentials into source/docs. Read-only checks: `update_frameworks.bat/.sh --check-only`, `download_models.bat/.sh --list` and `check_installed_models.bat/.sh`.
 - Host build notes: Whisper Vulkan needs Visual Studio C++ Build Tools, CMake, Ninja and Vulkan SDK. Parakeet has CPU/Vulkan prebuilts. AudioCpp speech needs eSpeak DLL/data under `audiocpp/additions/espeak-ng`. ComfyUI uses mapped typed model folders and synced configs/workflows. native engines keep registered paths and model layouts.
 
 ## Personal inputs
@@ -31,7 +30,7 @@ scripts/linux/update_all.sh
 
 ## Workbench
 
-[launch_workbench.bat](bin/windows/browser/launch_workbench.bat) opens the local dashboard.
+`launch_workbench.bat/.sh` opens the local dashboard.
 [Guide](src/launchers/workbench/README.md).
 
 - Shows services, catalog models, GPU state, recent runs and logs.

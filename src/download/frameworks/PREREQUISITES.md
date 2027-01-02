@@ -5,10 +5,8 @@ behind ones. `--check-only` reports without changing them. `--only` and `--categ
 report.
 
 ```text
-scripts/windows/update_all.bat
-scripts/windows/update_frameworks.bat --check-only
-scripts/linux/update_all.sh
-scripts/linux/update_frameworks.sh --check-only
+update_all.bat/.sh
+update_frameworks.bat/.sh --check-only
 python -m src.download.frameworks.prerequisites --update --yes
 ```
 

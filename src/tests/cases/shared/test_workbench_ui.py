@@ -555,15 +555,18 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn(".composer-shell textarea:focus { outline: none; }", shared)
         self.assertNotRegex(speech_css, r"(?<!min-)height:var\(--composer-height\);")
         self.assertIn(
-            "html[data-view=comparison] #comparison-results { min-width:0; height:auto; min-height:var(--composer-height);",
+            "html[data-view=comparison] #comparison-results { min-width:0; height:auto; "
+            "min-height:var(--composer-height);",
             speech_css,
         )
         self.assertIn(
-            ".chat-layout #conversation-history { grid-column:2; grid-row:1; display:flex; flex-direction:column; min-width:0; height:auto; min-height:var(--composer-height);",
+            ".chat-layout #conversation-history { grid-column:2; grid-row:1; display:flex; "
+            "flex-direction:column; min-width:0; height:auto; min-height:var(--composer-height);",
             speech_css,
         )
         self.assertIn(
-            ".output-right { display: flex; flex-direction: column; min-width: 0; height: auto; min-height: var(--composer-height); }",
+            ".output-right { display: flex; flex-direction: column; min-width: 0; height: auto; "
+            "min-height: var(--composer-height); }",
             styles,
         )
         self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", shared)

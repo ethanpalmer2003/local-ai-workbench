@@ -9,7 +9,7 @@
 
 - `python -m src.review.checks.layout` checks structure, docs, comments (no Python comments except a first-line shebang) and condition nesting over three levels.
 - `basedpyright --level error` catches type and name contracts in hooks. Commit runs the scoped gate. push checks types on changed modules. Never run it by hand or substitute syntax compilation.
-- `python -m src.review` runs the content gate only at a hook stage. `local state` and environment sections run at push. `--local` runs both by hand. Commit runs touched sections scoped. `scripts/windows/checks/check_repo.bat` runs the full push-stage gate.
+- `python -m src.review` runs the content gate only at a hook stage. `local state` and environment sections run at push. `--local` runs both by hand. Commit runs touched sections scoped. `check_repo.bat/.sh` runs the full push-stage gate.
 - An import smoke check starts no suite, model, GPU or service.
 
 ## When
@@ -17,7 +17,7 @@
 - A commit checks what it is recording: `--commit` reads the index against `HEAD`. The scoped gate and suite follow ruff, codespell and punctuation. `types` defers to push. `dead code`, `inventory` and `advisories` run on periodic full pushes. Five seconds for a code change, seconds for prose.
 - Both stages run fast to slow: lint, format, codespell and punctuation, then gate, then suite. Pre-commit stops at the first failure. Inside the gate, measured-slowest sections run first in parallel, so a green run costs one batch and cheap failures do not cancel work already running. Medians: `python -m src.review.registries.gate_times`.
 - To collect every finding, push when full checks are due or run validate. `--yes` runs native and live stages through failure into one summary. Hooks stay fail-fast.
-- Before editing, run `python -m src.tools.maintenance.sync_repo start`. Commit then push is the fast default. `land.py` rebases local commits before pushing. `scripts/windows/land.bat -m "message"` runs scoped hooks and pushes.
+- Before editing, run `python -m src.tools.maintenance.sync_repo start`. Commit then push is the fast default. `land.py` rebases local commits before pushing. `land.bat/.sh -m "message"` runs scoped hooks and pushes.
 - Pre-push schedule state is `runs/shared-state/shared/full-run.json`, keyed by HEAD so one push counts once and a failed run stays due. Explicit full runs compose commit verdicts.
 
 ### Full gate and suite

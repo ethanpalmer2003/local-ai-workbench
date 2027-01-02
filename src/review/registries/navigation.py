@@ -95,9 +95,9 @@ def _render_batches(root: Path | None = None) -> str:
         "",
         *metadata_lines(
             "src.review.registries.navigation --write",
-            "Index Windows batch entry points by folder with their title and purpose.",
-            "Tracked .bat files under the batch directories, read from RUN_TITLE, RUN_MODULE and the first rem "
-            "line or target module docstring.",
+            "Index wrapper entry points by folder with their title and purpose.",
+            "Tracked Windows wrappers under the batch directories, read from RUN_TITLE, RUN_MODULE and the "
+            "first rem line or target module docstring.",
         ),
         "",
     ]
@@ -106,7 +106,7 @@ def _render_batches(root: Path | None = None) -> str:
             continue
         lines.append(f"## {group}")
         lines.append("")
-        rows = [[f"[{Path(batch.path).name}](../{batch.path})", batch.title, batch.purpose] for batch in batches]
+        rows = [[f"`{Path(batch.path).stem}.bat/.sh`", batch.title, batch.purpose] for batch in batches]
         lines.append(render_table(rows, ["batch", "title", "purpose"]))
         lines.append("")
     return "\n".join(lines)

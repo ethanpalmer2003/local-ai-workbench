@@ -14,7 +14,7 @@
 ## Launch
 
 ```text
-<repo>/bin/windows/browser/launch_language_kobold.bat
+launch_language_kobold.bat/.sh
 ```
 
 Speech practice starts from the workbench Practice: Language tab (hosted in the workbench process). Its test UI is the

@@ -6,8 +6,8 @@
   offers `pi` alone.
 
 ```text
-<repo>/scripts/windows/benchmarks/benchmark_coding_agent.bat
-<repo>/scripts/windows/benchmarks/benchmark_coding_agent.bat --backends llamacpp strata
+benchmark_coding_agent.bat/.sh
+benchmark_coding_agent.bat/.sh --backends llamacpp strata
 ```
 
 - Benchmark defaults: low reasoning. Normal launchers use medium. Use the same prompt, model/profile, context, token/turn budget, client extension mode and task checkout.

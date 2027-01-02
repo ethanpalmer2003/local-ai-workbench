@@ -5,11 +5,11 @@ report/status categories for the tests here.
 
 ## Execution and evidence
 
-- `test_model_free.bat` combines mocked unit tests, loopback/subprocess integration and local-asset
+- `test_model_free.bat/.sh` combines mocked unit tests, loopback/subprocess integration and local-asset
   checks. Unmarked process starts and framework DLL loads are blocked. This is not a security
-  sandbox. The VRAM entry points are separate: `test_live_launchers.bat` runs the user-facing
-  launchers/proxies (including the saved-PCM practice gateway), `test_live_backends.bat` runs the
-  direct per-engine probes, and `test_live_all.bat` runs both. The target sets are disjoint.
+  sandbox. The VRAM entry points are separate: `test_live_launchers.bat/.sh` runs the user-facing
+  launchers/proxies (including the saved-PCM practice gateway), `test_live_backends.bat/.sh` runs the
+  direct per-engine probes, and `test_live_all.bat/.sh` runs both. The target sets are disjoint.
 - Both report the same `results.json`/`report.json` shape and refuse to stop an existing user
   session. Native runs show a per-target progress bar, join the kill-on-close job, and assign every
   spawned worker/probe to it. Closing the test terminal ends everything the run started. Component

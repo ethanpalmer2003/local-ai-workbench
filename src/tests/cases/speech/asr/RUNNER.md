@@ -15,8 +15,8 @@ warmup and cleanup are separate from measured requests. Unknown phase splits sta
 unknown. No estimated loading cost is subtracted.
 
 ```text
-<repo>/scripts/windows/benchmarks/benchmark_asr_compare.bat
-<repo>/scripts/windows/benchmarks/benchmark_asr_compare.bat --run --repeats 2 --clips 2
+benchmark_asr_compare.bat/.sh
+benchmark_asr_compare.bat/.sh --run --repeats 2 --clips 2
 python -m src.benchmarks.speech.asr.coverage
 ```
 

@@ -5,10 +5,10 @@ resolved, is removed everywhere: the code, config, or check embodying the decisi
 Agreed work lives in [TODO](TODO.md).
 
 - **Lint strictness.** The gate stays at the [code rules](../.agents/rules/CODE.md) limit with no suppressions. Reopen only if a defect slips through.
-- **Scoped checks.** The gate, formatter and suite act on the change. [Validate](../src/tests/validate.py) and `check_repo.bat` stay exhaustive.
+- **Scoped checks.** The gate, formatter and suite act on the change. [Validate](../src/tests/validate.py) and `check_repo.bat/.sh` stay exhaustive.
 - **Framework-reported values.** Read live: catalog labels key lookups and a model detail reads its packaged spec. Tracked pages render without weights.
-- **Non-Python change selection.** `.bat`, JSON, document and `pyproject.toml` edits select no test class. The [suite guide](../src/tests/README.md) and push run own that guarantee.
-- **What gets a batch file.** A `.bat` exists for a person-started run: it prepares the venv, pauses and returns the exit code. Agents call `python -m` directly.
+- **Non-Python change selection.** `.bat/.sh`, JSON, document and `pyproject.toml` edits select no test class. The [suite guide](../src/tests/README.md) and push run own that guarantee.
+- **What gets a batch file.** A `.bat/.sh` wrapper exists for a person-started run: it prepares the venv, pauses and returns the exit code. Agents call `python -m` directly.
 
 ## One kind of staleness or two
 

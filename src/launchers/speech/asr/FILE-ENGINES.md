@@ -22,7 +22,7 @@ Existing output files are refused.
 utterance recognition differs from Nemotron's stateful streaming. Retired local profiles are recorded in
 [RETIRED.md](../../../../docs/RETIRED.md).
 
-Model restore: `download_models.bat --group asr --download`. AudioCpp reads its speech model from
+Model restore: `download_models.bat/.sh --group asr --download`. AudioCpp reads its speech model from
 the catalog. Native auto-fetch caches stay inside canonical model roots.
 [Downloads and models](#downloads-and-models), [comparison runner](../../../tests/cases/speech/asr/RUNNER.md).
 
@@ -34,8 +34,8 @@ latency and server/browser integration remain unverified.
 Update commands:
 
 ```text
-<repo>/scripts/windows/update_frameworks.bat --category asr --check-only
-<repo>/scripts/windows/update_frameworks.bat --only asr/parakeetcpp
+update_frameworks.bat/.sh --category asr --check-only
+update_frameworks.bat/.sh --only asr/parakeetcpp
 ```
 
 Remove `--check-only` to update all active ASR entries. Model identities and source revisions live in the

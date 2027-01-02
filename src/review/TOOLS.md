@@ -12,16 +12,16 @@
 | module | one `src.review.checks` module while iterating | under 2 s |
 | commit | `python -m src.review --commit` and `python -m src.tests.run --commit` | about 30 s |
 | push | scoped gate and suite over the unpushed range, plus due full run | minutes when full |
-| live or measure | `scripts/windows/checks/test_live_launchers.bat`, `test_live_backends.bat`, benchmarks | opt-in |
+| live or measure | `test_live_launchers.bat/.sh`, `test_live_backends.bat/.sh`, benchmarks | opt-in |
 
 ## Periodic audits
 
 Informational audits run by hand and never join hooks:
 
-- `scripts/windows/checks/review_code_similarity.bat` for semantic Python duplicate pairs. It needs the embedding model.
-- `scripts/windows/checks/review_document_similarity.bat` for semantic Markdown duplicate pairs.
-- `scripts/windows/checks/review_codecharta.bat` for the CodeCharta architecture map.
-- `scripts/windows/checks/review_refresh_capability_matrix.bat` for the capability matrix reference view.
+- `review_code_similarity.bat/.sh` for semantic Python duplicate pairs. It needs the embedding model.
+- `review_document_similarity.bat/.sh` for semantic Markdown duplicate pairs.
+- `review_codecharta.bat/.sh` for the CodeCharta architecture map.
+- `review_refresh_capability_matrix.bat/.sh` for the capability matrix reference view.
 - `python -m src.benchmarks.audit_timing` for benchmark timing coverage.
 
 ### Engineering candidates
@@ -35,8 +35,8 @@ Informational audits run by hand and never join hooks:
 | `python -m src.review.tools.commit_hooks` | grouped git hooks |
 | `python -m src.review --commit` | commit-scoped content gate |
 | `python -m src.tests.run --commit` | commit-scoped model-free suite |
-| `scripts/windows/checks/check_repo.bat` | full push-stage gate from a terminal |
-| `scripts/windows/checks/format_py.bat` | applies `ruff format` |
+| `check_repo.bat/.sh` | full push-stage gate from a terminal |
+| `format_py.bat/.sh` | applies `ruff format` |
 | `python -m src.tests.validate` | frameworks, gate, suite and live suites in one bar |
 | `python -m src.tools.stage_runner MODULE [ARGS...]` | one long command with progress and timing |
 | `python -m src.review.checks.similarity --code` | optional semantic duplicate pairs |
@@ -74,9 +74,9 @@ Informational audits run by hand and never join hooks:
 `python -m src.review.checks.similarity` is opt-in and needs a model. It starts the cataloged embedding
 model, embeds every bullet and sentence in the maintained Markdown, and pairs registry sections that share at
 least two units (or one of 25+ words). This mode reads Markdown only, which is why its batch is
-[review_document_similarity.bat](../../scripts/windows/checks/review_document_similarity.bat) . Python sources are
+`review_document_similarity.bat/.sh`. Python sources are
 the `--code` mode below, run by
-[review_code_similarity.bat](../../scripts/windows/checks/review_code_similarity.bat) .
+`review_code_similarity.bat/.sh`.
 
 - Findings are pairs to review.
 - The check never edits a document.
@@ -92,8 +92,8 @@ the `--code` mode below, run by
 - A page that quotes a pair count names the date and build it came from, since counts move as the
   tree changes.
 
-Batches: [review_document_similarity.bat](../../scripts/windows/checks/review_document_similarity.bat) ,
-[review_code_similarity.bat](../../scripts/windows/checks/review_code_similarity.bat) .
+Batches: `review_document_similarity.bat/.sh` ,
+`review_code_similarity.bat/.sh`.
 
 - `--code` switches to functions: one chunk per function or method (AST, bodies of 3+ lines), tests
   skipped, threshold 0.95, every pair reported.

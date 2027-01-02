@@ -1,6 +1,6 @@
 # ComfyUI configuration
 
-- Native install: `component("comfyui").framework_dir/rocm`. Browser launcher: `bin/windows/browser/comfyui/launch_comfyui.bat` and its shared bootstrap. The framework is Windows-only for now (the vendor updater is a Windows batch script), so those entry points stay hand-written and change with the framework.
+- Native install: `component("comfyui").framework_dir/rocm`. Browser launcher: `launch_comfyui.bat/.sh` and its shared bootstrap. The framework is Windows-only for now (the vendor updater is a Windows batch script), so those entry points stay hand-written and change with the framework.
 - Its interpreter is a standalone Python, not a venv, so the user-level pip policy (`require-virtualenv`) refuses every install. Prefix a one-off command with `$env:PIP_REQUIRE_VIRTUALENV='0'`. The updater already does this for its own installs.
 - Known upstream conditions and their local responses: [upstream index](../../../docs/UPSTREAM-INDEX.md).
 - Videogen weights live in the typed directories under `data/videogen`, declared in [extra_model_paths.yaml](extra_model_paths.yaml) and the component map. Keep native node model fields/filenames unchanged.

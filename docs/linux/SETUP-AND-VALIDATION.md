@@ -34,7 +34,7 @@ WSL2, clone inside Linux home and point `AI_DATA_DIR` at the shared folder, not 
 
 - Reuse: shared `data/`, weights, corpora and the local overlay.
 - Recreate per OS: the ext4 clone (never NTFS. scripts need exec bits), then `uv sync`.
-- Recreate too: `frameworks/` through `update_all.sh` or `update_frameworks.sh`, hooks (installed by
+- Recreate too: `frameworks/` through `update_all.bat/.sh` or `update_frameworks.bat/.sh`, hooks (installed by
   the environment step), caches under `runs/` and compiled builds. `runs/` and `trash/` stay with
   their checkout. session state and sqlite files stay off shared NTFS.
 
@@ -42,7 +42,7 @@ WSL2, clone inside Linux home and point `AI_DATA_DIR` at the shared folder, not 
 
 Done on Linux Mint 27, 2026-12-30:
 
-- `.venv` matches `uv.lock` (`scripts/linux/models/sync_python_env.sh`). `ai-workbench.service` is the
+- `.venv` matches `uv.lock` (`sync_python_env.bat/.sh`). `ai-workbench.service` is the
   enabled systemd user unit bound to `0.0.0.0:5099` on the LAN, carrying `AI_DATA_DIR`, waiting for
   the mount, with `KillMode=process` so restarts leave harness sessions and FreeHand up.
 - Harness guards run: `cd`-prefixed recursive scans are allowed, pytest shell redirections
@@ -57,8 +57,8 @@ Done on Linux Mint 27, 2026-12-30:
 
 ## What is left
 
-- Run `scripts/linux/update_all.sh` for setup and updates: Python environment, host prerequisites,
-  frameworks and toolchains, models, corpora and builds. `scripts/linux/update_frameworks.sh` limits
+- Run `update_all.bat/.sh` for setup and updates: Python environment, host prerequisites,
+  frameworks and toolchains, models, corpora and builds. `update_frameworks.bat/.sh` limits
   the run to frameworks, toolchains and prerequisites. Requirements:
   [prerequisites](../../src/download/frameworks/PREREQUISITES.md). Until installed, ASR rows are
   unavailable and no model runs.

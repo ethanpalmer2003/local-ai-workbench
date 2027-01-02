@@ -11,8 +11,8 @@
 - Lens native settings: [lens.json](lens.json). Extension code: [extensions/](extensions/). Generated native copies belong in the selected agent home.
 
 ```text
-<repo>/scripts/windows/update_frameworks.bat --only coding_agent/pi --check-only
-<repo>/scripts/windows/update_frameworks.bat --only coding_agent/pi
+update_frameworks.bat/.sh --only coding_agent/pi --check-only
+update_frameworks.bat/.sh --only coding_agent/pi
 ```
 
 - Check/preview before applying. Package synchronization can install/remove dependencies and needs approval. Preserve personal settings/sessions and credentials.

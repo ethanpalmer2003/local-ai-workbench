@@ -440,6 +440,17 @@ def _batch_reference_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
+BARE_WRAPPER_SUFFIX = re.compile(r"\.bat\b(?!\/\.sh)")
+
+
+def _wrapper_mention_issues(relative: str, text: str) -> list[str]:
+    """Every wrapper mention names both suffixes literally as .bat/.sh."""
+    return [
+        f"{relative}:{_line_at(text, match.start())}: wrapper mention must read .bat/.sh"
+        for match in BARE_WRAPPER_SUFFIX.finditer(text)
+    ]
+
+
 def _module_reference_issues(relative: str, text: str) -> list[str]:
     """A documented `python -m src.<module>` must name a module that exists."""
     issues = []
@@ -602,6 +613,7 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
     issues.extend(skill_frontmatter_issues(relative, text))
     issues.extend(_link_issues(path, relative, text, tracked=tracked))
     issues.extend(_batch_reference_issues(relative, text))
+    issues.extend(_wrapper_mention_issues(relative, text))
     issues.extend(_module_reference_issues(relative, text))
     issues.extend(_path_span_issues(relative, text))
     issues.extend(_catalog_example_issues(relative, text))

@@ -8,7 +8,7 @@ its attention. The remaining questions need judgment rather than a diff.
 
 - The bundle is only written after the full validation has recorded a clean run, and the brief opens
   with that run.
-- `python -m src.tests.validate` (or [test_full.bat](../../scripts/windows/checks/test_full.bat))
+- `python -m src.tests.validate` (or `test_full.bat/.sh`)
   updates the frameworks, runs the gate and the model-free suite, then both live suites.
 - About eleven minutes with live work and two when they skip, with the per-stage ranges in
   [stage times](../config/shared/runners/stage_times.py).

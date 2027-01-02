@@ -2,7 +2,7 @@
 
 - Conversation ASR/chat/TTS layouts and concurrency checks: [multi-use guide](../../launchers/speech/asr/MULTIUSE.md).
 
-- Owner: [shared_gpu.py](../../launchers/runtime/shared_gpu.py). Combined launcher: `bin/windows/browser/launch_kobold.bat --with-image`.
+- Owner: [shared_gpu.py](../../launchers/runtime/shared_gpu.py). Combined launcher: `launch_kobold.bat/.sh --with-image`.
 - `--usage-profile shared` applies explicit co-resident settings: offloaded weights, CPU text
   encoder, tiled VAE. The sd.cpp proxy defaults to it. Standalone keeps native defaults.
 

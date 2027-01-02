@@ -8,8 +8,8 @@ Status, membership, support fields and evidence live in
 ## Retesting
 
 - Retest membership comes from [retest_llm_engines.py](retest_llm_engines.py) and its
-  [broken](../../../scripts/windows/benchmarks/retest_broken_llm_engines.bat) and
-  [working](../../../scripts/windows/benchmarks/retest_working_llm_engines.bat) wrappers.
+  `retest_broken_llm_engines.bat/.sh` and
+  `retest_working_llm_engines.bat/.sh` wrappers.
 - Both write under `data/benchmarks/inference_engines/retest/` using the row's prompt contract and
   weights.
 - Serving a request is the next check. An engine row passes only when its probe names a live result.

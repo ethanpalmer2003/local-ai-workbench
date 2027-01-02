@@ -12,8 +12,8 @@
   language field.
 
 ```text
-<repo>/scripts/windows/update_frameworks.bat --only asr/parakeetcpp
-<repo>/scripts/windows/models/download_models.bat --group asr --download
+update_frameworks.bat/.sh --only asr/parakeetcpp
+download_models.bat/.sh --group asr --download
 python -m src.launchers.speech.asr.parakeetcpp.transcribe --input <path-to-speech.wav>
 python -m src.launchers.speech.asr.parakeetcpp.transcribe --profile v3 --input <path-to-speech.wav>
 python -m src.launchers.speech.asr.parakeetcpp.transcribe --profile fluid --input <path-to-speech.wav>

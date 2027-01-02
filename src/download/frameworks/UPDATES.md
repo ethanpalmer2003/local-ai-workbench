@@ -1,12 +1,12 @@
 # Framework updates
 
 ```text
-<repo>/scripts/windows/update_frameworks.bat --check-only
-<repo>/scripts/windows/update_frameworks.bat --category llm-chat --check-only
-<repo>/scripts/windows/update_frameworks.bat --only asr
+update_frameworks.bat/.sh --check-only
+update_frameworks.bat/.sh --category llm-chat --check-only
+update_frameworks.bat/.sh --only asr
 ```
 
-The master setup and update pass is [update_all.bat](../../../scripts/windows/update_all.bat). It
+The master setup and update pass is `update_all.bat/.sh`. It
 syncs the Python environment, runs this updater with toolchains and host prerequisites, updates
 models, fetches benchmark corpora and builds sources. These commands run only the framework step.
 
@@ -54,14 +54,14 @@ models, fetches benchmark corpora and builds sources. These commands run only th
 - Source entries report `SOURCE UPDATE AVAILABLE; BUILD REQUIRED` or
   `UPSTREAM CHANGED; MANUAL MERGE/REBUILD REQUIRED`. Registry patches revert before an update and
   apply only at build.
-- `update_frameworks.bat` never builds. It flags source updates plus `+ build`. `update_all.bat` runs
+- `update_frameworks.bat/.sh` never builds. It flags source updates plus `+ build`. `update_all.bat/.sh` runs
   the build step. Targeted builds use [build_frameworks.py](build_frameworks.py).
 
 ## Builds
 
 ```text
-scripts/windows/build_frameworks.bat
-scripts/windows/build_frameworks.bat --build --only hrx
+build_frameworks.bat/.sh
+build_frameworks.bat/.sh --build --only hrx
 python -m src.download.frameworks.build_frameworks --check
 ```
 

@@ -47,4 +47,4 @@ The app's profile tree is relocated into this workspace with NTFS directory junc
 ### An older workspace copy
 
 - An older workspace copy made before the reinstall is retired to trash. The table above is the only live mapping.
-- After a full installer: [manage_strata_profile.bat](../../../scripts/windows/manage/manage_strata_profile.bat) checks the junctions and `--fix` relocates a profile folder the installer recreated.
+- After a full installer: `manage_strata_profile.bat/.sh` checks the junctions and `--fix` relocates a profile folder the installer recreated.

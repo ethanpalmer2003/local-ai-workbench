@@ -1,7 +1,7 @@
 # ASR checks
 
 - Cross-framework inventory and comparison limits: [comparison runner](RUNNER.md).
-- New file profiles/models: [commands](../../../../launchers/speech/asr/FILE-ENGINES.md) `scripts/windows/benchmarks/benchmark_asr_compare.bat` previews assets, `--run` explicitly opts into inference. Native validation remains pending approval.
+- New file profiles/models: [commands](../../../../launchers/speech/asr/FILE-ENGINES.md) `benchmark_asr_compare.bat/.sh` previews assets, `--run` explicitly opts into inference. Native validation remains pending approval.
 
 - `whispercpp/`: Whisper profiles `llamacpp/`: Qwen profiles and Gemma boundary/response contracts.
 - `parakeetcpp/parakeetcpp.py`: CPU/Vulkan transcription with/without Silero, plus VAD-only checks.
@@ -10,8 +10,8 @@
 - Global updater/catalog contracts stay under `cases/shared/`.
 
 ```text
-<repo>/scripts/windows/checks/test_model_free.bat
-<repo>/scripts/windows/checks/test_live_backends.bat --only parakeet practice-whisper practice-qwen gemma
+test_model_free.bat/.sh
+test_live_backends.bat/.sh --only parakeet practice-whisper practice-qwen gemma
 ```
 
 - Quick validation runs native probes sequentially on temporary ports, preserves logs and returns failure if any probe fails. Processes are task-owned. Existing native sessions are retained/refused.

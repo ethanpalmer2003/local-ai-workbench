@@ -142,6 +142,15 @@ class RoleTests(unittest.TestCase):
         self.assertEqual(docs._cap_table_issues(), [])
 
 
+class WrapperMentionTests(unittest.TestCase):
+    def test_a_wrapper_mention_must_name_both_suffixes(self):
+        self.assertEqual(docs._wrapper_mention_issues("README.md", "Run `update_all.bat/.sh`.\n"), [])
+        self.assertEqual(docs._wrapper_mention_issues("README.md", "Run `batch_commands`.\n"), [])
+        issues = docs._wrapper_mention_issues("README.md", "Run `update_all.bat`.\n")
+        self.assertEqual(len(issues), 1)
+        self.assertIn(".bat/.sh", issues[0])
+
+
 class RetiredNameTests(unittest.TestCase):
     def test_the_log_is_allowed_and_a_retired_name_elsewhere_is_reported(self):
         log = project_cfg.DOCS_DIR / "RETIRED.md"

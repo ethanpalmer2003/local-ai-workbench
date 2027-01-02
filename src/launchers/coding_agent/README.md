@@ -2,8 +2,8 @@
 
 ## Launchers
 
-- Local default backend: `bin/windows/launch_polystrata_agent.bat` or `python -m src.launchers.coding_local` follows `DEFAULT_FRAMEWORKS["llm-coding"]` (PolyStrata today) with the default coding harness. `bin/windows/launch_llamacpp_agent.bat` runs against literal llama.cpp `qwen4`. The explicit Strata route is `python -m src.launchers.strata.strata_pi`.
-- Nonlocal coding agent: `bin/windows/launch_nonlocal_agent.bat --harness pi|oppi|codex|freehand` reads `NONLOCAL_PROVIDER` and its entry in `NONLOCAL_PROVIDERS` in [clients.py](../../config/coding_agent/clients.py), which carries the base URL, key names and model. FreeHand offers every provider in its picker. Codex and FreeHand keep state under `runs/framework-state/coding_agent/`. Codex asks for one-time hook trust via `/hooks`.
+- Local default backend: `launch_polystrata_agent.bat/.sh` or `python -m src.launchers.coding_local` follows `DEFAULT_FRAMEWORKS["llm-coding"]` (PolyStrata today) with the default coding harness. `launch_llamacpp_agent.bat/.sh` runs against literal llama.cpp `qwen4`. The explicit Strata route is `python -m src.launchers.strata.strata_pi`.
+- Nonlocal coding agent: `launch_nonlocal_agent.bat/.sh --harness pi|oppi|codex|freehand` reads `NONLOCAL_PROVIDER` and its entry in `NONLOCAL_PROVIDERS` in [clients.py](../../config/coding_agent/clients.py), which carries the base URL, key names and model. FreeHand offers every provider in its picker. Codex and FreeHand keep state under `runs/framework-state/coding_agent/`. Codex asks for one-time hook trust via `/hooks`.
 - FreeHand desktop: run `<repo>/python -m src.launchers.coding_agent.freehand` or point its shortcut at that
   command. The launcher writes the nonlocal route and guard hooks into the isolated `FREEHAND_HOME`, then
   launches the Electron app under `frameworks/coding_agent/freehand/desktop/dist/win-unpacked/`.
