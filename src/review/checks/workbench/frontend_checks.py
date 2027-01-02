@@ -458,13 +458,23 @@ def workbench_settings_layout_issues() -> list[str]:
     return settings_layout_issues(html, settings_js)
 
 
+MAX_VIEW_ROW_BUTTONS = 5
+
+
+def view_row_size_issue(group: str, count: int) -> str | None:
+    if count > MAX_VIEW_ROW_BUTTONS:
+        return f"workbench tab row {group!r} has {count} buttons; maximum is {MAX_VIEW_ROW_BUTTONS}"
+    return None
+
+
 def workbench_view_row_issues() -> list[str]:
-    """Harnesses occupy the first row. data views follow, then review, then static pages."""
+    """Harnesses lead, then data, reference, review and UI pages."""
     metadata = ui_metadata.ui_metadata()
     groups = metadata.get("view_groups")
     order = [row.get("id") for row in groups if isinstance(row, dict)] if isinstance(groups, list) else []
-    if order != ["main", "data", "review", "tests"]:
-        return ["workbench view_groups must be main, data, review and tests"]
+    issues: list[str] = []
+    if order != ["main", "data", "reference", "review", "tests"]:
+        issues.append("workbench view_groups must be main, data, reference, review and tests")
     by_group: dict[str, list[str]] = {}
     topbar: list[str] = []
     for row in metadata.get("views", []):
@@ -476,15 +486,20 @@ def workbench_view_row_issues() -> list[str]:
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
         "main": ["harnesses", "links"],
-        "data": ["datamodels", "docs", "enginesllm", "enginesother", "evidence", "taxonomy"],
+        "data": ["datamodels", "enginesllm", "enginesother", "evidence"],
+        "reference": ["docs", "taxonomy"],
         "review": ["review"],
         "tests": ["images", "practicelanguage", "testfullstack", "ttscompare"],
     }
+    for group, ids in by_group.items():
+        problem = view_row_size_issue(group, len(ids))
+        if problem is not None:
+            issues.append(problem)
     if by_group != expected:
-        return [f"workbench view-row tabs {by_group} do not match {expected}"]
+        issues.append(f"workbench view-row tabs {by_group} do not match {expected}")
     if topbar:
-        return [f"workbench top-right views {topbar} must be empty"]
-    return []
+        issues.append(f"workbench top-right views {topbar} must be empty")
+    return issues
 
 
 def workbench_shared_table_issues() -> list[str]:

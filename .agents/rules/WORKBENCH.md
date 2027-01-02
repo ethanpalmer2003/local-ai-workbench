@@ -22,10 +22,17 @@
 - Every workbench behavior change adds or updates a `src/review/checks/workbench/frontend_wiring.py`
   audit and its test.
 - Browser UI assets live under `ui/speech` and `ui/shared/browser`.
+
+## Labels and tabs
+
 - One canonical name per UI surface: view id, route key, label and URL path match. Labels start
   broad and then specific, as in `Engines: LLM`. The header memory unit control switches every
   formatter between GiB (default) and GB. nonlocal key usage lives on the Non-local tab.
   Settings: Model opens from the first tab row.
+- Tab rows hold at most five buttons. Split a row into a new broad group instead of wrapping it.
+
+## Routes
+
 - Route paths are broad first and identify the page, as in `/tts/compare/` and `/practice/language/`.
   Query strings only modify the same page or API resource, such as `?embed=workbench`, `?folder=`,
   `?path=`, `?lines=` or `?wait=`. Never use a query parameter to select another page.

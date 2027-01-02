@@ -1,8 +1,9 @@
 # Workbench dashboard
 
 - Local dashboard for services, models, GPU and RAM state, run evidence, logs, harnesses, non-local usage and links.
-- Tabs in four rows: Control, Data, Review and Static. Data lists Data: Models and framework tests,
-  Docs, Engines: LLM, Engines: Other, Evidence and Taxonomy.
+- Tabs in five rows: Control, Data, Reference, Review and UI. Each row has at most five buttons.
+  Data lists Data: Models and framework tests, Engines: LLM, Engines: Other and Evidence.
+  Reference lists Docs and Taxonomy.
 - Every table sorts from headers and keeps a `Reset sorting` control. tables sharing a column schema share one sort state. The header memory-unit control switches every size between GiB and GB.
 - Browser and token rules: [WORKBENCH.md](../../../.agents/rules/WORKBENCH.md).
 

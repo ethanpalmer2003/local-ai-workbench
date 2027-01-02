@@ -135,6 +135,8 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertIsNone(frontend_checks.label_order_issue("Engines: LLM"))
         self.assertIsNone(frontend_checks.label_order_issue("ASR"))
         self.assertIsNone(frontend_checks.label_order_issue("UI: Llama"))
+        self.assertIsNotNone(frontend_checks.view_row_size_issue("data", 6))
+        self.assertIsNone(frontend_checks.view_row_size_issue("data", 5))
 
     def test_route_order_audit_requires_broad_first_paths(self):
         from src.review.checks.workbench import frontend_checks
