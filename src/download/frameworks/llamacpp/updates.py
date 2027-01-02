@@ -3,7 +3,9 @@
 import json
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from src.config import project_config as project_cfg
 from src.download.frameworks import update_shared as shared
@@ -89,18 +91,14 @@ def release_notes(release: shared.Release) -> None:
     print(f"[INFO] Latest ROCm: {rocm.group(1).strip() if rocm else 'UNKNOWN (release notes omit version)'}")
 
 
-def stable_release(tool: ToolSpec, hooks: shared.UpdateHooks | None = None) -> tuple[shared.Release, shared.Asset]:
-    """Resolve the latest stable llama.cpp tag to the official nightly build its release names."""
-    fetch_json = shared.json_fetcher(hooks)
-    stable = shared.decode_release(fetch_json(f"{shared.github.API}/repos/{tool.repo}/releases/latest"), tool.name)
-    linked = re.search(r"\*\*Nightly build:\*\*[^\n]*\[(b\d+)\]", stable.get("body") or "")
-    if linked is None:
-        raise shared.UpdateError(f"{tool.name}: stable release {stable['tag_name']} names no nightly build")
-    nightly = shared.decode_release(
-        fetch_json(f"{shared.github.API}/repos/{tool.repo}/releases/tags/{linked.group(1)}"), tool.name
-    )
+def _linked_stable(
+    tool: ToolSpec, stable: shared.Release, nightly_tag: str, fetch_json: Callable[..., Any]
+) -> tuple[shared.Release, shared.Asset]:
     if tool.asset_pattern is None:
         raise shared.UpdateError(f"Tool {tool.name} is missing release configuration")
+    nightly = shared.decode_release(
+        fetch_json(f"{shared.github.API}/repos/{tool.repo}/releases/tags/{nightly_tag}"), tool.name
+    )
     asset = shared.release_asset(nightly, tool.asset_pattern, label=f"{tool.name}: {nightly['tag_name']}")
     print(f"[INFO] Stable build: {stable['tag_name']} -> {nightly['tag_name']}")
     release: shared.Release = {
@@ -110,6 +108,26 @@ def stable_release(tool: ToolSpec, hooks: shared.UpdateHooks | None = None) -> t
         "prerelease": stable["prerelease"],
     }
     return release, asset
+
+
+def stable_release(tool: ToolSpec, hooks: shared.UpdateHooks | None = None) -> tuple[shared.Release, shared.Asset]:
+    """Resolve the newest aged stable llama.cpp tag to the official nightly build it names."""
+    fetch_json = shared.json_fetcher(hooks)
+    first: tuple[shared.Release, str] | None = None
+    for page in shared.release_pages(tool, hooks=hooks):
+        for stable in page:
+            linked = re.search(r"\*\*Nightly build:\*\*[^\n]*\[(b\d+)\]", stable.get("body") or "")
+            if linked is None:
+                continue
+            if first is None:
+                first = (stable, linked.group(1))
+            if shared.within_cooldown(tool, stable["published_at"]):
+                continue
+            return _linked_stable(tool, stable, linked.group(1), fetch_json)
+    if first is None:
+        raise shared.UpdateError(f"{tool.name}: stable release names no nightly build")
+    stable, nightly_tag = first
+    return _linked_stable(tool, stable, nightly_tag, fetch_json)
 
 
 def rdna_tools() -> tuple[ToolSpec, ...]:

@@ -146,10 +146,10 @@ class FrameworkUpdates(FrameworkUpdateReinstallMixin):
         }
         calls: list[str] = []
 
-        def get_json(url: str, *_args: object, **_kwargs: object) -> dict[str, object]:
+        def get_json(url: str, *_args: object, **_kwargs: object) -> object:
             calls.append(url)
-            if url.endswith("/releases/latest"):
-                return stable
+            if url.endswith("/releases"):
+                return [stable]
             if url.endswith("/releases/tags/b13368"):
                 return nightly
             raise AssertionError(url)

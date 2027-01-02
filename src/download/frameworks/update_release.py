@@ -4,8 +4,9 @@ import hashlib
 import json
 import os
 import re
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import requests
 
@@ -24,6 +25,9 @@ from src.download.frameworks.update_model import (
     command_runner,
     json_fetcher,
 )
+
+RELEASE_PAGE_SIZE = 100
+MAX_RELEASE_PAGES = 5
 
 
 def report_rebuild(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> None:
@@ -87,14 +91,35 @@ def release_candidates(tool: cfg.ToolSpec, raw_releases: object) -> list[Release
         return [decode_release(raw_releases, tool.name)]
     decoded = [decode_release(raw, tool.name) for raw in raw_releases if isinstance(raw, dict)]
     if tool.release_type == cfg.ReleaseType.PRERELEASE:
-        candidates = [release for release in decoded if release["prerelease"]]
-        if not candidates:
-            raise UpdateError("No prerelease found")
-        return candidates
-    candidates = [release for release in decoded if not release["prerelease"]]
-    if not candidates:
-        raise UpdateError("No release found")
-    return candidates
+        return [release for release in decoded if release["prerelease"]]
+    return [release for release in decoded if not release["prerelease"]]
+
+
+def raw_release_pages(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> Iterator[list[dict[str, Any]]]:
+    """GitHub release pages in newest-first order, stopping after a short page."""
+    if tool.repo is None:
+        raise UpdateError(f"Tool {tool.name} is missing release configuration")
+    fetch_json = json_fetcher(hooks)
+    for page in range(1, MAX_RELEASE_PAGES + 1):
+        raw = fetch_json(
+            f"{github.API}/repos/{tool.repo}/releases", params={"per_page": str(RELEASE_PAGE_SIZE), "page": str(page)}
+        )
+        if isinstance(raw, dict):
+            yield [raw]
+            break
+        if not isinstance(raw, list):
+            raise UpdateError(f"{tool.name}: release list is malformed")
+        yield [entry for entry in raw if isinstance(entry, dict)]
+        if len(raw) < RELEASE_PAGE_SIZE:
+            break
+
+
+def release_pages(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> Iterator[list[Release]]:
+    """Decoded release pages filtered to the tool's tracked release channel."""
+    for raw_page in raw_release_pages(tool, hooks=hooks):
+        candidates = release_candidates(tool, raw_page)
+        if candidates:
+            yield candidates
 
 
 def matching_asset(release: Release, pattern: str) -> Asset | None:
@@ -111,6 +136,39 @@ def release_asset(release: Release, pattern: str, *, label: str | None = None) -
     return asset
 
 
+def _release_assets(release: Release, required: tuple[str, ...]) -> tuple[Asset, ...] | None:
+    selected: list[Asset] = []
+    for pattern in required:
+        asset = matching_asset(release, pattern)
+        if asset is None:
+            return None
+        selected.append(asset)
+    return tuple(selected)
+
+
+class ReleaseMatch(NamedTuple):
+    newest: Release | None
+    first: tuple[Release, tuple[Asset, ...]] | None
+    chosen: tuple[Release, tuple[Asset, ...]] | None
+
+
+def _release_match(tool: cfg.ToolSpec, required: tuple[str, ...], *, hooks: UpdateHooks | None) -> ReleaseMatch:
+    newest: Release | None = None
+    first_match: tuple[Release, tuple[Asset, ...]] | None = None
+    for page in release_pages(tool, hooks=hooks):
+        if newest is None:
+            newest = page[0]
+        for release in page:
+            assets = _release_assets(release, required)
+            if assets is None:
+                continue
+            if first_match is None:
+                first_match = (release, assets)
+            if not within_cooldown(tool, release["published_at"]):
+                return ReleaseMatch(newest, first_match, (release, assets))
+    return ReleaseMatch(newest, first_match, None)
+
+
 def select_release_assets(
     tool: cfg.ToolSpec, patterns: tuple[str, ...], *, hooks: UpdateHooks | None = None
 ) -> tuple[Release, tuple[Asset, ...]]:
@@ -120,28 +178,14 @@ def select_release_assets(
     required = tuple(pattern for pattern in patterns if pattern)
     if not required:
         raise UpdateError(f"Tool {tool.name} is missing release configuration")
-    releases = release_candidates(tool, json_fetcher(hooks)(f"{github.API}/repos/{tool.repo}/releases"))
-    matches: list[tuple[Release, tuple[Asset, ...]]] = []
-    for release in releases:
-        selected: list[Asset] = []
-        for pattern in required:
-            asset = matching_asset(release, pattern)
-            if asset is None:
-                break
-            selected.append(asset)
-        else:
-            matches.append((release, tuple(selected)))
-    if not matches:
+    newest, first_match, chosen = _release_match(tool, required, hooks=hooks)
+    if first_match is None:
         label = "Pattern" if len(required) == 1 else "Patterns"
         raise UpdateError(f"Asset not found. {label}: {', '.join(required)}")
-    release, assets = next(
-        ((release, assets) for release, assets in matches if not within_cooldown(tool, release["published_at"])),
-        matches[0],
-    )
-    if release is not releases[0]:
+    release, assets = chosen if chosen is not None else first_match
+    if newest is not None and release is not newest:
         print(
-            f"[INFO] Status: {releases[0]['tag_name']} is not eligible or lacks matching assets; "
-            f"using {release['tag_name']}"
+            f"[INFO] Status: {newest['tag_name']} is not eligible or lacks matching assets; using {release['tag_name']}"
         )
     return release, assets
 

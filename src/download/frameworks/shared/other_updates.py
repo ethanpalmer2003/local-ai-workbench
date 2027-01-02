@@ -16,7 +16,7 @@ import yaml
 
 from src.config import project_config as project_cfg
 from src.config.coding_agent.pi import packages as pi_packages
-from src.config.shared.adoption import COOLDOWN_DAYS, aged_npm_version, aged_pypi_version, cutoff_iso
+from src.config.shared.adoption import COOLDOWN_DAYS, aged_npm_version, aged_pypi_version, cutoff_iso, version_key
 from src.download.frameworks import update_shared as shared
 from src.download.frameworks import update_types as cfg
 from src.download.frameworks.js_installs import install_exact
@@ -595,6 +595,17 @@ def install_desktop(tool: ToolSpec, dest_dir: Path, version: str, *, hooks: shar
     installer.unlink(missing_ok=True)
 
 
+def _desktop_is_current(local: str, latest: str) -> bool:
+    if not local or not latest:
+        return False
+    if local == latest:
+        return True
+    local_key, latest_key = version_key(local), version_key(latest)
+    if local_key is None or latest_key is None:
+        return False
+    return local_key > latest_key
+
+
 def process_desktop(
     tool: ToolSpec,
     dest_dir: Path,
@@ -615,11 +626,11 @@ def process_desktop(
         details = feed_details(tool, hooks=hooks)
         latest, published_at = details[0], details[4]
     else:
-        release = shared.json_fetcher(hooks)(f"{shared.github.API}/repos/{tool.repo}/releases/latest")
-        latest = str(release.get("tag_name", "")).lstrip("v")
-        published_at = str(release.get("published_at", ""))
+        release, _asset = shared.get_release(tool, hooks=hooks)
+        latest = str(release["tag_name"]).lstrip("v")
+        published_at = str(release["published_at"])
     print(render_fields((("Local version", local or "NOT INSTALLED"), ("Latest version", latest or "UNKNOWN"))))
-    if local and latest and local == latest:
+    if _desktop_is_current(local, latest):
         print("[INFO] Status: UP TO DATE")
         if summary is not None:
             summary.record(tool, "current")

@@ -13,8 +13,8 @@ models, fetches benchmark corpora and builds sources. These commands run only th
 
 ## Catalog and selection
 
-- Policy: [aged adoption](../README.md#aged-adoption). The `vulkan-stable` fallback is described in
-  [Build selection](../../config/llamacpp/BUILDS.md).
+- Policy: [aged adoption](../README.md#aged-adoption). Release lists page to the newest asset-matching release
+  outside the window. The `vulkan-stable` fallback is described in [Build selection](../../config/llamacpp/BUILDS.md).
 - Catalog, active rows and update kinds: [framework_catalog.py](framework_catalog.py) and
   [update_types.py](update_types.py). Shared download, verification and replacement logic:
   [update_shared.py](update_shared.py). Paths resolve through `framework_install_dir()`.

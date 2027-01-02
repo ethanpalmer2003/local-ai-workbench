@@ -14,6 +14,7 @@ from typing import TextIO
 import requests
 
 from src.config import project_config as project_cfg
+from src.config.shared.adoption import version_key as version_key
 from src.config.trash import archive_path as archive_path
 from src.download.frameworks import github as github
 from src.download.frameworks import update_types as cfg
@@ -65,12 +66,15 @@ from src.download.frameworks.update_release import download_asset as download_as
 from src.download.frameworks.update_release import get_local_version as get_local_version
 from src.download.frameworks.update_release import get_release as get_release
 from src.download.frameworks.update_release import matching_asset as matching_asset
+from src.download.frameworks.update_release import raw_release_pages as raw_release_pages
 from src.download.frameworks.update_release import release_asset as release_asset
+from src.download.frameworks.update_release import release_pages as release_pages
 from src.download.frameworks.update_release import release_too_young as release_too_young
 from src.download.frameworks.update_release import report_local_changes as report_local_changes
 from src.download.frameworks.update_release import report_rebuild as report_rebuild
 from src.download.frameworks.update_release import report_source_build as report_source_build
 from src.download.frameworks.update_release import select_release_assets as select_release_assets
+from src.download.frameworks.update_release import within_cooldown as within_cooldown
 from src.shared.tables import render_fields, render_grouped_table, render_table
 
 
@@ -453,10 +457,20 @@ def _needs_update(tool: cfg.ToolSpec, release: Release, asset: Asset, dest_dir: 
             or local_stamp != remote_stamp
             or (local_asset is not None and local_asset != asset["name"])
         )
+        if needed and local_stamp is not None and local_stamp != remote_stamp:
+            local_age, remote_age = _age_days(local_stamp), _age_days(remote_stamp)
+            if local_age is not None and remote_age is not None and remote_age > local_age:
+                print("[INFO] Local release is newer than the aged release; keeping local")
+                return False
         return needed and not release_too_young(tool, remote_stamp)
     local_version = get_local_version(tool, exe)
     latest_version = release["tag_name"]
     print(render_fields((("Local version", local_version or "not installed"), ("Latest version", latest_version))))
+    if local_version and local_version != latest_version:
+        local_key, latest_key = version_key(local_version), version_key(latest_version)
+        if local_key is not None and latest_key is not None and local_key > latest_key:
+            print(f"[INFO] Local version {local_version} is newer than {latest_version}; keeping local")
+            return False
     return bool(not local_version or local_version != latest_version) and not release_too_young(tool, remote_stamp)
 
 

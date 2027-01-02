@@ -15,7 +15,15 @@ from src.benchmarks.shared.paths import dated_run
 from src.config import project_config as project_cfg
 from src.config.trash import archive_path
 from src.download.frameworks import github
-from src.download.frameworks.update_shared import UpdateError, release_too_young, replace_installation, staging_scope
+from src.download.frameworks.update_shared import (
+    UpdateError,
+    UpdateHooks,
+    raw_release_pages,
+    release_too_young,
+    replace_installation,
+    staging_scope,
+    within_cooldown,
+)
 from src.download.frameworks.update_types import ReleaseType, ToolSpec
 from src.download.frameworks.windows.native_build import run as run
 from src.shared.execution_context import require_native_execution
@@ -23,9 +31,20 @@ from src.shared.platform import api as platform_api
 
 
 def _latest_release(tool: ToolSpec, *, get_json=None) -> dict[str, Any]:
-    """The newest upstream release payload, tag and publish stamp together."""
-    fetch_json = github.get_json if get_json is None else get_json
-    return fetch_json(f"{github.API}/repos/{tool.repo}/releases/latest")
+    """The newest aged upstream release payload, tag and publish stamp together."""
+    hooks = None if get_json is None else UpdateHooks(get_json=get_json)
+    first: dict[str, Any] | None = None
+    for page in raw_release_pages(tool, hooks=hooks):
+        for release in page:
+            if release.get("prerelease") is True:
+                continue
+            if first is None:
+                first = release
+            if not within_cooldown(tool, str(release.get("published_at", ""))):
+                return release
+    if first is None:
+        raise UpdateError(f"{tool.name}: no release found")
+    return first
 
 
 def _source_tag(release: dict[str, Any]) -> str:

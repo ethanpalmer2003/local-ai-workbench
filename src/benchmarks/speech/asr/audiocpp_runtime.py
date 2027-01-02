@@ -9,8 +9,8 @@ from src.config import project_config as project_cfg
 from src.shared.wait import http_ready, wait_ready
 
 BUILDS = {
-    "vulkan": project_cfg.AUDIOCPP_VULKAN_BIN_DIR / "audiocpp_server.exe",
-    "rocm-release": project_cfg.AUDIOCPP_ROCM_BIN_DIR / "audiocpp_server.exe",
+    "vulkan": project_cfg.AUDIOCPP_VULKAN_BIN_DIR / project_cfg.exe_name("audiocpp_server"),
+    "rocm-release": project_cfg.AUDIOCPP_ROCM_BIN_DIR / project_cfg.exe_name("audiocpp_server"),
 }
 SERVER_BACKENDS = {"vulkan": "vulkan", "rocm-release": "hip"}
 

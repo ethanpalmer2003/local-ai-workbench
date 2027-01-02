@@ -12,6 +12,7 @@ from src.config import project_config as project_cfg
 from src.download.frameworks import framework_catalog as cfg
 from src.download.frameworks import update_shared as updater
 from src.download.frameworks.llamacpp import rdna_release
+from src.download.frameworks.llamacpp import updates as llamacpp_updates
 from src.download.frameworks.shared import other_updates
 from src.download.frameworks.speech.asr import whispercpp
 from src.tests.cases.suites.framework_updates_sources import FakeJsonResponse, forbidden
@@ -44,6 +45,27 @@ class FrameworkUpdateAged(unittest.TestCase):
             aged: updater.Release = {**fresh, "published_at": (now - timedelta(days=30)).isoformat()}
             self.assertTrue(updater._needs_update(tool, aged, asset, dest, exe))
 
+    def test_a_newer_local_release_is_not_downgraded_to_the_aged_release(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/codecharta")
+        now = datetime.now(UTC)
+        with CasePaths(__file__).temporary_directory() as folder:
+            dest = Path(folder)
+            exe = dest / tool.exe
+            exe.write_bytes(b"exe")
+            asset: updater.Asset = {
+                "name": "codecharta-visualization-asset.zip",
+                "browser_download_url": "https://example.test/codecharta.zip",
+            }
+            release: updater.Release = {
+                "tag_name": "vis-2.11.0",
+                "published_at": (now - timedelta(days=30)).isoformat(),
+                "prerelease": False,
+                "assets": [],
+            }
+            (dest / updater.MARKER_NAME).write_text((now - timedelta(days=1)).isoformat(), encoding="utf-8")
+            (dest / updater.ASSET_MARKER_NAME).write_text(asset["name"], encoding="utf-8")
+            self.assertFalse(updater._needs_update(tool, release, asset, dest, exe))
+
     def test_a_release_list_adopts_the_newest_release_outside_the_cooldown(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/vulkan")
         now = datetime.now(UTC)
@@ -73,6 +95,105 @@ class FrameworkUpdateAged(unittest.TestCase):
             else "llama-b1-bin-win-vulkan-x64.zip"
         )
         self.assertEqual((release["tag_name"], asset["name"]), ("b1", expected))
+
+    def test_a_release_list_pages_past_a_fresh_first_page_to_an_aged_release(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/vulkan")
+        now = datetime.now(UTC)
+        fresh_assets = [
+            {"name": "llama-b2000-bin-ubuntu-vulkan-x64.tar.gz", "browser_download_url": "https://x/linux"},
+            {"name": "llama-b2000-bin-win-vulkan-x64.zip", "browser_download_url": "https://x/win"},
+        ]
+        first_page = [
+            {
+                "tag_name": f"b{2000 - index}",
+                "published_at": (now - timedelta(hours=1)).isoformat(),
+                "prerelease": True,
+                "assets": fresh_assets,
+            }
+            for index in range(100)
+        ]
+        aged_assets = [
+            {"name": "llama-b900-bin-ubuntu-vulkan-x64.tar.gz", "browser_download_url": "https://x/old-linux"},
+            {"name": "llama-b900-bin-win-vulkan-x64.zip", "browser_download_url": "https://x/old-win"},
+        ]
+        second_page = [
+            {
+                "tag_name": "b900",
+                "published_at": (now - timedelta(days=5)).isoformat(),
+                "prerelease": True,
+                "assets": aged_assets,
+            }
+        ]
+        pages: list[str] = []
+
+        def get_json(_url: str, params: dict[str, str] | None = None, **_kwargs: object) -> object:
+            page = (params or {}).get("page", "1")
+            pages.append(page)
+            return first_page if page == "1" else second_page
+
+        release, _asset = updater.get_release(tool, hooks=updater.UpdateHooks(get_json=get_json))
+        self.assertEqual(release["tag_name"], "b900")
+        self.assertEqual(pages, ["1", "2"])
+
+    def test_whisper_skips_a_fresh_release_for_an_aged_one(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/asr/whispercpp/vulkan-build")
+        now = datetime.now(UTC)
+        fresh = {
+            "tag_name": "v1.9.6",
+            "published_at": (now - timedelta(days=1)).isoformat(),
+            "prerelease": False,
+            "body": "Nightly build: [b5455](https://github.com/ggml-org/whisper.cpp/releases/tag/b5455)",
+            "assets": [],
+        }
+        aged = {
+            "tag_name": "v1.9.5",
+            "published_at": (now - timedelta(days=30)).isoformat(),
+            "prerelease": False,
+            "body": "Nightly build: [b5454](https://github.com/ggml-org/whisper.cpp/releases/tag/b5454)",
+            "assets": [],
+        }
+        self.assertEqual(whispercpp._latest_source_tag(tool, get_json=FakeJson([fresh, aged])), "b5454")
+
+    def test_stable_llamacpp_falls_back_from_a_fresh_stable_release(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/vulkan-stable")
+        now = datetime.now(UTC)
+        fresh: dict[str, object] = {
+            "tag_name": "v1.4.0",
+            "published_at": (now - timedelta(days=1)).isoformat(),
+            "prerelease": False,
+            "body": "**Nightly build:** [b14000](https://github.com/ggml-org/llama.cpp/releases/tag/b14000)",
+            "assets": [],
+        }
+        aged: dict[str, object] = {
+            "tag_name": "v1.2.0",
+            "published_at": (now - timedelta(days=30)).isoformat(),
+            "prerelease": False,
+            "body": "**Nightly build:** [b13368](https://github.com/ggml-org/llama.cpp/releases/tag/b13368)",
+            "assets": [],
+        }
+        nightly: dict[str, object] = {
+            "tag_name": "b13368",
+            "published_at": (now - timedelta(days=30)).isoformat(),
+            "prerelease": True,
+            "assets": [
+                {"name": "llama-b13368-bin-ubuntu-vulkan-x64.tar.gz", "browser_download_url": "https://x/linux"},
+                {"name": "llama-b13368-bin-win-vulkan-x64.zip", "browser_download_url": "https://x/win"},
+            ],
+        }
+        calls: list[str] = []
+
+        def get_json(url: str, *_args: object, **_kwargs: object) -> object:
+            calls.append(url)
+            if url.endswith("/releases"):
+                return [fresh, aged]
+            if url.endswith("/releases/tags/b13368"):
+                return nightly
+            raise AssertionError(url)
+
+        release, asset = llamacpp_updates.stable_release(tool, updater.UpdateHooks(get_json=get_json))
+        self.assertEqual(release["tag_name"], "v1.2.0")
+        self.assertIn("b13368", asset["name"])
+        self.assertNotIn("b14000", " ".join(calls))
 
     def _aged_entries(self, aged_days: int = 30) -> list[dict[str, Any]]:
         now = datetime.now(UTC)

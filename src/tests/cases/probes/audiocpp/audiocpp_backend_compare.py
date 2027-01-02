@@ -30,6 +30,7 @@ from src.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from src.launchers.runtime.resources import summarize_resources, watch_resources
 from src.launchers.speech.both.audiocpp.tts_server import audio_environment
 from src.shared.execution_context import require_native_execution
+from src.shared.platform import api as platform_api
 from src.tests.shared.paths import CasePaths, Outcome, RunPaths
 
 TEXT = "Good morning. How are you today?"
@@ -71,7 +72,7 @@ def loader_checks(profile: TtsProfile, backends: list[str]) -> int:
     started = time.perf_counter()
     results = []
     for backend in backends:
-        cli = BUILDS[backend].with_name("audiocpp_cli.exe")
+        cli = BUILDS[backend].with_name(project_cfg.exe_name("audiocpp_cli"))
         completed = subprocess.run(
             [str(cli), "--list-loaders", "--json"], cwd=cli.parent, capture_output=True, timeout=30
         )
@@ -194,7 +195,7 @@ def run_backend(
             cwd=str(exe.parent),
             stdout=log,
             stderr=subprocess.STDOUT,
-            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+            **platform_api.background_process_options(),
             env=env,
         )
         launch_util.assign_process_to_job(process.pid)
