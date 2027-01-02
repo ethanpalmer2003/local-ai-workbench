@@ -619,11 +619,18 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
 def warm_static_caches() -> None:
     """Populate status, page metadata and review caches before the first page request."""
-    for path in ("/api/status", "/api/ui", "/api/review"):
+    warmers = (("status", status_view.status), ("ui", API_ROUTES["/api/ui"]), ("review", API_ROUTES["/api/review"]))
+    for name, warm in warmers:
         try:
-            API_ROUTES[path]()
+            warm()
         except Exception as error:
-            print(f"[FAIL] workbench cache warm {path}: {error}", flush=True)
+            print(f"[FAIL] workbench cache warm {name}: {error}", flush=True)
+
+
+def warm_workbench() -> None:
+    """Start local listeners, then populate page caches after listener invalidation."""
+    actions.autostart_local_listeners()
+    warm_static_caches()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -645,8 +652,7 @@ def main(argv: list[str] | None = None) -> int:
         source = "WORKBENCH_TOKEN env" if auth.workbench_token_env() else f"token in {auth.ENV_FILE}"
         print(f"[workbench] LAN link: http://{auth.lan_ip()}:{args.port}/ (token from {source})", flush=True)
     threading.Thread(target=actions.autostart_practice, name="speech-workspace", daemon=True).start()
-    threading.Thread(target=actions.autostart_local_listeners, name="local-listeners", daemon=True).start()
-    threading.Thread(target=warm_static_caches, name="workbench-caches", daemon=True).start()
+    threading.Thread(target=warm_workbench, name="local-listeners", daemon=True).start()
     if not args.no_browser:
         open_browser(url)
     try:
