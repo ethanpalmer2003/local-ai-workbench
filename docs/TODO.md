@@ -1,6 +1,6 @@
 # TODO
 
-- Work that will happen: the decision is made and the owner is linked. Deferred work lives in [deferred](../src/config/shared/deferred.yaml), [engines](../src/config/shared/inference_engines.yaml) and [Linux work](../src/config/shared/linux/linux_work.yaml).
+- Work that will happen: the decision is made and the owner is linked. Deferred work lives in [deferred](../src/config/shared/deferred.yaml) and [engines](../src/config/shared/inference_engines.yaml).
 - Entries do not authorize live tests, package changes or long runs. Upstream defects stay in [UPSTREAM](UPSTREAM-INDEX.md), evidence in the [capability matrix](../src/tests/notes/GENERATED-CAPABILITY-MATRIX.md).
 - Each entry ends with a rough duration.
 - Entries stay short: the decision or next step, one owner link, and a duration. Symptom and evidence detail live in that owner, not here.

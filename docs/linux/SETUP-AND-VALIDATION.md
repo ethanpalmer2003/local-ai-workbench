@@ -4,7 +4,7 @@ Linux setup and validation. 2026-12-30 Linux Mint runs workbench, autostart and 
 Framework installs and model runs are open. Per-family status:
 [inference_engines.yaml](../../src/config/shared/inference_engines.yaml),
 [GENERATED-LLM-ENGINES.md](../../src/benchmarks/inference_engines/GENERATED-LLM-ENGINES.md) and
-[linux_work.yaml](../../src/config/shared/linux/linux_work.yaml).
+[deferred.yaml](../../src/config/shared/deferred.yaml).
 
 ## Setup
 

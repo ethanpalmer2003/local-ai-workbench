@@ -7,7 +7,6 @@
 # The host every record assumes: Windows with a single AMD GPU, so another host reads applicability from `cause`.
 # A capability row names the same thing by its subject, so the matrix reads its reason here.
 # Inference engines are not here: their membership and status are in `inference_engines.yaml`.
-# Linux work is not here either: it is the only os-cause work, and its records are in `linux/linux_work.yaml`.
 # Table view: python -m src.tools.reporting.yaml_table src/config/shared/deferred.yaml
 - thing: Fish Audio Drama 3, and every comparison of it
   kind: model
@@ -61,3 +60,10 @@
       that serving stack with ROCm unverified. Everything current otherwise is TTS or ASR, which the practice stack already covers separately
   revisit: a speech-to-speech build runs on a 16 GiB ROCm card
   source: docs/TODO.md
+- thing: Linux validation on Mint 27
+  kind: work
+  cause:
+    kind: os
+    detail: this host is Windows, so no Linux branch has run live. The conversion is code-complete and tested on Windows with the platform patched. Validation includes trying every inference engine that lists Linux in its os field
+  revisit: a Mint 27 host, dual boot or spare SSD, is available for the native GPU items
+  source: docs/linux/SETUP-AND-VALIDATION.md
