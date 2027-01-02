@@ -324,7 +324,14 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual(group_ids, ["asr", "llm", "image", "tts", "videogen", "modifiers"])
         self.assertEqual(
             [group["title"] for group in groups],
-            ["ASR models", "Chat LLM models", "Image models", "TTS models", "Video models", "Modifiers and helpers"],
+            [
+                "Models: ASR",
+                "Models: LLM: Chat",
+                "Models: Image",
+                "Models: TTS",
+                "Models: Video",
+                "Models: Modifiers and helpers",
+            ],
         )
         self.assertTrue(all(row["group"] in group_ids for row in rows))
         chat = next(row for row in rows if row["category"] == "llm-chat")

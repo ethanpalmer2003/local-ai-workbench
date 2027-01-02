@@ -1,6 +1,6 @@
 # llama-ui with workspace speech
 
-- Start Language-Practice from the workbench Language-Practice tab, then open the Llama UI tab under Tests. The gateway serves `/language-practice` and `/fullstacktest/`.
+- Start Practice: Language from the workbench Practice: Language tab, then open the Llama UI tab under Tests. The gateway serves `/language-practice` and `/fullstacktest/`.
 - Mic and Send remain separate. Stop appears during generation/playback. The native microphone button runs the selected external ASR, including streaming/VAD where supported. Native editor bindings accept transcripts in plain or rich mode. A typed draft is preserved for review. Empty drafts submit automatically. Recorded-turn models transcribe when recording stops, with a 30-second limit.
 - Assistant replies use the selected TTS automatically. Native Stop cancels generation, capture and playback. There is no floating speech panel. Audio attachments still follow native multimodal behavior.
 - The sidebar Workspace settings icon opens `/modelsettings/` in a native side drawer. It reuses the full test page, hiding only its duplicate header. Opening stops native capture/playback. Closing refreshes speech profiles and saved language.

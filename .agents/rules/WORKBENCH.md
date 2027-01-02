@@ -22,9 +22,12 @@
 - Every workbench behavior change adds or updates a `src/review/checks/workbench/frontend_wiring.py`
   audit and its test.
 - Browser UI assets live under `ui/speech` and `ui/shared/browser`.
-- One canonical name per UI surface: view id, route key, label and URL path match. The header memory
-  unit control switches every formatter between GiB (default) and GB. nonlocal key usage lives on the
-  Non-local tab. Model settings opens from the first tab row.
+- One canonical name per UI surface: view id, route key, label and URL path match. Labels start
+  broad and then specific, as in `Engines: LLM`. The header memory unit control switches every
+  formatter between GiB (default) and GB. nonlocal key usage lives on the Non-local tab.
+  Settings: Model opens from the first tab row.
+- The front-end wiring audit rejects specific-first labels, legacy link aliases, redirects and
+  alternate route spellings. Rename the canonical surface instead of adding an old-link path.
 ### Browser pages
 
 - Standalone browser pages: `/language-practice` and `/fullstacktest/`. Other tools and checks become controls in workbench or those pages, not new entry points. `/compare-tts/` and `/modelsettings/` are embedded views.

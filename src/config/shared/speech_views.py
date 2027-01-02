@@ -15,10 +15,10 @@ class SpeechPage:
 
 
 SPEECH_PAGES: tuple[SpeechPage, ...] = (
-    SpeechPage("comparison", "compare-tts", "Compare-TTS", "/compare-tts/", embedded=True),
-    SpeechPage("test", "fullstacktest", "Full stack test", "/fullstacktest/"),
-    SpeechPage("practice", "language-practice", "Language-Practice", "/language-practice/"),
-    SpeechPage("settings", "modelsettings", "Model settings", "/modelsettings/", embedded=True, workbench_view=False),
+    SpeechPage("comparison", "ttscompare", "TTS: Compare", "/compare-tts/", embedded=True),
+    SpeechPage("test", "testfullstack", "Test: Full stack", "/fullstacktest/"),
+    SpeechPage("practice", "practicelanguage", "Practice: Language", "/language-practice"),
+    SpeechPage("settings", "settingsmodel", "Settings: Model", "/modelsettings/", embedded=True, workbench_view=False),
 )
 BY_VIEW = {page.view: page for page in SPEECH_PAGES}
 

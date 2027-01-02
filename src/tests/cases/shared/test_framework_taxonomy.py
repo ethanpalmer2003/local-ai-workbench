@@ -104,7 +104,7 @@ class FrameworkTaxonomyTests(unittest.TestCase):
         self.assertEqual(taxonomy.component_owner("koboldcpp"), ("tools", "chat-interfaces", "koboldcpp"))
         self.assertEqual(taxonomy.component_owner("tools/open-webui"), ("tools", "chat-interfaces", "openwebui"))
         self.assertEqual(set(taxonomy.service_tools()) & {"koboldcpp", "openwebui"}, {"koboldcpp", "openwebui"})
-        self.assertEqual(taxonomy.TOOL_LEAF_TITLES["chat-interfaces"], "Chat interfaces")
+        self.assertEqual(taxonomy.TOOL_LEAF_TITLES["chat-interfaces"], "Interfaces: Chat")
 
     def test_llm_engine_active_state_follows_its_inference_record(self):
         loom = next(tool for tool in framework_catalog.TOOLS if tool.name == "loom/sdk")

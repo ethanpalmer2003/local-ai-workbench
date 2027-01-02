@@ -51,7 +51,7 @@ const generatedUrls = [];
 let active = 0,
   maximumActive = 0;
 const context = browserContext({
-  SPEECH_VIEWS: [{ view: 'comparison', label: 'Compare-TTS', route: '/compare-tts/', embedded: true }],
+  SPEECH_VIEWS: [{ view: 'comparison', label: 'TTS: Compare', route: '/compare-tts/', embedded: true }],
   document,
   console,
   Blob,

@@ -120,7 +120,7 @@ def _path_candidates(text: str, directory: Path) -> list[tuple[Path, int]]:
 
 
 def _html_target_resolves(path: Path, target: str) -> bool:
-    """The page is served at a shallow URL (/fullstacktest/, /language-practice/), so its relative references are.
+    """The page is served at a shallow URL (/fullstacktest/, /language-practice), so its relative references are.
 
     resolved by the proxy, not next to the file. Accept a file-relative hit, or the same path
     once its leading "../" segments (clamped at the server root) are stripped.

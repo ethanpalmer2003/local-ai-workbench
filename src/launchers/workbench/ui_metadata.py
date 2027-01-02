@@ -54,19 +54,20 @@ WORKBENCH_VIEW_GROUPS: tuple[dict[str, str], ...] = (
 WORKBENCH_VIEWS: tuple[dict[str, object], ...] = (
     {"id": "harnesses", "label": "Harnesses", "group": "main", "renderer": "harnesses"},
     {"id": "links", "label": "Links", "group": "main", "renderer": "links"},
+    {"id": "datamodels", "label": "Data: Models and framework tests", "group": "data", "renderer": "models"},
     {"id": "docs", "label": "Docs", "group": "data", "renderer": "docs"},
     {"id": "enginesllm", "label": "Engines: LLM", "group": "data", "renderer": "llmengines"},
     {"id": "enginesother", "label": "Engines: Other", "group": "data", "renderer": "otherengines"},
     {"id": "evidence", "label": "Evidence", "group": "data", "renderer": "evidence"},
-    {"id": "models", "label": "Models and framework test data", "group": "data", "renderer": "models"},
     {"id": "taxonomy", "label": "Taxonomy", "group": "data", "renderer": "taxonomy"},
     {"id": "review", "label": "Review", "group": "review", "renderer": "review"},
-    *speech_views.workbench_views()[:2],
-    {"id": "images", "label": "Images", "group": "tests", "renderer": "images"},
-    *speech_views.workbench_views()[2:],
+    *sorted(
+        [*speech_views.workbench_views(), {"id": "images", "label": "Images", "group": "tests", "renderer": "images"}],
+        key=lambda row: str(row["label"]).casefold(),
+    ),
 )
 HEADER_SLIDERS: tuple[dict[str, str], ...] = (
-    {"id": "subusage", "label": "Sub usage"},
+    {"id": "subusage", "label": "Usage: Sub"},
     {
         "id": "model-settings",
         "label": speech_views.page("settings").label,
@@ -75,17 +76,17 @@ HEADER_SLIDERS: tuple[dict[str, str], ...] = (
     {"id": "memory", "label": "Memory"},
 )
 MEASUREMENT_SECTIONS: tuple[dict[str, str], ...] = (
-    {"id": "default_framework_default_model", "label": "Default frameworks, default models"},
-    {"id": "default_framework_other_model", "label": "Default frameworks, non-default models"},
-    {"id": "other_framework_default_model", "label": "Default models, non-default frameworks"},
-    {"id": "no_defaults", "label": "No defaults"},
+    {"id": "default_framework_default_model", "label": "Defaults: Framework and model"},
+    {"id": "default_framework_other_model", "label": "Defaults: Framework, other model"},
+    {"id": "other_framework_default_model", "label": "Defaults: Model, other framework"},
+    {"id": "no_defaults", "label": "Defaults: None"},
 )
 MODEL_GROUPS: tuple[dict[str, object], ...] = (
     *(
-        {"id": stage, "title": f"{STAGE_TITLES[stage]} models", "media_columns": stage in {"image", "videogen"}}
+        {"id": stage, "title": f"Models: {STAGE_TITLES[stage]}", "media_columns": stage in {"image", "videogen"}}
         for stage in STAGES
     ),
-    {"id": "modifiers", "title": "Modifiers and helpers", "media_columns": False},
+    {"id": "modifiers", "title": "Models: Modifiers and helpers", "media_columns": False},
 )
 
 

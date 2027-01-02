@@ -1,16 +1,139 @@
 """Workbench source checks for workspace, usage, review and display screens."""
 
 import re
+from pathlib import Path
 
 from src.config import project_config as project_cfg
+from src.config.models import api as model_cfg
+from src.config.shared import framework_taxonomy, speech_views
 from src.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from src.download.frameworks.framework_catalog import active_harness_ids
 from src.launchers import coding_local
-from src.launchers.workbench import ui_metadata
+from src.launchers.workbench import speech_assets, ui_metadata
 from src.launchers.workbench.harness import harness_defs
-from src.launchers.workbench.views import evidence_view, models_view, taxonomy_view
+from src.launchers.workbench.views import engine_view, evidence_view, models_view, taxonomy_view
 from src.review.checks.workbench import ui_contract
 from src.review.checks.workbench.frontend_core import WORKBENCH_UI, read
+from src.shared.file_sets import maintained_files
+
+BROAD_TERMS = frozenset(
+    {
+        "amd",
+        "asr",
+        "data",
+        "defaults",
+        "engines",
+        "image",
+        "interfaces",
+        "llm",
+        "models",
+        "practice",
+        "review",
+        "settings",
+        "targets",
+        "test",
+        "tools",
+        "tts",
+        "usage",
+        "video",
+    }
+)
+WORD = re.compile(r"[A-Za-z][A-Za-z0-9]*")
+LEGACY_LINK_PATTERNS = (
+    re.compile(r"\b(?:OLD|LEGACY|DEPRECATED|PREVIOUS)_(?:LINKS?|ROUTES?|URLS?|VIEWS?|HASH(?:ES)?)\b"),
+    re.compile(r"\b(?:LINK|ROUTE|URL|VIEW|HASH)_ALIAS(?:ES)?\b"),
+    re.compile(r"send_response\(\s*30[12378]\s*\)"),
+    re.compile(r"['\"]/llama-ui['\"]"),
+)
+
+
+def label_order_issue(label: str) -> str | None:
+    """A broad category name must lead a compound label, with a colon before its specific part."""
+    text = label.strip()
+    if not text:
+        return None
+    if ": " in text:
+        broad, specific = text.split(": ", 1)
+        if broad.strip().casefold() in BROAD_TERMS and specific.strip():
+            return None
+        return f"{label!r} must start with a broad category and a colon"
+    words = WORD.findall(text)
+    broad_positions = [index for index, word in enumerate(words) if word.casefold() in BROAD_TERMS]
+    if not broad_positions:
+        return None
+    if len(words) == 1 and broad_positions == [0]:
+        return None
+    return f"{label!r} must put the broad category first, as in 'Engines: LLM'"
+
+
+def _label_rows(rows: object, source: str, field: str) -> list[tuple[str, str]]:
+    if not isinstance(rows, list):
+        return []
+    return [(row[field], source) for row in rows if isinstance(row, dict) and isinstance(row.get(field), str)]
+
+
+def _regex_labels(text: str, pattern: str, source: str) -> list[tuple[str, str]]:
+    return [(match.group(1).strip(), source) for match in re.finditer(pattern, text)]
+
+
+def _workbench_label_sources() -> list[tuple[str, str]]:
+    metadata = ui_metadata.ui_metadata()
+    rows = [
+        row
+        for field, key in (
+            ("label", "views"),
+            ("label", "view_groups"),
+            ("label", "header_sliders"),
+            ("label", "measurement_sections"),
+            ("title", "model_groups"),
+            ("title", "stages"),
+            ("title", "coding"),
+            ("title", "multilingual"),
+            ("title", "listeners"),
+        )
+        for row in _label_rows(metadata.get(key), f"workbench {key}", field)
+    ]
+    rows += [(page.label, "speech page") for page in speech_views.SPEECH_PAGES]
+    rows += [(value, "taxonomy family") for value in framework_taxonomy.FAMILY_TITLES.values()]
+    rows += [(value, "taxonomy purpose") for value in framework_taxonomy.PURPOSE_TITLES.values()]
+    rows += [(title, "taxonomy group") for _group, title in framework_taxonomy.EXTRA_GROUPS]
+    rows += [(value, "taxonomy tool leaf") for value in framework_taxonomy.TOOL_LEAF_TITLES.values()]
+    rows += [(value, "model category") for value in model_cfg.CATEGORY_LABELS.values()]
+    rows += [(value, "engine group") for value in engine_view.ENGINE_GROUP_TITLES.values()]
+    rows += _regex_labels(read(WORKBENCH_UI / "views" / "review.js"), r"card\('([^']+)'", "review card")
+    rows += _regex_labels(read(WORKBENCH_UI / "speech" / "speech.html"), r"<label>([^<]+)", "speech label")
+    return rows
+
+
+def workbench_name_order_issues() -> list[str]:
+    """Every Workbench, taxonomy, engine and speech label starts broad, then specific."""
+    issues = []
+    for label, source in _workbench_label_sources():
+        problem = label_order_issue(label)
+        if problem is not None:
+            issues.append(f"{source}: {problem}")
+    return issues
+
+
+def workbench_old_link_issues() -> list[str]:
+    """No legacy link aliases, old redirects or alternate spelling of a canonical route."""
+    issues: list[str] = []
+    expected_routes = {page.route for page in speech_views.SPEECH_PAGES}
+    if set(speech_assets.PAGE_ROUTES) != expected_routes:
+        issues.append("speech page routes must use only the canonical route list")
+    paths = [path for path in maintained_files() if path.suffix.lower() in {".py", ".js", ".cjs", ".html"}]
+    paths.extend(sorted(WORKBENCH_UI.rglob("*.js")))
+    seen: set[Path] = set()
+    for path in paths:
+        if path in seen:
+            continue
+        seen.add(path)
+        source = read(path)
+        for pattern in LEGACY_LINK_PATTERNS:
+            match = pattern.search(source)
+            if match:
+                issues.append(f"{path.name}: legacy link alias or redirect {match.group(0)!r}")
+    return issues
 
 
 def workbench_refresh_issues() -> list[str]:
@@ -264,7 +387,7 @@ def workbench_usage_issues() -> list[str]:
 
 
 def settings_layout_issues(html: str, settings_js: str) -> list[str]:
-    """Model settings opens from the top-right controls as one embedded panel."""
+    """Settings: Model opens from the top-right controls as one embedded panel."""
     issues: list[str] = []
     marker = '<div class="topbar-controls">'
     controls = html.split(marker, 1)[1].split('<div class="topbar-actions">', 1)[0] if marker in html else ""
@@ -276,7 +399,7 @@ def settings_layout_issues(html: str, settings_js: str) -> list[str]:
         if f">{label}<" not in controls:
             issues.append(f"workbench top-right rows need a {label} title")
     if 'id="subusage-panel"' not in html or 'id="memory-panel"' not in html:
-        issues.append("workbench needs Sub usage and Memory slider panels")
+        issues.append("workbench needs Usage: Sub and Memory slider panels")
     if 'id="speech-settings-toggle"' in html:
         issues.append("speech settings is named model settings")
     if 'id="model-settings-panel"' not in html or 'id="model-settings-body"' not in html:
@@ -311,9 +434,9 @@ def workbench_view_row_issues() -> list[str]:
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
         "main": ["harnesses", "links"],
-        "data": ["docs", "enginesllm", "enginesother", "evidence", "models", "taxonomy"],
+        "data": ["datamodels", "docs", "enginesllm", "enginesother", "evidence", "taxonomy"],
         "review": ["review"],
-        "tests": ["compare-tts", "fullstacktest", "images", "language-practice"],
+        "tests": ["images", "practicelanguage", "testfullstack", "ttscompare"],
     }
     if by_group != expected:
         return [f"workbench view-row tabs {by_group} do not match {expected}"]
@@ -355,7 +478,10 @@ def workbench_review_issues() -> list[str]:
     checks = (
         ("review: () => getJson('/api/review')" in api_js, "workbench api.js needs /api/review"),
         ("review: review.render" in app_js, "workbench app.js needs the review renderer"),
-        ("api.review()" in view and "By file type" in view and "By section" in view, "review view needs counts"),
+        (
+            "api.review()" in view and "Review: File types" in view and "Review: Sections" in view,
+            "review view needs counts",
+        ),
         ("/api/review" in server_source, "workbench server needs /api/review"),
     )
     issues.extend(message for passed, message in checks if not passed)

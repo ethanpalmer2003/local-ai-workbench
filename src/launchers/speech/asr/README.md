@@ -17,10 +17,10 @@
 <repo>/bin/windows/browser/launch_language_kobold.bat
 ```
 
-Speech practice starts from the workbench Language-Practice tab (hosted in the workbench process). Its test UI is the
+Speech practice starts from the workbench Practice: Language tab (hosted in the workbench process). Its test UI is the
 Tests row, not a standalone launcher.
 
-- Select any recognizer on the Full stack test tab using the [generated inventory](GENERATED-ASR-ENGINES.md#startup-choices). The practice TTS stays Vulkan. The practice page and `ASR_SERVICE` both default to Cohere Transcribe 2.0 (`audiocpp-cohere2` resident profile).
+- Select any recognizer on the Test: Full stack tab using the [generated inventory](GENERATED-ASR-ENGINES.md#startup-choices). The practice TTS stays Vulkan. The practice page and `ASR_SERVICE` both default to Cohere Transcribe 2.0 (`audiocpp-cohere2` resident profile).
 - Common `/language-practice` page: automatic microphone turns with the default backend, WAV upload, transcript editing, Gemma chat and Supertonic playback. `--practice-ui` selects it for Kobold.
 - External API, language options and service limits: [API and limits](#api-and-limits).
 - [Test organization](../../../tests/cases/speech/asr/README.md). No new inference/testing authorized by this guide.

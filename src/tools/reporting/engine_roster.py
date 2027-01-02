@@ -93,11 +93,11 @@ def _render(records: list[engines.Engine], ladder: dict[str, str] | None = None)
     cells_by_engine = _ladder_cells() if ladder is None else ladder
     counts = {status: sum(1 for entry in ordered if entry.status is status) for status in ORDER}
     lines = [
-        "# LLM inference engines",
+        "# Engines: LLM inference",
         "",
         *metadata_lines(
             "src.tools.reporting.engine_roster",
-            "List LLM inference engines with support, status, evidence, model format, sources and links.",
+            "List inference engines with support, status, evidence, model format, sources and links.",
             f"`{project_cfg.repo_relative(engines.RECORDS_PATH)}` and the tracked "
             f"`{project_cfg.repo_relative(project_cfg.ENGINE_EVIDENCE_SNAPSHOT)}` snapshot from the evidence ladder.",
         ),
@@ -146,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     text = _render(engines.engines(family="llm"))
     status = publish(OUTPUT, text, args.check, "src.tools.reporting.engine_roster")
     if status == 0 and not args.check:
-        print(f"[INFO] {len(_rows(engines.engines(family='llm')))} LLM inference engines")
+        print(f"[INFO] {len(_rows(engines.engines(family='llm')))} Engines: LLM inference")
     return status
 
 

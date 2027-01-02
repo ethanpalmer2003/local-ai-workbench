@@ -15,9 +15,9 @@ from src.config.shared import default_stack
 TARGETS: tuple[str, ...] = ("windows", "linux")
 TARGET_TITLES: dict[str, str] = {"windows": "Windows", "linux": "Linux"}
 FAMILY_TITLES: dict[str, str] = {
-    "llm": "LLM inference engines",
-    "speech": "Speech engines",
-    "media": "Image and video engines",
+    "llm": "Engines: LLM inference",
+    "speech": "Engines: Speech",
+    "media": "Engines: Image and video",
 }
 FAMILY_PURPOSES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("llm", ("llm-coding", "llm-multilingual", "llm-chat", "llm-projector", "embedding")),
@@ -91,13 +91,13 @@ DEFAULTS: dict[str, dict[str, str | None]] = {
 }
 KNOWN_INACTIVE_DEFAULTS: dict[str, dict[str, str]] = {}
 PURPOSE_TITLES: dict[str, str] = {
-    "llm-coding": "Coding LLM",
-    "llm-multilingual": "Multilingual LLM",
-    "llm-chat": "Chat LLM",
-    "llm-projector": "LLM projector",
+    "llm-coding": "LLM: Coding",
+    "llm-multilingual": "LLM: Multilingual",
+    "llm-chat": "LLM: Chat",
+    "llm-projector": "LLM: Projector",
     "asr": "ASR",
     "tts": "TTS",
-    "tts-multilingual": "Multilingual TTS",
+    "tts-multilingual": "TTS: Multilingual",
     "image": "Image",
     "videogen": "Video",
     "embedding": "Embedding",
@@ -106,7 +106,7 @@ LLM_PURPOSES: tuple[str, ...] = PURPOSE_TREE[0][2]
 EXTRA_GROUPS: tuple[tuple[str, str], ...] = (
     ("harnesses", "Harnesses"),
     ("benchmarks", "Benchmarks"),
-    ("review", "Review tools"),
+    ("review", "Tools: Review"),
     ("tools", "Tools"),
 )
 TOOL_GROUP_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -153,12 +153,12 @@ ENGINE_GROUPS: tuple[tuple[str, tuple[Engine, ...]], ...] = (
 TOOL_LEAVES: tuple[tuple[str, str, tuple[Engine, ...]], ...] = (
     (
         "chat-interfaces",
-        "Chat interfaces",
+        "Interfaces: Chat",
         (Engine("koboldcpp", "KoboldCpp", ("koboldcpp",)), Engine("openwebui", "Open WebUI", ("tools/open-webui",))),
     ),
     (
         "coding-tools",
-        "Coding tools",
+        "Tools: Coding",
         (
             Engine("codebase-memory-mcp", "codebase-memory-mcp", ("tools/codebase-memory-mcp",)),
             Engine("graphifyy", "Graphifyy", ("tools/graphifyy",)),
@@ -175,7 +175,7 @@ TOOL_LEAVES: tuple[tuple[str, str, tuple[Engine, ...]], ...] = (
     ),
     (
         "review-tools",
-        "Review tools",
+        "Tools: Review",
         (
             Engine("jscpd", "jscpd", ("benchmarks/jscpd",)),
             Engine("codecharta", "CodeCharta", ("benchmarks/codecharta",)),

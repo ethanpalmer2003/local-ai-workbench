@@ -82,7 +82,7 @@ class WorkbenchUiTabsTests(unittest.TestCase):
     def assert_framework_tree(self, parents, framework_leaves):
         for family_id, parent in parents.items():
             self.assertEqual(framework_leaves[family_id]["title"], parent["title"])
-        self.assertEqual(framework_leaves["llm"]["title"], "LLM inference engines")
+        self.assertEqual(framework_leaves["llm"]["title"], "Engines: LLM inference")
         llm_engines = {row["id"]: row for row in framework_leaves["llm"]["children"]}
         for engine in ("llamacpp", "polystrata", "strata", "avalon", "loom", "rustingstrata"):
             self.assertIn(engine, llm_engines)
@@ -197,10 +197,10 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         self.assertIn("resourceRows(holder, entries, LINK_COLUMNS)", links)
         workbench_rows = {row["id"] for row in ui_metadata.ui_metadata()["links"]["workbench"]}
         self.assertEqual(workbench_rows, {"llama_ui", "kobold_lite"})
-        self.assertNotIn("modelsettings", workbench_rows)
-        self.assertNotIn("language-practice", workbench_rows)
-        self.assertNotIn("fullstacktest", workbench_rows)
-        self.assertNotIn("compare-tts", workbench_rows)
+        self.assertNotIn("settingsmodel", workbench_rows)
+        self.assertNotIn("practicelanguage", workbench_rows)
+        self.assertNotIn("testfullstack", workbench_rows)
+        self.assertNotIn("ttscompare", workbench_rows)
 
     def test_link_only_pages_are_on_the_links_tab_not_the_test_tabs(self):
         ui_dir = server.UI_DIR
@@ -279,12 +279,12 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         self.assertNotIn("tab-actions", html)
         self.assertNotIn("speech-settings-toggle", html)
         self.assertIn('id="model-settings-panel"', html)
-        self.assertNotIn(">Model settings<", html)
+        self.assertNotIn(">Settings: Model<", html)
         self.assertIn("header_sliders", settings)
         self.assertIn("route_key", settings)
         self.assertIn("'model-settings'", settings)
         labels = {row["id"]: row["label"] for row in ui_metadata.ui_metadata()["header_sliders"]}
-        self.assertEqual(labels["model-settings"], "Model settings")
+        self.assertEqual(labels["model-settings"], "Settings: Model")
 
     def test_every_backend_view_and_test_route_has_a_renderer(self):
         ui_dir = server.UI_DIR
@@ -295,7 +295,7 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         renderer_block = app.split("const RENDERERS = {", 1)[1].split("};", 1)[0]
         renderers = set(re.findall(r"(\w+)\s*:", renderer_block))
         self.assertEqual(renderers, expected_renderers)
-        for route_key in ("language-practice", "fullstacktest", "compare-tts"):
+        for route_key in ("practicelanguage", "testfullstack", "ttscompare"):
             self.assertIn(route_key, metadata["routes"])
         self.assertIn("renderFrame(container, viewId, label)", tests)
         self.assertIn("ui.routes[routeKey]", tests)
@@ -464,11 +464,11 @@ class WorkbenchUiTabsTests(unittest.TestCase):
             groups.setdefault(row["group"], []).append(row["id"])
         self.assertEqual(groups["main"], ["harnesses", "links"])
         self.assertEqual(metadata["default_view"], "links")
-        self.assertEqual(groups["data"], ["docs", "enginesllm", "enginesother", "evidence", "models", "taxonomy"])
+        self.assertEqual(groups["data"], ["datamodels", "docs", "enginesllm", "enginesother", "evidence", "taxonomy"])
         self.assertEqual(groups["review"], ["review"])
         views = {row["id"]: row for row in metadata["views"]}
-        self.assertEqual(views["models"]["label"], "Models and framework test data")
-        self.assertEqual(groups["tests"], ["compare-tts", "fullstacktest", "images", "language-practice"])
+        self.assertEqual(views["datamodels"]["label"], "Data: Models and framework tests")
+        self.assertEqual(groups["tests"], ["images", "practicelanguage", "testfullstack", "ttscompare"])
         self.assertIn('id="datatabs"', html)
         self.assertIn('id="reviewtabs"', html)
         self.assertIn("getElementById('datatabs')", app)

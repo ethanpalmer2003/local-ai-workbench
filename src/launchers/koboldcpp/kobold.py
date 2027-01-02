@@ -365,7 +365,7 @@ def _apply_practice_ui(
 ) -> None:
     """The practice page implies the practice stack. A named model or engine still wins."""
     selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
-    selected.streaming_ui_path = speech_views.page("practice").route.rstrip("/")
+    selected.streaming_ui_path = speech_views.page("practice").route
     if not args.model:
         selected.model = profile_cfg.LANGUAGE_PRACTICE.llm_model
     if not args.transcription_engine and profile_cfg.LANGUAGE_PRACTICE.asr_engine is not None:

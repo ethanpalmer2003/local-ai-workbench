@@ -143,7 +143,7 @@ def _workspace_defaults(
     result = defaults_fn(service, specs=[spec]) if selected == spec["id"] else defaults_fn(service, model=selected)
     result.update(
         practice_gateway=True,
-        practice_url=speech_views.page("practice").route.rstrip("/"),
+        practice_url=speech_views.page("practice").route,
         practice_model=profile_cfg.LANGUAGE_PRACTICE.tts_model,
         models=audiocpp_catalog.configured_models(),
         streaming_enabled=plan["mode"] == "streaming",

@@ -57,9 +57,9 @@ export async function render(container) {
       el(
         'div',
         { class: 'review-columns' },
-        card('By file type', typeTable),
-        card('By section', sectionTable),
-        card('File count review', areaTable),
+        card('Review: File types', typeTable),
+        card('Review: Sections', sectionTable),
+        card('Review: File counts', areaTable),
       ),
     );
   } catch (error) {

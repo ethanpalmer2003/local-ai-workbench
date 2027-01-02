@@ -307,9 +307,9 @@ class WorkbenchUiTests(unittest.TestCase):
     def test_full_stack_test_tab_id_matches_its_label(self):
         app = (server.UI_DIR / "app.js").read_text(encoding="utf-8")
         views = {row["id"]: row for row in ui_metadata.ui_metadata()["views"]}
-        self.assertEqual(views["fullstacktest"]["label"], "Full stack test")
-        self.assertEqual(views["fullstacktest"]["group"], "tests")
-        self.assertNotIn("label: 'Full stack test'", app)
+        self.assertEqual(views["testfullstack"]["label"], "Test: Full stack")
+        self.assertEqual(views["testfullstack"]["group"], "tests")
+        self.assertNotIn("label: 'Test: Full stack'", app)
         self.assertNotIn("speechtest", app)
 
     def test_header_groups_and_composer_button_colors(self):
@@ -416,8 +416,8 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("syncStatus", settings)
         self.assertIn("coding-model", settings)
         self.assertIn("row.models", settings)
-        self.assertIn("Dense coding LLM", ui_metadata.ui_metadata()["coding"][0]["title"])
-        self.assertIn("MoE coding LLM", ui_metadata.ui_metadata()["coding"][1]["title"])
+        self.assertIn("LLM: Dense coding", ui_metadata.ui_metadata()["coding"][0]["title"])
+        self.assertIn("LLM: MoE coding", ui_metadata.ui_metadata()["coding"][1]["title"])
         self.assertNotIn("workbenchRuntime", settings)
         self.assertNotIn("id: 'workbench'", settings)
 
@@ -600,9 +600,9 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("review: review.render", app)
         self.assertIn("review: () => getJson('/api/review')", api_script)
         self.assertIn("api.review()", view)
-        self.assertIn("By file type", view)
-        self.assertIn("By section", view)
-        self.assertIn("File count review", view)
+        self.assertIn("Review: File types", view)
+        self.assertIn("Review: Sections", view)
+        self.assertIn("Review: File counts", view)
         self.assertIn("AREA_COLUMNS", view)
         self.assertIn("class: 'review-columns'", view)
         self.assertIn(".review-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));", styles)

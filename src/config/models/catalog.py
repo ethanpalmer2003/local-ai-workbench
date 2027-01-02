@@ -24,9 +24,9 @@ from .types import ModelDownload
 CHAT_CATEGORIES = ("llm-chat", "llm-multilingual")
 CATEGORY_LABELS: dict[str, str] = {
     **PURPOSE_TITLES,
-    "asr-multilingual": "Multilingual ASR",
-    "llm-coding-dense": "Dense coding LLM",
-    "llm-coding-moe": "MoE coding LLM",
+    "asr-multilingual": "ASR: Multilingual",
+    "llm-coding-dense": "LLM: Dense coding",
+    "llm-coding-moe": "LLM: MoE coding",
 }
 
 

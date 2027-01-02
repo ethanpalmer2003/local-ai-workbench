@@ -113,9 +113,7 @@ class _AsrProxyHandler(ProxyHandlerMixin):
                 return True
             return self._generate()
         if method == "GET" and path == "/":
-            http_api.static_get(
-                self, speech_views.page("practice").route.rstrip("/"), selected_engine, "llama.cpp", True
-            )
+            http_api.static_get(self, speech_views.page("practice").route, selected_engine, "llama.cpp", True)
             return True
         return bool(
             lifecycle_http.route(self, method, path, self.runtime, self.sessions)

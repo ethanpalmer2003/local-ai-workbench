@@ -47,7 +47,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertIn("llm-tts-image", owners)
         self.assertIn("bin/windows/browser/comfyui/launch_comfyui.bat", owners)
         self.assertIn("/gateway/sdcpp/", owners)
-        self.assertIn("/language-practice/", owners)
+        self.assertIn("/language-practice", owners)
 
     def test_backend_owned_literals_include_coding_rows_and_modes(self):
         metadata = frontend_wiring.ui_metadata.ui_metadata()
@@ -64,7 +64,7 @@ class EmittedKeyTests(unittest.TestCase):
         labels = frontend_wiring._backend_owned_labels()
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "view.js"
-            path.write_text("const title = 'Multilingual LLM';\n", encoding="utf-8")
+            path.write_text("const title = 'LLM: Multilingual';\n", encoding="utf-8")
             issues = frontend_core.label_literal_issues([path], labels)
         self.assertEqual(len(issues), 1)
         self.assertIn("hardcoded backend label", issues[0])
@@ -119,10 +119,20 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_wiring.workbench_shared_table_issues(), [])
         self.assertEqual(frontend_wiring.workbench_review_issues(), [])
         self.assertEqual(frontend_wiring.workbench_media_choice_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_name_order_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_old_link_issues(), [])
         missing = frontend_wiring.workbench_unit_toggle_issues(
             frontend_wiring.ui_metadata.ui_metadata(), "<html>", "", "", ""
         )
         self.assertTrue(any("header" in issue for issue in missing))
+
+    def test_label_order_audit_requires_broad_specific(self):
+        from src.review.checks.workbench import frontend_checks
+
+        self.assertIsNotNone(frontend_checks.label_order_issue("LLM engines"))
+        self.assertIsNotNone(frontend_checks.label_order_issue("Coding LLM"))
+        self.assertIsNone(frontend_checks.label_order_issue("Engines: LLM"))
+        self.assertIsNone(frontend_checks.label_order_issue("ASR"))
 
     def test_settings_outside_top_right_controls_are_reported(self):
         html = '<header><div class="tab-row"><button id="model-settings-toggle"></button></div></header>'
@@ -137,15 +147,17 @@ class EmittedKeyTests(unittest.TestCase):
 
     def test_frontend_surface_literals_are_caught(self):
         tokens = frontend_wiring._surface_tokens()
-        label_hits = frontend_wiring._surface_literal_hits("const title = 'Compare-TTS';\n", tokens)
-        self.assertEqual([(token, owner) for _line, token, owner in label_hits], [("Compare-TTS", "speech page label")])
+        label_hits = frontend_wiring._surface_literal_hits("const title = 'TTS: Compare';\n", tokens)
+        self.assertEqual(
+            [(token, owner) for _line, token, owner in label_hits], [("TTS: Compare", "speech page label")]
+        )
         route_hits = frontend_wiring._surface_literal_hits(
             "const href = '/language-practice?embed=workbench';\n", tokens
         )
         self.assertTrue(any(surface == "/language-practice" for _line, surface, _owner in route_hits))
-        html_hits = frontend_wiring._html_surface_hits("<h1>Full stack test</h1><p>Images cleared.</p>", tokens)
+        html_hits = frontend_wiring._html_surface_hits("<h1>Test: Full stack</h1><p>Images cleared.</p>", tokens)
         self.assertEqual(
-            [(token, owner) for _line, token, owner in html_hits], [("Full stack test", "speech page label")]
+            [(token, owner) for _line, token, owner in html_hits], [("Test: Full stack", "speech page label")]
         )
 
     def test_python_surface_literals_need_one_owner(self):
@@ -169,7 +181,7 @@ class EmittedKeyTests(unittest.TestCase):
     def test_tabs_and_header_settings_do_not_need_duplicate_links_rows(self):
         issues = frontend_wiring._surface_naming_issues(
             [{"id": "practice", "label": "Practice"}],
-            {"practice": "/practice", "modelsettings": "/modelsettings/", "llama_ui": "/?ui=llama"},
+            {"practice": "/practice", "settingsmodel": "/modelsettings/", "llama_ui": "/?ui=llama"},
             [{"id": "llama_ui", "label": "Llama UI", "href": "/?ui=llama"}],
         )
         self.assertEqual(issues, [])

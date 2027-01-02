@@ -30,6 +30,8 @@ from src.review.checks.workbench.frontend_checks import (
     workbench_inactive_folder_issues,
     workbench_measurement_issues,
     workbench_media_choice_issues,
+    workbench_name_order_issues,
+    workbench_old_link_issues,
     workbench_prose_issues,
     workbench_refresh_issues,
     workbench_review_issues,
@@ -91,9 +93,8 @@ JS_LITERAL = re.compile(r"""(['"`])((?:\\.|(?!\1).)*)\1""")
 
 
 def _add_route_tokens(tokens: dict[str, str], route: str, owner: str) -> None:
-    for value in (route, route.rstrip("/")):
-        if value:
-            tokens[value] = owner
+    if route:
+        tokens[route] = owner
 
 
 def _add_label_tokens(tokens: dict[str, str], rows: object, owner: str) -> None:
@@ -224,10 +225,10 @@ def _python_surface_duplication_issues() -> list[str]:
     tokens = {label for label in labels if " " in label or "-" in label}
     for key, value in metadata.get("routes", {}).items():
         if isinstance(value, str):
-            tokens.update(route for route in (value, value.rstrip("/")) if route)
+            tokens.add(value)
             tokens.add(str(key))
     for page in speech_views.SPEECH_PAGES:
-        tokens.update(route for route in (page.route, page.route.rstrip("/")) if route)
+        tokens.add(page.route)
     owners = _python_surface_owners(maintained_files(), tokens)
     return [
         f"UI surface value {token!r} is defined in several Python modules {sorted(files)}; keep one owner and import it"
@@ -457,7 +458,7 @@ def _workbench_view_issues(metadata: dict[str, object]) -> list[str]:
 
 
 SURFACE_SEPARATORS = re.compile(r"[^a-z0-9]+")
-HEADER_SETTING_ROUTE_KEYS = frozenset({"modelsettings"})
+HEADER_SETTING_ROUTE_KEYS = frozenset({"settingsmodel"})
 
 
 def _canonical_surface_name(value: str) -> str:
@@ -665,6 +666,8 @@ def _workbench_group_issues() -> list[str]:
         *workbench_review_issues(),
         *workbench_media_choice_issues(),
         *workbench_taxonomy_issues(),
+        *workbench_name_order_issues(),
+        *workbench_old_link_issues(),
     ]
 
 

@@ -420,7 +420,7 @@ def lan_state(bind_host: str, workbench_port: int, lan_ip: str) -> dict[str, Any
         "lan_bound": bound,
         "lan_ip": lan_ip,
         "lan_url": f"http://{lan_ip}:{workbench_port}/" if bound else "",
-        "public_routes": [speech_views.page("practice").route.rstrip("/")] if bound else [],
+        "public_routes": [speech_views.page("practice").route] if bound else [],
     }
 
 

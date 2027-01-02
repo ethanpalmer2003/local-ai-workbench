@@ -13,9 +13,7 @@ CSS = "text/css"
 
 VIEWS_JS_ROUTE = "/speech-views.js"
 PAGE_ROUTES: dict[str, tuple[Path, str]] = {
-    route: (SPEECH_DIR / "speech.html", HTML)
-    for page in speech_views.SPEECH_PAGES
-    for route in (page.route.rstrip("/"), page.route)
+    page.route: (SPEECH_DIR / "speech.html", HTML) for page in speech_views.SPEECH_PAGES
 }
 ROUTES: dict[str, tuple[Path, str]] = {
     **PAGE_ROUTES,
@@ -67,12 +65,7 @@ NON_PRACTICE_MOUNTED_ROUTES = frozenset(
         "/manifest.webmanifest",
         "/props",
         "/slots",
-        *(
-            route
-            for page in speech_views.SPEECH_PAGES
-            if page.view != "practice"
-            for route in (page.route.rstrip("/"), page.route)
-        ),
+        *(page.route for page in speech_views.SPEECH_PAGES if page.view != "practice"),
     }
 )
 

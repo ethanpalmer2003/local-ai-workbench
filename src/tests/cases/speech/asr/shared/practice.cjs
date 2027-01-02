@@ -91,10 +91,10 @@ for (const id of ['load-asr', 'load-llm', 'load-tts'])
 const body = { dataset: {} };
 const documentElement = { dataset: {} };
 const SPEECH_VIEWS = [
-  { view: 'comparison', label: 'Compare-TTS', route: '/compare-tts/', embedded: true },
-  { view: 'test', label: 'Full stack test', route: '/fullstacktest/', embedded: false },
-  { view: 'practice', label: 'Language-Practice', route: '/language-practice/', embedded: false },
-  { view: 'settings', label: 'Model settings', route: '/modelsettings/', embedded: true },
+  { view: 'comparison', label: 'TTS: Compare', route: '/compare-tts/', embedded: true },
+  { view: 'test', label: 'Test: Full stack', route: '/fullstacktest/', embedded: false },
+  { view: 'practice', label: 'Practice: Language', route: '/language-practice', embedded: false },
+  { view: 'settings', label: 'Settings: Model', route: '/modelsettings/', embedded: true },
 ];
 const context = browserContext({
   SPEECH_VIEWS,
@@ -102,7 +102,7 @@ const context = browserContext({
   AbortController,
   URLSearchParams,
   location: {
-    pathname: practiceOnly ? '/language-practice/' : '/fullstacktest/',
+    pathname: practiceOnly ? '/language-practice' : '/fullstacktest/',
     search: asrOnly ? '?mode=asr' : offStages ? '?mode=off' : practiceOnly ? '?mode=asr' : '',
   },
   Option: class {
@@ -303,7 +303,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   context.evaluate(fs.readFileSync(path.join(root, 'practice.js'), 'utf8'), context);
   context.evaluate(fs.readFileSync(path.join(root, 'practice-chat.js'), 'utf8'), context);
   context.evaluate(fs.readFileSync(path.join(root, 'practice-status.js'), 'utf8'), context);
-  assert.equal(context.document.title, practiceOnly ? 'Language-Practice' : 'Full stack test');
+  assert.equal(context.document.title, practiceOnly ? 'Practice: Language' : 'Test: Full stack');
   if (offStages) {
     assert.equal(elements['enable-asr'].checked, false);
     assert.equal(elements['enable-llm'].checked, false);
@@ -316,7 +316,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   if (practiceOnly) {
     assert.equal(elements['enable-llm'].checked, true);
     assert.equal(elements['enable-tts'].checked, true);
-    assert.equal(elements['workspace-title'].textContent, 'Language-Practice');
+    assert.equal(elements['workspace-title'].textContent, 'Practice: Language');
   }
   context.evaluate(fs.readFileSync(path.join(shared, 'workspace_lifecycle.js'), 'utf8'), context);
   await tick();

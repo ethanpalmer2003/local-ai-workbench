@@ -13,9 +13,9 @@ ENGINE_GROUP_TITLES: dict[str, str] = {
     "7800xt": "RX 7800 XT",
     "gfx110x": "gfx110x",
     "rdna3": "RDNA3",
-    "amd-general": "AMD in general",
+    "amd-general": "AMD: General",
     "generic": "Generic",
-    "other": "Other targets",
+    "other": "Targets: Other",
 }
 ENGINE_INSTALL_SLUGS: dict[str, str] = {
     "Avalon": "avalon",

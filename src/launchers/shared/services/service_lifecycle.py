@@ -32,7 +32,7 @@ STAGE_META = {
     "asr": StageDefaults("asr", 1, True, "ASR", STAGE_PURPOSES["asr"]),
     "tts": StageDefaults("tts", 2, True, "TTS", STAGE_PURPOSES["tts"]),
     "image": StageDefaults("image", 3, True, "Image", STAGE_PURPOSES["image"]),
-    "llm": StageDefaults("llm-chat", 4, True, "Chat LLM", STAGE_PURPOSES["llm"]),
+    "llm": StageDefaults("llm-chat", 4, True, "LLM: Chat", STAGE_PURPOSES["llm"]),
     "videogen": StageDefaults("videogen", 5, True, "Video", STAGE_PURPOSES["videogen"]),
 }
 STAGE_CATEGORIES = {stage: meta.category for stage, meta in STAGE_META.items()}

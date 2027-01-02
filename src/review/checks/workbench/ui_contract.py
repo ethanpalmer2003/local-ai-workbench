@@ -418,7 +418,7 @@ def _review_file_count_issues() -> list[str]:
     view = _read(root / "ui" / "views" / "review.js")
     source = _read(root / "views" / "code_review.py")
     checks = (
-        ("File count review" in view and "AREA_COLUMNS" in view, "review view needs the file count review table"),
+        ("Review: File counts" in view and "AREA_COLUMNS" in view, "review view needs the file count review table"),
         ("by_area" in source and "all_files" in source, "code review needs all-file counts by area"),
     )
     return [message for passed, message in checks if not passed]

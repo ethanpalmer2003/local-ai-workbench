@@ -13,7 +13,7 @@
   #workspace-options>:is(header,h2,p,section,details) { flex-basis:100%; }
   #workspace-options label { flex:0 1 auto; min-width:0; max-width:100%; }
   #model-settings { display:flex; flex-direction:column; gap:8px; width:100%; }
-  /* Model choices and stage load/unload live in the workbench Model settings panel; the controls stay in the DOM because the shared controller reads their values. */
+  /* Model choices and stage load/unload live in the workbench Settings: Model panel; the controls stay in the DOM because the shared controller reads their values. */
   :is(#model-settings,#media-test) .lifecycle-toggle { display:none!important; }
   /* The full stack test keeps the image prompt and action in the page body. */
   #media-test { width:min(760px,100%); margin:12px auto 0; display:flex; flex-direction:column; gap:8px; }
@@ -159,7 +159,7 @@
   .rail { display:flex; flex-direction:column; gap:8px; }
   /* Practice keeps only the conversation and the inline language and prompt section. */
   html[data-view=practice] .test-only { display:none!important; }
-  /* Workbench Model settings shows one settings panel without chat or diagnostics in one panel color. */
+  /* Workbench Settings: Model shows one settings panel without chat or diagnostics in one panel color. */
   html[data-view=settings] body { background:var(--panel); overflow:hidden; }
   html[data-view=settings] .page-head,
   html[data-view=settings] .chat,
@@ -186,7 +186,7 @@
   .multilingual-pickers #practice-multilingual-llm { max-width:15rem; }
   html[data-view=practice] .page-head { align-items:flex-end; justify-content:flex-start; }
   html[data-view=practice] .page-head .rail { display:none; }
-  /* Full stack test keeps conversation, composer image actions and measurements; Compare-TTS keeps speech batches; image comparison lives in Images. */
+  /* Test: Full stack keeps conversation, composer image actions and measurements; TTS: Compare keeps speech batches; image comparison lives in Images. */
   html[data-view=test] #comparison { display:none!important; }
   html[data-view=test] #media-test { display:none!important; }
   html[data-view=settings] #media-test .media-action,

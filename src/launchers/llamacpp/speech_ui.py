@@ -6,7 +6,6 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from src.config import project_config as project_cfg
 from src.launchers.proxy_util import send_bytes
-from src.launchers.workbench.ui_links import LLAMA_UI_ROUTE
 
 
 def route(handler, method, runtime, *, directory=None, sender=None) -> bool:
@@ -22,12 +21,6 @@ def route(handler, method, runtime, *, directory=None, sender=None) -> bool:
         send(handler, 404, b"Service workers are disabled on the shared speech origin", "text/plain")
         return True
     url = urlsplit(handler.path)
-    if url.path == "/llama-ui":
-        handler.send_response(302)
-        handler.send_header("Location", LLAMA_UI_ROUTE)
-        handler.send_header("Content-Length", "0")
-        handler.end_headers()
-        return True
     if url.path == "/llama-speech.js":
         path = project_cfg.component("llamacpp").launcher_dir / "speech-ui" / "speech_ui.js"
         send(handler, 200, path.read_bytes(), "text/javascript")

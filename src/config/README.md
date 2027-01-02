@@ -43,7 +43,7 @@ python -m src.config.sync_configs --only comfyui --apply
 ## Notes
 
 - [Images on demand](docs/IMAGE-ON-DEMAND.md)
-- [Language-Practice](docs/LANGUAGE-PRACTICE.md)
+- [Practice: Language](docs/LANGUAGE-PRACTICE.md)
 - [Speech model languages](docs/GENERATED-LANGUAGE-MATRIX.md)
 - [Shared GPU policy](docs/SHARED-GPU.md)
 - [Benchmark corpus](benchmarks/README.md): clips a language run speaks and hears, tracked at upstream `main`.
@@ -59,7 +59,7 @@ environment names and the overlay layout live in [inputs](docs/INPUTS.md) . The 
 | Ports, modes, enable flags, timeouts | [launcher_base.py](launcher_base.py) and [launcher_speech.py](launcher_speech.py) | none |
 | Default framework per model category | [shared/framework_defaults.py](shared/framework_defaults.py) (llm-coding follows [inference_engines.yaml](shared/inference_engines.yaml)) | none |
 | Purpose tree, framework purposes, purpose groups for catalog tools, active states and defaults per OS | [shared/framework_taxonomy.py](shared/framework_taxonomy.py) (`FAMILY_TITLES`, `PURPOSE_TREE`, `PURPOSE_TITLES`, `ENGINE_GROUPS`, `tool_groups()` and `group_leaves()` are the one grouping. /api/taxonomy renders it). [framework_defaults.py](shared/framework_defaults.py) reads it for this OS (llm-coding follows [inference_engines.yaml](shared/inference_engines.yaml)) | none |
-| Chat LLM, chat TTS model/instruction, video model | `KOBOLD_CHAT` and `default_videogen_model` in [launcher_profiles.py](launcher_profiles.py) | `chat.llm`, `chat.tts.model`, `chat.tts.instruction` |
+| LLM: Chat, chat TTS model/instruction, video model | `KOBOLD_CHAT` and `default_videogen_model` in [launcher_profiles.py](launcher_profiles.py) | `chat.llm`, `chat.tts.model`, `chat.tts.instruction` |
 | Default speaker and default voice | [speaker_profiles.py](speaker_profiles.py) and [local_overlay.py](local_overlay.py) | `speakers.yaml` `default` |
 | Image prompt, negative, sampler, size, seed, LoRAs | `SDCPP_PROXY_PROMPT` and `SDCPP_REQUEST_DEFAULTS` in [launcher_speech.py](launcher_speech.py) | `image.prompt`, `image.prefix`, `image.suffix`, `image.loras` |
 | AudioCpp native models and session options | [audiocpp/server.json](speech/both/audiocpp/server.json) | none |

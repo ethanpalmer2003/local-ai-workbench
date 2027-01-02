@@ -14,8 +14,8 @@
 | --- | --- | --- |
 | `audiocpp-nemotron` | `AUDIOCPP_VAD`, port 8894 | Chunked PCM/SSE. One AudioCpp ASR/TTS server |
 
-Start Language-Practice from the workbench Language-Practice tab, select `audiocpp-nemotron` on the
-Full stack test tab, then press **Start listening**.
+Start Practice: Language from the workbench Practice: Language tab, select `audiocpp-nemotron` on the
+Test: Full stack tab, then press **Start listening**.
 
 Physical microphone/acoustic echo, multilingual accuracy and interruption remain unverified.
 Practice pauses recognition during tutor generation/playback.
