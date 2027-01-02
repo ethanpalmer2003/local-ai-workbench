@@ -133,9 +133,11 @@ function selectTab(name) {
 }
 
 let renderSeq = 0;
+let firstRender = true;
 
 async function render(name = currentView()) {
-  const started = performance.now();
+  const started = firstRender ? 0 : performance.now();
+  firstRender = false;
   if (!views.length) await loadChrome();
   const seq = ++renderSeq;
   const selected = viewsById.get(name) ?? viewsById.get(defaultView) ?? views[0];

@@ -487,6 +487,7 @@ def workbench_display_timing_issues() -> list[str]:
     sources = (
         (read(WORKBENCH_UI / "index.html"), "view-display-time"),
         (read(WORKBENCH_UI / "app.js"), "Displayed ${elapsed} ms"),
+        (read(WORKBENCH_UI / "app.js"), "firstRender ? 0 : performance.now()"),
         (read(WORKBENCH_UI / "app.js"), "dataset.viewDisplayMs"),
         (read(WORKBENCH_UI / "app.js"), "if (live) view.replaceChildren(holder);"),
         (read(WORKBENCH_UI / "speech" / "speech.html"), "workspace-display-time"),

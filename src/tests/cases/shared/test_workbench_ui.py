@@ -322,6 +322,7 @@ class WorkbenchUiTests(unittest.TestCase):
         practice_status = (ui_dir / "speech" / "practice-status.js").read_text(encoding="utf-8")
         self.assertIn('id="view-display-time"', html)
         self.assertIn("Displayed ${elapsed} ms", app)
+        self.assertIn("firstRender ? 0 : performance.now()", app)
         self.assertIn("dataset.viewDisplayMs", app)
         self.assertIn("if (live) view.replaceChildren(holder);", app)
         self.assertIn('id="workspace-display-time"', speech)
