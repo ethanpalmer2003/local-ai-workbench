@@ -426,6 +426,7 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         self.assertIn("String(row.pids[0])", view)
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
         self.assertIn("#memory-panel .card { width: 100%; }", styles)
+        self.assertIn("#memory-panel .table-wrap { width: 100%; }", styles)
         self.assertIn("grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))", styles)
         self.assertIn(".table-wrap .data-clip.open", styles)
         self.assertIn("defaultSort: { column: vramColumn, direction: 'desc' }", view)
