@@ -78,9 +78,9 @@ engines:
     gpu: [amd]
     as_of: 2026-12-26
     evidence: >-
-      On Qwen4 UD-IQ4_XS, Q8 PLE, int8 KV: 74.6 tok/s decode, 1398 tok/s prefill on RX 7800 XT, behind
-      PolyStrata's 88.5 and 2080. Converted pack, trunk and MTP data retired 2026-12-26. App uninstalled
-      2027-01-01.
+      On Qwen4 UD-IQ4_XS, Q8 PLE, int8 KV on RX 7800 XT: behind PolyStrata's decode and cold-prefill
+      lead in the default-stack stats. Converted pack, trunk and MTP data retired 2026-12-26. App
+      uninstalled 2027-01-01.
     cause: PolyStrata matches decode and leads prefill while reading the existing GGUFs directly
     revisit: Strata adds direct GGUF loading without trunk conversion or more RAM fits its expert arena
     source: src/config/strata/TUNING.md
@@ -98,9 +98,9 @@ engines:
     as_of: 2027-01-01, v0.2.20-poly.19 Linux prebuilt, poly.18 Windows
     evidence: >-
       Serves Qwen4-35B-A3B UD-IQ4_XS on RX 7800 XT. 2026-12-26 Windows: 42,188-token cold prompt,
-      200-token warm decode, shared Q8_0 PLE: median decode 88.5 tok/s (48.8-97.6), cold prefill 2080 tok/s,
-      99.9% reuse. Same-session Strata: 74.6 decode, 1398 prefill, auto 78.2 and 1614. PolyStrata leads Windows
-      Qwen4, ahead of Caldera. Linux prebuilt poly.19: prefill 1741.9, warm decode 98.4 (88.4-109.4).
+      200-token warm decode, shared Q8_0 PLE: 48.8-97.6 tok/s range, 99.9% reuse. PolyStrata leads Windows
+      Qwen4, ahead of Caldera, and beats Strata in the default-stack stats. Linux prebuilt poly.19: prefill
+      1741.9, warm decode 98.4 (88.4-109.4).
     note: >-
       Reads the IQ4_XS GGUF and shared Q8_0 PLE via --model and --ple-gguf, with Q8_0 KV against Strata's
       int8. Strata logged 71-100% expert lend reads from disk and a 23.25 GiB arena.

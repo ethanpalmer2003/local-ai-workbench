@@ -55,7 +55,7 @@ class EngineRosterTests(unittest.TestCase):
         avalon = engines._named("Avalon")
         self.assertIsNotNone(avalon)
         assert avalon is not None
-        self.assertIs(engines._status_for(avalon, os="linux"), engines.EngineStatus.UNTESTED)
+        self.assertIs(engines.status_for(avalon, os="linux"), engines.EngineStatus.UNTESTED)
         self.assertIn("linux+hrx: untested", roster._render([avalon], {}))
 
     def test_hrx_windows_routes_are_parked(self):

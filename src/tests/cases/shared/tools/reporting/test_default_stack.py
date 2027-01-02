@@ -36,6 +36,19 @@ class DefaultStackTests(unittest.TestCase):
         self.assertIn("driving OtherEngine on", rendered)
         self.assertIn("**OtherEngine is the faster engine on this pack.**", rendered)
 
+    def test_default_stack_measurements_are_not_restated_in_engine_evidence(self):
+        from src.config.shared import inference_engines
+
+        stack = default_stack.load()
+        evidence = " ".join(entry.evidence for entry in inference_engines.engines())
+        for key in (
+            "polystrata_decode_tok_s",
+            "polystrata_prefill_tok_s",
+            "strata_decode_tok_s",
+            "strata_prefill_tok_s",
+        ):
+            self.assertNotIn(stack.stats[key].value, evidence)
+
     def test_every_placeholder_in_the_record_resolves(self):
         stack = copy.deepcopy(default_stack.load())
         for text in stack.prose():
