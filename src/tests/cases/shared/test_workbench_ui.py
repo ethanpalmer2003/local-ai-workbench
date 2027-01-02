@@ -97,6 +97,9 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("gpu.total_mb", app)
         self.assertIn("status.ram", app)
         self.assertIn("memorySummary('RAM'", app)
+        self.assertIn("memoryValue", app)
+        self.assertIn("`${name} ${usedText} / ${bytes(total)}${freeText}`", app)
+        self.assertNotIn("used${free", app)
 
     def test_tables_name_their_default_order_and_current_sort(self):
         ui_dir = server.UI_DIR

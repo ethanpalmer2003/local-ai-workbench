@@ -12,7 +12,16 @@ import * as review from './views/review.js';
 import { speech as speechView } from './views/tests.js';
 import * as taxonomy from './views/taxonomy.js';
 
-import { bytes, clearErrors, el, failure, reportError, setMemoryUnit, setPageQuery } from './components.js';
+import {
+  bytes,
+  clearErrors,
+  el,
+  failure,
+  memoryValue,
+  reportError,
+  setMemoryUnit,
+  setPageQuery,
+} from './components.js';
 
 const RENDERERS = {
   harnesses: harnesses.render,
@@ -198,8 +207,9 @@ function updateDataMount(mount) {
 
 function memorySummary(name, used, total, free) {
   if (total === null || total === undefined) return `${name} unavailable`;
-  const parts = [used, total].filter((value) => value !== null && value !== undefined).map((value) => bytes(value));
-  return `${name} ${parts.join(' / ')} used${free === null || free === undefined ? '' : ` · ${bytes(free)} free`}`;
+  const usedText = used === null || used === undefined ? '-' : memoryValue(used);
+  const freeText = free === null || free === undefined ? '' : ` · ${memoryValue(free)} free`;
+  return `${name} ${usedText} / ${bytes(total)}${freeText}`;
 }
 
 async function refreshConnection() {
