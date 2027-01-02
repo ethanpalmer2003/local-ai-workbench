@@ -26,6 +26,7 @@ __all__ = [
     "adapter_gpu_memory_snapshot",
     "gpu_memory_snapshot",
     "gpu_process_usage",
+    "igpu_memory_snapshot",
     "parse_adapter_counter",
     "parse_process_counter",
     "parse_windows_memory",
@@ -254,6 +255,11 @@ def _dxgi_total_mb() -> float | None:
         total = None
     _DXGI_TOTAL_MB["value"] = total
     return total
+
+
+def igpu_memory_snapshot() -> GpuMemorySnapshot | None:
+    """Integrated GPU totals are not isolated from the selected adapter on Windows."""
+    return None
 
 
 def gpu_memory_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:

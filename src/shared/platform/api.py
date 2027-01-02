@@ -207,6 +207,11 @@ def adapter_gpu_memory_snapshot() -> "GpuMemorySnapshot | None":
     return target_module("src.launchers.runtime", "gpu_memory").adapter_gpu_memory_snapshot()
 
 
+def igpu_memory_snapshot() -> "GpuMemorySnapshot | None":
+    """Integrated GPU total memory snapshot when the target exposes a secondary adapter."""
+    return target_module("src.launchers.runtime", "gpu_memory").igpu_memory_snapshot()
+
+
 def gpu_process_usage() -> list[GpuProcessUsage]:
     """Per-process dedicated GPU memory rows in MB for the current target."""
     return list(target_module("src.launchers.runtime", "gpu_memory").gpu_process_usage())
@@ -292,6 +297,7 @@ __all__ = [
     "execution_token_summary",
     "gpu_memory_snapshot",
     "gpu_process_usage",
+    "igpu_memory_snapshot",
     "hidden_process_options",
     "hrx_runtime_environment",
     "kill_process_for_port",

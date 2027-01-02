@@ -20,12 +20,19 @@ class LinuxGpuMemoryTests(unittest.TestCase):
             (root / "card0-DP-1").mkdir()
             with mock.patch("src.launchers.runtime.linux.gpu_memory.SYSFS_DRM", root):
                 snapshot = gpu_memory.sysfs_snapshot()
+                igpu = gpu_memory.igpu_memory_snapshot()
         self.assertIsNotNone(snapshot)
         assert snapshot is not None
         self.assertEqual(snapshot.adapter_id, "card1")
         assert snapshot.total_mb is not None
         self.assertAlmostEqual(snapshot.total_mb, 16 * 1024, places=3)
         self.assertAlmostEqual(snapshot.used_mb, 690_000_000 / 1024**2, places=3)
+        self.assertIsNotNone(igpu)
+        assert igpu is not None
+        self.assertEqual(igpu.adapter_id, "card0")
+        assert igpu.total_mb is not None
+        self.assertAlmostEqual(igpu.total_mb, 512.0, places=3)
+        self.assertAlmostEqual(igpu.used_mb, 26_000_000 / 1024**2, places=3)
 
     def test_sysfs_snapshot_without_amdgpu_counters_is_none(self):
         with (

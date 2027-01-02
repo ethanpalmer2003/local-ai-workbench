@@ -312,6 +312,11 @@ def get_adapter_snapshot() -> GpuMemorySnapshot | None:
     return platform_api.adapter_gpu_memory_snapshot()
 
 
+def get_igpu_snapshot() -> GpuMemorySnapshot | None:
+    """Integrated GPU total usage when the target exposes a secondary adapter."""
+    return platform_api.igpu_memory_snapshot()
+
+
 def _poll_vram_until_stable(before: GpuMemorySnapshot, pid: int) -> tuple[GpuMemorySnapshot, bool] | None:
     last = current = before
     stable = 0

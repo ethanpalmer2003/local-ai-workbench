@@ -6,7 +6,7 @@ from typing import Any, TypedDict
 import psutil
 
 from src.config import project_config as project_cfg
-from src.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
+from src.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot, get_igpu_snapshot
 from src.shared.platform import api as platform_api
 from src.shared.platform.gpu_memory_types import GpuMemorySnapshot, GpuProcessUsage
 
@@ -171,6 +171,13 @@ def _read_adapter_snapshot(adapter_snapshot: Callable[[], GpuMemorySnapshot | No
         return None
 
 
+def _read_igpu_snapshot(igpu_snapshot: Callable[[], GpuMemorySnapshot | None] | None) -> GpuMemorySnapshot | None:
+    try:
+        return get_igpu_snapshot() if igpu_snapshot is None else igpu_snapshot()
+    except Exception:
+        return None
+
+
 def _add_unattributed_vram(rows: list[ProcessConsumer], snapshot: GpuMemorySnapshot | None) -> list[ProcessConsumer]:
     if snapshot is None or snapshot.used_mb is None:
         return rows
@@ -199,6 +206,7 @@ def usage(
     process_iter: ProcessIterator = psutil.process_iter,
     vram_rows: Callable[[], Iterable[GpuProcessUsage]] | None = None,
     adapter_snapshot: Callable[[], GpuMemorySnapshot | None] | None = None,
+    igpu_snapshot: Callable[[], GpuMemorySnapshot | None] | None = None,
     ram_provider: Callable[[], RamRow | None] | None = None,
 ) -> dict[str, object]:
     """Current RAM and VRAM totals plus the main consuming processes."""
@@ -211,9 +219,11 @@ def usage(
         if row is not None:
             rows.append(row)
     snapshot = _read_adapter_snapshot(adapter_snapshot)
+    igpu_snapshot_row = _read_igpu_snapshot(igpu_snapshot)
     rows = _add_unattributed_vram(rows, snapshot)
     return {
         "ram": ram_snapshot() if ram_provider is None else ram_provider(),
         "vram": _vram_summary(snapshot),
+        "igpu": _vram_summary(igpu_snapshot_row),
         "processes": _select_consumers(rows),
     }

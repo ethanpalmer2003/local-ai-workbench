@@ -32,6 +32,7 @@ function statGroup(title, rows) {
 function summary(payload) {
   const ram = payload.ram || {};
   const vram = payload.vram || {};
+  const igpu = payload.igpu || {};
   const processes = Array.isArray(payload.processes) ? payload.processes : [];
   const workbench = scopeTotals(processes, 'Workbench');
   const external = scopeTotals(processes, 'Other');
@@ -43,6 +44,11 @@ function summary(payload) {
   const ramTotal =
     ram.total_bytes == null ? 'Unavailable' : `${memoryValue(ram.used_bytes)} / ${bytes(ram.total_bytes)}`;
   const ramNote = ram.available_bytes == null ? '' : `${bytes(ram.available_bytes)} free`;
+  const igpuTotal =
+    igpu.total_mb === null || igpu.total_mb === undefined
+      ? 'Unavailable'
+      : `${memoryValue(igpu.used_mb * 1024 * 1024)} / ${bytes(igpu.total_mb * 1024 * 1024)}`;
+  const igpuNote = igpu.available_mb == null ? '' : `${bytes(igpu.available_mb * 1024 * 1024)} free`;
   const vramScope = (value) => (vram.total_mb == null ? 'Unavailable' : bytes(value));
   const ramScope = (value) => (ram.total_bytes == null ? 'Unavailable' : bytes(value));
   return el(
@@ -58,6 +64,7 @@ function summary(payload) {
       summaryRow('Workbench', ramScope(workbench.ram)),
       summaryRow('External', ramScope(external.ram)),
     ]),
+    statGroup('iGPU', [summaryRow('Total', igpuTotal, igpuNote)]),
   );
 }
 

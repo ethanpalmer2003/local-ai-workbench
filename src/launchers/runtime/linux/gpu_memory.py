@@ -18,6 +18,7 @@ __all__ = [
     "adapter_gpu_memory_snapshot",
     "gpu_memory_snapshot",
     "gpu_process_usage",
+    "igpu_memory_snapshot",
     "parse_adapter_counter",
     "parse_process_counter",
     "rocm_snapshot",
@@ -229,6 +230,17 @@ def sysfs_snapshot() -> GpuMemorySnapshot | None:
     if memory is None:
         return None
     used_mb, total_mb, adapter_id = memory
+    return GpuMemorySnapshot(used_mb=used_mb, total_mb=total_mb, process_used_mb=None, adapter_id=adapter_id)
+
+
+def igpu_memory_snapshot() -> GpuMemorySnapshot | None:
+    """The smaller secondary amdgpu card's total usage, when a second card exists."""
+    cards = _sysfs_cards()
+    if len(cards) < 2:
+        return None
+    primary = max(cards, key=lambda card: card[2])
+    others = [card for card in cards if card[0] != primary[0]]
+    adapter_id, used_mb, total_mb = min(others, key=lambda card: card[2])
     return GpuMemorySnapshot(used_mb=used_mb, total_mb=total_mb, process_used_mb=None, adapter_id=adapter_id)
 
 

@@ -406,6 +406,8 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         self.assertIn("text: 'Refresh'", view)
         self.assertIn("statGroup('VRAM'", view)
         self.assertIn("statGroup('RAM'", view)
+        self.assertIn("statGroup('iGPU'", view)
+        self.assertIn("payload.igpu", view)
         self.assertIn("const WORKBENCH_COLUMNS = ['Process', 'Role', 'PID', 'VRAM', 'RAM']", view)
         self.assertIn("groupProcesses", view)
         self.assertIn("scopeTotals(processes, 'Workbench')", view)

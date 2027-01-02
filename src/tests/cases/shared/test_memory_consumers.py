@@ -44,6 +44,18 @@ class MemoryConsumerTests(unittest.TestCase):
         self.assertEqual(payload["vram"]["total_mb"], 4096.0)
         self.assertEqual(payload["ram"]["used_bytes"], 600)
 
+    def test_usage_reports_igpu_total_usage(self):
+        payload = _usage(
+            process_iter=lambda _attrs: [],
+            vram_rows=lambda: [],
+            adapter_snapshot=lambda: None,
+            igpu_snapshot=lambda: GpuMemorySnapshot(384.0, 512.0, None, adapter_id="card0"),
+            ram_provider=lambda: None,
+        )
+        self.assertEqual(
+            payload["igpu"], {"used_mb": 384.0, "total_mb": 512.0, "available_mb": 128.0, "adapter_id": "card0"}
+        )
+
     def test_unattributed_vram_makes_scope_totals_match_the_adapter(self):
         processes = [_process(30, "browser.exe", 900, ["browser.exe"])]
         payload = _usage(
