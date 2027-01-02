@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import json
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
@@ -85,11 +86,13 @@ class PopularityTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             cache = Path(folder) / "popularity.json"
             payload = popularity._refresh(
-                github_get=github_get,
-                hf_info=hf_info,
-                http_get=http_get,
-                civitai_get=civitai_get,
-                direct_dependencies=["requests"],
+                sources=popularity.FetchSources(
+                    github_get=github_get,
+                    hf_info=hf_info,
+                    http_get=http_get,
+                    civitai_get=civitai_get,
+                    direct_dependencies=["requests"],
+                ),
                 cache_path=cache,
             )
             self.assertTrue(cache.is_file())
@@ -136,7 +139,9 @@ class PopularityTests(unittest.TestCase):
                         "name": "fixture-model",
                         "availability": "Public",
                         "stats": {"downloadCount": 1234, "thumbsUpCount": 5},
-                        "modelVersions": [{"updatedAt": "2024-05-01T00:00:00Z"}],
+                        "modelVersions": [
+                            {"id": 9001, "updatedAt": "2024-05-01T00:00:00Z", "publishedAt": "2024-05-02T00:00:00Z"}
+                        ],
                     }
                 )
             if "/models/" in url:
@@ -162,7 +167,90 @@ class PopularityTests(unittest.TestCase):
         self.assertEqual(rows[0]["labels"], ["fixture"])
         self.assertEqual(rows[1]["downloads"], 1234)
         self.assertEqual(rows[1]["labels"], ["fixture-model"])
+        self.assertEqual(rows[1]["version_id"], 9001)
         self.assertEqual(rows[1]["updated"], "2024-05-01T00:00:00Z")
+
+    def test_fill_retries_only_empty_rows_and_preserves_filled_values(self):
+        repos, github_get, hf_info, http_get, civitai_get = self._fakes()
+
+        def github_ok(url: str) -> dict[str, Any]:
+            try:
+                return github_get(url)
+            except RuntimeError:
+                return {"stargazers_count": 50, "forks_count": 5, "pushed_at": "2024-01-01T00:00:00Z"}
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            cache = Path(folder) / "popularity.json"
+            payload = popularity._refresh(
+                sources=popularity.FetchSources(
+                    github_get=github_ok,
+                    hf_info=hf_info,
+                    http_get=http_get,
+                    civitai_get=civitai_get,
+                    direct_dependencies=["requests"],
+                ),
+                cache_path=cache,
+            )
+            self.assertEqual(sum(popularity.empty_counts(payload).values()), 0)
+            payload["repos"][0]["stars"] = None
+            payload["models"][0]["downloads"] = None
+            civitai_row = next(row for row in payload["civitai"] if row.get("version_id") is None)
+            civitai_row["updated"] = None
+            package_row = next(row for row in payload["packages"] if row["source"] == "pypi")
+            package_name = package_row["name"]
+            package_row.clear()
+            package_row.update({"name": package_name, "source": "pypi", "error": "429"})
+            missing_repo = payload["repos"].pop()
+            preserved_repo = payload["repos"][1]
+            preserved_repo["stars"] = 999999
+            cache.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertEqual(popularity.empty_counts(payload), {"repos": 1, "models": 1, "civitai": 1, "packages": 1})
+            calls = {"github": 0, "hf": 0, "http": 0, "civitai": 0}
+
+            def count_github(url: str) -> dict[str, Any]:
+                calls["github"] += 1
+                return github_ok(url)
+
+            def count_hf(repo: str) -> Any:
+                calls["hf"] += 1
+                return hf_info(repo)
+
+            def count_http(url: str, **kwargs: object) -> _FakeResponse:
+                calls["http"] += 1
+                return http_get(url, **kwargs)
+
+            def count_civitai(url: str, **kwargs: object) -> _FakeResponse:
+                calls["civitai"] += 1
+                return civitai_get(url, **kwargs)
+
+            filled = popularity._fill(
+                sources=popularity.FetchSources(
+                    github_get=count_github,
+                    hf_info=count_hf,
+                    http_get=count_http,
+                    civitai_get=count_civitai,
+                    direct_dependencies=["requests"],
+                ),
+                cache_path=cache,
+            )
+            self.assertEqual(sum(popularity.empty_counts(filled).values()), 0)
+            self.assertEqual(calls, {"github": 2, "hf": 1, "http": 2, "civitai": 1})
+            self.assertIn(missing_repo["repo"], {row["repo"] for row in filled["repos"]})
+            preserved = next(row for row in filled["repos"] if row["repo"] == preserved_repo["repo"])
+            self.assertEqual(preserved["stars"], 999999)
+            self.assertEqual(json.loads(cache.read_text(encoding="utf-8")), filled)
+            calls.update({"github": 0, "hf": 0, "http": 0, "civitai": 0})
+            popularity._fill(
+                sources=popularity.FetchSources(
+                    github_get=count_github,
+                    hf_info=count_hf,
+                    http_get=count_http,
+                    civitai_get=count_civitai,
+                    direct_dependencies=["requests"],
+                ),
+                cache_path=cache,
+            )
+            self.assertEqual(calls, {"github": 0, "hf": 0, "http": 0, "civitai": 0})
 
     def test_bands_split_quartiles_and_leave_small_sets_unbanded(self):
         self.assertEqual(

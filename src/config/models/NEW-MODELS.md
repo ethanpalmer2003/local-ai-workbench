@@ -30,6 +30,7 @@ A high benchmark score alone is not enough. Require sustained Hugging Face downl
 the high score before screening a candidate.
 
 - `python -m src.download.popularity --refresh` refetches Hub downloads and likes for the whole inventory.
+  `--fill` retries only empty or errored rows.
 - `python -m src.download.models.update_models --dry-run` and
   `python -m src.download.models.updates --only "<label>"` report when a tracked model's `main` revision moved.
 - A candidate that passes both signals goes in with `model_admin add --overlay`, gets a trial measurement,

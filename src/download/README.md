@@ -89,8 +89,9 @@ The Nova3D Q4_K GGUF was produced with the sd.cpp convert mode from its Civitai 
 2026-08-16. No conversion log was kept.
 
 Popularity ranks: `python -m src.download.popularity --refresh` caches Hub downloads, likes, a repo-keyed
-GitHub star map and registry monthly downloads in `runs/shared-state/shared/popularity.json`. Private
-downloads stay separate. It prints ranked tables with quartile bands.
+GitHub star map and registry monthly downloads in `runs/shared-state/shared/popularity.json`. Use
+`--fill` to retry only missing or errored rows and add newly cataloged repositories without refetching
+the populated inventory. Private downloads stay separate. It prints ranked tables with quartile bands.
 Raw metrics only. tiers are assigned by hand from the ranking.
 
 Speech checkpoint language counts/lists: [offline catalog](../config/docs/GENERATED-LANGUAGE-MATRIX.md).
