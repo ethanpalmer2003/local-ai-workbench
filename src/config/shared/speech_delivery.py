@@ -17,7 +17,7 @@ from src.config import project_config as project_cfg
 from src.shared.io import atomic
 
 MODES = ("streaming", "chunked", "whole")
-ASR_STREAMING = ("audiocpp-nemotron", "audiocpp-qwen3", "nemo-speechcpp", "parakeetcpp-nemotron-streaming")
+ASR_STREAMING = ("audiocpp-nemotron", "audiocpp-qwen3")
 ASR_CHUNKED = (
     *ASR_STREAMING,
     "speechcpp",

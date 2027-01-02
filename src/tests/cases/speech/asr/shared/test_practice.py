@@ -72,7 +72,7 @@ def _practice_runtime():
     from src.launchers.speech.asr.shared.practice_runtime import PracticeRuntime
     from src.launchers.speech.asr.shared.practice_selection import Selection
 
-    controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
+    controls = Selection(profile_cfg.AsrStartupEngine.COHERE, "tts")
     runtime = PracticeRuntime.__new__(PracticeRuntime)
     runtime.controls, runtime.start_chat, runtime.no_tts = controls, lambda _model: None, False
     runtime.start_image = None

@@ -8,7 +8,7 @@ function modelOption(label, value, available = true, reason = '') {
   return option;
 }
 // Explicit Auto policy for the shared Nemotron model; never depend on catalog order.
-const nemotronRuntimes = ['audiocpp-nemotron', 'nemo-speechcpp', 'parakeetcpp-nemotron-streaming'];
+const nemotronRuntimes = ['audiocpp-nemotron'];
 function asrFamily(row) {
   return nemotronRuntimes.includes(row.id) ? 'nemotron-3.5-streaming-0.6b' : row.id;
 }

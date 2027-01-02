@@ -42,15 +42,6 @@ class FileProfiles(unittest.TestCase):
         self.assertEqual(streaming["mode"], "streaming")
         self.assertEqual(streaming["default_request_options"]["audio_chunk_duration_sec"], 3)
         self.assertIn("--session-option", _build_command("audiocpp-qwen3", audio))
-        command = _build_command("parakeetcpp-nemotron-streaming", audio, "streaming")
-        self.assertIn("--stream", command)
-        self.assertNotIn("--vad", command)
-        self.assertIn("cpu", Path(command[0]).parts)
-        from src.launchers.speech.asr.shared.file_cli import environment
-
-        profile = ASR_FILE_PROFILES["parakeetcpp-nemotron-streaming"]
-        self.assertEqual(environment(profile, "streaming")["PARAKEET_DEVICE"], "cpu")
-        self.assertEqual(environment(profile, "offline")["PARAKEET_DEVICE"], "gpu")
         self.assertIn("--vad", _build_command("parakeetcpp-v3", audio))
         with self.assertRaises(ValueError):
             _build_command("parakeetcpp-v3", audio, "streaming")
@@ -95,7 +86,6 @@ class FileProfiles(unittest.TestCase):
         for engine in ("speechcpp",):
             with self.subTest(engine=engine), self.assertRaisesRegex(ValueError, "configured modes"):
                 _build_command(engine, Path("sample.wav"), "streaming")
-        self.assertIn("--stream", _build_command("nemo-speechcpp", Path("sample.wav"), "streaming"))
         self.assertIn("streaming", _build_command("audiocpp-vulkan", Path("sample.wav"), "streaming"))
 
     def test_live_modes_use_local_vad_and_do_not_include_fake_file(self):

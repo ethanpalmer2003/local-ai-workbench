@@ -6,14 +6,6 @@ import json
 from src.config.speech.asr.file_profiles import ASR_FILE_PROFILES
 
 PROFILES = {
-    "nemo-speechcpp": (
-        "resident-compare",
-        "resident-validated",
-        "Nemotron; offline HTTP validated, live latency pending",
-        "Stateful streaming. Multilingual",
-        "Shared Silero practice controller connected. Runtime endpointing set to 10 s so Silero covers the "
-        "700 ms turn end",
-    ),
     "speechcpp": (
         "resident-compare",
         "resident-validated",
@@ -49,13 +41,6 @@ PROFILES = {
         "Offline completed-turn. Multilingual",
         "External gating needed. Separate llama.cpp audio server",
     ),
-    "llamacpp-gemma-audio": (
-        "resident-compare",
-        "resident-validated",
-        "Gemma E4B audio prompting",
-        "Prompted completed clips, maximum 30 seconds",
-        "External gating needed. No incremental adapter",
-    ),
     "audiocpp-cohere2": (
         "resident-compare",
         "resident-validated",
@@ -85,13 +70,6 @@ PROFILES = {
         "Offline multilingual (25 European languages). CPU/Vulkan",
         "Auto language detection. Optional Silero downloaded and enabled in file launcher. Practice gateway "
         "uses Silero turns",
-    ),
-    "parakeetcpp-nemotron-streaming": (
-        "resident-compare",
-        "resident-validated",
-        "Vulkan offline HTTP passes; CPU file streaming passes; installed Vulkan streaming crashes",
-        "Offline Vulkan, CPU streaming passes, Vulkan streaming crashes",
-        "CPU streaming uses paced C API/shared Silero. File VAD off for streaming",
     ),
 }
 

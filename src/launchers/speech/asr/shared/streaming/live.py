@@ -21,7 +21,6 @@ from src.launchers.speech.asr import selector
 from src.launchers.speech.asr.shared.languages import capabilities
 from src.launchers.speech.asr.shared.streaming.segment_stream import SegmentStream
 from src.launchers.speech.asr.shared.streaming.turns import Turns
-from src.launchers.speech.asr.shared.streaming.websocket_stream import WebSocketBridge
 
 
 def _vad_settings(silence_ms: int | None = None):
@@ -78,15 +77,6 @@ class Sessions:
             self._drop()
         self.reaper.join(timeout=6)
 
-    def _nemo_transport(self, streaming: bool, language: str) -> "WebSocketBridge | None":
-        if not (streaming and self.engine == profile_cfg.AsrStartupEngine.NEMO):
-            return None
-        return WebSocketBridge(
-            selector.backend(self.engine).url().replace("http://", "ws://") + "/v1/audio/transcriptions/realtime",
-            language,
-            project_cfg.component("speech/asr/nemo-speechcpp").logs_dir / f"websocket-{time.time_ns()}.log",
-        )
-
     def _start_session(self, body: bytes) -> dict[str, Any]:
         if self.turns:
             raise ValueError("Already listening; stop the other microphone session first")
@@ -106,19 +96,14 @@ class Sessions:
         streaming = speech_delivery.asr_plan(self.engine.value)["mode"] == "streaming"
         factory = (
             None
-            if streaming
-            and self.engine in profile_cfg.AUDIOCPP_ASR_ENGINES + (profile_cfg.AsrStartupEngine.PARAKEET_STREAM,)
+            if streaming and self.engine in profile_cfg.AUDIOCPP_ASR_ENGINES
             else lambda: SegmentStream(selector.backend(self.engine), language)
         )
-        transport = self._nemo_transport(streaming, language)
-        if transport is not None:
-            factory = transport.stream
         turns = self._turns_factory(
             selector.backend(self.engine).url(),
             folder / f"silero-{time.time_ns()}.log",
             language=language,
             stream_factory=factory,
-            transport=transport,
             settings=self.vad_settings,
         )
         try:

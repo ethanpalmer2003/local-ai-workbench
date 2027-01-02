@@ -40,14 +40,11 @@ ENGINE_COMPONENTS = {
     profile_cfg.AsrStartupEngine.AUDIOCPP: "audiocpp",
     profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: "audiocpp",
     profile_cfg.AsrStartupEngine.COHERE: "audiocpp",
-    profile_cfg.AsrStartupEngine.NEMO: "speech/asr/nemo-speechcpp",
-    profile_cfg.AsrStartupEngine.PARAKEET_STREAM: "speech/asr/parakeetcpp",
     profile_cfg.AsrStartupEngine.PARAKEET_V3: "speech/asr/parakeetcpp",
     profile_cfg.AsrStartupEngine.PARAKEET_FLUID: "speech/asr/parakeetcpp",
     profile_cfg.AsrStartupEngine.SPEECHCPP: "speech/asr/speechcpp",
     profile_cfg.AsrStartupEngine.WHISPER_VULKAN: "speech/asr/whispercpp",
     profile_cfg.AsrStartupEngine.QWEN3_ASR: "llamacpp",
-    profile_cfg.AsrStartupEngine.GEMMA_AUDIO: "llamacpp",
 }
 
 
@@ -103,11 +100,7 @@ class SmokeConfig:
     @property
     def resident(self) -> dict[profile_cfg.AsrStartupEngine, speech_cfg.ResidentAsrStartupSettings]:
         return {
-            profile_cfg.AsrStartupEngine.NEMO: replace(speech_cfg.NEMO_SPEECHCPP_ASR, port=self.engine_port),
             profile_cfg.AsrStartupEngine.SPEECHCPP: replace(speech_cfg.SPEECHCPP_ASR, port=self.engine_port),
-            profile_cfg.AsrStartupEngine.PARAKEET_STREAM: replace(
-                speech_cfg.PARAKEETCPP_STREAM_ASR, port=self.engine_port
-            ),
             profile_cfg.AsrStartupEngine.PARAKEET_V3: replace(speech_cfg.PARAKEETCPP_V3_ASR, port=self.engine_port),
             profile_cfg.AsrStartupEngine.PARAKEET_FLUID: replace(
                 speech_cfg.PARAKEETCPP_FLUID_ASR, port=self.engine_port
@@ -422,8 +415,6 @@ def main():
         choices=(
             "audiocpp-nemotron",
             "audiocpp-qwen3",
-            "nemo-speechcpp",
-            "parakeetcpp-nemotron-streaming",
             "speechcpp",
             "whispercpp-vulkan-fa",
             "parakeetcpp-v3",
@@ -505,11 +496,7 @@ def main():
             recognizer_timer = speech_timer if engine in profile_cfg.AUDIOCPP_ASR_ENGINES else asr_timer
             recognizer_timer.warmup(lambda: _recognize_upload(engine, upload, config))
             target = asr_process or process
-            module = (
-                "src.launchers.speech.asr.parakeetcpp.streaming_server"
-                if engine == profile_cfg.AsrStartupEngine.PARAKEET_STREAM
-                else None
-            )
+            module = None
             monitor = (
                 monitor_process(target, run.logs / "asr-vram.jsonl", worker_module=module)
                 if args.resources and target

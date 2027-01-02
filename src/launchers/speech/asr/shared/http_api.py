@@ -80,11 +80,7 @@ def static_get(
         send(handler, 200, json.dumps(audiocpp_catalog.comparison_catalog()).encode(), "application/json")
         return True
     if path == "/asr/status":
-        chat_port = (
-            speech_cfg.GEMMA_AUDIO_ASR.port
-            if engine == profile_cfg.AsrStartupEngine.GEMMA_AUDIO
-            else speech_cfg.LLAMACPP_PRACTICE.internal_port
-        )
+        chat_port = speech_cfg.LLAMACPP_PRACTICE.internal_port
         status: dict[str, object] = {
             "engine": engine.value if engine is not None else "off",
             "ready": False,

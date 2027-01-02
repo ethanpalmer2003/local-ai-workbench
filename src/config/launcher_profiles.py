@@ -18,15 +18,12 @@ class KoboldcppSpeechStartupEngine(str, Enum):
 
 class AsrStartupEngine(str, Enum):
     AUDIOCPP = "audiocpp-nemotron"
-    NEMO = "nemo-speechcpp"
-    PARAKEET_STREAM = "parakeetcpp-nemotron-streaming"
     SPEECHCPP = "speechcpp"
     PARAKEET_V3 = "parakeetcpp-v3"
     PARAKEET_FLUID = "parakeetcpp-fluid"
     WHISPER_VULKAN = "whispercpp-vulkan-fa"
     QWEN3_ASR = "llamacpp-qwen-1.7b"
     QWEN3_AUDIOCPP = "audiocpp-qwen3"
-    GEMMA_AUDIO = "llamacpp-gemma-audio"
     COHERE = "audiocpp-cohere2"
 
 

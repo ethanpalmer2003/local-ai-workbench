@@ -29,25 +29,9 @@ from src.launchers.speech.asr.shared.resident_profiles import audio_config, prof
 from src.shared.execution_context import require_native_execution
 from src.tests.shared.paths import CasePaths
 
-ENGINES = (
-    ("audiocpp-vulkan", False),
-    ("audiocpp-qwen3", False),
-    ("nemo-speechcpp", False),
-    ("speechcpp", False),
-    ("speechcpp", True),
-)
-ENGINE_COMPONENTS = {
-    "audiocpp-vulkan": "audiocpp",
-    "audiocpp-qwen3": "audiocpp",
-    "nemo-speechcpp": "speech/asr/nemo-speechcpp",
-    "speechcpp": "speech/asr/speechcpp",
-}
-ENGINE_PROTOCOLS = {
-    "audiocpp-vulkan": "audio",
-    "audiocpp-qwen3": "audio",
-    "nemo-speechcpp": "nemo",
-    "speechcpp": "speech",
-}
+ENGINES = (("audiocpp-vulkan", False), ("audiocpp-qwen3", False), ("speechcpp", False), ("speechcpp", True))
+ENGINE_COMPONENTS = {"audiocpp-vulkan": "audiocpp", "audiocpp-qwen3": "audiocpp", "speechcpp": "speech/asr/speechcpp"}
+ENGINE_PROTOCOLS = {"audiocpp-vulkan": "audio", "audiocpp-qwen3": "audio", "speechcpp": "speech"}
 
 
 def _asr_transcript(event: dict[str, Any], timing: Any, transcript: str) -> str:

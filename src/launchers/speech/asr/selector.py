@@ -8,10 +8,8 @@ from typing import Any, Protocol
 from src.config import launcher_profiles as profile_cfg
 from src.config import launcher_speech as speech_cfg
 from src.launchers.speech.asr import whispercpp as whisper
-from src.launchers.speech.asr.llamacpp import gemma_audio
 from src.launchers.speech.asr.llamacpp import qwen3_asr as qwen_asr
 from src.launchers.speech.asr.llamacpp.module_api import AsrProbe
-from src.launchers.speech.asr.parakeetcpp.streaming_backend import CpuBackend
 from src.launchers.speech.asr.shared.resident_backend import ResidentBackend
 from src.launchers.speech.both.audiocpp import asr as audio_asr
 from src.launchers.speech.both.audiocpp import asr_qwen3
@@ -47,12 +45,6 @@ def backend(
             settings_for(profile_cfg.AsrStartupEngine.COHERE, speech_cfg.COHERE_ASR)
         ),
         profile_cfg.AsrStartupEngine.AUDIOCPP: audio_asr,
-        profile_cfg.AsrStartupEngine.NEMO: ResidentBackend(
-            settings_for(profile_cfg.AsrStartupEngine.NEMO, speech_cfg.NEMO_SPEECHCPP_ASR)
-        ),
-        profile_cfg.AsrStartupEngine.PARAKEET_STREAM: CpuBackend(
-            settings_for(profile_cfg.AsrStartupEngine.PARAKEET_STREAM, speech_cfg.PARAKEETCPP_STREAM_ASR)
-        ),
         profile_cfg.AsrStartupEngine.SPEECHCPP: ResidentBackend(
             settings_for(profile_cfg.AsrStartupEngine.SPEECHCPP, speech_cfg.SPEECHCPP_ASR)
         ),
@@ -65,7 +57,6 @@ def backend(
         profile_cfg.AsrStartupEngine.WHISPER_VULKAN: whisper,
         profile_cfg.AsrStartupEngine.QWEN3_ASR: qwen_asr,
         profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: asr_qwen3,
-        profile_cfg.AsrStartupEngine.GEMMA_AUDIO: gemma_audio,
     }
     return backends[engine or speech_cfg.ASR_SERVICE.engine]
 
@@ -76,23 +67,18 @@ def port(engine: profile_cfg.AsrStartupEngine | None = None) -> int:
     return {
         profile_cfg.AsrStartupEngine.COHERE: speech_cfg.COHERE_ASR.port,
         profile_cfg.AsrStartupEngine.AUDIOCPP: speech_cfg.AUDIOCPP_VAD.server_port,
-        profile_cfg.AsrStartupEngine.NEMO: speech_cfg.NEMO_SPEECHCPP_ASR.port,
-        profile_cfg.AsrStartupEngine.PARAKEET_STREAM: speech_cfg.PARAKEETCPP_STREAM_ASR.port,
         profile_cfg.AsrStartupEngine.SPEECHCPP: speech_cfg.SPEECHCPP_ASR.port,
         profile_cfg.AsrStartupEngine.PARAKEET_V3: speech_cfg.PARAKEETCPP_V3_ASR.port,
         profile_cfg.AsrStartupEngine.PARAKEET_FLUID: speech_cfg.PARAKEETCPP_FLUID_ASR.port,
         profile_cfg.AsrStartupEngine.WHISPER_VULKAN: speech_cfg.WHISPERCPP_ASR.port,
         profile_cfg.AsrStartupEngine.QWEN3_ASR: speech_cfg.QWEN3_ASR.port,
         profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: speech_cfg.AUDIOCPP_VAD.server_port,
-        profile_cfg.AsrStartupEngine.GEMMA_AUDIO: speech_cfg.GEMMA_AUDIO_ASR.port,
     }[selected]
 
 
 def model(engine: profile_cfg.AsrStartupEngine | None = None) -> Path:
     return {
         profile_cfg.AsrStartupEngine.COHERE: ResidentBackend(speech_cfg.COHERE_ASR).model(),
-        profile_cfg.AsrStartupEngine.NEMO: ResidentBackend(speech_cfg.NEMO_SPEECHCPP_ASR).model(),
-        profile_cfg.AsrStartupEngine.PARAKEET_STREAM: CpuBackend().model(),
         profile_cfg.AsrStartupEngine.SPEECHCPP: ResidentBackend(speech_cfg.SPEECHCPP_ASR).model(),
         profile_cfg.AsrStartupEngine.PARAKEET_V3: ResidentBackend(speech_cfg.PARAKEETCPP_V3_ASR).model(),
         profile_cfg.AsrStartupEngine.PARAKEET_FLUID: ResidentBackend(speech_cfg.PARAKEETCPP_FLUID_ASR).model(),
@@ -104,5 +90,4 @@ def model(engine: profile_cfg.AsrStartupEngine | None = None) -> Path:
         profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: Path(
             asr_qwen3.speech_config(speech_cfg.AUDIOCPP_VAD.server_port)["models"][0]["path"]
         ),
-        profile_cfg.AsrStartupEngine.GEMMA_AUDIO: speech_cfg.GEMMA_AUDIO_ASR.model,
     }[engine or speech_cfg.ASR_SERVICE.engine]

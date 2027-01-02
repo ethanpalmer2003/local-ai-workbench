@@ -8,9 +8,7 @@ from src.config import launcher_profiles as profile_cfg
 
 
 class PracticeSelectionTests(unittest.TestCase):
-    def test_llm_selection_is_allowlisted_and_shared_gemma_requires_same_weights(self):
-        from src.launchers.llamacpp import chat_models
-        from src.launchers.speech.asr.shared.practice_runtime import PracticeRuntime
+    def test_llm_selection_is_allowlisted(self):
         from src.launchers.speech.asr.shared.practice_selection import CatalogProviders, Selection
 
         catalog = {
@@ -24,17 +22,11 @@ class PracticeSelectionTests(unittest.TestCase):
         }
         providers = CatalogProviders(asr=lambda: catalog["asr"], tts=lambda: catalog["tts"], llm=lambda: catalog["llm"])
         controls = Selection(
-            profile_cfg.AsrStartupEngine.GEMMA_AUDIO,
+            profile_cfg.AsrStartupEngine.COHERE,
             profile_cfg.DEFAULT_TTS,
             profile_cfg.DEFAULT_MULTILINGUAL_LLM,
             providers=providers,
         )
-        runtime = PracticeRuntime.__new__(PracticeRuntime)
-        runtime.controls = controls
-        self.assertTrue(runtime.shares_gemma())
-        other = next(row for row in chat_models.catalog() if row["id"] != controls.llm)
-        controls.llm = other["id"]
-        self.assertFalse(runtime.shares_gemma())
         for key in ("C:/arbitrary.gguf", "missing"):
             with self.assertRaises(ValueError):
                 controls.select({"asr": "asr", "tts": "tts", "llm": key})
@@ -96,9 +88,7 @@ class PracticeSelectionTests(unittest.TestCase):
     def test_a_saved_llm_the_catalog_no_longer_carries_falls_back_to_the_default(self):
         from src.launchers.speech.asr.shared.practice_selection import Selection
 
-        controls = Selection(
-            profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts", "llm/multilingual_models/gemma-4-E4B-it-Q4_0"
-        )
+        controls = Selection(profile_cfg.AsrStartupEngine.COHERE, "tts", "llm/multilingual_models/gemma-4-E4B-it-Q4_0")
         self.assertEqual(controls.llm, profile_cfg.DEFAULT_LLM)
         self.assertIn("llm/multilingual_models/gemma-4-E4B-it-Q4_0", controls.error or "")
         self.assertIn(profile_cfg.DEFAULT_LLM, controls.error or "")
@@ -106,7 +96,7 @@ class PracticeSelectionTests(unittest.TestCase):
     def test_a_saved_tts_the_catalog_no_longer_carries_falls_back_to_the_default(self):
         from src.launchers.speech.asr.shared.practice_selection import Selection
 
-        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "speech/both/audiocpp/removed-tts")
+        controls = Selection(profile_cfg.AsrStartupEngine.COHERE, "speech/both/audiocpp/removed-tts")
         self.assertEqual(controls.tts, profile_cfg.DEFAULT_TTS)
         self.assertIn("speech/both/audiocpp/removed-tts", controls.error or "")
 

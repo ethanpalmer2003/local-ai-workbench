@@ -1,2 +1,6 @@
 # Catalog tools kept for explicit --reinstall but skipped by routine updates.
 # LLM engine active state lives in inference_engines.yaml. This file is for non-LLM tools only.
+- tool: speech/asr/nemo-speechcpp/vulkan
+  reason: NeMo-Speech.cpp engine deactivated. AudioCpp Vulkan covers Nemotron streaming
+- tool: speech/asr/parakeetcpp/cpu-stream
+  reason: parakeet.cpp CPU Nemotron streaming profile deactivated. CPU and Vulkan CLI builds remain

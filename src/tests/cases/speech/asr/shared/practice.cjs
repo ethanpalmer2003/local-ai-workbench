@@ -162,11 +162,7 @@ const context = browserContext({
     if (url === '/practice/models') {
       if (options.method === 'POST') selectedModels = JSON.parse(options.body);
       value = {
-        asr: [
-          { id: 'audiocpp-nemotron', framework: 'AudioCpp', label: 'Nemotron', available: true },
-          { id: 'nemo-speechcpp', framework: 'NeMo-Speech.cpp', label: 'Nemotron', available: true },
-          { id: 'parakeetcpp-nemotron-streaming', framework: 'parakeet.cpp CPU', label: 'Nemotron', available: false },
-        ],
+        asr: [{ id: 'audiocpp-nemotron', framework: 'AudioCpp', label: 'Nemotron', available: true }],
         llm: [
           { id: 'llamacpp/gemma', label: 'Gemma', available: true },
           { id: 'llamacpp/alternate', label: 'Alternate', available: true },
@@ -369,23 +365,10 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   assert.equal(elements['asr-model'].options.length, 1, 'One model across runtime conversions');
   assert.equal(elements['asr-framework'].value, 'auto');
   assert.equal(context.evaluate('resolvedAsr().id', context), 'audiocpp-nemotron');
-  elements['asr-framework'].value = 'nemo-speechcpp';
-  elements['asr-framework'].onchange();
-  assert.equal(context.evaluate('resolvedAsr().id', context), 'nemo-speechcpp');
-  await context.evaluate('loadModelChoices()', context);
-  assert.equal(elements['asr-framework'].value, 'nemo-speechcpp', 'Manual override survives refresh');
   elements['enable-asr'].checked = true;
   elements['enable-llm'].checked = true;
   await context.evaluate('applyModels()', context);
-  assert.equal(selectedModels.asr, 'nemo-speechcpp', 'Apply sends the resolved runtime profile');
-  context.evaluate(
-    "modelCatalog.asr.find(row => row.id === 'nemo-speechcpp').available = false; fillAsrRuntimes()",
-    context,
-  );
-  assert.equal(elements['asr-framework'].value, 'auto', 'Unavailable override falls back to Auto');
-  elements['asr-framework'].onchange();
-  await context.evaluate('applyModels()', context);
-  assert.equal(selectedModels.asr, 'audiocpp-nemotron');
+  assert.equal(selectedModels.asr, 'audiocpp-nemotron', 'Apply sends the resolved runtime profile');
   await context.evaluate('loadModelChoices()', context);
   const correction = elements['correction-mode'];
   assert.equal(correction.value, 'brief');

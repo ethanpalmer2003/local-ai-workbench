@@ -9,9 +9,9 @@ Scenario, matrix and measurement contract for the deployment layouts in [MULTIUS
 3. Interruption: feed ASR while TTS is generating/playing, optionally with Gemma
    still generating. Detect the new turn and cancel queued/generated speech.
 
-**10 layouts x 3 scenarios = 30 cells**, per fixed model/voice/language configuration.
-The 21 tracked ASR options/16 configured resident profiles are a separate model/runtime inventory,
-not another multiplier for this first deployment screen.
+**8 layouts x 3 scenarios = 24 cells**, per fixed model/voice/language configuration.
+The tracked ASR profiles are a separate model/runtime inventory, not another multiplier
+for this first deployment screen.
 
 Start with the validated one-AudioCpp arrangement on both chat runtimes:
 two layouts/six cells. Other layouts are conditional alternatives, not a mandatory grid.

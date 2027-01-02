@@ -78,11 +78,7 @@ def profiles(
     qwen_command: Callable[[], list[str]] | None = None,
     cohere_command: Callable[[], list[str]] | None = None,
 ) -> dict[str, tuple[list[str], Path]]:
-    """Gemma audio measured 2.53 s against Qwen's 0.19 s and has its own capability row, so it is.
-
-    not re-measured
-    here.
-    """
+    """Build the resident command map for every configured file profile and llama.cpp ASR path."""
     result = {
         name: (build_server_command(name, port), model_cfg.path(ASR_FILE_PROFILES[name].models[0]))
         for name in ASR_FILE_PROFILES

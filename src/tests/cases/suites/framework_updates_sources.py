@@ -242,6 +242,8 @@ class FrameworkUpdateSources(unittest.TestCase):
             "loom/sdk",
             "loom/serve",
             "loom/tools",
+            "speech/asr/nemo-speechcpp/vulkan",
+            "speech/asr/parakeetcpp/cpu-stream",
         }
         if platform_api.TARGET == "linux":
             expected_inactive |= {

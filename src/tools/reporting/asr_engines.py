@@ -13,7 +13,6 @@ OUTPUT = project_cfg.GENERATED_ASR_ENGINES_PAGE
 REFERENCES = (
     "References: [AudioCpp ASR](https://github.com/0xShug0/audio.cpp/blob/main/docs/asr.md), "
     "[VAD models](https://github.com/0xShug0/audio.cpp/blob/main/docs/speech_analysis.md), "
-    "[NeMo](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/main/docs/cli.md), "
     "[speech.cpp](https://github.com/nyosegawa/speech.cpp/blob/main/docs/models/qwen3-asr.md), "
     "[Whisper](https://github.com/ggml-org/whisper.cpp#voice-activity-detection-vad), "
     "[Parakeet](https://github.com/mudler/parakeet.cpp)."

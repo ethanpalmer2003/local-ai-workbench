@@ -300,7 +300,6 @@ class LaunchCommands(unittest.TestCase):
     def test_kobold_external_transcription_omits_whispermodel_flag(self):
         engines = (
             profile_cfg.AsrStartupEngine.AUDIOCPP,
-            profile_cfg.AsrStartupEngine.NEMO,
             profile_cfg.AsrStartupEngine.WHISPER_VULKAN,
             profile_cfg.AsrStartupEngine.QWEN3_ASR,
             profile_cfg.AsrStartupEngine.PARAKEET_V3,

@@ -192,7 +192,6 @@ class PracticeRuntime:
     def build(self, *, audio_service: Callable[[bool], Service] | None = None):
         engine = self.controls.engine
         shared = engine in profile_cfg.AUDIOCPP_ASR_ENGINES
-        gemma = self.shares_gemma()
         audio_factory = self.audio_service if audio_service is None else audio_service
         services = {
             SERVICE_AUDIOCPP: audio_factory(shared),
@@ -213,13 +212,13 @@ class PracticeRuntime:
             models["videogen"] = self.media_model("videogen")
         groups = service_owners(
             shared=shared,
-            gemma=gemma,
+            gemma=False,
             image=start_image is not None,
             videogen=start_comfyui is not None,
             processes=True,
         )
         owners = service_owners(
-            shared=shared, gemma=gemma, image=start_image is not None, videogen=start_comfyui is not None
+            shared=shared, gemma=False, image=start_image is not None, videogen=start_comfyui is not None
         )
         return ServiceLifecycle(
             services,
@@ -273,18 +272,8 @@ class PracticeRuntime:
     def llm_path(self):
         return chat_models.path(self.controls.llm)
 
-    def shares_gemma(self):
-        return (
-            self.controls.engine == profile_cfg.AsrStartupEngine.GEMMA_AUDIO
-            and self.llm_path() == speech_cfg.GEMMA_AUDIO_ASR.model
-        )
-
     def chat_url(self):
-        return (
-            selector.backend(self.controls.engine).url()
-            if self.shares_gemma()
-            else f"http://127.0.0.1:{speech_cfg.LLAMACPP_PRACTICE.internal_port}"
-        )
+        return f"http://127.0.0.1:{speech_cfg.LLAMACPP_PRACTICE.internal_port}"
 
     def snapshot(self):
         return {

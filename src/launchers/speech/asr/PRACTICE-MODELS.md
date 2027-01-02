@@ -5,10 +5,10 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
 ## Models
 
 - ASR model is primary. Runtime conversions share one choice. Auto prefers
-  AudioCpp, NeMo-Speech.cpp, then parakeet.cpp CPU streaming for Nemotron,
-  skipping unavailable runtimes. Other models use available implementations.
-  Manual runtime overrides persist per model. The runtime tooltip identifies
-  the registered weights. Conversions remain separate files.
+  AudioCpp for Nemotron, skipping unavailable runtimes. Other models use
+  available implementations. Manual runtime overrides persist per model. The
+  runtime tooltip identifies the registered weights. Conversions remain
+  separate files.
 - LLM and TTS choices retain their registered model identities.
 - Breeze TTS 2 has two selectable rows over the same weights: `Breeze TTS 2: voices` clones a reference voice, and `Breeze TTS 2: voice design` follows the instruction.
 - Opening the page starts only the gateway:
@@ -53,8 +53,7 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   and clears the stage toggles.
 - AudioCpp ASR/TTS share one lazy server with per-model residency. Its last unload stops the
   process.
-- Shared Gemma audio/chat uses one process only when both select the same Gemma weights. A different
-  LLM gets a separate chat server.
+- Language practice chat uses its own llama.cpp server.
 
 ### External/unowned services are preserved
 

@@ -19,9 +19,9 @@ covers the browser page loop, engine alternatives, gateway session and generated
 `--transcription-engine audiocpp-nemotron`. Alternatives `speechcpp`,
 `whispercpp-vulkan-fa` and `parakeetcpp-v3` use the same Silero settings and completed
 turns, with separate resident ASR and TTS servers. Parakeet v3 detects
-language automatically. `llamacpp-qwen-1.7b` and `llamacpp-gemma-audio` retain manual turns.
-`nemo-speechcpp` and `parakeetcpp-nemotron-streaming` retain incremental recognition
-with shared Silero. See [streaming alternatives](../../../speech/asr/NEMOTRON-STREAMING.md).
+language automatically. `llamacpp-qwen-1.7b` retains manual turns.
+`audiocpp-nemotron` and `audiocpp-qwen3` retain incremental recognition with shared
+Silero. See [streaming alternatives](../../../speech/asr/NEMOTRON-STREAMING.md).
 The shared controller is `asr/shared/turns.py`. Reuse it for new adapters.
 
 A shared bounded gateway session accepts complete 512-sample PCM16 frames, one

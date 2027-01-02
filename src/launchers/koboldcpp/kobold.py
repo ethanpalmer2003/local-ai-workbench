@@ -34,8 +34,6 @@ LOG_DIR = project_cfg.component("koboldcpp").logs_dir
 
 VULKAN_TRANSCRIPTION_ENGINES = frozenset(
     {
-        profile_cfg.AsrStartupEngine.PARAKEET_STREAM,
-        profile_cfg.AsrStartupEngine.NEMO,
         profile_cfg.AsrStartupEngine.SPEECHCPP,
         profile_cfg.AsrStartupEngine.WHISPER_VULKAN,
         profile_cfg.AsrStartupEngine.PARAKEET_V3,
