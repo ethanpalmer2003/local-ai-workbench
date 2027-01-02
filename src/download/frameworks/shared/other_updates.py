@@ -595,7 +595,7 @@ def install_desktop(tool: ToolSpec, dest_dir: Path, version: str, *, hooks: shar
     installer.unlink(missing_ok=True)
 
 
-def _desktop_is_current(local: str, latest: str) -> bool:
+def _desktop_is_current(local: str | None, latest: str | None) -> bool:
     if not local or not latest:
         return False
     if local == latest:
