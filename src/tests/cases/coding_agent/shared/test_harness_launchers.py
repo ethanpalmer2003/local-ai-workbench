@@ -46,6 +46,36 @@ class HarnessLauncherTests(unittest.TestCase):
                 self.assertIn("function resyncOpenSession()", path.read_text(encoding="utf-8"))
             self.assertTrue(freehand_patch.ensure_web_resume(root))
 
+    def test_freehand_web_timeouts_patch_removes_abort_timers(self):
+        from src.config.coding_agent import freehand_patch
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            folders = (
+                root / "src" / "freehand" / "web",
+                root / "desktop" / "runtime" / "freehand" / "_internal" / "freehand" / "web",
+                root
+                / "desktop"
+                / "dist"
+                / "win-unpacked"
+                / "resources"
+                / "freehand"
+                / "_internal"
+                / "freehand"
+                / "web",
+            )
+            for folder_base in folders:
+                folder_base.mkdir(parents=True, exist_ok=True)
+                for name, replacements in freehand_patch.WEB_TIMEOUT_REPLACEMENTS.items():
+                    (folder_base / name).write_text(
+                        "\n".join(old for old, _new in replacements) + "\n", encoding="utf-8"
+                    )
+            self.assertTrue(freehand_patch.ensure_web_timeouts(root))
+            for folder_base in folders:
+                for name, marker in freehand_patch.WEB_TIMEOUT_MARKERS.items():
+                    self.assertNotIn(marker, (folder_base / name).read_text(encoding="utf-8"))
+            self.assertTrue(freehand_patch.ensure_web_timeouts(root))
+
     def test_freehand_prompt_hook_patches_source_and_packaged_bundles(self):
         from src.config.coding_agent import freehand_patch
 

@@ -1,12 +1,8 @@
 """Idempotent local patches for the managed FreeHand source checkout.
 
-FreeHand's web UI opens one EventSource per session. Mobile browsers can suspend that stream when a
-tab is backgrounded, which leaves the live turn and its elapsed timer frozen even after the server
-has finished. The patch reloads the open session from its snapshot when the page returns, reconnects,
-or comes back online.
-
-The upstream hook API has no prompt or context event. A second patch adds a prompt hook whose stdout
-is appended to the first model request of each user turn, so the response reminder reaches FreeHand.
+The web patch reloads the open session when a backgrounded tab returns, reconnects, or comes back
+online, and removes abort timers so slow local sessions and checks never time out. A second patch
+adds a prompt hook whose stdout is appended to the first model request of each user turn.
 """
 
 import hashlib
@@ -61,6 +57,92 @@ def _window_bounds_text(text: str) -> str | None:
     if "process.env.FREEHAND_WINDOW_MODE" in text:
         return text
     return None
+
+
+WEB_TIMEOUT_REPLACEMENTS: dict[str, tuple[tuple[str, str], ...]] = {
+    "app.js": (
+        ("  const timeout = setTimeout(() => controller.abort(), 30000);\n", ""),
+        (
+            """    if (controller.signal.aborted) {
+      throw Object.assign(new Error("The conversation took too long to open. Try again."), { code: "timeout" });
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
+""",
+            """    throw err;
+  }
+""",
+        ),
+    ),
+    "state.js": (
+        (
+            "      const abort = new AbortController();\n      const timeout = setTimeout(() => abort.abort(), 15000);\n",
+            "",
+        ),
+        ('          signal: abort.signal, priority: "high",\n', '          priority: "high",\n'),
+        ("      } finally { clearTimeout(timeout); }\n", "      }\n"),
+    ),
+    "workbench.js": (
+        (
+            """      let timer;
+      try {
+        // Bound what the person waits for even during DNS resolution or a sign-in refresh.
+        const got = await Promise.race([post("connection-models", { id }, sid), new Promise((resolve, reject) => {
+          timer = setTimeout(() => reject(Object.assign(new Error("Connection check timed out. Try again later."),
+            { code: "discovery_timeout" })), 5000);
+        })]);
+""",
+            """      try {
+        const got = await post("connection-models", { id }, sid);
+""",
+        ),
+        ("        clearTimeout(timer);\n", ""),
+    ),
+}
+WEB_TIMEOUT_MARKERS = {
+    "app.js": "The conversation took too long to open",
+    "state.js": "abort.abort(), 15000",
+    "workbench.js": "timer = setTimeout(() => reject(Object.assign(new Error",
+}
+
+
+def _web_directories(framework_dir: Path) -> list[Path]:
+    folders = [framework_dir / "src" / "freehand" / "web"]
+    runtime = framework_dir / "desktop" / "runtime" / "freehand" / "_internal" / "freehand" / "web"
+    if runtime.is_dir():
+        folders.append(runtime)
+    dist = framework_dir / "desktop" / "dist"
+    if dist.is_dir():
+        folders.extend(sorted(dist.glob("*-unpacked/resources/freehand/_internal/freehand/web")))
+    return folders
+
+
+def ensure_web_timeouts(framework_dir: Path) -> bool:
+    """Remove FreeHand web abort timers from source and packaged bundles."""
+    targets = [
+        folder / name
+        for folder in _web_directories(framework_dir)
+        for name in WEB_TIMEOUT_REPLACEMENTS
+        if (folder / name).is_file()
+    ]
+    if not targets:
+        return False
+    patched = False
+    for path in targets:
+        text = path.read_text(encoding="utf-8")
+        updated = text
+        for old, new in WEB_TIMEOUT_REPLACEMENTS[path.name]:
+            if old in updated:
+                updated = updated.replace(old, new, 1)
+        if updated != text:
+            atomic.write_text(path, updated)
+            patched = True
+        if WEB_TIMEOUT_MARKERS[path.name] in updated:
+            return False
+        patched = True
+    return patched
 
 
 def _web_resume_targets(framework_dir: Path) -> list[Path]:

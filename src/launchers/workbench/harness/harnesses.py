@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 import requests
 
+from src.config import launcher_base as base_cfg
 from src.config import project_config as project_cfg
 from src.config.coding_agent import clients as agent_clients
 from src.config.shared import speech_views
@@ -130,18 +131,17 @@ def _shutdown_freehand() -> None:
         return
     port, token = state
     response = requests.post(
-        f"http://127.0.0.1:{port}/api/shutdown", headers={"Authorization": f"Bearer {token}"}, json={}, timeout=5
+        f"http://127.0.0.1:{port}/api/shutdown",
+        headers={"Authorization": f"Bearer {token}"},
+        json={},
+        timeout=base_cfg.LOCAL_REQUEST_TIMEOUT_S,
     )
     if response.status_code == 409:
         raise RuntimeError("FreeHand is busy; finish the running turn before switching routes.")
     if not response.ok:
         raise RuntimeError(f"FreeHand shutdown returned HTTP {response.status_code}")
-    deadline = time.monotonic() + 10
-    while time.monotonic() < deadline:
-        if not launch_util.port_listening(port):
-            return
+    while launch_util.port_listening(port):
         time.sleep(0.1)
-    raise RuntimeError("FreeHand did not stop")
 
 
 def _start_freehand(
@@ -161,18 +161,13 @@ def _start_freehand(
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=60,
             check=False,
         )
         if result.returncode != 0:
             lines = (result.stderr or result.stdout or "").strip().splitlines()
             raise RuntimeError(f"FreeHand web failed to start: {lines[-1] if lines else 'no output'}")
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline:
-            if _freehand_upstream() is not None:
-                return
+        while _freehand_upstream() is None:
             time.sleep(0.1)
-        raise RuntimeError("FreeHand web started but its loopback address did not answer")
 
 
 def _web_managed(harness_id: str) -> bool:

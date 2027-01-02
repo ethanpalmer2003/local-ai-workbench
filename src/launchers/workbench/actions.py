@@ -105,7 +105,7 @@ def _url(service_id: str, internal: bool = False) -> str:
 
 
 def _post(url: str, path: str, payload: dict[str, Any]) -> dict[str, Any]:
-    response = requests.post(url + path, json=payload, timeout=120)
+    response = requests.post(url + path, json=payload, timeout=base_cfg.LOCAL_REQUEST_TIMEOUT_S)
     if not response.ok:
         raise RuntimeError(f"{path} answered {response.status_code}: {response.text[:200]}")
     return response.json() if response.content else {}

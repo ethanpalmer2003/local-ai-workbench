@@ -13,6 +13,8 @@ from src.config.models.ids import ModelId
 from src.config.speech.both.audiocpp import server as audio_server_cfg
 from src.shared.platform import api as platform_api
 
+LOCAL_REQUEST_TIMEOUT_S: float = 1_000_000_000.0
+
 
 class ServiceMode(str, Enum):
     SERVER = "server"

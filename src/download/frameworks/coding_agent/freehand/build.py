@@ -28,6 +28,7 @@ def _build(
     if not (root / "pyproject.toml").is_file() or not (desktop / "package.json").is_file():
         raise FileNotFoundError(f"FreeHand source checkout missing at {root}")
     freehand_patch.ensure_web_resume(root)
+    freehand_patch.ensure_web_timeouts(root)
     freehand_patch.ensure_prompt_hook(root)
     freehand_patch.ensure_window_mode(root)
     uv = which_executable("uv")

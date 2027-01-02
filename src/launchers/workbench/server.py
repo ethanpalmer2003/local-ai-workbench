@@ -331,7 +331,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         url = f"http://127.0.0.1:{port}/{tail}" + (f"?{query}" if query else "")
         request_fn = requests.request if self.seams.request is None else self.seams.request
         try:
-            upstream = request_fn(method, url, data=body, headers=headers, stream=True, timeout=120)
+            upstream = request_fn(
+                method, url, data=body, headers=headers, stream=True, timeout=base_cfg.LOCAL_REQUEST_TIMEOUT_S
+            )
         except requests.RequestException as error:
             self._proxy_unavailable(service_id, port, error)
             return
@@ -517,7 +519,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 f"http://127.0.0.1:{port}/v1/images/generations",
                 data=json.dumps(body).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
-                timeout=300,
+                timeout=base_cfg.LOCAL_REQUEST_TIMEOUT_S,
             )
         except requests.RequestException as error:
             self._proxy_unavailable("sdcpp", port, error)

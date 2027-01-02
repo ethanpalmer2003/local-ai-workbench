@@ -17,7 +17,7 @@ Sources: Tracked test modules under `src/tests/cases` and the first heading of e
 | [shared/benchmarks](cases/shared/benchmarks) | 13    |                                 |                    |
 | [shared/gate](cases/shared/gate)             | 18    |                                 |                    |
 | [shared/models](cases/shared/models)         | 7     |                                 |                    |
-| [shared/platform](cases/shared/platform)     | 3     |                                 |                    |
+| [shared/platform](cases/shared/platform)     | 4     |                                 |                    |
 | [shared/regression](cases/shared/regression) | 3     |                                 |                    |
 | [shared/reports](cases/shared/reports)       | 2     |                                 |                    |
 | [shared/runtime](cases/shared/runtime)       | 13    |                                 |                    |

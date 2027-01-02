@@ -34,8 +34,8 @@ from src.shared.platform import api as platform_api
 RequestScope = Callable[[str, str], AbstractContextManager[object]]
 ServerFactory = Callable[[tuple[str, int], type[BaseHTTPRequestHandler]], Any]
 
-STREAM_TIMEOUT = 300
-RELAY_TIMEOUT = 120
+STREAM_TIMEOUT = base_cfg.LOCAL_REQUEST_TIMEOUT_S
+RELAY_TIMEOUT = base_cfg.LOCAL_REQUEST_TIMEOUT_S
 
 
 _HOP_BY_HOP_REQUEST_HEADERS = ("host", "content-length", "connection")

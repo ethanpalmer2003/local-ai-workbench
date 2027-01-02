@@ -575,6 +575,7 @@ def prepare_freehand(
     write_freehand_config(provider, providers=provider_list, client=selected)
     _write_freehand_keys(selected.home, provider, provider_list, api_key)
     freehand_patch.ensure_web_resume(selected.framework_dir)
+    freehand_patch.ensure_web_timeouts(selected.framework_dir)
     freehand_patch.ensure_prompt_hook(selected.framework_dir)
     freehand_patch.ensure_window_mode(selected.framework_dir)
     skills_config.sync(selected.home / "skills")

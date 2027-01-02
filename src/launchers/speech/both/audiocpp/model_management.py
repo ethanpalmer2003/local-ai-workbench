@@ -7,6 +7,7 @@ from typing import Any
 
 import requests
 
+from src.config import launcher_base as base_cfg
 from src.config import project_config as project_cfg
 from src.launchers.shared.services import native
 from src.launchers.speech.both.audiocpp.tts_server import audio_environment
@@ -44,6 +45,6 @@ def start(config: dict[str, Any], port: int):
 
 
 def post(url: str, action: str, model: dict[str, Any]):
-    response = requests.post(url + "/v1/models/" + action, json=model, timeout=120)
+    response = requests.post(url + "/v1/models/" + action, json=model, timeout=base_cfg.LOCAL_REQUEST_TIMEOUT_S)
     response.raise_for_status()
     return response.json()

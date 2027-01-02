@@ -47,7 +47,7 @@ from src.shared.http_server import QuietLog
 
 Payload = dict[str, object]
 
-UPSTREAM_TIMEOUT = 300
+UPSTREAM_TIMEOUT = base_cfg.LOCAL_REQUEST_TIMEOUT_S
 
 
 @dataclass(frozen=True)

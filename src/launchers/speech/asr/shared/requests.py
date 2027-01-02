@@ -10,6 +10,7 @@ from typing import Any
 
 import requests
 
+from src.config import launcher_base as base_cfg
 from src.launchers.shared.transport.multipart import audio_upload
 
 type Transport = Callable[..., Any]
@@ -88,6 +89,6 @@ def post(
     }
     forwarded["Content-Type"] = content_type
     send = requests.post if transport is None else transport
-    response = send(url, data=body, headers=forwarded, timeout=120)
+    response = send(url, data=body, headers=forwarded, timeout=base_cfg.LOCAL_REQUEST_TIMEOUT_S)
     response.raise_for_status()
     return response.content, response.headers.get("Content-Type", "application/json")

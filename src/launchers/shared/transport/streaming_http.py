@@ -9,13 +9,16 @@ import threading
 from typing import Any
 from urllib.parse import urlsplit
 
+from src.config import launcher_base as base_cfg
+
 
 class StreamingPost:
-    def __init__(self, url: str, timeout: float = 15):
+    def __init__(self, url: str, timeout: float | None = None):
         address = urlsplit(url)
         if address.scheme != "http" or not address.hostname:
             raise ValueError("StreamingPost requires an HTTP URL")
-        self.connection = http.client.HTTPConnection(address.hostname, address.port, timeout=timeout)
+        bounded = base_cfg.LOCAL_REQUEST_TIMEOUT_S if timeout is None else timeout
+        self.connection = http.client.HTTPConnection(address.hostname, address.port, timeout=bounded)
         self.target = address.path + ("?" + address.query if address.query else "")
         self.events: queue.Queue[dict[str, Any]] = queue.Queue()
         self.done = threading.Event()
