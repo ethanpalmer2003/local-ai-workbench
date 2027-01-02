@@ -618,8 +618,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
 
 def warm_static_caches() -> None:
-    """Populate page metadata and review caches before the first page request."""
-    for path in ("/api/ui", "/api/review"):
+    """Populate status, page metadata and review caches before the first page request."""
+    for path in ("/api/status", "/api/ui", "/api/review"):
         try:
             API_ROUTES[path]()
         except Exception as error:
