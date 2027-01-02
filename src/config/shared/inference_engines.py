@@ -12,6 +12,7 @@ optimization.
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -268,14 +269,14 @@ def _entry(raw: object, index: int) -> Engine:
     )
 
 
-def _document() -> dict[str, object]:
+def _document() -> dict[str, Any]:
     raw = yaml.safe_load(RECORDS_PATH.read_text(encoding="utf-8")) or {}
     if not isinstance(raw, dict):
         raise ValueError("Inference engines must be a mapping with engines and default_stack")
     return raw
 
 
-def default_stack_data() -> dict[str, object]:
+def default_stack_data() -> dict[str, Any]:
     """The default coding stack block from the one inference engine YAML."""
     raw = _document().get("default_stack")
     if not isinstance(raw, dict):
