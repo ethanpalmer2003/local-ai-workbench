@@ -11,7 +11,7 @@ from src.config import launcher_speech as speech_cfg
 from src.config.coding_agent import clients as coding_clients
 from src.config.llamacpp import profiles as llamacpp_profiles
 from src.config.models import api as model_cfg
-from src.config.shared import framework_taxonomy, memory_units, speech_views
+from src.config.shared import memory_units, speech_views
 from src.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from src.launchers.shared.services.service_lifecycle import (
     DEFAULT_MODE,
@@ -215,11 +215,10 @@ def _coding_rows() -> list[dict[str, object]]:
 
 
 def _listener_rows() -> list[dict[str, object]]:
-    title = framework_taxonomy.TOOL_LEAF_TITLES["chat-interfaces"]
     return [
         {
             "id": service_id,
-            "title": title,
+            "title": f"Interfaces: {SERVICE_PRESENTATION[service_id][0]}",
             "service_id": service_id,
             "listener_service": service_id,
             "framework": service_id,

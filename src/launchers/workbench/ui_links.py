@@ -3,13 +3,7 @@
 from src.config import launcher_base as base_cfg
 from src.config.shared import speech_views
 from src.download.frameworks.framework_catalog import active_service_ids
-from src.launchers.workbench.endpoints import (
-    ALL_SERVICE_ENDPOINTS,
-    LISTENER_ENDPOINTS,
-    SERVICE_ENDPOINTS,
-    ServiceEndpoint,
-    gateway_href,
-)
+from src.launchers.workbench.endpoints import ALL_SERVICE_ENDPOINTS, SERVICE_ENDPOINTS, ServiceEndpoint, gateway_href
 
 LLAMA_UI_ROUTE = "/ui/llama/"
 KOBOLD_LITE_ROUTE = "/gateway/koboldcpp/"
@@ -82,7 +76,6 @@ def ui_links() -> dict[str, list[dict[str, object]]]:
     services: list[dict[str, object]] = [
         _service_row(service_id, SERVICE_ENDPOINTS[service_id]) for service_id in ordered_ids
     ]
-    services.append(_service_row("openwebui", LISTENER_ENDPOINTS["openwebui"]))
     workbench.sort(key=lambda row: str(row["label"]).casefold())
     services.sort(key=lambda row: str(row["label"]).casefold())
     return {"workbench": workbench, "services": services}

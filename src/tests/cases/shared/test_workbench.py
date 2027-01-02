@@ -442,7 +442,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(len(multilingual["LLM: Multilingual"]["models"]), 1)
         self.assertEqual(len(multilingual["TTS: Multilingual"]["models"]), 2)
         self.assertEqual([row["id"] for row in ui["listeners"]], ["koboldcpp", "openwebui"])
-        self.assertEqual([row["title"] for row in ui["listeners"]], ["Interfaces: Chat", "Interfaces: Chat"])
+        self.assertEqual([row["title"] for row in ui["listeners"]], ["Interfaces: KoboldCpp", "Interfaces: Open WebUI"])
         self.assertEqual([row["framework"] for row in ui["listeners"]], ["koboldcpp", "openwebui"])
         self.assertEqual([row["model_state"] for row in ui["listeners"]], ["none", "none"])
         self.assertEqual(coding["llm-coding-dense"]["service_id"], "llamacpp")
@@ -472,6 +472,9 @@ class WorkbenchApiTests(unittest.TestCase):
         )
         links = cast(dict[str, list[dict[str, str]]], ui["links"])
         self.assertEqual([row["label"] for row in links["workbench"]], ["Kobold Lite", "UI: Llama"])
+        service_ids = [row["id"] for row in links["services"]]
+        self.assertEqual(len(service_ids), len(set(service_ids)))
+        self.assertEqual(service_ids.count("openwebui"), 1)
         self.assertEqual(
             [row["label"] for row in links["services"]],
             sorted((row["label"] for row in links["services"]), key=str.casefold),
