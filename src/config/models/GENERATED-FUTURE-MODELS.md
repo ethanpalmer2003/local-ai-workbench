@@ -144,4 +144,14 @@ watch:
   release_note: Qwen-Audio-4 was released on December 30, 2026 as three API-only models. Qwen previously released open-weight
     audio models such as Qwen3-ASR, but this generation is closed-weight and API-only. Watch for open-weight releases. Nothing
     is downloadable now.
+  upcoming_models:
+  - expected_release: CES, Tuesday January 5, 2027
+    model: Nemotron 4 Super
+    sizes:
+    - 2T-A100B
+    - 422B-A24B
+    - 100B-A5B
+    tracked_size: 100B-A5B
+    tracking_rule: Track Nemotron 4 Super variants at 100B total parameters and below. Only 100B-A5B qualifies.
+    source: https://x.com/KCapitalx/status/2139054592952606989
 ```
