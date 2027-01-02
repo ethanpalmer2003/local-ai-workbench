@@ -20,4 +20,5 @@ runs exempt.
 
 - `src/tests/cases/probes/workbench_vram.py` measures workbench combination VRAM, runs the
   chat-then-image flow when LLM and image are active, and with `--defaults` measures generation peaks
-  for the plain workbench defaults, excluding video.
+  for the plain workbench defaults, excluding video. Its default probe is the standard default-table
+  row on Windows and Linux. comparison probes never replace that row.

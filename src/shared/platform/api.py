@@ -202,6 +202,11 @@ def launch_detached_build(name: str, command_text: str, argv: list[str], cwd: Pa
     return _launch.launch_detached_build(name, command_text, argv, cwd, base_dir)
 
 
+def start_freehand_web(cli: Path, *, env: Mapping[str, str], cwd: str, log_path: Path) -> None:
+    """Start the FreeHand web daemon outside the Workbench process lifetime."""
+    return _launch.start_freehand_web(cli, env=env, cwd=cwd, log_path=log_path)
+
+
 def gpu_memory_snapshot(pid: int | None = None) -> "GpuMemorySnapshot | None":
     """Snapshot adapter and optional process GPU memory for the chosen target."""
     return target_module("src.launchers.runtime", "gpu_memory").gpu_memory_snapshot(pid)

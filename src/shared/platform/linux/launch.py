@@ -5,6 +5,7 @@ import os
 import signal
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ __all__ = [
     "make_executable",
     "process_kill_command",
     "set_console_title",
+    "start_freehand_web",
     "visible_console_options",
 ]
 
@@ -117,3 +119,32 @@ def launch_detached_build(name: str, command_text: str, argv: list[str], cwd: Pa
     """Start a detached Linux build process in its own session."""
     del name, command_text, base_dir
     subprocess.Popen(argv, cwd=cwd, start_new_session=True)
+
+
+FREEHAND_UNIT = "ai-workbench-freehand-web"
+
+
+def start_freehand_web(cli: Path, *, env: Mapping[str, str], cwd: str, log_path: Path) -> None:
+    """Start the FreeHand web daemon in its own transient systemd user service."""
+    subprocess.run(["systemctl", "--user", "stop", f"{FREEHAND_UNIT}.service"], capture_output=True, check=False)
+    command = [
+        "systemd-run",
+        "--user",
+        "--quiet",
+        "--unit",
+        FREEHAND_UNIT,
+        "--collect",
+        "--property=Type=simple",
+        "--property=Restart=no",
+        f"--property=WorkingDirectory={cwd}",
+        f"--property=StandardOutput=append:{log_path}",
+        f"--property=StandardError=append:{log_path}",
+    ]
+    for key, value in env.items():
+        command.extend(["--setenv", f"{key}={value}"])
+    command.extend(["--", str(cli), "web", "--daemon"])
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        lines = (result.stderr or result.stdout or "").strip().splitlines()
+        detail = lines[-1] if lines else f"exit {result.returncode}"
+        raise RuntimeError(f"FreeHand web failed to start: {detail}")

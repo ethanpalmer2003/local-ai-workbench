@@ -153,19 +153,12 @@ def _start_freehand(
         env = _freehand_config_env(provider, api_key, providers)
         if _freehand_upstream() is not None:
             return
-        result = subprocess.run(
-            [str(agent_clients.FREEHAND_CLIENT.cli), "web", "--background", "--json"],
-            cwd=str(project_cfg.BASE_DIR),
+        platform_api.start_freehand_web(
+            agent_clients.FREEHAND_CLIENT.cli,
             env=env,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
+            cwd=str(project_cfg.BASE_DIR),
+            log_path=agent_clients.FREEHAND_CLIENT.home / "web.log",
         )
-        if result.returncode != 0:
-            lines = (result.stderr or result.stdout or "").strip().splitlines()
-            raise RuntimeError(f"FreeHand web failed to start: {lines[-1] if lines else 'no output'}")
         while _freehand_upstream() is None:
             time.sleep(0.1)
 

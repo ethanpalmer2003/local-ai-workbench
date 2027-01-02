@@ -734,6 +734,8 @@ def record_vram_measurement(
         resources = resource_snapshot()
     records = _read_records(path)
     entry = _entry_for(records, model_id, selected_framework, selected_build, stage)
+    if _source_priority(entry.get("source_kind")) > _source_priority(source_kind):
+        return
     entry.update(
         metric=metric,
         process_peak_mb=_round_mb(process_peak_mb),
@@ -752,6 +754,14 @@ def record_vram_measurement(
         updated=_timestamp(),
     )
     _write_records(path, records)
+
+
+SOURCE_PRIORITY = {"workbench_vram_default": 3, "workbench_vram_combination": 2}
+
+
+def _source_priority(source_kind: object) -> int:
+    """Higher priority probe kinds own the table row when both are present."""
+    return SOURCE_PRIORITY.get(str(source_kind or ""), 0)
 
 
 def _summary_peak_mb(summary: Mapping[str, Any] | None, *stages: str) -> float | None:

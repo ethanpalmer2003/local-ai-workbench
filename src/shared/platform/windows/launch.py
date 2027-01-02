@@ -2,6 +2,7 @@
 
 import ctypes
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,7 @@ __all__ = [
     "make_executable",
     "process_kill_command",
     "set_console_title",
+    "start_freehand_web",
     "visible_console_options",
 ]
 
@@ -125,3 +127,22 @@ def launch_detached_build(name: str, command_text: str, argv: list[str], cwd: Pa
     del argv
     titled = f"title {base_dir.as_posix()} build: {name} && echo [BUILD] {name} && {command_text}"
     subprocess.Popen(["cmd.exe", "/k", titled], cwd=cwd, creationflags=subprocess.CREATE_NEW_CONSOLE)
+
+
+def start_freehand_web(cli: Path, *, env: Mapping[str, str], cwd: str, log_path: Path) -> None:
+    """Start the detached FreeHand web daemon through its own background launcher."""
+    _ = log_path
+    result = subprocess.run(
+        [str(cli), "web", "--background", "--json"],
+        cwd=cwd,
+        env=dict(env),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if result.returncode != 0:
+        lines = (result.stderr or result.stdout or "").strip().splitlines()
+        detail = lines[-1] if lines else "no output"
+        raise RuntimeError(f"FreeHand web failed to start: {detail}")

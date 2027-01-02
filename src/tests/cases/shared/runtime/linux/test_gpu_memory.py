@@ -113,6 +113,37 @@ class LinuxGpuMemoryTests(unittest.TestCase):
         self.assertEqual(snapshot.total_mb, 16000.0)
         self.assertEqual(snapshot.adapter_id, "card1")
 
+    def test_fast_counter_reads_sysfs_adapter_without_a_process(self):
+        with (
+            mock.patch("src.launchers.runtime.linux.gpu_memory._sysfs_memory", return_value=(100.0, 16000.0, "card1")),
+            gpu_memory.adapter_counter() as counter,
+        ):
+            snapshot = gpu_memory.parse_adapter_counter(counter)
+        assert snapshot is not None
+        self.assertEqual(snapshot.used_mb, 100.0)
+        self.assertEqual(snapshot.total_mb, 16000.0)
+        self.assertIsNone(snapshot.process_used_mb)
+        self.assertEqual(snapshot.adapter_id, "card1")
+
+    def test_fast_counter_reads_fdinfo_for_the_target_process(self):
+        with (
+            mock.patch("src.launchers.runtime.linux.gpu_memory._sysfs_memory", return_value=(100.0, 16000.0, "card1")),
+            mock.patch("src.launchers.runtime.linux.gpu_memory._card_pdev", return_value="0000:03:00.0"),
+            mock.patch("src.launchers.runtime.linux.gpu_memory._fdinfo_pid_kib", return_value=512 * 1024),
+            gpu_memory.adapter_counter() as counter,
+        ):
+            snapshot = gpu_memory.parse_process_counter(counter, 321)
+        assert snapshot is not None
+        self.assertEqual(snapshot.process_used_mb, 512.0)
+        self.assertEqual(snapshot.used_mb, 100.0)
+
+    def test_adapter_gpu_snapshot_uses_the_linux_sysfs_counter(self):
+        with mock.patch("src.launchers.runtime.linux.gpu_memory._sysfs_memory", return_value=(100.0, 16000.0, "card1")):
+            snapshot = gpu_memory.adapter_gpu_memory_snapshot()
+        assert snapshot is not None
+        self.assertEqual(snapshot.used_mb, 100.0)
+        self.assertIsNone(snapshot.process_used_mb)
+
     def test_rocm_snapshot_sysfs_fallback_keeps_process_usage(self):
         with (
             mock.patch("src.launchers.runtime.linux.gpu_memory._get_rocm_memory", return_value=None),

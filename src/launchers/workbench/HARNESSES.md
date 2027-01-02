@@ -13,7 +13,7 @@ runs the gateway on the same host.
 
 | Harness | Gateway | Loopback web server |
 | --- | --- | --- |
-| FreeHand | `http://<host>:5100/` | `freehand web --background`, address in `$FREEHAND_HOME/web.json` |
+| FreeHand | `http://<host>:5100/` | `freehand web --daemon` in its own transient systemd user service on Linux, `freehand web --background` on Windows. address in `$FREEHAND_HOME/web.json` |
 | Pi | `http://<host>:5102/` | `pi-web` on Bun, web `127.0.0.1:8504`, sessiond `8506` |
 | Oppi | `http://<host>:5103/` | `pi-web` on Bun with the Oppi extension, web `8505`, sessiond `8507` |
 

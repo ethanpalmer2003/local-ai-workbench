@@ -318,6 +318,33 @@ class WorkbenchModelTests(unittest.TestCase):
             )
             self.assertEqual(vram_estimate.read_measured_vram(path=path), {"z/model": 300.0})
 
+    def test_standard_workbench_default_probe_owns_the_measurement_row(self):
+        from src.launchers.shared.services import vram_estimate
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "measurements.json"
+            vram_estimate.record_vram_measurement(
+                "z/model",
+                "sdcpp",
+                "image",
+                process_peak_mb=111.0,
+                build="vulkan",
+                source_kind="workbench_vram_default",
+                path=path,
+            )
+            vram_estimate.record_vram_measurement(
+                "z/model",
+                "sdcpp",
+                "image",
+                process_peak_mb=222.0,
+                build="vulkan",
+                source_kind="image_backend_compare",
+                path=path,
+            )
+            row = vram_estimate.read_vram_measurements(path=path)[0]
+            self.assertEqual(row["process_peak_mb"], 111.0)
+            self.assertEqual(row["source_kind"], "workbench_vram_default")
+
     def test_legacy_measurement_file_reads_as_load_records(self):
         from src.launchers.shared.services import vram_estimate
 

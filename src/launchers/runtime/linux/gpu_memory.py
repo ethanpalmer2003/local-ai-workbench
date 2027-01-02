@@ -296,27 +296,53 @@ def gpu_process_usage() -> list[GpuProcessUsage]:
     return _fdinfo_process_vram()
 
 
+class LinuxAdapterCounter:
+    """Stateless Linux counter: each read samples sysfs and the target fdinfo."""
+
+    def __enter__(self) -> "LinuxAdapterCounter":
+        return self
+
+    def __exit__(self, *_args: object) -> None:
+        return None
+
+    def samples(self) -> None:
+        return None
+
+
+def _fast_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:
+    memory = _sysfs_memory()
+    if memory is None:
+        return None
+    used_mb, total_mb, adapter_id = memory
+    process_mb = None
+    if pid is not None:
+        kib = _fdinfo_pid_kib(Path("/proc") / str(pid) / "fdinfo", _card_pdev(adapter_id))
+        if kib > 0:
+            process_mb = round(kib / 1024, 1)
+    return GpuMemorySnapshot(used_mb, total_mb, process_mb, adapter_id=adapter_id)
+
+
 def adapter_counter() -> GpuAdapterCounter:
-    """Linux has no persistent performance-counter adapter sampler."""
-    raise RuntimeError("Persistent adapter counter sampling is unavailable on this target")
+    """Create the Linux sysfs/fdinfo counter."""
+    return LinuxAdapterCounter()
 
 
 def parse_adapter_counter(counter: GpuAdapterCounter) -> GpuMemorySnapshot | None:
-    """Linux has no persistent adapter counter to parse."""
-    del counter
-    return None
+    """Read the current adapter-only sysfs snapshot."""
+    _ = counter
+    return _fast_snapshot()
 
 
 def parse_process_counter(counter: GpuAdapterCounter, pid: int) -> GpuMemorySnapshot | None:
-    """Linux has no persistent process counter to parse."""
-    del counter, pid
-    return None
+    """Read the current adapter and target-process fdinfo snapshot."""
+    _ = counter
+    return _fast_snapshot(pid)
 
 
 def adapter_gpu_memory_snapshot() -> GpuMemorySnapshot | None:
-    """Linux has no adapter-only persistent counter snapshot."""
-    return None
+    """Adapter-only sysfs snapshot for settle checks and post-request rows."""
+    return _fast_snapshot()
 
 
-ADAPTER_COUNTER_SOURCE = "persistent adapter counter"
-PROCESS_COUNTER_SOURCE = "persistent process counter"
+ADAPTER_COUNTER_SOURCE = "Linux sysfs adapter counter"
+PROCESS_COUNTER_SOURCE = "Linux fdinfo process counter"

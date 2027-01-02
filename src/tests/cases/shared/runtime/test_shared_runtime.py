@@ -13,6 +13,7 @@ from email import policy
 from email.parser import BytesParser
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 import psutil
 
@@ -182,6 +183,34 @@ class PosixProcessTests(unittest.TestCase):
         from src.shared.platform.linux import launch as linux_launch
 
         linux_launch._parent_death_signal(None)
+
+    def test_linux_freehand_service_uses_a_transient_systemd_unit(self):
+        from src.shared.platform.linux import launch as linux_launch
+
+        calls: list[list[str]] = []
+
+        def fake_run(command, **_kwargs):
+            calls.append(list(command))
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        with mock.patch("src.shared.platform.linux.launch.subprocess.run", side_effect=fake_run):
+            linux_launch.start_freehand_web(
+                Path("/cli"),
+                env={"FREEHAND_HOME": "freehand-home", "PATH": "/bin"},
+                cwd="/repo",
+                log_path=Path("freehand-home/web.log"),
+            )
+        self.assertEqual(calls[0][:3], ["systemctl", "--user", "stop"])
+        command = calls[1]
+        self.assertEqual(command[:2], ["systemd-run", "--user"])
+        self.assertIn("ai-workbench-freehand-web", command)
+        self.assertIn("--collect", command)
+        self.assertIn("--property=Type=simple", command)
+        self.assertIn("--property=WorkingDirectory=/repo", command)
+        self.assertIn("--property=StandardOutput=append:freehand-home/web.log", command)
+        self.assertIn("--setenv", command)
+        self.assertIn("FREEHAND_HOME=freehand-home", command)
+        self.assertEqual(command[-3:], ["/cli", "web", "--daemon"])
 
     def test_linux_listening_pids_reads_psutil_connections(self):
         from src.shared.platform.linux import processes as linux_processes
