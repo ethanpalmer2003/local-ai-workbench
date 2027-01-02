@@ -275,9 +275,10 @@ input[type="search"] {
 button.notes-button { min-height: 0; padding: var(--control-pad-y) var(--control-pad-x); border-radius: var(--radius-sm); font-size: var(--font-xs); color: var(--dim); }
 button.notes-button:hover { color: var(--fg); }
 .notes-popover { position: fixed; z-index: 50; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel); box-shadow: 0 10px 30px rgb(0 0 0 / 35%); font-size: var(--font-sm); white-space: normal; overflow-wrap: anywhere; }
-.memory-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
+#memory-panel .card { width: 100%; }
+.memory-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .memory-group { gap: 4px; }
-.memory-row { display: flex; align-items: baseline; gap: 8px; }
+.memory-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .memory-row strong { margin-left: auto; font-size: var(--font-base); font-variant-numeric: tabular-nums; }
 .runtime-toggle { min-height: var(--control-height); padding: var(--control-pad-y) var(--control-pad-x); border: 1px solid var(--line); border-radius: var(--radius-md); background: transparent; color: var(--dim); cursor: pointer; text-align: left; white-space: nowrap; }
 .runtime-toggle:hover:not(:disabled) { border-color: var(--focus); }
