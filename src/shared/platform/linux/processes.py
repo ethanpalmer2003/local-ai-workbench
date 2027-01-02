@@ -77,7 +77,7 @@ def listening_pids(targets: set[str], *, process_lib: Any | None = None) -> list
 
 
 def _kill_tree_posix(pid: int, known: set[int], *, ops: PosixOps | None = None) -> None:
-    """Kill a POSIX tree by process group when pid leads one, else by the sampled descendants."""
+    """Kill a POSIX tree by process group and by the sampled descendants in other sessions."""
     selected = PosixOps() if ops is None else ops
     sigkill = getattr(signal, "SIGKILL", 9)
     killpg = getattr(os, "killpg", None) if selected.killpg is None else selected.killpg
@@ -87,7 +87,6 @@ def _kill_tree_posix(pid: int, known: set[int], *, ops: PosixOps | None = None) 
         try:
             if getpgid(pid) == pid:
                 killpg(pid, sigkill)
-                return
         except OSError:
             pass
     for child_pid in sorted(known, reverse=True):

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from src.shared.platform.executables import configured_or_path
 from src.shared.platform.versioned_paths import newest_versioned
+from src.shared.platform.windows.os_release import ubuntu_release_version
 
 __all__ = [
     "EXE_SUFFIX",
@@ -92,11 +93,6 @@ def vulkan_sdk_dir(platform_dir: Path, env: Mapping[str, str] | None = None) -> 
     if installed is not None:
         return installed
     return _bundled_root(platform_dir, None, "VulkanSDK", VULKAN_SDK_VERSION)
-
-
-def ubuntu_release_version() -> str | None:
-    """Windows follows no Ubuntu release."""
-    return None
 
 
 def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None] | None = None) -> dict[str, str]:

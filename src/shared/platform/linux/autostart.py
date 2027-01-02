@@ -28,10 +28,11 @@ def systemd_unit(root: Path, data_dir: Path) -> str:
         f"WorkingDirectory={root.as_posix()}",
         f"Environment=AI_DATA_DIR={data_dir.as_posix()}",
         f"ExecStartPre={python} -m src.tools.maintenance.workbench_autostart --wait-data",
-        f"ExecStart={python} -m src.launchers.workbench --no-browser --host 0.0.0.0",
+        f'ExecStart={python} -m src.shared.launch_runner --identity "AI Workbench" -- '
+        "src.launchers.workbench --no-browser --host 0.0.0.0",
         "Restart=on-failure",
         "RestartSec=5",
-        "KillMode=process",
+        "KillMode=control-group",
         "",
         "[Install]",
         "WantedBy=default.target",

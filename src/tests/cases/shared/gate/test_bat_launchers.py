@@ -97,6 +97,7 @@ class BatLaunchers(unittest.TestCase):
             "scripts/linux/_run.sh",
             "scripts/windows/browser/comfyui/comfyui_bootstrap.bat",
             "src/launchers/workbench/launch.py",
+            "src/shared/platform/linux/autostart.py",
         ):
             text = (project_cfg.BASE_DIR / relative).read_text(encoding="utf-8")
             self.assertIn("src.shared.launch_runner", text, f"{relative}: bypasses the launch registry")
@@ -105,13 +106,15 @@ class BatLaunchers(unittest.TestCase):
             text = (project_cfg.BASE_DIR / relative).read_text(encoding="utf-8")
             self.assertIn("uv run --frozen --group dev python", text, f"{relative}: does not bootstrap .venv")
 
-    def test_the_workbench_autostart_module_keeps_daemons_alive(self):
+    def test_the_workbench_autostart_module_replaces_old_processes(self):
         from src.tools.maintenance import workbench_autostart
 
         text = workbench_autostart.systemd_unit(Path("/repo"), Path("/shared/data"))
         self.assertIn("WorkingDirectory=/repo", text)
         self.assertIn("Environment=AI_DATA_DIR=/shared/data", text)
-        self.assertIn("KillMode=process", text)
+        self.assertIn("KillMode=control-group", text)
+        self.assertIn("src.shared.launch_runner", text)
+        self.assertIn('--identity "AI Workbench"', text)
         self.assertIn("RestartSec=5", text)
         self.assertIn("Restart=on-failure", text)
         self.assertIn("StartLimitIntervalSec=0", text)

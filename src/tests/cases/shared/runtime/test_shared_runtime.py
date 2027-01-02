@@ -113,14 +113,14 @@ def _posix_ops(getpgid: int):
 class PosixProcessTests(unittest.TestCase):
     """Linux process-group and launch-option branches tested through the target package."""
 
-    def test_posix_tree_kill_uses_the_group_when_pid_leads_it(self):
+    def test_posix_tree_kill_uses_the_group_and_the_sampled_descendants(self):
         from src.shared.platform.linux import processes as linux_processes
 
         sigkill = getattr(signal, "SIGKILL", 9)
         ops, group_kills, pid_kills = _posix_ops(4242)
         linux_processes.kill_process_tree(4242, {4300}, lambda: None, lambda _: False, ops=ops)
         self.assertEqual(group_kills, [(4242, sigkill)])
-        self.assertEqual(pid_kills, [])
+        self.assertEqual(pid_kills, [(4300, sigkill), (4242, sigkill)])
 
     def test_posix_tree_kill_walks_descendants_without_a_group(self):
         from src.shared.platform.linux import processes as linux_processes

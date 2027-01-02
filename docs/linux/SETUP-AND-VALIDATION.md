@@ -44,7 +44,7 @@ Done on Linux Mint 27, 2026-12-30:
 
 - `.venv` matches `uv.lock` (`sync_python_env.bat/.sh`). `ai-workbench.service` is the
   enabled systemd user unit bound to `0.0.0.0:5099` on the LAN, carrying `AI_DATA_DIR`, waiting for
-  the mount, with `KillMode=process` so restarts leave harness sessions and FreeHand up.
+  the mount, through `launch_runner` like Windows, with `KillMode=control-group` so restarts stop old children.
 - Harness guards run: `cd`-prefixed recursive scans are allowed, pytest shell redirections
   do not count as targets, and workspace containment picks path flavor.
 - Workbench reads shared data outside the checkout: evidence paths, log rows, review config, cleanup

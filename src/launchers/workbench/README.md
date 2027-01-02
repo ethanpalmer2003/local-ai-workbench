@@ -29,7 +29,7 @@ in `runs/temp/workbench-autostart.log`). Set the other mode with `workbench.laun
 - The Listener column reports `active-proxy`/`inactive-proxy` for proxy listeners and `active`/`inactive` for built listeners. Framework cells are toggles: gray means stopped, green means running, and clicking starts or stops the framework backend. Listener cells are toggles: green by default, clicking turns the in-process listener off or back on. Model rows have Load and Unload buttons for the selected model.
 - The first real request starts the requested framework. llama.cpp, PolyStrata and AudioCpp use their configured model startup, and closing the model terminal or idle time ends the model. Before either coding listener loads a model it unloads the other local coding model, leaving one large coding model loaded at a time.
 - The default bind is loopback. `--host 0.0.0.0` serves the LAN too. Set `WORKBENCH_LAN_IP` in the environment or `data/.env` to override the detected PC LAN address. Loopback requests on this PC need no token. LAN requests require it. Token comes from `WORKBENCH_TOKEN`, otherwise it is generated into `data/.env`. the browser stores it in a cookie and localStorage, and `Remove token` clears both and reloads.
-- For logon autostart, run `manage_workbench_autostart.bat/.sh` (both LAN-bound). `_off` removes it. Windows logon passes `--no-browser` and follows the same `launch_mode`.
+- For logon autostart, run `manage_workbench_autostart.bat/.sh` (both LAN-bound). `_off` removes it. Both pass `--no-browser` and route through `launch_runner`. the Linux unit uses `KillMode=control-group` so restarts stop the previous run's children.
 
 ## Tabs and actions
 
