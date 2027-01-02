@@ -312,6 +312,23 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertNotIn("label: 'Test: Full stack'", app)
         self.assertNotIn("speechtest", app)
 
+    def test_views_and_speech_pages_report_display_time(self):
+        ui_dir = server.UI_DIR
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        speech = (ui_dir / "speech" / "speech.html").read_text(encoding="utf-8")
+        tests_view = (ui_dir / "views" / "tests.js").read_text(encoding="utf-8")
+        practice_models = (ui_dir / "speech" / "practice-models.js").read_text(encoding="utf-8")
+        practice_status = (ui_dir / "speech" / "practice-status.js").read_text(encoding="utf-8")
+        self.assertIn('id="view-display-time"', html)
+        self.assertIn("Displayed ${elapsed} ms", app)
+        self.assertIn("dataset.viewDisplayMs", app)
+        self.assertIn('id="workspace-display-time"', speech)
+        self.assertIn("speech-display-ready", speech)
+        self.assertIn("speech-display-ready", tests_view)
+        self.assertIn("markDisplayReady", practice_models)
+        self.assertIn("markDisplayReady", practice_status)
+
     def test_header_groups_and_composer_button_colors(self):
         ui_dir = server.UI_DIR
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
@@ -642,6 +659,15 @@ class WorkbenchUiTests(unittest.TestCase):
 
 
 class InactiveFrameworkTests(unittest.TestCase):
+    def test_resource_rows_combine_all_rows_when_nothing_is_running(self):
+        ui_dir = server.UI_DIR
+        components = (ui_dir / "components.js").read_text(encoding="utf-8")
+        links = (ui_dir / "views" / "links.js").read_text(encoding="utf-8")
+        harnesses_view = (ui_dir / "views" / "harnesses.js").read_text(encoding="utf-8")
+        self.assertIn("!entries.some((entry) => entry.running)", components)
+        self.assertIn("running: status.active", links)
+        self.assertIn("running: Boolean(running)", harnesses_view)
+
     def test_active_service_ids_follow_the_catalog_in_use_flag(self):
         from types import SimpleNamespace
         from unittest.mock import patch

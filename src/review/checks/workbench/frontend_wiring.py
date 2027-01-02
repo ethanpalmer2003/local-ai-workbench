@@ -24,6 +24,7 @@ from src.review.checks.workbench.frontend_checks import (
 )
 from src.review.checks.workbench.frontend_checks import settings_layout_issues as settings_layout_issues
 from src.review.checks.workbench.frontend_checks import (
+    workbench_display_timing_issues,
     workbench_error_surface_issues,
     workbench_evidence_issues,
     workbench_harness_issues,
@@ -659,6 +660,7 @@ def _workbench_group_issues() -> list[str]:
         *workbench_error_surface_issues(),
         *_html_container_issues(),
         *workbench_inactive_folder_issues(),
+        *workbench_display_timing_issues(),
         *workbench_prose_issues(),
         *workbench_table_sort_issues(),
         *workbench_view_row_issues(),

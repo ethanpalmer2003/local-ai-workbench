@@ -200,7 +200,7 @@ def workbench_refresh_issues() -> list[str]:
 
 
 def workbench_inactive_folder_issues() -> list[str]:
-    """Inactive frameworks and harnesses sit in an Inactive folder, driven by the catalog flag."""
+    """Inactive catalog rows sit in a folder only while another row is running."""
     launcher = project_cfg.component("workbench").launcher_dir
     components = read(WORKBENCH_UI / "components.js") + read(WORKBENCH_UI / "table.js")
     links = read(WORKBENCH_UI / "views" / "links.js")
@@ -210,6 +210,8 @@ def workbench_inactive_folder_issues() -> list[str]:
         issues.append("workbench components.js needs an inactiveFolder details group")
     if "export function resourceRows" not in components or "inactiveFolder(" not in components:
         issues.append("workbench components.js needs the shared active/inactive row renderer")
+    if "!entries.some((entry) => entry.running)" not in components:
+        issues.append("workbench resource rows must use one table when every row is inactive")
     for name, source in (("links.js", links), ("harnesses.js", harnesses)):
         if "resourceRows(" not in source:
             issues.append(f"{name} must render active and inactive rows through resourceRows")
@@ -465,6 +467,21 @@ def view_row_size_issue(group: str, count: int) -> str | None:
     if count > MAX_VIEW_ROW_BUTTONS:
         return f"workbench tab row {group!r} has {count} buttons; maximum is {MAX_VIEW_ROW_BUTTONS}"
     return None
+
+
+def workbench_display_timing_issues() -> list[str]:
+    """Every Workbench view and embedded speech page reports its display time."""
+    sources = (
+        (read(WORKBENCH_UI / "index.html"), "view-display-time"),
+        (read(WORKBENCH_UI / "app.js"), "Displayed ${elapsed} ms"),
+        (read(WORKBENCH_UI / "app.js"), "dataset.viewDisplayMs"),
+        (read(WORKBENCH_UI / "speech" / "speech.html"), "workspace-display-time"),
+        (read(WORKBENCH_UI / "speech" / "speech.html"), "speech-display-ready"),
+        (read(WORKBENCH_UI / "views" / "tests.js"), "speech-display-ready"),
+        (read(WORKBENCH_UI / "speech" / "practice-models.js"), "markDisplayReady"),
+        (read(WORKBENCH_UI / "speech" / "practice-status.js"), "markDisplayReady"),
+    )
+    return [f"workbench display timing missing {needle!r}" for source, needle in sources if needle not in source]
 
 
 def workbench_view_row_issues() -> list[str]:

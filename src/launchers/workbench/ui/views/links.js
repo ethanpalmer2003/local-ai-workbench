@@ -60,6 +60,7 @@ export async function render(container, _id, label) {
         const direct = absoluteUrl(row.direct, workbench);
         return {
           active: row.active !== false,
+          running: status.active,
           cells: [
             sortCell(row.label, row.label),
             sortCell(linkAnchor(lan), lan),

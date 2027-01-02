@@ -81,6 +81,7 @@ export async function render(container, _id, label) {
         );
         return {
           active,
+          running: Boolean(running),
           cells: [
             sortCell(label, row.label),
             detail,

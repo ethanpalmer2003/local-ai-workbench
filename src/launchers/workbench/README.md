@@ -39,7 +39,9 @@ in `runs/temp/workbench-autostart.log`). Set the other mode with `workbench.laun
   plus model Load/Unload buttons. The Links table has a Framework toggle. Actions follow owned processes
   through `launch_all.service_launches()` and `stop_owned`. A service listening from another launcher is
   refused, not adopted.
-- Frameworks and harnesses whose catalog `in_use` flag is off on this OS move into a closed Inactive folder
+- Frameworks and harnesses whose catalog `in_use` flag is off on this OS move into a closed
+  Inactive folder when any row is running. When everything is inactive, all rows stay in one
+  table.
   below the table. This covers AudioCpp and ComfyUI on Linux, or any inactive harness. The list comes from
   `framework_catalog.active_service_ids()`.
 

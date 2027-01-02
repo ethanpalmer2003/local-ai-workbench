@@ -37,6 +37,7 @@ const view = document.getElementById('view');
 const pageSearch = document.getElementById('page-search');
 const modelsInstalled = document.getElementById('models-installed');
 const workbenchPlatform = document.getElementById('workbench-platform');
+const viewDisplayTime = document.getElementById('view-display-time');
 const lanStatus = document.getElementById('lan-status');
 const dataMountStatus = document.getElementById('data-mount');
 const mountDataButton = document.getElementById('mount-data');
@@ -134,6 +135,7 @@ function selectTab(name) {
 let renderSeq = 0;
 
 async function render(name = currentView()) {
+  const started = performance.now();
   if (!views.length) await loadChrome();
   const seq = ++renderSeq;
   const selected = viewsById.get(name) ?? viewsById.get(defaultView) ?? views[0];
@@ -161,6 +163,14 @@ async function render(name = currentView()) {
   if (seq !== renderSeq) return;
   view.replaceChildren(...holder.childNodes);
   loadingbar.hidden = true;
+  await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+  if (seq !== renderSeq) return;
+  const elapsed = Math.round(performance.now() - started);
+  if (viewDisplayTime) {
+    viewDisplayTime.textContent = `Displayed ${elapsed} ms`;
+    viewDisplayTime.title = `${selected.label} displayed in ${elapsed} ms`;
+  }
+  document.documentElement.dataset.viewDisplayMs = String(elapsed);
 }
 
 function updateDataMount(mount) {

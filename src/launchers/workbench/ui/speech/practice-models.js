@@ -72,6 +72,7 @@ function defaultModelPicks() {
 }
 function markModelsReady() {
   if (document.documentElement?.dataset) document.documentElement.dataset.readyModels = 'true';
+  globalThis.markDisplayReady?.();
 }
 function syncMultilingualPickers() {
   const pairs = [

@@ -16,9 +16,23 @@
   document.documentElement.dataset.embedded = String(Boolean(routedPage && routedPage.embedded));
   document.documentElement.dataset.hosted = embed === 'workbench' ? 'true' : 'false';
   if (routedPage) document.title = routedPage.label;
+  const displayStarted = performance.now();
+  globalThis.markDisplayReady = () => {
+    const root = document.documentElement;
+    if (root.dataset.readyModels !== 'true' || root.dataset.readyLanguages !== 'true') return;
+    if (root.dataset.displayTime) return;
+    const elapsed = Math.round(performance.now() - displayStarted);
+    root.dataset.displayTime = String(elapsed);
+    const target = document.getElementById('workspace-display-time');
+    if (target) target.textContent = `Displayed ${elapsed} ms`;
+    if (globalThis.parent !== globalThis) {
+      globalThis.parent.postMessage({ type: 'speech-display-ready', ms: elapsed }, globalThis.location.origin);
+    }
+  };
   setTimeout(() => {
     document.documentElement.dataset.readyModels = 'true';
     document.documentElement.dataset.readyLanguages = 'true';
+    globalThis.markDisplayReady();
   }, 8000);
 </script>
 <link rel="stylesheet" href="/shared/io.css">
@@ -27,7 +41,7 @@
 <body>
 <section class="workspace">
   <header class="page-head">
-    <div class="page-title"><h1 id="workspace-title"></h1><span id="restart-workspace-status" class="hint" role="status" aria-live="polite"></span></div>
+    <div class="page-title"><h1 id="workspace-title"></h1><span id="restart-workspace-status" class="hint" role="status" aria-live="polite"></span><span id="workspace-display-time" class="hint" role="status" aria-live="polite"></span></div>
   </header>
   <div class="page-options">
     <div class="option-row stage-option-row">

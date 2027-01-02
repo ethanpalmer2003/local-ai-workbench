@@ -55,6 +55,7 @@ function refreshLanguages() {
   );
   syncMessageActions();
   if (document.documentElement?.dataset) document.documentElement.dataset.readyLanguages = 'true';
+  globalThis.markDisplayReady?.();
 }
 async function stagesChanged(id) {
   if (!$('enable-asr').checked && recording) await stopListening();

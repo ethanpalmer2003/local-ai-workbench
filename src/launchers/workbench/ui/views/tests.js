@@ -28,11 +28,26 @@ function observeFrame(view) {
 function frame(container, src, label) {
   const loading = el('span', { class: 'frame-loading', text: `Loading ${label}...` });
   const view = el('iframe', { class: 'frame', src, title: src });
-  view.addEventListener('load', () => {
-    loading.remove();
-    observeFrame(view);
+  const ready = new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      loading.remove();
+      observeFrame(view);
+      resolve(undefined);
+    };
+    const onMessage = (event) => {
+      if (event.source !== view.contentWindow || event.origin !== location.origin) return;
+      if (event.data?.type !== 'speech-display-ready') return;
+      window.removeEventListener('message', onMessage);
+      finish();
+    };
+    window.addEventListener('message', onMessage);
+    window.setTimeout(finish, 15000);
   });
   container.replaceChildren(el('div', { class: 'frame-wrap' }, loading, view));
+  return ready;
 }
 
 async function renderFrame(container, routeKey, label) {
@@ -41,7 +56,7 @@ async function renderFrame(container, routeKey, label) {
   try {
     const ui = await api.ui();
     const route = ui.routes[routeKey];
-    frame(holder, `${route}?embed=workbench`, label);
+    await frame(holder, `${route}?embed=workbench`, label);
   } catch (error) {
     holder.replaceChildren(failure(error));
   }

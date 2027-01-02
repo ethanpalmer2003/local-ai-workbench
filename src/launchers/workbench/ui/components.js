@@ -35,9 +35,19 @@ export function card(title, ...children) {
 }
 
 export function resourceRows(holder, entries, columns) {
+  const options = columns ? { columns } : undefined;
+  if (!entries.some((entry) => entry.running)) {
+    holder.replaceChildren(
+      resourceTable(
+        entries.map((entry) => entry.cells),
+        options,
+      ),
+    );
+    return;
+  }
   const rows = entries.filter((entry) => entry.active).map((entry) => entry.cells);
   const inactive = entries.filter((entry) => !entry.active).map((entry) => entry.cells);
-  holder.replaceChildren(resourceTable(rows, columns ? { columns } : undefined));
+  holder.replaceChildren(resourceTable(rows, options));
   if (inactive.length) holder.append(inactiveFolder(inactive, columns));
 }
 
