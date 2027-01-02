@@ -38,7 +38,9 @@ class BugHuntSandboxTests(unittest.TestCase):
                     "src/config/__init__.py",
                     "src/config/shared/framework_taxonomy.py",
                     "src/config/shared/default_stack.py",
-                    "src/config/shared/default_stack.yaml",
+                    "src/config/shared/inference_engines.py",
+                    "src/config/shared/inference_engines.yaml",
+                    "src/config/shared/yaml_records.py",
                 ):
                     destination = root / relative
                     destination.parent.mkdir(parents=True, exist_ok=True)

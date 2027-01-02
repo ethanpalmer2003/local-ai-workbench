@@ -1,18 +1,18 @@
 """The default coding stack and the stats its justification cites, read from one YAML owner.
 
 The harness pick, backend pick, model, context, and every measured number behind the
-justification live in `default_stack.yaml`. Reason and evidence prose there may interpolate any
-stack field or stat key. Loading refuses a placeholder that resolves to nothing, so a renamed
-stat fails here instead of rendering a justification that cites a number nobody covers.
+justification live in the `default_stack` section of `inference_engines.yaml`. Reason and evidence
+prose there may interpolate any stack field or stat key. Loading refuses a placeholder that
+resolves to nothing, so a renamed stat fails here instead of rendering a justification that cites
+a number nobody covers.
 """
 
 import string
 from dataclasses import dataclass
-from pathlib import Path
 
-import yaml
+from src.config.shared import inference_engines as engines
 
-RECORDS_PATH = Path(__file__).with_name("default_stack.yaml")
+RECORDS_PATH = engines.RECORDS_PATH
 REQUIRED_STACK = ("harness", "backend", "fallback_backend", "model", "context", "context_label", "pack_gb")
 REQUIRED_STATS = (
     "llama_iq4xs_32k_tok_s",
@@ -121,7 +121,7 @@ def _required(raw: dict[str, object], fields: tuple[str, ...], where: str) -> No
 
 def load() -> DefaultStack:
     """The default stack record, validated so a typo cannot drop a pick or a cited stat."""
-    raw = yaml.safe_load(RECORDS_PATH.read_text(encoding="utf-8")) or {}
+    raw = engines.default_stack_data()
     if not isinstance(raw, dict):
         raise ValueError("Default stack must be a mapping")
     stack_raw = raw.get("stack") or {}
@@ -129,7 +129,7 @@ def load() -> DefaultStack:
     stats_raw = raw.get("stats") or {}
     missing_stats = [key for key in REQUIRED_STATS if key not in stats_raw]
     if missing_stats:
-        raise ValueError(f"default_stack.yaml is missing stat(s): {', '.join(missing_stats)}")
+        raise ValueError(f"inference_engines.yaml default_stack is missing stat(s): {', '.join(missing_stats)}")
     stats: dict[str, Stat] = {}
     for key, entry in stats_raw.items():
         _required(entry, ("label", "value"), f"stat {key}")
@@ -152,7 +152,7 @@ def load() -> DefaultStack:
         revisit=tuple(str(item) for item in raw.get("revisit") or []),
     )
     if not str(raw.get("as_of", "")):
-        raise ValueError("default_stack.yaml is missing: as_of")
+        raise ValueError("inference_engines.yaml default_stack is missing: as_of")
     if not stack.reasons or not stack.evidence or not stack.revisit:
         raise ValueError("Default stack needs reasons, evidence, and revisit triggers")
     _check_placeholders(stack)

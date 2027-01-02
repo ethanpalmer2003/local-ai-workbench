@@ -1,4 +1,4 @@
-"""Render the default-stack justification page from `default_stack.yaml`.
+"""Render the default-stack justification page from `inference_engines.yaml`.
 
 The page is a reading of that one file: the picks, the stats table, and the numbered reasons,
 each filled with the numbers it cites. Editing a stat or a pick in the YAML and regenerating is

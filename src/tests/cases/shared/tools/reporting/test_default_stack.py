@@ -15,7 +15,7 @@ class DefaultStackTests(unittest.TestCase):
     def test_the_page_names_its_owner_and_the_command_that_writes_it(self):
         text = page._render(default_stack.load())
         self.assertIn("src.tools.reporting.default_stack", text)
-        self.assertIn("default_stack.yaml", text)
+        self.assertIn("inference_engines.yaml", text)
 
     def test_a_changed_stat_changes_the_justification_that_cites_it(self):
         stack = default_stack.load()

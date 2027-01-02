@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from src.config.shared.yaml_records import load_records
+import yaml
 
 RECORDS_PATH = Path(__file__).with_name("inference_engines.yaml")
 REQUIRED = ("engine", "status", "evidence", "builds")
@@ -268,9 +268,27 @@ def _entry(raw: object, index: int) -> Engine:
     )
 
 
+def _document() -> dict[str, object]:
+    raw = yaml.safe_load(RECORDS_PATH.read_text(encoding="utf-8")) or {}
+    if not isinstance(raw, dict):
+        raise ValueError("Inference engines must be a mapping with engines and default_stack")
+    return raw
+
+
+def default_stack_data() -> dict[str, object]:
+    """The default coding stack block from the one inference engine YAML."""
+    raw = _document().get("default_stack")
+    if not isinstance(raw, dict):
+        raise ValueError("inference_engines.yaml is missing default_stack")
+    return raw
+
+
 def engines(family: str | None = None) -> list[Engine]:
     """Every engine record, optionally filtered by family."""
-    records = load_records(RECORDS_PATH, "Engines", _entry)
+    raw = _document().get("engines")
+    if not isinstance(raw, list):
+        raise ValueError("inference_engines.yaml engines must be a list")
+    records = [_entry(item, index) for index, item in enumerate(raw, start=1)]
     return records if family is None else [entry for entry in records if entry.family == family]
 
 
