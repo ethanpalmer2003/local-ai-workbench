@@ -127,6 +127,8 @@ class FrameworkUpdateCli(unittest.TestCase):
         self.assertIn("speech/both/audiocpp/vulkan", calls)
         self.assertNotIn("speech/asr/whispercpp/vulkan-build", calls)
         self.assertNotIn("coding_agent/pi", calls)
+        self.assertNotIn("llamacpp/additions/sccache", calls)
+        self.assertNotIn("llamacpp/additions/llama-cpp-rdna-boosts", calls)
         self.assertIn("comfyui/rocm", cfg.default_tool_names("windows"))
         self.assertNotIn("comfyui/rocm", cfg.default_tool_names())
 

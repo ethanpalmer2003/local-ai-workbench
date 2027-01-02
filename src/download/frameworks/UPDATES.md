@@ -22,7 +22,8 @@ models, fetches benchmark corpora and builds sources. These commands run only th
   `--category` takes a parent, leaf or tool group.
 - Check active entries first, print categories and status, then apply. `--only` includes children and
   combines with `--category`. Inactive rows skip routine updates. `--only KEY --reinstall` selects one.
-  `--defaults` selects the default frameworks and chat interfaces on this host, including ComfyUI when active.
+  `--defaults` selects the essential default frameworks and chat interfaces on this host, including
+  ComfyUI when active. Build-only llama.cpp additions are excluded.
   Omit `--check-only` to install or update.
 
 ## Update and retire

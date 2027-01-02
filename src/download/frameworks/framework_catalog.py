@@ -163,7 +163,9 @@ def default_tool_names(target: str = TARGET) -> tuple[str, ...]:
     names = (
         tool.name
         for tool in TOOLS
-        if tool_in_use(tool, target) and any(tool.name == prefix or tool.name.startswith(prefix) for prefix in prefixes)
+        if tool_in_use(tool, target)
+        and not tool.name.startswith("llamacpp/additions/")
+        and any(tool.name == prefix or tool.name.startswith(prefix) for prefix in prefixes)
     )
     return tuple(dict.fromkeys(names))
 

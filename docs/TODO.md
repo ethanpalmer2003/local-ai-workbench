@@ -26,6 +26,8 @@ Engines, models and tools already in the set that still need live measurement or
 
 - [ ] Compare Fluid Speech Pro with Parakeet TDT v3 on the local speech corpus. [Parakeet](../src/launchers/speech/asr/PARAKEET.md). ~30 min
 
+- [ ] Test Vulkan against ROCm for AudioCpp, sd.cpp and llama.cpp on both systems, then choose each framework's default backend. [Framework taxonomy](../src/config/shared/framework_taxonomy.py). ~3 h
+
 ## Watch for releases
 Upstream releases to screen when they land. Model families are tracked in [NEW-MODELS](../src/config/models/NEW-MODELS.md).
 
@@ -49,6 +51,10 @@ This repo's own tooling, checks, and screens.
 - [ ] Trial poteto noodle and brainmaxxing, in a scratch copy first, adjusted to be harness-agnostic: AGENTS.md, not CLAUDE.md. Sources: https://github.com/poteto/noodle https://github.com/poteto/brainmaxxing [AGENTS.md](../.agents/AGENTS.md). ~1 h
 
 - [ ] Decide prompt rewriting per image model: FLUX pup (w4a8) or hand-written captions. Qwen PE-T2I/PE-I2I or hand-written. [sd.cpp README](../src/config/sdcpp/README.md). ~30 min
+
+- [ ] Allow the MoE coding row to choose PolyStrata or Caldera with the Qwen4 Basalt pack. [Framework taxonomy](../src/config/shared/framework_taxonomy.py). ~2 h
+
+- [ ] Decide the default ComfyUI version and release asset. The supplied `ComfyUI_windows_portable_amd.7z` is Windows-only, so define a separate Linux route. [ComfyUI README](../src/config/comfyui/README.md). ~2 h
 
 ## Work that needs the Linux OS
 Work that needs both checkouts seen together, run from Linux.
