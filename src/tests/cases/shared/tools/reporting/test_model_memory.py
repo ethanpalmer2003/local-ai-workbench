@@ -311,6 +311,12 @@ class ModelMemoryTests(unittest.TestCase):
             self.assertIn("first fit: --n-cpu-moe 1", text)
             self.assertIn("1.00 GB reserve", text)
 
+    def test_the_generated_future_models_page_matches_the_yaml(self):
+        self.assertEqual(
+            model_memory.FUTURE_PAGE.read_text(encoding="utf-8"),
+            model_memory._render_future_page(model_memory.FUTURE_MODELS),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

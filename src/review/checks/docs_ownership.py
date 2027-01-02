@@ -5,6 +5,8 @@ import re
 from functools import cache
 from pathlib import Path
 
+import yaml
+
 from src.config import project_config as project_cfg
 from src.config.shared import inference_engines
 from src.review.checks.docs_tables import GENERATED_NAME
@@ -15,7 +17,7 @@ MIN_MODEL_TABLE_ROWS = 2
 TableRows = list[list[str]]
 RETIRED_DOCUMENTS = {
     "src/config/models/FUTURE-MODELS.md": (
-        "parameter splits belong to src/config/models/future_models.json rendered by model_memory --future"
+        "parameter splits belong to src/config/models/future_models.yaml rendered by model_memory --future"
     ),
     "src/download/frameworks/PLATFORMS.md": (
         "status and class belong to src/config/shared/inference_engines.yaml and GENERATED-LLM-ENGINES.md"
@@ -29,9 +31,9 @@ RETIRED_DOCUMENTS = {
 def owned_table_rows() -> tuple[frozenset[str], frozenset[str], frozenset[str]]:
     """Identifiers from the registries a hand-maintained table must not copy."""
     engines = frozenset(entry.engine for entry in inference_engines.engines())
-    future_payload = json.loads(project_cfg.FUTURE_MODELS_PATH.read_text(encoding="utf-8"))
+    future_payload = yaml.safe_load(project_cfg.FUTURE_MODELS_PATH.read_text(encoding="utf-8"))
     if not isinstance(future_payload, dict):
-        raise ValueError("src/config/models/future_models.json must be a JSON object")
+        raise ValueError("src/config/models/future_models.yaml must be a mapping")
     future_items = future_payload.get("models")
     if not isinstance(future_items, list):
         future_items = []
@@ -124,7 +126,7 @@ def _table_registry_issues(relative: str, table_start: int, rows: list[list[str]
     if len(future_hits) >= MIN_MODEL_TABLE_ROWS:
         issues.append(
             f"{relative}:{table_start}: table copies {len(future_hits)} future-model rows; "
-            "render src/config/models/future_models.json with model_memory --future"
+            "render src/config/models/future_models.yaml with model_memory --future"
         )
     if len(label_hits) >= MIN_MODEL_TABLE_ROWS:
         issues.append(

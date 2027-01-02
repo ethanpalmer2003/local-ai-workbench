@@ -1,8 +1,9 @@
 """Estimate SSD, VRAM and RAM for GGUF layouts and uninstalled model specs."""
 
 import argparse
-import json
 from pathlib import Path
+
+import yaml
 
 from src.config import project_config as project_cfg
 from src.config.shared import contexts, memory_units
@@ -22,10 +23,12 @@ from src.launchers.shared.services.vram_estimate import (
     plan_model_memory,
     scale_model_layout,
 )
+from src.shared.io.generated_page import metadata_lines, publish
 from src.shared.tables import render_table
 
 GB = 1_000_000_000
 FUTURE_MODELS = project_cfg.FUTURE_MODELS_PATH
+FUTURE_PAGE = project_cfg.GENERATED_FUTURE_MODELS_PAGE
 
 
 def _row(label: str, amount: int) -> list[str]:
@@ -35,7 +38,7 @@ def _row(label: str, amount: int) -> list[str]:
 def _future_budget(payload: dict[str, object]) -> float:
     budget = payload.get("budget")
     if not isinstance(budget, dict):
-        raise ValueError("future_models.json needs a budget object")
+        raise ValueError("future_models.yaml needs a budget object")
     usable = (
         float(budget.get("ram_gb", 0))
         + float(budget.get("vram_gb", 0))
@@ -47,9 +50,9 @@ def _future_budget(payload: dict[str, object]) -> float:
 
 
 def _future_rows(path: Path, context: int) -> tuple[float, list[list[str]]]:
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
-        raise ValueError(f"{path}: expected a JSON object")
+        raise ValueError(f"{path}: expected a YAML mapping")
     models = payload.get("models")
     if not isinstance(models, list):
         raise ValueError(f"{path}: needs a models list")
@@ -85,11 +88,38 @@ def _print_future(path: Path, context: int) -> None:
     print(render_table(rows, ("expected", "reference", "main", "active", "non-active", "ngram", "KV 128K Q8", "quant")))
 
 
+def _render_future_page(path: Path = FUTURE_MODELS) -> str:
+    raw = path.read_text(encoding="utf-8")
+    payload = yaml.safe_load(raw)
+    if not isinstance(payload, dict):
+        raise ValueError(f"{path}: expected a YAML mapping")
+    return "\n".join(
+        [
+            "# Future models YAML",
+            "",
+            *metadata_lines(
+                "src.tools.reporting.model_memory --write-future-page",
+                "Show the future model parameter YAML verbatim.",
+                f"`{project_cfg.repo_relative(path)}`.",
+            ),
+            "",
+            "```yaml",
+            raw.rstrip("\n"),
+            "```",
+            "",
+        ]
+    )
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--gguf", type=Path, help="main model GGUF. Reads metadata and tensor sizes only.")
     source.add_argument("--future", action="store_true", help=f"print the future model table from {FUTURE_MODELS}")
+    source.add_argument(
+        "--write-future-page", action="store_true", help=f"write the generated YAML page at {FUTURE_PAGE}"
+    )
+    parser.add_argument("--check", action="store_true", help="with --write-future-page, report a stale page")
     parser.add_argument("--table", type=Path, help="PLE or Engram side-table GGUF")
     parser.add_argument("--table-gb", type=float, help="side-table size in decimal GB when it is not installed")
     parser.add_argument("--main-gb", type=float, help="scale the reference layout to this main-shard decimal GB size")
@@ -187,6 +217,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.table is not None and args.table_gb is not None:
         parser.error("choose --table or --table-gb, not both")
+    if args.check and not args.write_future_page:
+        parser.error("--check requires --write-future-page")
     if args.future:
         try:
             _print_future(FUTURE_MODELS, args.context)
@@ -194,6 +226,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[FAIL] {error}")
             return 1
         return 0
+    if args.write_future_page:
+        try:
+            return publish(
+                FUTURE_PAGE,
+                _render_future_page(FUTURE_MODELS),
+                args.check,
+                "python -m src.tools.reporting.model_memory --write-future-page",
+            )
+        except (OSError, ValueError) as error:
+            print(f"[FAIL] {error}")
+            return 1
     return _run_gguf(parser, args)
 
 
