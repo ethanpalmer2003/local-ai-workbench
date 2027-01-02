@@ -94,7 +94,6 @@ const COLUMN_ABBREVIATIONS = new Map(
     ['request_peak', 'req'],
     ['adapter_peak', 'adp'],
     ['samples', 'n'],
-    ['source', 'src'],
     ['document', 'doc'],
     ['document a', 'doc a'],
     ['document b', 'doc b'],

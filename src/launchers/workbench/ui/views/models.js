@@ -29,7 +29,7 @@ const MEASUREMENT_COLUMNS = [
   'adapter_peak',
   'samples',
   'date',
-  'source',
+  'path',
 ];
 const MODEL_COLUMNS = ['id', 'category', 'installed', 'date', 'size', 'ctx', 'estimated_vram', 'real_vram'];
 const LLM_TEST_COLUMNS = [
