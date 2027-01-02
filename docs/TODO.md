@@ -53,6 +53,6 @@ This repo's own tooling, checks, and screens.
 ## Work that needs the Linux OS
 Work that needs both checkouts seen together, run from Linux.
 
-- [ ] Try Linux HRX routes on RX 7800 XT: Avalon `hrx-avalon-1222` (`AVALON_HRX=1`) and AMD-Ecosystem/llama.cpp prebuilt. check discovery and one request. [HRX](../src/config/llamacpp/windows/HRX.md). ~2 h
+- [ ] Try Linux HRX routes on RX 7800 XT: Avalon `hrx-avalon-1222` (`AVALON_HRX=1`) and AMD-Ecosystem/llama.cpp prebuilt. check discovery and one request. [HRX update](../src/download/frameworks/UPDATES.md#hrx). ~2 h
 
 - [ ] Sync Linux and Windows Workbench autostart from Linux: compare systemd unit with the Windows logon task, including logging, port and enabled state. [Linux setup](linux/SETUP-AND-VALIDATION.md). ~30 min

@@ -9,7 +9,6 @@ from src.config.models import api as model_cfg
 from src.shared import file_sets
 from src.shared.document_roles import document_role
 
-MODEL_NAME_GUIDE = "QUANTIZED.md"
 MARKDOWN_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
 
@@ -77,14 +76,12 @@ def _repo_prefix(path: Path) -> str:
 
 
 def _model_names_skipped(relative: str) -> bool:
-    """The catalog, quantized component guides, dated evidence and review records may name an instance."""
+    """The catalog, dated evidence and review records may name an instance."""
     if document_role(relative) == "review record":
         return True
     if relative.startswith(_repo_prefix(project_cfg.MODELS_CONFIG_DIR)):
         return True
-    if relative.startswith(_repo_prefix(project_cfg.TESTS_DIR / "notes")):
-        return True
-    return Path(relative).name == MODEL_NAME_GUIDE and relative.startswith(_repo_prefix(project_cfg.CONFIG_DIR))
+    return relative.startswith(_repo_prefix(project_cfg.TESTS_DIR / "notes"))
 
 
 def model_name_issues(files: list[Path]) -> list[str]:

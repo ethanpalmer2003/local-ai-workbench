@@ -74,7 +74,7 @@ Done on Linux Mint 27, 2026-12-30:
 2. Scoped review gate and model-free suite pass, per [checks](../../.agents/rules/CHECKS.md).
 3. One download per family picks its Linux asset and passes its version probe.
 4. HRX: Ubuntu ROCm tarball unpacks, `llama-server --list-devices` lists HRX, performance probe runs,
-   runtime installs ([limits](../../src/config/llamacpp/windows/HRX.md)).
+   runtime installs ([HRX update](../../src/download/frameworks/UPDATES.md#hrx)).
 5. ComfyUI ROCm stays Windows-only for now (no Linux launcher or mirror).
 
 ### One small native build

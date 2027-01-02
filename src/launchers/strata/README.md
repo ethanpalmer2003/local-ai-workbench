@@ -17,4 +17,4 @@ python -m src.launchers.strata.strata_pi --config C:/path/to/native-config.json
 ## New launcher logs
 
 - New launcher logs: `runs/shared-state/logs/strata/`. Native desktop/engine state remains app-managed.
-- [Strata tuning](../../config/strata/TUNING.md), [comparisons](../../benchmarks/coding_agent/README.md).
+- [Strata configuration](../../config/strata/README.md), [comparisons](../../benchmarks/coding_agent/README.md).

@@ -83,7 +83,7 @@ engines:
       uninstalled 2027-01-01.
     cause: PolyStrata matches decode and leads prefill while reading the existing GGUFs directly
     revisit: Strata adds direct GGUF loading without trunk conversion or more RAM fits its expert arena
-    source: src/config/strata/TUNING.md
+    source: src/config/strata/README.md
   - engine: PolyStrata
     focus: generic
     specificity: generic
@@ -181,7 +181,7 @@ engines:
     evidence: >-
       Linux only. The HRX runtime is not measured on this host.
     revisit: measured during Linux validation
-    source: src/config/llamacpp/windows/HRX.md
+    source: src/download/frameworks/UPDATES.md
   - engine: HRX llama.cpp build
     focus: amd
     specificity: architecture
@@ -758,9 +758,9 @@ default_stack:
     - label: PolyStrata against Strata, 2026-12-26
       path: ../src/benchmarks/MODEL-COMPARISONS.md
       text: the runtime-configuration table and the PolyStrata and Strata cold-prefill numbers.
-    - label: Qwen4 long context, 2026-12-08
+    - label: llama.cpp profiles and context tiers
       path: ../src/config/llamacpp/TUNING.md
-      text: the quant ladder, the 32768 step, and the Strata context ladder to 768K.
+      text: the current profile choices and context tiers.
   revisit:
     - a newer local model fits the card
     - a newer build closes the K-quant RDNA3 gap

@@ -104,7 +104,7 @@ class WorkbenchApiTests(unittest.TestCase):
         nested = "src/launchers/workbench/README.md"
         self.assertEqual(by_path[nested]["title"], "workbench/README.md")
         self.assertEqual(by_path["README.md"]["category"], "readme")
-        self.assertEqual(by_path["src/config/sdcpp/Q4-MEMORY.md"]["category"], "results")
+        self.assertEqual(by_path["src/benchmarks/MODEL-COMPARISONS.md"]["category"], "results")
         self.assertEqual(by_path["docs/GENERATED-BATCHES.md"]["category"], "generated")
         self.assertEqual(by_path["harness/COVERAGE.md"]["category"], "generated")
         self.assertEqual(by_path["harness/guard-launcher-scripts/DETAIL.md"]["role"], "component guide")

@@ -16,7 +16,7 @@
 | Non-LLM tools deactivated while kept for reinstall | [shared/deactivated.yaml](shared/deactivated.yaml) |
 | Documented version and source pins | [PINS.md](../../docs/PINS.md) |
 | ComfyUI paths/workflows/node | [comfyui/](comfyui/README.md) |
-| Device tuning decisions | `TUNING.md` per component: [comfyui](comfyui/TUNING.md), [sdcpp](sdcpp/TUNING.md), [llamacpp](llamacpp/TUNING.md), [strata](strata/TUNING.md), [images](docs/IMAGE-TUNING.md) |
+| Device tuning decisions | [llamacpp/TUNING.md](llamacpp/TUNING.md) |
 
 - One editable owner per setting. Native config is read directly when supported. Python selects catalog IDs and runtime overrides.
 - Paths use `project_cfg.component(key)` `_DIR` values are `Path`, converted at CLI/JSON boundaries. Component prefix first. Service/client bindings use `_SERVICE`/`_CLIENT`.

@@ -47,7 +47,7 @@ CATEGORY_DEFS = (
     ("list", "Running lists"),
     ("other", "Other"),
 )
-RESULT_NAMES = frozenset({"CODING-ENGINE-RANKING.md", "MODEL-COMPARISONS.md", "Q4-MEMORY.md"})
+RESULT_NAMES = frozenset({"CODING-ENGINE-RANKING.md", "MODEL-COMPARISONS.md"})
 
 
 def document_category(relative: str, text: str = "") -> str:

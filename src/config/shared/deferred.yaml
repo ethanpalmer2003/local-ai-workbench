@@ -24,13 +24,6 @@
   subject: probes/hrx_updates
   revisit: HRX returns
   source: src/tools/reporting/capability_matrix.py
-- thing: ComfyUI autotune, quality and scaling
-  kind: work
-  cause:
-    kind: unplanned
-    detail: tuning runs were never started because no measured reason for them has appeared
-  revisit: a measured reason appears
-  source: src/benchmarks/media_inputs/comfyui/README.md
 - thing: RDNA-boosts llama.cpp builds (ROCm and Vulkan)
   kind: build
   cause:

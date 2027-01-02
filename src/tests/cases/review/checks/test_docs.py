@@ -77,9 +77,9 @@ class RoleTests(unittest.TestCase):
             "src/tests/notes/STATUS-INDEX.md": "running list",
             "src/tests/notes/GENERATED-CAPABILITY-MATRIX.md": "generated page",
             "src/config/docs/GENERATED-LANGUAGE-MATRIX.md": "generated page",
-            "src/config/comfyui/TUNING.md": "component guide",
+            "src/config/llamacpp/TUNING.md": "component guide",
             "src/config/comfyui/README.md": "hub",
-            "src/config/llamacpp/windows/HRX.md": "component guide",
+            "src/benchmarks/MODEL-COMPARISONS.md": "component guide",
             "harness/guard-launcher-scripts/DETAIL.md": "component guide",
             "harness/COVERAGE.md": "component guide",
             "harness/README.md": "hub",
@@ -108,7 +108,7 @@ class RoleTests(unittest.TestCase):
             "AGENTS.md": 1000,
             "src/config/comfyui/README.md": 1000,
             "docs/REVIEWS.md": 700,
-            "src/config/comfyui/TUNING.md": 700,
+            "src/config/llamacpp/TUNING.md": 700,
             ".agents/rules/CHECKS.md": 700,
         }
         for relative, cap in cases.items():
@@ -304,13 +304,8 @@ class ModelNameTests(unittest.TestCase):
             path.unlink()
             path.parent.rmdir()
 
-    def test_catalog_quantized_guide_and_dated_evidence_are_skipped(self):
-        for relative in (
-            "src/config/models/README.md",
-            "src/config/sdcpp/QUANTIZED.md",
-            "docs/REVIEWS.md",
-            "src/tests/notes/OUTCOMES.md",
-        ):
+    def test_catalog_dated_evidence_are_skipped(self):
+        for relative in ("src/config/models/README.md", "docs/REVIEWS.md", "src/tests/notes/OUTCOMES.md"):
             with self.subTest(relative=relative):
                 self.assertTrue(docs_policy._model_names_skipped(relative))
         for relative in ("src/config/sdcpp/README.md", "src/launchers/asr/README.md"):

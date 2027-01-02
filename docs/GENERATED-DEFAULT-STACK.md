@@ -76,8 +76,8 @@ on its stated date for its stated build, not as a claim about later builds.
   method and per-build caveats apply to every number in it.
 - [PolyStrata against Strata, 2026-12-26](../src/benchmarks/MODEL-COMPARISONS.md): the
   runtime-configuration table and the PolyStrata and Strata cold-prefill numbers.
-- [Qwen4 long context, 2026-12-08](../src/config/llamacpp/TUNING.md): the quant ladder,
-  the 32768 step, and the Strata context ladder to 768K.
+- [llama.cpp profiles and context tiers](../src/config/llamacpp/TUNING.md): the current
+  profile choices and context tiers.
 
 Revisit this default when a newer local model fits the card, a newer build closes the
 K-quant RDNA3 gap, a re-measure on current builds puts llama.cpp ahead on the same pack,

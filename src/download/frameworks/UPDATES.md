@@ -78,7 +78,7 @@ python -m src.download.frameworks.llamacpp.hrx.windows.build --merge --install
 python -m src.download.frameworks.llamacpp.hrx.windows.build --merge --install --with-fixes
 ```
 
-- Merge, build, validate, install and restore behavior lives with [HRX](../../config/llamacpp/windows/HRX.md).
+- Merge, build, validate, install and restore behavior lives with the HRX build module.
   Local patches: [fix registry](llamacpp/hrx/fixes/fixes.json).
 - Host SDKs are reported by default and installed or updated by
   `--update-prerequisites`. Their fallback pins live in
