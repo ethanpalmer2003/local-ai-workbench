@@ -11,9 +11,9 @@ from src.launchers.workbench.endpoints import (
     gateway_href,
 )
 
-LLAMA_UI_ROUTE = "/?ui=llama"
+LLAMA_UI_ROUTE = "/ui/llama/"
 KOBOLD_LITE_ROUTE = "/gateway/koboldcpp/"
-UI_ROUTES: dict[str, str] = {**speech_views.routes(), "llama_ui": LLAMA_UI_ROUTE, "kobold_lite": KOBOLD_LITE_ROUTE}
+UI_ROUTES: dict[str, str] = {**speech_views.routes(), "uillama": LLAMA_UI_ROUTE, "kobold_lite": KOBOLD_LITE_ROUTE}
 SERVICE_PRESENTATION: dict[str, tuple[str, str]] = {
     "audiocpp": ("AudioCpp", "Proxy UI and native server UI"),
     "sdcpp": ("SdCpp", "Proxy UI and native server UI"),
@@ -67,11 +67,11 @@ def ui_links() -> dict[str, list[dict[str, object]]]:
     active = active_service_ids()
     workbench: list[dict[str, object]] = [
         {
-            "id": "llama_ui",
-            "label": "Llama UI",
+            "id": "uillama",
+            "label": "UI: Llama",
             "service": "llamacpp",
-            "href": UI_ROUTES["llama_ui"],
-            "direct": _local_url(base_cfg.WORKBENCH.port, UI_ROUTES["llama_ui"]),
+            "href": UI_ROUTES["uillama"],
+            "direct": _local_url(base_cfg.WORKBENCH.port, UI_ROUTES["uillama"]),
             "note": "llama.cpp UI with speech",
             "active": "llamacpp" in active,
         },

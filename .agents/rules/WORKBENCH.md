@@ -26,11 +26,15 @@
   broad and then specific, as in `Engines: LLM`. The header memory unit control switches every
   formatter between GiB (default) and GB. nonlocal key usage lives on the Non-local tab.
   Settings: Model opens from the first tab row.
-- The front-end wiring audit rejects specific-first labels, legacy link aliases, redirects and
-  alternate route spellings. Rename the canonical surface instead of adding an old-link path.
+- Route paths are broad first and identify the page, as in `/tts/compare/` and `/practice/language/`.
+  Query strings only modify the same page or API resource, such as `?embed=workbench`, `?folder=`,
+  `?path=`, `?lines=` or `?wait=`. Never use a query parameter to select another page.
+- The front-end wiring audit rejects specific-first labels, legacy link aliases, redirects, old
+  route spellings and query-selected pages. Rename the canonical surface instead of adding an
+  old-link path.
 ### Browser pages
 
-- Standalone browser pages: `/language-practice` and `/fullstacktest/`. Other tools and checks become controls in workbench or those pages, not new entry points. `/compare-tts/` and `/modelsettings/` are embedded views.
-- Only `/language-practice` is public. Loopback clients on this PC need no token. remote LAN clients need the token for every other workbench and speech workspace route.
+- Standalone browser pages: `/practice/language/` and `/test/full-stack/`. Other tools and checks become controls in workbench or those pages, not new entry points. `/tts/compare/` and `/settings/model/` are embedded views.
+- Only `/practice/language/` is public. Loopback clients on this PC need no token. remote LAN clients need the token for every other workbench and speech workspace route.
 - Shared launchers replace a previous instance by launch identity through
   `src/shared/launch_guard.py`. Do not add per-launcher takeover code.

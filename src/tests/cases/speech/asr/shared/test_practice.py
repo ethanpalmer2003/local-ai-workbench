@@ -491,8 +491,8 @@ class PracticeTests(unittest.TestCase):
             def handle_starttag(self, tag, attrs):
                 ids.extend(value for name, value in attrs if name == "id")
 
-        practice = tts_proxy.test_asset("/language-practice")
-        tests = tts_proxy.test_asset("/fullstacktest/")
+        practice = tts_proxy.test_asset("/practice/language/")
+        tests = tts_proxy.test_asset("/test/full-stack/")
         self.assertIsNotNone(practice)
         self.assertEqual(practice, tests)
         assert practice is not None
@@ -607,7 +607,7 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(defaults_calls[0][0], profile_cfg.LANGUAGE_PRACTICE.tts_model)
         self.assertFalse(result["streaming_supported"])
         self.assertTrue(result["practice_gateway"])
-        self.assertEqual(result["practice_url"], "/language-practice")
+        self.assertEqual(result["practice_url"], "/practice/language/")
 
     def test_launcher_starts_only_gateway_without_eager_models(self):
         from src.launchers.workbench import actions

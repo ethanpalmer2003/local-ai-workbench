@@ -462,24 +462,24 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(ui["gateway_links"]["comfyui"]["label"], "comfyui")
         self.assertNotIn("strata", ui["gateway_links"])
         self.assertNotIn("services", ui["commands"])
-        self.assertEqual(ui["routes"]["practicelanguage"], "/language-practice")
-        self.assertEqual(ui["routes"]["testfullstack"], "/fullstacktest/")
-        self.assertEqual(ui["routes"]["ttscompare"], "/compare-tts/")
+        self.assertEqual(ui["routes"]["practicelanguage"], "/practice/language/")
+        self.assertEqual(ui["routes"]["testfullstack"], "/test/full-stack/")
+        self.assertEqual(ui["routes"]["ttscompare"], "/tts/compare/")
         self.assertEqual(ui["image_models"], sorted(ui["image_models"], key=str.casefold))
         self.assertEqual(ui["image_samplers"], sorted(ui["image_samplers"], key=str.casefold))
         self.assertEqual(
             ui["nonlocal_providers"], sorted(ui["nonlocal_providers"], key=lambda row: row["label"].casefold())
         )
         links = cast(dict[str, list[dict[str, str]]], ui["links"])
-        self.assertEqual([row["label"] for row in links["workbench"]], ["Kobold Lite", "Llama UI"])
+        self.assertEqual([row["label"] for row in links["workbench"]], ["Kobold Lite", "UI: Llama"])
         self.assertEqual(
             [row["label"] for row in links["services"]],
             sorted((row["label"] for row in links["services"]), key=str.casefold),
         )
         workbench = {row["id"]: row for row in links["workbench"]}
         services = {row["id"]: row for row in links["services"]}
-        self.assertEqual(workbench["llama_ui"]["href"], "/?ui=llama")
-        self.assertEqual(workbench["llama_ui"]["direct"], f"http://127.0.0.1:{base_cfg.WORKBENCH.port}/?ui=llama")
+        self.assertEqual(workbench["uillama"]["href"], "/ui/llama/")
+        self.assertEqual(workbench["uillama"]["direct"], f"http://127.0.0.1:{base_cfg.WORKBENCH.port}/ui/llama/")
         self.assertEqual(workbench["kobold_lite"]["href"], "/gateway/koboldcpp/")
         self.assertEqual(workbench["kobold_lite"]["gateway"], "/gateway/koboldcpp/")
         self.assertEqual(workbench["kobold_lite"]["proxy"], "http://127.0.0.1:5001/")
@@ -511,7 +511,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(services["openwebui"]["gateway"], "/gateway/openwebui/")
         self.assertEqual(services["openwebui"]["proxy"], f"http://127.0.0.1:{base_cfg.OPEN_WEBUI.port}/")
         self.assertEqual(services["openwebui"]["direct"], f"http://127.0.0.1:{base_cfg.OPEN_WEBUI.internal_port}/")
-        self.assertEqual(workbench["llama_ui"]["service"], "llamacpp")
+        self.assertEqual(workbench["uillama"]["service"], "llamacpp")
         self.assertEqual(services["llamacpp"]["service"], "llamacpp")
 
     def test_recent_runs_reads_the_report_status(self):

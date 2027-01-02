@@ -35,6 +35,7 @@ from src.review.checks.workbench.frontend_checks import (
     workbench_prose_issues,
     workbench_refresh_issues,
     workbench_review_issues,
+    workbench_route_order_issues,
     workbench_settings_layout_issues,
     workbench_shared_table_issues,
     workbench_table_sort_issues,
@@ -471,7 +472,7 @@ def _link_name_issues(link_id: str, label: str, href: str) -> list[str]:
         issues.append(f"workbench UI {link_id!r} label {label!r} must use the same name")
     if href.startswith("/") and not href.startswith("/gateway/"):
         split = urlsplit(href)
-        if not split.query and split.path.strip("/") != link_id:
+        if not split.query and _canonical_surface_name(split.path.strip("/")) != _canonical_surface_name(link_id):
             issues.append(f"workbench UI {link_id!r} URL {href!r} must use the same name")
     return issues
 
@@ -667,6 +668,7 @@ def _workbench_group_issues() -> list[str]:
         *workbench_media_choice_issues(),
         *workbench_taxonomy_issues(),
         *workbench_name_order_issues(),
+        *workbench_route_order_issues(),
         *workbench_old_link_issues(),
     ]
 

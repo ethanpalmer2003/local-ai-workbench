@@ -31,7 +31,7 @@ def _sender(sent: list[tuple[object, int, bytes, str]]):
 
 class SpeechUiTests(unittest.TestCase):
     def test_native_ui_injects_shared_client_and_loads_only_chat(self):
-        handler = SimpleNamespace(path="/?ui=llama", headers={})
+        handler = SimpleNamespace(path="/ui/llama/", headers={})
         runtime = _Runtime()
         sent: list[tuple[object, int, bytes, str]] = []
         with CasePaths(__file__).temporary_directory() as folder:
@@ -47,8 +47,8 @@ class SpeechUiTests(unittest.TestCase):
 
     def test_practice_route_and_non_get_requests_are_untouched(self):
         runtime = _Runtime()
-        self.assertFalse(speech_ui.route(SimpleNamespace(path="/language-practice", headers={}), "GET", runtime))
-        self.assertFalse(speech_ui.route(SimpleNamespace(path="/?ui=llama", headers={}), "POST", runtime))
+        self.assertFalse(speech_ui.route(SimpleNamespace(path="/practice/language/", headers={}), "GET", runtime))
+        self.assertFalse(speech_ui.route(SimpleNamespace(path="/ui/llama/", headers={}), "POST", runtime))
         self.assertEqual(runtime.loaded, [])
 
     def test_native_pwa_cannot_take_over_shared_origin(self):
@@ -76,6 +76,15 @@ class SpeechUiTests(unittest.TestCase):
                     SimpleNamespace(path="/_app/controls.js", headers={}), "GET", runtime, directory=root, sender=sender
                 )
             )
+            self.assertTrue(
+                speech_ui.route(
+                    SimpleNamespace(path="/ui/llama/_app/controls.js", headers={}),
+                    "GET",
+                    runtime,
+                    directory=root,
+                    sender=sender,
+                )
+            )
             self.assertFalse(
                 speech_ui.route(
                     SimpleNamespace(path="/../index.html", headers={}), "GET", runtime, directory=root, sender=sender
@@ -90,7 +99,7 @@ class SpeechUiTests(unittest.TestCase):
             CasePaths(__file__).temporary_directory() as folder,
             self.assertRaisesRegex(RuntimeError, "Build the native speech UI"),
         ):
-            speech_ui.route(SimpleNamespace(path="/?ui=llama", headers={}), "GET", runtime, directory=Path(folder))
+            speech_ui.route(SimpleNamespace(path="/ui/llama/", headers={}), "GET", runtime, directory=Path(folder))
         self.assertEqual(runtime.loaded, [])
 
     @fixture_processes()

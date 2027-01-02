@@ -47,7 +47,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertIn("llm-tts-image", owners)
         self.assertIn("bin/windows/browser/comfyui/launch_comfyui.bat", owners)
         self.assertIn("/gateway/sdcpp/", owners)
-        self.assertIn("/language-practice", owners)
+        self.assertIn("/practice/language/", owners)
 
     def test_backend_owned_literals_include_coding_rows_and_modes(self):
         metadata = frontend_wiring.ui_metadata.ui_metadata()
@@ -88,7 +88,7 @@ class EmittedKeyTests(unittest.TestCase):
     def test_a_ui_route_outside_api_metadata_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "view.js"
-            path.write_text("const route = '/language-practice?embed=workbench';\n", encoding="utf-8")
+            path.write_text("const route = '/practice/language/?embed=workbench';\n", encoding="utf-8")
             issues = frontend_core.literal_issues([path], {})
         self.assertTrue(any("UI route outside" in issue for issue in issues))
 
@@ -120,6 +120,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertEqual(frontend_wiring.workbench_review_issues(), [])
         self.assertEqual(frontend_wiring.workbench_media_choice_issues(), [])
         self.assertEqual(frontend_wiring.workbench_name_order_issues(), [])
+        self.assertEqual(frontend_wiring.workbench_route_order_issues(), [])
         self.assertEqual(frontend_wiring.workbench_old_link_issues(), [])
         missing = frontend_wiring.workbench_unit_toggle_issues(
             frontend_wiring.ui_metadata.ui_metadata(), "<html>", "", "", ""
@@ -133,6 +134,16 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertIsNotNone(frontend_checks.label_order_issue("Coding LLM"))
         self.assertIsNone(frontend_checks.label_order_issue("Engines: LLM"))
         self.assertIsNone(frontend_checks.label_order_issue("ASR"))
+        self.assertIsNone(frontend_checks.label_order_issue("UI: Llama"))
+
+    def test_route_order_audit_requires_broad_first_paths(self):
+        from src.review.checks.workbench import frontend_checks
+
+        legacy = "/" + "compare-tts" + "/"
+        self.assertIsNotNone(frontend_checks.route_order_issue("TTS: Compare", legacy))
+        self.assertIsNotNone(frontend_checks.route_order_issue("TTS: Compare", "/tts/compare/?embed=workbench"))
+        self.assertIsNone(frontend_checks.route_order_issue("TTS: Compare", "/tts/compare/"))
+        self.assertIsNone(frontend_checks.route_order_issue("UI: Llama", "/ui/llama/"))
 
     def test_settings_outside_top_right_controls_are_reported(self):
         html = '<header><div class="tab-row"><button id="model-settings-toggle"></button></div></header>'
@@ -152,9 +163,9 @@ class EmittedKeyTests(unittest.TestCase):
             [(token, owner) for _line, token, owner in label_hits], [("TTS: Compare", "speech page label")]
         )
         route_hits = frontend_wiring._surface_literal_hits(
-            "const href = '/language-practice?embed=workbench';\n", tokens
+            "const href = '/practice/language/?embed=workbench';\n", tokens
         )
-        self.assertTrue(any(surface == "/language-practice" for _line, surface, _owner in route_hits))
+        self.assertTrue(any(surface == "/practice/language/" for _line, surface, _owner in route_hits))
         html_hits = frontend_wiring._html_surface_hits("<h1>Test: Full stack</h1><p>Images cleared.</p>", tokens)
         self.assertEqual(
             [(token, owner) for _line, token, owner in html_hits], [("Test: Full stack", "speech page label")]
@@ -164,10 +175,10 @@ class EmittedKeyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             first = Path(folder) / "first.py"
             second = Path(folder) / "second.py"
-            first.write_text("ROUTE = '/compare-tts/'\n", encoding="utf-8")
-            second.write_text("ROUTE = '/compare-tts/'\n", encoding="utf-8")
-            owners = frontend_wiring._python_surface_owners([first, second], ["/compare-tts/"])
-        self.assertEqual(len(owners["/compare-tts/"]), 2)
+            first.write_text("ROUTE = '/tts/compare/'\n", encoding="utf-8")
+            second.write_text("ROUTE = '/tts/compare/'\n", encoding="utf-8")
+            owners = frontend_wiring._python_surface_owners([first, second], ["/tts/compare/"])
+        self.assertEqual(len(owners["/tts/compare/"]), 2)
 
     def test_surface_name_aliases_are_reported(self):
         issues = frontend_wiring._surface_naming_issues(
@@ -181,8 +192,8 @@ class EmittedKeyTests(unittest.TestCase):
     def test_tabs_and_header_settings_do_not_need_duplicate_links_rows(self):
         issues = frontend_wiring._surface_naming_issues(
             [{"id": "practice", "label": "Practice"}],
-            {"practice": "/practice", "settingsmodel": "/modelsettings/", "llama_ui": "/?ui=llama"},
-            [{"id": "llama_ui", "label": "Llama UI", "href": "/?ui=llama"}],
+            {"practice": "/practice", "settingsmodel": "/settings/model/", "uillama": "/ui/llama/"},
+            [{"id": "uillama", "label": "UI: Llama", "href": "/ui/llama/"}],
         )
         self.assertEqual(issues, [])
 

@@ -25,7 +25,8 @@ async function adapterContracts() {
     Event,
     URL,
     console,
-    location: { href: 'http://localhost:5003/?ui=llama', origin: 'http://localhost:5003' },
+    location: { href: 'http://localhost:5003/ui/llama/', pathname: '/ui/llama/', origin: 'http://localhost:5003' },
+    WORKSPACE_LLAMA_ROUTE: '/ui/llama/',
     history: { pushState: (_, __, url) => navigations.push(url), replaceState() {} },
     Audio: class {
       pause() {
@@ -115,7 +116,7 @@ async function adapterContracts() {
   assert.equal(states.at(-1).ready, true);
   assert.equal(micRequests, 0, 'Opening UI must not access microphone');
   ctx.history.pushState({}, '', '/');
-  assert.match(navigations[0], /ui=llama/);
+  assert.equal(navigations[0], 'http://localhost:5003/ui/llama/');
   const result = await ctx.fetch('/v1/chat/completions', { headers: { 'X-Conversation-Id': 'chat-1' } });
   assert.match(await result.text(), /Salut/);
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));

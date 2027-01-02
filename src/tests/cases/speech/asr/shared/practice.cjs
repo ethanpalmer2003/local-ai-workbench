@@ -91,10 +91,10 @@ for (const id of ['load-asr', 'load-llm', 'load-tts'])
 const body = { dataset: {} };
 const documentElement = { dataset: {} };
 const SPEECH_VIEWS = [
-  { view: 'comparison', label: 'TTS: Compare', route: '/compare-tts/', embedded: true },
-  { view: 'test', label: 'Test: Full stack', route: '/fullstacktest/', embedded: false },
-  { view: 'practice', label: 'Practice: Language', route: '/language-practice', embedded: false },
-  { view: 'settings', label: 'Settings: Model', route: '/modelsettings/', embedded: true },
+  { view: 'comparison', label: 'TTS: Compare', route: '/tts/compare/', embedded: true },
+  { view: 'test', label: 'Test: Full stack', route: '/test/full-stack/', embedded: false },
+  { view: 'practice', label: 'Practice: Language', route: '/practice/language/', embedded: false },
+  { view: 'settings', label: 'Settings: Model', route: '/settings/model/', embedded: true },
 ];
 const context = browserContext({
   SPEECH_VIEWS,
@@ -102,7 +102,7 @@ const context = browserContext({
   AbortController,
   URLSearchParams,
   location: {
-    pathname: practiceOnly ? '/language-practice' : '/fullstacktest/',
+    pathname: practiceOnly ? '/practice/language/' : '/test/full-stack/',
     search: asrOnly ? '?mode=asr' : offStages ? '?mode=off' : practiceOnly ? '?mode=asr' : '',
   },
   Option: class {

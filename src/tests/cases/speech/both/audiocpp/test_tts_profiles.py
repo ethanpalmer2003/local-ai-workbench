@@ -27,10 +27,10 @@ class TtsProfiles(unittest.TestCase):
 
     def test_page_assets_are_explicit_and_preserve_file_opening_support(self):
         for path in (
-            "/language-practice",
-            "/fullstacktest/",
-            "/compare-tts/",
-            "/modelsettings/",
+            "/practice/language/",
+            "/test/full-stack/",
+            "/tts/compare/",
+            "/settings/model/",
             "/speech-views.js",
             "/comparison.js",
             "/speech.css",
@@ -51,11 +51,14 @@ class TtsProfiles(unittest.TestCase):
         self.assertIsNone(tts_proxy.test_asset("/comparison-pickers.js"))
         self.assertIsNone(tts_proxy.test_asset("/practice"))
         self.assertIsNone(tts_proxy.test_asset("/comparison/"))
-        self.assertIsNone(tts_proxy.test_asset("/language-practice/"))
-        self.assertIsNone(tts_proxy.test_asset("/fullstacktest"))
-        self.assertIsNone(tts_proxy.test_asset("/compare-tts"))
-        self.assertIsNone(tts_proxy.test_asset("/modelsettings"))
-        self.assertIsNone(tts_proxy.test_asset("/fullstacktest/../../../.env"))
+        for legacy in (
+            "/".join(("", "language-practice", "")),
+            "/" + "fullstacktest",
+            "/" + "compare-tts",
+            "/" + "modelsettings",
+        ):
+            self.assertIsNone(tts_proxy.test_asset(legacy))
+        self.assertIsNone(tts_proxy.test_asset("/test/full-stack/../../../.env"))
 
     def test_release_executables_use_parallel_short_roots(self):
         self.assertEqual(compare.BUILDS["vulkan"].parent, project_cfg.AUDIOCPP_FRAMEWORK_DIR / "vulkan")

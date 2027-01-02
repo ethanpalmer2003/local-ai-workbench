@@ -6,7 +6,10 @@
     history[method] = (data, unused, value) => {
       if (value != null) {
         const url = new URL(value, location.href);
-        if (url.origin === location.origin && url.pathname === '/') url.searchParams.set('ui', 'llama');
+        if (url.origin === location.origin && url.pathname === '/' && globalThis.WORKSPACE_LLAMA_ROUTE) {
+          url.pathname = globalThis.WORKSPACE_LLAMA_ROUTE;
+          url.search = '';
+        }
         value = url.href;
       }
       return original(data, unused, value);

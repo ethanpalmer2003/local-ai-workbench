@@ -1,11 +1,13 @@
 """Serve the installed native UI through the existing same-origin speech gateway."""
 
+import json
 import mimetypes
 import threading
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import unquote, urlsplit
 
 from src.config import project_config as project_cfg
 from src.launchers.proxy_util import send_bytes
+from src.launchers.workbench.ui_links import LLAMA_UI_ROUTE
 
 
 def route(handler, method, runtime, *, directory=None, sender=None) -> bool:
@@ -26,11 +28,14 @@ def route(handler, method, runtime, *, directory=None, sender=None) -> bool:
         send(handler, 200, path.read_bytes(), "text/javascript")
         return True
     folder = (project_cfg.LLAMACPP_SPEECH_UI_DIR if directory is None else directory).resolve()
-    asset = (folder / unquote(url.path).lstrip("/")).resolve()
+    relative = unquote(url.path).lstrip("/")
+    if relative.startswith(LLAMA_UI_ROUTE.lstrip("/")):
+        relative = relative[len(LLAMA_UI_ROUTE.lstrip("/")) :]
+    asset = (folder / relative).resolve()
     if asset.is_relative_to(folder) and asset.is_file() and asset.name != "index.html":
         send(handler, 200, asset.read_bytes(), mimetypes.guess_type(asset.name)[0] or "application/octet-stream")
         return True
-    if url.path != "/" or parse_qs(url.query).get("ui") != ["llama"]:
+    if url.path != LLAMA_UI_ROUTE:
         return False
     index = folder / "index.html"
     if not index.is_file():
@@ -39,7 +44,8 @@ def route(handler, method, runtime, *, directory=None, sender=None) -> bool:
         )
     threading.Thread(target=runtime.load, args=("llm",), daemon=True).start()
     page = index.read_text(encoding="utf-8")
-    scripts = "".join(
+    scripts = f"<script>globalThis.WORKSPACE_LLAMA_ROUTE = {json.dumps(LLAMA_UI_ROUTE)};</script>"
+    scripts += "".join(
         f'<script src="{path}"></script>'
         for path in (
             "/shared/browser/pcm_audio.js",

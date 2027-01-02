@@ -4,6 +4,7 @@ from pathlib import Path
 
 from src.config import project_config as project_cfg
 from src.config.shared import speech_views
+from src.launchers.workbench.ui_links import LLAMA_UI_ROUTE
 
 SPEECH_DIR = project_cfg.WORKBENCH_SPEECH_UI_DIR
 BROWSER_DIR = project_cfg.WORKBENCH_BROWSER_UI_DIR
@@ -66,6 +67,7 @@ NON_PRACTICE_MOUNTED_ROUTES = frozenset(
         "/props",
         "/slots",
         *(page.route for page in speech_views.SPEECH_PAGES if page.view != "practice"),
+        LLAMA_UI_ROUTE,
     }
 )
 
@@ -83,7 +85,7 @@ def asset_path(request_path: str) -> Path | None:
 def practice_mount(path: str) -> str | None:
     """Workspace path when a request targets the mounted speech surfaces, else None."""
     pure = path.split("?", 1)[0]
-    if pure == "/" and "ui=llama" in path.split("?", 1)[-1]:
+    if pure == LLAMA_UI_ROUTE:
         return path
     if pure.startswith("/gateway/") or (pure.startswith("/api/") and not pure.startswith("/api/extra/")):
         return None
@@ -95,4 +97,6 @@ def practice_mount(path: str) -> str | None:
 def practice_public(mount_path: str) -> bool:
     """True only for the practice page assets and speech use, not test pages or management."""
     pure = mount_path.split("?", 1)[0]
+    if pure.startswith(LLAMA_UI_ROUTE):
+        return False
     return pure not in PRACTICE_MANAGEMENT_ROUTES | NON_PRACTICE_MOUNTED_ROUTES and not pure.startswith("/slots/")

@@ -1,14 +1,14 @@
 # Speech workspace
 
-- `/language-practice` shows an inline Language and prompt section, Supported languages for the selected ASR,
+- `/practice/language/` shows an inline Language and prompt section, Supported languages for the selected ASR,
   TTS and LLM models, then conversation, microphone and Send/Cancel.
-- `/fullstacktest/` is the Test: Full stack page with conversation, header toggles for TTS and LLM plus an
+- `/test/full-stack/` is the Test: Full stack page with conversation, header toggles for TTS and LLM plus an
   Image button cycling Off, User and LLM, and Measurements.
 - ASR is input only and has no active toggle.
 - Settings: Model carries advanced TTS, image and video settings.
 - Each message has TTS and image action icons.
 
-`/compare-tts/` is the TTS: Compare view with speech comparison tools. Settings: Model
+`/tts/compare/` is the TTS: Compare view with speech comparison tools. Settings: Model
 embeds the page in settings-only mode with stage runtime and model, voice, delivery, image, video and advanced
 TTS controls, without conversation or diagnostics. Views share one [HTML](../../workbench/ui/speech/speech.html) document
 and chat controller. Hiding controls changes no model lifecycle or measurements.
@@ -38,7 +38,7 @@ and chat controller. Hiding controls changes no model lifecycle or measurements.
 - Image mode and stage availability gate image requests.
 - Generate video needs Video not Unloaded.
 
-The workbench Tests rows embed private `/language-practice`, `/compare-tts/` and `/fullstacktest/`. The workbench serves the pages and dispatches their APIs in-process.
+The workbench Tests rows embed private `/practice/language/`, `/tts/compare/` and `/test/full-stack/`. The workbench serves the pages and dispatches their APIs in-process.
 
 Model selection, residency and saved UI state: [PRACTICE-MODELS.md](PRACTICE-MODELS.md).
 

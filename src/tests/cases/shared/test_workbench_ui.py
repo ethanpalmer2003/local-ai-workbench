@@ -649,7 +649,7 @@ class InactiveFrameworkTests(unittest.TestCase):
         self.assertTrue(all(isinstance(row["active"], bool) for row in every))
         by_id = {row["id"]: row for row in every}
         self.assertTrue(by_id["kobold_lite"]["active"])
-        self.assertFalse(by_id["llama_ui"]["active"])
+        self.assertFalse(by_id["uillama"]["active"])
 
     def test_harness_payload_lists_inactive_harnesses_without_actions(self):
         from unittest.mock import patch

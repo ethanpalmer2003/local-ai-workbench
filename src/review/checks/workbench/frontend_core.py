@@ -51,7 +51,7 @@ SETTINGS_CONTRACTS = (
 )
 WORKBENCH_UI = project_cfg.component("workbench").launcher_dir / "ui"
 API_PATH = re.compile(r"""["'`]/(?:api|gateway)/""")
-ROUTE_PATH = re.compile(r"""["'`]/(?:language-practice|fullstacktest|compare-tts|\?ui=llama)""")
+ROUTE_PATH = re.compile(r"""["'`]/(?:tts/compare|test/fullstack|practice/language|settings/model|ui/llama)""")
 DATA_VIEW_ATTR = re.compile(r"\bdata-view\s*=")
 
 
@@ -120,7 +120,7 @@ def _path_candidates(text: str, directory: Path) -> list[tuple[Path, int]]:
 
 
 def _html_target_resolves(path: Path, target: str) -> bool:
-    """The page is served at a shallow URL (/fullstacktest/, /language-practice), so its relative references are.
+    """The page is served at a shallow URL (/test/full-stack/, /practice/language/), so its relative references are.
 
     resolved by the proxy, not next to the file. Accept a file-relative hit, or the same path
     once its leading "../" segments (clamped at the server root) are stripped.

@@ -354,7 +354,7 @@ def _serve(layers: int, run: RunPaths) -> None:
             threading.Thread(target=page_server.serve_forever, daemon=True).start()
             with monitor:
                 print(f"[OK] Audio HTML proxy on http://127.0.0.1:8888; Drama CPU expert layers={layers}", flush=True)
-                print("[OK] Test page: http://127.0.0.1:8888/fullstacktest/", flush=True)
+                print("[OK] Test page: http://127.0.0.1:8888/test/full-stack/", flush=True)
                 try:
                     run_tts_json_proxy(
                         speech_cfg.AUDIOCPP_SERVICE,

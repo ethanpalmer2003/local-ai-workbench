@@ -18,7 +18,7 @@ Profiles supply model/context/speculation defaults over native INI.
 [llama-ui speech](SPEECH-UI.md).
 
 - CLI overrides such as `--llama-cpp-build`, `--ini-profile`, client choice and startup options apply to a new server. Existing matching proxy reuse retains its settings.
-- `launch_test_llm.bat` opens `/fullstacktest/` with only the LLM stage enabled.
+- `launch_test_llm.bat` opens `/test/full-stack/` with only the LLM stage enabled.
 - The API proxy module uses public/internal ports from `LLAMACPP_SERVICE` and stays hidden. It lists every distinct coding profile model id and selects the profile from the request `model`, unloading a different loaded profile first.
 - Each started profile opens llama-server in a visible terminal, and closing that terminal ends the model. Before starting a profile it asks PolyStrata to unload its engine, and `POST /unload` waits for in-flight requests then stops llama-server.
 - PolyStrata runs [unload_proxy.py](unload_proxy.py) before its own load so only one large coding model is loaded at a time. Health/model-list responses do not establish a loaded model. Workbench hosts the lazy listener in process instead of starting this proxy.

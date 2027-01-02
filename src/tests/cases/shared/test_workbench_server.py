@@ -85,10 +85,12 @@ class WorkbenchServerTests(unittest.TestCase):
 
     def test_practice_mount_covers_native_ui_assets(self):
         self.assertEqual(server.practice_mount("/manifest.webmanifest"), "/manifest.webmanifest")
-        self.assertEqual(server.practice_mount("/?ui=llama"), "/?ui=llama")
+        self.assertEqual(server.practice_mount("/ui/llama/"), "/ui/llama/")
+        self.assertFalse(server.practice_public("/ui/llama/"))
+        self.assertFalse(server.practice_public("/ui/llama/_app/controls.js"))
         self.assertEqual(server.practice_mount("/props"), "/props")
         self.assertEqual(server.practice_mount("/slots"), "/slots")
-        self.assertEqual(server.practice_mount("/language-practice"), "/language-practice")
+        self.assertEqual(server.practice_mount("/practice/language/"), "/practice/language/")
         self.assertEqual(server.practice_mount("/speech-views.js"), "/speech-views.js")
         self.assertEqual(server.practice_mount("/shared/browser/pcm_audio.js"), "/shared/browser/pcm_audio.js")
         self.assertIsNone(server.practice_mount("/app.js"))
@@ -366,8 +368,8 @@ class WorkbenchServerTests(unittest.TestCase):
         remote = mock.patch("src.launchers.workbench.server.is_loopback_address", return_value=False)
         with remote, self._serve(seams, lan_ip) as base:
             shell = requests.get(base + "/", timeout=2)
-            page = requests.get(base + "/language-practice", timeout=2)
-            test_page = requests.get(base + "/fullstacktest/", timeout=2)
+            page = requests.get(base + "/practice/language/", timeout=2)
+            test_page = requests.get(base + "/test/full-stack/", timeout=2)
             models = requests.get(base + "/practice/models", timeout=2)
             named = requests.post(base + "/v1/audio/speech", json={"model": "some-other-model"}, timeout=2)
             selected = requests.post(
@@ -385,7 +387,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(other_service.status_code, 401)
         self.assertEqual(proxied, [])
 
-    def test_modelsettings_routes_are_token_gated_on_a_lan_bind(self):
+    def test_settings_model_routes_are_token_gated_on_a_lan_bind(self):
         lan_ip = socket.gethostbyname(socket.gethostname())
         stage_calls: list[tuple[str, str]] = []
         priority_calls: list[list[str]] = []
@@ -483,13 +485,13 @@ class WorkbenchServerTests(unittest.TestCase):
             open_status = requests.get(base + "/api/status", timeout=2)
             open_health = requests.get(base + "/api/health", timeout=2)
             allowed = requests.get(base + "/api/health", headers={"X-Workbench-Token": good}, timeout=2)
-            practice = requests.get(base + "/language-practice", timeout=2)
+            practice = requests.get(base + "/practice/language/", timeout=2)
             stylesheet = requests.get(base + "/speech.css", timeout=2)
             browser_module = requests.get(base + "/shared/browser/pcm_audio.js", timeout=2)
             models = requests.get(base + "/practice/models", timeout=2)
-            test_page = requests.get(base + "/fullstacktest/", timeout=2)
+            test_page = requests.get(base + "/test/full-stack/", timeout=2)
             comparison = requests.get(base + "/comparison.js", timeout=2)
-            allowed_test = requests.get(base + "/fullstacktest/", headers={"X-Workbench-Token": good}, timeout=2)
+            allowed_test = requests.get(base + "/test/full-stack/", headers={"X-Workbench-Token": good}, timeout=2)
             views_js = requests.get(base + "/speech-views.js", timeout=2)
             allowed_comparison = requests.get(base + "/comparison.js", headers={"X-Workbench-Token": good}, timeout=2)
             login = requests.post(base + "/api/token", json={"token": good}, timeout=2)

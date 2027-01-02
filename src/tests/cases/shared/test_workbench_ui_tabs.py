@@ -154,7 +154,7 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         loopback = harnesses.lan_state("127.0.0.1", 5099, "lan-host")
         self.assertTrue(bound["lan_bound"])
         self.assertEqual(bound["lan_url"], "http://lan-host:5099/")
-        self.assertEqual(bound["public_routes"], ["/language-practice"])
+        self.assertEqual(bound["public_routes"], ["/practice/language/"])
         self.assertFalse(loopback["lan_bound"])
         self.assertEqual(loopback["lan_url"], "")
         self.assertEqual(loopback["public_routes"], [])
@@ -196,7 +196,7 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         self.assertNotIn("serviceActionButtons", links)
         self.assertIn("resourceRows(holder, entries, LINK_COLUMNS)", links)
         workbench_rows = {row["id"] for row in ui_metadata.ui_metadata()["links"]["workbench"]}
-        self.assertEqual(workbench_rows, {"llama_ui", "kobold_lite"})
+        self.assertEqual(workbench_rows, {"uillama", "kobold_lite"})
         self.assertNotIn("settingsmodel", workbench_rows)
         self.assertNotIn("practicelanguage", workbench_rows)
         self.assertNotIn("testfullstack", workbench_rows)
@@ -208,7 +208,7 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         tests = (ui_dir / "views" / "tests.js").read_text(encoding="utf-8")
         for view_id, label in (
             ("practicepage", "Language practice page"),
-            ("llamaui", "Llama UI"),
+            ("uillama", "UI: Llama"),
             ("openwebui", "Open WebUI"),
             ("koboldlite", "Kobold Lite"),
         ):
@@ -216,7 +216,7 @@ class WorkbenchUiTabsTests(unittest.TestCase):
             self.assertNotIn(label, app)
         self.assertNotIn("renderLink", tests)
         links_api = (ui_dir.parent / "ui_links.py").read_text(encoding="utf-8")
-        self.assertIn("llama_ui", links_api)
+        self.assertIn("uillama", links_api)
         self.assertIn("kobold_lite", links_api)
         self.assertIn("openwebui", links_api)
 

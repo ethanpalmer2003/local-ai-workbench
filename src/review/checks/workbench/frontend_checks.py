@@ -9,7 +9,7 @@ from src.config.shared import framework_taxonomy, speech_views
 from src.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 from src.download.frameworks.framework_catalog import active_harness_ids
 from src.launchers import coding_local
-from src.launchers.workbench import speech_assets, ui_metadata
+from src.launchers.workbench import speech_assets, ui_links, ui_metadata
 from src.launchers.workbench.harness import harness_defs
 from src.launchers.workbench.views import engine_view, evidence_view, models_view, taxonomy_view
 from src.review.checks.workbench import ui_contract
@@ -34,6 +34,7 @@ BROAD_TERMS = frozenset(
         "test",
         "tools",
         "tts",
+        "ui",
         "usage",
         "video",
     }
@@ -44,6 +45,8 @@ LEGACY_LINK_PATTERNS = (
     re.compile(r"\b(?:LINK|ROUTE|URL|VIEW|HASH)_ALIAS(?:ES)?\b"),
     re.compile(r"send_response\(\s*30[12378]\s*\)"),
     re.compile(r"['\"]/llama-ui['\"]"),
+    re.compile(r"[?&]ui="),
+    re.compile(r"['\"]/(?:language-practice|fullstacktest|compare-tts|modelsettings)(?:[/'\"?]|$)"),
 )
 
 
@@ -102,6 +105,11 @@ def _workbench_label_sources() -> list[tuple[str, str]]:
     rows += [(value, "engine group") for value in engine_view.ENGINE_GROUP_TITLES.values()]
     rows += _regex_labels(read(WORKBENCH_UI / "views" / "review.js"), r"card\('([^']+)'", "review card")
     rows += _regex_labels(read(WORKBENCH_UI / "speech" / "speech.html"), r"<label>([^<]+)", "speech label")
+    for group in ("workbench", "services"):
+        for row in ui_links.ui_links()[group]:
+            label = row.get("label")
+            if isinstance(label, str):
+                rows.append((label, f"workbench link {group}"))
     return rows
 
 
@@ -112,6 +120,40 @@ def workbench_name_order_issues() -> list[str]:
         problem = label_order_issue(label)
         if problem is not None:
             issues.append(f"{source}: {problem}")
+    return issues
+
+
+def _route_for_label(label: str) -> str | None:
+    if ": " not in label:
+        return None
+    broad, specific = label.split(": ", 1)
+    slug = specific.strip().casefold().replace(" ", "-")
+    return f"/{broad.strip().casefold()}/{slug}/"
+
+
+def route_order_issue(label: str, route: str) -> str | None:
+    if "?" in route:
+        return f"{label!r} route must not use a query string"
+    expected = _route_for_label(label)
+    if expected is not None and route != expected:
+        return f"{label!r} route {route!r} must be {expected!r}"
+    return None
+
+
+def workbench_route_order_issues() -> list[str]:
+    """Page route URLs are broad-first paths, never query-selected pages."""
+    issues = []
+    for page in speech_views.SPEECH_PAGES:
+        problem = route_order_issue(page.label, page.route)
+        if problem is not None:
+            issues.append(f"speech page {problem}")
+    for row in ui_links.ui_links()["workbench"]:
+        label, href = row.get("label"), row.get("href")
+        if not isinstance(label, str) or not isinstance(href, str):
+            continue
+        problem = route_order_issue(label, href)
+        if problem is not None:
+            issues.append(f"workbench link {problem}")
     return issues
 
 
