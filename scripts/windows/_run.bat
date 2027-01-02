@@ -17,7 +17,7 @@ if errorlevel 1 goto root_fail
 title %RUN_TITLE%
 set "PYTHONPYCACHEPREFIX=%~dp0../../runs/shared-state/cache/pycache"
 if "%RUN_QUERY%"=="1" goto query
-".venv/Scripts/python.exe" -m src.shared.launch_runner --identity "%RUN_TITLE%" -- %RUN_MODULE% %*
+uv run --frozen --group dev python -m src.shared.launch_runner --identity "%RUN_TITLE%" -- %RUN_MODULE% %*
 set "RUN_EXIT=%ERRORLEVEL%"
 popd
 echo.
@@ -28,7 +28,7 @@ exit /b %RUN_EXIT%
 call :pause_wanted 2
 exit /b 2
 :query
-".venv/Scripts/python.exe" -m %RUN_MODULE% %*
+uv run --frozen --group dev python -m %RUN_MODULE% %*
 set "RUN_EXIT=%ERRORLEVEL%"
 popd
 exit /b %RUN_EXIT%

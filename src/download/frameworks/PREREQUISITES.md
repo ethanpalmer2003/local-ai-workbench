@@ -1,16 +1,15 @@
 # Host prerequisites
 
-`update_frameworks` reports host prerequisites by default and leaves them untouched. Add
-`--update-prerequisites` to install missing rows and update behind ones. `--only` and `--category`
-runs skip the report.
+A full `update_frameworks` or master `update_all` run installs missing host prerequisites and updates
+behind ones. `--check-only` reports without changing them. `--only` and `--category` runs skip the
+report.
 
 ```text
+scripts/windows/update_all.bat
 scripts/windows/update_frameworks.bat --check-only
-scripts/windows/update_frameworks.bat --update-prerequisites
+scripts/linux/update_all.sh
 scripts/linux/update_frameworks.sh --check-only
-scripts/linux/update_frameworks.sh --update-prerequisites
 python -m src.download.frameworks.prerequisites --update --yes
-scripts/windows/update_all.bat --update-prerequisites
 ```
 
 The table has four columns: prerequisite, current, latest and status. Status is `current`,
@@ -50,13 +49,13 @@ prior constants as fallback. Environment overrides remain.
 ## OS-managed prerequisites
 
 These rows come from the operating system or an existing workspace toolchain. The report includes
-package-manager rows and `--update-prerequisites` runs the package manager for them. Package
-manager commands may ask for elevation.
+package-manager rows and a full update runs the package manager for them. Package manager commands
+may ask for elevation.
 
 | Requirement | Target | Required for | Install or update |
 | --- | --- | --- | --- |
 | Git | Both | Checkouts, source builds, updates and repository operations | Prerequisite row. Windows uses winget, Linux uses apt |
-| Python 3.14 and venv | Both | Workspace scripts, tools, launchers and tests | Install the interpreter or deploy uv, then run `scripts/windows/models/sync_python_env.bat` |
+| Python 3.14 and venv | Both | Workspace scripts, tools, launchers and tests | Install Python 3.14 and uv. any wrapper bootstraps `.venv` through `uv run` |
 | uv | Both | Python environment sync and uv tools | Toolchain row in `update_frameworks` |
 | pip | Both | Python package updates inside the workspace venv | Toolchain row in `update_frameworks` |
 | Node and npm | Both | Workbench frontend build and frontend checks | Toolchain row in `update_frameworks` |

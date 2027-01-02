@@ -1,5 +1,5 @@
 @echo off
-rem Quick framework and toolchain updates only. Use update_all for the full pass.
+rem Update frameworks, toolchains and host prerequisites only. Use update_all for setup and the full pass.
 rem Flags: --skip-comfyui, --check-only, --only name-or-group
 rem Runs through the shared progress bar. Every line the updater prints is kept.
 rem Double-clicking this batch is the request, so the ten-minute update starts without its prompt.

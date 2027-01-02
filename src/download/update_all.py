@@ -1,8 +1,8 @@
-"""Run the full update path in order: quick updates, models, then the long stages.
+"""Run the master setup and update path: environment, frameworks, models, corpora and builds.
 
-Quick framework and toolchain work stays in update_frameworks. model weights stay in update_models.
-This module only orders the steps so one command covers every routine update. Each step runs as its
-own process, so one failure is reported without hiding the remaining steps.
+Each step stays in its own module so it can be rerun or inspected alone. This module only orders the
+steps so one command covers a fresh setup and a routine update. Each step runs as its own process,
+so one failure is reported without hiding the remaining steps.
 """
 
 import argparse
@@ -32,21 +32,23 @@ class Step:
 
 
 STEPS = (
-    Step("frameworks", "Framework updates", "src.download.frameworks.update_frameworks", (consent.FLAG,)),
-    Step("models", "Model updates", "src.download.models.update_models", (consent.FLAG,)),
-    Step("environment", "Python environment", "src.tools.maintenance.sync_python_env", (), True),
+    Step("environment", "Python environment", "src.tools.maintenance.sync_python_env"),
+    Step(
+        "frameworks",
+        "Frameworks, toolchains and prerequisites",
+        "src.download.frameworks.update_frameworks",
+        (consent.FLAG,),
+    ),
+    Step("models", "Models", "src.download.models.update_models", (consent.FLAG,)),
     Step("corpora", "Benchmark corpora", "src.download.benchmarks", ("--download", consent.FLAG), True),
     Step("builds", "Source builds", "src.download.frameworks.build_frameworks", ("--build", consent.FLAG), True),
 )
 LONG_KEYS = tuple(step.key for step in STEPS if step.long)
 
 
-def command(step: Step, executable: str | None = None, *, update_prerequisites: bool = False) -> list[str]:
+def command(step: Step, executable: str | None = None) -> list[str]:
     """The child command that runs one step in a clean interpreter."""
-    arguments = list(step.arguments)
-    if update_prerequisites and step.key == "frameworks":
-        arguments.append("--update-prerequisites")
-    return [sys.executable if executable is None else executable, "-m", step.module, *arguments]
+    return [sys.executable if executable is None else executable, "-m", step.module, *step.arguments]
 
 
 def _selected(args: argparse.Namespace, parser: argparse.ArgumentParser) -> list[Step]:
@@ -66,23 +68,11 @@ def main(argv: Sequence[str] | None = None, *, runner: Callable[..., Any] = subp
         "--long-only", action="store_true", help="run only the long steps: environment, corpora and builds"
     )
     parser.add_argument("--dry-run", action="store_true", help="print the ordered commands and stop")
-    parser.add_argument(
-        "--update-prerequisites",
-        action="store_true",
-        help="also install or update host build prerequisites during the framework step",
-    )
     consent.flag(parser)
     args = parser.parse_args(None if argv is None else list(argv))
     steps = _selected(args, parser)
     if args.dry_run:
-        lines = [
-            (
-                step.key,
-                step.label,
-                subprocess.list2cmdline(command(step, update_prerequisites=args.update_prerequisites)),
-            )
-            for step in steps
-        ]
+        lines = [(step.key, step.label, subprocess.list2cmdline(command(step))) for step in steps]
         print(render_table(lines, ("step", "what", "command")))
         return 0
     if not consent.ask("Full update", FULL_UPDATE_SECONDS, args.yes):
@@ -91,7 +81,7 @@ def main(argv: Sequence[str] | None = None, *, runner: Callable[..., Any] = subp
     failed = False
     for step in progress(steps, "full update"):
         started = time.perf_counter()
-        result = runner(command(step, update_prerequisites=args.update_prerequisites), check=False)
+        result = runner(command(step), check=False)
         code = int(result.returncode or 0)
         rows.append((step.key, "ok" if code == 0 else "failed", f"{time.perf_counter() - started:.1f} s"))
         if code:

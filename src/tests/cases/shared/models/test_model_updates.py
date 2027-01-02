@@ -229,6 +229,29 @@ class UpdateModelsTests(unittest.TestCase):
         self.assertEqual([action.kind for action in actions], ["refresh"])
         self.assertEqual(actions[0].expected, 9)
 
+    def test_plan_installs_a_missing_catalog_file(self) -> None:
+        actions = update_models._plan(FakeHub({"Family-v1.1-IQ3_XXS.gguf": 8}), [self._old()])
+        self.assertEqual(
+            [(action.kind, action.label) for action in actions], [("install", "koboldcpp/Family-v1.1-IQ3_XXS")]
+        )
+        self.assertEqual(actions[0].expected, 8)
+
+    def test_apply_install_commits_the_downloaded_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            model = cast(
+                ModelDownload,
+                cast(object, SimpleNamespace(label="koboldcpp/missing", path=Path(folder) / "missing.gguf")),
+            )
+
+            def fake_fetch(_target: ModelDownload, _expected: int | None = None) -> Path:
+                part = Path(folder) / "staged.gguf"
+                part.write_bytes(b"new")
+                return part
+
+            seams = update_models.InstallSeams(fetch=fake_fetch)
+            self.assertTrue(update_models._apply_install(update_models.Action("install", model), seams=seams))
+            self.assertEqual(model.path.read_bytes(), b"new")
+
     def test_apply_upgrade_downloads_then_replaces(self) -> None:
         old = self._old()
         entry = update_models._entry(old, "Family-v1.2-IQ3_XXS.gguf", "a/Family-v1.2-GGUF")

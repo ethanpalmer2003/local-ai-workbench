@@ -281,19 +281,18 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
         title="Model Updates",
         module="src.download.models.update_models",
         purpose=(
-            "Bring catalog models to their newest release: check versioned families, download the newer file,",
-            "rewrite references and move the old weights to trash. --dry-run previews the swaps.",
+            "Install missing catalog models and bring installed ones to their newest release: check versioned",
+            "families, download the newer file, rewrite references and move old weights to trash. --dry-run previews.",
         ),
     ),
     BatchCommand(
         path="update_all",
-        title="All Updates",
+        title="Setup and Updates",
         module="src.download.update_all",
         args=("--yes",),
         purpose=(
-            "Full routine update in one run: frameworks and toolchains, models, Python environment,",
-            "benchmark corpora and source builds. Use --long-only for just the last three.",
-            "Flags: --dry-run, --only step..., --long-only",
+            "Master setup and update in one run: Python environment, frameworks, toolchains and host prerequisites,",
+            "models, benchmark corpora and source builds. Use --dry-run to preview, --only step... or --long-only.",
         ),
     ),
     BatchCommand(
@@ -302,7 +301,7 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
         module="src.tools.stage_runner",
         args=("src.download.frameworks.update_frameworks", "--stage-known", "frameworks", "--yes"),
         purpose=(
-            "Quick framework and toolchain updates only. Use update_all for the full pass.",
+            "Update frameworks, toolchains and host prerequisites only. Use update_all for setup and the full pass.",
             "Flags: --skip-comfyui, --check-only, --only name-or-group",
             "Runs through the shared progress bar. Every line the updater prints is kept.",
             "Double-clicking this batch is the request, so the ten-minute update starts without its prompt.",
@@ -341,7 +340,7 @@ BATCH_COMMANDS: tuple[BatchCommand, ...] = (
         path="models/sync_python_env",
         title="Sync Python Environment",
         module="src.tools.maintenance.sync_python_env",
-        purpose=("Run uv sync with the locked arguments, then report whether .venv matches uv.lock.",),
+        purpose=("Create or sync .venv from uv.lock, install hooks and report whether the environment matches.",),
     ),
 )
 

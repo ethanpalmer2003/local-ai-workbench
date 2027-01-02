@@ -6,9 +6,9 @@
 <repo>/scripts/windows/update_frameworks.bat --only asr
 ```
 
-The full routine pass is [update_all.bat](../../../scripts/windows/update_all.bat). It runs this
-updater, models, environment sync, benchmark corpora and source builds. These commands run only the
-quick framework step.
+The master setup and update pass is [update_all.bat](../../../scripts/windows/update_all.bat). It
+syncs the Python environment, runs this updater with toolchains and host prerequisites, updates
+models, fetches benchmark corpora and builds sources. These commands run only the framework step.
 
 ## Catalog and selection
 
@@ -33,11 +33,10 @@ quick framework step.
 - A full run checks installed npm, bun, uv and pip against their registries and updates the ones
   behind. Missing toolchains are reported, not installed. This is skipped for `--only` and
   `--category`. Logic: [toolchains.py](toolchains.py).
-- A full run reports host build prerequisites (CMake, Ninja, Vulkan SDK, ROCm SDK, Visual
-  Studio Build Tools, Git, the Linux C++ compiler and eSpeak NG). The default run only
-  reports them. Add `--update-prerequisites` to install missing prerequisites. Details and
-  the full requirement list: [prerequisites](PREREQUISITES.md). Logic:
-  [prerequisites.py](prerequisites.py).
+- A full run installs missing host build prerequisites and updates behind ones: CMake, Ninja,
+  Vulkan SDK, ROCm SDK, Visual Studio Build Tools, Git, the Linux C++ compiler and eSpeak NG.
+  `--check-only` reports only. Details and the full requirement list:
+  [prerequisites](PREREQUISITES.md). Logic: [prerequisites.py](prerequisites.py).
 
 ## Output
 
@@ -80,7 +79,6 @@ python -m src.download.frameworks.llamacpp.hrx.windows.build --merge --install -
 
 - Merge, build, validate, install and restore behavior lives with the HRX build module.
   Local patches: [fix registry](llamacpp/hrx/fixes/fixes.json).
-- Host SDKs are reported by default and installed or updated by
-  `--update-prerequisites`. Their fallback pins live in
+- Full updates install or update host SDKs with the other prerequisites. Their fallback pins live in
   [windows/paths.py](../../shared/platform/windows/paths.py). Installed folders are selected by
   the platform path bindings. See [prerequisites](PREREQUISITES.md).

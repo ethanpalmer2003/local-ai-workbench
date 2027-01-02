@@ -101,6 +101,9 @@ class BatLaunchers(unittest.TestCase):
             text = (project_cfg.BASE_DIR / relative).read_text(encoding="utf-8")
             self.assertIn("src.shared.launch_runner", text, f"{relative}: bypasses the launch registry")
             self.assertIn("--identity", text, f"{relative}: has no launch identity")
+        for relative in ("scripts/windows/_run.bat", "scripts/linux/_run.sh"):
+            text = (project_cfg.BASE_DIR / relative).read_text(encoding="utf-8")
+            self.assertIn("uv run --frozen --group dev python", text, f"{relative}: does not bootstrap .venv")
 
     def test_the_workbench_autostart_module_keeps_daemons_alive(self):
         from src.tools.maintenance import workbench_autostart

@@ -64,13 +64,9 @@ def _mark_broken(summary: updater.UpdateSummary, tools: list[cfg.ToolSpec]) -> N
         summary.overrides[label] = "broken"
 
 
-def _finish_prerequisites(
-    update: bool, rows: list[prerequisites.Row], apply_prerequisites: Callable[..., bool]
-) -> bool:
-    if update:
-        return apply_prerequisites(rows)
+def _finish_prerequisites(rows: list[prerequisites.Row], apply_prerequisites: Callable[..., bool]) -> bool:
     if any(row.status in {"available", "missing"} for row in rows):
-        print("[NEXT] Rerun with --update-prerequisites to install or update host prerequisites.")
+        return apply_prerequisites(rows)
     return False
 
 
@@ -107,11 +103,6 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
     parser.add_argument(
         "--check-only", action="store_true", help="check everything and print groups without installing"
     )
-    parser.add_argument(
-        "--update-prerequisites",
-        action="store_true",
-        help="also install or update host build prerequisites reported by the prerequisite check",
-    )
     parser.add_argument("--only", help="select a catalog name or group prefix, for example hrx")
     parser.add_argument(
         "--reinstall",
@@ -125,8 +116,6 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
     )
     consent.flag(parser)
     args = parser.parse_args(argv)
-    if args.update_prerequisites and (args.only or args.category):
-        parser.error("--update-prerequisites runs on the full pass, without --only or --category")
     if not args.check_only and not consent.ask("Framework update", UPDATE_SECONDS, args.yes):
         return 1
     catalog = cfg.TOOLS if runtime is None or runtime.tools is None else runtime.tools
@@ -195,9 +184,7 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
                     sync_pi(apply=True)
                 failed = updater.apply_updates(tools, Path(folder), summary, log, process=process_tool) or failed
                 failed = apply_toolchains(toolchain_rows) or failed
-                failed = (
-                    _finish_prerequisites(args.update_prerequisites, prerequisite_rows, apply_prerequisites) or failed
-                )
+                failed = _finish_prerequisites(prerequisite_rows, apply_prerequisites) or failed
                 summary.print_timings()
     print(f"\n[INFO] Details: {log_path}")
     print("\n=== COMPLETE ===")

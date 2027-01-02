@@ -9,29 +9,19 @@ from src.download import update_all
 
 
 class UpdateAllTests(unittest.TestCase):
-    def test_steps_run_quick_then_models_then_long_work(self):
+    def test_steps_start_with_environment_then_setup_and_long_work(self):
         self.assertEqual(
-            [step.key for step in update_all.STEPS], ["frameworks", "models", "environment", "corpora", "builds"]
+            [step.key for step in update_all.STEPS], ["environment", "frameworks", "models", "corpora", "builds"]
         )
-        self.assertEqual(update_all.LONG_KEYS, ("environment", "corpora", "builds"))
+        self.assertEqual(update_all.LONG_KEYS, ("corpora", "builds"))
 
     def test_each_step_is_its_own_module_process(self):
         commands = [update_all.command(step, executable="python") for step in update_all.STEPS]
-        self.assertEqual(commands[0], ["python", "-m", "src.download.frameworks.update_frameworks", "--yes"])
-        self.assertEqual(commands[1], ["python", "-m", "src.download.models.update_models", "--yes"])
-        self.assertEqual(commands[2], ["python", "-m", "src.tools.maintenance.sync_python_env"])
+        self.assertEqual(commands[0], ["python", "-m", "src.tools.maintenance.sync_python_env"])
+        self.assertEqual(commands[1], ["python", "-m", "src.download.frameworks.update_frameworks", "--yes"])
+        self.assertEqual(commands[2], ["python", "-m", "src.download.models.update_models", "--yes"])
         self.assertEqual(commands[3], ["python", "-m", "src.download.benchmarks", "--download", "--yes"])
         self.assertEqual(commands[4], ["python", "-m", "src.download.frameworks.build_frameworks", "--build", "--yes"])
-
-    def test_update_prerequisites_flag_is_added_to_the_framework_step(self):
-        commands = update_all.command(update_all.STEPS[0], executable="python", update_prerequisites=True)
-        self.assertEqual(
-            commands, ["python", "-m", "src.download.frameworks.update_frameworks", "--yes", "--update-prerequisites"]
-        )
-        self.assertEqual(
-            update_all.command(update_all.STEPS[1], executable="python", update_prerequisites=True),
-            ["python", "-m", "src.download.models.update_models", "--yes"],
-        )
 
     def test_dry_run_prints_the_plan_and_starts_nothing(self):
         calls = []
@@ -40,9 +30,10 @@ class UpdateAllTests(unittest.TestCase):
             code = update_all.main(["--dry-run", "--long-only"], runner=lambda *_args, **_kwargs: calls.append(True))
         self.assertEqual(code, 0)
         self.assertEqual(calls, [])
-        self.assertIn("environment", output.getvalue())
+        self.assertIn("corpora", output.getvalue())
         self.assertIn("builds", output.getvalue())
         self.assertNotIn("| frameworks", output.getvalue())
+        self.assertNotIn("| environment", output.getvalue())
 
     def test_only_keeps_step_order_and_skips_the_rest(self):
         calls = []

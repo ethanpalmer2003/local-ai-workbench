@@ -6,15 +6,15 @@ Sources: Tracked .bat files under the batch directories, read from RUN_TITLE, RU
 
 ## root
 
-| batch                                                                     | title                   | purpose                                                                                |
-| ------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------- |
-| [launch_llamacpp_agent.bat](../bin/windows/launch_llamacpp_agent.bat)     | llama.cpp Coding Agent  | Thin wrapper - all logic lives in the Python module.                                   |
-| [launch_nonlocal_agent.bat](../bin/windows/launch_nonlocal_agent.bat)     | Nonlocal Coding Agent   | Nonlocal harness launcher over the configured provider and model.                      |
-| [launch_polystrata_agent.bat](../bin/windows/launch_polystrata_agent.bat) | PolyStrata Coding Agent | Default local coding route.                                                            |
-| [build_frameworks.bat](../scripts/windows/build_frameworks.bat)           | Framework Builds        | Check or run the hand-built frameworks: Avalon, HRX and the RDNA tree.                 |
-| [land.bat](../scripts/windows/land.bat)                                   | Land                    | Land one change: stage, commit through the scoped hooks, and push.                     |
-| [update_all.bat](../scripts/windows/update_all.bat)                       | All Updates             | Full routine update in one run: frameworks and toolchains, models, Python environment, |
-| [update_frameworks.bat](../scripts/windows/update_frameworks.bat)         | Framework Updates       | Quick framework and toolchain updates only. Use update_all for the full pass.          |
+| batch                                                                     | title                   | purpose                                                                                                |
+| ------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| [launch_llamacpp_agent.bat](../bin/windows/launch_llamacpp_agent.bat)     | llama.cpp Coding Agent  | Thin wrapper - all logic lives in the Python module.                                                   |
+| [launch_nonlocal_agent.bat](../bin/windows/launch_nonlocal_agent.bat)     | Nonlocal Coding Agent   | Nonlocal harness launcher over the configured provider and model.                                      |
+| [launch_polystrata_agent.bat](../bin/windows/launch_polystrata_agent.bat) | PolyStrata Coding Agent | Default local coding route.                                                                            |
+| [build_frameworks.bat](../scripts/windows/build_frameworks.bat)           | Framework Builds        | Check or run the hand-built frameworks: Avalon, HRX and the RDNA tree.                                 |
+| [land.bat](../scripts/windows/land.bat)                                   | Land                    | Land one change: stage, commit through the scoped hooks, and push.                                     |
+| [update_all.bat](../scripts/windows/update_all.bat)                       | Setup and Updates       | Master setup and update in one run: Python environment, frameworks, toolchains and host prerequisites, |
+| [update_frameworks.bat](../scripts/windows/update_frameworks.bat)         | Framework Updates       | Update frameworks, toolchains and host prerequisites only. Use update_all for setup and the full pass. |
 
 ## benchmarks
 
@@ -84,5 +84,5 @@ Sources: Tracked .bat files under the batch directories, read from RUN_TITLE, RU
 | [check_installed_models.bat](../scripts/windows/models/check_installed_models.bat) | Model sync check        | Compare installed model weights with maintained runtime configuration and download sources.      |
 | [download_models.bat](../scripts/windows/models/download_models.bat)               | Model Downloads         | Download catalog models. With no arguments, fetch missing catalog files.                         |
 | [report_model_languages.bat](../scripts/windows/models/report_model_languages.bat) | Model Languages         | Offline language inventory for registered speech checkpoints. Never loads a model.               |
-| [sync_python_env.bat](../scripts/windows/models/sync_python_env.bat)               | Sync Python Environment | Run uv sync with the locked arguments, then report whether .venv matches uv.lock.                |
-| [update_models.bat](../scripts/windows/models/update_models.bat)                   | Model Updates           | Bring catalog models to their newest release: check versioned families, download the newer file, |
+| [sync_python_env.bat](../scripts/windows/models/sync_python_env.bat)               | Sync Python Environment | Create or sync .venv from uv.lock, install hooks and report whether the environment matches.     |
+| [update_models.bat](../scripts/windows/models/update_models.bat)                   | Model Updates           | Install missing catalog models and bring installed ones to their newest release: check versioned |

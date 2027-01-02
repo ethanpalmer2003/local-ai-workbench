@@ -1,4 +1,4 @@
-"""Bring catalog models up to date: newer releases are swapped in, drifted files are refreshed."""
+"""Install missing catalog models and bring installed ones up to date."""
 
 import argparse
 import sys
@@ -99,10 +99,13 @@ def _plan(api: updates.Hub, models: list[ModelDownload]) -> list[Action]:
             if upgrade is not None:
                 actions.append(upgrade)
             continue
-        if row.source == "changed":
-            actions.append(Action("refresh", model, expected=row.upstream_bytes))
-        elif row.source in {"missing", "unreachable"}:
+        if row.source in {"missing", "unreachable"}:
             tqdm.write(f"[WARN] {model.label}: source is {row.source}; skipped")
+            continue
+        if not model.path.is_file():
+            actions.append(Action("install", model, expected=row.upstream_bytes))
+        elif row.source == "changed":
+            actions.append(Action("refresh", model, expected=row.upstream_bytes))
     return actions
 
 
@@ -121,6 +124,11 @@ class UpgradeSeams:
 class RefreshSeams:
     fetch: Callable[..., Path] | None = None
     move: Callable[..., Any] | None = None
+
+
+@dataclass(frozen=True)
+class InstallSeams:
+    fetch: Callable[..., Path] | None = None
 
 
 def _apply_upgrade(action: Action, *, seams: UpgradeSeams | None = None) -> bool:
@@ -151,6 +159,20 @@ def _apply_upgrade(action: Action, *, seams: UpgradeSeams | None = None) -> bool
         tqdm.write(f"[FAIL] {old.label} -> {action.label}: {error}")
         return False
     return replace(old, new, apply=True, include_docs=False) == 0
+
+
+def _apply_install(action: Action, *, seams: InstallSeams | None = None) -> bool:
+    active = InstallSeams() if seams is None else seams
+    fetch = transfer.fetch if active.fetch is None else active.fetch
+    model = action.model
+    try:
+        part = fetch(model, action.expected)
+        transfer.commit(part, model.path)
+    except Exception as error:
+        tqdm.write(f"[FAIL] {model.label}: {error}")
+        return False
+    tqdm.write(f"[OK] Installed {model.label}")
+    return True
 
 
 def _apply_refresh(action: Action, *, seams: RefreshSeams | None = None) -> bool:
@@ -203,7 +225,12 @@ def main(argv: list[str] | None = None) -> int:
     with tqdm(total=len(actions), desc="models", ascii=True, unit="action") as bar:
         for action in actions:
             bar.set_postfix_str(action.kind)
-            ok = _apply_upgrade(action) if action.kind == "upgrade" else _apply_refresh(action)
+            if action.kind == "upgrade":
+                ok = _apply_upgrade(action)
+            elif action.kind == "install":
+                ok = _apply_install(action)
+            else:
+                ok = _apply_refresh(action)
             bar.update(1)
             if not ok:
                 failed += 1

@@ -8,43 +8,20 @@ quantization, context and offload settings, and batch size. It compares framewor
 functions and tunes one framework for this device and memory budget. Each engine keeps its install,
 weights, configuration, launching and evidence beside its own guide.
 
-## New-machine setup
+## Setup and updates
 
-- Workspace root: the checkout root (`AI_ROOT` below). Interpreter/environment: `.venv`, managed with uv. Dependencies: declared in [pyproject.toml](pyproject.toml), resolved in `uv.lock`. [sync_python_env.bat](scripts/windows/models/sync_python_env.bat) runs `uv sync --frozen --group dev` against that venv. Package installs require approval.
-- Native framework packages and model downloads are separate from Python dependencies.
-- Secrets: `data/.env`. HF home: `data/huggingface`. Never copy credentials into source/docs.
-- Canonical component/native-layout map: [project_config.py](src/config/project_config.py). [configuration ownership](src/config/README.md).
+One master script covers fresh setup and routine updates:
 
 ```text
-scripts/windows/update_frameworks.bat --check-only
-scripts/windows/models/download_models.bat --list
-scripts/windows/models/check_installed_models.bat
+scripts/windows/update_all.bat
+scripts/linux/update_all.sh
 ```
 
-- Review the plan before updates/downloads. Catalog entries list sources. Defaults live in the launcher profiles.
-- Routine updates use the [three scripts](#updates). Host prerequisites are reported by `update_frameworks`, with `--update-prerequisites` to install them. Full list: [host prerequisites](src/download/frameworks/PREREQUISITES.md).
-- ASR: current Whisper Vulkan needs Visual Studio C++ Build Tools/CMake/Ninja/Vulkan SDK for explicit rebuild. Parakeet has CPU/Vulkan prebuilts.
-- External AudioCpp speech needs the separate eSpeak DLL/data under `audiocpp/additions/espeak-ng`. Native model formats differ between AudioCpp and Kobold.
-- ComfyUI uses mapped typed model folders and the config/workflow sync kept here. Native engines keep their own registered paths and model layouts.
-
-## Updates
-
-Three scripts cover routine updates:
-
-| Script | Scope |
-| --- | --- |
-| [update_all.bat](scripts/windows/update_all.bat) | Full pass: frameworks and toolchains, models, Python environment, benchmark corpora and source builds. Use `--long-only` for the last three. |
-| [update_frameworks.bat](scripts/windows/update_frameworks.bat) | Quick framework and toolchain updates. Reports host prerequisites and updates them with `--update-prerequisites`. |
-| [update_models.bat](scripts/windows/models/update_models.bat) | Catalog model upgrades only. |
-
-Flags, update rules and build commands:
-[framework updates](src/download/frameworks/UPDATES.md). Host requirements and update actions:
-[prerequisites](src/download/frameworks/PREREQUISITES.md). Catalog ownership is in
-[framework_catalog.py](src/download/frameworks/framework_catalog.py) and
-[update_types.py](src/download/frameworks/update_types.py). Standalone engine status and inactive rows
-live in [inference_engines.yaml](src/config/shared/inference_engines.yaml) and
-[deactivated.yaml](src/config/shared/deactivated.yaml). Host SDK fallback pins live in
-[windows/paths.py](src/shared/platform/windows/paths.py).
+- The master script runs the focused Python steps in order: Python environment, frameworks with toolchains and host prerequisites, models, benchmark corpora and source builds. It installs missing catalog models, updates newer releases and asks for one confirmation. `--dry-run` previews the plan. `--only` and `--long-only` narrow the run.
+- Each step stays a separate module with its own wrapper for focused reruns. Every wrapper can bootstrap a fresh checkout: `uv run --frozen --group dev` creates or syncs `.venv` from [uv.lock](uv.lock) before Python starts. Python 3.14 and `uv` are the only manual prerequisites. package installs require approval.
+- Workspace root is the checkout root (`AI_ROOT`). Dependencies live in [pyproject.toml](pyproject.toml), resolved in [uv.lock](uv.lock). Native framework packages and model downloads stay separate from Python dependencies. Catalog and default owners: [project_config.py](src/config/project_config.py), [configuration ownership](src/config/README.md), [framework updates](src/download/frameworks/UPDATES.md), [host prerequisites](src/download/frameworks/PREREQUISITES.md).
+- Secrets: `data/.env`. HF home: `data/huggingface`. Never copy credentials into source/docs. Read-only checks: `scripts/windows/update_frameworks.bat --check-only`, `scripts/windows/models/download_models.bat --list` and `scripts/windows/models/check_installed_models.bat`.
+- Host build notes: Whisper Vulkan needs Visual Studio C++ Build Tools, CMake, Ninja and Vulkan SDK. Parakeet has CPU/Vulkan prebuilts. AudioCpp speech needs eSpeak DLL/data under `audiocpp/additions/espeak-ng`. ComfyUI uses mapped typed model folders and synced configs/workflows. native engines keep registered paths and model layouts.
 
 ## Personal inputs
 
@@ -63,7 +40,7 @@ live in [inference_engines.yaml](src/config/shared/inference_engines.yaml) and
 
 ## Map
 
-- New machine setup: [setup](#new-machine-setup)
+- Setup and updates: [setup](#setup-and-updates)
 - Source code and configuration: [src/](src/README.md), covering engines, launchers and per-engine settings
 - Launchers and helper wrappers: [bin/](bin/README.md), [scripts/](scripts/README.md)
 - Docs: [docs/](docs/)
