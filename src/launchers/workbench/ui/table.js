@@ -196,109 +196,25 @@ function columnFilterValues(entries, column) {
   return [...values].sort((left, right) => collator.compare(left, right));
 }
 
-const NUMBER_UNITS = {
-  b: 1,
-  kb: 1000,
-  mb: 1000 ** 2,
-  gb: 1000 ** 3,
-  tb: 1000 ** 4,
-  kib: 1024,
-  mib: 1024 ** 2,
-  gib: 1024 ** 3,
-  tib: 1024 ** 4,
-};
 const NUMBER_PATTERN = /^([+-]?(?:\d[\d,]*\.?\d*|\.\d+))\s*(%|[kKmMgGtTpP]i?[bB]|[bB])?$/;
 
-function parseNumericText(text) {
-  const match = NUMBER_PATTERN.exec(String(text || '').trim());
-  if (!match) return null;
-  const value = Number(match[1].replace(/,/g, ''));
-  if (!Number.isFinite(value)) return null;
-  const unit = (match[2] || '').toLowerCase();
-  if (unit && unit !== '%' && !(unit in NUMBER_UNITS)) return null;
-  return { value, unit };
-}
-
-function numericColumnInfo(entries, column) {
-  const values = [];
-  let hasMemory = false;
-  let hasPercent = false;
-  let hasPlain = false;
-  let largest = 0;
-  let largestUnit = '';
+function numericColumn(entries, column) {
+  let seen = false;
   for (const entry of entries) {
     const text = cellDisplayText(entry.row[column]);
     if (isBlank(text)) continue;
-    const parsed = parseNumericText(text);
-    if (!parsed) return null;
-    if (parsed.unit === '%') {
-      hasPercent = true;
-      values.push(parsed.value);
-    } else if (parsed.unit && parsed.unit in NUMBER_UNITS) {
-      hasMemory = true;
-      const size = parsed.value * NUMBER_UNITS[parsed.unit];
-      values.push(size);
-      if (size >= largest) {
-        largest = size;
-        largestUnit = parsed.unit;
-      }
-    } else if (parsed.unit) {
-      return null;
-    } else {
-      hasPlain = true;
-      values.push(parsed.value);
-    }
+    if (!NUMBER_PATTERN.test(text.trim())) return false;
+    seen = true;
   }
-  if (!values.length) return null;
-  if (hasMemory && (hasPercent || hasPlain)) return null;
-  if (hasPercent && hasPlain) return null;
-  const kind = hasMemory ? 'bytes' : hasPercent ? 'percent' : 'number';
-  const large = memoryUnit === 'GB' ? 'gb' : 'gib';
-  const small = memoryUnit === 'GB' ? 'mb' : 'mib';
-  const unit = kind === 'bytes' ? (largest >= NUMBER_UNITS[large] ? large : small) : '';
-  const low = Math.min(...values);
-  const high = Math.max(...values);
-  const span = high - low;
-  const step =
-    kind === 'number' && Number.isInteger(low) && Number.isInteger(high)
-      ? Math.max(1, Math.round(span / 100))
-      : Math.max(span / 100, 0.1);
-  return { kind, unit, min: low, max: high, step };
-}
-
-function rangeValueText(info, value) {
-  if (info.kind === 'bytes') return bytes(value);
-  if (info.kind === 'percent') return `${Number(value.toFixed(1))}%`;
-  return String(Number(value.toFixed(2)));
-}
-
-function filterNumber(cell, info) {
-  if (!info) return null;
-  const text = cellDisplayText(cell);
-  if (isBlank(text)) return null;
-  const parsed = parseNumericText(text);
-  if (!parsed) return null;
-  if (info.kind === 'bytes') {
-    const unit = parsed.unit && parsed.unit !== '%' ? parsed.unit : info.unit;
-    return parsed.value * (NUMBER_UNITS[unit] || 0);
-  }
-  return parsed.value;
-}
-
-function emptyRange() {
-  return { min: null, max: null };
+  return seen;
 }
 
 function filterActive(filter) {
-  if (!filter) return false;
-  if (filter instanceof Set) return filter.size > 0;
-  return filter.min !== null || filter.max !== null;
+  return filter instanceof Set && filter.size > 0;
 }
 
 function filterCount(filter) {
-  if (!filter) return 0;
-  if (filter instanceof Set) return filter.size;
-  return Number(filter.min !== null) + Number(filter.max !== null);
+  return filter instanceof Set ? filter.size : 0;
 }
 
 function hasSelectControl(cell) {
@@ -309,7 +225,10 @@ function hasSelectControl(cell) {
 }
 
 function filterableColumns(entries, count) {
-  return Array.from({ length: count }, (_, column) => !entries.some((entry) => hasSelectControl(entry.row[column])));
+  return Array.from(
+    { length: count },
+    (_, column) => !entries.some((entry) => hasSelectControl(entry.row[column])) && !numericColumn(entries, column),
+  );
 }
 
 /**
@@ -332,7 +251,6 @@ export function table(columns, rows, options = {}) {
   }));
   const filterButtons = [];
   const filterable = filterableColumns(entries, labels.length);
-  const numericInfo = filterable.map((ok, index) => (ok ? numericColumnInfo(entries, index) : null));
   const buttons = labels.map((column, index) => {
     const indicator = el('span', { class: 'sort-indicator', 'aria-hidden': 'true' });
     const label = columnLabel(column);
@@ -435,104 +353,40 @@ export function table(columns, rows, options = {}) {
       return;
     }
     closeMenu();
-    const info = numericInfo[column];
     let filter = schema.filters[column];
-    if (info) {
-      if (filter instanceof Set || !filter || typeof filter !== 'object') filter = emptyRange();
-      schema.filters[column] = filter;
-    } else if (filter && !(filter instanceof Set)) {
-      filter = new Set();
-      schema.filters[column] = filter;
-    } else if (!filter) {
+    if (!(filter instanceof Set)) {
       filter = new Set();
       schema.filters[column] = filter;
     }
+    const selected = filter;
     const clear = el('button', {
       type: 'button',
       class: 'column-filter-clear',
       text: 'Clear',
       onclick: () => {
-        schema.filters[column] = info ? emptyRange() : new Set();
+        schema.filters[column] = new Set();
         closeMenu();
         draw();
       },
     });
-    let body;
-    if (info) {
-      const range = filter;
-      const startMin = range.min === null || range.min === undefined ? info.min : range.min;
-      const startMax = range.max === null || range.max === undefined ? info.max : range.max;
-      const minOutput = el('output', { class: 'column-filter-range-output' });
-      const maxOutput = el('output', { class: 'column-filter-range-output' });
-      const slider = (label, value) =>
-        el('input', {
-          type: 'range',
-          class: 'column-filter-range-slider',
-          min: String(info.min),
-          max: String(info.max),
-          step: String(info.step),
-          value: String(value),
-          'aria-label': `${label} ${labels[column] || 'column'}`,
-        });
-      const minInput = slider('Min', startMin);
-      const maxInput = slider('Max', startMax);
-      const minField = el(
-        'div',
-        { class: 'column-filter-range-field' },
-        el('div', { class: 'column-filter-range-head' }, el('span', { text: 'Min' }), minOutput),
-        minInput,
-      );
-      const maxField = el(
-        'div',
-        { class: 'column-filter-range-field' },
-        el('div', { class: 'column-filter-range-head' }, el('span', { text: 'Max' }), maxOutput),
-        maxInput,
-      );
-      minOutput.textContent = rangeValueText(info, startMin);
-      maxOutput.textContent = rangeValueText(info, startMax);
-      const sync = (changed) => {
-        let low = Number(minInput.value);
-        let high = Number(maxInput.value);
-        if (low > high) {
-          if (changed === 'min') {
-            high = low;
-            maxInput.value = String(high);
-          } else {
-            low = high;
-            minInput.value = String(low);
-          }
-        }
-        range.min = low <= info.min ? null : low;
-        range.max = high >= info.max ? null : high;
-        minOutput.textContent = rangeValueText(info, low);
-        maxOutput.textContent = rangeValueText(info, high);
+    const options = el('div', { class: 'column-filter-options' });
+    for (const value of columnFilterValues(entries, column)) {
+      const id = `table-filter-${++TABLE_FILTER_ID}`;
+      const checkbox = el('input', { type: 'checkbox', id });
+      checkbox.checked = selected.has(value);
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selected.add(value);
+        else selected.delete(value);
         draw();
-      };
-      minInput.addEventListener('input', () => sync('min'));
-      maxInput.addEventListener('input', () => sync('max'));
-      body = el('div', { class: 'column-filter-range' }, minField, maxField);
-    } else {
-      const selected = filter;
-      const options = el('div', { class: 'column-filter-options' });
-      for (const value of columnFilterValues(entries, column)) {
-        const id = `table-filter-${++TABLE_FILTER_ID}`;
-        const checkbox = el('input', { type: 'checkbox', id });
-        checkbox.checked = selected.has(value);
-        checkbox.addEventListener('change', () => {
-          if (checkbox.checked) selected.add(value);
-          else selected.delete(value);
-          draw();
-        });
-        options.append(
-          el(
-            'label',
-            { class: 'column-filter-option', for: id, title: value || '(blank)' },
-            checkbox,
-            el('span', { text: value || '(blank)' }),
-          ),
-        );
-      }
-      body = options;
+      });
+      options.append(
+        el(
+          'label',
+          { class: 'column-filter-option', for: id, title: value || '(blank)' },
+          checkbox,
+          el('span', { text: value || '(blank)' }),
+        ),
+      );
     }
     menu = el(
       'div',
@@ -543,7 +397,7 @@ export function table(columns, rows, options = {}) {
         el('span', { text: (labels[column] || 'Column').toUpperCase() }),
         clear,
       ),
-      body,
+      options,
     );
     document.body.append(menu);
     const rect = button.getBoundingClientRect();
@@ -557,46 +411,16 @@ export function table(columns, rows, options = {}) {
     document.addEventListener('keydown', onKey);
   }
 
-  let filterSyncScheduled = false;
-
-  function syncFilterButtons() {
-    if (!wrap.isConnected) return;
-    headers.forEach((header, index) => {
-      if (!filterButtons[index]) return;
-      header.classList.remove('filter-inline');
-      const compactWidth = header.getBoundingClientRect().width;
-      header.classList.add('filter-inline');
-      const inlineWidth = header.getBoundingClientRect().width;
-      if (inlineWidth > compactWidth + 1) header.classList.remove('filter-inline');
-    });
-  }
-
-  function scheduleFilterSync() {
-    if (filterSyncScheduled) return;
-    filterSyncScheduled = true;
-    requestAnimationFrame(() => {
-      filterSyncScheduled = false;
-      syncFilterButtons();
-    });
-  }
-
   function draw() {
     for (const entry of entries) {
       entry.searchText = entry.row.map(cellSearchText).join(' ').toLowerCase();
       entry.filterValues = entry.row.map((cell) => cellDisplayText(cell));
-      entry.filterNumbers = entry.row.map((cell, index) => filterNumber(cell, numericInfo[index]));
     }
     const query = PAGE_QUERY;
     const activeFilters = Object.entries(schema.filters).filter(([, filter]) => filterActive(filter));
     const matching = entries.filter((entry) => {
       if (query && !entry.searchText.includes(query)) return false;
-      return activeFilters.every(([column, filter]) => {
-        const index = Number(column);
-        if (filter instanceof Set) return filter.has(entry.filterValues[index]);
-        const value = entry.filterNumbers[index];
-        if (value === null) return false;
-        return (filter.min === null || value >= filter.min) && (filter.max === null || value <= filter.max);
-      });
+      return activeFilters.every(([column, filter]) => filter.has(entry.filterValues[Number(column)]));
     });
     const ordered = [...matching];
     if (sort.column !== null) {
@@ -637,7 +461,7 @@ export function table(columns, rows, options = {}) {
       const badge = filterButton.querySelector('.filter-count');
       if (badge) badge.textContent = count ? String(count) : '';
       filterButton.classList.toggle('active', count > 0);
-      const detail = count ? (numericInfo[index] ? 'range' : `${count} selected`) : '';
+      const detail = count ? `${count} selected` : '';
       const title = detail ? `Filter ${name} (${detail})` : `Filter ${name}`;
       filterButton.title = title;
       filterButton.setAttribute('aria-label', title);
@@ -649,7 +473,6 @@ export function table(columns, rows, options = {}) {
     const direction = sort.direction === 'asc' ? 'ascending' : 'descending';
     defaultStatus.textContent = `Default order: ${defaultLabel}`;
     currentStatus.textContent = `Current order: ${name} (${direction})`;
-    scheduleFilterSync();
   }
 
   const wrap = el(

@@ -1,26 +1,44 @@
 import { api } from '../api.js';
 import { badge, card, dateText, el, failure, pathLink, sortCell, table } from '../components.js';
 
-const COLUMNS = ['Type', 'Area', 'Media', 'Path', 'Status', 'date'];
+const COLUMNS = ['Type', 'Area', 'Path', 'Status', 'date'];
+
+const SUCCESS_STATUSES = new Set(['completed', 'done', 'ok', 'passed', 'success', 'succeeded', 'working']);
+const FAILURE_STATUSES = new Set(['error', 'errored', 'failed', 'failure', 'interrupted']);
+const WARNING_STATUSES = new Set(['partial', 'running']);
+
+function statusView(raw, kind) {
+  const status = String(raw || '')
+    .trim()
+    .toLowerCase();
+  if (kind === 'Log') return { text: 'Information', tone: 'info' };
+  if (SUCCESS_STATUSES.has(status)) return { text: 'Success', tone: 'success' };
+  if (FAILURE_STATUSES.has(status)) return { text: 'Failure', tone: 'error' };
+  if (WARNING_STATUSES.has(status)) return { text: 'Warning', tone: 'warning' };
+  return { text: 'Information', tone: 'info' };
+}
 
 function runRow(row) {
+  const kind = row.content_type === 'benchmarks' ? 'Benchmark' : 'Test';
+  const status = statusView(row.status, kind);
   return {
-    kind: row.content_type === 'benchmarks' ? 'Benchmark' : 'Test',
+    kind,
     area: row.area || '',
-    media: row.media || '',
     path: row.report || row.name || row.run_id,
-    status: row.status || '-',
+    status: status.text,
+    statusTone: status.tone,
     modified: row.modified,
   };
 }
 
 function logRow(row) {
+  const status = statusView('', 'Log');
   return {
     kind: 'Log',
     area: row.area || '',
-    media: row.media || '',
     path: row.path,
-    status: '-',
+    status: status.text,
+    statusTone: status.tone,
     modified: row.modified,
   };
 }
@@ -36,12 +54,11 @@ function rowCells(row, open) {
   return [
     badge(row.kind, typeTone(row.kind)),
     sortCell(String(row.area || '-'), String(row.area || '')),
-    sortCell(String(row.media || '-'), String(row.media || '')),
     sortCell(
       pathLink(path, () => void open(path), 'evidence-path'),
       path,
     ),
-    sortCell(String(row.status || '-'), String(row.status || '')),
+    badge(row.status, row.statusTone),
     sortCell(dateText(row.modified), row.modified || 0),
   ];
 }
@@ -68,7 +85,7 @@ export async function render(container, _id, label) {
       ? table(
           COLUMNS,
           rows.map((row) => rowCells(row, open)),
-          { defaultSort: { column: 5, direction: 'desc' } },
+          { defaultSort: { column: 4, direction: 'desc' } },
         )
       : el('p', { class: 'muted', text: 'No evidence' });
     container.replaceChildren(card(label, el('div', { class: 'list-detail' }, tableHolder, outputPane)));
