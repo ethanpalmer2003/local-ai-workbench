@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from src.shared.platform.executables import configured_or_path
+from src.shared.platform.linux.os_release import ubuntu_release_version
 from src.shared.platform.versioned_paths import newest_versioned
 
 __all__ = [
@@ -18,6 +19,7 @@ __all__ = [
     "rocm_program_root",
     "rocm_root",
     "therock_selected",
+    "ubuntu_release_version",
     "vulkan_sdk_dir",
 ]
 

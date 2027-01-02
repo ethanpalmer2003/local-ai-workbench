@@ -32,6 +32,7 @@ __all__ = [
     "rocm_program_root",
     "rocm_root",
     "tool_paths",
+    "ubuntu_release_version",
     "vulkan_sdk_dir",
 ]
 
@@ -91,6 +92,11 @@ def vulkan_sdk_dir(platform_dir: Path, env: Mapping[str, str] | None = None) -> 
     if installed is not None:
         return installed
     return _bundled_root(platform_dir, None, "VulkanSDK", VULKAN_SDK_VERSION)
+
+
+def ubuntu_release_version() -> str | None:
+    """Windows follows no Ubuntu release."""
+    return None
 
 
 def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None] | None = None) -> dict[str, str]:

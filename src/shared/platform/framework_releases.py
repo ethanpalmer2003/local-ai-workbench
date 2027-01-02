@@ -1,12 +1,18 @@
 """GitHub release filename patterns by framework family, then operating system, then artifact key."""
 
+import re
+from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from src.shared.platform import api as platform_api
+
 TABLE_PATH = Path(__file__).with_name("framework_releases.yaml")
+FALLBACK_UBUNTU_VERSION = "24.04"
+UBUNTU_VERSION_PLACEHOLDER = "{ubuntu_version}"
 
 
 @lru_cache(maxsize=1)
@@ -34,3 +40,22 @@ def assets(section: str, target: str) -> dict[str, str]:
     if not selected:
         raise KeyError(f"No framework release patterns for {section} on {target}")
     return selected
+
+
+def ubuntu_asset_versions() -> tuple[str, ...]:
+    """Ubuntu release versions to try, newest supported host release first then 24.04."""
+    current = platform_api.ubuntu_release_version()
+    ordered = [current] if current else []
+    if FALLBACK_UBUNTU_VERSION not in ordered:
+        ordered.append(FALLBACK_UBUNTU_VERSION)
+    return tuple(ordered)
+
+
+def expand_ubuntu_pattern(pattern: str, versions: Sequence[str] | None = None) -> tuple[str, ...]:
+    """Expand a versioned Ubuntu release pattern in preference order."""
+    if UBUNTU_VERSION_PLACEHOLDER not in pattern:
+        return (pattern,)
+    selected = ubuntu_asset_versions() if versions is None else tuple(versions)
+    if not selected:
+        selected = (FALLBACK_UBUNTU_VERSION,)
+    return tuple(pattern.replace(UBUNTU_VERSION_PLACEHOLDER, re.escape(version)) for version in selected)

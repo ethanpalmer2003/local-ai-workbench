@@ -50,6 +50,11 @@ def target_module_for(target: str, prefix: str, name: str) -> ModuleType:
     return importlib.import_module(f"{prefix}.{target}.{name}")
 
 
+def ubuntu_release_version() -> str | None:
+    """The Ubuntu release this host follows, or None outside an Ubuntu family Linux host."""
+    return _paths.ubuntu_release_version()
+
+
 def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None] | None = None) -> dict[str, str]:
     """Extra environment variables the HRX runtime needs on this target."""
     return _paths.hrx_runtime_environment(runtime_dir, existing)
@@ -325,6 +330,7 @@ __all__ = [
     "sandbox_refusal",
     "set_console_title",
     "target_module",
+    "ubuntu_release_version",
     "vulkan_sdk_dir",
     "windows_tool_paths",
 ]

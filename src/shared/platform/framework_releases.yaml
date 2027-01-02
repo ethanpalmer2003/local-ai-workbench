@@ -52,8 +52,8 @@ other:
     jscpd: ^jscpd-linux-x64-gnu\.tar\.gz$
     codecharta: ^codecharta-visualization-linux-x64\.zip$
     codex_asset: ^codex-x86_64-unknown-linux-musl\.tar\.gz$
-    sd_rocm: sd-master-.*-bin-Linux-Ubuntu-[\d.]+-x86_64-rocm-[\d.]+\.zip$
-    sd_vulkan: ^sd-master-.*-bin-Linux-Ubuntu-[\d.]+-x86_64-vulkan\.zip$
+    sd_rocm: sd-master-.*-bin-Linux-Ubuntu-{ubuntu_version}-x86_64-rocm-[\d.]+\.zip$
+    sd_vulkan: ^sd-master-.*-bin-Linux-Ubuntu-{ubuntu_version}-x86_64-vulkan\.zip$
     kobold: ^koboldcpp-linux-x64-nocuda$
     rustingstrata_asset: ^rustingstrata-linux-x86_64$
     polystrata_asset: ^polystrata-linux-x86_64\.tar\.gz$

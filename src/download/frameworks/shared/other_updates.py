@@ -39,6 +39,7 @@ from src.download.frameworks.shared.other_batches import run_updater as run_upda
 from src.download.frameworks.shared.other_batches import update_sageattention as update_sageattention
 from src.download.frameworks.update_types import ReleaseType, ToolSpec
 from src.shared.platform import api as platform_api
+from src.shared.platform import framework_releases
 from src.shared.platform.executables import same_executable_name, which_executable
 from src.shared.tables import render_fields
 
@@ -65,6 +66,14 @@ __all__ = [
 ]
 
 _SPEC = platform_api.target_module("src.download.frameworks", "download_specs").OTHER
+
+
+def _ubuntu_asset_patterns(key: str) -> tuple[str, ...]:
+    return framework_releases.expand_ubuntu_pattern(_SPEC[key])
+
+
+_SD_ROCM_PATTERNS = _ubuntu_asset_patterns("sd_rocm")
+_SD_VULKAN_PATTERNS = _ubuntu_asset_patterns("sd_vulkan")
 
 
 def pi_tools(config: dict[str, Any] | None = None) -> tuple[ToolSpec, ...]:
@@ -199,14 +208,16 @@ TOOLS = [
         name=project_cfg.SDCPP_ROCM_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix(),
         repo="leejet/stable-diffusion.cpp",
         exe=project_cfg.exe_name("sd-cli"),
-        asset_pattern=_SPEC["sd_rocm"],
+        asset_pattern=_SD_ROCM_PATTERNS[0],
+        asset_pattern_fallbacks=_SD_ROCM_PATTERNS[1:],
         release_type=ReleaseType.DATE,
     ),
     ToolSpec(
         name=project_cfg.SDCPP_VULKAN_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix(),
         repo="leejet/stable-diffusion.cpp",
         exe=project_cfg.exe_name("sd-cli"),
-        asset_pattern=_SPEC["sd_vulkan"],
+        asset_pattern=_SD_VULKAN_PATTERNS[0],
+        asset_pattern_fallbacks=_SD_VULKAN_PATTERNS[1:],
         release_type=ReleaseType.DATE,
     ),
     ToolSpec(

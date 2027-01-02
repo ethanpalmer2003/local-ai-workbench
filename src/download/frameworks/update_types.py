@@ -85,6 +85,7 @@ class ToolSpec:
     release_type: ReleaseType
     repo: str | None = None
     asset_pattern: str | None = None
+    asset_pattern_fallbacks: tuple[str, ...] = ()
     version_regex: str | None = None
     version_prefix: str = ""
     in_use: bool = True

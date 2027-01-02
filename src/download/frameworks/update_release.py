@@ -191,11 +191,23 @@ def select_release_assets(
 
 
 def get_release(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> tuple[Release, Asset]:
-    """Newest matching release outside the cooldown window, falling back to the newest asset match."""
+    """Newest matching release outside the cooldown window, trying fallback asset patterns in order."""
     if tool.asset_pattern is None:
         raise UpdateError(f"Tool {tool.name} is missing release configuration")
-    release, assets = select_release_assets(tool, (tool.asset_pattern,), hooks=hooks)
-    return release, assets[0]
+    patterns = (tool.asset_pattern, *tool.asset_pattern_fallbacks)
+    last_error: UpdateError | None = None
+    for index, pattern in enumerate(patterns):
+        try:
+            release, assets = select_release_assets(tool, (pattern,), hooks=hooks)
+        except UpdateError as error:
+            last_error = error
+            continue
+        if index:
+            print(f"[INFO] Status: no asset matching {patterns[0]}; using fallback {pattern}")
+        return release, assets[0]
+    if last_error is not None:
+        raise last_error
+    raise UpdateError(f"Tool {tool.name} is missing release configuration")
 
 
 def version_cache(hooks: UpdateHooks | None = None) -> dict[str, dict[str, object]]:

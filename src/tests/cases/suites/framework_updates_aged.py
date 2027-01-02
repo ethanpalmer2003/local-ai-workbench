@@ -135,6 +135,35 @@ class FrameworkUpdateAged(unittest.TestCase):
         self.assertEqual(release["tag_name"], "b900")
         self.assertEqual(pages, ["1", "2"])
 
+    def test_linux_release_asset_pattern_falls_back_from_26_04_to_24_04(self):
+        from src.download.frameworks.update_types import ReleaseType, ToolSpec
+
+        tool = ToolSpec(
+            "sdcpp/vulkan",
+            "sd-cli",
+            ReleaseType.DATE,
+            repo="leejet/stable-diffusion.cpp",
+            asset_pattern=r"^sd-master-.*-bin-Linux-Ubuntu-26\.04-x86_64-vulkan\.zip$",
+            asset_pattern_fallbacks=(r"^sd-master-.*-bin-Linux-Ubuntu-24\.04-x86_64-vulkan\.zip$",),
+        )
+        now = datetime.now(UTC)
+        release_2404 = "sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip"
+        release_2604 = "sd-master-400a530-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip"
+        releases = [
+            {
+                "tag_name": "master-1352-400a530",
+                "published_at": (now - timedelta(days=5)).isoformat(),
+                "prerelease": False,
+                "assets": [{"name": release_2404, "browser_download_url": "https://example.test/2404"}],
+            }
+        ]
+        hooks = updater.UpdateHooks(get_json=FakeJson(releases))
+        _release, asset = updater.get_release(tool, hooks=hooks)
+        self.assertEqual(asset["name"], release_2404)
+        releases[0]["assets"].insert(0, {"name": release_2604, "browser_download_url": "https://example.test/2604"})
+        _release, asset = updater.get_release(tool, hooks=updater.UpdateHooks(get_json=FakeJson(releases)))
+        self.assertEqual(asset["name"], release_2604)
+
     def test_whisper_skips_a_fresh_release_for_an_aged_one(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/asr/whispercpp/vulkan-build")
         now = datetime.now(UTC)
