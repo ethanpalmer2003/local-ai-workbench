@@ -152,6 +152,12 @@ class ReleaseMatch(NamedTuple):
     chosen: tuple[Release, tuple[Asset, ...]] | None
 
 
+class PreferredReleaseMatch(NamedTuple):
+    newest: Release | None
+    first: tuple[Release, Asset, str] | None
+    chosen: tuple[Release, Asset, str] | None
+
+
 def _release_match(tool: cfg.ToolSpec, required: tuple[str, ...], *, hooks: UpdateHooks | None) -> ReleaseMatch:
     newest: Release | None = None
     first_match: tuple[Release, tuple[Asset, ...]] | None = None
@@ -200,7 +206,7 @@ def _preferred_asset(release: Release, patterns: tuple[str, ...]) -> tuple[Asset
 
 def _preferred_release_match(
     tool: cfg.ToolSpec, patterns: tuple[str, ...], *, hooks: UpdateHooks | None
-) -> ReleaseMatch:
+) -> PreferredReleaseMatch:
     newest: Release | None = None
     first_match: tuple[Release, Asset, str] | None = None
     chosen: tuple[Release, Asset, str] | None = None
@@ -219,7 +225,7 @@ def _preferred_release_match(
                 break
         if chosen is not None:
             break
-    return ReleaseMatch(newest, first_match, chosen)
+    return PreferredReleaseMatch(newest, first_match, chosen)
 
 
 def get_release(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> tuple[Release, Asset]:
