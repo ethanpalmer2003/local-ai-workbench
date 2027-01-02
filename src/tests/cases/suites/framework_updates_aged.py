@@ -164,6 +164,46 @@ class FrameworkUpdateAged(unittest.TestCase):
         _release, asset = updater.get_release(tool, hooks=updater.UpdateHooks(get_json=FakeJson(releases)))
         self.assertEqual(asset["name"], release_2604)
 
+    def test_linux_release_prefers_a_newer_release_with_fallback_asset(self):
+        from src.download.frameworks.update_types import ReleaseType, ToolSpec
+
+        tool = ToolSpec(
+            "sdcpp/vulkan",
+            "sd-cli",
+            ReleaseType.DATE,
+            repo="leejet/stable-diffusion.cpp",
+            asset_pattern=r"^sd-master-.*-bin-Linux-Ubuntu-26\.04-x86_64-vulkan\.zip$",
+            asset_pattern_fallbacks=(r"^sd-master-.*-bin-Linux-Ubuntu-24\.04-x86_64-vulkan\.zip$",),
+        )
+        now = datetime.now(UTC)
+        releases = [
+            {
+                "tag_name": "master-1352-400a530",
+                "published_at": (now - timedelta(days=4)).isoformat(),
+                "prerelease": False,
+                "assets": [
+                    {
+                        "name": "sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip",
+                        "browser_download_url": "https://example.test/2404",
+                    }
+                ],
+            },
+            {
+                "tag_name": "master-1213-4e1f8e1",
+                "published_at": (now - timedelta(days=20)).isoformat(),
+                "prerelease": False,
+                "assets": [
+                    {
+                        "name": "sd-master-4e1f8e1-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip",
+                        "browser_download_url": "https://example.test/2604",
+                    }
+                ],
+            },
+        ]
+        release, asset = updater.get_release(tool, hooks=updater.UpdateHooks(get_json=FakeJson(releases)))
+        self.assertEqual(release["tag_name"], "master-1352-400a530")
+        self.assertIn("Ubuntu-24.04", asset["name"])
+
     def test_whisper_skips_a_fresh_release_for_an_aged_one(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "speech/asr/whispercpp/vulkan-build")
         now = datetime.now(UTC)

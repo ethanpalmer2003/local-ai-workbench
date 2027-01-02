@@ -190,24 +190,54 @@ def select_release_assets(
     return release, assets
 
 
+def _preferred_asset(release: Release, patterns: tuple[str, ...]) -> tuple[Asset, str] | None:
+    for pattern in patterns:
+        asset = matching_asset(release, pattern)
+        if asset is not None:
+            return asset, pattern
+    return None
+
+
+def _preferred_release_match(
+    tool: cfg.ToolSpec, patterns: tuple[str, ...], *, hooks: UpdateHooks | None
+) -> ReleaseMatch:
+    newest: Release | None = None
+    first_match: tuple[Release, Asset, str] | None = None
+    chosen: tuple[Release, Asset, str] | None = None
+    for page in release_pages(tool, hooks=hooks):
+        if newest is None:
+            newest = page[0]
+        for release in page:
+            matched = _preferred_asset(release, patterns)
+            if matched is None:
+                continue
+            asset, pattern = matched
+            if first_match is None:
+                first_match = (release, asset, pattern)
+            if not within_cooldown(tool, release["published_at"]):
+                chosen = (release, asset, pattern)
+                break
+        if chosen is not None:
+            break
+    return ReleaseMatch(newest, first_match, chosen)
+
+
 def get_release(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> tuple[Release, Asset]:
-    """Newest matching release outside the cooldown window, trying fallback asset patterns in order."""
+    """Newest matching release outside the cooldown window, preferring the first matching asset pattern."""
     if tool.asset_pattern is None:
         raise UpdateError(f"Tool {tool.name} is missing release configuration")
     patterns = (tool.asset_pattern, *tool.asset_pattern_fallbacks)
-    last_error: UpdateError | None = None
-    for index, pattern in enumerate(patterns):
-        try:
-            release, assets = select_release_assets(tool, (pattern,), hooks=hooks)
-        except UpdateError as error:
-            last_error = error
-            continue
-        if index:
-            print(f"[INFO] Status: no asset matching {patterns[0]}; using fallback {pattern}")
-        return release, assets[0]
-    if last_error is not None:
-        raise last_error
-    raise UpdateError(f"Tool {tool.name} is missing release configuration")
+    newest, first_match, chosen = _preferred_release_match(tool, patterns, hooks=hooks)
+    if first_match is None:
+        raise UpdateError(f"Asset not found. Patterns: {', '.join(patterns)}")
+    release, asset, pattern = chosen if chosen is not None else first_match
+    if newest is not None and release is not newest:
+        print(
+            f"[INFO] Status: {newest['tag_name']} is not eligible or lacks matching assets; using {release['tag_name']}"
+        )
+    if pattern != patterns[0]:
+        print(f"[INFO] Status: no asset matching {patterns[0]}; using fallback {pattern}")
+    return release, asset
 
 
 def version_cache(hooks: UpdateHooks | None = None) -> dict[str, dict[str, object]]:
