@@ -85,9 +85,6 @@ class ResidentAsrStartupSettings:
 
 SPEECHCPP_ASR = ResidentAsrStartupSettings("speechcpp", 8897)
 COHERE_ASR = ResidentAsrStartupSettings("audiocpp-cohere2", 8901)
-NEMO_SPEECHCPP_ASR = ResidentAsrStartupSettings("nemo-speechcpp", 8899)
-PARAKEETCPP_STREAM_ASR = ResidentAsrStartupSettings("parakeetcpp-nemotron-streaming", 8900)
-PARAKEETCPP_STREAM_LIBRARY = project_cfg.component("speech/asr/parakeetcpp").framework_dir / "cpu-stream/parakeet.dll"
 PARAKEETCPP_V3_ASR = ResidentAsrStartupSettings("parakeetcpp-v3", 8898)
 PARAKEETCPP_FLUID_ASR = ResidentAsrStartupSettings("parakeetcpp-fluid", 8902)
 

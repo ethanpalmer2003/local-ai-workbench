@@ -168,14 +168,6 @@ PACKAGES: tuple[ModelPackage, ...] = (
         "asr",
         ("asr/fluid-speech-pro-q8_0/fluid-speech-pro-q8_0.gguf", "asr/silero-vad-f16/silero-vad-f16.gguf"),
     ),
-    ModelPackage(
-        "asr/nemotron-3.5-streaming-q8_0",
-        "asr",
-        (
-            "asr/nemotron-3.5-streaming-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
-            "asr/silero-vad-f16/silero-vad-f16.gguf",
-        ),
-    ),
 )
 
 

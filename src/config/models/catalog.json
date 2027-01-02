@@ -12,24 +12,6 @@
     },
     {
       "category": "asr",
-      "label": "asr/nemotron-3.5-streaming-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
-      "filename": "nemotron-3.5-streaming-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
-      "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/c77726e46ceaab96b5a5a3328915edb44c73209d/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
-      "notes": "",
-      "sha256": "ba2f13eccd4a5245be728f77e6149bd6a4fdcdd133ff2e08ac6005bcef7a99f1",
-      "source_page": null
-    },
-    {
-      "category": "asr",
-      "label": "asr/nemotron-3.5-q8_0/nemotron-3.5-q8_0.gguf",
-      "filename": "nemotron-3.5-q8_0/nemotron-3.5-q8_0.gguf",
-      "url": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b/resolve/1c8deaecc64b91f034d73e08dd8b64625eb3395d/nemotron-3.5-asr-streaming-0.6b.q8_0.gguf",
-      "notes": "",
-      "sha256": "a5c435f294eea8f88ce68dd27b8c3bfea7f777cb2fbba04fcd30eaa555f429ae",
-      "source_page": null
-    },
-    {
-      "category": "asr",
       "label": "asr/qwen3-asr-0.6b-q8_0/Qwen3-ASR-0.6B-Q8_0.gguf",
       "filename": "qwen3-asr-0.6b-q8_0/Qwen3-ASR-0.6B-Q8_0.gguf",
       "url": "https://huggingface.co/sakasegawa/Qwen3-ASR-0.6B-GGUF/resolve/ee78f8709547f39bea3b924a16c72403826cac92/Qwen3-ASR-0.6B-Q8_0.gguf",

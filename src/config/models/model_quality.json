@@ -4,9 +4,7 @@
   "results": [
     {
       "model_ids": [
-        "asr/nemotron-3.5-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
-        "asr/nemotron-3.5-q8_0/nemotron-3.5-q8_0.gguf",
-        "asr/nemotron-3.5-streaming-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf"
+        "asr/nemotron-3.5-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf"
       ],
       "publisher_model": "nvidia/nemotron-3.5-asr-streaming-0.6b",
       "source": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b#performance",

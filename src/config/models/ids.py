@@ -18,10 +18,6 @@ class ModelId(StrEnum):
     ASR_NEMOTRON_3_5_Q8_0_NEMOTRON_3_5_ASR_STREAMING_0_6B_Q8_0_GGUF = (
         "asr/nemotron-3.5-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf"
     )
-    ASR_NEMOTRON_3_5_Q8_0_NEMOTRON_3_5_Q8_0_GGUF = "asr/nemotron-3.5-q8_0/nemotron-3.5-q8_0.gguf"
-    ASR_NEMOTRON_3_5_STREAMING_Q8_0_NEMOTRON_3_5_ASR_STREAMING_0_6B_Q8_0_GGUF = (
-        "asr/nemotron-3.5-streaming-q8_0/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf"
-    )
     ASR_PARAKEET_TDT_0_6B_V3_Q8_0_TDT_0_6B_V3_Q8_0_GGUF = "asr/parakeet-tdt-0.6b-v3-q8_0/tdt-0.6b-v3-q8_0.gguf"
     ASR_QWEN3_ASR_0_6B_Q8_0_QWEN3_ASR_0_6B_Q8_0_GGUF = "asr/qwen3-asr-0.6b-q8_0/Qwen3-ASR-0.6B-Q8_0.gguf"
     ASR_QWEN3_ASR_1_7B_MMPROJ_Q8_0_MMPROJ_QWEN3_ASR_1_7B_Q8_0_GGUF = (
