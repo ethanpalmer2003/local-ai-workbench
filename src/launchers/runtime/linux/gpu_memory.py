@@ -127,8 +127,21 @@ def _fdinfo_fields(text: str) -> dict[str, str]:
     return fields
 
 
-def _fdinfo_pid_kib(fdinfo: Path) -> float:
-    seen: set[str] = set()
+def _card_pdev(card: str) -> str | None:
+    try:
+        name = (SYSFS_DRM / card / "device").resolve().name
+    except OSError:
+        return None
+    return name if name.startswith("0000:") else None
+
+
+def _primary_pdev() -> str | None:
+    memory = _sysfs_memory()
+    return None if memory is None else _card_pdev(memory[2])
+
+
+def _fdinfo_pid_kib(fdinfo: Path, primary_pdev: str | None = None) -> float:
+    seen: set[tuple[str, str]] = set()
     total = 0.0
     try:
         entries = list(fdinfo.iterdir())
@@ -141,10 +154,14 @@ def _fdinfo_pid_kib(fdinfo: Path) -> float:
             continue
         if fields.get("drm-driver") != "amdgpu":
             continue
-        client = fields.get("drm-client-id", "")
-        if client in seen:
+        pdev = fields.get("drm-pdev", "")
+        if primary_pdev is not None and pdev and pdev != primary_pdev:
             continue
-        seen.add(client)
+        client = fields.get("drm-client-id", "")
+        key = (pdev, client)
+        if key in seen:
+            continue
+        seen.add(key)
         raw = fields.get("drm-resident-vram") or fields.get("drm-total-vram") or fields.get("drm-memory-vram")
         if raw:
             try:
@@ -158,6 +175,7 @@ def _fdinfo_process_vram(proc_root: Path | None = None) -> list[GpuProcessUsage]
     """Per-process amdgpu VRAM from DRM fdinfo when amd-smi is unavailable."""
     rows: list[GpuProcessUsage] = []
     root = Path("/proc") if proc_root is None else proc_root
+    primary_pdev = _primary_pdev()
     try:
         pid_dirs = list(root.iterdir())
     except OSError:
@@ -165,7 +183,7 @@ def _fdinfo_process_vram(proc_root: Path | None = None) -> list[GpuProcessUsage]
     for pid_dir in pid_dirs:
         if not pid_dir.name.isdigit():
             continue
-        kib = _fdinfo_pid_kib(pid_dir / "fdinfo")
+        kib = _fdinfo_pid_kib(pid_dir / "fdinfo", primary_pdev)
         if kib <= 0:
             continue
         rows.append({"pid": int(pid_dir.name), "used_mb": round(kib / 1024, 1), "adapter_id": "amdgpu"})
@@ -177,7 +195,7 @@ def _get_process_vram(pid: int) -> float | None:
     vram = None if data is None else _find_vram(data)
     if vram is not None:
         return vram
-    kib = _fdinfo_pid_kib(Path("/proc") / str(pid) / "fdinfo")
+    kib = _fdinfo_pid_kib(Path("/proc") / str(pid) / "fdinfo", _primary_pdev())
     return None if kib <= 0 else round(kib / 1024, 1)
 
 

@@ -63,6 +63,30 @@ class LinuxGpuMemoryTests(unittest.TestCase):
             ],
         )
 
+    def test_fdinfo_process_vram_filters_to_the_primary_gpu(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            device = root / "devices" / "0000:03:00.0"
+            device.mkdir(parents=True)
+            (device / "mem_info_vram_total").write_text(str(16 * 1024**3), encoding="utf-8")
+            (device / "mem_info_vram_used").write_text("0", encoding="utf-8")
+            (root / "card1").mkdir()
+            (root / "card1" / "device").symlink_to(device)
+            proc = root / "proc"
+            fdinfo = proc / "321" / "fdinfo"
+            fdinfo.mkdir(parents=True)
+            (fdinfo / "5").write_text(
+                "drm-driver: amdgpu\ndrm-client-id: 7\ndrm-pdev: 0000:03:00.0\ndrm-resident-vram: 2048 KiB\n",
+                encoding="utf-8",
+            )
+            (fdinfo / "6").write_text(
+                "drm-driver: amdgpu\ndrm-client-id: 8\ndrm-pdev: 0000:11:00.0\ndrm-resident-vram: 4096 KiB\n",
+                encoding="utf-8",
+            )
+            with mock.patch("src.launchers.runtime.linux.gpu_memory.SYSFS_DRM", root):
+                rows = gpu_memory._fdinfo_process_vram(proc)
+        self.assertEqual(rows, [{"pid": 321, "used_mb": 2.0, "adapter_id": "amdgpu"}])
+
     def test_gpu_process_usage_uses_fdinfo_when_amd_smi_is_missing(self):
         fallback = [{"pid": 5, "used_mb": 12.0, "adapter_id": "amdgpu"}]
         with (
