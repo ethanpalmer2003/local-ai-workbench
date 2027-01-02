@@ -38,6 +38,8 @@ const pageSearch = document.getElementById('page-search');
 const modelsInstalled = document.getElementById('models-installed');
 const workbenchPlatform = document.getElementById('workbench-platform');
 const lanStatus = document.getElementById('lan-status');
+const dataMountStatus = document.getElementById('data-mount');
+const mountDataButton = document.getElementById('mount-data');
 const listenerCount = document.getElementById('listener-count');
 const addToken = document.getElementById('add-token');
 const removeToken = document.getElementById('remove-token');
@@ -161,6 +163,24 @@ async function render(name = currentView()) {
   loadingbar.hidden = true;
 }
 
+function updateDataMount(mount) {
+  if (!dataMountStatus) return;
+  if (!mount) {
+    dataMountStatus.textContent = 'Data unavailable';
+    dataMountStatus.title = 'Data volume status unavailable';
+    if (mountDataButton instanceof HTMLButtonElement) mountDataButton.hidden = true;
+    return;
+  }
+  const mounted = Boolean(mount.mounted);
+  dataMountStatus.textContent = `Data: ${mounted ? 'Mounted' : 'Unmounted'}`;
+  dataMountStatus.title = `Data volume ${mounted ? 'mounted' : 'unmounted'} at ${mount.path}`;
+  if (mountDataButton instanceof HTMLButtonElement) {
+    mountDataButton.hidden = mounted;
+    mountDataButton.disabled = !mount.mountable;
+    mountDataButton.title = mount.mountable ? `Mount ${mount.path}` : 'Data volume is not mountable';
+  }
+}
+
 function memorySummary(name, used, total, free) {
   if (total === null || total === undefined) return `${name} unavailable`;
   const parts = [used, total].filter((value) => value !== null && value !== undefined).map((value) => bytes(value));
@@ -213,6 +233,7 @@ async function refreshConnection() {
         : `Active service listeners: ${activeListeners} of ${listeners.length}`;
     }
     syncRuntimeStatus(status);
+    updateDataMount(status.data_mount);
     const gpu = status.gpu;
     if (gpuMemory) {
       gpuMemory.textContent = gpu
@@ -238,6 +259,7 @@ async function refreshConnection() {
     if (modelsInstalled) modelsInstalled.textContent = 'Models unavailable';
     if (workbenchPlatform) workbenchPlatform.textContent = 'Workbench unavailable';
     if (lanStatus) lanStatus.textContent = 'LAN unavailable';
+    updateDataMount(null);
     if (gpuMemory) gpuMemory.textContent = 'GPU unavailable';
     if (ramMemory) ramMemory.textContent = 'RAM unavailable';
   }
@@ -282,6 +304,19 @@ async function toggleMemoryUnit() {
 }
 
 memoryUnitButton?.addEventListener('click', () => void toggleMemoryUnit());
+mountDataButton?.addEventListener('click', async () => {
+  if (!(mountDataButton instanceof HTMLButtonElement)) return;
+  mountDataButton.disabled = true;
+  try {
+    await api.mountData();
+    await refreshConnection();
+  } catch (error) {
+    reportError(error, 'data mount');
+    await refreshConnection();
+  } finally {
+    mountDataButton.disabled = false;
+  }
+});
 
 addToken?.addEventListener('click', async () => {
   if (!(addToken instanceof HTMLButtonElement)) return;

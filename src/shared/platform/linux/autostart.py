@@ -46,7 +46,7 @@ def unit_path() -> Path:
 
 def data_volume_device(target: Path) -> Path | None:
     """Find the device node for a data folder under /run/media/<user>/<volume>."""
-    parts = target.parts
+    parts = target.resolve().parts
     if len(parts) < 5 or parts[:3] != ("/", "run", "media"):
         return None
     volume = parts[4]
@@ -64,7 +64,11 @@ def mount_data(target: Path) -> bool:
     device = data_volume_device(target)
     if device is None:
         return False
-    result = subprocess.run(["udisksctl", "mount", "-b", str(device)], capture_output=True, text=True, check=False)
+    try:
+        result = subprocess.run(["udisksctl", "mount", "-b", str(device)], capture_output=True, text=True, check=False)
+    except OSError as error:
+        print(f"[WARN] could not mount {device}: {error}", flush=True)
+        return False
     if result.returncode != 0:
         print(f"[WARN] could not mount {device}: {result.stderr.strip()}", flush=True)
     return target.is_dir()

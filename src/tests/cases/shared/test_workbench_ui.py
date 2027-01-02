@@ -433,6 +433,11 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn("status.services", app)
         self.assertIn("status.models", app)
         self.assertIn("status.workbench", app)
+        self.assertIn("api.mountData()", app)
+        self.assertIn("updateDataMount(status.data_mount)", app)
+        self.assertIn(
+            "mountData: () => postJson('/api/mount-data', {})", (ui_dir / "api.js").read_text(encoding="utf-8")
+        )
 
     def test_static_views_use_a_title_only_header_and_option_rows(self):
         ui_dir = server.UI_DIR

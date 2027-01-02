@@ -158,6 +158,7 @@ export const api = {
     getJson(`/api/log-tail?path=${encodeURIComponent(path)}&lines=${encodeURIComponent(lines)}`),
   action: (service, action, extra = {}) => postJson('/api/action', { service, action, ...extra }),
   setMemoryUnit: (unit) => postJson('/api/memory-unit', { unit }),
+  mountData: () => postJson('/api/mount-data', {}),
   harnessAction: (harness, action) => postJson('/api/harness', { harness, action }),
   startMany: (services) => postJson('/api/start-many', { services }),
   speechModels: () => getJson('/api/speech-models'),

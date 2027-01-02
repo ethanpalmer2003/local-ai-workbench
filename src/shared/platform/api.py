@@ -262,6 +262,11 @@ def autostart_data_volume_device(target: Path) -> Path | None:
     return _autostart.data_volume_device(target)
 
 
+def autostart_mount_data(target: Path) -> bool:
+    """Mount the removable volume behind a data folder when the target supports it."""
+    return _autostart.mount_data(target)
+
+
 def autostart_wait_for_data(target: Path, seconds: int) -> bool:
     """Wait until the data folder exists, mounting it when the target supports it."""
     return _autostart.wait_for_data(target, seconds)
@@ -283,6 +288,7 @@ __all__ = [
     "autostart_data_volume_device",
     "autostart_disable",
     "autostart_enable",
+    "autostart_mount_data",
     "autostart_python_path",
     "autostart_wait_for_data",
     "background_process_options",

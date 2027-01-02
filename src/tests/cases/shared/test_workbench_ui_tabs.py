@@ -529,6 +529,8 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         self.assertIn('id="listener-count"', rows[0])
         self.assertIn('id="models-installed"', rows[0])
         self.assertIn('id="lan-status"', rows[0])
+        self.assertIn('id="data-mount"', rows[0])
+        self.assertIn('id="mount-data"', rows[0])
         self.assertIn(">Runtime<", rows[0])
         self.assertIn('id="gpu-memory"', rows[1])
         self.assertNotIn('id="refresh-workbench"', rows[1])

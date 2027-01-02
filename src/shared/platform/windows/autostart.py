@@ -36,6 +36,11 @@ def data_volume_device(target: Path) -> Path | None:
     return None
 
 
+def mount_data(target: Path) -> bool:
+    """Windows volumes are not mounted through the removable data alias."""
+    return target.is_dir()
+
+
 def wait_for_data(target: Path, seconds: int) -> bool:
     """Wait until the data folder exists."""
     deadline = time.monotonic() + seconds

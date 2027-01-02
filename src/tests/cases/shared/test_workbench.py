@@ -616,11 +616,17 @@ class WorkbenchApiTests(unittest.TestCase):
     def test_status_uses_the_existing_sections(self):
         row = cast(models_view.ModelRow, cast(object, {"id": "a", "installed": True}))
         ram = {"total_bytes": 32 * 1024**3, "used_bytes": 8 * 1024**3, "available_bytes": 24 * 1024**3}
+        mount = {"mounted": True, "mountable": True, "path": "/data"}
         seams = status_view.StatusSeams(
-            services=lambda: [], models=lambda: [row], gpu=lambda: None, ram=cast(Any, lambda: ram)
+            services=lambda: [],
+            models=lambda: [row],
+            gpu=lambda: None,
+            ram=cast(Any, lambda: ram),
+            data_mount=cast(Any, lambda: mount),
         )
         payload = status_view.status(seams=seams)
         self.assertEqual(payload["models"], {"total": 1, "installed": 1})
         self.assertEqual(payload["services"], [])
         self.assertEqual(payload["ram"], ram)
+        self.assertEqual(payload["data_mount"], mount)
         self.assertIn("workbench", payload)

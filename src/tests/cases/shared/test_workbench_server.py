@@ -185,6 +185,20 @@ class WorkbenchServerTests(unittest.TestCase):
                         self.assertIsInstance(payload, (dict, list))
                         json.dumps(payload)
 
+    def test_mount_data_route_returns_mount_status(self):
+        calls: list[bool] = []
+
+        def mount() -> dict[str, Any]:
+            calls.append(True)
+            return {"mounted": True, "mountable": False, "path": "/data"}
+
+        seams = server.ServerSeams(token=lambda: "test-token", mount_data=mount)
+        with self._serve(seams) as base:
+            response = requests.post(base + "/api/mount-data", json={}, timeout=2)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"mounted": True, "mountable": False, "path": "/data"})
+        self.assertEqual(calls, [True])
+
     def test_the_server_serves_the_shell_and_health_without_a_token_on_loopback(self):
         with self._serve(server.ServerSeams(token=lambda: "test-token")) as base:
             page = requests.get(base + "/", timeout=2)

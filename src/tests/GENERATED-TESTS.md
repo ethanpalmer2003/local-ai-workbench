@@ -13,7 +13,7 @@ Sources: Tracked test modules under `src/tests/cases` and the first heading of e
 | [probes](cases/probes)                       | 20    | [guide](cases/probes/README.md) | Probes             |
 | [review](cases/review)                       | 88    | [guide](cases/review/README.md) | Review-gate cases  |
 | [root](cases)                                | 1     |                                 |                    |
-| [shared](cases/shared)                       | 18    | [guide](cases/shared/README.md) | Shared test cases  |
+| [shared](cases/shared)                       | 19    | [guide](cases/shared/README.md) | Shared test cases  |
 | [shared/benchmarks](cases/shared/benchmarks) | 13    |                                 |                    |
 | [shared/gate](cases/shared/gate)             | 18    |                                 |                    |
 | [shared/models](cases/shared/models)         | 7     |                                 |                    |

@@ -11,7 +11,9 @@ from typing import TypedDict
 from src.config import launcher_base as base_cfg
 from src.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
 from src.launchers.runtime.memory_consumers import RamRow, ram_snapshot
+from src.launchers.workbench import data_mount
 from src.launchers.workbench.cache import cached
+from src.launchers.workbench.data_mount import DataMountRow
 from src.launchers.workbench.views.models_view import ModelRow, model_rows
 from src.launchers.workbench.views.service_view import ServiceRow, service_rows
 
@@ -66,6 +68,7 @@ class StatusSeams:
     services: Callable[[], list[ServiceRow]] | None = None
     gpu: Callable[[], GpuRow | None] | None = None
     ram: Callable[[], RamRow | None] | None = None
+    data_mount: Callable[[], DataMountRow] | None = None
 
 
 def status(*, seams: StatusSeams | None = None) -> dict[str, object]:
@@ -82,6 +85,7 @@ def _status(seams: StatusSeams | None = None) -> dict[str, object]:
     service_provider = service_rows if active.services is None else active.services
     gpu_provider = _gpu_row if active.gpu is None else active.gpu
     ram_provider = _ram_row if active.ram is None else active.ram
+    data_mount_provider = data_mount.status_row if active.data_mount is None else active.data_mount
     with ThreadPoolExecutor(max_workers=4) as pool:
         models_future = pool.submit(model_provider)
         gpu_future = pool.submit(gpu_provider)
@@ -100,6 +104,7 @@ def _status(seams: StatusSeams | None = None) -> dict[str, object]:
         },
         "gpu": gpu,
         "ram": ram,
+        "data_mount": data_mount_provider(),
         "services": services,
         "models": {"total": len(models), "installed": sum(1 for row in models if row["installed"])},
     }

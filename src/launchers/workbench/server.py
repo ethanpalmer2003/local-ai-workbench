@@ -32,7 +32,7 @@ from src.launchers.proxy_util import (
 from src.launchers.runtime.browser import open_browser
 from src.launchers.shared.log_evidence import log_tail
 from src.launchers.speech.asr.shared import practice_models
-from src.launchers.workbench import actions, auth, endpoints, output_images, speech_assets
+from src.launchers.workbench import actions, auth, cache, data_mount, endpoints, output_images, speech_assets
 from src.launchers.workbench.harness import harnesses
 from src.launchers.workbench.routes import API_ROUTES, QUERY_ROUTES, runs_query
 from src.launchers.workbench.speech_assets import asset_path, practice_mount, practice_public
@@ -60,6 +60,7 @@ class ServerSeams:
     memory_unit: Callable[[str], str] | None = None
     image_profile: Callable[[str], dict[str, Any]] | None = None
     save_image: Callable[[bytes, str], str] | None = None
+    mount_data: Callable[[], dict[str, Any]] | None = None
 
 
 class WorkbenchHandler(BaseHTTPRequestHandler):
@@ -195,6 +196,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             "/api/image-file-info": self._image_file_info,
             "/api/generate-image": self._generate_image,
             "/api/memory-unit": self._set_memory_unit,
+            "/api/mount-data": self._mount_data,
         }
         simple_handler = simple_handlers.get(parsed.path)
         if simple_handler is not None:
@@ -484,6 +486,14 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         setter = memory_units.set_memory_unit if self.seams.memory_unit is None else self.seams.memory_unit
         chosen = setter(unit)
         payload = {"unit": chosen}
+        send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
+
+    def _mount_data(self) -> None:
+        """Mount the data volume when unmounted, then return its current status."""
+        self._json_body()
+        mount = data_mount.mount if self.seams.mount_data is None else self.seams.mount_data
+        payload = mount()
+        cache.invalidate_caches()
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
     def _image_file_info(self) -> None:

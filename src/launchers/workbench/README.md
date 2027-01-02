@@ -1,6 +1,7 @@
 # Workbench dashboard
 
 - Local dashboard for services, models, GPU and RAM state, run evidence, logs, harnesses, non-local usage and links.
+- The header reports the data volume mount state and shows `Mount data` when the configured volume is unmounted.
 - Tabs in five rows: Control, Data, Reference, Review and UI. Each row has at most five buttons.
   Data lists Data: Models and framework tests, Engines: LLM, Engines: Other and Evidence.
   Reference lists Docs and Taxonomy.
