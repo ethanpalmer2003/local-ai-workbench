@@ -10,14 +10,61 @@ and still fails: unfixable lint, unknown spellings and findings no fixer covers.
 
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from src.config import project_config as project_cfg
+from src.config.models import model_languages
+from src.config.shared import inference_engines
 from src.review.registries.navigation import BAT_PAGE, CHECK_PAGE, TEST_PAGE, write_pages
 from src.shared.platform import api as platform_api
 from src.shared.platform.executables import which_executable
+
+
+@dataclass(frozen=True)
+class PageRefresh:
+    """One generator a staged data source triggers, with the page it writes."""
+
+    source: str
+    module: str
+    arguments: tuple[str, ...]
+    page: Path
+
+
+def _page_refreshes() -> tuple[PageRefresh, ...]:
+    """Pages derived from tracked YAML/JSON data and the generators that refresh them."""
+    sources = (
+        (
+            project_cfg.FUTURE_MODELS_PATH,
+            "src.tools.reporting.model_memory",
+            ("--write-future-page",),
+            project_cfg.GENERATED_FUTURE_MODELS_PAGE,
+        ),
+        (
+            model_languages.CATALOG_PATH,
+            "src.tools.reporting.language_matrix",
+            (),
+            project_cfg.GENERATED_LANGUAGE_MATRIX_PAGE,
+        ),
+        (
+            inference_engines.RECORDS_PATH,
+            "src.tools.reporting.default_stack",
+            (),
+            project_cfg.GENERATED_DEFAULT_STACK_PAGE,
+        ),
+        (inference_engines.RECORDS_PATH, "src.tools.reporting.engine_roster", (), project_cfg.GENERATED_ENGINES_PAGE),
+        (
+            project_cfg.ENGINE_EVIDENCE_SNAPSHOT,
+            "src.tools.reporting.engine_roster",
+            (),
+            project_cfg.GENERATED_ENGINES_PAGE,
+        ),
+    )
+    return tuple(
+        PageRefresh(project_cfg.repo_relative(source), module, arguments, page)
+        for source, module, arguments, page in sources
+    )
 
 
 @dataclass(frozen=True)
@@ -52,6 +99,38 @@ def _codespell() -> str:
     return str(Path(sys.executable).with_name("codespell" + platform_api.EXECUTABLE_SUFFIX))
 
 
+def _format_python(files: Sequence[str], execute: Callable[..., subprocess.CompletedProcess[str]]) -> int:
+    """Run the deterministic Python fixers and return the first failing status."""
+    if not files:
+        return 0
+    checks = (
+        ["-m", "ruff", "check", "--fix", "--config", "pyproject.toml"],
+        ["-m", "ruff", "format", "--config", "pyproject.toml"],
+    )
+    for args in checks:
+        run = execute([sys.executable, *args, *files], check=False)
+        if run.returncode:
+            return run.returncode
+    return 0
+
+
+def _refresh_pages(
+    refreshes: Sequence[PageRefresh], execute: Callable[..., subprocess.CompletedProcess[str]]
+) -> tuple[int, set[str]]:
+    """Run each triggered page generator once and return its status and page paths."""
+    pages: set[str] = set()
+    commands: set[tuple[str, ...]] = set()
+    for refresh in refreshes:
+        command = (sys.executable, "-m", refresh.module, *refresh.arguments)
+        if command not in commands:
+            commands.add(command)
+            run = execute([*command], check=False)
+            if run.returncode:
+                return run.returncode, pages
+        pages.add(str(refresh.page))
+    return 0, pages
+
+
 def main(*, seams: FormatStagedSeams | None = None) -> int:
     active = FormatStagedSeams() if seams is None else seams
     read_staged = _staged if active.staged is None else active.staged
@@ -62,17 +141,13 @@ def main(*, seams: FormatStagedSeams | None = None) -> int:
     python_files = read_staged((".py", ".pyi"))
     text_files = read_staged((".py", ".pyi", ".md"))
     js_files = read_staged((".js", ".mjs", ".cjs", ".ts", ".tsx"))
-    if not text_files and not js_files:
+    data_files = read_staged((".yaml", ".yml", ".json"))
+    refreshes = [refresh for refresh in _page_refreshes() if refresh.source in data_files]
+    if not text_files and not js_files and not refreshes:
         return 0
-    if python_files:
-        checks = (
-            ["-m", "ruff", "check", "--fix", "--config", "pyproject.toml"],
-            ["-m", "ruff", "format", "--config", "pyproject.toml"],
-        )
-        for args in checks:
-            run = execute([sys.executable, *args, *python_files], check=False)
-            if run.returncode:
-                return run.returncode
+    status = _format_python(python_files, execute)
+    if status:
+        return status
     if text_files:
         spelled = execute(
             [find_codespell(), "--write-changes", "--ignore-words=.codespell-ignore.txt", *text_files], check=False
@@ -87,8 +162,12 @@ def main(*, seams: FormatStagedSeams | None = None) -> int:
         formatted = execute([find_bun(), "fmt", *js_files], check=False)
         if formatted.returncode:
             return formatted.returncode
-    pages = [str(page) for page in (BAT_PAGE, TEST_PAGE, CHECK_PAGE)] if text_files else []
-    restaged = sorted({*python_files, *text_files, *js_files, *pages})
+    generated_pages = {str(page) for page in (BAT_PAGE, TEST_PAGE, CHECK_PAGE)} if text_files else set()
+    status, refreshed_pages = _refresh_pages(refreshes, execute)
+    if status:
+        return status
+    generated_pages.update(refreshed_pages)
+    restaged = sorted({*python_files, *text_files, *js_files, *generated_pages})
     execute(["git", "add", "--", *restaged], check=True)
     print(f"[INFO] formatter restaged {len(restaged)} file(s)")
     return 0

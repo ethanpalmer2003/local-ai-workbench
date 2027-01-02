@@ -3,6 +3,7 @@
 import contextlib
 import io
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -93,6 +94,26 @@ class CommitHookGroupTests(unittest.TestCase):
     def test_pre_push_checks_run_upstream_then_harness_then_review(self):
         names = [check.name for check in commit_hooks._pre_push_checks()]
         self.assertEqual(names, ["upstream sync", "harness policy tests", "review gate and suite"])
+
+    def test_staged_yaml_refreshes_its_generated_page_and_restages_it(self):
+        from src.review.tools import format_staged
+
+        commands: list[list[str]] = []
+        source = project_cfg.repo_relative(project_cfg.FUTURE_MODELS_PATH)
+
+        def staged(suffixes: tuple[str, ...]) -> list[str]:
+            return [source] if suffixes == (".yaml", ".yml", ".json") else []
+
+        def runner(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            commands.append(command)
+            return subprocess.CompletedProcess(args=[], returncode=0)
+
+        seams = format_staged.FormatStagedSeams(staged=staged, runner=runner, codespell=lambda: "", bun=lambda: "")
+        self.assertEqual(format_staged.main(seams=seams), 0)
+        self.assertIn([sys.executable, "-m", "src.tools.reporting.model_memory", "--write-future-page"], commands)
+        restage = commands[-1]
+        self.assertEqual(restage[:3], ["git", "add", "--"])
+        self.assertIn(str(project_cfg.GENERATED_FUTURE_MODELS_PAGE), restage)
 
 
 if __name__ == "__main__":
