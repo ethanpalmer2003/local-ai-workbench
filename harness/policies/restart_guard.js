@@ -34,6 +34,22 @@ export const REASON =
   'For Workbench UI or metadata-only changes, use the Workbench Refresh button or reload the browser page; no service restart is needed. ' +
   'Do not stop or kill workbench/harness processes, create systemd-run units, edit cgroup.procs, or start the workbench/freehand server manually.';
 
+/** Remove heredoc bodies and shell comment lines so data text is not mistaken for a command. */
+function commandLines(command) {
+  const lines = [];
+  let delimiter = null;
+  for (const line of command.split(/\r?\n/)) {
+    if (delimiter !== null) {
+      if (line.trim() === delimiter) delimiter = null;
+      continue;
+    }
+    const heredoc = /<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?/.exec(line);
+    if (heredoc) delimiter = heredoc[1];
+    if (!line.trimStart().startsWith('#')) lines.push(line);
+  }
+  return lines.join('\n');
+}
+
 function defaultReadProc(pid) {
   try {
     return readFileSync(`/proc/${pid}/cmdline`, 'utf8').replaceAll('\0', ' ').trim();
@@ -116,7 +132,9 @@ function segmentRefusal(segment, readProc) {
 
 /** Why a shell call attempts a workbench/harness restart workaround, or '' when allowed. */
 export function restartGuardRefusal({ tool, input }, readProc = defaultReadProc) {
-  const command = commandText({ tool, input });
+  const raw = commandText({ tool, input });
+  if (!raw) return '';
+  const command = commandLines(raw);
   if (!command) return '';
   for (const segment of command.split(/&&|\|\||[;|\n]/)) {
     const matched = segmentRefusal(segment.trim(), readProc);

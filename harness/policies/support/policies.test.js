@@ -787,3 +787,10 @@ test('workbench and harness restarts use owners and refuse process or cgroup wor
   assert.match(restartGuardRefusal(shell('kill 138134'), proc), /restart workaround refused/);
   assert.equal(restartGuardRefusal(shell('kill 4242'), proc), '');
 });
+
+test('restart guard ignores heredoc documentation and shell comments', () => {
+  const shell = (command) => ({ tool: 'shell', input: { command } });
+  const notes = ["cat > notes.md <<'EOF'", 'systemctl --user stop ai-workbench.service', 'EOF'].join('\n');
+  assert.equal(restartGuardRefusal(shell(notes)), '');
+  assert.equal(restartGuardRefusal(shell('# systemctl --user stop ai-workbench.service')), '');
+});
