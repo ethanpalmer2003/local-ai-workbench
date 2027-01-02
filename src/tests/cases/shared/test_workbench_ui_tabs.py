@@ -464,7 +464,7 @@ class WorkbenchUiTabsTests(unittest.TestCase):
             groups.setdefault(row["group"], []).append(row["id"])
         self.assertEqual(groups["main"], ["harnesses", "links"])
         self.assertEqual(metadata["default_view"], "links")
-        self.assertEqual(groups["data"], ["docs", "evidence", "llmengines", "otherengines", "models", "taxonomy"])
+        self.assertEqual(groups["data"], ["docs", "enginesllm", "enginesother", "evidence", "models", "taxonomy"])
         self.assertEqual(groups["review"], ["review"])
         views = {row["id"]: row for row in metadata["views"]}
         self.assertEqual(views["models"]["label"], "Models and framework test data")

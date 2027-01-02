@@ -311,7 +311,7 @@ def workbench_view_row_issues() -> list[str]:
             by_group.setdefault(row["group"], []).append(str(row.get("id")))
     expected = {
         "main": ["harnesses", "links"],
-        "data": ["docs", "evidence", "llmengines", "otherengines", "models", "taxonomy"],
+        "data": ["docs", "enginesllm", "enginesother", "evidence", "models", "taxonomy"],
         "review": ["review"],
         "tests": ["compare-tts", "fullstacktest", "images", "language-practice"],
     }

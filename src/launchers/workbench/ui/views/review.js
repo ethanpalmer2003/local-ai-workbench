@@ -54,9 +54,13 @@ export async function render(container) {
       : el('p', { class: 'muted', text: 'No areas' });
     container.replaceChildren(
       stats,
-      card('By file type', typeTable),
-      card('By section', sectionTable),
-      card('File count review', areaTable),
+      el(
+        'div',
+        { class: 'review-columns' },
+        card('By file type', typeTable),
+        card('By section', sectionTable),
+        card('File count review', areaTable),
+      ),
     );
   } catch (error) {
     container.replaceChildren(failure(error));
