@@ -99,7 +99,7 @@ def _render_future_page(path: Path = FUTURE_MODELS) -> str:
             "",
             *metadata_lines(
                 "src.tools.reporting.model_memory --write-future-page",
-                "Show the future model parameter YAML verbatim.",
+                "Show the future model parameter and watch YAML verbatim.",
                 f"`{project_cfg.repo_relative(path)}`.",
             ),
             "",

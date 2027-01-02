@@ -1,9 +1,9 @@
 # New models
 
 Where to look for new models, by catalog category. Current local families live in the
-[model catalog](catalog.json). Parameter splits live in [future_models.yaml](future_models.yaml),
-shown in [GENERATED-FUTURE-MODELS.md](GENERATED-FUTURE-MODELS.md), and render as a table with
-`python -m src.tools.reporting.model_memory --future`.
+[model catalog](catalog.json). Future releases, closed-weight watch rows and parameter splits live in
+[future_models.yaml](future_models.yaml), shown in [GENERATED-FUTURE-MODELS.md](GENERATED-FUTURE-MODELS.md).
+the memory table renders with `python -m src.tools.reporting.model_memory --future`.
 Nothing here installs anything: candidates still pass `model_admin add`, aged adoption, and a trial
 before replacing a default.
 
@@ -36,21 +36,3 @@ the high score before screening a candidate.
   `python -m src.download.models.updates --only "<label>"` report when a tracked model's `main` revision moved.
 - A candidate that passes both signals goes in with `model_admin add --overlay`, gets a trial measurement,
   and only then replaces anything. Downloads respect each entry's `cooldown_days` aged-adoption window.
-
-## Closed-weight models
-
-Watch for open-weight releases. Qwen previously released open-weight audio models such as Qwen3-ASR,
-but Qwen-Audio-4 and these image releases are closed-weight, with Qwen-Audio-4 API-only, so nothing is
-downloadable now.
-
-| Model | Access | Watch | Notes |
-| --- | --- | --- | --- |
-| Qwen Image 3.0 | Closed weights | Open-weight release | Image model |
-| Qwen Image 3.5 | Closed weights | Open-weight release | Image model |
-| `qwen-audio-4-live` | API-only, closed weights | Open-weight release | Native full-duplex. hands harder tasks to a background reasoning model. standby mode halves the idle rate |
-| `qwen-audio-4-asr` | API-only, closed weights | Open-weight release | 153 languages. speaker labels and visual context |
-| `qwen-audio-4-tts` | API-only, closed weights | Open-weight release | 138 languages and 24 dialects. separate voice and style control |
-
-Qwen-Audio-4 was released on December 30, 2026 as three API-only models: `qwen-audio-4-live`,
-`qwen-audio-4-asr` and `qwen-audio-4-tts`.
-
