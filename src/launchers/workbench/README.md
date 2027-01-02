@@ -2,9 +2,9 @@
 
 - Local dashboard for services, models, GPU and RAM state, run evidence, logs, harnesses, non-local usage and links.
 - The header reports the data volume mount state and shows `Mount data` when the configured volume is unmounted.
-- Tabs in five rows: Control, Data, Reference, Review and UI. Each row has at most five buttons.
+- Tabs in four rows: Control, Data, Reference and UI. Each row has at most five buttons.
   Data lists Data: Models and framework tests, Engines: LLM, Engines: Other and Evidence.
-  Reference lists Docs and Taxonomy.
+  Reference lists Docs, Taxonomy and Review.
 - Every table sorts from headers and keeps a `Reset sorting` control. tables sharing a column schema share one sort state. The header memory-unit control switches every size between GiB and GB.
 - Browser and token rules: [WORKBENCH.md](../../../.agents/rules/WORKBENCH.md).
 

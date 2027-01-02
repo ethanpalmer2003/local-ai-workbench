@@ -81,7 +81,6 @@ function buildTabs() {
     document.getElementById('tabs'),
     document.getElementById('datatabs'),
     document.getElementById('referencetabs'),
-    document.getElementById('reviewtabs'),
     document.getElementById('testtabs'),
   ];
   const anchor = navs[4] || navs[3] || navs[2] || navs[1] || navs[0];

@@ -500,13 +500,13 @@ def workbench_display_timing_issues() -> list[str]:
 
 
 def workbench_view_row_issues() -> list[str]:
-    """Harnesses lead, then data, reference, review and UI pages."""
+    """Harnesses lead, then data, reference and UI pages."""
     metadata = ui_metadata.ui_metadata()
     groups = metadata.get("view_groups")
     order = [row.get("id") for row in groups if isinstance(row, dict)] if isinstance(groups, list) else []
     issues: list[str] = []
-    if order != ["main", "data", "reference", "review", "tests"]:
-        issues.append("workbench view_groups must be main, data, reference, review and tests")
+    if order != ["main", "data", "reference", "tests"]:
+        issues.append("workbench view_groups must be main, data, reference and tests")
     by_group: dict[str, list[str]] = {}
     topbar: list[str] = []
     for row in metadata.get("views", []):
@@ -519,8 +519,7 @@ def workbench_view_row_issues() -> list[str]:
     expected = {
         "main": ["harnesses", "links"],
         "data": ["datamodels", "enginesllm", "enginesother", "evidence"],
-        "reference": ["docs", "taxonomy"],
-        "review": ["review"],
+        "reference": ["docs", "review", "taxonomy"],
         "tests": ["images", "practicelanguage", "testfullstack", "ttscompare"],
     }
     for group, ids in by_group.items():
@@ -557,8 +556,8 @@ def workbench_review_issues() -> list[str]:
     metadata = ui_metadata.ui_metadata()
     views = {row.get("id"): row for row in metadata.get("views", []) if isinstance(row, dict)}
     issues: list[str] = []
-    if views.get("review", {}).get("label") != "Review" or views.get("review", {}).get("group") != "review":
-        issues.append("workbench needs a Review tab in the review row")
+    if views.get("review", {}).get("label") != "Review" or views.get("review", {}).get("group") != "reference":
+        issues.append("workbench needs a Review tab in the reference row")
     api_js = read(WORKBENCH_UI / "api.js")
     app_js = read(WORKBENCH_UI / "app.js")
     view = read(WORKBENCH_UI / "views" / "review.js")

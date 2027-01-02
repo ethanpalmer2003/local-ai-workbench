@@ -468,29 +468,25 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         html = (ui_dir / "index.html").read_text(encoding="utf-8")
         app = (ui_dir / "app.js").read_text(encoding="utf-8")
         metadata = ui_metadata.ui_metadata()
-        self.assertEqual(
-            [row["id"] for row in metadata["view_groups"]], ["main", "data", "reference", "review", "tests"]
-        )
-        self.assertEqual(
-            [row["label"] for row in metadata["view_groups"]], ["Control", "Data", "Reference", "Review", "UI"]
-        )
+        self.assertEqual([row["id"] for row in metadata["view_groups"]], ["main", "data", "reference", "tests"])
+        self.assertEqual([row["label"] for row in metadata["view_groups"]], ["Control", "Data", "Reference", "UI"])
         groups = {}
         for row in metadata["views"]:
             groups.setdefault(row["group"], []).append(row["id"])
         self.assertEqual(groups["main"], ["harnesses", "links"])
         self.assertEqual(metadata["default_view"], "links")
         self.assertEqual(groups["data"], ["datamodels", "enginesllm", "enginesother", "evidence"])
-        self.assertEqual(groups["reference"], ["docs", "taxonomy"])
-        self.assertEqual(groups["review"], ["review"])
+        self.assertEqual(groups["reference"], ["docs", "review", "taxonomy"])
+        self.assertNotIn("review", groups)
         views = {row["id"]: row for row in metadata["views"]}
         self.assertEqual(views["datamodels"]["label"], "Data: Models and framework tests")
         self.assertEqual(groups["tests"], ["images", "practicelanguage", "testfullstack", "ttscompare"])
         self.assertIn('id="datatabs"', html)
         self.assertIn('id="referencetabs"', html)
-        self.assertIn('id="reviewtabs"', html)
+        self.assertNotIn('id="reviewtabs"', html)
         self.assertIn("getElementById('datatabs')", app)
         self.assertIn("getElementById('referencetabs')", app)
-        self.assertIn("getElementById('reviewtabs')", app)
+        self.assertNotIn("getElementById('reviewtabs')", app)
 
     def test_harnesses_and_links_share_the_same_resource_table(self):
         ui_dir = server.UI_DIR

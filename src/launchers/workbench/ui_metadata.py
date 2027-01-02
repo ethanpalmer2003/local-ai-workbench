@@ -49,7 +49,6 @@ WORKBENCH_VIEW_GROUPS: tuple[dict[str, str], ...] = (
     {"id": "main", "label": "Control"},
     {"id": "data", "label": "Data"},
     {"id": "reference", "label": "Reference"},
-    {"id": "review", "label": "Review"},
     {"id": "tests", "label": "UI"},
 )
 WORKBENCH_VIEWS: tuple[dict[str, object], ...] = (
@@ -60,8 +59,8 @@ WORKBENCH_VIEWS: tuple[dict[str, object], ...] = (
     {"id": "enginesllm", "label": "Engines: LLM", "group": "data", "renderer": "llmengines"},
     {"id": "enginesother", "label": "Engines: Other", "group": "data", "renderer": "otherengines"},
     {"id": "evidence", "label": "Evidence", "group": "data", "renderer": "evidence"},
+    {"id": "review", "label": "Review", "group": "reference", "renderer": "review"},
     {"id": "taxonomy", "label": "Taxonomy", "group": "reference", "renderer": "taxonomy"},
-    {"id": "review", "label": "Review", "group": "review", "renderer": "review"},
     *sorted(
         [*speech_views.workbench_views(), {"id": "images", "label": "Images", "group": "tests", "renderer": "images"}],
         key=lambda row: str(row["label"]).casefold(),
