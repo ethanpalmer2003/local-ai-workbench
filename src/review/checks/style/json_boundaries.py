@@ -8,7 +8,7 @@ because fixture payloads are controlled by the test.
 import ast
 from pathlib import Path
 
-from src.review.checks import source_findings
+from src.review.core import source_findings
 from src.shared.io.paths import display_path
 
 

@@ -5,8 +5,9 @@ from pathlib import Path
 
 from src.config import project_config as project_cfg
 from src.config.models import api as model_cfg
-from src.review.checks import docs, docs_duplicates, docs_platform, docs_policy
+from src.review.checks import docs, docs_duplicates, docs_policy
 from src.review.checks.prose import list_runs
+from src.review.tools import docs_platform
 
 BASE = Path(project_cfg.BASE_DIR)
 

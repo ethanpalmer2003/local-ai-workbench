@@ -50,8 +50,8 @@ Bun fetches JavaScript packages from the npm registry by design, but installs an
 `<repo>`.
 
 Codex Desktop was reverted because its Windows service locks `~/.codex`. Codex uses its isolated state
-under `runs/framework-state/coding_agent/codex`, and on Linux the same directory applies without that service. Environment-redirected stores, session counts and update
-risks are below and in the update risks.
+under `runs/framework-state/coding_agent/codex`, and on Linux the same directory applies without that
+service. Environment-redirected stores, session counts and update risks are below and in the update risks.
 
 Other user-profile installs and runtimes are reported by
 `python -m src.review.audit.windows.external_assets`.

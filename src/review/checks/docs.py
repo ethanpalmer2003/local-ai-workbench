@@ -17,7 +17,6 @@ from src.review.checks.docs_duplicates import duplicate_sentence_issues
 from src.review.checks.docs_ownership import owned_table_rows as owned_table_rows
 from src.review.checks.docs_ownership import registry_table_issues as registry_table_issues
 from src.review.checks.docs_ownership import retired_document_issues as retired_document_issues
-from src.review.checks.docs_platform import print_platform_counts as _print_platform_counts
 from src.review.checks.docs_policy import MARKDOWN_LINK as MARKDOWN_LINK
 from src.review.checks.docs_policy import RETIRED_LOG as RETIRED_LOG
 from src.review.checks.docs_policy import cached_text as _cached_text
@@ -28,6 +27,7 @@ from src.review.checks.docs_policy import retired_name_issues as _retired_name_i
 from src.review.checks.docs_tables import GENERATED_NAME, HEADING_LINE, document_role, section_issues, table_issues
 from src.review.checks.prose import list_runs
 from src.review.core.reuse import MAX_REPORTED
+from src.review.tools.docs_platform import print_platform_counts as _print_platform_counts
 from src.review.tools.docs_report import prose_words, skill_frontmatter_issues
 from src.shared.document_roles import GENERATED_HEADER, is_uncapped_document
 from src.shared.file_sets import maintained_files

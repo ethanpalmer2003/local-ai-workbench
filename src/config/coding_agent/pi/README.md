@@ -18,11 +18,10 @@ update_frameworks.bat/.sh --only coding_agent/pi
 - Check/preview before applying. Package synchronization can install/remove dependencies and needs approval. Preserve personal settings/sessions and credentials.
 - Write containment and permission hooks are owned here. Pi runs as the current user on Windows or Linux.
   Extensions plus OS permissions enforce access. [protected-paths.ts](extensions/protected-paths.ts)
-  restricts write and edit to `<repo>`. [permission-gate.ts](extensions/permission-gate.ts)
-  prompts for destructive or broad commands and blocks them non-interactively.
-  [project-guards.ts](extensions/project-guards.ts) loads the shared refusal chain, retrieval gate and
-  response reminder from [harness/guards](../../../../harness/guards/host_guard.js). Oppi loads this same
-  extension beside its own extension.
+  restricts writes to `<repo>`. [permission-gate.ts](extensions/permission-gate.ts) prompts for
+  destructive or broad commands and blocks them. [project-guards.ts](extensions/project-guards.ts)
+  loads the shared refusal chain, retrieval gate and response reminder from
+  [harness/guards](../../../../harness/guards/host_guard.js). Oppi loads it beside its own extension.
 - The launcher deploys extensions to the client's canonical `agent_dir/extensions`, discovered through
   `PI_CODING_AGENT_DIR`. A root `.pi` is unused.
 - Bash can still write outside the workspace through other commands. OS boundaries use a dedicated

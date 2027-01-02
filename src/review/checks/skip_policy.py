@@ -8,7 +8,7 @@ non-empty string literal. The skipped test's existing case category is reported 
 import ast
 from pathlib import Path
 
-from src.review.checks import source_findings
+from src.review.core import source_findings
 from src.review.core.config import REVIEW
 from src.review.core.sources import check_targets
 
