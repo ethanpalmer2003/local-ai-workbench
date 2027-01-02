@@ -230,8 +230,7 @@ export function linkListCell(urls) {
   urls.forEach((url, index) => {
     if (index) wrapper.append(document.createTextNode(' · '));
     const href = String(url);
-    const text = href.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    wrapper.append(el('a', { href, title: href, target: '_blank', rel: 'noopener', text }));
+    wrapper.append(el('a', { href, title: href, target: '_blank', rel: 'noopener', text: 'link' }));
   });
   return sortCell(wrapper, urls.join(' '));
 }

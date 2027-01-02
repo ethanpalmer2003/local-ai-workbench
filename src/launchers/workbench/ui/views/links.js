@@ -15,9 +15,9 @@ function lanUrl(row, workbench) {
   return path ? absoluteUrl(path, workbench) : '';
 }
 
-function linkAnchor(label, href) {
+function linkAnchor(href) {
   if (!href) return el('span', { class: 'muted', text: '-' });
-  return el('a', { href, title: href, target: '_blank', rel: 'noopener', text: label });
+  return el('a', { href, title: href, target: '_blank', rel: 'noopener', text: 'link' });
 }
 
 export async function render(container, _id, label) {
@@ -62,9 +62,9 @@ export async function render(container, _id, label) {
           active: row.active !== false,
           cells: [
             sortCell(row.label, row.label),
-            sortCell(linkAnchor('LAN', lan), lan),
-            sortCell(linkAnchor('Proxy', proxy), proxy),
-            sortCell(linkAnchor('Direct', direct), direct),
+            sortCell(linkAnchor(lan), lan),
+            sortCell(linkAnchor(proxy), proxy),
+            sortCell(linkAnchor(direct), direct),
             framework,
           ],
         };

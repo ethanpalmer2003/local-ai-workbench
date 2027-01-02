@@ -13,10 +13,10 @@ function localNetworkLinks(row, payload) {
   const port = row.gateway_port;
   const path = row.path || '/';
   const localUrl = `${location.protocol}//localhost:${port}${path}`;
-  const links = [el('a', { href: localUrl, title: localUrl, target: '_blank', rel: 'noopener', text: 'localhost' })];
+  const links = [el('a', { href: localUrl, title: localUrl, target: '_blank', rel: 'noopener', text: 'link' })];
   if (payload.lan_bound && payload.lan_ip) {
     const lanUrl = `${location.protocol}//${payload.lan_ip}:${port}${path}`;
-    links.push(el('a', { href: lanUrl, title: lanUrl, target: '_blank', rel: 'noopener', text: 'LAN' }));
+    links.push(el('a', { href: lanUrl, title: lanUrl, target: '_blank', rel: 'noopener', text: 'link' }));
   } else {
     links.push(el('span', { class: 'muted', text: 'LAN off' }));
   }

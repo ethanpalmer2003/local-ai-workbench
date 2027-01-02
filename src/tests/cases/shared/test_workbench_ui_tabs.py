@@ -187,9 +187,10 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         self.assertIn("LINK_COLUMNS = ['Resource', 'LAN', 'Proxy', 'Direct', 'Framework']", links)
         self.assertIn("workbench.lan_url", links)
         self.assertIn("title: href", links)
-        self.assertIn("linkAnchor('LAN'", links)
-        self.assertIn("linkAnchor('Proxy'", links)
-        self.assertIn("linkAnchor('Direct'", links)
+        self.assertIn("text: 'link'", links)
+        self.assertIn("linkAnchor(lan)", links)
+        self.assertIn("linkAnchor(proxy)", links)
+        self.assertIn("linkAnchor(direct)", links)
         self.assertIn("frameworkStatus(service, state)", links)
         self.assertIn("toggleButton(status.text", links)
         self.assertNotIn("serviceActionButtons", links)
@@ -448,8 +449,7 @@ class WorkbenchUiTabsTests(unittest.TestCase):
         self.assertIn("disabled: !running", harness_script)
         self.assertIn("row.default_routes", harness_script)
         self.assertIn("localNetworkLinks", harness_script)
-        self.assertIn("text: 'localhost'", harness_script)
-        self.assertIn("text: 'LAN'", harness_script)
+        self.assertEqual(harness_script.count("text: 'link'"), 2)
         self.assertTrue((ui_dir / "views" / "harnesses.js").is_file())
 
     def test_view_groups_keep_harnesses_control_and_static_pages(self):

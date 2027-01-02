@@ -545,6 +545,7 @@ class WorkbenchUiTests(unittest.TestCase):
         styles = (ui_dir / "styles.css").read_text(encoding="utf-8")
         self.assertIn("export function pathLink", components)
         self.assertIn("text: 'path'", components)
+        self.assertIn("text: 'link'", components)
         self.assertIn("pathLink(path", evidence)
         self.assertIn("pathLink(document.path", docs)
         self.assertIn("pathLink(file)", models)
