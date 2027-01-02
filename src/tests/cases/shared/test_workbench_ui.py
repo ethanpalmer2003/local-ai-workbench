@@ -323,6 +323,7 @@ class WorkbenchUiTests(unittest.TestCase):
         self.assertIn('id="view-display-time"', html)
         self.assertIn("Displayed ${elapsed} ms", app)
         self.assertIn("dataset.viewDisplayMs", app)
+        self.assertIn("if (live) view.replaceChildren(holder);", app)
         self.assertIn('id="workspace-display-time"', speech)
         self.assertIn('src="/shared/browser/speech_tools.js"', speech)
         self.assertNotIn("../shared/browser/", speech)

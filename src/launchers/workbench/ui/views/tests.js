@@ -31,9 +31,12 @@ function frame(container, src, label) {
   const view = el('iframe', { class: 'frame', src, title: src });
   const ready = new Promise((resolve) => {
     let settled = false;
+    let timer = 0;
     const finish = () => {
       if (settled) return;
       settled = true;
+      window.removeEventListener('message', onMessage);
+      window.clearTimeout(timer);
       loading.remove();
       observeFrame(view);
       resolve(undefined);
@@ -41,11 +44,10 @@ function frame(container, src, label) {
     const onMessage = (event) => {
       if (event.source !== view.contentWindow || event.origin !== location.origin) return;
       if (event.data?.type !== 'speech-display-ready') return;
-      window.removeEventListener('message', onMessage);
       finish();
     };
     window.addEventListener('message', onMessage);
-    window.setTimeout(finish, 15000);
+    timer = window.setTimeout(finish, 15000);
   });
   container.replaceChildren(el('div', { class: 'frame-wrap' }, loading, view));
   return ready;

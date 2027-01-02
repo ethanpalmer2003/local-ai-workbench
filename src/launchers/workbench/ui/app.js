@@ -159,9 +159,12 @@ async function render(name = currentView()) {
     return;
   }
   const holder = document.createElement('div');
-  await renderer(holder, selected.id, selected.label);
+  const live = selected.renderer === 'speech';
+  const rendering = renderer(holder, selected.id, selected.label);
+  if (live) view.replaceChildren(holder);
+  await rendering;
   if (seq !== renderSeq) return;
-  view.replaceChildren(...holder.childNodes);
+  if (!live) view.replaceChildren(...holder.childNodes);
   loadingbar.hidden = true;
   await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
   if (seq !== renderSeq) return;
