@@ -25,12 +25,15 @@ from src.benchmarks.shared.resources import VRAM_CAVEATS, snapshot_dict
 from src.config import launcher_base as base_cfg
 from src.config import project_config as project_cfg
 from src.config.llamacpp.profiles import LLAMACPP_PROFILES
+from src.config.models import api as model_cfg
+from src.config.models.packages import package_for_member
 from src.config.shared import contexts
 from src.launchers import launch_util
 from src.launchers.llamacpp.llamacpp import LlamaConfig
 from src.launchers.runtime import gpu_selection
 from src.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from src.launchers.runtime.resources import start_process_resources, stop_resource_watcher, summarize_resources
+from src.launchers.shared.services.vram_estimate import record_vram_measurement
 from src.shared import consent
 from src.shared.execution_context import require_native_execution
 
@@ -330,6 +333,29 @@ def _benchmark_build(
         )
     result["median_decode_tokens_per_second"] = statistics.median(
         r["timings"]["predicted_per_second"] for r in result["requests"]
+    )
+    _record_build_vram(build, result, run, config.model)
+
+
+def _model_id(model: Path) -> str:
+    label = model_cfg.label_for_path(model)
+    if label:
+        return package_for_member(label) or label
+    return str(model)
+
+
+def _record_build_vram(build: str, result: dict[str, Any], run: RunPaths, model: Path) -> None:
+    if not result["requests"]:
+        return
+    record_vram_measurement(
+        _model_id(model),
+        "llamacpp",
+        "llm",
+        result["vram"],
+        source=str(run.artifacts / "report.json"),
+        source_kind="llamacpp_context_stream",
+        resources=result["resources"],
+        build=build,
     )
 
 

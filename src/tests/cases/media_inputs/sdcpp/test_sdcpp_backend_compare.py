@@ -62,6 +62,30 @@ class SdcppBackendCompareTests(unittest.TestCase):
         self.assertEqual(rows[0]["source"], str(output.root.parent / "artifacts" / "report.json"))
         self.assertEqual(rows[0]["source_kind"], "image_backend_compare")
 
+    def test_generation_record_keeps_adapter_peak_when_process_counter_is_missing(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            output = RunPaths(Path(folder) / "run" / "vulkan")
+            output.create()
+            store = Path(folder) / "measurements.json"
+            (output.artifacts / "resources.json").write_text(
+                json.dumps(
+                    {
+                        "vram": {
+                            "adapter": {"peak_total_used_mb": 4321.5, "source": "test counter"},
+                            "backends": {"gpu": {"processes": [{"peak_process_used_mb": None, "samples": 3}]}},
+                        },
+                        "host": {"ram": {}},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            compare._record_generation(output, ("z/model", "sdcpp", "vulkan"), store_path=store)
+            rows = vram_estimate.read_vram_measurements(path=store)
+        self.assertEqual(len(rows), 1)
+        self.assertIsNone(rows[0]["process_peak_mb"])
+        self.assertEqual(rows[0]["adapter_peak_mb"], 4321.5)
+        self.assertEqual(rows[0]["samples"], 3)
+
 
 class _FakeVram:
     def __enter__(self):

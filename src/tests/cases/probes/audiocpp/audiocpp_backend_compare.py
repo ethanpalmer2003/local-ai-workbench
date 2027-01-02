@@ -25,9 +25,11 @@ from src.benchmarks.shared.resources import VRAM_CAVEATS, _process_evidence, res
 from src.benchmarks.speech.asr.audiocpp_runtime import BUILDS, SERVER_BACKENDS, provenance, wait_for_health
 from src.config import project_config as project_cfg
 from src.config.models import api as model_cfg
+from src.config.models.packages import package_for_member
 from src.launchers import launch_util
 from src.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from src.launchers.runtime.resources import summarize_resources, watch_resources
+from src.launchers.shared.services.vram_estimate import record_vram_measurement
 from src.launchers.speech.both.audiocpp.tts_server import audio_environment
 from src.shared.execution_context import require_native_execution
 from src.shared.platform import api as platform_api
@@ -352,6 +354,26 @@ def _backend_summary(backend_result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _model_id(profile: TtsProfile) -> str:
+    label = model_cfg.label_for_path(profile.model)
+    if label:
+        return package_for_member(label) or label
+    return str(profile.model)
+
+
+def _record_vram(backend: str, summary: dict[str, Any], run: RunPaths, profile: TtsProfile) -> None:
+    record_vram_measurement(
+        _model_id(profile),
+        "audiocpp",
+        "tts",
+        summary["vram"],
+        source=str(run.root / "artifacts" / "report.json"),
+        source_kind="audiocpp_backend_compare",
+        build="rocm" if backend == "rocm-release" else "vulkan",
+        resources=summary.get("resources"),
+    )
+
+
 def _collect_backend(
     result: dict[str, Any],
     backend: str,
@@ -362,9 +384,9 @@ def _collect_backend(
 ) -> bool:
     """Run one build. Returns True when the remaining builds should be skipped."""
     try:
-        result["results"][backend] = _backend_summary(
-            run_backend(backend, run.root, profile, args.repeats, args.text, args.timeout)
-        )
+        summary = _backend_summary(run_backend(backend, run.root, profile, args.repeats, args.text, args.timeout))
+        result["results"][backend] = summary
+        _record_vram(backend, summary, run, profile)
     except Exception as error:
         message = f"{type(error).__name__}: {error}"
         result["errors"][backend] = message

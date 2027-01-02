@@ -11,11 +11,8 @@ from src.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as backend_c
 from src.benchmarks.shared.backends import listening
 from src.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from src.benchmarks.shared.paths import RunPaths
-from src.config import launcher_base as base_cfg
 from src.config import launcher_speech as speech_cfg
 from src.config import project_config as project_cfg
-from src.config.models import api as model_cfg
-from src.config.models.packages import package_for_member
 from src.launchers.speech.asr.shared import comfyui_generation
 from src.shared import consent
 from src.shared.execution_context import require_native_execution
@@ -28,11 +25,7 @@ PROMPT = backend_compare.PROMPT
 
 
 def _nova_model_id() -> str:
-    path = Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])
-    label = model_cfg.label_for_path(path)
-    if label:
-        return package_for_member(label) or label
-    return str(base_cfg.SDCPP_SERVICE.model)
+    return backend_compare.default_model_id()
 
 
 def _comfy_request(prompt: str, seed: int) -> dict[str, Any]:

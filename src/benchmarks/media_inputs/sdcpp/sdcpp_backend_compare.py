@@ -26,6 +26,8 @@ from src.benchmarks.shared.resources import BenchmarkResources
 from src.config import launcher_base as base_cfg
 from src.config import launcher_speech as speech_cfg
 from src.config import project_config as project_cfg
+from src.config.models import api as model_cfg
+from src.config.models.packages import package_for_member
 from src.launchers import launch_util
 from src.launchers.runtime.resources import summarize_resources, watch_resources
 from src.launchers.sdcpp import server as sdcpp
@@ -41,6 +43,15 @@ ArmRunner = Callable[[RunPaths], dict[str, Any]]
 PROMPT = (
     "A small wooden cabin beside a calm mountain lake, pine trees, morning sunlight, detailed landscape, no people."
 )
+
+
+def default_model_id() -> str:
+    """The catalog package id for sd.cpp's configured default image model."""
+    path = Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])
+    label = model_cfg.label_for_path(path)
+    if label:
+        return package_for_member(label) or label
+    return str(base_cfg.SDCPP_SERVICE.model)
 
 
 def comparison_arguments(description: str | None, arms: list[str], argv: list[str] | None = None) -> argparse.Namespace:
@@ -254,19 +265,20 @@ def _record_generation(output: RunPaths, record: tuple[str, str, str], *, store_
         for process in processes
         if process.get("peak_process_used_mb") is not None
     ]
-    if not peaks:
-        return
-    samples = max((int(process.get("samples", 0)) for process in processes), default=0)
     adapter = vram.get("adapter")
     adapter_peak = adapter.get("peak_total_used_mb") if isinstance(adapter, dict) else None
+    if not peaks and adapter_peak is None:
+        return
+    process_peak = max(peaks) if peaks else None
+    samples = max((int(process.get("samples", 0)) for process in processes), default=0)
     gpu_source = adapter.get("source") if isinstance(adapter, dict) else None
     resources = payload.get("host")
     record_vram_measurement(
         record[0],
         record[1],
         "image",
-        request_peak_mb=max(peaks),
-        process_peak_mb=max(peaks),
+        request_peak_mb=process_peak,
+        process_peak_mb=process_peak,
         adapter_peak_mb=adapter_peak if isinstance(adapter_peak, (int, float)) else None,
         samples=samples,
         gpu_source=str(gpu_source) if gpu_source else None,
@@ -447,7 +459,15 @@ def main():
             "limits": "single ROCm-then-Vulkan order; OS caches not reset; sampled RAM/VRAM; no broad image-quality "
             "claim",
         },
-        [(build, lambda folder, build=build: arm(build, folder, context, deadline)) for build in ("rocm", "vulkan")],
+        [
+            (
+                build,
+                lambda folder, build=build: arm(
+                    build, folder, context, deadline, record=(default_model_id(), "sdcpp", build)
+                ),
+            )
+            for build in ("rocm", "vulkan")
+        ],
     )
 
 

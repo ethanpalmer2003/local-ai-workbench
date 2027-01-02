@@ -661,7 +661,10 @@ def read_vram_measurements(path: Path | None = None) -> list[dict[str, Any]]:
             row = {"model_id": model_id, "framework": framework, "build": build, "stage": stage, **_empty_record()}
             row["platform"] = platform
             row.update({key: entry.get(key) for key in row if key in entry})
-            if any(row[key] is not None for key in ("process_peak_mb", "load_peak_mb", "request_peak_mb")):
+            if any(
+                row[key] is not None
+                for key in ("process_peak_mb", "load_peak_mb", "request_peak_mb", "adapter_peak_mb")
+            ):
                 rows.append(row)
     return sorted(
         rows, key=lambda row: (row["model_id"], row["framework"], row["build"], row["stage"], row["platform"])
