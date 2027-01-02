@@ -617,6 +617,15 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         print(f"[workbench] {format % args}")
 
 
+def warm_static_caches() -> None:
+    """Populate page metadata and review caches before the first page request."""
+    for path in ("/api/ui", "/api/review"):
+        try:
+            API_ROUTES[path]()
+        except Exception as error:
+            print(f"[FAIL] workbench cache warm {path}: {error}", flush=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default=base_cfg.WORKBENCH.host)
@@ -637,6 +646,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[workbench] LAN link: http://{auth.lan_ip()}:{args.port}/ (token from {source})", flush=True)
     threading.Thread(target=actions.autostart_practice, name="speech-workspace", daemon=True).start()
     threading.Thread(target=actions.autostart_local_listeners, name="local-listeners", daemon=True).start()
+    threading.Thread(target=warm_static_caches, name="workbench-caches", daemon=True).start()
     if not args.no_browser:
         open_browser(url)
     try:
