@@ -72,7 +72,7 @@ def _vulkan_current(runtime: SourceRuntime) -> str | None:
             return None
     else:
         binary = root / "bin" / "glslc"
-        libs = list((root / "lib").glob("libvulkan.so*")) if (root / "lib").is_dir() else []
+        libs = list((root / "lib").glob("**/libvulkan.so*")) if (root / "lib").is_dir() else []
         if not binary.is_file() and runtime.which("glslc") is None:
             return None
         if not libs and runtime.which("glslc") is None:

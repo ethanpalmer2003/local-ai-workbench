@@ -151,6 +151,15 @@ class RowTests(unittest.TestCase):
         row = prerequisites._row(item)
         self.assertEqual((row.current, row.latest, row.status), ("4.2.3", "-", "current"))
 
+    def test_a_nested_vulkan_loader_library_is_detected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "VulkanSDK" / "1.4.370.0"
+            (root / "bin").mkdir(parents=True)
+            (root / "bin" / "glslc").write_text("", encoding="utf-8")
+            (root / "lib" / "VulkanLoader" / "lib").mkdir(parents=True)
+            (root / "lib" / "VulkanLoader" / "lib" / "libvulkan.so").write_text("", encoding="utf-8")
+            self.assertEqual(prerequisites._vulkan_current(_runtime(platform_dir=Path(folder))), "1.4.370.0")
+
     def test_a_system_install_is_current_without_version_comparison(self):
         item = prerequisites.Prerequisite("Vulkan SDK", lambda: "system", lambda: "1.4.370.0")
         row = prerequisites._row(item)
