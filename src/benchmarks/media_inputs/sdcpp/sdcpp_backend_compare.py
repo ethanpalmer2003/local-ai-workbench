@@ -31,7 +31,7 @@ from src.config.models.packages import package_for_member
 from src.launchers import launch_util
 from src.launchers.runtime.resources import summarize_resources, watch_resources
 from src.launchers.sdcpp import server as sdcpp
-from src.launchers.shared.services.vram_estimate import record_vram_measurement
+from src.launchers.shared.services.vram_estimate import _summary_peak_mb, record_vram_measurement
 from src.shared import consent
 from src.shared.execution_context import require_native_execution
 from src.shared.io.json_values import object_value
@@ -246,6 +246,15 @@ def run_server_arm(
     return result
 
 
+def _peak_across_processes(processes: list[dict[str, Any]], *stages: str) -> float | None:
+    values = []
+    for process in processes:
+        value = _summary_peak_mb(process, *stages)
+        if value is not None:
+            values.append(value)
+    return max(values) if values else None
+
+
 def _record_generation(output: RunPaths, record: tuple[str, str, str], *, store_path: Path | None = None) -> None:
     path = output.artifacts / "resources.json"
     if not path.is_file():
@@ -270,6 +279,12 @@ def _record_generation(output: RunPaths, record: tuple[str, str, str], *, store_
     if not peaks and adapter_peak is None:
         return
     process_peak = max(peaks) if peaks else None
+    load_peak = _peak_across_processes(processes, "startup", "ready", "warmup")
+    request_peak = _peak_across_processes(processes, "measured")
+    if load_peak is None:
+        load_peak = process_peak
+    if request_peak is None:
+        request_peak = process_peak
     samples = max((int(process.get("samples", 0)) for process in processes), default=0)
     gpu_source = adapter.get("source") if isinstance(adapter, dict) else None
     resources = payload.get("host")
@@ -277,7 +292,8 @@ def _record_generation(output: RunPaths, record: tuple[str, str, str], *, store_
         record[0],
         record[1],
         "image",
-        request_peak_mb=process_peak,
+        load_peak_mb=load_peak,
+        request_peak_mb=request_peak,
         process_peak_mb=process_peak,
         adapter_peak_mb=adapter_peak if isinstance(adapter_peak, (int, float)) else None,
         samples=samples,

@@ -26,14 +26,13 @@ from src.config import launcher_base as base_cfg
 from src.config import project_config as project_cfg
 from src.config.llamacpp.profiles import LLAMACPP_PROFILES
 from src.config.models import api as model_cfg
-from src.config.models.packages import package_for_member
 from src.config.shared import contexts
 from src.launchers import launch_util
 from src.launchers.llamacpp.llamacpp import LlamaConfig
 from src.launchers.runtime import gpu_selection
 from src.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from src.launchers.runtime.resources import start_process_resources, stop_resource_watcher, summarize_resources
-from src.launchers.shared.services.vram_estimate import record_vram_measurement
+from src.launchers.shared.services.vram_estimate import _summary_peak_mb, record_vram_measurement
 from src.shared import consent
 from src.shared.execution_context import require_native_execution
 
@@ -338,20 +337,26 @@ def _benchmark_build(
 
 
 def _model_id(model: Path) -> str:
-    label = model_cfg.label_for_path(model)
-    if label:
-        return package_for_member(label) or label
-    return str(model)
+    return model_cfg.label_for_path(model) or str(model)
 
 
 def _record_build_vram(build: str, result: dict[str, Any], run: RunPaths, model: Path) -> None:
     if not result["requests"]:
         return
+    vram = result["vram"]
+    stage_peaks = vram.get("stage_peaks") or {}
+    process_peak = vram.get("peak_process_used_mb")
+    warmup_stages = [name for name in stage_peaks if name.startswith("warmup")]
+    sample_stages = [name for name in stage_peaks if name.startswith("sample")]
+    load_peak = _summary_peak_mb(vram, "startup", *warmup_stages)
+    request_peak = _summary_peak_mb(vram, *sample_stages)
     record_vram_measurement(
         _model_id(model),
         "llamacpp",
         "llm",
-        result["vram"],
+        vram,
+        load_peak_mb=load_peak if load_peak is not None else process_peak,
+        request_peak_mb=request_peak if request_peak is not None else process_peak,
         source=str(run.artifacts / "report.json"),
         source_kind="llamacpp_context_stream",
         resources=result["resources"],

@@ -247,10 +247,14 @@ def igpu_memory_snapshot() -> GpuMemorySnapshot | None:
 def rocm_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:
     """Read system ROCm VRAM usage and optional per-process usage, or the amdgpu sysfs counters."""
     memory = _get_rocm_memory()
+    process_mb = _get_process_vram(pid) if pid is not None else None
     if memory is None:
-        return sysfs_snapshot()
+        base = sysfs_snapshot()
+        if base is None:
+            return None
+        return GpuMemorySnapshot(base.used_mb, base.total_mb, process_mb, adapter_id=base.adapter_id)
     used_mb, total_mb = memory
-    return GpuMemorySnapshot(used_mb, total_mb, _get_process_vram(pid) if pid is not None else None)
+    return GpuMemorySnapshot(used_mb, total_mb, process_mb)
 
 
 def gpu_memory_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:

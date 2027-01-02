@@ -23,6 +23,7 @@ from src.config.models.packages import (
 )
 from src.config.shared import contexts
 from src.config.speech.asr.file_profiles import model_frameworks as asr_model_frameworks
+from src.launchers.shared.services import framework_identity
 from src.launchers.shared.services.service_lifecycle import stage_for_category
 from src.launchers.shared.services.vram_estimate import (
     gguf_cpu_moe_estimate_mb,
@@ -278,8 +279,19 @@ def _measurement_section(default_framework: bool, default_model: bool) -> str:
     return "no_defaults"
 
 
+def _preferred_measurement_row(existing: dict[str, Any] | None, row: dict[str, Any], framework: str) -> bool:
+    if existing is None:
+        return True
+    default_build = framework_identity.framework_build(framework)
+    row_default = str(row.get("build") or "") == default_build
+    existing_default = str(existing.get("build") or "") == default_build
+    if row_default != existing_default:
+        return row_default
+    return str(row.get("updated") or "") >= str(existing.get("updated") or "")
+
+
 def measurement_rows(measurements: Sequence[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-    """One latest VRAM row per model, framework and stage combination, with default flags."""
+    """One preferred VRAM row per model, framework and stage combination, with default flags."""
     source = read_vram_measurements() if measurements is None else measurements
     rows: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     defaults_by_stage: dict[str, set[str]] = {}
@@ -293,14 +305,14 @@ def measurement_rows(measurements: Sequence[dict[str, Any]] | None = None) -> li
         default = bool(framework) and framework == stage_default_framework(stage)
         if stage not in defaults_by_stage:
             defaults_by_stage[stage] = _default_model_names_for_stage(stage)
-        default_model = model in defaults_by_stage[stage]
+        default_model = model.casefold() in {name.casefold() for name in defaults_by_stage[stage]}
         row["default"] = default
         row["default_model"] = default_model
         row["section"] = _measurement_section(default, default_model)
         row["context_tokens"] = llm_contexts.get(model)
         key = (model, framework, stage, str(row.get("platform") or ""))
         existing = rows.get(key)
-        if existing is None or str(row.get("updated") or "") >= str(existing.get("updated") or ""):
+        if _preferred_measurement_row(existing, row, framework):
             rows[key] = row
     return list(rows.values())
 

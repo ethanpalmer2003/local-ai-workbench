@@ -113,6 +113,19 @@ class LinuxGpuMemoryTests(unittest.TestCase):
         self.assertEqual(snapshot.total_mb, 16000.0)
         self.assertEqual(snapshot.adapter_id, "card1")
 
+    def test_rocm_snapshot_sysfs_fallback_keeps_process_usage(self):
+        with (
+            mock.patch("src.launchers.runtime.linux.gpu_memory._get_rocm_memory", return_value=None),
+            mock.patch("src.launchers.runtime.linux.gpu_memory._sysfs_memory", return_value=(100.0, 16000.0, "card1")),
+            mock.patch("src.launchers.runtime.linux.gpu_memory._get_process_vram", return_value=42.5),
+        ):
+            snapshot = gpu_memory.rocm_snapshot(321)
+        assert snapshot is not None
+        self.assertEqual(snapshot.used_mb, 100.0)
+        self.assertEqual(snapshot.total_mb, 16000.0)
+        self.assertEqual(snapshot.process_used_mb, 42.5)
+        self.assertEqual(snapshot.adapter_id, "card1")
+
 
 if __name__ == "__main__":
     unittest.main()

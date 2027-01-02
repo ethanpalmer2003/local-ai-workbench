@@ -190,6 +190,40 @@ class WorkbenchModelTests(unittest.TestCase):
         self.assertEqual(len(breeze), 1)
         self.assertEqual(breeze[0]["process_peak_mb"], 3509.2)
 
+    def test_measurement_rows_prefer_default_build_over_newer_other_build(self):
+        measurements = [
+            {
+                "model_id": "tts/breeze-tts-2-q4_0.gguf",
+                "framework": "audiocpp",
+                "stage": "tts",
+                "build": "vulkan",
+                "process_peak_mb": 3000.0,
+                "updated": "2026-01-01T00:00:00+00:00",
+            },
+            {
+                "model_id": "tts/breeze-tts-2-q4_0.gguf",
+                "framework": "audiocpp",
+                "stage": "tts",
+                "build": "rocm",
+                "process_peak_mb": 3500.0,
+                "updated": "2026-02-01T00:00:00+00:00",
+            },
+        ]
+        rows = models_view.measurement_rows(measurements)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["build"], "vulkan")
+        self.assertEqual(rows[0]["process_peak_mb"], 3000.0)
+
+    def test_measurement_rows_match_default_llm_model_case_insensitively(self):
+        from src.config import launcher_profiles as profile_cfg
+
+        model_id = profile_cfg.DEFAULT_LLM.upper()
+        rows = models_view.measurement_rows([{"model_id": model_id, "framework": "llamacpp", "stage": "llm"}])
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["default"])
+        self.assertTrue(rows[0]["default_model"])
+        self.assertEqual(rows[0]["section"], "default_framework_default_model")
+
     def test_real_vram_usage_sections_cover_defaults_matrix(self):
         from src.config.shared.framework_defaults import DEFAULT_FRAMEWORKS
 

@@ -29,7 +29,7 @@ from src.config.models.packages import package_for_member
 from src.launchers import launch_util
 from src.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from src.launchers.runtime.resources import summarize_resources, watch_resources
-from src.launchers.shared.services.vram_estimate import record_vram_measurement
+from src.launchers.shared.services.vram_estimate import _summary_peak_mb, record_vram_measurement
 from src.launchers.speech.both.audiocpp.tts_server import audio_environment
 from src.shared.execution_context import require_native_execution
 from src.shared.platform import api as platform_api
@@ -362,11 +362,19 @@ def _model_id(profile: TtsProfile) -> str:
 
 
 def _record_vram(backend: str, summary: dict[str, Any], run: RunPaths, profile: TtsProfile) -> None:
+    vram = summary["vram"]
+    stage_peaks = vram.get("stage_peaks") or {}
+    process_peak = vram.get("peak_process_used_mb")
+    load_peak = _summary_peak_mb(vram, "startup", "warmup", "resident")
+    request_stages = [name for name in stage_peaks if name.startswith("request-")]
+    request_peak = _summary_peak_mb(vram, *request_stages)
     record_vram_measurement(
         _model_id(profile),
         "audiocpp",
         "tts",
-        summary["vram"],
+        vram,
+        load_peak_mb=load_peak if load_peak is not None else process_peak,
+        request_peak_mb=request_peak if request_peak is not None else process_peak,
         source=str(run.root / "artifacts" / "report.json"),
         source_kind="audiocpp_backend_compare",
         build="rocm" if backend == "rocm-release" else "vulkan",
