@@ -9,6 +9,7 @@ Which built reference a clone uses when several exist: the 30 s cap first, becau
 
 import json
 import os
+import time
 import wave
 from collections import defaultdict
 from collections.abc import Callable, Sequence
@@ -115,6 +116,10 @@ def default_voice_for(model: str) -> str:
     return _model_default_voice(model, _configured_spec(model))
 
 
+VOICE_SCAN_TTL_S = 30.0
+_voice_scan_cache: dict[Path, tuple[float, dict[str, Path], dict[str, list[Path]]]] = {}
+
+
 def _voice_scan(root: Path) -> tuple[dict[str, Path], dict[str, list[Path]]]:
     """One walk of the voice tree for reference picks and per-folder built clips."""
     if not root.is_dir():
@@ -139,6 +144,17 @@ def _voice_scan(root: Path) -> tuple[dict[str, Path], dict[str, list[Path]]]:
     return refs, folders
 
 
+def _cached_voice_scan(root: Path) -> tuple[dict[str, Path], dict[str, list[Path]]]:
+    """Coalesce voice-tree walks across page endpoints without hiding new clips for long."""
+    now = time.monotonic()
+    hit = _voice_scan_cache.get(root)
+    if hit is not None and now - hit[0] < VOICE_SCAN_TTL_S:
+        return hit[1], hit[2]
+    found, folders = _voice_scan(root)
+    _voice_scan_cache[root] = (now, found, folders)
+    return found, folders
+
+
 def _variant_seconds(files: list[Path], voice_name: str) -> dict[str, float]:
     prefix = f"{voice_name}_"
     return {wav.stem[len(voice_name) + 1 :]: _wav_seconds(wav) for wav in files if wav.stem.startswith(prefix)}
@@ -153,8 +169,11 @@ def configured_voices(
     actually uses, so a comparison can show the default rather than guess it.
     """
     selected_root = Path(speech_cfg.AUDIOCPP_INPUT_DIR) if root is None else root
-    scan_fn = _voice_scan if scan is None else scan
-    found, folders = scan_fn(selected_root)
+    if scan is None and root is None:
+        found, folders = _cached_voice_scan(selected_root)
+    else:
+        scan_fn = _voice_scan if scan is None else scan
+        found, folders = scan_fn(selected_root)
     voices = speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES if clone_voices is None else clone_voices
     rows: list[dict[str, object]] = []
     for voice in voices:
@@ -280,7 +299,8 @@ def _voice_variant_names(voice_name: str, root: Path | None = None) -> list[str]
 
 def _voice_variant_seconds(voice_name: str, root: Path | None = None) -> dict[str, float]:
     """Each built reference variant and its length, which decides whether a small-context model can take it."""
-    _, folders = _voice_scan(_voice_root(root))
+    folder_root = _voice_root(root)
+    _, folders = _cached_voice_scan(folder_root) if root is None else _voice_scan(folder_root)
     return _variant_seconds(folders.get(voice_name.lower(), []), voice_name)
 
 

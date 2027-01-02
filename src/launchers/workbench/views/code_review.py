@@ -3,6 +3,7 @@
 import ast
 import time
 from copy import deepcopy
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -10,15 +11,25 @@ from src.config import project_config as project_cfg
 from src.review.audit import inventory_code
 
 
-def _python_counts(path: Path) -> tuple[int, int]:
-    """Classes and functions in one Python source file, or zeroes when it cannot be parsed."""
+@lru_cache(maxsize=4096)
+def _cached_python_counts(path_text: str, mtime_ns: int, size: int) -> tuple[int, int]:
+    """Classes and functions for one unchanged Python file."""
     try:
-        tree = ast.parse(path.read_text(encoding="utf-8-sig", errors="replace"))
+        tree = ast.parse(Path(path_text).read_text(encoding="utf-8-sig", errors="replace"))
     except (OSError, SyntaxError, ValueError):
         return 0, 0
     classes = sum(isinstance(node, ast.ClassDef) for node in ast.walk(tree))
     functions = sum(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) for node in ast.walk(tree))
     return classes, functions
+
+
+def _python_counts(path: Path) -> tuple[int, int]:
+    """Classes and functions in one Python source file, or zeroes when it cannot be parsed."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return 0, 0
+    return _cached_python_counts(str(path), stat.st_mtime_ns, stat.st_size)
 
 
 def _section(path: str) -> str:
