@@ -17,6 +17,7 @@ from src.review.checks.docs_duplicates import duplicate_sentence_issues
 from src.review.checks.docs_ownership import owned_table_rows as owned_table_rows
 from src.review.checks.docs_ownership import registry_table_issues as registry_table_issues
 from src.review.checks.docs_ownership import retired_document_issues as retired_document_issues
+from src.review.checks.docs_platform import print_platform_counts as _print_platform_counts
 from src.review.checks.docs_policy import MARKDOWN_LINK as MARKDOWN_LINK
 from src.review.checks.docs_policy import RETIRED_LOG as RETIRED_LOG
 from src.review.checks.docs_policy import cached_text as _cached_text
@@ -441,8 +442,6 @@ def _batch_reference_issues(relative: str, text: str) -> list[str]:
 
 
 BARE_WRAPPER_SUFFIX = re.compile(r"\.bat\b(?!\/\.sh)")
-WINDOWS_MENTION = re.compile(r"\bWindows\b")
-LINUX_MENTION = re.compile(r"\bLinux\b")
 
 
 def _wrapper_mention_issues(relative: str, text: str) -> list[str]:
@@ -451,15 +450,6 @@ def _wrapper_mention_issues(relative: str, text: str) -> list[str]:
         f"{relative}:{_line_at(text, match.start())}: wrapper mention must read .bat/.sh"
         for match in BARE_WRAPPER_SUFFIX.finditer(text)
     ]
-
-
-def _platform_mention_issues(relative: str, text: str) -> list[str]:
-    """A document that mentions Windows also mentions Linux at least as often."""
-    windows = len(WINDOWS_MENTION.findall(text))
-    linux = len(LINUX_MENTION.findall(text))
-    if windows > linux:
-        return [f"{relative}: Windows mentioned {windows} times, Linux {linux}; balance OS mentions"]
-    return []
 
 
 def _module_reference_issues(relative: str, text: str) -> list[str]:
@@ -625,7 +615,6 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
     issues.extend(_link_issues(path, relative, text, tracked=tracked))
     issues.extend(_batch_reference_issues(relative, text))
     issues.extend(_wrapper_mention_issues(relative, text))
-    issues.extend(_platform_mention_issues(relative, text))
     issues.extend(_module_reference_issues(relative, text))
     issues.extend(_path_span_issues(relative, text))
     issues.extend(_catalog_example_issues(relative, text))
@@ -724,19 +713,30 @@ def _importable(module: str) -> bool:
         return False
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--words", action="store_true", help="list every maintained document by word count")
-    parser.add_argument("--roles", action="store_true", help="list every maintained document by role")
-    parser.add_argument("--links", action="store_true", help="report Markdown pointers and unlinked documents")
-    args = parser.parse_args(argv)
-    files = maintained_files()
+def _report_output(args: argparse.Namespace, files: list[Path]) -> int | None:
+    """Run one report flag and return its status, or None for the normal gate."""
     if args.words:
         return _print_word_counts(files)
     if args.roles:
         return _print_role_counts(files)
     if args.links:
         return _print_pointer_counts(files)
+    if args.platform:
+        return _print_platform_counts(files)
+    return None
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--words", action="store_true", help="list every maintained document by word count")
+    parser.add_argument("--roles", action="store_true", help="list every maintained document by role")
+    parser.add_argument("--links", action="store_true", help="report Markdown pointers and unlinked documents")
+    parser.add_argument("--platform", action="store_true", help="review Windows versus Linux mention counts")
+    args = parser.parse_args(argv)
+    files = maintained_files()
+    report = _report_output(args, files)
+    if report is not None:
+        return report
     issues = (
         _root_document_issues()
         + _role_issues(files)

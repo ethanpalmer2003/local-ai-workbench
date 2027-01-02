@@ -5,7 +5,7 @@ from pathlib import Path
 
 from src.config import project_config as project_cfg
 from src.config.models import api as model_cfg
-from src.review.checks import docs, docs_duplicates, docs_policy
+from src.review.checks import docs, docs_duplicates, docs_platform, docs_policy
 from src.review.checks.prose import list_runs
 
 BASE = Path(project_cfg.BASE_DIR)
@@ -152,12 +152,10 @@ class WrapperMentionTests(unittest.TestCase):
 
 
 class PlatformMentionTests(unittest.TestCase):
-    def test_windows_mentions_need_matching_linux_mentions(self):
-        self.assertEqual(docs._platform_mention_issues("README.md", "Windows and Linux.\n"), [])
-        self.assertEqual(docs._platform_mention_issues("README.md", "Restated push windows.\n"), [])
-        issues = docs._platform_mention_issues("README.md", "Windows, Linux and Windows.\n")
-        self.assertEqual(len(issues), 1)
-        self.assertIn("balance OS mentions", issues[0])
+    def test_platform_counts_compare_windows_and_linux_mentions(self):
+        self.assertEqual(docs_platform.platform_mention_counts("Windows and Linux.\n"), (1, 1))
+        self.assertEqual(docs_platform.platform_mention_counts("Restated push windows.\n"), (0, 0))
+        self.assertEqual(docs_platform.platform_mention_counts("Windows, Linux and Windows.\n"), (2, 1))
 
 
 class RetiredNameTests(unittest.TestCase):
