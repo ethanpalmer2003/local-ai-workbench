@@ -77,10 +77,10 @@
       </div>
       <label class="model-option practice-only">Conversation delivery<select id="delivery-tts" disabled><option value="auto">Auto</option></select></label>
       <label>Voice<select id="voice"></select></label>
-      <label>Speech start<select id="speech-start"><option value="sentence">Streaming</option><option value="full_reply">Not streaming</option></select></label>
+      <label>TTS: Start<select id="speech-start"><option value="sentence">Streaming</option><option value="full_reply">Not streaming</option></select></label>
       <label>Instruction<input id="instr" type="text"></label>
       <label>Guidance scale<input id="gs" type="number" inputmode="decimal" min="0" step="0.05" placeholder="Default"></label>
-      <label class="test-only direct-tts-only">Direct TTS delivery<select id="mode"><option value="" selected>Launcher default</option><option value="stream">Stream while generating</option><option value="buffered">Complete WAV after generation</option></select></label>
+      <label class="test-only direct-tts-only">TTS: Streaming<select id="mode"><option value="" selected>Launcher default</option><option value="stream">Streaming</option><option value="buffered">Not streaming</option></select></label>
       </fieldset>
     <fieldset id="llm-choice"><legend>LLM <button type="button" class="lifecycle-toggle" id="load-llm" hidden>Load</button><span id="residency-llm" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading LLM...</span></legend>
       <label class="model-option" hidden>Model<select id="llm-model" disabled></select></label>
@@ -522,7 +522,7 @@
       control.placeholder = 'Not accepted';
       control.title = 'This model takes no such option';
     }
-    if (mode.tagName === 'SELECT') mode.options[0].textContent = config.streaming_enabled ? 'Stream while generating (default)' : 'Complete WAV (default)';
+    if (mode.tagName === 'SELECT') mode.options[0].textContent = config.streaming_enabled ? 'Streaming (default)' : 'Not streaming (default)';
     document.getElementById('default-values').textContent = JSON.stringify(config, null, 2);
     document.getElementById('rate').value = config.streaming?.pcm_sample_rate ?? '';
   }
