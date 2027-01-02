@@ -2,6 +2,7 @@
 
 ```text
 update_frameworks.bat/.sh --check-only
+update_frameworks.bat/.sh --defaults
 update_frameworks.bat/.sh --category llm-chat --check-only
 update_frameworks.bat/.sh --only asr
 ```
@@ -21,6 +22,7 @@ models, fetches benchmark corpora and builds sources. These commands run only th
   `--category` takes a parent, leaf or tool group.
 - Check active entries first, print categories and status, then apply. `--only` includes children and
   combines with `--category`. Inactive rows skip routine updates. `--only KEY --reinstall` selects one.
+  `--defaults` selects the default frameworks and chat interfaces on this host, excluding ComfyUI.
   Omit `--check-only` to install or update.
 
 ## Update and retire

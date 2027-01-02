@@ -110,6 +110,25 @@ class FrameworkUpdateCli(unittest.TestCase):
         self.assertEqual(len(calls), expected)
         self.assertTrue(all(check_only for _name, check_only in calls))
 
+    def test_defaults_selects_only_default_stack_without_comfyui(self):
+        calls: list[str] = []
+
+        def process(tool: cfg.ToolSpec, _folder: Path, _check_only: bool, summary=None):
+            calls.append(tool.name)
+            return True
+
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            result = entry.main(["--check-only", "--defaults"], runtime=self._update_runtime(folder, process))
+            self.assertEqual(result, 0)
+        self.assertEqual(set(calls), set(cfg.default_tool_names()))
+        self.assertIn("polystrata", calls)
+        self.assertIn("koboldcpp", calls)
+        self.assertIn("sdcpp/rocm", calls)
+        self.assertIn("speech/both/audiocpp/vulkan", calls)
+        self.assertNotIn("comfyui/rocm", calls)
+        self.assertNotIn("speech/asr/whispercpp/vulkan-build", calls)
+        self.assertNotIn("coding_agent/pi", calls)
+
     def test_main_reports_failed_update_and_still_checks_remaining_tools(self):
         calls: list[str] = []
         total = sum(tool.in_use for tool in cfg.TOOLS)

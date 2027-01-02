@@ -10,6 +10,8 @@ from src.config.shared.framework_taxonomy import (
     GROUPS,
     HARNESSES,
     PURPOSE_TREE,
+    PURPOSES,
+    TOOL_LEAVES,
     default_framework,
     service_tools,
 )
@@ -145,6 +147,25 @@ def tool_in_use(tool: ToolSpec, target: str = TARGET) -> bool:
         audio = specs.AUDIOCPP
         return bool(audio["additions_in_use"] if "/additions/" in tool.name else audio["in_use"])
     return tool.in_use
+
+
+def default_tool_names(target: str = TARGET) -> tuple[str, ...]:
+    """Active catalog tools for the default stack on this target, excluding ComfyUI."""
+    frameworks = {default_framework(purpose, target) for purpose in PURPOSES} - {None, "comfyui"}
+    prefixes = [prefix for framework in FRAMEWORKS if framework.id in frameworks for prefix in framework.tools]
+    prefixes.extend(
+        prefix
+        for leaf, _title, entries in TOOL_LEAVES
+        if leaf == "chat-interfaces"
+        for entry in entries
+        for prefix in entry.tools
+    )
+    names = (
+        tool.name
+        for tool in TOOLS
+        if tool.in_use and any(tool.name == prefix or tool.name.startswith(prefix) for prefix in prefixes)
+    )
+    return tuple(dict.fromkeys(names))
 
 
 def tool_deferred_reason(tool: ToolSpec, target: str = TARGET) -> str:

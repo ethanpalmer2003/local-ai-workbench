@@ -75,6 +75,14 @@ def _select_tools(
 ) -> list[cfg.ToolSpec]:
     if args.reinstall and not args.only:
         parser.error("--reinstall requires --only NAME")
+    if args.defaults:
+        if args.only or args.category or args.reinstall:
+            parser.error("--defaults cannot be combined with --only, --category or --reinstall")
+        names = set(cfg.default_tool_names())
+        tools = [tool for tool in catalog if tool.name in names]
+        if not tools:
+            parser.error("No active default catalog entries")
+        return tools
     tools = [
         tool
         for tool in catalog
@@ -100,6 +108,7 @@ def main(argv: list[str] | None = None, *, runtime: UpdateRuntime | None = None)
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skip-comfyui", action="store_true")
+    parser.add_argument("--defaults", action="store_true", help="select the default stack and skip ComfyUI")
     parser.add_argument(
         "--check-only", action="store_true", help="check everything and print groups without installing"
     )
