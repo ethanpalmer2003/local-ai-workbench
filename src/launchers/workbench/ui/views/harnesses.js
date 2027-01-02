@@ -7,6 +7,14 @@ const ACTION_LABELS = {
   stop: 'Stop',
   restart: 'Restart',
 };
+const ACTION_ORDER = ['start-local', 'start-nonlocal', 'stop', 'restart'];
+const HARNESS_COLUMNS = [
+  'Resource',
+  'Detail',
+  'Address',
+  'Status',
+  ...ACTION_ORDER.map((action) => ACTION_LABELS[action]),
+];
 
 function localNetworkLinks(row, payload) {
   if (!row.browser) return el('span', { class: 'muted', text: 'PC console' });
@@ -44,22 +52,21 @@ export async function render(container, _id, label) {
       const payload = await api.harnesses();
       const entries = payload.harnesses.map((row) => {
         const active = row.active !== false;
-        const actions = Array.isArray(row.actions) ? row.actions : [];
+        const actions = new Set(Array.isArray(row.actions) ? row.actions : []);
         const running = row.running ?? row.listening;
         const route = row.route ? ` (${row.route})` : '';
-        const buttons = actions.map((action) => ({
-          label: ACTION_LABELS[action] || action,
-          action,
-          onclick: () => void act(row.id, action),
-        }));
-        if (active) {
-          buttons.push({
-            label: ACTION_LABELS.restart,
-            action: 'restart',
-            disabled: !running,
-            onclick: () => void act(row.id, 'restart'),
-          });
-        }
+        const actionCell = (action) => {
+          const available = actions.has(action) || (action === 'restart' && active);
+          if (!available) return el('span', { class: 'muted', text: '-' });
+          return actionButtons([
+            {
+              label: ACTION_LABELS[action] || action,
+              action,
+              disabled: action === 'restart' && !running,
+              onclick: () => void act(row.id, action),
+            },
+          ]);
+        };
         const status = row.browser
           ? badge(
               running ? `running${route}${row.managed ? ' (workbench)' : ''}` : 'not started',
@@ -87,11 +94,11 @@ export async function render(container, _id, label) {
             detail,
             localNetworkLinks(row, payload),
             sortCell(status, running),
-            actionButtons(buttons),
+            ...ACTION_ORDER.map(actionCell),
           ],
         };
       });
-      resourceRows(holder, entries);
+      resourceRows(holder, entries, HARNESS_COLUMNS);
     } catch (error) {
       holder.replaceChildren(failure(error));
     }
